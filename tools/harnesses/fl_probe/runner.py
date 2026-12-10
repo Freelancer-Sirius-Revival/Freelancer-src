@@ -236,6 +236,7 @@ def run_net_guard_test(force_build: bool = False) -> int:
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
+    data_files: list[tuple[str, str]] = []
     expect_sets: dict[str, list[tuple[str, str]]] = {}
     steps: list[tuple[int, dict[str, str]]] = []
     cur_section = ""
@@ -264,6 +265,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         if cur_section == "probe":
             if key_l == "stage_file":
                 stage_files.append(val)
+            elif key_l in ("data_file", "data_append", "data_prepend"):
+                data_files.append((key_l, val))
             else:
                 probe_meta[key_l] = val
         elif cur_section == "expect" or cur_section.startswith("expect."):
@@ -280,6 +283,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     return {
         "probe": probe_meta,
         "stage_files": stage_files,
+        "data_files": data_files,
         "expect_sets": expect_sets,
         "steps": ordered_steps,
     }
@@ -308,6 +312,136 @@ def resolve_stage_files(scenario_path: Path, entries: list[str]) -> list[tuple[P
         dst.relative_to(staging_root)
         resolved.append((src, dst))
     return resolved
+
+
+def bini_to_text(data: bytes) -> str:
+    """The text form of a data file: a binary INI file (`BINI` header) decoded, any other file
+    as it is."""
+    if data[:4] != b"BINI":
+        return data.decode("latin1")
+    strings = data[struct.unpack_from("<I", data, 8)[0]:]
+
+    def text(offset: int) -> str:
+        return strings[offset:strings.index(b"\0", offset)].decode("latin1")
+
+    def number(kind: int, raw: bytes) -> str:
+        if kind == 1:
+            return str(struct.unpack("<i", raw)[0])
+        value = struct.unpack("<f", raw)[0]
+        for digits in range(6, 10):
+            out = f"{value:.{digits}g}"
+            if struct.pack("<f", float(out)) == raw:
+                return out
+        return repr(value)
+
+    lines: list[str] = []
+    pos, end = 12, struct.unpack_from("<I", data, 8)[0]
+    while pos < end:
+        name, count = struct.unpack_from("<HH", data, pos)
+        pos += 4
+        lines.append(f"[{text(name)}]")
+        for _ in range(count):
+            key, values = struct.unpack_from("<HB", data, pos)
+            pos += 3
+            parts = []
+            for _ in range(values):
+                kind, raw = data[pos], data[pos + 1:pos + 5]
+                parts.append(text(struct.unpack("<I", raw)[0]) if kind == 3 else number(kind, raw))
+                pos += 5
+            lines.append(f"{text(key)} = {', '.join(parts)}" if parts else text(key))
+        lines.append("")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]) -> dict[tuple[str, ...], tuple[Path, str]]:
+    """Resolve `data_file`, `data_append` and `data_prepend = <src> -> <dst>` entries: src
+    relative to the scenario folder, dst a path below the game's DATA folder (case-insensitive).
+    The staged copy reads src instead of the game's file (`data_file`), or the game's file in
+    text form followed by src (`data_append`) or after src (`data_prepend`)."""
+    resolved: dict[tuple[str, ...], tuple[Path, str]] = {}
+    for kind, entry in entries:
+        if "->" not in entry:
+            raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
+        src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
+        src = Path(src_raw)
+        src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"data_file source not found: {src}")
+        dst_rel = Path(dst_raw.replace("\\", "/"))
+        parts = tuple(p.lower() for p in dst_rel.parts)
+        if dst_rel.is_absolute() or not parts or ".." in parts or "." in parts:
+            raise ValueError(f"data_file destination must be a plain path below DATA: {dst_raw!r}")
+        if parts[0] == "data":
+            parts = parts[1:]
+        if not parts:
+            raise ValueError(f"data_file destination names no file: {dst_raw!r}")
+        resolved[parts] = (src, kind)
+    return resolved
+
+
+def remove_data_overlay(staging_data: Path) -> None:
+    """Remove a staged DATA folder built by build_data_overlay: junctions are unlinked, never
+    entered, so nothing of the game's DATA folder is touched."""
+    def remove_tree(folder: Path) -> None:
+        for entry in folder.iterdir():
+            if os.path.isjunction(entry) or entry.is_symlink():
+                os.rmdir(entry) if entry.is_dir() else entry.unlink()
+            elif entry.is_dir():
+                remove_tree(entry)
+            else:
+                entry.unlink()
+        folder.rmdir()
+    if staging_data.is_dir() and not os.path.isjunction(staging_data) and not staging_data.is_symlink():
+        remove_tree(staging_data)
+
+
+def build_data_overlay(staging_data: Path, target_data: Path,
+                       overlay: dict[tuple[str, ...], tuple[Path, str]]) -> None:
+    """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
+    for the overlay files: along each overlay path the folders are real, every other entry is a
+    junction (folders) or a copy (files) of the game's own."""
+    import _winapi
+
+    if os.path.isjunction(staging_data) or staging_data.is_symlink():
+        os.rmdir(staging_data)
+    else:
+        remove_data_overlay(staging_data)
+    folders = {parts[:i] for parts in overlay for i in range(1, len(parts))}
+
+    def write_overlay(dst: Path, game_file: Path | None, key: tuple[str, ...]) -> None:
+        src, kind = overlay[key]
+        if kind == "data_file":
+            shutil.copy2(src, dst)
+            return
+        base = bini_to_text(game_file.read_bytes()) if game_file is not None else ""
+        added = src.read_text(encoding="latin1")
+        text = base + "\r\n" + added if kind == "data_append" else added + "\r\n" + base
+        dst.write_bytes(text.encode("latin1"))
+
+    def build(real: Path, source: Path, prefix: tuple[str, ...]) -> None:
+        real.mkdir()
+        seen: set[str] = set()
+        for entry in source.iterdir() if source.is_dir() else []:
+            key = prefix + (entry.name.lower(),)
+            seen.add(entry.name.lower())
+            dst = real / entry.name
+            if key in overlay:
+                write_overlay(dst, entry, key)
+            elif key in folders:
+                build(dst, entry, key)
+            elif entry.is_dir():
+                _winapi.CreateJunction(str(entry), str(dst))
+            else:
+                shutil.copy2(entry, dst)
+        # Overlay files and folders that the game's DATA folder does not have.
+        for key in overlay:
+            if key[:-1] == prefix and key[-1] not in seen:
+                write_overlay(real / key[-1], None, key)
+        for key in folders:
+            if key[:-1] == prefix and key[-1] not in seen:
+                build(real / key[-1], source / key[-1], key)
+
+    build(staging_data, target_data, ())
 
 
 def remove_staged_files(staged: list[Path]) -> None:
@@ -389,9 +523,29 @@ def check_expectations(
         got_num = _parse_number(observed)
         if want_num is not None and got_num is not None:
             ok = want_num == got_num
+        elif "*" in expected:
+            ok = fnmatch.fnmatchcase(str(observed).lower(), expected.lower().replace("[", "[[]"))
         else:
             ok = str(observed).lower() == expected.lower()
         results.append({"key": key, "expected": expected, "observed": observed, "ok": ok})
+    return results
+
+
+def check_spew(spew_file: Path, checks: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Evaluate `spew.contains = <pattern>` (some line of the run's FLSpew.txt matches) and
+    `spew.lacks = <pattern>` (no line matches). A pattern matches a line that contains it, with
+    `*` for any text and `?` for one character, case ignored."""
+    lines = (spew_file.read_text(encoding="latin1", errors="replace").splitlines()
+             if spew_file.is_file() else [])
+    results: list[dict[str, Any]] = []
+    for key, pattern in checks:
+        glob = f"*{pattern.lower().replace('[', '[[]')}*"
+        hits = [line for line in lines if fnmatch.fnmatchcase(line.lower(), glob)]
+        ok = bool(hits) if key == "spew.contains" else not hits
+        if not spew_file.is_file():
+            ok = False
+        results.append({"key": key, "expected": pattern, "ok": ok,
+                        "observed": hits[0].strip() if hits else (None if spew_file.is_file() else "no FLSpew.txt")})
     return results
 
 
@@ -412,8 +566,11 @@ def ensure_data_junction(staging_data: Path, target_data: Path) -> None:
                 return
         except OSError:
             pass
+        # A DATA folder with overlay files left by an aborted run (build_data_overlay).
+        if not os.path.isjunction(staging_data) and not staging_data.is_symlink() and staging_data.is_dir():
+            remove_data_overlay(staging_data)
         # Remove stale junction/directory
-        if staging_data.is_symlink() or os.path.isdir(staging_data):
+        elif staging_data.is_symlink() or os.path.isdir(staging_data):
             subprocess.run(
                 ["cmd.exe", "/d", "/c", "rmdir", str(staging_data)],
                 check=True,
@@ -1499,6 +1656,13 @@ def run_scenario(
     if multiplayer and probe_meta.get("save_file", "").strip():
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
+    data_files = resolve_data_files(scenario_path, parsed["data_files"])
+    # `spew.contains` / `spew.lacks`: lines of the game's FLSpew.txt; `exit_code`: the exit code
+    # of a run that is to end with a fatal message.
+    spew_checks = [(k, v) for k, v in checks if k in ("spew.contains", "spew.lacks")]
+    exit_checks = [v for k, v in checks if k == "exit_code"]
+    checks = [(k, v) for k, v in checks if k not in ("spew.contains", "spew.lacks", "exit_code")]
+    expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
         repo_bin = REPO_ROOT / "bin"
@@ -1615,11 +1779,20 @@ def run_scenario(
     disturbance: dict[str, Any] | None = None
     client_seconds: float | None = None
 
+    spew_path = (Path(os.environ.get("LOCALAPPDATA", "")) / "Freelancer" / "FLSpew.txt")
+    spew_out = log_dir / f"{file_stem}.FLSpew.txt"
+    if spew_out.exists():
+        spew_out.unlink()
+    spew_before = spew_path.stat().st_mtime_ns if spew_path.is_file() else None
+
     try:
         for src, dst in stage_files:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             staged_extra.append(dst)
+
+        if data_files:
+            build_data_overlay(STAGING_DIR / "DATA", REPO_ROOT / "DATA", data_files)
 
         if save_src is not None:
             sp_dir.mkdir(parents=True, exist_ok=True)
@@ -1670,6 +1843,12 @@ def run_scenario(
         if disturber is not None:
             disturbance = disturber.stop()
         remove_staged_files(staged_extra)
+        if data_files:
+            ensure_data_junction(STAGING_DIR / "DATA", REPO_ROOT / "DATA")
+        # The game rewrites FLSpew.txt at every start; a file changed since the start of the run
+        # is this run's.
+        if spew_path.is_file() and spew_path.stat().st_mtime_ns != spew_before:
+            shutil.copy2(spew_path, spew_out)
 
         if staged_save_path is not None and staged_save_path.exists():
             staged_save_path.unlink()
@@ -1708,7 +1887,7 @@ def run_scenario(
     if returncode == NET_GUARD_FAILED_EXIT_CODE:
         raise RuntimeError(f"The network guard could not be installed; the probe ended the game. "
                            f"Log: {log_path}")
-    if returncode != 0:
+    if returncode != expected_exit:
         raise RuntimeError(
             f"freelancer.exe exited with non-zero code {returncode}."
             f"{message_box_report(log_path)} Log: {log_path}"
@@ -1752,7 +1931,12 @@ def run_scenario(
     event_types = {ev.get("event") for ev in events}
     if "watchdog_timeout" in event_types:
         raise RuntimeError(f"Probe hit internal watchdog timeout. Log: {log_path}")
-    for required in ("dll_attach", "vtable_hooked", "create_buffers", "first_3d_scene_frame", "quit_requested"):
+    # A run with an expected exit code (a fatal message, or the game's own exit) ends before
+    # the quit step.
+    required_events = ("dll_attach", "vtable_hooked", "create_buffers", "first_3d_scene_frame", "quit_requested")
+    if exit_checks:
+        required_events = ("dll_attach", "vtable_hooked", "create_buffers")
+    for required in required_events:
         if required not in event_types:
             raise RuntimeError(f"Missing expected probe event '{required}' in {log_path}")
 
@@ -1819,6 +2003,10 @@ def run_scenario(
     wait_timeouts = [ev for ev in events
                      if ev.get("event") in ("wait_event_timeout", "wait_control_timeout", "wait_state_timeout")]
     expect_results = check_expectations(events, checks)
+    expect_results += check_spew(spew_out, spew_checks)
+    if exit_checks:
+        expect_results.append({"key": "exit_code", "expected": exit_checks[-1], "observed": returncode,
+                               "ok": returncode == expected_exit})
     controls_missing = [ev for ev in events if ev.get("event") == "control_not_found"]
     stopped = next((ev for ev in events if ev.get("event") == "scenario_stopped"), None)
     prompts_open = [ev for ev in events if ev.get("event") == "prompt_open"]
@@ -1848,6 +2036,7 @@ def run_scenario(
         "scenario": scenario_rel,
         "overrides": [f"{k}={v}" for k, v in overrides],
         "log": str(log_path),
+        "spew": str(spew_out) if spew_out.is_file() else None,
         "trace": trace_summary,
         "virtual_clock": (
             {k: clock.get(k) for k in ("enabled", "fps", "paced", "seed_fixed", "seed")}
@@ -2242,10 +2431,12 @@ SCENARIO_DIR = PACKAGE_DIR / "scenarios"
 
 def select_regression_scenarios(names: list[str]) -> list[Path]:
     """`scenarios/regress_*.ini`, sorted; with names only those whose stem matches a name (the
-    stem, the stem without `regress_`, or a glob pattern on either)."""
-    available = sorted(SCENARIO_DIR.glob("regress_*.ini"))
+    stem, the stem without `regress_`, or a glob pattern on either). The crash offset scenarios
+    (`scenarios/crash_*.ini`) run only when a name selects them."""
+    regression = sorted(SCENARIO_DIR.glob("regress_*.ini"))
     if not names:
-        return available
+        return regression
+    available = regression + sorted(SCENARIO_DIR.glob("crash_*.ini"))
 
     def matches(path: Path, name: str) -> bool:
         stem = path.stem.lower()

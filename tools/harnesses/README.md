@@ -194,6 +194,7 @@ Supported `[probe]` settings:
 - `missile_test = <launches>`: the missile trace, and the server fires that many lock-on missiles from the first player's ship: while it is docked the ship gets `missile_test_launcher` (default `missile01_mark01`) on `missile_test_hardpoint` (`HpWeapon02`) of loadout `missile_test_loadout` (`MP_ge_fighter`) and `missile_test_ammo_count` (`60`) rounds of `missile_test_ammo` (`missile01_mark01_ammo`); from `missile_test_delay` (`15`) real seconds after the launch into space, every `missile_test_interval` (`16`) seconds a crate (`pub::SpaceObj::CreateLoot`) `missile_test_range` (`700`) metres from the ship, `missile_test_angle` (`30`) degrees from its nose towards its x axis, moving at `missile_test_target_speed` (`0`) m/s along the ship's y axis; `IServerImpl::SetTarget` locks every equipment id of the ship on it and `IServerImpl::FireWeapon` fires them all at a point straight ahead, as a client's fire request does. The previous crate goes at the next launch; a hit destroys it (`target_gone` in `missile_end`). Server events `missile_launch`, `missile_tracked`, `missile_end`, `missile_hit`, `missile_test_done`.
 - `quit_grace = <seconds>`: time after the quit until the probe ends a process that has not exited (section 10; default `5`).
 - `stage_file = <src> -> <dst>` (repeatable): copies `<src>` (relative to the scenario folder) to `<dst>` (relative to `tools/harnesses/.staging/`) before the game starts and removes it, with any folder left empty, afterwards. `<dst>` must not lie under `DATA`, `bin` or `EXE`. Content reads data files as `<data path>\<relative path>`, so a file staged as `fl_probe_msn/x.ini` is read by the game as `..\fl_probe_msn\x.ini` relative to `DATA`.
+- `data_file`, `data_append` and `data_prepend = <src> -> <dst>` (repeatable): change a game data file for this run only. `<src>` is relative to the scenario folder (or absolute), `<dst>` a path below `DATA` (case-insensitive; a leading `DATA/` is allowed). With either key the runner replaces the `.staging/DATA` junction by a real folder for the run: the folders on the way to each `<dst>` are real folders, every other folder is a junction to the game's folder and every other file in a real folder is a copy. `data_file` puts `<src>` in place of the game's file (or adds it when the game has none); `data_append` writes the game's file in text form (a binary INI is decoded) followed by `<src>`, `data_prepend` writes `<src>` followed by the game's file (for loaders that take the first section of a nickname, such as `mbases.ini`). After the run the folder is removed (junctions are unlinked, never entered) and the junction is restored; a leftover folder from an interrupted run is removed before the next run. The game's own `DATA` folder is not written.
 
 Supported `[step_N]` actions:
 - `wait`: waits until `min_scene_frames` total 3D frames have rendered, then waits for `seconds`, `frames` (`SwapBuffers` calls), and `scene_frames` within the step.
@@ -231,7 +232,9 @@ guide_not_followed.fail_text_id = 0x44160000
 
 - The key is `<event>.<field>` or `<event>.<type>.<field>`. It selects the first log event with that `event` name and, when given, that `type` or `kind` value, and compares its `field` with the value. `<event>#<n>` selects the n-th such event instead (counted from 1), e.g. `instant_tradelane#2.lane_id`.
 - The fields `min_count` and `max_count` compare the number of matching events instead (at least / at most the value).
-- Values that parse as numbers (decimal or `0x` hex) compare as numbers; other values compare as case-insensitive text.
+- Values that parse as numbers (decimal or `0x` hex) compare as numbers; other values compare as case-insensitive text. A text value with `*` is a wildcard pattern (`*` any text, `?` one character).
+- `spew.contains = <text>` and `spew.lacks = <text>` (repeatable) check the lines of the game's `FLSpew.txt` written in this run: some line holds the text, or none does (case-insensitive, `*` and `?` as above). In single player client and server write into the same file. The runner copies the file to `<out dir>/<scenario>.FLSpew.txt` (summary key `spew`). The scenario parser cuts a value at `;`, so a pattern stops before a `;` of the line.
+- `exit_code = <n>`: the game's exit code (default `0`; a fatal error answered by the probe gives `1`). With this key the run also passes when the game ends before its first 3D scene frame (a failed login, a fatal error at start).
 - A run passes when every check holds, no `wait_event_timeout`, `wait_control_timeout`, `control_not_found`, `fault` (section 8) or failed `heap_check` was logged, and no prompt was open at the end. The summary lists each check with the observed value (`expect`), the traced `guide_not_followed`, `mission_message` and `tether_object` events (`game_events`), `passed`, the staged binaries folder (`bin`) and a short SHA-256 of its `Content.dll`, the render device (`render_device`), the answered message boxes (`message_boxes`) and the skipped optional screenshots (`skipped_screenshots`) and the control selectors without a match (`controls_not_found`). The exit code is `0` for a pass and `1` otherwise.
 
 ### S3-02 Test Missions (`scenarios/s302_*.ini`)
@@ -252,6 +255,46 @@ guide_not_followed.fail_text_id = 0x44160000
 - Return steps (`s302_gotovec_return.ini`, same clock settings): the mission script (`s302/s302_gotovec_return_msn.ini`) sends the player's ship 1.2 km west 11 s after King's spawn and makes it follow King 80 s after the spawn. `wait_event send_comm` count 3, `wait_event tether_object` count 4 (TETHER_ENTER_FAR), 75 s wait (the time in which no `GUIDE_NOT_FOLLOWED` may come), quit. The count goes from 5 to 2 and back to 5; no `GUIDE_NOT_FOLLOWED` follows.
 - Expected values: the Guide variant reports the float bits of 600.0 (`0x44160000`) for a build without the S3-02 change (`[expect.before]`) and `1`, shown as text `0x5462`, for a build with it (`[expect.after]`). The GotoVec variant expects exactly two `tether_object` and two `send_comm` events and no `guide_not_followed` or failure message for a build without the GA-053 fix (`[expect.before]`), and five of each, one `guide_not_followed` with fail text 23175 and the failure message 23175 for a build with it (`[expect.after]`). The return variant expects four or five `tether_object` and `send_comm` events and neither `guide_not_followed` nor a failure message.
 - Lane variant (`s302_lane.ini`, virtual clock, null render device, about 4 s of game time): `s302/s302_lane_msn.ini` turns random population off and launches a Liberty Navy fighter (`lane_wing`) from Planet Manhattan's docking ring `Dock_Ring_Li01_01`, which puts it in the docking list until it has cleared the ring. 1 s later a second one (`lane_lead`) spawns in space with the objective list `MakeNewFormation = fighter_li_n, lane_wing` and `InstantTradelane = Li01_Trade_Lane_Ring_147`; 1 s after that `Act_Destroy = lane_lead, EXPLODE` makes `lane_wing` the new leader, which takes over the leader's InstantTradelane directive and submits it. Expected values: the first `instant_tradelane` event (the leader's) names ring `Li01_Trade_Lane_Ring_147` (2256660417) with lane speed bits 0 for any build; the second (the new leader's) names `Dock_Ring_Li01_01` (2755957258) with lane speed bits 1 for a build without the S3-02 change (`[expect.before]`) and the leader's ring with bits 0 for a build with it (`[expect.after]`).
+
+### Crash Offset Scenarios (`scenarios/crash_*.ini`)
+
+Each scenario stages one or more data or save errors from the crash offset list (`docs/crash_offsets.md`) and expects the log line or fatal message of the port and no fault. A build without the guards faults on them. Fixtures are in `scenarios/crash/`; the comment at the head of each scenario names the offsets and the change.
+
+- Common settings: virtual clock (60 fps, unpaced), null render device, trace, fault log, heap check every 600 frames. The save is `regress/li01_space_save.fl` (in space near Planet Manhattan) unless the scenario names another. Steps: `wait_event entered_space` (or `entered_base`), a planned wait of a few seconds of game time, quit. A run takes 2 to 4 s.
+- Data changes go through `data_file` / `data_append`; mission scripts through `stage_file` and a save whose `[StoryInfo]` loads them as `GenericMission`.
+
+| Scenario | Change | Offsets |
+|---|---|---|
+| `crash_goods` | four goods appended to `goods.ini`: no equipment line, an unknown equipment, a package with an unknown hull, a package with an unknown addon | common 10dea, 10dce, 10ac1, aa91a |
+| `crash_motor` | a `[Motor]` without nickname appended to `weapon_equip.ini` | common 97e93 |
+| `crash_equip` | guns with an unknown projectile, a munition with an unknown `const_effect`, a gun model without `HpFire01`, mounted by the save; the steps fire | common 52753, 96879; freelancer 13f4d7, 12d1e4 |
+| `crash_inherit` | a `[ShieldGenerator]` with `inherit` appended to `st_equip.ini` | ntdll 109d8 |
+| `crash_asteroid_zone` | an `[Asteroids]` block of Li01 naming a missing zone | common 45c30 and its client and server places |
+| `crash_asteroid_field` | an asteroid field file with an exclusion of a missing zone (followed by its keys) and an unknown `[Cube]` asteroid | common 5be63, 44a99 |
+| `crash_nebula_zone` | a `[Nebula]` block of Li01 naming a missing zone | client `[Nebula]` loader (no listed offset) |
+| `crash_nebula_file` | a `[Nebula]` block of Li01 whose file does not exist, ahead of the player | freelancer 108853, 25640 |
+| `crash_patrol_encounters` | a zone with no `path_label` listing a `patrol_path` encounter that arrives by cruise | content db0f1 |
+| `crash_system_encounter` | a zone naming an `[EncounterParameters]` whose file does not exist and an encounter that is not declared | content d9151 |
+| `crash_encounter_files` | six encounter files: a permutation past the formations, no `[EncounterFormation]`, a `feeling_to_formation` past the formations, a first ship line with minimum 0, permutation weights adding up to 0, an unknown formation | content 55727, 53b9f, c491f, 55540, 5ccd4 |
+| `crash_factions` | two reputation groups appended to `initialworld.ini`, one without `[FactionProps]`, one whose `[FactionProps]` names an unknown `npc_ship` | content 95598, 9566d, 956e4 |
+| `crash_lane_ring` | a lane ring with no neighbours; the mission docks the player with it | common 62555 |
+| `crash_mission_objects` | a mission with ships of an unknown archetype and loadout, solars of an unknown archetype and loadout, loot of an unknown good, a trigger without condition | content 1833f; server 17f38; common 9143 |
+| `crash_mission_docked` | a docked save whose `location` is no room, and a mission that runs `Act_PobjIdle`, `Act_DockRequest` and `Act_PlayerForm` while the player is docked | content 2d541; freelancer 3bb07 |
+| `crash_save_records` | a save with a nav marker log value, nine accessories, no scanner, an unknown equipment and cargo, a `[Group]` not in `initialworld.ini` | server 76fdf; freelancer ed422; common c22fe; ntdll 11689 |
+| `crash_save_ship` | a save with an unknown `ship_archetype`; the login fails, exit code 0 | common 91f38 |
+| `crash_base_npcs` | a Planet Manhattan `[MBase]` block put before `mbases.ini`: a `[BaseFaction]` npc without `[GF_NPC]`, npcs with a body that does not exist; script lines without voice (`gcsexcl.ini`) and without segment (`genericscripts.ini`); the bar is the start room | content 12e10, 63a98, 639c6 |
+| `crash_base_start_room` | a base ini whose `start_room` is no room; the game stops with a message, exit code 1 | freelancer 3bb07 |
+| `crash_empty_system` | a system with no solar appended to `universe.ini`, the save in it | freelancer d1744 |
+
+```powershell
+# Run every crash scenario once on bin/ (about a minute)
+python -m tools.harnesses.fl_probe suite --only "crash_*"
+
+# Run one on a build without the guards: the run fails with the fault
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/crash_goods.ini --bin .agent-tools/harness-s302/bin_base
+```
+
+`suite` runs the crash scenarios only when `--only` names them.
 
 ### Usage
 

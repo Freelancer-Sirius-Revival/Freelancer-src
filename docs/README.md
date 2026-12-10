@@ -21,6 +21,7 @@ The repository contains no game data. To build and run it you need your own copy
 | Know which bugs of the original are fixed | [retail_bugs_fixed.md](retail_bugs_fixed.md): one row per fix, and a second table of optional fixes that are off by default |
 | Know which bugs and oddities of the original the code keeps on purpose | [retail_bugs_kept.md](retail_bugs_kept.md): each with the reason it is kept |
 | Know which checks the code makes on network input that the original does not make | [network_hardening.md](network_hardening.md) |
+| Look up a crash offset of the original game | [crash_offsets.md](crash_offsets.md): the community's list, what the code shows as the cause and what the port does |
 | Work on one part of the game | the module pages below |
 | Change code | [refactoring.md](refactoring.md): the code rules |
 
