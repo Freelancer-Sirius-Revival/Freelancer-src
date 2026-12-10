@@ -592,7 +592,8 @@ def check_expectations(
     that `event` name (and that `type` or `kind` value), or with `<event>#<n>` the n-th (counted
     from 1), with `<event>#last` the last.
     The fields `min_count` and `max_count` compare the number of matching events instead.
-    Numbers compare as numbers (hex allowed), other values as case-insensitive text."""
+    Numbers compare as numbers (hex allowed), other values as case-insensitive text; a value
+    that starts with `>=`, `<=`, `>` or `<` compares the observed number with the number after it."""
     results: list[dict[str, Any]] = []
     for key, expected in checks:
         parts = key.split(".")
@@ -630,6 +631,14 @@ def check_expectations(
                             "detail": "no matching event"})
             continue
         observed = matching[-1 if position is None else position - 1].get(field)
+        comparison = next((op for op in (">=", "<=", ">", "<") if expected.strip().startswith(op)), None)
+        if comparison is not None:
+            limit = _parse_number(expected.strip()[len(comparison):].strip())
+            got = _parse_number(observed)
+            ok = limit is not None and got is not None and {
+                ">=": got >= limit, "<=": got <= limit, ">": got > limit, "<": got < limit}[comparison]
+            results.append({"key": key, "expected": expected, "observed": observed, "ok": ok})
+            continue
         want_num = _parse_number(expected)
         got_num = _parse_number(observed)
         if want_num is not None and got_num is not None:
@@ -2025,8 +2034,8 @@ def run_scenario(
         env["FL_PROBE_ROLE"] = "client"
         env["FL_PROBE_USER_DIR"] = str(MP_CLIENT_USER_DIR)
         env["FL_PROBE_MP_ACCOUNT"] = f"{account_name},{account_sig}"
-        # The client connects to this machine's own address: DirectPlay's connect to 127.0.0.1
-        # gets no answer from the server. mp_host names another local address.
+        # The client connects to this machine's own address by default; mp_host names another
+        # local address, 127.0.0.1 included.
         mp_host = probe_meta.get("mp_host", "own").strip()
         if mp_host.lower() == "own":
             mp_host = own_ipv4_for_clients()
@@ -2270,7 +2279,13 @@ def run_scenario(
             raise RuntimeError(f"video_stop failed in probe log: {vsp}")
         if int(vsp.get("frames_written", 0)) <= 0:
             raise RuntimeError(f"Video has zero frames written: {vsp}")
-        verify_mp4_file(Path(vsp["path"]))
+        if vsp.get("format") == "frames":
+            # A clip as PNG frames: the folder holds as many frames as the probe wrote.
+            frames = list(Path(vsp["path"]).glob("frame_*.png"))
+            if len(frames) != int(vsp.get("frames_written", 0)):
+                raise RuntimeError(f"Expected {vsp.get('frames_written')} frames in {vsp['path']}, found {len(frames)}")
+        else:
+            verify_mp4_file(Path(vsp["path"]))
 
     expected_dissects = [st for st in steps if st.get("action", "").lower() == "frame_dissect"]
     logged_dissects = [ev for ev in events if ev.get("event") == "frame_dissect"]
@@ -2294,6 +2309,12 @@ def run_scenario(
 
     wait_timeouts = [ev for ev in events
                      if ev.get("event") in ("wait_event_timeout", "wait_control_timeout", "wait_state_timeout")]
+    # light_count = true: the most lights on at one draw over the run, as the event light_summary.
+    light_lines = [ev for ev in events if ev.get("event") == "light_count"]
+    max_enabled_lights = max((int(ev.get("max_on", 0)) for ev in light_lines), default=None)
+    if max_enabled_lights is not None:
+        events.append({"event": "light_summary", "max_enabled_lights": max_enabled_lights,
+                       "lines": len(light_lines)})
     expect_results = check_expectations(events, checks)
     expect_results += check_spew(spew_out, spew_checks)
     if exit_checks:
@@ -2376,6 +2397,7 @@ def run_scenario(
         "net_blocked_unexpected": guard["unexpected"],
         "server": server_summary,
         "idle_connections": idle_summary,
+        "max_enabled_lights": max_enabled_lights,
         "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],
         "firewall_prompts": firewall_prompts,
         "passed": passed,

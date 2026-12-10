@@ -285,6 +285,7 @@ enum class StepAction {
     WaitControl,
     TypeText,
     WaitState,
+    Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
     Quit
 };
 
@@ -398,6 +399,11 @@ struct ProbeStep {
 
     // info = <text>: the step's line in the run overlay.
     std::string info;
+
+    // The scene actions (camera, marker, annotate, pop_sphere) and every key of the step in file
+    // order, read by RunSceneStep and the screenshot's `annotate`.
+    std::string sceneAction;
+    std::vector<std::pair<std::string, std::string>> rawKeys;
 };
 
 struct ProbeConfig {
@@ -476,7 +482,9 @@ struct ProbeConfig {
     double missileTestRange = 700.0;      // metres from the ship to the target crate
     double missileTestAngle = 30.0;       // degrees right of the ship's nose
     double missileTestTargetSpeed = 0.0;  // m/s of the crate, at right angles to the line of sight
-    double missileTestMaxTurn = 2.90333;  // rad/s: the missile's max_angular_velocity (missile01_mark01)
+    double missileTestMaxTurn = 2.90333;
+    // light_count = true: a `light_count` line every second with the most lights on at a draw.
+    bool lightCount = false;  // rad/s: the missile's max_angular_velocity (missile01_mark01)
     double missileTestInterval = 16.0;    // real seconds between launches
     double missileTestDelay = 15.0;       // real seconds from the launch into space to the first
     std::string missileTestLoadout = "MP_ge_fighter";
@@ -856,6 +864,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.missileTestAngle = std::atof(val.c_str());
     } else if (key == "missile_test_target_speed") {
         cfg.missileTestTargetSpeed = std::atof(val.c_str());
+    } else if (key == "light_count") {
+        cfg.lightCount = ToLower(val) == "true";
     } else if (key == "missile_test_max_turn") {
         cfg.missileTestMaxTurn = std::atof(val.c_str());
     } else if (key == "missile_test_interval") {
@@ -979,6 +989,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
         if (curSection == "probe") {
             ApplyProbeSetting(cfg, key, val);
         } else if (curStep != nullptr) {
+            curStep->rawKeys.emplace_back(key, val);
             if (key == "action") {
                 const std::string act = ToLower(val);
                 if (act == "wait") curStep->action = StepAction::Wait;
@@ -1000,6 +1011,11 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "type_text") curStep->action = StepAction::TypeText;
                 else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
+                else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
+                         act == "pair") {
+                    curStep->action = StepAction::Scene;
+                    curStep->sceneAction = act;
+                }
             } else if (key == "info") {
                 curStep->info = val;
             } else if (key == "min_scene_frames") {
@@ -3923,6 +3939,7 @@ int __cdecl HookSetTimer(const unsigned int& controller, const void* timer, floa
 }
 
 void ResolveNpcCommOffsetsFromPdb(HMODULE content);
+void SceneOnContentLoaded(HMODULE content);
 
 void InstallContentHooks() {
     HMODULE content = GetModuleHandleA("content.dll");
@@ -3962,6 +3979,7 @@ void InstallContentHooks() {
     if (g_Config.npcCommOffsetsFromPdb) {
         ResolveNpcCommOffsetsFromPdb(content);
     }
+    SceneOnContentLoaded(content);
 }
 
 // trace_positions: every interval a `positions` event with the player's ship (player id 1, the
@@ -8850,6 +8868,16 @@ HWND ResolveMainWindow() {
 
 // Forward declaration so watchdog / shutdown can finalize active MP4 cleanly.
 void StopVideoCaptureIfActive(const char* reason, int stepOrder);
+// The clip as PNG frames (video_start format = frames, or no H.264 encoder): <stem>_frames\.
+bool g_VideoFrames = false;
+std::string g_VideoFramesDir;
+// video_start contact_sheet = true: a copy of every frame at most 400 pixels wide, for
+// <stem>_sheet.png at the stop.
+bool g_VideoSheet = false;
+std::vector<std::vector<uint8_t>> g_VideoSheetFrames;
+std::vector<double> g_VideoSheetTimes;
+bool ComposeContactSheet(const std::string& path, const std::vector<std::vector<uint8_t>>& frames,
+                         const std::vector<double>& times, uint32_t width, uint32_t height);
 
 bool ValidateProcessHeaps(const char* where);
 void EnsureWatchdogStarted();
@@ -9043,6 +9071,10 @@ struct CaptureStats {
 
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 void OverlayReadServerLog();
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height);
+void RunSceneStep(const ProbeStep& step);
+extern bool g_VideoAnnotate;
+extern int g_LightsMaxSinceCapture;
 
 bool CopyLockDataToBgra(const RpLockData& lock, std::vector<uint8_t>& bgra, bool computeStats,
                         CaptureStats* outStats) {
@@ -9223,7 +9255,9 @@ HRESULT SaveBgraPngWic(const std::string& outPath, uint32_t width, uint32_t heig
     return encoder->Commit();
 }
 
-CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath) {
+// annotate: 0 the frame, 1 the frame with the scene annotations, 2 both (the annotated one as
+// <name>_annotated.png).
+CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, int annotate = 0) {
     CaptureStats stats;
     if (!g_OrigLockBuffer || !g_OrigUnlockBuffer) {
         stats.lockResult = -1;
@@ -9245,9 +9279,22 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath) 
         stats.wicHr = E_INVALIDARG;
         return stats;
     }
+    if (annotate == 2) {
+        std::vector<uint8_t> plain = bgra;
+        ComposeOverlayInto(plain.data(), stats.width, stats.height);
+        SaveBgraPngWic(resolvedPath, stats.width, stats.height, plain.data());
+    }
+    if (annotate != 0) {
+        ComposeAnnotationsInto(bgra.data(), stats.width, stats.height);
+    }
     ComposeOverlayInto(bgra.data(), stats.width, stats.height);
 
-    stats.wicHr = SaveBgraPngWic(resolvedPath, stats.width, stats.height, bgra.data());
+    std::string path = resolvedPath;
+    if (annotate == 2) {
+        const size_t dot = path.find_last_of('.');
+        path = (dot == std::string::npos ? path : path.substr(0, dot)) + "_annotated.png";
+    }
+    stats.wicHr = SaveBgraPngWic(path, stats.width, stats.height, bgra.data());
     stats.ok = SUCCEEDED(stats.wicHr);
     return stats;
 }
@@ -9348,9 +9395,48 @@ void DownscaleBgraBilinear(const uint8_t* src, uint32_t sw, uint32_t sh, uint8_t
     }
 }
 
+// Recording as PNG frames in <stem>_frames\: the state of a started capture without a writer.
+bool StartFrameSequence(const std::string& resolvedPath, uint32_t width, uint32_t height, uint32_t fps,
+                        int stepOrder, long encoderHr) {
+    const size_t dot = resolvedPath.find_last_of('.');
+    g_VideoFramesDir = (dot == std::string::npos ? resolvedPath : resolvedPath.substr(0, dot)) + "_frames";
+    EnsureParentDirectories(g_VideoFramesDir + "\\frame_0000.png");
+    // The frames of an earlier run go first.
+    WIN32_FIND_DATAA fd = {};
+    HANDLE find = FindFirstFileA((g_VideoFramesDir + "\\frame_*.png").c_str(), &fd);
+    if (find != INVALID_HANDLE_VALUE) {
+        do {
+            DeleteFileA((g_VideoFramesDir + "\\" + fd.cFileName).c_str());
+        } while (FindNextFileA(find, &fd));
+        FindClose(find);
+    }
+    QueryPerformanceFrequency(&g_QpcFreq);
+    QueryPerformanceCounter(&g_VideoStartQpc);
+    g_VideoFrames = true;
+    g_VideoPath = resolvedPath;
+    g_VideoWidth = width;
+    g_VideoHeight = height;
+    g_VideoFps = fps;
+    g_VideoFramesWritten = 0;
+    g_VideoNextTarget100ns = 0;
+    g_VideoLastSampleTime100ns = -1;
+    g_VideoDstBgra.resize(static_cast<size_t>(width) * height * 4);
+    g_VideoRecording = true;
+    char msg[1024];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"video_start\",\"step\":%d,\"path\":\"%s\",\"ok\":true,\"format\":\"frames\","
+                  "\"encoder_hr\":%ld,\"width\":%u,\"height\":%u,\"fps\":%u",
+                  stepOrder, JsonEscape(g_VideoFramesDir).c_str(), encoderHr, width, height, fps);
+    WriteLogLine(msg);
+    return true;
+}
+
 bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t height,
-                       uint32_t fps, uint32_t bitrate, int stepOrder) {
+                       uint32_t fps, uint32_t bitrate, int stepOrder, bool framesOnly = false) {
     StopVideoCaptureIfActive("restarted", stepOrder);
+    g_VideoFrames = false;
+    g_VideoSheetFrames.clear();
+    g_VideoSheetTimes.clear();
 
     EnterCriticalSection(&g_VideoLock);
     EnsureParentDirectories(resolvedPath);
@@ -9370,17 +9456,23 @@ bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t
     if (comHr == S_OK) {
         g_ComInitializedByProbe = true;
     }
+    if (framesOnly) {
+        const bool started = StartFrameSequence(resolvedPath, width, height, fps, stepOrder, 0);
+        LeaveCriticalSection(&g_VideoLock);
+        return started;
+    }
 
     HRESULT hr = S_OK;
     if (!g_MfStarted) {
         hr = MFStartup(MF_VERSION);
         if (FAILED(hr)) {
             char err[192];
-            std::snprintf(err, sizeof(err), "\"event\":\"video_start\",\"step\":%d,\"ok\":false,\"hr\":%ld",
+            std::snprintf(err, sizeof(err), "\"event\":\"video_encoder\",\"step\":%d,\"ok\":false,\"hr\":%ld",
                           stepOrder, static_cast<long>(hr));
             WriteLogLine(err);
+            const bool started = StartFrameSequence(resolvedPath, width, height, fps, stepOrder, static_cast<long>(hr));
             LeaveCriticalSection(&g_VideoLock);
-            return false;
+            return started;
         }
         g_MfStarted = true;
     }
@@ -9398,11 +9490,12 @@ bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t
     }
     if (FAILED(hr) || !writer) {
         char err[256];
-        std::snprintf(err, sizeof(err), "\"event\":\"video_start\",\"step\":%d,\"ok\":false,\"stage\":\"sink\",\"hr\":%ld",
+        std::snprintf(err, sizeof(err), "\"event\":\"video_encoder\",\"step\":%d,\"ok\":false,\"stage\":\"sink\",\"hr\":%ld",
                       stepOrder, static_cast<long>(hr));
         WriteLogLine(err);
+        const bool started = StartFrameSequence(resolvedPath, width, height, fps, stepOrder, static_cast<long>(hr));
         LeaveCriticalSection(&g_VideoLock);
-        return false;
+        return started;
     }
 
     IMFMediaType* outType = nullptr;
@@ -9444,11 +9537,13 @@ bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t
         writer->Release();
         char err[256];
         std::snprintf(err, sizeof(err),
-                      "\"event\":\"video_start\",\"step\":%d,\"ok\":false,\"stage\":\"config\",\"hr\":%ld",
+                      "\"event\":\"video_encoder\",\"step\":%d,\"ok\":false,\"stage\":\"config\",\"hr\":%ld",
                       stepOrder, static_cast<long>(hr));
         WriteLogLine(err);
+        DeleteFileA(resolvedPath.c_str());
+        const bool started = StartFrameSequence(resolvedPath, width, height, fps, stepOrder, static_cast<long>(hr));
         LeaveCriticalSection(&g_VideoLock);
-        return false;
+        return started;
     }
 
     QueryPerformanceFrequency(&g_QpcFreq);
@@ -9480,7 +9575,7 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
         return;
     }
     EnterCriticalSection(&g_VideoLock);
-    if (!g_VideoRecording || !g_VideoWriter) {
+    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames)) {
         LeaveCriticalSection(&g_VideoLock);
         return;
     }
@@ -9493,10 +9588,24 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
                   static_cast<double>(g_QpcFreq.QuadPart)
             : 0.0;
 
-    const HRESULT hr = g_VideoWriter->Finalize();
-    g_VideoWriter->Release();
-    g_VideoWriter = nullptr;
+    HRESULT hr = S_OK;
+    if (g_VideoWriter != nullptr) {
+        hr = g_VideoWriter->Finalize();
+        g_VideoWriter->Release();
+        g_VideoWriter = nullptr;
+    }
     g_VideoRecording = false;
+    std::string sheetPath;
+    if (g_VideoSheet && !g_VideoSheetFrames.empty()) {
+        const size_t dot = g_VideoPath.find_last_of('.');
+        sheetPath = (dot == std::string::npos ? g_VideoPath : g_VideoPath.substr(0, dot)) + "_sheet.png";
+        const uint32_t tw = (std::min)(g_VideoWidth, 400u);
+        if (!ComposeContactSheet(sheetPath, g_VideoSheetFrames, g_VideoSheetTimes, tw, tw * g_VideoHeight / g_VideoWidth)) {
+            sheetPath.clear();
+        }
+    }
+    g_VideoSheetFrames.clear();
+    g_VideoSheetTimes.clear();
 
     uint64_t fileBytes = 0;
     WIN32_FILE_ATTRIBUTE_DATA fad{};
@@ -9507,21 +9616,21 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
     char msg[1024];
     std::snprintf(
         msg, sizeof(msg),
-        "\"event\":\"video_stop\",\"step\":%d,\"reason\":\"%s\",\"path\":\"%s\",\"ok\":%s,\"frames_written\":%d,\"duration_s\":%.3f,\"bytes\":%llu,\"hr\":%ld",
-        stepOrder, reason ? reason : "step", JsonEscape(g_VideoPath).c_str(),
-        SUCCEEDED(hr) ? "true" : "false", g_VideoFramesWritten, durationS,
-        static_cast<unsigned long long>(fileBytes), static_cast<long>(hr));
+        "\"event\":\"video_stop\",\"step\":%d,\"reason\":\"%s\",\"path\":\"%s\",\"ok\":%s,\"format\":\"%s\",\"frames_written\":%d,\"duration_s\":%.3f,\"bytes\":%llu,\"hr\":%ld,\"sheet\":\"%s\"",
+        stepOrder, reason ? reason : "step", JsonEscape(g_VideoFrames ? g_VideoFramesDir : g_VideoPath).c_str(),
+        SUCCEEDED(hr) ? "true" : "false", g_VideoFrames ? "frames" : "mp4", g_VideoFramesWritten, durationS,
+        static_cast<unsigned long long>(fileBytes), static_cast<long>(hr), JsonEscape(sheetPath).c_str());
     WriteLogLine(msg);
     LeaveCriticalSection(&g_VideoLock);
 }
 
 void MaybeCaptureVideoFrame(void* pipeline) {
-    if (!g_VideoRecording || !g_VideoWriter || !g_OrigLockBuffer || !g_OrigUnlockBuffer) {
+    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames) || !g_OrigLockBuffer || !g_OrigUnlockBuffer) {
         return;
     }
 
     EnterCriticalSection(&g_VideoLock);
-    if (!g_VideoRecording || !g_VideoWriter) {
+    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames)) {
         LeaveCriticalSection(&g_VideoLock);
         return;
     }
@@ -9555,10 +9664,33 @@ void MaybeCaptureVideoFrame(void* pipeline) {
         return;
     }
 
+    if (g_VideoAnnotate) {
+        ComposeAnnotationsInto(g_VideoSrcBgra.data(), lock.width, lock.height);
+    }
     ComposeOverlayInto(g_VideoSrcBgra.data(), lock.width, lock.height);
     g_VideoDstBgra.resize(static_cast<size_t>(g_VideoWidth) * g_VideoHeight * 4);
     DownscaleBgraBilinear(g_VideoSrcBgra.data(), lock.width, lock.height, g_VideoDstBgra.data(),
                           g_VideoWidth, g_VideoHeight);
+    if (g_VideoSheet && g_VideoSheetFrames.size() < 1800) {
+        const uint32_t tw = (std::min)(g_VideoWidth, 400u);
+        const uint32_t th = tw * g_VideoHeight / g_VideoWidth;
+        std::vector<uint8_t> thumb(static_cast<size_t>(tw) * th * 4);
+        DownscaleBgraBilinear(g_VideoDstBgra.data(), g_VideoWidth, g_VideoHeight, thumb.data(), tw, th);
+        g_VideoSheetFrames.push_back(std::move(thumb));
+        g_VideoSheetTimes.push_back(static_cast<double>(elapsed100ns) / 10000000.0);
+    }
+    if (g_VideoFrames) {
+        char name[32];
+        std::snprintf(name, sizeof(name), "\\frame_%04d.png", g_VideoFramesWritten);
+        if (SUCCEEDED(SaveBgraPngWic(g_VideoFramesDir + name, g_VideoWidth, g_VideoHeight, g_VideoDstBgra.data()))) {
+            ++g_VideoFramesWritten;
+            while (g_VideoNextTarget100ns <= elapsed100ns) {
+                g_VideoNextTarget100ns += frameDur100ns;
+            }
+        }
+        LeaveCriticalSection(&g_VideoLock);
+        return;
+    }
 
     const DWORD dstStride = g_VideoWidth * 4;
     const DWORD dstBytes = dstStride * g_VideoHeight;
@@ -11721,6 +11853,7 @@ const char* StepActionName(StepAction action) {
     case StepAction::WaitControl: return "wait_control";
     case StepAction::TypeText: return "type_text";
     case StepAction::WaitState: return "wait_state";
+    case StepAction::Scene: return "scene";
     case StepAction::Quit: return "quit";
     }
     return "unknown";
@@ -11937,7 +12070,13 @@ void AdvanceScenarioPreSwap(void* pipeline) {
 
         if (step.action == StepAction::Screenshot) {
             const std::string resolved = ResolveOutputPath(step.path);
-            const CaptureStats stats = CaptureScreenshot(pipeline, resolved);
+            std::string annotateMode;
+            for (const auto& kv : step.rawKeys) {
+                if (kv.first == "annotate") annotateMode = ToLower(kv.second);
+            }
+            const int annotate = annotateMode == "both" ? 2 : (annotateMode == "only" || annotateMode == "true") ? 1 : 0;
+            const CaptureStats stats = CaptureScreenshot(pipeline, resolved, annotate);
+            g_LightsMaxSinceCapture = 0;
             char msg[1024];
             std::snprintf(
                 msg, sizeof(msg),
@@ -12018,13 +12157,28 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
+        if (step.action == StepAction::Scene) {
+            RunSceneStep(step);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
         if (step.action == StepAction::VideoStart) {
+            g_VideoAnnotate = false;
+            g_VideoSheet = false;
+            bool framesOnly = false;
+            for (const auto& kv : step.rawKeys) {
+                if (kv.first == "annotate") g_VideoAnnotate = ToLower(kv.second) == "true";
+                if (kv.first == "contact_sheet") g_VideoSheet = ToLower(kv.second) == "true";
+                if (kv.first == "format") framesOnly = ToLower(kv.second) == "frames";
+            }
             const std::string resolved = ResolveOutputPath(step.path);
             const uint32_t vw = step.videoWidth ? step.videoWidth : g_Config.videoWidth;
             const uint32_t vh = step.videoHeight ? step.videoHeight : g_Config.videoHeight;
             const uint32_t vfps = step.videoFps ? step.videoFps : g_Config.videoFps;
             const uint32_t vbr = step.videoBitrate ? step.videoBitrate : g_Config.videoBitrate;
-            StartVideoCapture(resolved, vw, vh, vfps, vbr, step.order);
+            StartVideoCapture(resolved, vw, vh, vfps, vbr, step.order, framesOnly);
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -12322,7 +12476,14 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             if (step.eventName.rfind("server.", 0) == 0) {
                 OverlayReadServerLog();
             }
+            // since_step = true: the events counted from the start of this step.
+            static int eventBase = 0;
+            bool sinceStep = false;
+            for (const auto& kv : step.rawKeys) {
+                if (kv.first == "since_step") sinceStep = ToLower(kv.second) == "true";
+            }
             if (!g_StepTimerStarted) {
+                eventBase = sinceStep ? GetGameEventCount(step.eventName) : 0;
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
                 g_StepFrames = 0;
@@ -12335,7 +12496,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 WriteLogLine(msg);
             }
             const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
-            const int seen = GetGameEventCount(step.eventName);
+            const int seen = GetGameEventCount(step.eventName) - eventBase;
             const bool reached = seen >= step.eventCount;
             if (!reached && waitedSec < step.timeout) {
                 return;
@@ -12345,11 +12506,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             // ends the step (wait_event_elapsed).
             char msg[320];
             std::snprintf(msg, sizeof(msg),
-                          "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"waited_s\":%.3f,\"frame\":%d",
+                          "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"since_step\":%s,\"waited_s\":%.3f,\"frame\":%d",
                           reached ? "wait_event_done" : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
                           step.order,
-                          JsonEscape(step.eventName).c_str(), step.eventCount, seen, waitedSec,
-                          g_TotalFrames);
+                          JsonEscape(step.eventName).c_str(), step.eventCount, seen, sinceStep ? "true" : "false",
+                          waitedSec, g_TotalFrames);
             WriteLogLine(msg);
             if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_event_timeout");
@@ -12917,8 +13078,48 @@ Genresult __stdcall HookSetTextureStageTexture(void* self, int stage, void* hand
     return gr;
 }
 
+// Light count: the light handles that SetLightEnable turned on (DestroyLight drops one), sampled
+// at every draw call: the most at one draw since the last `light_count` line and since the last
+// screenshot ({lights} in annotations).
+using FnSetLightEnable = Genresult(__stdcall*)(void* self, void* handle, int enable);
+using FnDestroyLight = Genresult(__stdcall*)(void* self, void* handle);
+constexpr size_t kSlotDestroyLight = 39;
+constexpr size_t kSlotSetLightEnable = 41;
+FnSetLightEnable g_OrigSetLightEnable = nullptr;
+FnDestroyLight g_OrigDestroyLight = nullptr;
+std::vector<void*> g_LightsOn;
+int g_LightsMaxSinceLine = 0;
+int g_LightsMaxSinceCapture = 0;
+int g_LightDraws = 0;
+
+void NoteLightsAtDraw() {
+    const int on = static_cast<int>(g_LightsOn.size());
+    ++g_LightDraws;
+    g_LightsMaxSinceLine = (std::max)(g_LightsMaxSinceLine, on);
+    g_LightsMaxSinceCapture = (std::max)(g_LightsMaxSinceCapture, on);
+}
+
+Genresult __stdcall HookSetLightEnable(void* self, void* handle, int enable) {
+    const auto it = std::find(g_LightsOn.begin(), g_LightsOn.end(), handle);
+    if (enable != 0 && it == g_LightsOn.end()) {
+        g_LightsOn.push_back(handle);
+    } else if (enable == 0 && it != g_LightsOn.end()) {
+        g_LightsOn.erase(it);
+    }
+    return g_OrigSetLightEnable(self, handle, enable);
+}
+
+Genresult __stdcall HookDestroyLight(void* self, void* handle) {
+    const auto it = std::find(g_LightsOn.begin(), g_LightsOn.end(), handle);
+    if (it != g_LightsOn.end()) {
+        g_LightsOn.erase(it);
+    }
+    return g_OrigDestroyLight(self, handle);
+}
+
 Genresult __stdcall HookDrawPrimitive(void* self, unsigned long prim, unsigned int fvf,
                                       const void* verts, unsigned int count, void* unused) {
+    NoteLightsAtDraw();
     const Genresult gr = g_OrigDrawPrimitive(self, prim, fvf, verts, count, unused);
     g_SelectedVb = nullptr;
     g_SelectedVbFvf = 0;
@@ -12936,6 +13137,7 @@ Genresult __stdcall HookDrawIndexedPrimitiveUp(void* self, unsigned long prim, u
                                                const void* verts, unsigned int vertCount,
                                                const void* indices, unsigned int indexCount,
                                                unsigned long unused) {
+    NoteLightsAtDraw();
     const Genresult gr =
         g_OrigDrawIndexedPrimitiveUp(self, prim, fvf, verts, vertCount, indices, indexCount, unused);
     g_SelectedVb = nullptr;
@@ -12953,6 +13155,7 @@ Genresult __stdcall HookDrawIndexedPrimitiveUp(void* self, unsigned long prim, u
 Genresult __stdcall HookDrawPrimitiveVB(void* self, unsigned long prim, void* vb,
                                         unsigned int startVertex, unsigned int count,
                                         void* unused) {
+    NoteLightsAtDraw();
     const Genresult gr = g_OrigDrawPrimitiveVB(self, prim, vb, startVertex, count, unused);
     if (vb && vb != reinterpret_cast<void*>(static_cast<intptr_t>(-1))) {
         g_SelectedVb = vb;
@@ -12979,6 +13182,7 @@ Genresult __stdcall HookDrawIndexedPrimitiveVB(void* self, unsigned long prim, v
                                                unsigned int baseVertex, unsigned int numVerts,
                                                const void* indices, unsigned int indexCount,
                                                unsigned long unused) {
+    NoteLightsAtDraw();
     const Genresult gr = g_OrigDrawIndexedPrimitiveVB(self, prim, vb, baseVertex, numVerts,
                                                       indices, indexCount, unused);
     if (vb && vb != reinterpret_cast<void*>(static_cast<intptr_t>(-1))) {
@@ -13078,6 +13282,1843 @@ Genresult __stdcall HookRpVb_SelectVB(void* vbSelf, void* handle) {
 }
 
 // ---------------------------------------------------------------------------
+// Scene tools: cameras, markers, annotations, population spheres, objective zones
+// ---------------------------------------------------------------------------
+//
+// Steps `camera`, `marker`, `annotate` and `pop_sphere` (StepAction::Scene) set state that the
+// frames use:
+// - A camera override: the active space camera's DrawScene (CGameCamera vtable slot 30, checked
+//   against the DrawScene symbols of freelancer.pdb) is patched per camera class. While an
+//   override is set, the hook writes the camera's WorldXform (rotation, then position) and marks
+//   its view dirty before the original draws the scene; the HUD drawn after the scene uses the
+//   same camera, and the probe puts the game's transform back after SwapBuffers, before the
+//   camera's next Update. Modes: overview (from above, north up), free (position and target),
+//   orbit (around an object, optionally turning), follow (behind an object along its heading).
+// - Markers and annotations: drawn into captures only (screenshot `annotate`, video_start
+//   `annotate`), never on the game's screen. World points are projected with the camera the
+//   frame was drawn with: p = R^T (world - position), screen = (ScreenCenterX + XScale p.x / -p.z,
+//   ScreenCenterY + YScale p.y / -p.z).
+// - Objects come from Server.dll (pub::System::ScanObjects, pub::SpaceObj::GetLocation,
+//   pub::SpaceObj::GetHardpoint), names from the nickname lines of DATA\UNIVERSE hashed with
+//   Common.dll's CreateID. Single player only: a multiplayer client reaches its own ship.
+// - pop_sphere calls Content.dll's SpacePopAddExclusionSphere / SpacePopRemoveExclusionSphere
+//   (found in Content.pdb, with or without the systemID parameter of the build); the marker
+//   `pop_spheres` reads g_SpacePopExclusionSpheres.
+// - rm_objective_zone: Content.dll's import of pub::Zone::GetSystem is hooked; a call from the
+//   last call site inside CRandomMissionLoader::PickObjectiveZone (Content.pdb) is the picked
+//   zone of a random mission offer, the calls from its other site are the candidates.
+
+constexpr size_t kCameraDrawSceneSlot = 30;  // CGameCamera::DrawScene (vtable offset 0x78)
+
+struct SceneAccess {
+    bool resolved = false;
+    bool ok = false;
+    const uint8_t* spaceApp = nullptr;  // &g_SpaceApp
+    long activeCamera = -1;             // CSpaceApp::m_ActiveCamera
+    long worldXform = -1;               // CSpaceCamera members
+    long viewDirty = -1;
+    long centerX = -1;
+    long centerY = -1;
+    long xScale = -1;
+    long yScale = -1;
+    long halfFovX = -1;
+    std::vector<uintptr_t> drawSceneFns;
+};
+
+SceneAccess g_SceneAccess;
+
+BOOL CALLBACK CollectDrawSceneSymbols(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
+    auto* out = static_cast<std::vector<uintptr_t>*>(context);
+    const size_t len = std::strlen(sym->Name);
+    const char suffix[] = "::DrawScene";
+    if (len >= sizeof(suffix) - 1 && std::strcmp(sym->Name + len - (sizeof(suffix) - 1), suffix) == 0) {
+        out->push_back(static_cast<uintptr_t>(sym->Address));
+    }
+    return TRUE;
+}
+
+void ResolveSceneAccess() {
+    SceneAccess& a = g_SceneAccess;
+    if (a.resolved) {
+        return;
+    }
+    a.resolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F6F));
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(exe, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            PdbGlobalSearch app = {"g_SpaceApp", 0};
+            SymEnumSymbols(symHandle, base, "*g_SpaceApp", FindPdbGlobal, &app);
+            if (app.address != 0) {
+                a.spaceApp = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(app.address));
+                a.activeCamera = PdbMemberOffset(symHandle, base, app.typeIndex, L"m_ActiveCamera", 0);
+            }
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CSpaceCamera", sym)) {
+                const ULONG type = sym->TypeIndex;
+                a.worldXform = PdbMemberOffset(symHandle, base, type, L"WorldXform", 0);
+                a.viewDirty = PdbMemberOffset(symHandle, base, type, L"ViewDirty", 0);
+                a.centerX = PdbMemberOffset(symHandle, base, type, L"ScreenCenterX", 0);
+                a.centerY = PdbMemberOffset(symHandle, base, type, L"ScreenCenterY", 0);
+                a.xScale = PdbMemberOffset(symHandle, base, type, L"XScale", 0);
+                a.yScale = PdbMemberOffset(symHandle, base, type, L"YScale", 0);
+                a.halfFovX = PdbMemberOffset(symHandle, base, type, L"HalfFovXDeg", 0);
+            }
+            SymEnumSymbols(symHandle, base, "*DrawScene", CollectDrawSceneSymbols, &a.drawSceneFns);
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    a.ok = a.spaceApp != nullptr && a.activeCamera >= 0 && a.worldXform >= 0 && a.viewDirty >= 0 &&
+           a.centerX >= 0 && a.centerY >= 0 && a.xScale >= 0 && a.yScale >= 0 && a.halfFovX >= 0 &&
+           !a.drawSceneFns.empty();
+    char msg[200];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"scene_access\",\"source\":\"pdb\",\"ok\":%s,\"draw_scene_fns\":%u",
+                  a.ok ? "true" : "false", static_cast<unsigned>(a.drawSceneFns.size()));
+    WriteLogLine(msg);
+}
+
+// ---- Points, objects, names ----
+
+using FnCreateId = unsigned int(__cdecl*)(const char* name);
+using FnGetHardpoint = int(__cdecl*)(const unsigned int& obj, const char* name, float* position, float* orientation);
+
+FnCreateId SceneCreateId() {
+    static FnCreateId fn = nullptr;
+    static bool looked = false;
+    if (!looked) {
+        looked = true;
+        HMODULE common = GetModuleHandleA("common.dll");
+        if (common != nullptr) {
+            fn = reinterpret_cast<FnCreateId>(GetProcAddress(common, "CreateID"));
+            if (fn == nullptr) {
+                fn = reinterpret_cast<FnCreateId>(GetProcAddress(common, "?CreateID@@YAIPBD@Z"));
+            }
+        }
+    }
+    return fn;
+}
+
+// Nickname of a hashed id: every `nickname = ` line of the ini files under DATA\UNIVERSE, read
+// once.
+std::unordered_map<unsigned int, std::string> g_SceneNicknames;
+bool g_SceneNicknamesLoaded = false;
+
+// The string values of every `nickname` entry of a BINI file: "BINI", version, offset of the
+// string table; then sections (name offset u16, entry count u16), entries (name offset u16,
+// value count u8) and values (type u8: 1 int, 2 float, 3 string offset; 4 bytes).
+void ReadBiniNicknames(const std::vector<char>& data, std::vector<std::string>& out) {
+    const size_t size = data.size();
+    const auto u16 = [&](size_t at) { return static_cast<unsigned>(static_cast<uint8_t>(data[at])) |
+                                             (static_cast<unsigned>(static_cast<uint8_t>(data[at + 1])) << 8); };
+    uint32_t strings = 0;
+    std::memcpy(&strings, data.data() + 8, 4);
+    if (strings > size) {
+        return;
+    }
+    const auto text = [&](size_t offset) -> std::string {
+        const size_t at = strings + offset;
+        if (at >= size) return std::string();
+        const char* begin = data.data() + at;
+        return std::string(begin, strnlen(begin, size - at));
+    };
+    size_t at = 12;
+    while (at + 4 <= strings) {
+        const unsigned entries = u16(at + 2);
+        at += 4;
+        for (unsigned e = 0; e < entries && at + 3 <= strings; ++e) {
+            const std::string name = text(u16(at));
+            const unsigned values = static_cast<uint8_t>(data[at + 2]);
+            at += 3;
+            for (unsigned v = 0; v < values && at + 5 <= strings; ++v) {
+                uint32_t value = 0;
+                std::memcpy(&value, data.data() + at + 1, 4);
+                if (v == 0 && data[at] == 3 && _stricmp(name.c_str(), "nickname") == 0) {
+                    out.push_back(text(value));
+                }
+                at += 5;
+            }
+        }
+    }
+}
+
+void LoadNicknamesFrom(const std::string& dir, FnCreateId createId, int depth) {
+    WIN32_FIND_DATAA fd = {};
+    HANDLE find = FindFirstFileA((dir + "\\*").c_str(), &fd);
+    if (find == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    do {
+        const std::string name = fd.cFileName;
+        if (name == "." || name == "..") {
+            continue;
+        }
+        const std::string full = dir + "\\" + name;
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+            if (depth < 4) {
+                LoadNicknamesFrom(full, createId, depth + 1);
+            }
+            continue;
+        }
+        if (ToLower(name).size() < 4 || ToLower(name).substr(name.size() - 4) != ".ini") {
+            continue;
+        }
+        FILE* f = std::fopen(full.c_str(), "rb");
+        if (f == nullptr) {
+            continue;
+        }
+        std::vector<char> data;
+        char chunk[65536];
+        size_t got = 0;
+        while ((got = std::fread(chunk, 1, sizeof(chunk), f)) > 0) {
+            data.insert(data.end(), chunk, chunk + got);
+        }
+        std::fclose(f);
+        std::vector<std::string> nicknames;
+        if (data.size() >= 12 && std::memcmp(data.data(), "BINI", 4) == 0) {
+            ReadBiniNicknames(data, nicknames);
+        } else {
+            data.push_back('\0');
+            const char* at = data.data();
+            while (*at != '\0') {
+                const char* end = std::strchr(at, '\n');
+                const std::string text = Trim(StripInlineComment(std::string(at, end == nullptr ? std::strlen(at) : end - at)));
+                at = end == nullptr ? at + std::strlen(at) : end + 1;
+                const size_t eq = text.find('=');
+                if (eq != std::string::npos && ToLower(Trim(text.substr(0, eq))) == "nickname") {
+                    nicknames.push_back(Trim(text.substr(eq + 1)));
+                }
+            }
+        }
+        for (const std::string& nick : nicknames) {
+            if (!nick.empty()) {
+                g_SceneNicknames.emplace(createId(nick.c_str()), nick);
+            }
+        }
+    } while (FindNextFileA(find, &fd));
+    FindClose(find);
+}
+
+std::string NicknameForId(unsigned int id) {
+    if (!g_SceneNicknamesLoaded) {
+        g_SceneNicknamesLoaded = true;
+        const FnCreateId createId = SceneCreateId();
+        if (createId != nullptr) {
+            LoadNicknamesFrom(GetExeDir() + "\\..\\DATA\\UNIVERSE", createId, 0);
+        }
+        char msg[120];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"scene_nicknames\",\"create_id\":%s,\"count\":%u",
+                      createId != nullptr ? "true" : "false", static_cast<unsigned>(g_SceneNicknames.size()));
+        WriteLogLine(msg);
+    }
+    const auto it = g_SceneNicknames.find(id);
+    return it == g_SceneNicknames.end() ? std::string() : it->second;
+}
+
+bool ObjectLocationGuarded(unsigned int id, float pos[3], float rot[9]) {
+    __try {
+        return g_TraceFns.getLocation(id, pos, rot) == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+unsigned int ScenePlayerShip() {
+    if (!ResolveTraceExports()) {
+        return 0;
+    }
+    unsigned int ship = 0;
+    __try {
+        if (g_TraceFns.getShip(GamePlayerId(), ship) != 0) {
+            ship = 0;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        ship = 0;
+    }
+    return ship;
+}
+
+unsigned int ScenePlayerSystem() {
+    if (!ResolveTraceExports()) {
+        return 0;
+    }
+    unsigned int system = 0;
+    __try {
+        if (g_TraceFns.getSystem(GamePlayerId(), system) != 0) {
+            system = 0;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        system = 0;
+    }
+    return system;
+}
+
+unsigned int ScanObjectsGuarded(unsigned int system, unsigned int mask, unsigned int* buffer, unsigned int size) {
+    unsigned int count = 0;
+    const float origin[3] = {0.0f, 0.0f, 0.0f};
+    __try {
+        if (g_TraceFns.scanObjects(system, buffer, size, origin, -1.0f, mask, count) != 0) {
+            count = 0;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        count = 0;
+    }
+    return count;
+}
+
+// The objects of the player's system whose type has a bit of mask (pub::System::ScanObjects).
+std::vector<unsigned int> SceneScan(unsigned int mask) {
+    std::vector<unsigned int> ids;
+    const unsigned int system = ScenePlayerSystem();
+    if (system == 0 || g_TraceFns.scanObjects == nullptr) {
+        return ids;
+    }
+    static unsigned int buffer[4096];
+    const unsigned int count = ScanObjectsGuarded(system, mask, buffer, 4096);
+    ids.assign(buffer, buffer + (std::min)(count, 4096u));
+    return ids;
+}
+
+unsigned int SceneTypeMask(const std::string& name) {
+    const std::string n = ToLower(name);
+    if (n == "ship" || n == "ships") return 0x7f0000u;
+    if (n == "guided" || n == "missile") return 0x1000000u;
+    if (n == "loot") return 0x10000000u;
+    if (n == "station" || n == "base") return 0x100u;
+    if (n == "planet") return 0x3u;
+    if (n == "solar") return 0x1 | 0x2 | 0x4 | 0x8 | 0x40 | 0x100 | 0x800;
+    if (n == "lane") return 0x80u;
+    return 0;
+}
+
+bool ParseTriple(const std::string& text, double out[3]) {
+    double v[3] = {};
+    char rest = 0;
+    if (std::sscanf(text.c_str(), " %lf , %lf , %lf %c", &v[0], &v[1], &v[2], &rest) != 3) {
+        return false;
+    }
+    out[0] = v[0];
+    out[1] = v[1];
+    out[2] = v[2];
+    return true;
+}
+
+// The object id of a spec: player, ship:<id>, obj:<id>, object:<nickname>, nearest:<type>.
+unsigned int SceneObjectOf(const std::string& spec) {
+    const std::string s = ToLower(Trim(spec));
+    if (s == "player") {
+        return ScenePlayerShip();
+    }
+    const size_t colon = s.find(':');
+    if (colon == std::string::npos) {
+        return 0;
+    }
+    const std::string kind = s.substr(0, colon);
+    const std::string value = Trim(spec.substr(colon + 1));
+    if (kind == "ship" || kind == "obj") {
+        return static_cast<unsigned int>(std::strtoul(value.c_str(), nullptr, 0));
+    }
+    if (kind == "object") {
+        const FnCreateId createId = SceneCreateId();
+        return createId != nullptr ? createId(value.c_str()) : 0;
+    }
+    if (kind == "nearest") {
+        const unsigned int mask = SceneTypeMask(value);
+        const unsigned int player = ScenePlayerShip();
+        float origin[3] = {};
+        float rot[9] = {};
+        if (mask == 0 || player == 0 || !ObjectLocationGuarded(player, origin, rot)) {
+            return 0;
+        }
+        unsigned int best = 0;
+        double bestDist = 1e30;
+        for (unsigned int id : SceneScan(mask)) {
+            float p[3] = {};
+            if (id == player || !ObjectLocationGuarded(id, p, rot)) {
+                continue;
+            }
+            const double d = (p[0] - origin[0]) * (p[0] - origin[0]) + (p[1] - origin[1]) * (p[1] - origin[1]) +
+                             (p[2] - origin[2]) * (p[2] - origin[2]);
+            if (d < bestDist) {
+                bestDist = d;
+                best = id;
+            }
+        }
+        return best;
+    }
+    return 0;
+}
+
+bool HardpointGuarded(FnGetHardpoint fn, unsigned int id, const char* name, float pos[3], float rot[9]) {
+    __try {
+        return fn(id, name, pos, rot) == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// A world point (and the object's rotation when the spec names an object): numbers "x, y, z",
+// an object spec, or "<object spec>@<hardpoint>". pub::SpaceObj::GetHardpoint answers a point
+// on the object; a point within 300 m of the object's origin is taken as world, any other as the
+// object's local frame.
+bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr) {
+    double v[3] = {};
+    if (ParseTriple(spec, v)) {
+        std::memcpy(out, v, sizeof(v));
+        return true;
+    }
+    std::string objectSpec = spec;
+    std::string hardpoint;
+    const size_t at = spec.find('@');
+    if (at != std::string::npos) {
+        objectSpec = spec.substr(0, at);
+        hardpoint = Trim(spec.substr(at + 1));
+    }
+    const unsigned int id = SceneObjectOf(objectSpec);
+    float pos[3] = {};
+    float rot[9] = {};
+    if (id == 0 || g_TraceFns.getLocation == nullptr || !ObjectLocationGuarded(id, pos, rot)) {
+        // A multiplayer client: its own ship from the ship object.
+        if (ToLower(Trim(objectSpec)) == "player" && hardpoint.empty() && ReadClientShipPosition(pos)) {
+            out[0] = pos[0];
+            out[1] = pos[1];
+            out[2] = pos[2];
+            return true;
+        }
+        return false;
+    }
+    if (rotOut != nullptr) {
+        std::memcpy(rotOut, rot, sizeof(rot));
+    }
+    out[0] = pos[0];
+    out[1] = pos[1];
+    out[2] = pos[2];
+    if (hardpoint.empty()) {
+        return true;
+    }
+    static FnGetHardpoint getHardpoint = reinterpret_cast<FnGetHardpoint>(
+        GetProcAddress(GetModuleHandleA("server.dll"), "?GetHardpoint@SpaceObj@pub@@YAHABIPBDPAVVector@@PAVMatrix@@@Z"));
+    float hp[3] = {};
+    float hpRot[9] = {};
+    if (getHardpoint == nullptr || !HardpointGuarded(getHardpoint, id, hardpoint.c_str(), hp, hpRot)) {
+        return false;
+    }
+    const double dx = hp[0] - pos[0];
+    const double dy = hp[1] - pos[1];
+    const double dz = hp[2] - pos[2];
+    if (dx * dx + dy * dy + dz * dz < 300.0 * 300.0) {
+        out[0] = hp[0];
+        out[1] = hp[1];
+        out[2] = hp[2];
+    } else {
+        for (int i = 0; i < 3; ++i) {
+            out[i] = pos[i] + rot[i * 3 + 0] * hp[0] + rot[i * 3 + 1] * hp[1] + rot[i * 3 + 2] * hp[2];
+        }
+    }
+    return true;
+}
+
+// ---- Camera override ----
+
+struct SceneCameraSpec {
+    std::string mode = "game";
+    std::string target;
+    double center[3] = {};
+    bool hasCenter = false;
+    double radius = 30000.0;
+    double pos[3] = {};
+    double lookAt[3] = {};
+    double distance = 60.0;
+    double yaw = 0.0;
+    double pitch = 15.0;
+    double spin = 0.0;  // degrees per second (orbit)
+    double height = 15.0;
+    ULONGLONG startMs = 0;
+};
+
+SceneCameraSpec g_SceneCamera;
+
+// The view the last scene was drawn with: rotation (rows of the camera's WorldXform), position,
+// screen centre and scale.
+struct SceneView {
+    bool valid = false;
+    float rotation[9] = {};
+    float position[3] = {};
+    float centerX = 0.0f;
+    float centerY = 0.0f;
+    float xScale = 0.0f;
+    float yScale = 0.0f;
+    float halfFovX = 35.0f;
+    bool overview = false;
+    double overviewRadius = 0.0;
+    int frame = 0;
+};
+
+SceneView g_SceneView;
+
+using FnCameraDrawScene = void(__fastcall*)(void* self, void* edx, unsigned int layers, unsigned int param);
+std::map<void**, FnCameraDrawScene> g_CameraDrawSceneOrig;
+uint8_t* g_CameraRestore = nullptr;
+float g_CameraRestoreXform[12] = {};
+
+void Normalize3(double v[3]) {
+    const double len = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (len > 1e-9) {
+        v[0] /= len;
+        v[1] /= len;
+        v[2] /= len;
+    }
+}
+
+// Rotation rows with the camera axes as columns: right, up, back (= -forward).
+void LookRotation(const double from[3], const double to[3], float rot[9]) {
+    double f[3] = {to[0] - from[0], to[1] - from[1], to[2] - from[2]};
+    Normalize3(f);
+    double r[3] = {f[1] * 0.0 - f[2] * 1.0, f[2] * 0.0 - f[0] * 0.0, f[0] * 1.0 - f[1] * 0.0};  // f x (0,1,0)
+    if (r[0] * r[0] + r[1] * r[1] + r[2] * r[2] < 1e-9) {
+        r[0] = 1.0;
+        r[1] = 0.0;
+        r[2] = 0.0;
+    }
+    Normalize3(r);
+    const double u[3] = {r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]};
+    for (int i = 0; i < 3; ++i) {
+        rot[i * 3 + 0] = static_cast<float>(r[i]);
+        rot[i * 3 + 1] = static_cast<float>(u[i]);
+        rot[i * 3 + 2] = static_cast<float>(-f[i]);
+    }
+}
+
+// The override camera of this frame; false for mode game or a target that is not there.
+bool SceneCameraTransform(float halfFovXDeg, float rot[9], float pos[3]) {
+    SceneCameraSpec& c = g_SceneCamera;
+    if (c.mode == "game") {
+        return false;
+    }
+    double target[3] = {};
+    float targetRot[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    const bool hasTarget = !c.target.empty() && ScenePoint(c.target, target, targetRot);
+    if (c.mode == "overview") {
+        const double* center = c.hasCenter ? c.center : (hasTarget ? target : nullptr);
+        if (center == nullptr) {
+            return false;
+        }
+        const double tanHalf = std::tan((std::max)(5.0, static_cast<double>(halfFovXDeg)) * 3.14159265358979 / 180.0);
+        const double height = c.radius / tanHalf;
+        pos[0] = static_cast<float>(center[0]);
+        pos[1] = static_cast<float>(center[1] + height);
+        pos[2] = static_cast<float>(center[2]);
+        const float top[9] = {1, 0, 0, 0, 0, 1, 0, -1, 0};
+        std::memcpy(rot, top, sizeof(top));
+        return true;
+    }
+    if (c.mode == "free") {
+        const double from[3] = {c.pos[0], c.pos[1], c.pos[2]};
+        const double* to = hasTarget ? target : c.lookAt;
+        LookRotation(from, to, rot);
+        pos[0] = static_cast<float>(from[0]);
+        pos[1] = static_cast<float>(from[1]);
+        pos[2] = static_cast<float>(from[2]);
+        return true;
+    }
+    if (!hasTarget) {
+        return false;
+    }
+    double from[3] = {};
+    if (c.mode == "orbit") {
+        const double seconds = static_cast<double>(ProbeClockMs() - c.startMs) / 1000.0;
+        const double yaw = (c.yaw + c.spin * seconds) * 3.14159265358979 / 180.0;
+        const double pitch = c.pitch * 3.14159265358979 / 180.0;
+        from[0] = target[0] + c.distance * std::cos(pitch) * std::sin(yaw);
+        from[1] = target[1] + c.distance * std::sin(pitch);
+        from[2] = target[2] + c.distance * std::cos(pitch) * std::cos(yaw);
+    } else if (c.mode == "follow") {
+        // Behind the object (its +z) and above it (its +y), looking at a point ahead of it.
+        double ahead[3] = {};
+        for (int i = 0; i < 3; ++i) {
+            from[i] = target[i] + targetRot[i * 3 + 1] * c.height + targetRot[i * 3 + 2] * c.distance;
+            ahead[i] = target[i] - targetRot[i * 3 + 2] * c.distance;
+        }
+        LookRotation(from, ahead, rot);
+        pos[0] = static_cast<float>(from[0]);
+        pos[1] = static_cast<float>(from[1]);
+        pos[2] = static_cast<float>(from[2]);
+        return true;
+    } else {
+        return false;
+    }
+    LookRotation(from, target, rot);
+    pos[0] = static_cast<float>(from[0]);
+    pos[1] = static_cast<float>(from[1]);
+    pos[2] = static_cast<float>(from[2]);
+    return true;
+}
+
+void RecordSceneViewGuarded(const uint8_t* cam) {
+    const SceneAccess& a = g_SceneAccess;
+    __try {
+        std::memcpy(g_SceneView.rotation, cam + a.worldXform, sizeof(g_SceneView.rotation));
+        std::memcpy(g_SceneView.position, cam + a.worldXform + 36, sizeof(g_SceneView.position));
+        g_SceneView.centerX = *reinterpret_cast<const float*>(cam + a.centerX);
+        g_SceneView.centerY = *reinterpret_cast<const float*>(cam + a.centerY);
+        g_SceneView.xScale = *reinterpret_cast<const float*>(cam + a.xScale);
+        g_SceneView.yScale = *reinterpret_cast<const float*>(cam + a.yScale);
+        g_SceneView.halfFovX = *reinterpret_cast<const float*>(cam + a.halfFovX);
+        g_SceneView.valid = true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        g_SceneView.valid = false;
+    }
+}
+
+void __fastcall HookCameraDrawScene(void* self, void* edx, unsigned int layers, unsigned int param) {
+    void** vtbl = *static_cast<void***>(self);
+    const auto it = g_CameraDrawSceneOrig.find(vtbl);
+    if (it == g_CameraDrawSceneOrig.end()) {
+        return;
+    }
+    const FnCameraDrawScene original = it->second;
+    auto* cam = static_cast<uint8_t*>(self);
+    const SceneAccess& a = g_SceneAccess;
+    float rot[9] = {};
+    float pos[3] = {};
+    const float halfFov = *reinterpret_cast<const float*>(cam + a.halfFovX);
+    if (g_CameraRestore == nullptr && SceneCameraTransform(halfFov, rot, pos)) {
+        std::memcpy(g_CameraRestoreXform, cam + a.worldXform, sizeof(g_CameraRestoreXform));
+        g_CameraRestore = cam;
+        std::memcpy(cam + a.worldXform, rot, sizeof(rot));
+        std::memcpy(cam + a.worldXform + 36, pos, sizeof(pos));
+        cam[a.viewDirty] = 1;
+    }
+    RecordSceneViewGuarded(cam);
+    g_SceneView.overview = g_CameraRestore != nullptr && g_SceneCamera.mode == "overview";
+    g_SceneView.overviewRadius = g_SceneCamera.radius;
+    g_SceneView.frame = g_TotalFrames;
+    original(self, edx, layers, param);
+}
+
+// The game's camera transform back, after the frame (before the camera's next Update).
+void RestoreSceneCamera() {
+    if (g_CameraRestore == nullptr) {
+        return;
+    }
+    std::memcpy(g_CameraRestore + g_SceneAccess.worldXform, g_CameraRestoreXform, sizeof(g_CameraRestoreXform));
+    g_CameraRestore[g_SceneAccess.viewDirty] = 1;
+    g_CameraRestore = nullptr;
+}
+
+void* ActiveSpaceCameraGuarded() {
+    __try {
+        return *reinterpret_cast<void* const*>(g_SceneAccess.spaceApp + g_SceneAccess.activeCamera);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+
+// Patches the DrawScene slot of the active camera's class once.
+void PatchActiveCamera() {
+    if (g_ProbeRole == "server") {
+        return;
+    }
+    ResolveSceneAccess();
+    if (!g_SceneAccess.ok) {
+        return;
+    }
+    void* cam = ActiveSpaceCameraGuarded();
+    if (cam == nullptr) {
+        return;
+    }
+    void** vtbl = *static_cast<void***>(cam);
+    if (g_CameraDrawSceneOrig.count(vtbl) != 0) {
+        return;
+    }
+    void* slot = vtbl[kCameraDrawSceneSlot];
+    const bool known = std::find(g_SceneAccess.drawSceneFns.begin(), g_SceneAccess.drawSceneFns.end(),
+                                 reinterpret_cast<uintptr_t>(slot)) != g_SceneAccess.drawSceneFns.end();
+    if (!known) {
+        g_CameraDrawSceneOrig[vtbl] = nullptr;
+        WriteLogLine("\"event\":\"camera_hook\",\"ok\":false,\"detail\":\"slot 30 is not a DrawScene\"");
+        return;
+    }
+    DWORD oldProtect = 0;
+    if (!VirtualProtect(&vtbl[kCameraDrawSceneSlot], sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+        return;
+    }
+    g_CameraDrawSceneOrig[vtbl] = reinterpret_cast<FnCameraDrawScene>(slot);
+    vtbl[kCameraDrawSceneSlot] = reinterpret_cast<void*>(&HookCameraDrawScene);
+    DWORD dummy = 0;
+    VirtualProtect(&vtbl[kCameraDrawSceneSlot], sizeof(void*), oldProtect, &dummy);
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"camera_hook\",\"ok\":true,\"vtable\":\"0x%p\",\"frame\":%d",
+                  static_cast<void*>(vtbl), g_TotalFrames);
+    WriteLogLine(msg);
+}
+
+// ---- Population spheres (Content.dll) ----
+
+struct PopSphereAccess {
+    bool resolved = false;
+    uintptr_t add = 0;
+    uintptr_t remove = 0;
+    int params = 0;  // 5 with the systemID parameter, 4 without
+    const uint8_t* vector = nullptr;  // &g_SpacePopExclusionSpheres
+    long firstOffset = 0;             // the vector's first and last pointers (_First, _Last)
+    long size = 0;
+    long xOffset = 0;  // the record's members, from the PDB
+    long yOffset = 4;
+    long zOffset = 8;
+    long systemOffset = -1;
+    long radiusOffset = -1;
+    uintptr_t pickStart = 0;  // CRandomMissionLoader::PickObjectiveZone
+    uintptr_t pickEnd = 0;
+};
+
+PopSphereAccess g_PopSpheres;
+
+struct PdbFunctionSearch {
+    const char* name;
+    DWORD64 address = 0;
+    ULONG size = 0;
+    ULONG typeIndex = 0;
+};
+
+BOOL CALLBACK FindPdbFunction(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
+    auto* search = static_cast<PdbFunctionSearch*>(context);
+    const size_t nameLen = std::strlen(search->name);
+    const size_t symLen = std::strlen(sym->Name);
+    if (symLen < nameLen || std::strcmp(sym->Name + symLen - nameLen, search->name) != 0) {
+        return TRUE;
+    }
+    if (symLen > nameLen && sym->Name[symLen - nameLen - 1] != ':') {
+        return TRUE;
+    }
+    search->address = sym->Address;
+    search->size = sym->Size;
+    search->typeIndex = sym->TypeIndex;
+    return FALSE;
+}
+
+void ResolvePopSpheres(HMODULE content) {
+    PopSphereAccess& p = g_PopSpheres;
+    if (p.resolved) {
+        return;
+    }
+    p.resolved = true;
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F7F));
+    if (!SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        return;
+    }
+    char path[MAX_PATH] = {};
+    GetModuleFileNameA(content, path, MAX_PATH);
+    MODULEINFO info = {};
+    K32GetModuleInformation(GetCurrentProcess(), content, &info, sizeof(info));
+    const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                         static_cast<DWORD64>(reinterpret_cast<uintptr_t>(content)), info.SizeOfImage,
+                                         nullptr, 0);
+    if (base != 0) {
+        PdbFunctionSearch add = {"SpacePopAddExclusionSphere"};
+        PdbFunctionSearch remove = {"SpacePopRemoveExclusionSphere"};
+        PdbFunctionSearch pick = {"CRandomMissionLoader::PickObjectiveZone"};
+        SymEnumSymbols(symHandle, base, "*SpacePopAddExclusionSphere", FindPdbFunction, &add);
+        SymEnumSymbols(symHandle, base, "*SpacePopRemoveExclusionSphere", FindPdbFunction, &remove);
+        SymEnumSymbols(symHandle, base, "*PickObjectiveZone", FindPdbFunction, &pick);
+        p.add = static_cast<uintptr_t>(add.address);
+        p.remove = static_cast<uintptr_t>(remove.address);
+        DWORD children = 0;
+        if (add.typeIndex != 0 &&
+            SymGetTypeInfo(symHandle, base, add.typeIndex, TI_GET_CHILDRENCOUNT, &children)) {
+            p.params = static_cast<int>(children);
+        }
+        p.pickStart = static_cast<uintptr_t>(pick.address);
+        p.pickEnd = p.pickStart + pick.size;
+        PdbGlobalSearch spheres = {"g_SpacePopExclusionSpheres", 0};
+        SymEnumSymbols(symHandle, base, "*g_SpacePopExclusionSpheres", FindPdbGlobal, &spheres);
+        p.vector = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(spheres.address));
+        p.firstOffset = -1;
+        if (spheres.typeIndex != 0) {
+            p.firstOffset = PdbMemberOffset(symHandle, base, spheres.typeIndex, L"_First", 0);
+            if (p.firstOffset < 0) {
+                p.firstOffset = PdbMemberOffset(symHandle, base, spheres.typeIndex, L"_Myfirst", 0);
+            }
+        }
+        std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+        auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "SpacePopExclusionSphere", sym)) {
+            ULONG64 length = 0;
+            SymGetTypeInfo(symHandle, base, sym->TypeIndex, TI_GET_LENGTH, &length);
+            p.size = static_cast<long>(length);
+            p.systemOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"SystemID", 0);
+            p.radiusOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Radius", 0);
+            const long x = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"x", 0);
+            const long y = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"y", 0);
+            const long z = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"z", 0);
+            if (x >= 0 && y >= 0 && z >= 0) {
+                p.xOffset = x;
+                p.yOffset = y;
+                p.zOffset = z;
+            }
+        }
+        SymUnloadModule64(symHandle, base);
+    }
+    SymCleanup(symHandle);
+    char msg[300];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"pop_sphere_access\",\"add\":%s,\"remove\":%s,\"params\":%d,\"spheres\":%s,"
+                  "\"record_size\":%ld,\"first_offset\":%ld,\"fields\":[%ld,%ld,%ld,%ld,%ld],\"system_field\":%s,\"pick_objective_zone\":%s",
+                  p.add != 0 ? "true" : "false", p.remove != 0 ? "true" : "false", p.params,
+                  p.vector != nullptr ? "true" : "false", p.size, p.firstOffset, p.xOffset, p.yOffset, p.zOffset,
+                  p.radiusOffset, p.systemOffset, p.systemOffset >= 0 ? "true" : "false",
+                  p.pickStart != 0 ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+struct PopSphere {
+    float x, y, z, radius;
+    unsigned int system;
+};
+
+bool ReadPopSpheresGuarded(PopSphere* out, int maxCount, int& count) {
+    const PopSphereAccess& p = g_PopSpheres;
+    count = 0;
+    if (p.vector == nullptr || p.size < 16 || p.radiusOffset < 0) {
+        return false;
+    }
+    __try {
+        // Without the member in the PDB: the first of offsets 0 and 4 where first <= last <= end
+        // and both spans hold whole records, at most 4096 (an allocator word may come before the
+        // pointers).
+        long offset = p.firstOffset;
+        for (long k = 0; offset < 0 && k <= 4; k += 4) {
+            const uintptr_t* w = reinterpret_cast<const uintptr_t*>(p.vector + k);
+            if (w[0] <= w[1] && w[1] <= w[2] && (w[1] - w[0]) % p.size == 0 && (w[2] - w[0]) % p.size == 0 &&
+                (w[2] - w[0]) / p.size <= 4096 && (w[0] != 0 || w[2] == 0)) {
+                offset = k;
+            }
+        }
+        if (offset < 0) {
+            return false;
+        }
+        const uint8_t* first = *reinterpret_cast<const uint8_t* const*>(p.vector + offset);
+        const uint8_t* last = *reinterpret_cast<const uint8_t* const*>(p.vector + offset + 4);
+        for (const uint8_t* at = first; at != nullptr && at < last && count < maxCount; at += p.size) {
+            PopSphere& s = out[count++];
+            s.x = *reinterpret_cast<const float*>(at + p.xOffset);
+            s.y = *reinterpret_cast<const float*>(at + p.yOffset);
+            s.z = *reinterpret_cast<const float*>(at + p.zOffset);
+            s.radius = *reinterpret_cast<const float*>(at + p.radiusOffset);
+            s.system = p.systemOffset >= 0 ? *reinterpret_cast<const unsigned int*>(at + p.systemOffset) : 0;
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool CallPopSphereGuarded(uintptr_t fn, int params, unsigned int system, float x, float y, float z, float radius) {
+    __try {
+        if (params == 5) {
+            reinterpret_cast<void(__cdecl*)(unsigned int, float, float, float, float)>(fn)(system, x, y, z, radius);
+        } else {
+            reinterpret_cast<void(__cdecl*)(float, float, float, float)>(fn)(x, y, z, radius);
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// ---- rm_objective_zone (Content.dll's import of pub::Zone::GetSystem) ----
+
+using FnZoneGetSystem = unsigned int(__cdecl*)(unsigned int zone);
+FnZoneGetSystem g_OrigZoneGetSystem = nullptr;
+uintptr_t g_PickZoneLastSite = 0;  // the last call site of PickObjectiveZone seen so far
+int g_PickZoneCandidates = 0;      // calls from the other site since the last pick
+
+unsigned int __cdecl HookZoneGetSystem(unsigned int zone) {
+    const unsigned int system = g_OrigZoneGetSystem(zone);
+    const uintptr_t site = reinterpret_cast<uintptr_t>(_ReturnAddress());
+    const PopSphereAccess& p = g_PopSpheres;
+    if (p.pickStart == 0 || site < p.pickStart || site >= p.pickEnd) {
+        return system;
+    }
+    if (site > g_PickZoneLastSite) {
+        g_PickZoneLastSite = site;
+    }
+    if (site < g_PickZoneLastSite) {
+        ++g_PickZoneCandidates;
+        return system;
+    }
+    const std::string zoneName = NicknameForId(zone);
+    const std::string systemName = NicknameForId(system);
+    char msg[512];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"rm_objective_zone\",\"frame\":%d,\"zone\":%u,\"nickname\":\"%s\",\"system\":\"%s\","
+                  "\"exclusion\":%s,\"candidates\":%d,\"site\":\"0x%x\"",
+                  g_TotalFrames, zone, JsonEscape(zoneName).c_str(), JsonEscape(systemName).c_str(),
+                  ToLower(zoneName).find("_exclusion") != std::string::npos ? "true" : "false", g_PickZoneCandidates,
+                  static_cast<unsigned int>(site - p.pickStart));
+    WriteGameEvent(msg);
+    CountGameEvent("rm_objective_zone");
+    if (ToLower(zoneName).find("_exclusion") != std::string::npos) {
+        CountGameEvent("rm_objective_zone.exclusion");
+    }
+    g_PickZoneCandidates = 0;
+    return system;
+}
+
+// Content.dll is loaded: the population spheres and the objective zone hook.
+void SceneOnContentLoaded(HMODULE content) {
+    ResolvePopSpheres(content);
+    if (g_PopSpheres.pickStart != 0) {
+        const bool hooked = PatchModuleIat(content, "Server.dll", "?GetSystem@Zone@pub@@YAII@Z",
+                                           reinterpret_cast<void*>(&HookZoneGetSystem),
+                                           reinterpret_cast<void**>(&g_OrigZoneGetSystem));
+        WriteLogLine(std::string("\"event\":\"rm_zone_hook\",\"ok\":") + (hooked ? "true" : "false"));
+    }
+}
+
+// ---- Markers and annotations ----
+
+struct SceneMarker {
+    std::string id;
+    std::string kind;
+    std::string at;
+    std::string to;
+    std::string text;
+    COLORREF color = RGB(255, 80, 60);
+    int size = 18;
+    double radius = 0.0;
+    int offsetX = 40;
+    int offsetY = -40;
+    bool labels = false;
+    std::vector<std::string> hardpoints;
+    std::string control;
+};
+
+struct SceneLegendItem {
+    COLORREF color;
+    std::string text;
+};
+
+struct SceneAnnotations {
+    std::vector<SceneMarker> markers;
+    std::string title;
+    std::string caption;
+    std::vector<SceneLegendItem> legend;
+    bool scaleBar = true;
+};
+
+SceneAnnotations g_SceneAnnotations;
+bool g_VideoAnnotate = false;
+
+std::string StepValue(const ProbeStep& step, const char* key, const std::string& fallback = std::string()) {
+    for (auto it = step.rawKeys.rbegin(); it != step.rawKeys.rend(); ++it) {
+        if (it->first == key) {
+            return it->second;
+        }
+    }
+    return fallback;
+}
+
+std::vector<std::string> StepValues(const ProbeStep& step, const char* key) {
+    std::vector<std::string> out;
+    for (const auto& kv : step.rawKeys) {
+        if (kv.first == key) {
+            out.push_back(kv.second);
+        }
+    }
+    return out;
+}
+
+COLORREF ParseSceneColor(const std::string& text, COLORREF fallback) {
+    const std::string c = ToLower(Trim(text));
+    if (c.empty()) return fallback;
+    if (c == "red") return RGB(255, 70, 60);
+    if (c == "orange") return RGB(255, 160, 40);
+    if (c == "yellow") return RGB(255, 230, 60);
+    if (c == "green") return RGB(80, 230, 100);
+    if (c == "cyan") return RGB(70, 220, 255);
+    if (c == "blue") return RGB(80, 140, 255);
+    if (c == "magenta") return RGB(255, 90, 230);
+    if (c == "white") return RGB(255, 255, 255);
+    if (c == "grey" || c == "gray") return RGB(170, 170, 170);
+    int r = 0, g = 0, b = 0;
+    if (std::sscanf(c.c_str(), "%d , %d , %d", &r, &g, &b) == 3) {
+        return RGB(r & 0xFF, g & 0xFF, b & 0xFF);
+    }
+    return fallback;
+}
+
+std::vector<std::string> SplitCommaList(const std::string& text) {
+    std::vector<std::string> out;
+    size_t start = 0;
+    while (start <= text.size()) {
+        size_t comma = text.find(',', start);
+        if (comma == std::string::npos) comma = text.size();
+        const std::string item = Trim(text.substr(start, comma - start));
+        if (!item.empty()) out.push_back(item);
+        start = comma + 1;
+    }
+    return out;
+}
+
+bool ProjectScenePoint(const double world[3], double& x, double& y, double* depth = nullptr) {
+    const SceneView& v = g_SceneView;
+    if (!v.valid) {
+        return false;
+    }
+    const double d[3] = {world[0] - v.position[0], world[1] - v.position[1], world[2] - v.position[2]};
+    double axes[3];
+    for (int i = 0; i < 3; ++i) {
+        axes[i] = v.rotation[i] * d[0] + v.rotation[3 + i] * d[1] + v.rotation[6 + i] * d[2];
+    }
+    if (!(axes[2] < -1e-3)) {
+        return false;
+    }
+    x = v.centerX + v.xScale * axes[0] / -axes[2];
+    y = v.centerY + v.yScale * axes[1] / -axes[2];
+    if (depth != nullptr) {
+        *depth = -axes[2];
+    }
+    return true;
+}
+
+std::wstring SceneWide(const std::string& s) {
+    if (s.empty()) return std::wstring();
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    std::wstring w(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), &w[0], n);
+    return w;
+}
+
+struct ScenePainter {
+    HDC dc = nullptr;
+    int width = 0;
+    int height = 0;
+    HFONT labelFont = nullptr;
+    HFONT smallFont = nullptr;
+    HFONT titleFont = nullptr;
+    HFONT captionFont = nullptr;
+    std::vector<RECT> labels;  // the labels placed so far
+
+    bool OnScreen(double x, double y) const { return x >= 0 && y >= 0 && x < width && y < height; }
+
+    // A label at (x, y), moved down a line at a time while it overlaps one placed before.
+    void Label(int x, int y, const std::string& text, COLORREF color, HFONT font) {
+        SelectObject(dc, font);
+        const std::wstring w = SceneWide(text);
+        SIZE extent = {};
+        GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+        RECT r = {x, y, x + extent.cx, y + extent.cy};
+        for (int tries = 0; tries < 12; ++tries) {
+            bool overlaps = false;
+            for (const RECT& other : labels) {
+                RECT both = {};
+                if (IntersectRect(&both, &r, &other)) {
+                    overlaps = true;
+                    break;
+                }
+            }
+            if (!overlaps) {
+                break;
+            }
+            OffsetRect(&r, 0, extent.cy);
+        }
+        labels.push_back(r);
+        Text(r.left, r.top, text, color, font);
+    }
+
+    void Pen(COLORREF color, int penWidth, int style = PS_SOLID) {
+        LOGBRUSH brush = {BS_SOLID, color, 0};
+        HPEN pen = ExtCreatePen(PS_GEOMETRIC | style | PS_ENDCAP_ROUND | PS_JOIN_ROUND, penWidth, &brush, 0, nullptr);
+        DeleteObject(SelectObject(dc, pen));
+    }
+    void Line(double x0, double y0, double x1, double y1, COLORREF color, int w = 2) {
+        Pen(RGB(0, 0, 0), w + 2);
+        MoveToEx(dc, static_cast<int>(x0), static_cast<int>(y0), nullptr);
+        LineTo(dc, static_cast<int>(x1), static_cast<int>(y1));
+        Pen(color, w);
+        MoveToEx(dc, static_cast<int>(x0), static_cast<int>(y0), nullptr);
+        LineTo(dc, static_cast<int>(x1), static_cast<int>(y1));
+    }
+    void Arrow(double x0, double y0, double x1, double y1, COLORREF color) {
+        Line(x0, y0, x1, y1, color, 3);
+        const double angle = std::atan2(y1 - y0, x1 - x0);
+        for (int side = -1; side <= 1; side += 2) {
+            const double a = angle + 3.14159265358979 + side * 0.45;
+            Line(x1, y1, x1 + 14 * std::cos(a), y1 + 14 * std::sin(a), color, 3);
+        }
+    }
+    void Box(double cx, double cy, int half, COLORREF color) {
+        SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Pen(RGB(0, 0, 0), 4);
+        Rectangle(dc, static_cast<int>(cx) - half, static_cast<int>(cy) - half, static_cast<int>(cx) + half,
+                  static_cast<int>(cy) + half);
+        Pen(color, 2);
+        Rectangle(dc, static_cast<int>(cx) - half, static_cast<int>(cy) - half, static_cast<int>(cx) + half,
+                  static_cast<int>(cy) + half);
+    }
+    void Rect(int x0, int y0, int x1, int y1, COLORREF color, int w = 2) {
+        SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Pen(RGB(0, 0, 0), w + 2);
+        Rectangle(dc, x0, y0, x1, y1);
+        Pen(color, w);
+        Rectangle(dc, x0, y0, x1, y1);
+    }
+    void Circle(double cx, double cy, double r, COLORREF color, int w = 2, int style = PS_SOLID) {
+        SelectObject(dc, GetStockObject(NULL_BRUSH));
+        const int x0 = static_cast<int>(cx - r), y0 = static_cast<int>(cy - r);
+        const int x1 = static_cast<int>(cx + r), y1 = static_cast<int>(cy + r);
+        Pen(RGB(0, 0, 0), w + 2, style);
+        Ellipse(dc, x0, y0, x1, y1);
+        Pen(color, w, style);
+        Ellipse(dc, x0, y0, x1, y1);
+    }
+    // Text with a dark outline; returns its extent.
+    SIZE Text(int x, int y, const std::string& text, COLORREF color, HFONT font) {
+        SelectObject(dc, font);
+        SetBkMode(dc, TRANSPARENT);
+        const std::wstring w = SceneWide(text);
+        SIZE extent = {};
+        GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+        SetTextColor(dc, RGB(0, 0, 0));
+        for (int dx = -2; dx <= 2; ++dx) {
+            for (int dy = -2; dy <= 2; ++dy) {
+                if (dx != 0 || dy != 0) {
+                    TextOutW(dc, x + dx, y + dy, w.c_str(), static_cast<int>(w.size()));
+                }
+            }
+        }
+        SetTextColor(dc, color);
+        TextOutW(dc, x, y, w.c_str(), static_cast<int>(w.size()));
+        return extent;
+    }
+};
+
+uint8_t* g_SceneBits = nullptr;
+
+void DarkenRect(int width, int height, int x0, int y0, int x1, int y1) {
+    GdiFlush();
+    for (int y = (std::max)(0, y0); y < (std::min)(height, y1); ++y) {
+        uint8_t* row = g_SceneBits + static_cast<size_t>(y) * width * 4;
+        for (int x = (std::max)(0, x0); x < (std::min)(width, x1); ++x) {
+            row[x * 4 + 0] = static_cast<uint8_t>(row[x * 4 + 0] * 0.35);
+            row[x * 4 + 1] = static_cast<uint8_t>(row[x * 4 + 1] * 0.35);
+            row[x * 4 + 2] = static_cast<uint8_t>(row[x * 4 + 2] * 0.35);
+        }
+    }
+}
+
+std::string FormatDistance(double metres) {
+    char text[32];
+    if (metres >= 1000.0) {
+        std::snprintf(text, sizeof(text), "%.0f km", metres / 1000.0);
+    } else {
+        std::snprintf(text, sizeof(text), "%.0f m", metres);
+    }
+    return text;
+}
+
+// Counts for the {placeholders} of title and caption.
+std::map<std::string, int> g_SceneCounts;
+
+std::string ExpandSceneText(const std::string& text) {
+    std::string out = text;
+    for (const auto& kv : g_SceneCounts) {
+        const std::string key = "{" + kv.first + "}";
+        size_t at = 0;
+        while ((at = out.find(key, at)) != std::string::npos) {
+            const std::string value = std::to_string(kv.second);
+            out.replace(at, key.size(), value);
+            at += value.size();
+        }
+    }
+    return out;
+}
+
+void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
+    const std::string kind = m.kind;
+    double world[3] = {};
+    double x = 0.0, y = 0.0;
+    if (kind == "ships" || kind == "solars" || kind == "lanes" || kind == "loot" || kind == "missiles") {
+        const unsigned int mask = kind == "ships"    ? 0x7f0000u
+                                  : kind == "solars" ? SceneTypeMask("solar")
+                                  : kind == "lanes"  ? 0x80u
+                                  : kind == "loot"   ? 0x10000000u
+                                                     : 0x1000000u;
+        const unsigned int player = ScenePlayerShip();
+        int shown = 0;
+        for (unsigned int id : SceneScan(mask)) {
+            float pos[3] = {};
+            float rot[9] = {};
+            if (!ObjectLocationGuarded(id, pos, rot)) {
+                continue;
+            }
+            const double w[3] = {pos[0], pos[1], pos[2]};
+            if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) {
+                continue;
+            }
+            ++shown;
+            if (kind == "lanes") {
+                p.Circle(x, y, 4, m.color, 2);
+                continue;
+            }
+            const bool isPlayer = id == player;
+            const COLORREF color = isPlayer ? RGB(80, 230, 100) : m.color;
+            p.Box(x, y, isPlayer ? m.size / 2 + 3 : m.size / 2, color);
+            std::string label;
+            if (isPlayer) {
+                label = "you";
+            } else if (m.labels) {
+                label = NicknameForId(id);
+                if (label.empty()) {
+                    label = m.text.empty() ? std::to_string(id) : m.text + " " + std::to_string(id);
+                }
+            }
+            if (!label.empty()) {
+                p.Label(static_cast<int>(x) + m.size / 2 + 4, static_cast<int>(y) - 9, label, color, p.smallFont);
+            }
+        }
+        g_SceneCounts[kind] = shown;
+        return;
+    }
+    if (kind == "pop_spheres") {
+        static PopSphere spheres[256];
+        int count = 0;
+        ReadPopSpheresGuarded(spheres, 256, count);
+        const unsigned int system = ScenePlayerSystem();
+        int shown = 0;
+        for (int i = 0; i < count; ++i) {
+            const PopSphere& s = spheres[i];
+            const double c[3] = {s.x, s.y, s.z};
+            double depth = 0.0;
+            if (!ProjectScenePoint(c, x, y, &depth)) {
+                continue;
+            }
+            ++shown;
+            const double r = std::fabs(g_SceneView.xScale) * s.radius / depth;
+            // A sphere recorded for another system is dashed and named; whether it applies here
+            // depends on the build (FL_FIX_POP_SPHERE_SYSTEM).
+            const bool otherSystem = s.system != 0 && s.system != system;
+            const COLORREF color = m.color;
+            p.Circle(x, y, r, color, 3, otherSystem ? PS_DASH : PS_SOLID);
+            p.Circle(x, y, (std::max)(2.0, r - 8.0), color, 1, PS_DOT);
+            std::string label = m.text.empty() ? "no random spawns" : m.text;
+            label += " (" + FormatDistance(s.radius) + ")";
+            if (otherSystem) {
+                label += ", recorded for " + NicknameForId(s.system);
+            } else if (s.system == 0 && g_PopSpheres.systemOffset >= 0) {
+                label += ", every system";
+            }
+            p.Label(static_cast<int>(x - r * 0.7), static_cast<int>(y - r * 0.7) - 22, label, color, p.smallFont);
+        }
+        g_SceneCounts["spheres"] = shown;
+        g_SceneCounts["spheres_all"] = count;
+        return;
+    }
+    if (kind == "control") {
+        std::vector<RegistryControl> controls;
+        if (!CollectRegistryControls(controls)) {
+            return;
+        }
+        for (const RegistryControl& rc : controls) {
+            if (!rc.shown || !rc.onScreen || rc.info.name != m.control) {
+                continue;
+            }
+            const int halfW = m.size > 0 ? m.size : 60;
+            const int halfH = static_cast<int>(m.radius > 0 ? m.radius : 24);
+            p.Rect(rc.x - halfW, rc.y - halfH, rc.x + halfW, rc.y + halfH, m.color, 3);
+            if (!m.text.empty()) {
+                // The callout leaves the top corner on the side of the offset; to the left the
+                // text ends at the leader line.
+                const bool left = m.offsetX < 0;
+                const int ax = left ? rc.x - halfW : rc.x + halfW;
+                const int ay = rc.y - halfH;
+                const int lx = ax + m.offsetX;
+                const int ly = ay + m.offsetY;
+                p.Line(ax, ay, lx, ly, m.color, 2);
+                const std::string text = ExpandSceneText(m.text);
+                SelectObject(p.dc, p.labelFont);
+                const std::wstring w = SceneWide(text);
+                SIZE extent = {};
+                GetTextExtentPoint32W(p.dc, w.c_str(), static_cast<int>(w.size()), &extent);
+                p.Label(left ? lx - 6 - extent.cx : lx + 6, ly - extent.cy / 2, text, m.color, p.labelFont);
+            }
+            return;
+        }
+        return;
+    }
+    if (kind == "hardpoints") {
+        // Each label on the side of the point away from the object's origin.
+        double origin[3] = {};
+        double ox = 0.0, oy = 0.0;
+        const bool haveOrigin = ScenePoint(m.at, origin) && ProjectScenePoint(origin, ox, oy);
+        for (const std::string& hp : m.hardpoints) {
+            if (!ScenePoint(m.at + "@" + hp, world) || !ProjectScenePoint(world, x, y)) {
+                continue;
+            }
+            const bool left = haveOrigin && x < ox;
+            const double lx = left ? x - 30 : x + 30;
+            p.Circle(x, y, 5, m.color, 2);
+            p.Line(x, y, lx, y - 24, m.color, 1);
+            SelectObject(p.dc, p.smallFont);
+            const std::wstring w = SceneWide(hp);
+            SIZE extent = {};
+            GetTextExtentPoint32W(p.dc, w.c_str(), static_cast<int>(w.size()), &extent);
+            p.Label(left ? static_cast<int>(lx) - 2 - extent.cx : static_cast<int>(lx) + 2, static_cast<int>(y) - 36, hp,
+                    m.color, p.smallFont);
+        }
+        return;
+    }
+    if (!ScenePoint(m.at, world)) {
+        return;
+    }
+    double depth = 0.0;
+    if (!ProjectScenePoint(world, x, y, &depth)) {
+        return;
+    }
+    if (kind == "box") {
+        p.Box(x, y, m.size, m.color);
+    } else if (kind == "circle") {
+        p.Circle(x, y, m.size, m.color, 3);
+    } else if (kind == "sphere") {
+        p.Circle(x, y, std::fabs(g_SceneView.xScale) * m.radius / depth, m.color, 3);
+    } else if (kind == "line" || kind == "arrow") {
+        double to[3] = {};
+        double x1 = 0.0, y1 = 0.0;
+        if (!ScenePoint(m.to, to) || !ProjectScenePoint(to, x1, y1)) {
+            return;
+        }
+        if (kind == "arrow") {
+            p.Arrow(x, y, x1, y1, m.color);
+        } else {
+            p.Line(x, y, x1, y1, m.color, 3);
+        }
+        if (!m.text.empty()) {
+            p.Text(static_cast<int>((x + x1) / 2) + 8, static_cast<int>((y + y1) / 2) - 10, m.text, m.color,
+                   p.labelFont);
+        }
+        return;
+    } else if (kind != "label") {
+        return;
+    }
+    if (!m.text.empty()) {
+        // A callout: leader line from the point to the label.
+        const double lx = x + m.offsetX;
+        const double ly = y + m.offsetY;
+        p.Circle(x, y, 4, m.color, 2);
+        p.Line(x, y, lx, ly, m.color, 2);
+        const std::string text = ExpandSceneText(m.text);
+        p.Text(static_cast<int>(lx) + (m.offsetX >= 0 ? 4 : -4 - 9 * static_cast<int>(text.size())),
+               static_cast<int>(ly) - 12, text, m.color, p.labelFont);
+    }
+}
+
+// Draws the markers and annotations into a captured frame (BGRA, top-down).
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height) {
+    const SceneAnnotations& a = g_SceneAnnotations;
+    if (a.markers.empty() && a.title.empty() && a.caption.empty() && a.legend.empty() && !g_SceneView.overview) {
+        return;
+    }
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = static_cast<LONG>(width);
+    bmi.bmiHeader.biHeight = -static_cast<LONG>(height);
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC dc = CreateCompatibleDC(nullptr);
+    HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (dib == nullptr) {
+        DeleteDC(dc);
+        return;
+    }
+    HGDIOBJ oldBitmap = SelectObject(dc, dib);
+    HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+    const size_t bytes = static_cast<size_t>(width) * height * 4;
+    std::memcpy(bits, bgra, bytes);
+    g_SceneBits = static_cast<uint8_t*>(bits);
+    ScenePainter p;
+    p.dc = dc;
+    p.width = static_cast<int>(width);
+    p.height = static_cast<int>(height);
+    p.labelFont = CreateFontW(-20, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    p.smallFont = CreateFontW(-16, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    p.titleFont = CreateFontW(-30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    p.captionFont = CreateFontW(-22, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    g_SceneCounts["lights"] = g_LightsMaxSinceCapture;
+
+    for (const SceneMarker& m : a.markers) {
+        DrawSceneMarker(p, m);
+    }
+    // Overview: a scale bar and north arrow at the bottom left.
+    if (g_SceneView.overview && a.scaleBar && g_SceneView.xScale != 0.0f) {
+        const double camHeight = g_SceneView.overviewRadius /
+                                 std::tan((std::max)(5.0, static_cast<double>(g_SceneView.halfFovX)) * 3.14159265358979 / 180.0);
+        const double metresPerPixel = camHeight / std::fabs(g_SceneView.xScale);
+        double bar = 1000.0;
+        const double steps[] = {1000, 2000, 5000, 10000, 20000, 50000, 100000};
+        for (double s : steps) {
+            if (s / metresPerPixel <= width * 0.2) bar = s;
+        }
+        const int px = static_cast<int>(bar / metresPerPixel);
+        const int x0 = 30;
+        const int y0 = a.title.empty() ? 110 : 150;
+        DarkenRect(p.width, p.height, x0 - 12, y0 - 70, x0 + px + 110, y0 + 30);
+        p.Line(x0, y0, x0 + px, y0, RGB(255, 255, 255), 3);
+        p.Line(x0, y0 - 8, x0, y0 + 8, RGB(255, 255, 255), 3);
+        p.Line(x0 + px, y0 - 8, x0 + px, y0 + 8, RGB(255, 255, 255), 3);
+        p.Text(x0 + px + 12, y0 - 12, FormatDistance(bar), RGB(255, 255, 255), p.smallFont);
+        p.Arrow(x0 + 10, y0 - 22, x0 + 10, y0 - 62, RGB(255, 255, 255));
+        p.Text(x0 + 24, y0 - 62, "north (-z)", RGB(255, 255, 255), p.smallFont);
+    }
+    // Legend at the top right.
+    if (!a.legend.empty()) {
+        int widest = 0;
+        SelectObject(dc, p.smallFont);
+        for (const SceneLegendItem& item : a.legend) {
+            const std::wstring w = SceneWide(ExpandSceneText(item.text));
+            SIZE extent = {};
+            GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+            widest = (std::max)(widest, static_cast<int>(extent.cx));
+        }
+        const int boxW = widest + 60;
+        const int boxH = static_cast<int>(a.legend.size()) * 26 + 16;
+        const int x0 = p.width - boxW - 20;
+        const int y0 = 90;
+        DarkenRect(p.width, p.height, x0, y0, x0 + boxW, y0 + boxH);
+        int y = y0 + 10;
+        for (const SceneLegendItem& item : a.legend) {
+            p.Box(x0 + 20, y + 10, 7, item.color);
+            p.Text(x0 + 38, y, ExpandSceneText(item.text), RGB(235, 235, 235), p.smallFont);
+            y += 26;
+        }
+    }
+    if (!a.title.empty()) {
+        const std::string text = ExpandSceneText(a.title);
+        DarkenRect(p.width, p.height, 0, 0, p.width, 52);
+        p.Text(20, 10, text, RGB(255, 255, 255), p.titleFont);
+    }
+    if (!a.caption.empty()) {
+        const std::wstring w = SceneWide(ExpandSceneText(a.caption));
+        RECT r = {24, 0, p.width - 24, 0};
+        SelectObject(dc, p.captionFont);
+        DrawTextW(dc, w.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+        const int h = r.bottom - r.top;
+        const int top = p.height - h - 24;
+        DarkenRect(p.width, p.height, 0, top - 12, p.width, p.height);
+        r = {24, top, p.width - 24, top + h};
+        SetTextColor(dc, RGB(255, 255, 255));
+        SetBkMode(dc, TRANSPARENT);
+        DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+    }
+    GdiFlush();
+    uint8_t* src = static_cast<uint8_t*>(bits);
+    for (size_t i = 0; i < bytes; i += 4) {
+        bgra[i + 0] = src[i + 0];
+        bgra[i + 1] = src[i + 1];
+        bgra[i + 2] = src[i + 2];
+        bgra[i + 3] = 0xFF;
+    }
+    g_SceneBits = nullptr;
+    DeleteObject(SelectObject(dc, oldPen));
+    SelectObject(dc, oldBitmap);
+    DeleteObject(dib);
+    DeleteObject(p.labelFont);
+    DeleteObject(p.smallFont);
+    DeleteObject(p.titleFont);
+    DeleteObject(p.captionFont);
+    DeleteDC(dc);
+}
+
+// ---- Contact sheet of a clip ----
+
+// Eight frames of the clip, evenly spaced from the first to the last, in a 4 x 2 grid with the
+// time of each.
+bool ComposeContactSheet(const std::string& path, const std::vector<std::vector<uint8_t>>& frames,
+                         const std::vector<double>& times, uint32_t tw, uint32_t th) {
+    if (frames.empty() || tw == 0 || th == 0) {
+        return false;
+    }
+    const int columns = 4;
+    const int rows = 2;
+    const int gap = 4;
+    const int width = columns * static_cast<int>(tw) + (columns - 1) * gap;
+    const int height = rows * static_cast<int>(th) + (rows - 1) * gap;
+    std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4, 0);
+    const int count = columns * rows;
+    std::vector<double> shownTimes;
+    for (int i = 0; i < count; ++i) {
+        const size_t index = frames.size() == 1 ? 0 : static_cast<size_t>(i) * (frames.size() - 1) / (count - 1);
+        const int x0 = (i % columns) * (static_cast<int>(tw) + gap);
+        const int y0 = (i / columns) * (static_cast<int>(th) + gap);
+        for (uint32_t y = 0; y < th; ++y) {
+            std::memcpy(&out[(static_cast<size_t>(y0 + y) * width + x0) * 4], &frames[index][static_cast<size_t>(y) * tw * 4],
+                        static_cast<size_t>(tw) * 4);
+        }
+        shownTimes.push_back(times[index]);
+    }
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = width;
+    bmi.bmiHeader.biHeight = -height;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC dc = CreateCompatibleDC(nullptr);
+    HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (dib != nullptr) {
+        HGDIOBJ oldBitmap = SelectObject(dc, dib);
+        HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+        std::memcpy(bits, out.data(), out.size());
+        ScenePainter painter;
+        painter.dc = dc;
+        painter.width = width;
+        painter.height = height;
+        HFONT font = CreateFontW(-15, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        for (int i = 0; i < count; ++i) {
+            char label[32];
+            std::snprintf(label, sizeof(label), "%d   t = %.1f s", i + 1, shownTimes[static_cast<size_t>(i)]);
+            painter.Text((i % columns) * (static_cast<int>(tw) + gap) + 6, (i / columns) * (static_cast<int>(th) + gap) + 4,
+                         label, RGB(255, 255, 255), font);
+        }
+        GdiFlush();
+        std::memcpy(out.data(), bits, out.size());
+        DeleteObject(SelectObject(dc, oldPen));
+        SelectObject(dc, oldBitmap);
+        DeleteObject(dib);
+        DeleteObject(font);
+    }
+    DeleteDC(dc);
+    for (size_t i = 3; i < out.size(); i += 4) {
+        out[i] = 0xFF;
+    }
+    return SUCCEEDED(SaveBgraPngWic(path, static_cast<uint32_t>(width), static_cast<uint32_t>(height), out.data()));
+}
+
+// ---- Before/after pairs ----
+
+// A PNG (or any WIC format) as BGRA, top-down.
+bool LoadImageBgra(const std::string& path, uint32_t& width, uint32_t& height, std::vector<uint8_t>& bgra) {
+    const std::wstring wpath = ToWide(path);
+    IWICImagingFactory* factory = nullptr;
+    IWICBitmapDecoder* decoder = nullptr;
+    IWICBitmapFrameDecode* frame = nullptr;
+    IWICFormatConverter* converter = nullptr;
+    bool ok = false;
+    if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
+        SUCCEEDED(factory->CreateDecoderFromFilename(wpath.c_str(), nullptr, GENERIC_READ,
+                                                     WICDecodeMetadataCacheOnDemand, &decoder)) &&
+        SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
+        SUCCEEDED(converter->Initialize(frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0.0,
+                                        WICBitmapPaletteTypeCustom)) &&
+        SUCCEEDED(converter->GetSize(&width, &height))) {
+        bgra.resize(static_cast<size_t>(width) * height * 4);
+        ok = SUCCEEDED(converter->CopyPixels(nullptr, width * 4, static_cast<UINT>(bgra.size()), bgra.data()));
+    }
+    if (converter != nullptr) converter->Release();
+    if (frame != nullptr) frame->Release();
+    if (decoder != nullptr) decoder->Release();
+    if (factory != nullptr) factory->Release();
+    return ok;
+}
+
+// pair: `left` and `right` (paths as for screenshot) at half size side by side, `left_label` and
+// `right_label` in a band above each, an optional `caption` under both; saved as `path`.
+void RunPairStep(const ProbeStep& step) {
+    const std::string leftPath = ResolveOutputPath(StepValue(step, "left"));
+    const std::string rightPath = ResolveOutputPath(StepValue(step, "right"));
+    const std::string outPath = ResolveOutputPath(StepValue(step, "path", "pair.png"));
+    uint32_t lw = 0, lh = 0, rw = 0, rh = 0;
+    std::vector<uint8_t> left, right;
+    const bool loaded = LoadImageBgra(leftPath, lw, lh, left) && LoadImageBgra(rightPath, rw, rh, right);
+    bool ok = false;
+    if (loaded) {
+        const uint32_t halfW = (std::max)(lw, rw) / 2;
+        const uint32_t halfH = (std::max)(lh, rh) / 2;
+        const uint32_t gap = 6;
+        const std::string caption = StepValue(step, "caption");
+        const uint32_t captionH = caption.empty() ? 0 : 64;
+        const uint32_t labelH = 40;
+        const uint32_t width = halfW * 2 + gap;
+        const uint32_t height = labelH + halfH + captionH;
+        std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4, 0);
+        std::vector<uint8_t> half(static_cast<size_t>(halfW) * halfH * 4);
+        const auto place = [&](const std::vector<uint8_t>& src, uint32_t sw, uint32_t sh, uint32_t x0) {
+            DownscaleBgraBilinear(src.data(), sw, sh, half.data(), halfW, halfH);
+            for (uint32_t y = 0; y < halfH; ++y) {
+                std::memcpy(&out[(static_cast<size_t>(y + labelH) * width + x0) * 4], &half[static_cast<size_t>(y) * halfW * 4],
+                            static_cast<size_t>(halfW) * 4);
+            }
+        };
+        place(left, lw, lh, 0);
+        place(right, rw, rh, halfW + gap);
+        for (size_t i = 3; i < out.size(); i += 4) {
+            out[i] = 0xFF;
+        }
+        // Labels and caption through a GDI section.
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = static_cast<LONG>(width);
+        bmi.bmiHeader.biHeight = -static_cast<LONG>(height);
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HDC dc = CreateCompatibleDC(nullptr);
+        HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (dib != nullptr) {
+            HGDIOBJ oldBitmap = SelectObject(dc, dib);
+            HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+            std::memcpy(bits, out.data(), out.size());
+            g_SceneBits = static_cast<uint8_t*>(bits);
+            ScenePainter painter;
+            painter.dc = dc;
+            painter.width = static_cast<int>(width);
+            painter.height = static_cast<int>(height);
+            HFONT font = CreateFontW(-22, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                     CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+            HFONT captionFont = CreateFontW(-19, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY,
+                                            DEFAULT_PITCH, L"Segoe UI");
+            const std::string labels[2] = {StepValue(step, "left_label", "before"), StepValue(step, "right_label", "after")};
+            for (int i = 0; i < 2; ++i) {
+                const int x0 = i == 0 ? 0 : static_cast<int>(halfW + gap);
+                painter.Text(x0 + 12, 7, labels[i], i == 0 ? RGB(255, 200, 90) : RGB(110, 230, 140), font);
+            }
+            if (!caption.empty()) {
+                const std::wstring w = SceneWide(caption);
+                RECT r = {16, static_cast<LONG>(labelH + halfH) + 8, static_cast<LONG>(width) - 16, static_cast<LONG>(height) - 4};
+                SelectObject(dc, captionFont);
+                SetTextColor(dc, RGB(235, 235, 235));
+                SetBkMode(dc, TRANSPARENT);
+                DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+            }
+            GdiFlush();
+            std::memcpy(out.data(), bits, out.size());
+            for (size_t i = 3; i < out.size(); i += 4) {
+                out[i] = 0xFF;
+            }
+            g_SceneBits = nullptr;
+            DeleteObject(SelectObject(dc, oldPen));
+            SelectObject(dc, oldBitmap);
+            DeleteObject(dib);
+            DeleteObject(font);
+            DeleteObject(captionFont);
+        }
+        DeleteDC(dc);
+        ok = SUCCEEDED(SaveBgraPngWic(outPath, width, height, out.data()));
+    }
+    WriteLogLine("\"event\":\"pair\",\"step\":" + std::to_string(step.order) + ",\"path\":\"" + JsonEscape(outPath) +
+                 "\",\"ok\":" + (ok ? "true" : "false") + ",\"loaded\":" + (loaded ? "true" : "false"));
+}
+
+// ---- Steps ----
+
+void RunSceneStep(const ProbeStep& step) {
+    const std::string action = step.sceneAction;
+    if (action == "camera") {
+        SceneCameraSpec c;
+        c.mode = ToLower(StepValue(step, "mode", "game"));
+        c.target = StepValue(step, "target");
+        c.hasCenter = ParseTriple(StepValue(step, "center"), c.center);
+        c.radius = std::atof(StepValue(step, "radius", "30000").c_str());
+        ParseTriple(StepValue(step, "pos"), c.pos);
+        ParseTriple(StepValue(step, "look_at"), c.lookAt);
+        c.distance = std::atof(StepValue(step, "distance", "60").c_str());
+        c.yaw = std::atof(StepValue(step, "yaw", "0").c_str());
+        c.pitch = std::atof(StepValue(step, "pitch", "15").c_str());
+        c.spin = std::atof(StepValue(step, "spin", "0").c_str());
+        c.height = std::atof(StepValue(step, "height", "15").c_str());
+        c.startMs = ProbeClockMs();
+        if (c.mode == "overview" && !c.hasCenter && c.target.empty()) {
+            c.target = "player";
+        }
+        g_SceneCamera = c;
+        PatchActiveCamera();
+        char msg[300];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"camera\",\"step\":%d,\"mode\":\"%s\",\"target\":\"%s\",\"ok\":%s,\"frame\":%d",
+                      step.order, JsonEscape(c.mode).c_str(), JsonEscape(c.target).c_str(),
+                      g_SceneAccess.ok ? "true" : "false", g_TotalFrames);
+        WriteLogLine(msg);
+        return;
+    }
+    if (action == "marker") {
+        const std::string clear = StepValue(step, "clear");
+        if (!clear.empty()) {
+            auto& markers = g_SceneAnnotations.markers;
+            if (ToLower(clear) == "true" || clear == "all") {
+                markers.clear();
+            } else {
+                markers.erase(std::remove_if(markers.begin(), markers.end(),
+                                             [&](const SceneMarker& m) { return m.id == clear; }),
+                              markers.end());
+            }
+            WriteLogLine("\"event\":\"marker\",\"step\":" + std::to_string(step.order) + ",\"cleared\":\"" +
+                         JsonEscape(clear) + "\"");
+            return;
+        }
+        SceneMarker m;
+        m.kind = ToLower(StepValue(step, "kind", "box"));
+        m.id = StepValue(step, "id", m.kind + std::to_string(step.order));
+        m.at = StepValue(step, "at");
+        m.to = StepValue(step, "to");
+        m.text = StepValue(step, "label");
+        m.color = ParseSceneColor(StepValue(step, "color"), m.color);
+        m.size = std::atoi(StepValue(step, "size", m.kind == "box" ? "14" : "18").c_str());
+        m.radius = std::atof(StepValue(step, "radius", "0").c_str());
+        m.labels = ToLower(StepValue(step, "labels", "false")) == "true";
+        m.hardpoints = SplitCommaList(StepValue(step, "hardpoints"));
+        m.control = StepValue(step, "control");
+        const std::string offset = StepValue(step, "offset");
+        if (!offset.empty()) {
+            std::sscanf(offset.c_str(), "%d , %d", &m.offsetX, &m.offsetY);
+        }
+        auto& markers = g_SceneAnnotations.markers;
+        markers.erase(std::remove_if(markers.begin(), markers.end(), [&](const SceneMarker& old) { return old.id == m.id; }),
+                      markers.end());
+        markers.push_back(m);
+        WriteLogLine("\"event\":\"marker\",\"step\":" + std::to_string(step.order) + ",\"id\":\"" + JsonEscape(m.id) +
+                     "\",\"kind\":\"" + JsonEscape(m.kind) + "\",\"at\":\"" + JsonEscape(m.at) + "\"");
+        return;
+    }
+    if (action == "annotate") {
+        SceneAnnotations& a = g_SceneAnnotations;
+        if (ToLower(StepValue(step, "clear")) == "true") {
+            a.title.clear();
+            a.caption.clear();
+            a.legend.clear();
+        }
+        const std::string title = StepValue(step, "title", "\x01");
+        if (title != "\x01") a.title = title;
+        const std::string caption = StepValue(step, "caption", "\x01");
+        if (caption != "\x01") a.caption = caption;
+        const std::vector<std::string> legend = StepValues(step, "legend");
+        if (!legend.empty()) {
+            a.legend.clear();
+            for (const std::string& entry : legend) {
+                const size_t colon = entry.find(':');
+                if (colon == std::string::npos) continue;
+                a.legend.push_back({ParseSceneColor(entry.substr(0, colon), RGB(255, 255, 255)), Trim(entry.substr(colon + 1))});
+            }
+        }
+        a.scaleBar = ToLower(StepValue(step, "scale_bar", a.scaleBar ? "true" : "false")) == "true";
+        WriteLogLine("\"event\":\"annotate\",\"step\":" + std::to_string(step.order) + ",\"title\":\"" +
+                     JsonEscape(a.title) + "\",\"legend\":" + std::to_string(a.legend.size()));
+        return;
+    }
+    if (action == "pair") {
+        RunPairStep(step);
+        return;
+    }
+    if (action == "pop_sphere") {
+        HMODULE content = GetModuleHandleA("content.dll");
+        if (content != nullptr) {
+            ResolvePopSpheres(content);
+        }
+        const PopSphereAccess& p = g_PopSpheres;
+        // A remove without pos takes the sphere the probe added last for the system.
+        static std::map<unsigned int, std::array<double, 4>> added;
+        const std::string mode = ToLower(StepValue(step, "mode", "add"));
+        const std::string systemName = StepValue(step, "system");
+        unsigned int system = ScenePlayerSystem();
+        if (!systemName.empty()) {
+            const FnCreateId createId = SceneCreateId();
+            system = createId != nullptr ? createId(systemName.c_str()) : 0;
+        }
+        double pos[3] = {};
+        float radius = static_cast<float>(std::atof(StepValue(step, "radius", "10000").c_str()));
+        bool havePos = false;
+        const auto last = added.find(system);
+        if (mode == "remove" && StepValue(step, "pos").empty() && last != added.end()) {
+            pos[0] = last->second[0];
+            pos[1] = last->second[1];
+            pos[2] = last->second[2];
+            if (StepValue(step, "radius").empty()) {
+                radius = static_cast<float>(last->second[3]);
+            }
+            havePos = true;
+        } else {
+            havePos = ScenePoint(StepValue(step, "pos", "player"), pos);
+        }
+        if (mode == "add" && havePos) {
+            added[system] = {static_cast<float>(pos[0]), static_cast<float>(pos[1]), static_cast<float>(pos[2]), radius};
+        }
+        const uintptr_t fn = mode == "remove" ? p.remove : p.add;
+        bool ok = false;
+        if (fn != 0 && havePos && (p.params == 4 || p.params == 5)) {
+            ok = CallPopSphereGuarded(fn, p.params, system, static_cast<float>(pos[0]), static_cast<float>(pos[1]),
+                                      static_cast<float>(pos[2]), radius);
+        }
+        static PopSphere spheres[256];
+        int count = 0;
+        ReadPopSpheresGuarded(spheres, 256, count);
+        std::string list;
+        for (int i = 0; i < count && i < 8; ++i) {
+            char item[120];
+            std::snprintf(item, sizeof(item), "%s[%.0f,%.0f,%.0f,%.0f,%u]", i == 0 ? "" : ",", spheres[i].x, spheres[i].y,
+                          spheres[i].z, spheres[i].radius, spheres[i].system);
+            list += item;
+        }
+        WriteLogLine("\"event\":\"pop_sphere_list\",\"step\":" + std::to_string(step.order) + ",\"spheres\":[" + list + "]");
+        char msg[400];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"pop_sphere\",\"step\":%d,\"mode\":\"%s\",\"ok\":%s,\"system\":\"%s\",\"system_id\":%u,"
+                      "\"system_param\":%s,\"pos\":[%.0f,%.0f,%.0f],\"radius\":%.0f,\"spheres\":%d,\"frame\":%d",
+                      step.order, JsonEscape(mode).c_str(), ok ? "true" : "false", JsonEscape(systemName).c_str(), system,
+                      p.params == 5 ? "true" : "false", pos[0], pos[1], pos[2], radius, count, g_TotalFrames);
+        WriteGameEvent(msg);
+        CountGameEvent("pop_sphere");
+        return;
+    }
+}
+
+// Every frame on the game thread: the camera hook, the light count line.
+ULONGLONG g_LightLineMs = 0;
+
+void SceneTick() {
+    if (g_ProbeRole == "server") {
+        return;
+    }
+    if (g_SceneCamera.mode != "game") {
+        PatchActiveCamera();
+    }
+    if (g_Config.lightCount) {
+        const ULONGLONG now = ProbeClockMs();
+        if (g_LightLineMs == 0) {
+            g_LightLineMs = now;
+        }
+        if (now - g_LightLineMs >= 1000) {
+            g_LightLineMs = now;
+            char msg[160];
+            std::snprintf(msg, sizeof(msg), "\"event\":\"light_count\",\"max_on\":%d,\"draws\":%d,\"frame\":%d",
+                          g_LightsMaxSinceLine, g_LightDraws, g_TotalFrames);
+            WriteLogLine(msg);
+            g_LightsMaxSinceLine = 0;
+            g_LightDraws = 0;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Run overlay
 // ---------------------------------------------------------------------------
 // A layered window owned by the game's window shows what the run does: the scenario's title and
@@ -13095,7 +15136,7 @@ constexpr int kOverlayNextSteps = 4;
 constexpr ULONGLONG kOverlayUpdateMs = 200;
 constexpr BYTE kOverlayAlpha = 225;
 
-enum class OverlayStyle { Title, Purpose, Run, NowHead, Now, Detail, NextHead, Next, Server, Stop };
+enum class OverlayStyle { Title, Purpose, Run, NowHead, Now, Detail, NextHead, Next, ServerHead, Server, Stop };
 
 struct OverlayLine {
     std::wstring text;
@@ -13215,6 +15256,7 @@ std::string DescribeStep(const ProbeStep& step) {
         return "wait until " + DescribeSelector(step) + (step.expectAbsent ? " is gone" : " is there");
     case StepAction::TypeText: return "type \"" + step.text + "\"";
     case StepAction::WaitState: return "wait for " + DescribeWaitState(step);
+    case StepAction::Scene: return step.sceneAction;
     case StepAction::Quit: return "quit the game";
     }
     return StepActionName(step.action);
@@ -13313,16 +15355,36 @@ void OverlayReadServerLog() {
                 continue;
             }
             ++o.serverCounts[name];
+            // The event's short fields: no frame or time, no hash ids (more than six digits),
+            // no lists.
             std::string rest = line.substr(nameEnd + 1);
             rest.erase(std::remove_if(rest.begin(), rest.end(), [](char c) { return c == '"' || c == '{' || c == '}'; }),
                        rest.end());
-            if (!rest.empty() && rest[0] == ',') {
-                rest.erase(0, 1);
+            std::string shown;
+            size_t start = 0;
+            while (start < rest.size()) {
+                size_t comma = rest.find(',', start);
+                if (comma == std::string::npos) {
+                    comma = rest.size();
+                }
+                const std::string field = rest.substr(start, comma - start);
+                start = comma + 1;
+                const size_t colon = field.find(':');
+                if (field.empty() || colon == std::string::npos || field.find('[') != std::string::npos ||
+                    field.find(']') != std::string::npos) {
+                    continue;
+                }
+                const std::string key = field.substr(0, colon);
+                const std::string value = field.substr(colon + 1);
+                if (key == "frame" || key == "t_s" || key == "f" || key == "t" || value.size() > 6) {
+                    continue;
+                }
+                shown += (shown.empty() ? "" : ", ") + key + " " + value;
             }
-            if (rest.size() > 90) {
-                rest = rest.substr(0, 90) + "...";
+            if (shown.size() > 70) {
+                shown = shown.substr(0, 70) + "...";
             }
-            o.serverLast = name + (rest.empty() ? "" : ": " + rest);
+            o.serverLast = name + (shown.empty() ? "" : " (" + shown + ")");
         }
     }
 }
@@ -13384,9 +15446,9 @@ std::vector<OverlayLine> BuildOverlayLines(double& runFraction) {
             counts += " " + name + " " + std::to_string(it == g_Overlay.serverCounts.end() ? 0 : it->second) + ",";
         }
         counts.pop_back();
-        lines.push_back({Utf8ToWide(counts), OverlayStyle::Server});
+        lines.push_back({Utf8ToWide(counts), OverlayStyle::ServerHead});
         if (!g_Overlay.serverLast.empty()) {
-            lines.push_back({Utf8ToWide("last " + g_Overlay.serverLast), OverlayStyle::Server});
+            lines.push_back({Utf8ToWide("last: " + g_Overlay.serverLast), OverlayStyle::Server});
         }
     }
     return lines;
@@ -13404,7 +15466,7 @@ LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
 HFONT MakeOverlayFont(int height, int weight, const wchar_t* face) {
     return CreateFontW(-height, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, face);
+                       CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, face);
 }
 
 bool EnsureOverlayResources() {
@@ -13417,8 +15479,8 @@ bool EnsureOverlayResources() {
         return false;
     }
     o.titleFont = MakeOverlayFont(20, FW_BOLD, L"Segoe UI");
-    o.bodyFont = MakeOverlayFont(15, FW_NORMAL, L"Segoe UI");
-    o.boldFont = MakeOverlayFont(15, FW_SEMIBOLD, L"Segoe UI");
+    o.bodyFont = MakeOverlayFont(16, FW_NORMAL, L"Segoe UI");
+    o.boldFont = MakeOverlayFont(16, FW_SEMIBOLD, L"Segoe UI");
     o.monoFont = MakeOverlayFont(14, FW_NORMAL, L"Consolas");
     return true;
 }
@@ -13461,6 +15523,7 @@ HFONT OverlayFont(OverlayStyle style) {
     case OverlayStyle::Stop: return g_Overlay.boldFont;
     case OverlayStyle::Run:
     case OverlayStyle::Detail:
+    case OverlayStyle::ServerHead:
     case OverlayStyle::Server: return g_Overlay.monoFont;
     default: return g_Overlay.bodyFont;
     }
@@ -13476,6 +15539,7 @@ COLORREF OverlayColor(OverlayStyle style) {
     case OverlayStyle::Detail: return RGB(140, 225, 140);
     case OverlayStyle::NextHead: return RGB(150, 150, 150);
     case OverlayStyle::Next: return RGB(185, 185, 185);
+    case OverlayStyle::ServerHead:
     case OverlayStyle::Server: return RGB(120, 200, 255);
     case OverlayStyle::Stop: return RGB(255, 110, 90);
     }
@@ -13495,7 +15559,7 @@ bool RenderOverlay(const std::vector<OverlayLine>& lines, double runFraction, in
         int h = r.bottom - r.top;
         if (line.style == OverlayStyle::Run) h += 8;
         if (line.style == OverlayStyle::Title || line.style == OverlayStyle::NowHead || line.style == OverlayStyle::NextHead ||
-            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop) {
+            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop || line.style == OverlayStyle::ServerHead) {
             total += 4;
         }
         heights.push_back(h);
@@ -13516,7 +15580,7 @@ bool RenderOverlay(const std::vector<OverlayLine>& lines, double runFraction, in
     for (size_t i = 0; i < lines.size() && y < total; ++i) {
         const OverlayLine& line = lines[i];
         if (line.style == OverlayStyle::Title || line.style == OverlayStyle::NowHead || line.style == OverlayStyle::NextHead ||
-            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop) {
+            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop || line.style == OverlayStyle::ServerHead) {
             y += 4;
         }
         SelectObject(o.dc, OverlayFont(line.style));
@@ -13756,8 +15820,10 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     AdvanceScenarioPreSwap(self);
     OverlayTick();
     MaybeCaptureVideoFrame(self);
+    SceneTick();
 
     const Genresult gr = g_OrigSwapBuffers(self);
+    RestoreSceneCamera();
     g_DrewPerspectiveThisFrame = false;
     // Present results other than GR_OK (occluded, device lost) are logged when they change.
     static Genresult lastSwapResult = kGrOk;
@@ -13891,6 +15957,8 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
     g_OrigDrawIndexedPrimitiveVB =
         reinterpret_cast<FnDrawIndexedPrimitiveVB>(vtbl[kSlotDrawIndexedPrimitiveVB]);
     g_OrigSetWorldN = reinterpret_cast<FnSetWorldN>(vtbl[kSlotSetWorldN]);
+    g_OrigSetLightEnable = reinterpret_cast<FnSetLightEnable>(vtbl[kSlotSetLightEnable]);
+    g_OrigDestroyLight = reinterpret_cast<FnDestroyLight>(vtbl[kSlotDestroyLight]);
 
     DWORD oldProtect = 0;
     const size_t patchBytes = (kSlotSetWorldN + 1) * sizeof(void*);
@@ -13924,12 +15992,14 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
     vtbl[kSlotDrawPrimitiveVB] = reinterpret_cast<void*>(&HookDrawPrimitiveVB);
     vtbl[kSlotDrawIndexedPrimitiveVB] = reinterpret_cast<void*>(&HookDrawIndexedPrimitiveVB);
     vtbl[kSlotSetWorldN] = reinterpret_cast<void*>(&HookSetWorldN);
+    vtbl[kSlotSetLightEnable] = reinterpret_cast<void*>(&HookSetLightEnable);
+    vtbl[kSlotDestroyLight] = reinterpret_cast<void*>(&HookDestroyLight);
 
     DWORD dummy = 0;
     VirtualProtect(vtbl, patchBytes, oldProtect, &dummy);
     g_VtableHooked = true;
     WriteLogLine(
-        "\"event\":\"vtable_hooked\",\"slots\":[12,14,15,16,21,23,27,29,31,33,35,36,37,46,55,57,58,59,60,62,66,69,70,71,72,76]");
+        "\"event\":\"vtable_hooked\",\"slots\":[12,14,15,16,21,23,27,29,31,33,35,36,37,39,41,46,55,57,58,59,60,62,66,69,70,71,72,76]");
     return true;
 }
 
