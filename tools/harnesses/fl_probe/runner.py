@@ -1080,6 +1080,44 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     return staging_bin
 
 
+# The original installation's server for the compatibility pass: a copy of its EXE, DLLS and
+# DATA folders, never the installation itself.
+ORIGINAL_STAGING_DIR = STAGING_DIR / "original"
+
+
+def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[str]) -> Path:
+    """Copies the original installation's EXE, DLLS (Content.dll) and DATA folders (`source`) to
+    `.staging/original/` (files that changed since the last copy), stages the probe in the copy's
+    dacomsrv.ini, drops the DACOM libraries named in `libraries_off`, reduces the copy's
+    [ListServer] to 127.0.0.1 and checks the copy's configuration files for outside hosts.
+    Returns the copy's EXE folder."""
+    if not (source / "EXE" / "flserver.exe").is_file() or not (source / "DATA").is_dir():
+        raise FileNotFoundError(f"original_server needs EXE/FLServer.exe and DATA in {source}")
+    target = ORIGINAL_STAGING_DIR
+    for folder in ("EXE", "DLLS", "DATA"):
+        src_root = source / folder
+        for src in src_root.rglob("*"):
+            if not src.is_file() or src.suffix.lower() == ".lnk":
+                continue
+            copy_if_newer(src, target / folder / src.relative_to(src_root))
+    exe = target / "EXE"
+    shutil.copy2(probe_dll, exe / "fl_probe.dll")
+    off = {name.strip().lower() for name in libraries_off if name.strip()}
+    dacom_lines = (source / "EXE" / "dacomsrv.ini").read_text(encoding="latin1").splitlines()
+    kept = [line for line in dacom_lines if line.split(";", 1)[0].strip().lower() not in off]
+    # The probe is the first library: the original's DebugLib.dll imports WSOCK32.dll, and the
+    # network guard is to be in place before any other library loads.
+    libraries = next((i for i, line in enumerate(kept) if line.strip().lower() == "[libraries]"), None)
+    if libraries is None:
+        raise ValueError(f"{source / 'EXE' / 'dacomsrv.ini'} has no [Libraries] section")
+    kept.insert(libraries + 1, "fl_probe.dll")
+    (exe / "dacomsrv.ini").write_text(patch_dacom_ini("\r\n".join(kept)), encoding="latin1")
+    fl_ini = (source / "EXE" / "freelancer.ini").read_text(encoding="latin1")
+    (exe / "freelancer.ini").write_text(patch_freelancer_ini(fl_ini, None), encoding="latin1")
+    check_staged_hosts(staged_config_files(exe))
+    return exe
+
+
 def verify_png_file(path: Path, min_bytes: int = 1024) -> None:
     if not path.is_file():
         raise FileNotFoundError(f"Expected screenshot file missing: {path}")
@@ -2042,7 +2080,18 @@ def run_scenario(
         elif not is_local_name(mp_host, {text.lower() for text, _ in own_addresses()}):
             raise ValueError(f"mp_host must be loopback or one of this machine's addresses: {mp_host}")
         client_args.append(f"-s{mp_host}:{mp_port}")
-        server = MultiplayerServer(staging_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
+        # original_server = <folder>: the original installation's FLServer.exe (a copy of it)
+        # serves the port's client.
+        server_bin = staging_bin
+        original = probe_meta.get("original_server", "").strip()
+        if original:
+            if server_ini is not None:
+                raise ValueError("freelancer_ini_client / freelancer_ini_server do not apply to original_server")
+            original_path = Path(original) if Path(original).is_absolute() else REPO_ROOT / original
+            server_bin = prepare_original_server(
+                probe_dll, original_path.resolve(),
+                probe_meta.get("original_server_libraries_off", "").split(","))
+        server = MultiplayerServer(server_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
                                    overrides)
         server.freelancer_ini = server_ini
@@ -2396,6 +2445,7 @@ def run_scenario(
         "net_blocked_destinations": guard["destinations"],
         "net_blocked_unexpected": guard["unexpected"],
         "server": server_summary,
+        "server_bin": str(server.staging_bin) if server is not None else None,
         "idle_connections": idle_summary,
         "max_enabled_lights": max_enabled_lights,
         "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],
@@ -2873,6 +2923,108 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
     return 0 if ok else 1
 
 
+# Test tiers: `[probe] tier = <name>, ...` names the passes a scenario belongs to. An area pass
+# runs the quick pass and the scenarios of its area; the full pass runs every scenario with a
+# tier except `compat` and `guide`; `compat` and `guide` run only on their own.
+PASS_AREAS = ("crash", "missions", "settings", "mp")
+PASS_OWN = ("compat", "guide")
+PASS_NAMES = ("quick",) + PASS_AREAS + ("full",) + PASS_OWN
+# The expectation set a pass applies where a scenario has it: the checks of the current build
+# (a scenario's `pass_expect` names another).
+PASS_EXPECT_SET = "after"
+
+
+def scenario_tiers(path: Path) -> list[str]:
+    """The `tier` names of a scenario's [probe] section (comma-separated, lower case)."""
+    try:
+        meta = parse_scenario(path)["probe"]
+    except ValueError:
+        return []
+    return [name.strip().lower() for name in meta.get("tier", "").split(",") if name.strip()]
+
+
+def select_pass_scenarios(names: list[str]) -> list[Path]:
+    """The scenarios of the passes `names`, the quick ones first, then by area in the order of
+    PASS_AREAS (fast areas first), each sorted by name."""
+    unknown = [n for n in names if n not in PASS_NAMES]
+    if unknown:
+        raise ValueError(f"Unknown pass {unknown}; passes: {', '.join(PASS_NAMES)}")
+    tiers = {path: scenario_tiers(path) for path in sorted(SCENARIO_DIR.glob("*.ini"))}
+    wanted: list[str] = []
+    for name in names:
+        if name in PASS_OWN:
+            wanted.append(name)
+        elif name == "full":
+            wanted += ["quick", *PASS_AREAS, "full"]
+        else:
+            wanted += ["quick", name]
+    order = ["quick", *PASS_AREAS, "full", *PASS_OWN]
+    selected: list[Path] = []
+    for tier in order:
+        if tier not in wanted:
+            continue
+        for path, path_tiers in tiers.items():
+            if path in selected:
+                continue
+            if tier == "full":
+                hit = any(t not in PASS_OWN for t in path_tiers)
+            else:
+                hit = tier in path_tiers
+            if hit:
+                selected.append(path)
+    return selected
+
+
+def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides: list[str],
+             force_build: bool = False) -> int:
+    """Runs the scenarios of the passes one after the other; one line per scenario with its
+    result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`."""
+    scenarios = select_pass_scenarios(names)
+    if not scenarios:
+        print(f"pass {' '.join(names)}: no scenario has the tier")
+        return 1
+    results: list[dict[str, Any]] = []
+    started = time.monotonic()
+    for scenario in scenarios:
+        parsed = parse_scenario(scenario)
+        expect_sets = parsed["expect_sets"]
+        # `pass_expect = <set>`: the set the passes apply to this scenario (a check whose current
+        # build is not the `after` case, such as a switch that is off by default).
+        own_set = parsed["probe"].get("pass_expect", "").strip().lower()
+        wanted_set = own_set or expect_set
+        applied = wanted_set if wanted_set and wanted_set in expect_sets else None
+        t0 = time.monotonic()
+        entry: dict[str, Any] = {"scenario": scenario.stem, "expect": applied}
+        try:
+            summary = run_scenario(scenario_path=scenario, force_build=force_build, bin_dir=bin_dir,
+                                   expect_set=applied, probe_overrides=overrides)
+            entry["passed"] = bool(summary["passed"])
+            entry["reason"] = None if summary["passed"] else describe_failed_checks(summary)
+            entry["net_blocked"] = summary["net_blocked"]
+        except (RuntimeError, OSError, ValueError) as exc:
+            entry["passed"] = False
+            entry["reason"] = str(exc).splitlines()[0]
+        force_build = False
+        entry["wall_s"] = round(time.monotonic() - t0, 1)
+        results.append(entry)
+        tag = f" [expect.{applied}]" if applied else ""
+        if entry["passed"]:
+            print(f"{scenario.stem}{tag}: passed ({entry['wall_s']:.1f} s)", flush=True)
+        else:
+            print(f"{scenario.stem}{tag}: failed ({entry['reason']}; {entry['wall_s']:.1f} s)", flush=True)
+    total = time.monotonic() - started
+    passed = sum(1 for r in results if r["passed"])
+    ok = passed == len(results)
+    label = "+".join(names)
+    print(f"pass {label}: {'passed' if ok else 'failed'}: {passed} passed, {len(results) - passed} "
+          f"failed of {len(results)} ({total:.0f} s)")
+    DEFAULT_OUT_ROOT.mkdir(parents=True, exist_ok=True)
+    (DEFAULT_OUT_ROOT / f"pass_{label}.json").write_text(json.dumps(
+        {"pass": names, "bin": str(bin_dir or REPO_ROOT / "bin"), "total_s": round(total, 1),
+         "passed": ok, "scenarios": results}, indent=2), encoding="utf-8")
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m tools.harnesses.fl_probe",
@@ -2964,6 +3116,20 @@ def main(argv: list[str] | None = None) -> int:
     p_suite.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                          help="[probe] setting that replaces the scenarios', e.g. virtual_clock_pace=none (repeatable).")
 
+    p_pass = sub.add_parser(
+        "pass",
+        help="Run the scenarios of a test tier: quick, an area (crash, missions, settings, mp; "
+             "each with the quick pass), full, compat or guide.",
+    )
+    p_pass.add_argument("tier", nargs="+", choices=PASS_NAMES, help="Pass name; several are joined.")
+    p_pass.add_argument("--bin", type=Path, default=None, help="Binary folder (default: <repo>/bin).")
+    p_pass.add_argument("--expect", default=PASS_EXPECT_SET,
+                        help=f"[expect.<name>] set applied where a scenario has it (default {PASS_EXPECT_SET}).")
+    p_pass.add_argument("--list", action="store_true", help="List the scenarios of the pass and stop.")
+    p_pass.add_argument("--force-build", action="store_true", help="Force rebuild of fl_probe.dll.")
+    p_pass.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                        help="[probe] setting that replaces the scenarios' (repeatable).")
+
     p_guard = sub.add_parser(
         "net-guard-test",
         help="Prove the network guard without the game: net_guard_test.exe with fl_probe.dll.",
@@ -2987,6 +3153,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "net-guard-test":
         return run_net_guard_test(args.force_build)
+
+    if args.command == "pass":
+        names = list(dict.fromkeys(args.tier))
+        if args.list:
+            for path in select_pass_scenarios(names):
+                print(f"{path.stem}: {', '.join(scenario_tiers(path))}")
+            return 0
+        return run_pass(names, args.bin, args.expect, args.set, args.force_build)
 
     if args.command == "suite":
         if len(args.bin) > 2:

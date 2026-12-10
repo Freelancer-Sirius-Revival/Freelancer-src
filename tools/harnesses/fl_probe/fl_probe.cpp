@@ -6435,8 +6435,13 @@ bool ResolveTraceExports() {
         GetProcAddress(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
     fns.inspectCash = reinterpret_cast<FnPlayerInspectCash>(
         GetProcAddress(server, "?InspectCash@Player@pub@@YAHABIAAH@Z"));
+    // The port's export names the enumerator CCargoEnumerator, the original's CargoEnumerator.
     fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
         GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+    if (fns.enumerateCargo == nullptr) {
+        fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
+            GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
+    }
     fns.scanObjects = reinterpret_cast<FnScanObjects>(
         GetProcAddress(server, "?ScanObjects@System@pub@@YAHABIQAIIABVVector@@MIAAI@Z"));
     fns.getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
@@ -7347,8 +7352,12 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
     fire.last = ids.data() + ids.size();
     fire.end = fire.last;
     // The ship's own rounds before and after the shot.
-    const auto enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
+    auto enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
         GetProcAddress(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+    if (enumerateShipCargo == nullptr) {
+        enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
+            GetProcAddress(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
+    }
     auto shipRounds = [&]() {
         CargoCollector shipCargo;
         if (enumerateShipCargo == nullptr || enumerateShipCargo(ship, shipCargo) != 0) {
@@ -13924,6 +13933,18 @@ void* ActiveSpaceCameraGuarded() {
     }
 }
 
+// The target of a relative jump (E9) at `code`, else `code`.
+uintptr_t FollowJumpThunkGuarded(uintptr_t code) {
+    __try {
+        const auto* bytes = reinterpret_cast<const uint8_t*>(code);
+        if (bytes[0] == 0xE9) {
+            return code + 5 + *reinterpret_cast<const int32_t*>(bytes + 1);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return code;
+}
+
 // Patches the DrawScene slot of the active camera's class once.
 void PatchActiveCamera() {
     if (g_ProbeRole == "server") {
@@ -13942,8 +13963,11 @@ void PatchActiveCamera() {
         return;
     }
     void* slot = vtbl[kCameraDrawSceneSlot];
+    // An incrementally linked (Debug) build puts a jump thunk in the vtable; its target is the
+    // function the PDB names.
+    const uintptr_t target = FollowJumpThunkGuarded(reinterpret_cast<uintptr_t>(slot));
     const bool known = std::find(g_SceneAccess.drawSceneFns.begin(), g_SceneAccess.drawSceneFns.end(),
-                                 reinterpret_cast<uintptr_t>(slot)) != g_SceneAccess.drawSceneFns.end();
+                                 target) != g_SceneAccess.drawSceneFns.end();
     if (!known) {
         g_CameraDrawSceneOrig[vtbl] = nullptr;
         WriteLogLine("\"event\":\"camera_hook\",\"ok\":false,\"detail\":\"slot 30 is not a DrawScene\"");
@@ -14125,17 +14149,113 @@ bool ReadPopSpheresGuarded(PopSphere* out, int maxCount, int& count) {
     }
 }
 
-bool CallPopSphereGuarded(uintptr_t fn, int params, unsigned int system, float x, float y, float z, float radius) {
+// How SpacePopAddExclusionSphere / SpacePopRemoveExclusionSphere take their arguments. The
+// functions are not exported, so link-time code generation may give them a register convention:
+// a build with the system parameter passes it in ECX and the four floats on the stack.
+enum class PopSphereCall {
+    Unknown,
+    Floats,        // (x, y, z, radius) on the stack, no system parameter
+    SystemStack,   // (systemID, x, y, z, radius) on the stack
+    SystemInEcx,   // systemID in ECX, (x, y, z, radius) on the stack
+};
+PopSphereCall g_PopSphereCall = PopSphereCall::Unknown;
+
+const char* PopSphereCallName(PopSphereCall call) {
+    switch (call) {
+        case PopSphereCall::Floats: return "floats";
+        case PopSphereCall::SystemStack: return "system_stack";
+        case PopSphereCall::SystemInEcx: return "system_in_ecx";
+        default: return "unknown";
+    }
+}
+
+// The caller removes the arguments in every form, so a call in the wrong form leaves the stack
+// as it was. ECX holds the system in every form, so a call in the wrong form stores the same
+// values each time and a second call in that form finds them again.
+bool CallPopSphereGuarded(uintptr_t fn, PopSphereCall call, unsigned int system, float x, float y, float z,
+                          float radius) {
     __try {
-        if (params == 5) {
-            reinterpret_cast<void(__cdecl*)(unsigned int, float, float, float, float)>(fn)(system, x, y, z, radius);
-        } else {
+        if (call == PopSphereCall::Floats) {
             reinterpret_cast<void(__cdecl*)(float, float, float, float)>(fn)(x, y, z, radius);
+        } else if (call == PopSphereCall::SystemStack) {
+            __asm {
+                push radius
+                push z
+                push y
+                push x
+                push system
+                mov ecx, system
+                mov eax, fn
+                call eax
+                add esp, 20
+            }
+        } else {
+            __asm {
+                push radius
+                push z
+                push y
+                push x
+                mov ecx, system
+                mov eax, fn
+                call eax
+                add esp, 16
+            }
         }
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
+}
+
+// The spheres that hold x, y, z and the radius (each within 0.01; the radius within 1).
+int CountPopSpheresAt(float x, float y, float z, float radius) {
+    static PopSphere spheres[256];
+    int count = 0;
+    ReadPopSpheresGuarded(spheres, 256, count);
+    int found = 0;
+    for (int i = 0; i < count; ++i) {
+        if (std::fabs(spheres[i].x - x) <= 0.01f && std::fabs(spheres[i].y - y) <= 0.01f &&
+            std::fabs(spheres[i].z - z) <= 0.01f && std::fabs(spheres[i].radius - radius) < 1.0f) {
+            ++found;
+        }
+    }
+    return found;
+}
+
+// Adds or removes a sphere. A build with the system parameter is called in the stack form first;
+// when the sphere list does not show the change, that call is undone with the opposite function
+// in the same form, and the ECX form follows. The form that works is kept for the run.
+bool PopSphereChange(bool add, unsigned int system, float x, float y, float z, float radius) {
+    const PopSphereAccess& p = g_PopSpheres;
+    const uintptr_t fn = add ? p.add : p.remove;
+    const uintptr_t undo = add ? p.remove : p.add;
+    if (fn == 0 || (p.params != 4 && p.params != 5)) {
+        return false;
+    }
+    if (p.params == 4) {
+        g_PopSphereCall = PopSphereCall::Floats;
+    }
+    if (g_PopSphereCall != PopSphereCall::Unknown) {
+        return CallPopSphereGuarded(fn, g_PopSphereCall, system, x, y, z, radius);
+    }
+    const int before = CountPopSpheresAt(x, y, z, radius);
+    for (PopSphereCall call : {PopSphereCall::SystemStack, PopSphereCall::SystemInEcx}) {
+        if (!CallPopSphereGuarded(fn, call, system, x, y, z, radius)) {
+            return false;
+        }
+        const int after = CountPopSpheresAt(x, y, z, radius);
+        // An add leaves the sphere in the list; a remove takes one away (or finds none to take).
+        const bool took = add ? after > 0 : (after < before || before == 0);
+        if (took) {
+            g_PopSphereCall = call;
+            WriteLogLine(std::string("\"event\":\"pop_sphere_call\",\"form\":\"") + PopSphereCallName(call) + "\"");
+            return true;
+        }
+        if (undo != 0) {
+            CallPopSphereGuarded(undo, call, system, x, y, z, radius);
+        }
+    }
+    return false;
 }
 
 // ---- rm_objective_zone (Content.dll's import of pub::Zone::GetSystem) ----
@@ -15062,11 +15182,10 @@ void RunSceneStep(const ProbeStep& step) {
         if (mode == "add" && havePos) {
             added[system] = {static_cast<float>(pos[0]), static_cast<float>(pos[1]), static_cast<float>(pos[2]), radius};
         }
-        const uintptr_t fn = mode == "remove" ? p.remove : p.add;
         bool ok = false;
-        if (fn != 0 && havePos && (p.params == 4 || p.params == 5)) {
-            ok = CallPopSphereGuarded(fn, p.params, system, static_cast<float>(pos[0]), static_cast<float>(pos[1]),
-                                      static_cast<float>(pos[2]), radius);
+        if (havePos) {
+            ok = PopSphereChange(mode != "remove", system, static_cast<float>(pos[0]), static_cast<float>(pos[1]),
+                                 static_cast<float>(pos[2]), radius);
         }
         static PopSphere spheres[256];
         int count = 0;
@@ -15082,9 +15201,10 @@ void RunSceneStep(const ProbeStep& step) {
         char msg[400];
         std::snprintf(msg, sizeof(msg),
                       "\"event\":\"pop_sphere\",\"step\":%d,\"mode\":\"%s\",\"ok\":%s,\"system\":\"%s\",\"system_id\":%u,"
-                      "\"system_param\":%s,\"pos\":[%.0f,%.0f,%.0f],\"radius\":%.0f,\"spheres\":%d,\"frame\":%d",
+                      "\"system_param\":%s,\"call\":\"%s\",\"pos\":[%.0f,%.0f,%.0f],\"radius\":%.0f,\"spheres\":%d,\"frame\":%d",
                       step.order, JsonEscape(mode).c_str(), ok ? "true" : "false", JsonEscape(systemName).c_str(), system,
-                      p.params == 5 ? "true" : "false", pos[0], pos[1], pos[2], radius, count, g_TotalFrames);
+                      p.params == 5 ? "true" : "false", PopSphereCallName(g_PopSphereCall), pos[0], pos[1], pos[2],
+                      radius, count, g_TotalFrames);
         WriteGameEvent(msg);
         CountGameEvent("pop_sphere");
         return;
@@ -16623,6 +16743,15 @@ void InitializeProbe() {
         g_VirtualInputActive ? "true" : "false", g_InputIsolation ? "true" : "false",
         g_Config.skipAnimations ? "true" : "false");
     WriteLogLine(initMsg);
+    // The network modules loaded before the guard goes in (none: nothing in the process could
+    // reach the network before it).
+    std::string netModulesBefore;
+    for (const char* name : {"ws2_32.dll", "wsock32.dll", "mswsock.dll", "dpnet.dll", "dpnathlp.dll"}) {
+        if (GetModuleHandleA(name) != nullptr) {
+            netModulesBefore += std::string(netModulesBefore.empty() ? "" : ",") + "\"" + name + "\"";
+        }
+    }
+    WriteLogLine("\"event\":\"net_modules_before_guard\",\"modules\":[" + netModulesBefore + "]");
     if (!InstallNetworkGuard()) {
         WriteLogLine("\"event\":\"error\",\"detail\":\"network guard incomplete, process ended\"");
         TerminateProcess(GetCurrentProcess(), kNetGuardFailedExitCode);
@@ -16642,7 +16771,9 @@ void InitializeProbe() {
     if (g_ProbeRole == "client" || g_ProbeRole == "server") {
         StartVirtualRegistry();
         if (g_ProbeRole == "server") {
+            // FLServer's MFC settings: the port's server uses MFC 14, the original MFC 4.2.
             PatchRegistryImports(GetModuleHandleA("mfc140.dll"));
+            PatchRegistryImports(GetModuleHandleA("mfc42.dll"));
         }
     }
 
