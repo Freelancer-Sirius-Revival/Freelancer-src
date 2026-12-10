@@ -692,13 +692,13 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         countdown->StrID = 
             RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;
         unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
-        countdown->SetCountdown((int)g_RmMultiplayerDelay, systemID, 0x44d,
+        countdown->SetCountdown((int)g_RmReturnToBattleTime, systemID, 0x44d,
                                 m_Position);
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
         AddMachine(new CRmProximityTrigger(cookies.ReenterArea, GetID(),
                                            m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,
                                            m_AreaRadius - 250.0f, GetMissionPlayers()));
-        AddMachine(new CRmTimerTrigger(cookies.Countdown, GetID(), g_RmMultiplayerDelay));
+        AddMachine(new CRmTimerTrigger(cookies.Countdown, GetID(), g_RmReturnToBattleTime));
         CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
         SendDelayedMessageToMe(&tick, 5.0f, SMMS_BROADCAST, 0);
         return true;
@@ -727,7 +727,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // The countdown ran out: fails when (g_RmMultiplayerDelay - 1.0) <= the time since the
+    // The countdown ran out: fails when (g_RmReturnToBattleTime - 1.0) <= the time since the
     // players left; unordered does not fail.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.Countdown))
     {
@@ -738,7 +738,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         double const now = GetContentGameTime();
         double const left = m_LeftAreaTime;
         double const elapsed = GetContentTimeDistance(&left, &now);
-        double const limit = (double)g_RmMultiplayerDelay - 1.0;
+        double const limit = (double)g_RmReturnToBattleTime - 1.0;
         if (limit > elapsed || limit != limit || elapsed != elapsed)
             return true;
         m_VignetteOffer->General.SendConversations(
@@ -761,7 +761,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         int const elapsed = (int)GetContentTimeDistance(&left, &now);
         CRmObjective* const countdown = *FindObjective(RM_OBJ_RETURN_TO_BATTLE);
         RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
-        double const remaining = (double)g_RmMultiplayerDelay -
+        double const remaining = (double)g_RmReturnToBattleTime -
                                  (double)elapsed;
         if (!(remaining > 0.0))
             return true;

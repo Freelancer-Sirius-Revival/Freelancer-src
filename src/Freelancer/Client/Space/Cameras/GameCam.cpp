@@ -428,9 +428,6 @@ namespace
     // HUDCameraScanVisits()'s clock: frame time summed, one second taken off per scan.
     float g_HUDVisitScanClock = 0.0f;
 
-    // The radar range assumed when the player ship has no scanner.
-    const float DEFAULT_RADAR_RANGE = 2500.0f;
-
     // HUDCameraScanVisits()'s constants: the solar radius factor, the smallest solar visit
     // range, the range for a solar whose visit byte carries 0x10, and the two query radii.
     const float SOLAR_VISIT_RADIUS_SCALE = 7.0f;
@@ -558,7 +555,7 @@ namespace
         // Pass 3. The radar range: the player ship's first scanner (ship pointer unchecked) or
         // the default.
         CEqObj* const playerShip = GameCameraShipOf(player);
-        float radarRange = DEFAULT_RADAR_RANGE;
+        float radarRange = g_DefaultRadarRange;
         CEquip* const scanner = playerShip->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
         if (scanner != nullptr)
             radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();

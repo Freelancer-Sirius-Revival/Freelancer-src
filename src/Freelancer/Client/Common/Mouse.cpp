@@ -24,6 +24,7 @@
 #include "DALib/DALib.h"
 #include "Common/INIReader.h"
 #include "Common/FixedString.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IRenderPipeline.h"
@@ -72,8 +73,22 @@ namespace
     // LoadCursors keeps at most 0x14 cursors.
     unsigned const MAX_CURSORS = 0x14;
 
-    // The axis scale (double) and the wheel scale (float, 1/120).
-    double const AXIS_SCALE = 0.00125;
+    // The cursor movement per mouse count as a fraction of the surface width, before the mouse
+    // speed option ([Mouse] cursor_speed of port_extended.ini).
+    double s_MouseAxisScale = 0.00125;
+
+    const PortExtended::CKey MOUSE_KEYS[] = {
+        PortExtended::Double("Mouse", "cursor_speed", &s_MouseAxisScale, 0.00125,
+                             PortExtended::SIDE_CLIENT, "surface widths per count",
+                             "Cursor movement per mouse count as a fraction of the screen width, "
+                             "multiplied by the mouse speed option (0.00125 moves 1 pixel per "
+                             "count at 800 pixels).")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_MouseKeysRegistration(MOUSE_KEYS);
+
+    // The wheel scale (float, 1/120).
     float const WHEEL_SCALE = 0.008333333767950535f;
     // The cursor quad's surface-width scale (float) in ComputeQuad.
     float const CURSOR_QUAD_SCALE = 0.0012499999720603228f;
@@ -479,10 +494,10 @@ namespace
         return (g_Mouse.Flags & MOUSE_ACQUIRED) != 0;
     }
 
-    // Surface width * AXIS_SCALE * g_MouseSpeed, kept unrounded in double (x87).
+    // Surface width * s_MouseAxisScale * g_MouseSpeed, kept unrounded in double (x87).
     double AxisScale()
     {
-        return (double)static_cast<int>(g_RenderSurfaceWidth) * AXIS_SCALE *
+        return (double)static_cast<int>(g_RenderSurfaceWidth) * s_MouseAxisScale *
                (double)g_MouseSpeed;
     }
 

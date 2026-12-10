@@ -18,6 +18,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
+#include "Common/ResaleFractions.h"
 
 #include <string.h>
 #include <wchar.h>
@@ -529,10 +530,11 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
 
         if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held)
         {
-            // Used goods: 0.3 of the market price, rounded, times the count and the health.
-            int const unit = (int)(
-                (double)ClientMarketGetPrice(market, good->ID) * 0.30000001192092896 +
-                0.4999989867210388);
+            // Used goods: the used-equipment resale fraction of the market price, rounded,
+            // times the count and the health.
+            int const unit = (int)((double)ClientMarketGetPrice(market, good->ID) *
+                                       (double)Resale::g_UsedEquipmentFraction +
+                                   0.4999989867210388);
             total += (int)((double)item.Count *
                                       (double)item.Health * (double)unit);
         }
@@ -581,5 +583,5 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 
     // Two truncations.
     int const conditioned = (int)((double)price * mean * hullScale);
-    return (int)((double)conditioned * 0.800000011920929);
+    return (int)((double)conditioned * (double)Resale::g_ShipFraction);
 }

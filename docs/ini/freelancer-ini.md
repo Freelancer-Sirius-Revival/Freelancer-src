@@ -131,6 +131,7 @@ Loading happens in two passes over the same section:
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDB_load` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::Database::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::load` | [world-data.md](world-data.md) |
+| `port_extended` | 0 (a commented-out line) | both | Port-only: values the original keeps in its code (distances, speeds, times, limits) | `PortExtended::Load` | [port_extended.md](port_extended.md) |
 | `fonts` | 1 | client | Font definitions | `LoadFonts` | [client-ui-config.md](client-ui-config.md) |
 | `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromIni` | [client-ui-config.md](client-ui-config.md) |
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchIni` | [client-audio-misc.md](client-audio-misc.md) |

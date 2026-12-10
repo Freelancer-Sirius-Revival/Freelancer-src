@@ -321,14 +321,14 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         return;
     CSimple const* const simple = static_cast<CSimple const*>(object);
 
-    // With a radar range under 2500 (ordered <), the object's surface -- its centre's distance
-    // from the ship (the offset rounded to floats first; summed y, z, x) less its radius, taken
-    // absolute -- must lie within it (only an ordered > is out of range).
-    float range = DEFAULT_RADAR_RANGE;
+    // With a radar range under g_DefaultRadarRange (ordered <), the object's surface -- its
+    // centre's distance from the ship (the offset rounded to floats first; summed y, z, x) less
+    // its radius, taken absolute -- must lie within it (only an ordered > is out of range).
+    float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
         range = m_Scanner->GetRadarRange();
     bool outOfRange = false;
-    if (range < DEFAULT_RADAR_RANGE)
+    if (range < g_DefaultRadarRange)
     {
         Vector center;
         float const radius = object->GetPhysicalRadiusR(center);

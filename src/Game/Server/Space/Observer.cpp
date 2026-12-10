@@ -24,6 +24,7 @@
 #include "../ServerInternal.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
+#include "Common/PortExtended.h"
 
 #include <cstdlib>
 #include <list>
@@ -1014,15 +1015,37 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 // StarSystem.h.
 // ===========================================================================
 
-// Constants local to this file.
+// Helpers local to this file.
 namespace
 {
-    // ShouldBeVisible's squared view radii: 2500^2, 5000^2 and 10000^2.
-    float const VIEW_RADIUS_SQ_UNOWNED = 6.25e6f;
+    // ShouldBeVisible's squared view radii, the [Visibility] keys of port_extended.ini: for an
+    // object no player owns, for another player's object and for a group mate's object.
+    float s_ViewRadiusSqUnowned = 2500.0f * 2500.0f;
+    float s_ViewRadiusSqStranger = 5000.0f * 5000.0f;
+    float s_ViewRadiusSqGroupMate = 10000.0f * 10000.0f;
 
-    float const VIEW_RADIUS_SQ_STRANGER = 2.5e7f;
+    const PortExtended::CKey VISIBILITY_KEYS[] = {
+        PortExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 2500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance within which a multiplayer client sees an object no player "
+                            "owns (NPC ships, solars, loot).")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Float("Visibility", "player_view_distance", &s_ViewRadiusSqStranger,
+                            5000.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance within which a multiplayer client sees the objects of "
+                            "another player.")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Float("Visibility", "group_view_distance", &s_ViewRadiusSqGroupMate,
+                            10000.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance within which a multiplayer client sees the objects of a "
+                            "group mate; beyond it player_view_distance applies.")
+            .AtLeast(0.0)
+            .Squared(),
+    };
 
-    float const VIEW_RADIUS_SQ_GROUP_MATE = 1.0e8f;
+    PortExtended::CRegistration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
 } // namespace
 
 // Retail: 0x06cf7260
@@ -1054,16 +1077,16 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
     // An object nobody owns gets the tightest radius. Each compare is "visible when
     // distSq <= radius"; a NaN is not visible.
     if (ownerPlayer == 0)
-        return distSq <= VIEW_RADIUS_SQ_UNOWNED;
+        return distSq <= s_ViewRadiusSqUnowned;
 
     // Group mates see each other further. Both slots are indexed raw (no IsValid). A group
-    // mate outside 10000 falls through to the stranger test, which it then fails as well.
+    // mate beyond the group radius falls through to the stranger test.
     void const* const myGroup = g_Players[m_PlayerID].Group;
     if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
-        if (distSq <= VIEW_RADIUS_SQ_GROUP_MATE)
+        if (distSq <= s_ViewRadiusSqGroupMate)
             return true;
     }
-    return distSq <= VIEW_RADIUS_SQ_STRANGER;
+    return distSq <= s_ViewRadiusSqStranger;
 }
 
 // Server_LookupGameObject's null on a miss is exactly what the original's miss path hands

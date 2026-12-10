@@ -50,6 +50,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
@@ -64,9 +65,22 @@
 
 unsigned char g_HUDContactListRefreshRequested = 0;
 
+float g_DefaultRadarRange = 2500.0f;
+
 // Helpers local to this file.
 namespace
 {
+    const PortExtended::CKey RADAR_KEYS[] = {
+        PortExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Radar range of a ship without a scanner. A scanner whose range is "
+                            "below it limits the contact list, the cursor and the pick to its "
+                            "range; a scanner at or above it does not.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_RadarKeysRegistration(RADAR_KEYS);
+
     // Set while building the list once an entry for the player's target (g_ContactTargetID)
     // has been pushed; RebuildContacts() adds the target itself when it is not.
     unsigned char g_ContactTargetListed = 0;
@@ -106,7 +120,6 @@ namespace
         0x502, 0x503, 0x504, 0x520, 0x56c, 0x56d, 0x60e, 0x60f,
     };
 
-    float const DEFAULT_RADAR_RANGE = 2500.0f;
     float const UNLIMITED_RANGE = 1.0e30f;
     float const SPATIAL_QUERY_RADIUS = 14000.0f;
     float const NEAR_RANGE_SQ = 196000000.0f;        // 14000^2
@@ -1029,15 +1042,15 @@ void CHUD_ContactList::RebuildContacts()
         }
     }
 
-    // The scanner's range; under 2500 it limits the search.
-    float range = DEFAULT_RADAR_RANGE;
+    // The scanner's range; under g_DefaultRadarRange it limits the search.
+    float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
     {
         range = static_cast<CEScanner const*>(m_Scanner)->GetRadarRange();
     }
     bool limited = false;
     float rangeLimit = UNLIMITED_RANGE;
-    if (range < DEFAULT_RADAR_RANGE)                  // ordered compare
+    if (range < g_DefaultRadarRange)                  // ordered compare
     {
         rangeLimit = range;
         limited = true;

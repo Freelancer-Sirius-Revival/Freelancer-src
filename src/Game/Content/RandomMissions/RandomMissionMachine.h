@@ -426,9 +426,10 @@ protected:
     RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
-// 30.0, set to 45.0 by the first runtime machine built outside single player: the "return to
-// the combat area" countdown of the vignette machine.
-extern float g_RmMultiplayerDelay;
+// The "return to the combat area" countdown of the vignette machine, in seconds: the
+// single-player time, set to the multiplayer time by every runtime machine built outside single
+// player ([RandomMission] return_to_battle_time_sp and _mp of port_extended.ini).
+extern float g_RmReturnToBattleTime;
 
 // The runtime machine's states (RM_STATE_IDLE..RM_STATE_START the base's, the others the
 // vignette machine's). State 4 is never entered.

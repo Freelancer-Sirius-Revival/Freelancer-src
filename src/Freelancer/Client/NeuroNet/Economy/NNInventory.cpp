@@ -42,6 +42,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
+#include "Common/ResaleFractions.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -865,7 +866,7 @@ void CNNInventory::SellSelected(int count)
         {
             double const unit =
                 (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
-                    0.30000001192092896 +
+                    (double)Resale::g_UsedEquipmentFraction +
                 0.4999989867210388;
             cash = (int)((double)item->Health *
                                     (double)count * unit);
@@ -3205,21 +3206,22 @@ namespace
     };
 
     // The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
-    // at an equipment dealer (the used unit price, P * 0.3 + 0.499999, kept unrounded and scaled by
-    // health, truncated after the scaling) and NNLoadoutResaleValue's on a ship dealer (the used
-    // unit price truncated first, then scaled by health). The original's list instead applies the
-    // rate and 0.49998999 to the health-scaled, truncated price, so it can show one credit more or
-    // less than is paid; this list shows the price that is paid.
+    // at an equipment dealer (the used unit price, P * Resale::g_UsedEquipmentFraction + 0.499999,
+    // kept unrounded and scaled by health, truncated after the scaling) and NNLoadoutResaleValue's
+    // on a ship dealer (the used unit price truncated first, then scaled by health). The
+    // original's list instead applies the rate and 0.49998999 to the health-scaled, truncated
+    // price, so it can show one credit more or less than is paid; this list shows the price that
+    // is paid.
     int UsedItemPrice(float marketPrice, float health, bool shipTrade)
     {
         if (shipTrade)
         {
-            int const unit = (int)((double)marketPrice * 0.30000001192092896 +
-                                              0.4999989867210388);
+            int const unit = (int)((double)marketPrice * (double)Resale::g_UsedEquipmentFraction +
+                                   0.4999989867210388);
             return (int)((double)health * (double)unit);
         }
         double const unit =
-            (double)marketPrice * 0.30000001192092896 + 0.4999989867210388;
+            (double)marketPrice * (double)Resale::g_UsedEquipmentFraction + 0.4999989867210388;
         return (int)((double)health * unit);
     }
 } // namespace

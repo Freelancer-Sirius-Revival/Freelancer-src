@@ -16,6 +16,12 @@ struct CSpaceCamera;
 struct SpaceCommand;
 struct TextureRef;
 
+// The radar range of a player ship without a scanner, which the game camera's ship scan then
+// uses. A scanner range below it limits the contact list, the cursor and tooltip and the pick; at
+// or above it they are not limited. [Hud] default_radar_range of port_extended.ini; defined in
+// HUD_ContactList.cpp.
+extern float g_DefaultRadarRange;
+
 // -------------------------------------------------------------------------------------------
 // CHUDItem: the base of every HUD element. The registry keeps the live elements in a list
 // linked through Next and broadcasts the virtuals below to them: SetViewport() with the view

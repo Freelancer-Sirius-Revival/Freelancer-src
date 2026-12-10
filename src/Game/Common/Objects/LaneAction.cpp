@@ -16,6 +16,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "ivp_physics/ivp_controller.h"
 #include "Math/X87Trig.h"
@@ -27,12 +28,46 @@
 // Helpers local to this file.
 namespace
 {
-    // The lane's full speed; m_TransitRamp is the fraction of it the traveller moves at.
+    // The defaults of the [TradeLane] keys of port_extended.ini below.
     constexpr float LANE_TOP_SPEED = 2500.0f;
+    constexpr double LANE_SPIN_UP_RATE = 0.125;
+    constexpr float LANE_LAST_LEG_END_SPEED = 400.0f;
+
+    // The lane's full speed; m_TransitRamp is the fraction of it the traveller moves at.
+    float s_LaneTopSpeed = LANE_TOP_SPEED;
+    // The part of the full speed the ramp gains per second after the traveller entered.
+    double s_LaneSpinUpRate = LANE_SPIN_UP_RATE;
+    // The speed the last leg slows to.
+    float s_LaneLastLegEndSpeed = LANE_LAST_LEG_END_SPEED;
+    // The part of the ramp the last leg loses: 1 - s_LaneLastLegEndSpeed / s_LaneTopSpeed.
+    double s_LaneLastLegRampDrop = 1.0 - (double)LANE_LAST_LEG_END_SPEED / LANE_TOP_SPEED;
+
     // The speed the leaving ramp ends at when the traveller joined the lane at its first ring.
     constexpr float LANE_RING_EXIT_SPEED = 80.0f;
-    // The speed the last leg slows to.
-    constexpr float LANE_LAST_LEG_END_SPEED = 400.0f;
+
+    // Derives s_LaneLastLegRampDrop again after port_extended.ini has set a lane key.
+    void UpdateLaneRampDrop()
+    {
+        s_LaneLastLegRampDrop = 1.0 - (double)s_LaneLastLegEndSpeed / s_LaneTopSpeed;
+    }
+
+    const PortExtended::CKey LANE_KEYS[] = {
+        PortExtended::Float("TradeLane", "travel_speed", &s_LaneTopSpeed, LANE_TOP_SPEED,
+                            PortExtended::SIDE_BOTH, "m/s",
+                            "Speed of a ship in a trade lane once it has spun up.")
+            .AtLeast(1.0),
+        PortExtended::Double("TradeLane", "spin_up_rate", &s_LaneSpinUpRate, LANE_SPIN_UP_RATE,
+                             PortExtended::SIDE_BOTH, "1/s",
+                             "Part of the travel speed a ship gains per second after it entered "
+                             "the lane.")
+            .AtLeast(0.001),
+        PortExtended::Float("TradeLane", "last_leg_end_speed", &s_LaneLastLegEndSpeed,
+                            LANE_LAST_LEG_END_SPEED, PortExtended::SIDE_BOTH, "m/s",
+                            "Speed a ship slows to over the last leg before the exit ring.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
 
     // out = MatrixToQuaternion(in) through the 3D math engine (no null test); returns &out.
     // Retail: 0x0628b070
@@ -198,11 +233,11 @@ void CLaneAction::InitializeApproach()
 
         m_TransitRamp = 1.0f;
         m_TransitElapsed = 3.0f;
-        m_TransitRampTarget = LANE_RING_EXIT_SPEED / LANE_TOP_SPEED;
+        m_TransitRampTarget = LANE_RING_EXIT_SPEED / s_LaneTopSpeed;
     }
     else
     {
-        // LANE_SPIN_UP: the traveller's speed / LANE_TOP_SPEED through the fast inverse-square-root
+        // LANE_SPIN_UP: the traveller's speed / s_LaneTopSpeed through the fast inverse-square-root
         // length, written out.
         m_LaneState = LANE_SPIN_UP;
 
@@ -216,7 +251,7 @@ void CLaneAction::InitializeApproach()
         float const guess = BitCast<float>(bits);
         // One rounding into each of m_TransitRampTarget and m_TransitRamp.
         double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
-        double const ramp = ((speedSq / (double)LANE_TOP_SPEED) * refine) * guess;
+        double const ramp = ((speedSq / (double)s_LaneTopSpeed) * refine) * guess;
         m_TransitRampTarget = (float)ramp;
         m_TransitRamp = (float)ramp;
     }
@@ -481,7 +516,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     if (m_LaneState == LANE_SPIN_UP)
     {
         // The unrounded sum is compared (unordered stays in LANE_SPIN_UP).
-        double const ramped = (double)dt * 0.125 + m_TransitRamp;
+        double const ramped = (double)dt * s_LaneSpinUpRate + m_TransitRamp;
         m_TransitRamp = (float)ramped;
         if (ramped >= 1.0)
         {
@@ -495,14 +530,13 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
     else if (m_LaneState == LANE_LAST_LEG)
     {
-        // The ramp falls from 1 to LANE_LAST_LEG_END_SPEED / LANE_TOP_SPEED over the last leg.
-        m_TransitRamp =
-            (float)(1.0 - (1.0 - (double)LANE_LAST_LEG_END_SPEED / LANE_TOP_SPEED) * progress);
+        // The ramp falls from 1 to s_LaneLastLegEndSpeed / s_LaneTopSpeed over the last leg.
+        m_TransitRamp = (float)(1.0 - s_LaneLastLegRampDrop * progress);
     }
 
     // Advance along the lane pose's backward axis. x87: x and y are rounded before they are
     // added, z is added unrounded.
-    float const laneSpeed = LANE_TOP_SPEED * m_TransitRamp;
+    float const laneSpeed = s_LaneTopSpeed * m_TransitRamp;
     double const advance = (double)laneSpeed * dt;
     float const dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
     float const dy = (float)(-m_LanePose.rotation.e[1][2] * advance);

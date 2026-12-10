@@ -21,6 +21,7 @@
 #include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 
 #include <cmath>
@@ -40,9 +41,28 @@ float g_PatrolScanMaxAttitude = 0.6f;
 // The obstacle range of the wander guide; nothing writes it.
 float g_WanderObstacleRange = 150.0f;
 
+float g_WanderMinRange = 1500.0f;
+float g_WanderMaxRange = 3000.0f;
+
 // Helpers local to this file.
 namespace
 {
+    const PortExtended::CKey WANDER_KEYS[] = {
+        PortExtended::Float("Wander", "min_waypoint_distance", &g_WanderMinRange, 1500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Nearest distance of the next point a wandering NPC flies to. When no "
+                            "point is free the guide halves both distances while this one is "
+                            "above 100 m.")
+            .AtLeast(0.0),
+        PortExtended::Float("Wander", "max_waypoint_distance", &g_WanderMaxRange, 3000.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Farthest distance of the next point a wandering NPC flies to; keep "
+                            "it above min_waypoint_distance.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_WanderKeysRegistration(WANDER_KEYS);
+
     // a + b.
     // Retail: 0x06f0bb80
     Vector Add(Vector const& a, Vector const& b)
@@ -791,7 +811,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
 // ---------------------------------------------------------------------------------------
 
 // CreateGuide case 4: m_State 0, no directive, m_Zone = desc->WanderZone,
-// m_MinRange / m_MaxRange / m_Height = 1500 / 3000 / 500.
+// m_MinRange / m_MaxRange / m_Height = g_WanderMinRange / g_WanderMaxRange / 500.
 CWanderGuide::CWanderGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_Zone(desc->WanderZone)
@@ -840,8 +860,8 @@ void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 //   Else 16 candidate points around (ship x, m_Height, ship z) (PickPointsAround with
 //   m_MinRange / m_MaxRange), tried from a random start index, each index once: a point is taken
 //   when it lies in the zone (ClassifyPoint < 1.0) or there is no zone, and the segment to it
-//   is clear (IsSegmentClear). Found: a GotoVec to it (range 500); a m_MinRange below 1500 is
-//   reset to 1500 / 3000.
+//   is clear (IsSegmentClear). Found: a GotoVec to it (range 500); a m_MinRange below
+//   g_WanderMinRange is reset to g_WanderMinRange / g_WanderMaxRange.
 //   None found: m_MinRange > 100 -> a 0.5 s Delay and both ranges halved; else the ranges are
 //   reset and, with a zone, a GotoVec towards the zone (its position when within 1000,
 //   else 1000 towards it; range 250).
@@ -937,10 +957,10 @@ void CWanderGuide::Start()
         objListGotoVec->Op.FlyThrough = 1;
         objListGotoVec->Op.Priority = 1;
         AssignDirective(&m_Directive.Pointer, newObject);
-        if (m_MinRange < 1500.0f)
+        if (m_MinRange < g_WanderMinRange)
         {
-            m_MaxRange = 3000.0f;
-            m_MinRange = 1500.0f;
+            m_MaxRange = g_WanderMaxRange;
+            m_MinRange = g_WanderMinRange;
         }
     }
     else if (m_MinRange > 100.0f)
@@ -956,8 +976,8 @@ void CWanderGuide::Start()
     }
     else
     {
-        m_MaxRange = 3000.0f;
-        m_MinRange = 1500.0f;
+        m_MaxRange = g_WanderMaxRange;
+        m_MinRange = g_WanderMinRange;
         if (m_Zone != nullptr)
         {
             Vector const zonePosition = pub::Zone::GetPos(*m_Zone);

@@ -28,6 +28,8 @@
 #include <wchar.h>
 #include "Server/SpaceObjInfo.h"
 #include "Server/Controller.h"
+#include "Common/PortExtended.h"
+#include "Common/ResaleFractions.h"
 #include <cstddef>
 
 // Outside single player, IClient::PushToClient(ClientID, a null packet), with no null test
@@ -261,11 +263,30 @@ PlayerData::PlayerData()
         (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The squared distance from the system origin a player ship may reach in multiplayer
+    // ([Server] max_distance_from_origin of port_extended.ini).
+    double s_MaxDistanceFromOriginSq = 750000.0 * 750000.0;
+
+    const PortExtended::CKey POSITION_KEYS[] = {
+        PortExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
+                             750000.0, PortExtended::SIDE_SERVER, "m",
+                             "Distance from the system origin beyond which the server destroys a "
+                             "player ship in multiplayer.")
+            .AtLeast(0.0)
+            .Squared(),
+    };
+
+    PortExtended::CRegistration s_PositionKeysRegistration(POSITION_KEYS);
+} // namespace
+
 // PlayerData::CheckPositionBound -- outside single player, a live ship whose squared
-// distance from the origin is strictly greater than 750000^2 (equal or unordered passes) is
-// destroyed and false returned. The original sums in x87 extended precision, this code in
-// double; they can only disagree within a double ulp of 5.625e11. Sole caller:
-// IServerImpl::SPObjUpdate.
+// distance from the origin is strictly greater than s_MaxDistanceFromOriginSq (equal or
+// unordered passes) is destroyed and false returned. The original sums in x87 extended
+// precision, this code in double; they can only disagree within a double ulp of the limit.
+// Sole caller: IServerImpl::SPObjUpdate.
 // Retail: 0x06d498f0
 bool PlayerData::CheckPositionBound(Vector const* position) {
     if (SinglePlayer())
@@ -277,9 +298,7 @@ bool PlayerData::CheckPositionBound(Vector const* position) {
     double const y = position->y;
     double const z = position->z;
     double const distSq = x * x + y * y + z * z;
-    // A ship may be up to 750000 units from the system origin.
-    double const MAX_DISTANCE_SQUARED = 750000.0 * 750000.0;
-    if (!(distSq > MAX_DISTANCE_SQUARED))
+    if (!(distSq > s_MaxDistanceFromOriginSq))
         return true;
     shipObj->Destroy(DESTROY_FUSE, ShipObjectID);
     return false;
@@ -840,9 +859,10 @@ bool PlayerData::HoldOverCapacity() const {
 }
 
 // The player's whole NET WORTH: cash plus every equipment item priced at the current base
-// (combinable: Count * (int)price; otherwise (int)(0.3f*price + 0.4999989867f) * Count),
-// plus 0.8 of the hull's price, every add saturating at CASH_CEILING. Worth more than
-// TotalEarned is the cheat.
+// (combinable: Count * (int)price; otherwise
+// (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * Count), plus
+// Resale::g_ShipFraction of the hull's price, every add saturating at CASH_CEILING. Worth more
+// than TotalEarned is the cheat.
 // The original inlines the body of pub::Market::GetPrice, so calling GetPrice gives the
 // same data path: the base's stored price ((float)(int)(Price * price_mult), computed at
 // load) on a hit, the nominal CGoodInfo price on a miss.
@@ -867,8 +887,7 @@ int PlayerData::TotalEquipmentValue() const {
         if (ArchIsCombinable(item.ArchID)) {
             value = item.Count * (int)price;
         } else {
-            // 0.3f and 0.4999989867f are the original's float constants.
-            value = (int)(0.3f * price + 0.4999989867f) * item.Count;
+            value = (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * item.Count;
         }
 
         // Either side over the ceiling pins the running total AT the ceiling.
@@ -891,7 +910,7 @@ int PlayerData::TotalEquipmentValue() const {
             // BaseDataList::LoadMarketData); FindByShipArch returns the
             // `shiphull` good, which carries the price.
             pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
-            hullValue = (int)(0.8f * hullPrice);
+            hullValue = (int)(Resale::g_ShipFraction * hullPrice);
             if (hullValue > CASH_CEILING)
                 return CASH_CEILING;
         }

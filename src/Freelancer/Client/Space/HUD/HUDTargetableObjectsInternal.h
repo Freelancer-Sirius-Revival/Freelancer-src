@@ -15,9 +15,6 @@ CObject* CObjectOfObjRW(IObjRW* objRW);
 
 CObject* CObjectOfGameobj(CClientGameobj* gameobj);
 
-// The radar range assumed without a scanner.
-constexpr float DEFAULT_RADAR_RANGE = 2500.0f;
-
 // An object id the Render tree forces as the pick (written by DrawOffScreenContact; cleared
 // by DrawTargetReticle, DrawWaypointArrow and DrawOffScreenContact). Read by PickUnderCursor
 // only.

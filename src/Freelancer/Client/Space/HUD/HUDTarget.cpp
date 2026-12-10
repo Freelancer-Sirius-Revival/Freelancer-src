@@ -47,6 +47,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 
@@ -69,6 +70,20 @@ namespace
     // The voice line of a cargo scan; only OpenScanner reads it.
     unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
 
+    // The distance to the target within which the trade button is enabled and beyond which an
+    // open trade is withdrawn ([Trade] max_distance of port_extended.ini).
+    float s_TradeRange = 1500.0f;
+
+    const PortExtended::CKey TRADE_KEYS[] = {
+        PortExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Distance to another player's ship within which the trade button is "
+                            "enabled; beyond it a trade request or an open trade is withdrawn.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_TradeKeysRegistration(TRADE_KEYS);
+
     // The 3D math engine NextHardpointScreenPos acquires on first use.
     CI3DMathEngine* g_HUDTargetHardpointMath = nullptr;
 
@@ -80,7 +95,6 @@ namespace
     float const ONE = 1.0f;
     float const ANIM_SECONDS = 0.3f;
     float const SCALE_SMALL = 0.1f;
-    float const TRADE_RANGE = 1500.0f;
     float const SCAN_DEFAULT_DISTANCE = 999999.0f;
     float const FAR_TARGET_SQUARED = 1.0e8f;
     float const RANK_MAX = 10000.0f;
@@ -1916,7 +1930,7 @@ void CHUDTarget::UpdateTradeButton()
         distance = PositionDistance(WatchedObject(m_ViewObject)->GetPosition(),
                                     player->GetPosition());
         // Within range (or NaN) keeps the request.
-        withdraw = distance > TRADE_RANGE;
+        withdraw = distance > s_TradeRange;
     }
     if (withdraw && (g_TradeRequested != 0 || NNTradeIsOpen()))
     {
@@ -1928,7 +1942,7 @@ void CHUDTarget::UpdateTradeButton()
 
     // NNTradeIsOpen tests for an open NN_Trade window.
     bool enable = false;
-    if (!NNTradeIsOpen() && distance <= TRADE_RANGE && viewShip != nullptr &&
+    if (!NNTradeIsOpen() && distance <= s_TradeRange && viewShip != nullptr &&
         viewShip->GetOwnerPlayer() != 0 && viewShip->GetOwnerPlayer() != GetPlayerConnectionID())
     {
         enable = true;

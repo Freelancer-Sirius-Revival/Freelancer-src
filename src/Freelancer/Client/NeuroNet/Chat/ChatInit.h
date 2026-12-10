@@ -169,7 +169,6 @@ struct ChatDisplaySnapshot
 
 enum
 {
-    CHAT_MESSAGE_STORE_CAPACITY = 0x20,   // entries preloaded into the pool
     CHAT_MESSAGE_STORE_MAX_COUNT = 0x20,   // MaxCount
     CHAT_MESSAGE_STORE_MAX_AGE_MS = 10000   // MaxAgeMs
 };

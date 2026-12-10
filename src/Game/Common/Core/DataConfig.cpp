@@ -21,6 +21,7 @@
 #include "Common/RTCSlider.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
+#include "PortExtendedInternal.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
@@ -164,6 +165,11 @@ namespace
         {
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             RtcSlider::Load(fullPath);
+        }
+        else if (reader.IsValue("port_extended"))
+        {
+            // The port's own settings (docs/ini/port_extended.md), relative to the data folder.
+            PortExtended::Load(reader.GetValueString());
         }
     }
 } // namespace

@@ -47,6 +47,7 @@
 #include <list>
 #include <map>
 #include "../ServerInternal.h"
+#include "Common/PortExtended.h"
 
 // The dock queue, the server-equip list and the fuse list start empty; the cargo decay
 // timer and the death-fuse latch start at zero.
@@ -116,6 +117,21 @@ CSolar* CSrvEqObj::AsSolar() const
 // Helpers local to this file.
 namespace
 {
+    // Seconds after its last damage that a dead hull or a disabled launcher of an object with its
+    // weapons offline gets its hit points back ([Damage] weapons_offline_recovery_time of
+    // port_extended.ini).
+    double s_WeaponsOfflineRecoveryTime = 60.0;
+
+    const PortExtended::CKey DAMAGE_KEYS[] = {
+        PortExtended::Double("Damage", "weapons_offline_recovery_time",
+                             &s_WeaponsOfflineRecoveryTime, 60.0, PortExtended::SIDE_SERVER, "s",
+                             "Time after its last damage that a hull at zero health or a disabled "
+                             "launcher of an object with its weapons offline is repaired to full.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_DamageKeysRegistration(DAMAGE_KEYS);
+
     // The CServerEquip listening to equip, found by a walk of serverEquips. End of
     // list -> nullptr and the "not found" flag.
     bool EqObj_FindServerEquip(std::list<CServerEquip*>& serverEquips, CEquip const* equip,
@@ -853,16 +869,16 @@ bool CSrvEqObj::Update(float dt)
         DamageList repair;
         repair.Cause = DamageCause::WEAPON_RECOVERY;
 
-        // Relative health <= 0 (unordered skips) and more than 60 s (a double)
-        // since the last damage: root back to max.
+        // Relative health <= 0 (unordered skips) and more than the recovery time since the
+        // last damage: root back to max.
         if (!(Ceqobj()->GetRelativeHealth() > 0.0) &&
-            (now - m_LastDamageTime) > 60.0)
+            (now - m_LastDamageTime) > s_WeaponsOfflineRecoveryTime)
         {
             repair.AddDamageEntry(SUBOBJ_ID_ROOT, Ceqobj()->GetMaxHitPts(),
                                     DamageEntry::SubObjFate::NONE);
         }
 
-        // Every disabled launcher not hit for more than 60 s gets its max hit
+        // Every disabled launcher not hit for more than the recovery time gets its max hit
         // points back.
         for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
              it != m_ServerEquips.end(); ++it)
@@ -873,7 +889,7 @@ bool CSrvEqObj::Update(float dt)
             if (!equip->IsDisabled())
                 continue;
             double const since = now - static_cast<CSrvLauncher*>(*it)->LastDamageTime;
-            if (!(since > 60.0))
+            if (!(since > s_WeaponsOfflineRecoveryTime))
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
         }

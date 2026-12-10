@@ -15,12 +15,32 @@
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Common/Object.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
+
+// Helpers local to this file.
+namespace
+{
+    // The squared distance to the dock object within which a player's dock request goes on
+    // ([Docking] max_request_distance of port_extended.ini).
+    float s_DockRequestRangeSq = 10000.0f * 10000.0f;
+
+    const PortExtended::CKey DOCK_KEYS[] = {
+        PortExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Distance to the dock object beyond which a player's dock request "
+                            "fails at once with the 'dock too far' voice.")
+            .AtLeast(0.0)
+            .Squared(),
+    };
+
+    PortExtended::CRegistration s_DockKeysRegistration(DOCK_KEYS);
+} // namespace
 
 // Constructs the ideas, m_DockOp and m_Spline, and zeroes m_DockState, m_TargetWatcher,
 // m_TargetType, m_LaneDisruptedNotified and m_ProxWatcher's watcher and distances. Nothing
@@ -356,10 +376,8 @@ void CDockBehavior::RecomputeApproach()
         RefreshApproachState();
     }
 
-    // Squared distances are compared against 10000 squared. Strictly closer continues the
-    // approach (DOCK_STATE_GOTO); farther or unordered aborts (DOCK_STATE_FAILED).
-    float const APPROACH_RANGE_SQ = 10000.0f * 10000.0f;   // 1e8f exactly
-
+    // Squared distances are compared against s_DockRequestRangeSq. Strictly closer continues
+    // the approach (DOCK_STATE_GOTO); farther or unordered aborts (DOCK_STATE_FAILED).
     DockState nextState = DOCK_STATE_GOTO;
     IObjInspect const* const threatObject = m_OwnerContext;
     if (threatObject->IsPlayer())
@@ -375,7 +393,7 @@ void CDockBehavior::RecomputeApproach()
         double const dy = (double)watchedPos.y - threatPos.y;
         double const dz = (double)watchedPos.z - threatPos.z;
         double const distSq = dx * dx + dy * dy + dz * dz;
-        if (!(distSq < APPROACH_RANGE_SQ))
+        if (!(distSq < s_DockRequestRangeSq))
         {
             ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR, 0);
             nextState = DOCK_STATE_FAILED;

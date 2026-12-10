@@ -956,14 +956,14 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 
     UpdateLagAlert();
 
-    // The radar range, when it is under 2500, limits the ray object's cursor and tooltip below;
-    // otherwise the limit (1e30) is never read.
-    float range = DEFAULT_RADAR_RANGE;
+    // The radar range, when it is under g_DefaultRadarRange, limits the ray object's cursor and
+    // tooltip below; otherwise the limit (1e30) is never read.
+    float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr && player != nullptr)
         range = m_Scanner->GetRadarRange();
     bool rangeLimited = false;
     float rangeLimit = 1.0e30f;
-    if (range < DEFAULT_RADAR_RANGE)
+    if (range < g_DefaultRadarRange)
     {
         rangeLimit = range;
         rangeLimited = true;

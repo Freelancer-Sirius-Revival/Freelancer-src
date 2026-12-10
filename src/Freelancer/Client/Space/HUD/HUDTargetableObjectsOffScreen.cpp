@@ -9,6 +9,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Reputation.h"
+#include "Common/PortExtended.h"
 #include "HUDComm.h"
 #include "HUD_Core.h"
 #include "Common/Mouse.h"
@@ -35,6 +36,20 @@
 // Helpers local to this file.
 namespace
 {
+    // The distance beyond which the off-screen arrow of a contact that is neither the target nor
+    // loot starts to fade ([Hud] offscreen_arrow_fade_distance of port_extended.ini).
+    float s_OffScreenFadeStart = 1500.0f;
+
+    const PortExtended::CKey OFFSCREEN_KEYS[] = {
+        PortExtended::Float("Hud", "offscreen_arrow_fade_distance", &s_OffScreenFadeStart, 1500.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Distance beyond which the off-screen arrow of a contact that is "
+                            "neither the target nor loot fades out, by 0.001 per metre.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
+
     // DrawOffScreenContact's cursor test, the same shape as DrawWaypointArrow's: arrowPos
     // through the Win3D camera (a failure is "not under the cursor"), then its distance to the
     // cursor compared with the pick radius. An unordered or "radius below distance" compare is a
@@ -188,12 +203,12 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         m_SelectPulse = 0.0f;
     }
 
-    // The alpha. A non-target fades from 500 (loot) or 1500 out by 0.001 per unit (NaN keeps 1);
-    // clamped to [0, 1], times 255 truncated.
+    // The alpha. A non-target fades from 500 (loot) or s_OffScreenFadeStart out by 0.001 per unit
+    // (NaN keeps 1); clamped to [0, 1], times 255 truncated.
     double fade = 1.0;
     if (!isTarget)
     {
-        float const start = loot ? 500.0f : 1500.0f;
+        float const start = loot ? 500.0f : s_OffScreenFadeStart;
         if (record->Distance > start)
             fade = 1.0 - ((double)record->Distance - (double)start) * 0.001;
     }

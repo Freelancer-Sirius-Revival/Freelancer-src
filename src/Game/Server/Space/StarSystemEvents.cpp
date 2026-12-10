@@ -25,6 +25,7 @@
 #include "Server/Controller.h"
 #include "Common/Loot.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 
 // On a local copy of the record.
 // Retail: 0x06d09270
@@ -403,11 +404,30 @@ bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int inde
     return true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The squared distance a broadcast comm reaches ([Comm] broadcast_distance of
+    // port_extended.ini).
+    float s_CommBroadcastRangeSq = 10000.0f * 10000.0f;
+
+    const PortExtended::CKey COMM_KEYS[] = {
+        PortExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, 10000.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance from the sender within which players hear a broadcast "
+                            "comm.")
+            .AtLeast(0.0)
+            .Squared(),
+    };
+
+    PortExtended::CRegistration s_CommKeysRegistration(COMM_KEYS);
+} // namespace
+
 // With no sender (an id that is not set) every valid player gets it in single player, when
 // addressed, or on a broadcast. Otherwise the addressee gets it (and a non-broadcast stops
-// there), and a broadcast reaches every player within 10000 of the sender (an unordered
-// compare sends). x87: the squared distance (dz^2 + dx^2) + dy^2 is taken in double, as at
-// MSVC's default precision.
+// there), and a broadcast reaches every player within the broadcast distance of the sender (an
+// unordered compare sends). x87: the squared distance (dz^2 + dx^2) + dy^2 is taken in double,
+// as at MSVC's default precision.
 // Retail: 0x06d0db30
 void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
                            Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
@@ -456,7 +476,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
         double const dy = (double)pos.y - (double)senderPos.y;
         double const dz = (double)pos.z - (double)senderPos.z;
         double const distSq = (dz * dz + dx * dx) + dy * dy;
-        if (distSq > (double)1.0e8f)
+        if (distSq > (double)s_CommBroadcastRangeSq)
             continue;
         view.SendComm(senderID, receiverID, voiceID, cost,
                              captionIDs, textIDs, textCount, permutationIDs, duration);

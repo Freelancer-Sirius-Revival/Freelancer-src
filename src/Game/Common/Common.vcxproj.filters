@@ -81,6 +81,9 @@
     <ClCompile Include="Core\DataConfig.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\PortExtended.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
@@ -713,6 +716,12 @@
     <ClInclude Include="Core\GeometryInternal.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\PortExtendedInternal.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <None Include="Core\PortExtendedNames.inc">
+      <Filter>Core</Filter>
+    </None>
     <ClInclude Include="Objects\ObjectInternal.h">
       <Filter>Objects</Filter>
     </ClInclude>
@@ -816,6 +825,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\Constants.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\Common\PortExtended.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\Reputation.h">

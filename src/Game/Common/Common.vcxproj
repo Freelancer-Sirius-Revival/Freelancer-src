@@ -64,6 +64,8 @@
     <ClInclude Include="..\..\include\Common\ErrorHandler.h" />
     <ClInclude Include="..\..\include\Common\DataConfig.h" />
     <ClInclude Include="Core\GeometryInternal.h" />
+    <ClInclude Include="Core\PortExtendedInternal.h" />
+    <None Include="Core\PortExtendedNames.inc" />
     <ClInclude Include="Objects\ObjectInternal.h" />
     <ClInclude Include="Equipment\EquipInternal.h" />
     <ClInclude Include="Archetypes\GoodsInternal.h" />
@@ -99,6 +101,7 @@
     <ClInclude Include="..\..\include\Common\BaseData.h" />
     <ClInclude Include="..\..\include\Common\Loadout.h" />
     <ClInclude Include="..\..\include\Common\Constants.h" />
+    <ClInclude Include="..\..\include\Common\PortExtended.h" />
     <ClInclude Include="..\..\include\Common\Reputation.h" />
     <ClInclude Include="..\..\include\Common\FixedString.h" />
     <ClInclude Include="..\..\include\Common\Costume.h" />
@@ -209,6 +212,7 @@
     <ClCompile Include="Core\Async.cpp" />
     <ClCompile Include="Core\ErrorHandler.cpp" />
     <ClCompile Include="Core\DataConfig.cpp" />
+    <ClCompile Include="Core\PortExtended.cpp" />
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp" />
     <ClCompile Include="AI\TargetManager.cpp" />
     <ClCompile Include="AI\PathfindManager.cpp" />

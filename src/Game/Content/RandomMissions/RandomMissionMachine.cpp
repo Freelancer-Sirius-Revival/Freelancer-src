@@ -34,6 +34,7 @@
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Common/PubAI.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -971,11 +972,30 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 // CRmRuntimeMachine
 // =======================================================================================
 
-float g_RmMultiplayerDelay = 30.0f;
+float g_RmReturnToBattleTime = 30.0f;
 
 // Helpers local to this file.
 namespace
 {
+    // The countdown a runtime machine built outside single player sets g_RmReturnToBattleTime to.
+    float s_RmReturnToBattleTimeMp = 45.0f;
+
+    // The countdown also fails the mission at one second left, so it needs more than one second.
+    const PortExtended::CKey RANDOM_MISSION_KEYS[] = {
+        PortExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
+                            30.0f, PortExtended::SIDE_SERVER, "s",
+                            "Time the player has in single player to return to the combat area "
+                            "of a random mission before it fails.")
+            .AtLeast(2.0),
+        PortExtended::Float("RandomMission", "return_to_battle_time_mp", &s_RmReturnToBattleTimeMp,
+                            45.0f, PortExtended::SIDE_SERVER, "s",
+                            "Time the players have in multiplayer to return to the combat area of "
+                            "a random mission before it fails.")
+            .AtLeast(2.0),
+    };
+
+    PortExtended::CRegistration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
+
     // The x87 squared distance of ResolveLine and OnSucceeded: the three differences kept in
     // extended precision, summed (x*x + z*z) + y*y.
     double RmDistanceSq(Vector const& a, Vector const& b)
@@ -996,7 +1016,7 @@ CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* inOffer)
     , m_Offer(inOffer)
 {
     if (!pub::SinglePlayer())
-        g_RmMultiplayerDelay = 45.0f;
+        g_RmReturnToBattleTime = s_RmReturnToBattleTimeMp;
     m_Solars = new CRmSolarMachine(GetID());
     CStateMachineGroup::AddStateMachine(m_Solars);
     m_Ships = new CRmShipMachine(GetID());

@@ -27,6 +27,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "X86Math/X86Math.h"
+#include "Common/ResaleFractions.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
@@ -283,8 +284,9 @@ SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, in
     return 0;
 }
 
-// Ship value is FindByShipArch (not FindByArchetype) price * 0.8f. Each item of the slot's
-// equipment: combinable -> Count * price; otherwise (int)(Health * price) * Count * 0.3f.
+// Ship value is FindByShipArch (not FindByArchetype) price * the ship resale fraction. Each item
+// of the slot's equipment: combinable -> Count * price; otherwise
+// (int)(Health * price) * Count * the used-equipment resale fraction.
 // Retail: 0x06d552d0
 SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue) {
     outValue = 0.0f;
@@ -301,7 +303,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
     const CGoodInfo* shipGood = goodList->FindByShipArch(shipArch);
     if (!shipGood) return -2;
 
-    outValue = 0.8f * shipGood->Price;
+    outValue = Resale::g_ShipFraction * shipGood->Price;
 
     for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
          it != p->GetEquipment().end(); ++it) {
@@ -314,7 +316,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
             outValue += (float)item.Count * itemGood->Price;
         } else {
             int const unit = (int)(item.Health * itemGood->Price);
-            outValue += (float)(unit * item.Count) * 0.3f;
+            outValue += (float)(unit * item.Count) * Resale::g_UsedEquipmentFraction;
         }
     }
     return 0;

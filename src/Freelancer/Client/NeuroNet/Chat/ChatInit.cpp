@@ -24,6 +24,7 @@
 #include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
@@ -43,6 +44,21 @@ ChatID g_ChatInputTarget;
 // Helpers local to this file.
 namespace
 {
+    // The number of chat messages the store keeps, preloaded into its pool at ChatInit
+    // ([Chat] history_lines of port_extended.ini).
+    int s_ChatHistoryLines = 0x20;
+
+    const PortExtended::CKey CHAT_KEYS[] = {
+        PortExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 32,
+                          PortExtended::SIDE_CLIENT, "messages",
+                          "Number of chat messages the chat history keeps; a new message "
+                          "replaces the oldest. Every entry is allocated at start-up, and the "
+                          "store needs at least one.")
+            .Range(1.0, 1024.0),
+    };
+
+    PortExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
+
     // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
     // byte in its low byte and the RGB colour above it (flags | RGB << 8);
     // StyleCollection::SetStyle copies Packed.
@@ -504,7 +520,7 @@ void ChatInit()
     g_ChatShipArchNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatBaseNameCache = new std::map<unsigned, RenderDisplayList*>();
 
-    g_ChatMessageStore = new ChatMessageStore(CHAT_MESSAGE_STORE_CAPACITY,
+    g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines,
                                                CHAT_MESSAGE_STORE_MAX_COUNT,
                                                CHAT_MESSAGE_STORE_MAX_AGE_MS);
     g_ChatAllMessages = &g_ChatMessageStore->All;

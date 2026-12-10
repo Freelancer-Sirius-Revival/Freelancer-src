@@ -402,6 +402,12 @@ private:
 // Type 4 "wander".
 // ---------------------------------------------------------------------------------------
 
+// The nearest and farthest distance of the next wander point, which a wander guide starts with
+// and goes back to ([Wander] min_waypoint_distance and max_waypoint_distance of
+// port_extended.ini; defined in Guides.cpp).
+extern float g_WanderMinRange;
+extern float g_WanderMaxRange;
+
 class CWanderGuide final : public CTargetGuide
 {
 public:
@@ -422,8 +428,8 @@ private:
     // The directive Start hands out (ref-holding member).
     RefHandle<CObjListDirective> m_Directive;
     unsigned int const* m_Zone = nullptr;          // desc WanderZone; *m_Zone = the zone id
-    float m_MinRange = 1500.0f;
-    float m_MaxRange = 3000.0f;
+    float m_MinRange = g_WanderMinRange;
+    float m_MaxRange = g_WanderMaxRange;
     float m_Height = 500.0f;                       // y of the search centre
 };
 
