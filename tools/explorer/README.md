@@ -83,7 +83,7 @@ tools/explorer/
 
 - **Python**: none locally (pure standard library + `ctypes` against Visual Studio's `libclang.dll`). In GitHub Actions CI, `libclang` is installed from PyPI if Visual Studio's `libclang.dll` is not present on the runner.
 - **npm (`tools/explorer/web/package.json`)**:
-  - Runtime: `cytoscape`, `cytoscape-elk`, `elkjs`, `shiki`, `minisearch`, `mermaid`, `marked`, `@fontsource/rajdhani`, `@fontsource/inter`, `@fontsource/jetbrains-mono` (fonts bundled into `ui/assets/`, no font CDN at run time; headings use Agency FB when it is installed locally, otherwise Rajdhani).
+  - Runtime: `cytoscape`, `cytoscape-elk`, `elkjs`, `shiki`, `minisearch`, `mermaid`, `marked`, `@fontsource/barlow-semi-condensed`, `@fontsource/barlow`, `@fontsource/jetbrains-mono`. The fonts are bundled into `ui/assets/` (latin subsets, woff2 and woff); the site makes no request outside its own folder. Barlow Semi Condensed sets headings and navigation, Barlow the interface and guide text, JetBrains Mono the code. All three are under the SIL Open Font License 1.1; the build copies each package's licence text to `ui/assets/licenses/`.
   - Dev/build: `svelte`, `@sveltejs/vite-plugin-svelte`, `svelte-check`, `vite`, `typescript`, `tslib`, `@types/cytoscape`.
 
 ## Publishing to GitHub Pages

@@ -22,6 +22,15 @@
   let retailHits = $state<RetailMatchResult[]>([]);
   let activeIdx = $state(0);
   let inputEl: HTMLInputElement | undefined = $state();
+  // Narrow windows show the search field only after the search button is pressed.
+  let searchShown = $state(false);
+
+  function toggleSearch() {
+    searchShown = !searchShown;
+    if (searchShown) {
+      setTimeout(() => inputEl?.focus(), 0);
+    }
+  }
 
   async function onInput() {
     const q = query.trim();
@@ -84,6 +93,7 @@
   function onKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       open = false;
+      searchShown = false;
       inputEl?.blur();
       return;
     }
@@ -105,6 +115,7 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === '/') {
         e.preventDefault();
+        searchShown = true;
         inputEl?.focus();
         inputEl?.select();
       }
@@ -132,14 +143,14 @@
     </nav>
 
     <div class="right-group">
-      <div class="search-wrap">
+      <div class="search-wrap" class:shown={searchShown}>
         <input
           bind:this={inputEl}
           bind:value={query}
           oninput={onInput}
           onkeydown={onKeydown}
           onfocus={() => { if (query.trim()) open = true; }}
-          onblur={() => setTimeout(() => { open = false; }, 180)}
+          onblur={() => setTimeout(() => { open = false; searchShown = false; }, 180)}
           type="search"
           class="input nav-search"
           placeholder="Search symbols, files, INI keys, or 0x06295c40 / Common+35c40  (/)"
@@ -195,8 +206,21 @@
         {/if}
       </div>
 
+      <button
+        class="btn icon-btn search-toggle"
+        onclick={toggleSearch}
+        title="Search (/)"
+        aria-label="Search"
+        aria-expanded={searchShown}
+      >
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12.6 12.6 L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        </svg>
+      </button>
       <button class="btn theme-btn" onclick={onToggleTheme} title="Toggle light/dark theme" aria-label="Toggle theme">
-        {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+        <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+        <span class="theme-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
       </button>
     </div>
   </div>
@@ -210,13 +234,15 @@
     background: var(--nav-bg);
     border-bottom: 1px solid var(--border);
   }
+  /* One row at every width: below 900 px the search field opens from a button. */
   .navbar-inner {
+    position: relative;
     max-width: var(--page-max);
+    min-height: calc(var(--nav-height) - 1px);
     margin: 0 auto;
     padding: 8px 24px;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px 28px;
   }
   .navbar-inner.wide {
@@ -224,6 +250,7 @@
   }
   .brand {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     min-height: 44px;
     color: inherit;
@@ -233,7 +260,9 @@
   }
   .nav-links {
     display: flex;
-    flex-wrap: wrap;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
     gap: 4px 22px;
     font-family: var(--font-display);
     font-weight: 600;
@@ -261,7 +290,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    flex: 1 1 260px;
+    flex: 1 1 auto;
     justify-content: flex-end;
     min-width: 0;
   }
@@ -276,9 +305,54 @@
     min-height: 44px;
     padding: 0 14px;
   }
-  .theme-btn {
+  .theme-btn,
+  .icon-btn {
     min-height: 44px;
     flex-shrink: 0;
+  }
+  .icon-btn {
+    min-width: 44px;
+    padding: 0;
+  }
+  .search-toggle {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .navbar-inner {
+      gap: 8px 18px;
+      padding: 8px 16px;
+    }
+    .nav-links {
+      gap: 4px 16px;
+    }
+    .search-toggle {
+      display: inline-flex;
+    }
+    .theme-btn {
+      min-width: 44px;
+      padding: 0;
+    }
+    .theme-label {
+      display: none;
+    }
+    .search-wrap {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-width: none;
+      padding: 8px 16px 10px;
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .search-wrap.shown {
+      display: block;
+    }
+    .dropdown {
+      left: 16px;
+      right: 16px;
+    }
   }
   .dropdown {
     position: absolute;
@@ -293,10 +367,8 @@
   }
   .dd-section {
     padding: 0.4rem 0.85rem 0.25rem;
-    font-family: var(--font-display);
     font-size: var(--fs-label);
     font-weight: 600;
-    text-transform: uppercase;
     color: var(--text-muted);
     letter-spacing: var(--ls-label);
   }
@@ -334,9 +406,7 @@
     display: block;
     padding: 0.6rem 0.85rem;
     border-top: 1px solid var(--border-soft);
-    font-family: var(--font-display);
-    font-size: var(--fs-btn);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: var(--ls-display);
   }
 </style>

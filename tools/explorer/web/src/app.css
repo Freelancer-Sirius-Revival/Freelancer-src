@@ -1,58 +1,60 @@
-/* Fonts bundled with the app (latin subsets). Agency FB is used first when it is installed
-   locally; it is never shipped. */
-@import '@fontsource/rajdhani/latin-500.css';
-@import '@fontsource/rajdhani/latin-600.css';
-@import '@fontsource/rajdhani/latin-700.css';
-@import '@fontsource/inter/latin-400.css';
-@import '@fontsource/inter/latin-500.css';
-@import '@fontsource/inter/latin-600.css';
-@import '@fontsource/inter/latin-700.css';
+/* Fonts bundled with the app (latin subsets, SIL Open Font License 1.1; the licence texts are
+   copied into ui/assets/licenses/ by the build). Nothing is fetched at run time. */
+@import '@fontsource/barlow-semi-condensed/latin-500.css';
+@import '@fontsource/barlow-semi-condensed/latin-600.css';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-400-italic.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-500.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
 /* ---------- Theme variables ---------- */
 
+/* The graphs (cytoscape) read the font variables and accept family names in double quotes only. */
 :root {
-  --font-display: 'Agency FB', Rajdhani, sans-serif;
-  --font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "Barlow Semi Condensed", "Barlow", sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 0;
-  --page-max: 1200px;
-  --page-max-wide: 1440px;
+  --page-max: 1440px;
+  --page-max-wide: 1760px;
+  --nav-height: 61px; /* height of the sticky navigation bar */
 
   /* Type scale: every font size, letter spacing and line height of the app comes from here.
-     Display sizes are for the headings face (Agency FB, else Rajdhani), the rest for Inter and
-     JetBrains Mono. */
+     The display face (Barlow Semi Condensed) sets text of 15 px and more: titles, headings,
+     navigation, panel titles, stat numbers. Everything smaller is in Barlow or JetBrains Mono. */
   --fs-hero: 40px; /* overview title */
-  --fs-title: 30px; /* page titles: module, guides index, search */
+  --fs-title: 32px; /* page titles: module, guides index, search */
   --fs-stat: 30px; /* stat card numbers */
   --fs-h2: 22px; /* guide card titles on the guides index, stat numbers on narrow screens */
   --fs-h3: 18px; /* symbol name on the symbol page */
-  --fs-guide-h1: 34px; /* guide title */
-  --fs-guide-h2: 27px; /* guide section headings */
+  --fs-guide-h1: 36px; /* guide title */
+  --fs-guide-h2: 26px; /* guide section headings */
   --fs-guide-h3: 21px; /* guide sub-headings */
-  --fs-guide-h4: 15px; /* guide minor headings (upper case) */
-  --fs-panel: 16px; /* panel titles in card headers */
-  --fs-nav: 15px; /* main navigation, call-to-action buttons */
-  --fs-btn: 14px; /* buttons, tabs, summaries, crumbs */
-  --fs-label: 12px; /* small upper-case labels: eyebrows, table heads, stat labels, badges */
-  --fs-lead: 16px; /* lead paragraphs under titles */
-  --fs-prose: 15px; /* guide text */
-  --fs-body: 14px; /* interface text */
-  --fs-sm: 13px; /* secondary text, table cells, code */
-  --fs-xs: 12px; /* chips, paths, meta lines, dense tool text */
-  --fs-2xs: 11px; /* keyboard hints, outline kinds, graph node labels */
+  --fs-guide-h4: 18px; /* guide minor headings */
+  --fs-panel: 17px; /* panel titles in card headers */
+  --fs-nav: 16px; /* main navigation, call-to-action buttons */
+  --fs-btn: 15px; /* buttons, tabs, summaries, crumbs */
+  --fs-label: 13px; /* small labels: eyebrows, table heads, stat labels, badges */
+  --fs-lead: 18px; /* lead paragraphs under titles */
+  --fs-prose: 18px; /* guide text */
+  --fs-body: 16px; /* interface text */
+  --fs-sm: 14px; /* secondary text, table cells, code */
+  --fs-xs: 13px; /* chips, paths, meta lines, dense tool text */
+  --fs-2xs: 12px; /* keyboard hints, outline kinds, graph node labels */
 
-  --ls-heading: 0.01em; /* display headings */
-  --ls-display: 0.03em; /* upper-case navigation, buttons, panel titles */
-  --ls-label: 0.08em; /* small upper-case labels */
+  --ls-heading: 0; /* display headings */
+  --ls-display: 0.02em; /* upper-case navigation and panel titles */
+  --ls-label: 0.01em; /* small labels */
 
   --lh-tight: 1.1; /* large display headings */
   --lh-heading: 1.25; /* smaller headings */
   --lh-ui: 1.5; /* interface text */
-  --lh-prose: 1.65; /* guide text */
-  --lh-code: 1.55; /* code listings */
+  --lh-prose: 1.7; /* guide text */
+  --lh-code: 1.6; /* code listings */
 }
 
 /* Dark is the default theme ("Nav Map"). */
@@ -65,15 +67,15 @@
   --bg-code: #070d18;
   --bg-hover: rgba(92, 200, 255, 0.06);
   --nav-bg: #0a1322;
-  --grid-line: rgba(92, 200, 255, 0.045);
-  --border: #1d3350;
-  --border-soft: #16273f;
+  --border: #1a2d47;
+  --border-soft: #132339;
   --border-strong: #2a4568;
   --text: #dbe7f5;
   --text-heading: #ffffff;
   --text-lead: #b8c9de;
   --text-muted: #8ea3bd;
-  --text-faint: #7f93ad;
+  --text-faint: #8a9db6;
+  --text-line-number: #5f7391; /* line numbers of code listings */
   --accent: #5cc8ff;
   --accent-strong: #a8e2ff;
   --accent-soft: rgba(92, 200, 255, 0.16);
@@ -86,7 +88,7 @@
   --highlight-line: rgba(255, 179, 71, 0.14);
   --code-link: #5cc8ff; /* inline code that links to a symbol or file */
   --code-literal: #ffcf8a; /* other inline code */
-  --code-literal-bg: rgba(255, 179, 71, 0.08);
+  --code-literal-bg: rgba(255, 179, 71, 0.06);
 
   --badge-exe-bg: rgba(255, 179, 71, 0.16);
   --badge-exe-fg: #ffcf8a;
@@ -170,15 +172,15 @@
   --bg-code: #f7fafd;
   --bg-hover: rgba(11, 111, 179, 0.06);
   --nav-bg: #ffffff;
-  --grid-line: rgba(11, 111, 179, 0.06);
-  --border: #c9d6e6;
-  --border-soft: #dfe7f1;
+  --border: #d0dbe8;
+  --border-soft: #e2e9f2;
   --border-strong: #a9bcd3;
   --text: #14243a;
   --text-heading: #0a1628;
   --text-lead: #34485f;
   --text-muted: #4d6079;
   --text-faint: #5b6e86;
+  --text-line-number: #7d8fa6;
   --accent: #0b6fb3;
   --accent-strong: #084f82;
   --accent-soft: rgba(11, 111, 179, 0.12);
@@ -191,7 +193,7 @@
   --highlight-line: rgba(255, 179, 71, 0.28);
   --code-link: #0a64a3;
   --code-literal: #8a4b00;
-  --code-literal-bg: rgba(199, 122, 18, 0.09);
+  --code-literal-bg: rgba(199, 122, 18, 0.07);
 
   --badge-exe-bg: rgba(199, 122, 18, 0.14);
   --badge-exe-fg: #8a4b00;
@@ -282,10 +284,6 @@ body {
 body {
   min-height: 100vh;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -298,7 +296,7 @@ h3,
 h4 {
   font-family: var(--font-display);
   color: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--ls-heading);
   line-height: var(--lh-heading);
 }
@@ -354,13 +352,12 @@ h3.mono {
   max-width: var(--page-max-wide);
 }
 
-/* Small upper-case display label ("SIRIUS SECTOR / SOURCE MAP", "GUIDE", "KEY SYMBOLS"). */
+/* Small label above or beside content ("Sirius Sector / source map", "Guide", "Key symbols"). */
 .eyebrow {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: var(--fs-label);
   letter-spacing: var(--ls-label);
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -377,9 +374,7 @@ h3.mono {
   border-radius: var(--radius);
 }
 
-/* HUD corner brackets on top-level panels. */
-.card::before,
-.card::after,
+/* HUD corner brackets: only on the first panel of a page, which carries the class "hud". */
 .hud::before,
 .hud::after {
   content: '';
@@ -390,7 +385,6 @@ h3.mono {
   pointer-events: none;
 }
 
-.card::before,
 .hud::before {
   left: -1px;
   top: -1px;
@@ -398,7 +392,6 @@ h3.mono {
   border-top-width: 2px;
 }
 
-.card::after,
 .hud::after {
   right: -1px;
   bottom: -1px;
@@ -435,7 +428,7 @@ h3.mono {
 .card-header h3 {
   margin: 0;
   font-size: var(--fs-panel);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--ls-display);
   text-transform: uppercase;
 }
@@ -464,10 +457,9 @@ h3.mono {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-btn);
-  letter-spacing: var(--ls-display);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   margin-bottom: 1.1rem;
 }
@@ -482,19 +474,19 @@ h3.mono {
   color: var(--amber);
 }
 
-/* ---------- Badges (reference "DLL / VIRTUAL" shape) ---------- */
+/* ---------- Badges ---------- */
 
+/* The text of a badge is shown as written (kinds such as "method" or "dll" in lower case). */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 1px 8px;
   border-radius: var(--radius);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--fs-label);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--ls-label);
   line-height: 1.4;
-  text-transform: uppercase;
   white-space: nowrap;
   background: var(--badge-neutral-bg);
   color: var(--badge-neutral-fg);
@@ -505,7 +497,6 @@ h3.mono {
   font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0;
-  text-transform: none;
 }
 
 a.badge:hover {
@@ -566,12 +557,10 @@ a.badge:hover {
   border: 1px solid var(--border-strong);
   background: var(--bg-muted);
   color: var(--text);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--fs-btn);
-  font-weight: 600;
-  letter-spacing: var(--ls-display);
+  font-weight: 500;
   line-height: 1.2;
-  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
@@ -594,7 +583,8 @@ a.badge:hover {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: var(--fs-nav);
   letter-spacing: var(--ls-display);
 }
@@ -611,7 +601,8 @@ a.badge:hover {
   background: transparent;
   border-color: var(--accent);
   color: var(--accent-strong);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: var(--fs-nav);
   letter-spacing: var(--ls-display);
 }
@@ -696,10 +687,9 @@ table.data-table td:first-child {
 
 table.data-table th {
   color: var(--text-muted);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: var(--fs-label);
-  text-transform: uppercase;
   letter-spacing: var(--ls-label);
   background: var(--bg-muted);
   white-space: nowrap;
@@ -735,7 +725,7 @@ table.data-table tr:hover td {
   user-select: none;
   text-align: right;
   padding: 0 0.85rem 0 0.75rem;
-  color: var(--text-faint);
+  color: var(--text-line-number);
   width: 1%;
   white-space: nowrap;
   border-right: 1px solid var(--border-soft);
@@ -743,6 +733,10 @@ table.data-table tr:hover td {
 
 .code-table td.ln a {
   color: inherit;
+}
+
+.code-table tr.highlighted td.ln {
+  color: var(--amber-text);
 }
 
 .code-table td.code-line {
@@ -758,15 +752,17 @@ table.data-table tr:hover td {
   padding-bottom: 0.6rem;
 }
 
+/* Identifiers that open a symbol page carry a faint underline. */
 .code-sym-link {
-  text-decoration: none;
-  border-bottom: 1px dotted transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 0.2em;
 }
 
 .code-sym-link:hover {
-  border-bottom-color: currentColor;
   background: var(--accent-soft);
-  text-decoration: none;
+  text-decoration-color: currentColor;
 }
 
 /* ---------- Notices and text helpers ---------- */

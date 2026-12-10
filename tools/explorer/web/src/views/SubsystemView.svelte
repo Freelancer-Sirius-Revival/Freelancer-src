@@ -65,7 +65,7 @@
 {:else if !detail}
   <p class="muted">Loading subsystem…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1.5rem;">
+  <section class="card hud" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <h1 style="margin: 0 0 0.35rem;" class="mono">{moduleName} / {subPath || '(root)'}</h1>
       {#if currentNode}

@@ -193,6 +193,8 @@ caption: Target update
         self.assertEqual(len(mermaids), 1)
         self.assertIn("A", mermaids[0]["anchors"])
         self.assertNotIn("%% anchor", mermaids[0]["code"])
+        self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
+        self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
     def test_broken_excerpt_inline_and_mermaid_fail_with_diagnostics(self):
         guide_p = self.root / "docs/architecture/test-bad.md"
@@ -1354,6 +1356,8 @@ audience: [contributors]
 symbols: [CEEngine]
 ---
 
+Declared in [[src/include/Common/EngineEquip.h]].
+
 :::media media/test.png
 caption: Engine diagram
 symbols: [CEEngine]
@@ -1414,8 +1418,11 @@ symbols: [CEEngine]
 
             guide_json = json.loads((out_dir / "guides/engine-guide.json").read_text(encoding="utf-8"))
             self.assertEqual(guide_json["mediaFiles"], ["media/test.png"])
-            self.assertEqual(guide_json["blocks"][0]["type"], "media")
-            self.assertEqual(guide_json["blocks"][0]["src"], "media/test.png")
+            media_blocks = [b for b in guide_json["blocks"] if b["type"] == "media"]
+            self.assertEqual(media_blocks[0]["src"], "media/test.png")
+
+            file_json = json.loads((out_dir / "files" / (hdr + ".json")).read_text(encoding="utf-8"))
+            self.assertEqual(file_json["guides"], [{"slug": "engine-guide", "title": "Engine Guide"}])
 
             sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
             self.assertEqual(

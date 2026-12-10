@@ -1475,11 +1475,10 @@
     background: rgba(4, 10, 20, 0.78);
     border: 1px solid var(--border-strong);
     color: #dbe7f5;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--fs-label);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: var(--ls-label);
-    text-transform: uppercase;
     pointer-events: none;
   }
   .fv-tag-stage {
@@ -1526,9 +1525,9 @@
     padding: 0.45rem 0.75rem;
     border-bottom: 1px solid var(--border);
     background: var(--bg-muted);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--fs-label);
-    letter-spacing: var(--ls-label);
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-muted);
     font-weight: 600;

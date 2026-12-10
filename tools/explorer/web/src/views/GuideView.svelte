@@ -1,18 +1,21 @@
 <script lang="ts">
-  import { marked } from 'marked';
+  import { onMount, tick } from 'svelte';
   import FrameViewer from '../components/FrameViewer.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import { loadGuideDetail } from '../lib/data';
+  import { guideHeadings, renderGuideMarkdown, sectionOfBlock } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
-  import { fileHref, symbolHref } from '../lib/router';
+  import { fileHref, guideHref, symbolHref } from '../lib/router';
   import type { GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
     slug,
+    section,
     theme,
   }: {
     slug: string;
+    section?: string;
     theme: Theme;
   } = $props();
 
@@ -21,6 +24,10 @@
   let error = $state<string | null>(null);
   let lightbox = $state<{ src: string; alt: string; caption?: string } | null>(null);
   let hasFrameBlock = $derived(guide?.blocks.some((b) => b.type === 'frame') ?? false);
+  // Table of contents: the headings of levels 2 and 3.
+  let tocHeadings = $derived(guide ? guideHeadings(guide).filter((h) => h.depth === 2 || h.depth === 3) : []);
+  let activeHeading = $state<string | null>(null);
+  let articleEl: HTMLElement | undefined = $state();
 
   $effect(() => {
     guide = null;
@@ -45,8 +52,88 @@
     });
   });
 
-  function renderMd(content: string): string {
-    return marked.parse(content, { async: false }) as string;
+  // A section named in the address is scrolled to when the guide is drawn. Excerpts, diagrams
+  // and images change the page height while they load, so the scroll repeats on every resize of
+  // the article until the reader scrolls or two seconds have passed.
+  let pendingSection: string | null = null;
+  let pendingUntil = 0;
+
+  function scrollToSection(id: string) {
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }
+
+  function followSection(id: string) {
+    pendingSection = id;
+    pendingUntil = performance.now() + 2000;
+    scrollToSection(id);
+  }
+
+  function stopFollowing() {
+    pendingSection = null;
+  }
+
+  $effect(() => {
+    const target = section;
+    if (!guide || !target) return;
+    tick().then(() => followSection(target));
+  });
+
+  $effect(() => {
+    const el = articleEl;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (!pendingSection) return;
+      if (performance.now() > pendingUntil) {
+        pendingSection = null;
+        return;
+      }
+      scrollToSection(pendingSection);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+
+  function updateActiveHeading() {
+    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) + 32;
+    let current: string | null = tocHeadings[0]?.id ?? null;
+    for (const h of tocHeadings) {
+      const el = document.getElementById(h.id);
+      if (!el) continue;
+      if (el.getBoundingClientRect().top > limit) break;
+      current = h.id;
+    }
+    activeHeading = current;
+  }
+
+  onMount(() => {
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        updateActiveHeading();
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', stopFollowing, { passive: true });
+    window.addEventListener('touchstart', stopFollowing, { passive: true });
+    window.addEventListener('keydown', stopFollowing);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', stopFollowing);
+      window.removeEventListener('touchstart', stopFollowing);
+      window.removeEventListener('keydown', stopFollowing);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  });
+
+  $effect(() => {
+    if (tocHeadings.length > 0) tick().then(updateActiveHeading);
+  });
+
+  function excerptFileHref(blockIndex: number, file: string, startLine: number, endLine: number): string {
+    const from = guide ? sectionOfBlock(guide, blockIndex) : undefined;
+    return fileHref(file, startLine, endLine, { guide: slug, section: from?.id });
   }
 
   function onProseClick(e: MouseEvent) {
@@ -86,11 +173,12 @@
 {:else if !guide}
   <p class="muted">Loading guide…</p>
 {:else}
-  <article class="guide-article card" class:has-frame={hasFrameBlock}>
+  <div class="guide-layout" class:has-frame={hasFrameBlock} class:has-toc={tocHeadings.length > 1}>
+  <article class="guide-article card hud" class:has-frame={hasFrameBlock} bind:this={articleEl}>
     <div class="card-body">
       {#if guide.pipelineTest}
         <div class="notice-banner">
-          <strong>Pipeline Test Fixture:</strong> This article exercises the guide format, symbol validation, live code excerpts, media embeds, and anchored Mermaid diagrams for Phase 1. It will be replaced when Phase 2 guides are written.
+          <strong>Pipeline test fixture:</strong> This article exercises the guide format, symbol validation, live code excerpts, media embeds, and anchored Mermaid diagrams for Phase 1. It will be replaced when Phase 2 guides are written.
         </div>
       {/if}
 
@@ -119,7 +207,9 @@
           {#if blk.type === 'markdown'}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div class="md-prose" onclick={onProseClick}>{@html renderMd(blk.content)}</div>
+            <div class="md-prose" onclick={onProseClick}>
+              {@html renderGuideMarkdown(guide, idx, (id) => guideHref(slug, id))}
+            </div>
           {:else if blk.type === 'mermaid'}
             <MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} />
           {:else if blk.type === 'excerpt'}
@@ -133,7 +223,7 @@
                   {/if}
                   <span class="faint"> — {blk.file}:{blk.startLine}–{blk.endLine}</span>
                 </span>
-                <a class="btn" href={fileHref(blk.file, blk.startLine, blk.endLine)}>Open in file →</a>
+                <a class="btn" href={excerptFileHref(idx, blk.file, blk.startLine, blk.endLine)}>Open in file →</a>
               </div>
               {#if blk.caption}
                 <div class="excerpt-cap muted">{blk.caption}</div>
@@ -226,6 +316,22 @@
       </div>
     </div>
   </article>
+  {#if tocHeadings.length > 1}
+    <nav class="guide-toc" aria-label="On this page">
+      <div class="toc-title">On this page</div>
+      {#each tocHeadings as h}
+        <a
+          href={guideHref(slug, h.id)}
+          class:sub={h.depth === 3}
+          class:active={activeHeading === h.id}
+          onclick={() => followSection(h.id)}
+        >
+          {h.text}
+        </a>
+      {/each}
+    </nav>
+  {/if}
+  </div>
 {/if}
 
 {#if lightbox}
@@ -268,14 +374,67 @@
   .guide-crumbs.has-frame {
     max-width: none;
   }
+  /* Table of contents beside the guide when the window is wide enough; hidden below. */
+  .guide-toc {
+    display: none;
+  }
+  @media (min-width: 1560px) {
+    .guide-layout.has-toc {
+      display: grid;
+      grid-template-columns: minmax(0, 1000px) 250px;
+      justify-content: center;
+      gap: 2rem;
+      align-items: start;
+    }
+    .guide-layout.has-toc.has-frame {
+      grid-template-columns: minmax(0, 1fr) 250px;
+    }
+    .guide-layout.has-toc .guide-article {
+      margin: 0;
+    }
+    .guide-crumbs:not(.has-frame):has(+ .guide-layout.has-toc) {
+      max-width: calc(1000px + 2rem + 250px);
+    }
+    .guide-layout.has-toc .guide-toc {
+      display: block;
+      position: sticky;
+      top: calc(var(--nav-height) + 24px);
+      max-height: calc(100vh - var(--nav-height) - 48px);
+      overflow-y: auto;
+      padding: 0.2rem 0 0.2rem 1rem;
+      border-left: 1px solid var(--border);
+      font-size: var(--fs-sm);
+      line-height: 1.4;
+    }
+  }
+  .toc-title {
+    margin-bottom: 0.6rem;
+    font-weight: 600;
+    font-size: var(--fs-label);
+    color: var(--text-muted);
+  }
+  .guide-toc a {
+    display: block;
+    padding: 0.28rem 0;
+    color: var(--text-muted);
+  }
+  .guide-toc a.sub {
+    padding-left: 0.9rem;
+    font-size: var(--fs-xs);
+  }
+  .guide-toc a:hover {
+    color: var(--text-heading);
+    text-decoration: none;
+  }
+  .guide-toc a.active {
+    color: var(--accent-strong);
+    box-shadow: -1rem 0 0 -0.85rem var(--accent);
+  }
   .guide-article > .card-body {
     padding: 1.75rem 2rem 2rem;
   }
   .guide-article.has-frame {
     max-width: none;
-  }
-  .guide-article.has-frame .md-prose {
-    max-width: 920px;
   }
   @media (max-width: 640px) {
     .guide-article > .card-body {
@@ -304,12 +463,28 @@
   .sym-bar .eyebrow {
     margin-right: 0.4rem;
   }
+  /* Guide text: a reading measure of about 75 characters. */
   .md-prose {
-    color: var(--text-lead);
+    max-width: 40em;
+    color: var(--text);
     font-size: var(--fs-prose);
   }
   /* Heading levels differ by size and spacing first (more space above than below), weight
-     second; h4 is upper case in the accent colour, so it does not read as bold body text. */
+     second; h4 is in the accent colour, so it does not read as bold body text. */
+  .md-prose :global(:is(h1, h2, h3, h4, h5, h6)) {
+    scroll-margin-top: calc(var(--nav-height) + 16px);
+  }
+  .md-prose :global(.heading-anchor) {
+    margin-left: 0.4em;
+    color: var(--text-faint);
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+  }
+  .md-prose :global(:is(h1, h2, h3, h4, h5, h6):hover .heading-anchor),
+  .md-prose :global(.heading-anchor:focus-visible) {
+    opacity: 1;
+  }
   .md-prose :global(h2) {
     margin: 2.6rem 0 0.8rem;
     padding-bottom: 0.45rem;
@@ -325,8 +500,6 @@
     margin: 1.7rem 0 0.4rem;
     font-size: var(--fs-guide-h4);
     font-weight: 600;
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
     color: var(--accent-text);
   }
   .md-prose :global(strong) {
@@ -358,7 +531,7 @@
     padding: 0.06em 0.3em;
     background: var(--code-literal-bg);
     color: var(--code-literal);
-    font-size: 0.86em;
+    font-size: 0.84em;
   }
   .md-prose :global(a:has(> code)) {
     color: var(--code-link);
@@ -402,11 +575,8 @@
     text-align: left;
   }
   .md-prose :global(th) {
-    font-family: var(--font-display);
     font-weight: 600;
-    font-size: var(--fs-label);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
     background: var(--bg-muted);
   }

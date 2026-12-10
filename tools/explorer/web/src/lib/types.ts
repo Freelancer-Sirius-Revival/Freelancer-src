@@ -280,6 +280,8 @@ export interface FileDetail {
   includes: string[];
   includedBy: string[];
   outline: FileOutlineEntry[];
+  /** Guides that show the file in an excerpt or link to it (absent in older data). */
+  guides?: { slug: string; title: string }[];
   spans: [number, number, number, string][];
   content: string;
 }

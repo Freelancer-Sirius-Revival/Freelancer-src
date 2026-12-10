@@ -743,6 +743,8 @@ def parse_and_validate_guide(
     resolved_arch_root = arch_root or guide_path.parent
 
     linked_symbols: set[str] = set()
+    # Source files the guide shows in an excerpt or links to; the file view lists the guide.
+    linked_files: set[str] = set()
     referenced_media: set[str] = set()
     front_symbols: list[dict] = []
     for raw_sym in meta.get("symbols", []):
@@ -808,6 +810,7 @@ def parse_and_validate_guide(
                                     "module": sym["module"],
                                 }
                             else:
+                                linked_files.add(target)
                                 anchors[node_id] = {
                                     "kind": "file",
                                     "target": target,
@@ -870,6 +873,7 @@ def parse_and_validate_guide(
                     exc["caption"] = opts["caption"]
                 if exc["symbolId"]:
                     linked_symbols.add(exc["symbolId"])
+                linked_files.add(exc["file"])
                 blocks.append({"type": "excerpt", **exc})
             continue
 
@@ -1066,6 +1070,7 @@ def parse_and_validate_guide(
             if kind == "symbol":
                 linked_symbols.add(target)
                 return f"[`{label}`](#/symbol/{target})"
+            linked_files.add(target)
             return f"[`{label}`](#/file/{target})"
 
         processed = _process_prose_images(
@@ -1098,6 +1103,7 @@ def parse_and_validate_guide(
         "dependsOn": meta.get("depends_on", []),
         "symbols": front_symbols,
         "linkedSymbols": sorted(linked_symbols),
+        "linkedFiles": sorted(linked_files),
         "mediaFiles": sorted(referenced_media),
         "blocks": blocks,
     }

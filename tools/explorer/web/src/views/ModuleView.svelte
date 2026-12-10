@@ -39,7 +39,7 @@
 {:else if !detail}
   <p class="muted">Loading module {moduleName}…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1.5rem;">
+  <section class="card hud" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <div class="mod-head">
         <div>

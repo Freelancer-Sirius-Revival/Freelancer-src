@@ -1355,6 +1355,15 @@ def assemble_model(
     }
 
 
+def guides_by_file(guides: list[dict]) -> dict[str, list[dict]]:
+    """Map each source path to the guides ({slug, title}) that show it in an excerpt or link to it."""
+    result: dict[str, list[dict]] = defaultdict(list)
+    for g in guides:
+        for path in g.get("linkedFiles", []):
+            result[path].append({"slug": g["slug"], "title": g["title"]})
+    return dict(result)
+
+
 def write_model_shards(
     repo_root: Path,
     out_data_dir: Path,
@@ -1390,6 +1399,9 @@ def write_model_shards(
                     entry = {"slug": slug, "title": title}
                     if entry not in sym["guides"]:
                         sym["guides"].append(entry)
+
+    # Guides per source file: every guide that shows the file in an excerpt or links to it.
+    file_guides = guides_by_file(guides_bundle["guides"]) if guides_bundle else {}
 
     sizes: dict[str, int] = {}
     sizes["overview.json"] = dump_json(out_data_dir / "overview.json", model["overview"])
@@ -1460,6 +1472,7 @@ def write_model_shards(
             "includes": sorted(model["directIncludes"].get(rel_p, ())),
             "includedBy": sorted(model["includedBy"].get(rel_p, ())),
             "outline": model["fileOutlines"].get(rel_p, []),
+            "guides": file_guides.get(rel_p, []),
             "spans": spans,
             "content": content,
         }

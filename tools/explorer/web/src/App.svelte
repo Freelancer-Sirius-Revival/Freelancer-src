@@ -35,9 +35,11 @@
     }
     const onHash = () => {
       const next = parseHash(window.location.hash);
+      // Moving within one file or one guide keeps the scroll position; the view scrolls itself.
       const sameFile = route.view === 'file' && next.view === 'file' && route.path === next.path;
+      const sameGuide = route.view === 'guide' && next.view === 'guide' && route.slug === next.slug;
       route = next;
-      if (!sameFile) {
+      if (!sameFile && !sameGuide) {
         window.scrollTo({ top: 0 });
       }
     };
@@ -69,7 +71,14 @@
   {:else if route.view === 'subsystem'}
     <SubsystemView moduleName={route.module} subPath={route.path} />
   {:else if route.view === 'file'}
-    <FileView filePath={route.path} highlightLine={route.line} highlightEndLine={route.endLine} {theme} />
+    <FileView
+      filePath={route.path}
+      highlightLine={route.line}
+      highlightEndLine={route.endLine}
+      fromGuide={route.guide}
+      fromSection={route.section}
+      {theme}
+    />
   {:else if route.view === 'symbol'}
     <SymbolView symbolId={route.symbolId} {theme} />
   {:else if route.view === 'search'}
@@ -77,6 +86,6 @@
   {:else if route.view === 'guides'}
     <GuidesIndexView />
   {:else if route.view === 'guide'}
-    <GuideView slug={route.slug} {theme} />
+    <GuideView slug={route.slug} section={route.section} {theme} />
   {/if}
 </main>

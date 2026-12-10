@@ -28,12 +28,12 @@
   <span>Guides</span>
 </div>
 
-<section class="card" style="margin-bottom: 1.5rem;">
+<section class="card hud" style="margin-bottom: 1.5rem;">
   <div class="card-body">
     <div style="display:flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap;">
       <div>
         <span class="eyebrow amber">Guides</span>
-        <h1 class="page-title">Architecture Guides</h1>
+        <h1 class="page-title">Architecture guides</h1>
         <p class="lead">
           Technical guides explaining how Freelancer's subsystems work, backed by build-validated symbol links, live source excerpts, anchored Mermaid diagrams, and media captures.
         </p>
@@ -63,7 +63,7 @@
           <span class="eyebrow">Guide</span>
           <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.75rem;">
             {#if gd.pipelineTest}
-              <span class="badge badge-tp">Pipeline Test Fixture</span>
+              <span class="badge badge-tp">Pipeline test fixture</span>
             {/if}
             {#each gd.audience as a}
               <span class="badge badge-neutral">{a}</span>
@@ -87,7 +87,6 @@
   .page-title {
     margin: 0.35rem 0 0.5rem;
     font-size: var(--fs-title);
-    text-transform: uppercase;
   }
   .lead {
     margin: 0;

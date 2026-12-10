@@ -96,13 +96,13 @@
 <div class="breadcrumbs">
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span>Search, INI Keys & Retail Addresses</span>
+  <span>Search, INI keys and retail addresses</span>
 </div>
 
-<section class="card" style="margin-bottom: 1.5rem;">
+<section class="card hud" style="margin-bottom: 1.5rem;">
   <div class="card-body">
     <span class="eyebrow amber">Search</span>
-    <h1 class="page-title">Search Codebase, INI Data Keys & Retail Addresses</h1>
+    <h1 class="page-title">Search code, INI data keys and retail addresses</h1>
     <div class="search-row">
       <input
         class="input search-big"
@@ -114,7 +114,7 @@
         aria-label="Search query"
       />
       <div class="tabs">
-        {#each [['all', 'All'], ['symbols', 'Symbols'], ['files', 'Files & Modules'], ['ini', 'INI Keys'], ['retail', 'Retail Addresses']] as [id, lbl]}
+        {#each [['all', 'All'], ['symbols', 'Symbols'], ['files', 'Files and modules'], ['ini', 'INI keys'], ['retail', 'Retail addresses']] as [id, lbl]}
           <button
             class="btn"
             class:active={tab === id}
@@ -149,7 +149,7 @@
       {#if retailResults.length > 0}
         <table class="data-table">
           <thead>
-            <tr><th>Module</th><th>Query VA</th><th>Offset</th><th>Nearest Function Start</th><th>Delta</th><th>Source</th></tr>
+            <tr><th>Module</th><th>Query VA</th><th>Offset</th><th>Nearest function start</th><th>Delta</th><th>Source</th></tr>
           </thead>
           <tbody>
             {#each retailResults as r}
@@ -176,7 +176,7 @@
         <div style="overflow-x: auto;">
           <table class="data-table">
             <thead>
-              <tr><th>Module</th><th>Retail Binary</th><th>ImageBase</th><th>End</th><th>Tagged Functions</th></tr>
+              <tr><th>Module</th><th>Retail binary</th><th>ImageBase</th><th>End</th><th>Tagged functions</th></tr>
             </thead>
             <tbody>
               {#each Object.entries(retailIndex.bases) as [mod, info]}
@@ -208,7 +208,7 @@
       {/if}
       <table class="data-table">
         <thead>
-          <tr><th>Section</th><th>Parser</th><th>Reader Function</th><th>Target Member (inferred)</th><th>Location</th></tr>
+          <tr><th>Section</th><th>Parser</th><th>Reader function</th><th>Target member (inferred)</th><th>Location</th></tr>
         </thead>
         <tbody>
           {#each selectedIniItem.occurrences as occ}
@@ -251,7 +251,7 @@
       <div style="overflow-x: auto; margin-top: 0.5rem;">
         <table class="data-table">
           <thead>
-            <tr><th>Kind</th><th>Name</th><th>Sections</th><th>Reader(s)</th><th>Target Member</th></tr>
+            <tr><th>Kind</th><th>Name</th><th>Sections</th><th>Reader(s)</th><th>Target member</th></tr>
           </thead>
           <tbody>
             {#each iniBrowseItems as item}
@@ -314,7 +314,7 @@
                   {#if item.retail}<span class="badge badge-exe mono" style="margin-left: 0.4rem;">{item.retail}</span>{/if}
                 </td>
                 <td class="mono"><a href={moduleHref(item.module)}>{item.module}</a></td>
-                <td class="mono muted">{item.sub}</td>
+                <td class="mono muted path-cell">{item.sub}</td>
               </tr>
             {/each}
           </tbody>
@@ -344,6 +344,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  /* File paths wrap at any character instead of running out of the table. */
+  .path-cell {
+    min-width: 16em;
+    overflow-wrap: anywhere;
   }
   .link-btn {
     background: none;

@@ -1,20 +1,26 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { loadFileDetail } from '../lib/data';
+  import { loadFileDetail, loadGuideDetail } from '../lib/data';
+  import { guideHeadings } from '../lib/guide-headings';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
-  import { fileHref, moduleHref, subsystemHref, symbolHref } from '../lib/router';
-  import type { FileDetail } from '../lib/types';
+  import { fileHref, guideHref, moduleHref, subsystemHref, symbolHref } from '../lib/router';
+  import type { FileDetail, GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
     filePath,
     highlightLine,
     highlightEndLine,
+    fromGuide,
+    fromSection,
     theme,
   }: {
     filePath: string;
     highlightLine?: number;
     highlightEndLine?: number;
+    /** Slug of the guide the file was opened from, and the id of its section. */
+    fromGuide?: string;
+    fromSection?: string;
     theme: Theme;
   } = $props();
 
@@ -24,6 +30,33 @@
   let activeLine = $state<number | undefined>(undefined);
   let activeEndLine = $state<number | undefined>(undefined);
   let outlineFilter = $state('');
+  // Narrow windows fold the outline into one bar above the code.
+  let outlineOpen = $state(false);
+  let sourceGuide = $state<GuideDetail | null>(null);
+
+  $effect(() => {
+    const slug = fromGuide;
+    sourceGuide = null;
+    if (!slug) return;
+    let cancelled = false;
+    loadGuideDetail(slug)
+      .then((g) => {
+        if (!cancelled) sourceGuide = g;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  let sourceSection = $derived(
+    sourceGuide && fromSection ? guideHeadings(sourceGuide).find((h) => h.id === fromSection) : undefined
+  );
+  let otherGuides = $derived((detail?.guides ?? []).filter((g) => g.slug !== fromGuide));
+
+  function lineHref(line: number): string {
+    return fileHref(filePath, line, undefined, fromGuide ? { guide: fromGuide, section: fromSection } : undefined);
+  }
 
   $effect(() => {
     activeLine = highlightLine;
@@ -98,7 +131,7 @@
   function jumpToLine(line: number) {
     activeLine = line;
     activeEndLine = undefined;
-    window.location.hash = fileHref(filePath, line);
+    window.location.hash = lineHref(line);
     tick().then(() => {
       const el = document.getElementById(`L${line}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -125,11 +158,11 @@
 {:else if !detail}
   <p class="muted">Loading {filePath}…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1.5rem;">
+  <section class="card hud file-card">
     <div class="card-body">
       <div class="file-head">
         <div>
-          <h1 class="mono" style="margin: 0 0 0.35rem; word-break: break-word;">{detail.path}</h1>
+          <h1 class="mono" style="margin: 0 0 0.25rem; word-break: break-word;">{detail.path}</h1>
           <div class="muted">
             Module <a href={moduleHref(detail.module)} class="mono">{detail.module}</a>
             · {detail.lines.toLocaleString()} lines
@@ -145,10 +178,6 @@
           {/if}
         </div>
       </div>
-
-      {#if detail.docComment}
-        <div class="doc-block">{detail.docComment}</div>
-      {/if}
 
       <div class="inc-grid">
         <details>
@@ -183,10 +212,33 @@
     </div>
   </section>
 
+  {#if fromGuide || otherGuides.length > 0}
+    <div class="guide-strip">
+      {#if fromGuide}
+        <a class="guide-back" href={guideHref(fromGuide, fromSection)}>
+          ← Back to the guide{#if sourceGuide}: {sourceGuide.title}{/if}{#if sourceSection}{` § ${sourceSection.text}`}{/if}
+        </a>
+      {/if}
+      {#if otherGuides.length > 0}
+        <span class="strip-label">{fromGuide ? 'Also explained in' : 'Explained in'}</span>
+        {#each otherGuides as g}
+          <a class="chip guide-chip" href={guideHref(g.slug)}>{g.title}</a>
+        {/each}
+      {/if}
+    </div>
+  {/if}
+
   <div class="file-layout">
-    <aside class="card outline-card">
+    <aside class="card outline-card" class:open={outlineOpen}>
       <div class="card-header">
         <h2>Outline ({detail.outline.length})</h2>
+        <button
+          class="outline-toggle"
+          onclick={() => { outlineOpen = !outlineOpen; }}
+          aria-expanded={outlineOpen}
+        >
+          {outlineOpen ? '▴ Hide' : '▾ Show'}
+        </button>
       </div>
       <div class="outline-search">
         <input class="input" style="width:100%;" type="search" placeholder="Filter outline..." bind:value={outlineFilter} />
@@ -211,8 +263,9 @@
     </aside>
 
     <section class="card code-card">
-      <div class="card-header">
-        <span class="code-hint">Source — click any underlined identifier to open its symbol page</span>
+      <div class="card-header code-head">
+        <span class="mono code-path">{detail.path}</span>
+        <span class="code-hint">Underlined names open their symbol page</span>
         {#if activeLine}
           <span class="badge badge-neutral mono">
             {#if activeEndLine && activeEndLine > activeLine}
@@ -234,7 +287,7 @@
                 {@const isHighlighted = Boolean(activeLine && ln >= activeLine && ln <= (activeEndLine ?? activeLine))}
                 <tr id="L{ln}" class:highlighted={isHighlighted}>
                   <td class="ln">
-                    <a href={fileHref(detail.path, ln)} onclick={(e) => { e.preventDefault(); jumpToLine(ln); }}>{ln}</a>
+                    <a href={lineHref(ln)} onclick={(e) => { e.preventDefault(); jumpToLine(ln); }}>{ln}</a>
                   </td>
                   <td class="code-line">{@html html || ' '}</td>
                 </tr>
@@ -255,31 +308,55 @@
     gap: 1rem;
     flex-wrap: wrap;
   }
-  .doc-block {
-    margin-top: 1rem;
+  /* Compact file header, so that the code starts high on the page. */
+  .file-card {
+    margin-bottom: 1rem;
+  }
+  .file-card > .card-body {
+    padding: 0.9rem 1.25rem;
   }
   .inc-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem 1.5rem;
-    margin-top: 1rem;
-    padding-top: 0.9rem;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
     border-top: 1px solid var(--border-soft);
     font-size: var(--fs-body);
   }
-  @media (max-width: 800px) {
+  @media (max-width: 560px) {
     .inc-grid {
       grid-template-columns: minmax(0, 1fr);
     }
   }
   .inc-grid summary {
-    font-family: var(--font-display);
     font-weight: 600;
-    font-size: var(--fs-btn);
-    letter-spacing: var(--ls-display);
-    text-transform: uppercase;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
     min-height: 28px;
+  }
+  /* Way back to the guide the file was opened from, and the guides that cover the file. */
+  .guide-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.6rem 1rem;
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    font-size: var(--fs-body);
+  }
+  .guide-back {
+    font-weight: 600;
+  }
+  .strip-label {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .guide-chip {
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
   }
   .inc-grid summary:hover {
     color: var(--text-heading);
@@ -297,27 +374,52 @@
   }
   .file-layout {
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
     gap: 1.5rem;
     align-items: start;
+  }
+  .outline-card {
+    position: sticky;
+    top: calc(var(--nav-height) + 15px);
+    max-height: calc(100vh - var(--nav-height) - 35px);
+    display: flex;
+    flex-direction: column;
+  }
+  .outline-toggle {
+    display: none;
+    background: none;
+    border: none;
+    padding: 0;
+    min-height: 28px;
+    color: var(--accent-text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
   }
   @media (max-width: 1020px) {
     .file-layout {
       grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
     }
-  }
-  .outline-card {
-    position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 96px);
-    display: flex;
-    flex-direction: column;
-  }
-  @media (max-width: 1020px) {
     .outline-card {
       position: relative;
       top: auto;
       max-height: 420px;
+    }
+    .outline-card .card-header {
+      padding: 0.45rem 1rem;
+      justify-content: flex-start;
+    }
+    .outline-card:not(.open) .card-header {
+      border-bottom: none;
+    }
+    .outline-toggle {
+      display: inline-flex;
+      align-items: center;
+    }
+    .outline-card:not(.open) .outline-search,
+    .outline-card:not(.open) .outline-body {
+      display: none;
     }
   }
   .outline-search {
@@ -360,9 +462,36 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The code panel's header (path, line) stays below the navigation bar while the code scrolls. */
+  .code-head {
+    position: sticky;
+    top: var(--nav-height);
+    z-index: 5;
+    padding: 0.55rem 1.25rem;
+    background: var(--bg-elev);
+    flex-wrap: nowrap;
+  }
+  .code-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-xs);
+    color: var(--text);
+  }
   .code-hint {
-    font-size: var(--fs-sm);
-    color: var(--text-muted);
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+  @media (max-width: 1020px) {
+    .code-hint {
+      display: none;
+    }
+    .code-head :global(.badge) {
+      margin-left: auto;
+    }
   }
   .code-scroll {
     overflow-x: auto;

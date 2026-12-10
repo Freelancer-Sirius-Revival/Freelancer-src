@@ -265,7 +265,7 @@
   function makeStyle(t: Theme) {
     void t;
     const c = (name: string, fallback: string) => themeVar(`--graph-${name}`, fallback);
-    const display = themeVar('--font-display', 'sans-serif');
+    const body = themeVar('--font-body', 'sans-serif');
     const mono = themeVar('--font-mono', 'monospace');
     return [
       {
@@ -346,10 +346,9 @@
           'border-width': 0,
           'text-halign': 'right',
           'text-valign': 'center',
-          'font-family': display,
+          'font-family': body,
           'font-size': themeSize('--fs-label', 12),
-          'font-weight': 'bold',
-          'text-transform': 'uppercase',
+          'font-weight': '600',
           color: c('group-text', '#8ea3bd'),
           events: 'no',
           'z-index': 1,

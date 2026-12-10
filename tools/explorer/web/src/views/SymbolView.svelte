@@ -160,7 +160,7 @@
     <a class="btn" href="#/search?q={encodeURIComponent(symbolId)}">Search for "{symbolId}"</a>
   </div>
 {:else}
-  <section class="card" style="margin-bottom: 1.5rem;">
+  <section class="card hud" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <div class="sym-head">
         <div>
@@ -442,7 +442,7 @@
 
         {#if sym.nestedTypes.length > 0}
           <div class="access-group">
-            <h4 class="sub-h3">Nested Types ({sym.nestedTypes.length})</h4>
+            <h4 class="sub-h3">Nested types ({sym.nestedTypes.length})</h4>
             <div class="guide-chips">
               {#each sym.nestedTypes as nt}
                 <a class="badge badge-neutral mono" href={symbolHref(nt.symbolId)}>{nt.kind} {nt.name}</a>
@@ -558,10 +558,10 @@
   }
   .sub-h3 {
     margin: 0.6rem 0 0.45rem;
+    font-family: var(--font-body);
     font-size: var(--fs-label);
     font-weight: 600;
     letter-spacing: var(--ls-label);
-    text-transform: uppercase;
     color: var(--text-muted);
   }
   .plain-list {

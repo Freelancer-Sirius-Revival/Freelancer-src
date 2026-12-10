@@ -2,11 +2,11 @@ export type Route =
   | { view: 'overview'; process?: string }
   | { view: 'module'; module: string }
   | { view: 'subsystem'; module: string; path: string }
-  | { view: 'file'; path: string; line?: number; endLine?: number }
+  | { view: 'file'; path: string; line?: number; endLine?: number; guide?: string; section?: string }
   | { view: 'symbol'; symbolId: string }
   | { view: 'search'; query: string; tab?: string; ini?: string }
   | { view: 'guides' }
-  | { view: 'guide'; slug: string };
+  | { view: 'guide'; slug: string; section?: string };
 
 export function parseHash(hash: string): Route {
   const cleaned = hash.replace(/^#\/?/, '');
@@ -50,7 +50,14 @@ export function parseHash(hash: string): Route {
         }
       }
     }
-    return { view: 'file', path: filePath, line, endLine };
+    return {
+      view: 'file',
+      path: filePath,
+      line,
+      endLine,
+      guide: params.get('guide') || undefined,
+      section: params.get('section') || undefined,
+    };
   }
   if (path.startsWith('symbol/')) {
     return { view: 'symbol', symbolId: decodeURIComponent(path.slice('symbol/'.length)) };
@@ -67,7 +74,11 @@ export function parseHash(hash: string): Route {
     return { view: 'guides' };
   }
   if (path.startsWith('guide/')) {
-    return { view: 'guide', slug: decodeURIComponent(path.slice('guide/'.length)) };
+    return {
+      view: 'guide',
+      slug: decodeURIComponent(path.slice('guide/'.length)),
+      section: params.get('section') || undefined,
+    };
   }
   if (path.startsWith('story/')) {
     return { view: 'guide', slug: decodeURIComponent(path.slice('story/'.length)) };
@@ -90,14 +101,18 @@ export function routeToHash(route: Route): string {
         .split('/')
         .map((s) => encodeURIComponent(s))
         .join('/');
+      const sp = new URLSearchParams();
       if (route.line) {
         const range =
           route.endLine && route.endLine > route.line
             ? `${route.line}-${route.endLine}`
             : `${route.line}`;
-        return `#/file/${encoded}?line=${range}`;
+        sp.set('line', range);
       }
-      return `#/file/${encoded}`;
+      if (route.guide) sp.set('guide', route.guide);
+      if (route.section) sp.set('section', route.section);
+      const qs = sp.toString();
+      return qs ? `#/file/${encoded}?${qs}` : `#/file/${encoded}`;
     }
     case 'symbol':
       return `#/symbol/${encodeURIComponent(route.symbolId)}`;
@@ -112,7 +127,9 @@ export function routeToHash(route: Route): string {
     case 'guides':
       return '#/guides';
     case 'guide':
-      return `#/guide/${encodeURIComponent(route.slug)}`;
+      return route.section
+        ? `#/guide/${encodeURIComponent(route.slug)}?section=${encodeURIComponent(route.section)}`
+        : `#/guide/${encodeURIComponent(route.slug)}`;
   }
 }
 
@@ -123,8 +140,14 @@ export function navigate(route: Route): void {
   }
 }
 
-export function fileHref(path: string, line?: number, endLine?: number): string {
-  return routeToHash({ view: 'file', path, line, endLine });
+/** A link to a file; `from` names the guide and section it is opened from. */
+export function fileHref(
+  path: string,
+  line?: number,
+  endLine?: number,
+  from?: { guide: string; section?: string }
+): string {
+  return routeToHash({ view: 'file', path, line, endLine, guide: from?.guide, section: from?.section });
 }
 
 export function symbolHref(symbolId: string): string {
@@ -139,6 +162,6 @@ export function subsystemHref(moduleName: string, path: string): string {
   return routeToHash({ view: 'subsystem', module: moduleName, path });
 }
 
-export function guideHref(slug: string): string {
-  return routeToHash({ view: 'guide', slug });
+export function guideHref(slug: string, section?: string): string {
+  return routeToHash({ view: 'guide', slug, section });
 }

@@ -130,7 +130,7 @@
     <div class="hero-main">
       <div class="hero-brand">
         <Logo size={44} wordmark={false} />
-        <span class="eyebrow amber">Sirius Sector / Source Map</span>
+        <span class="eyebrow amber">Sirius Sector / source map</span>
       </div>
       <h1>Freelancer Architecture Overview</h1>
       <p class="hero-lead">
@@ -156,7 +156,7 @@
       </div>
       <div class="stat card">
         <span class="stat-val">{overview.stats.iniKeyCount.toLocaleString()}</span>
-        <span class="stat-lbl">INI Keys</span>
+        <span class="stat-lbl">INI keys</span>
       </div>
       <div class="stat card">
         <span class="stat-val">{overview.stats.lineCount.toLocaleString()}</span>
@@ -205,11 +205,11 @@
         <div class="toolbar">
           <label class="toggle">
             <input type="checkbox" bind:checked={collapseResources} />
-            Collapse Resource DLLs
+            Collapse resource DLLs
           </label>
           <label class="toggle">
             <input type="checkbox" bind:checked={collapseThirdParty} />
-            Collapse Third-Party
+            Collapse third-party
           </label>
           <label class="toggle" title="Engine and media DLLs that only DACOM loads at run time">
             <input type="checkbox" bind:checked={collapsePlugins} />
@@ -220,9 +220,9 @@
             Hide implied links
           </label>
           <select class="input compact" bind:value={edgeMode} aria-label="Dependency edge filter">
-            <option value="build">Edges: Project / Link only</option>
-            <option value="runtime">Edges: Build + Runtime load</option>
-            <option value="all">Edges: All (+ Cross-module symbols)</option>
+            <option value="build">Edges: project / link only</option>
+            <option value="runtime">Edges: build + run-time load</option>
+            <option value="all">Edges: all (+ cross-module symbols)</option>
           </select>
         </div>
       </div>
@@ -258,10 +258,10 @@
       <div class="legend">
         <span><i class="swatch sw-exe"></i> Executable</span>
         <span><i class="swatch sw-dll"></i> DLL</span>
-        <span><i class="swatch sw-tp"></i> Third-Party / Static lib</span>
+        <span><i class="swatch sw-tp"></i> Third-party / static lib</span>
         <span><i class="swatch sw-res"></i> Resource DLL</span>
-        <span><i class="line-swatch ls-build"></i> Link / Project ref</span>
-        <span><i class="line-swatch ls-rt"></i> Runtime load (DACOM / LoadLibrary)</span>
+        <span><i class="line-swatch ls-build"></i> Link / project ref</span>
+        <span><i class="line-swatch ls-rt"></i> Run-time load (DACOM / LoadLibrary)</span>
         <span><i class="line-swatch ls-sym"></i> Cross-module symbol ref</span>
       </div>
     </div>
@@ -422,7 +422,7 @@
             <th>Module</th>
             <th>Area</th>
             <th>Kind</th>
-            <th>Retail Base</th>
+            <th>Retail base</th>
             <th>Files</th>
             <th>Lines</th>
             <th>Symbols</th>
@@ -506,7 +506,7 @@
   }
   .stat-val {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 600;
     font-size: var(--fs-stat);
     line-height: 1;
     color: var(--text-heading);
@@ -514,20 +514,32 @@
     white-space: nowrap;
   }
   .stat-lbl {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-weight: 600;
     font-size: var(--fs-label);
     letter-spacing: var(--ls-label);
     color: var(--text-muted);
-    text-transform: uppercase;
     margin-top: 6px;
+  }
+  /* Narrow windows: the stat tiles stay in one compact row. */
+  @media (max-width: 1000px) {
+    .stat-grid {
+      grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      padding: 10px 12px;
+    }
+    .stat-val {
+      font-size: var(--fs-h2);
+    }
+    .stat-lbl {
+      margin-top: 4px;
+    }
   }
   @media (max-width: 640px) {
     h1 {
       font-size: var(--fs-title);
-    }
-    .stat-val {
-      font-size: var(--fs-h2);
     }
   }
   .process-panel {
@@ -665,11 +677,11 @@
   }
   .dep-section h3 {
     margin: 0 0 0.55rem;
+    font-family: var(--font-body);
     font-size: var(--fs-label);
     font-weight: 600;
     color: var(--text-muted);
     letter-spacing: var(--ls-label);
-    text-transform: uppercase;
   }
   .dep-list {
     list-style: none;

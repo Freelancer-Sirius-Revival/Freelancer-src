@@ -232,10 +232,9 @@
   }
   .mmd-anchors summary {
     color: var(--text-muted);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-weight: 600;
     letter-spacing: var(--ls-label);
-    text-transform: uppercase;
   }
   .mmd-anchor-list {
     display: flex;

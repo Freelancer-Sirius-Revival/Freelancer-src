@@ -168,3 +168,15 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no no
 - **`unicows.dll` and `dw15.exe`.** Shipped with retail: the Microsoft Layer for Unicode (FileVersion `1.0.3665.0`) and Microsoft Application Error Reporting (FileVersion `10.0.3005`). The port has no counterpart of either.
 - **MD5.** `DALib.dll` exports its own class `MD5Hash` (for example `?CalcValue@MD5Hash@@QAE_NXZ`); neither its code nor its strings carry a notice of another party. The port's class is `CMD5Hash` in `src/Engine/DALib/MD5Hash.cpp`, used by `CPlayerAccount` (`src/Game/Common/Core/PlayerAccount.cpp`).
 - **CryptoAPI.** `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The port calls the same functions in `src/Network/GunDll/Crypto.cpp`.
+
+## Fonts of the code explorer
+
+The code explorer (`tools/explorer`) is not part of the game. Its web interface ships three font families, bundled from the Fontsource npm packages (`tools/explorer/web/package.json`) into `tools/explorer/ui/assets/` as latin subsets in woff2 and woff. The page loads no font from another site.
+
+| Family | Use in the explorer | Package | Licence | Copyright |
+|---|---|---|---|---|
+| Barlow Semi Condensed | headings, navigation, panel titles, stat numbers | `@fontsource/barlow-semi-condensed` 5.3 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
+| Barlow | interface text and guide text | `@fontsource/barlow` 5.3 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
+| JetBrains Mono | code listings, paths, symbol names | `@fontsource/jetbrains-mono` 5.3 | SIL Open Font License 1.1 | 2020 The JetBrains Mono Project Authors (`github.com/JetBrains/JetBrainsMono`) |
+
+The font files are the packages' files without changes. The build (`tools/explorer/web/vite.config.ts`) copies each package's licence text to `tools/explorer/ui/assets/licenses/<package>-LICENSE.txt`.
