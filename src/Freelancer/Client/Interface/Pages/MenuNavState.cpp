@@ -14,6 +14,7 @@
 #include "NeuroNet/Chat/MsgWin.h"
 #include "Network/ConnectFlow.h"
 #include "DACOM/DACOM.h"
+#include "Port/PortVersion.h"
 #include "Core/DataConfigProgress.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Common/Fonts/FontImp.h"
@@ -470,6 +471,10 @@ void MenuNavState::EnterMainMenu()
             ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
+        // The port's version follows the game's.
+        size_t const gameVersionLength = wcslen(text);
+        swprintf(text + gameVersionLength, 0x100 - gameVersionLength,
+                 PortVersion::MENU_SUFFIX_FORMAT, PortVersion::MAJOR, PortVersion::MINOR);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
     }
 
