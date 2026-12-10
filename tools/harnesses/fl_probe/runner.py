@@ -125,10 +125,11 @@ def build_probe(force: bool = False) -> Path:
     build_cmd.write_text(
         "@echo off\r\n"
         f'call "{vcvars}" >nul || exit /b 1\r\n'
-        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 "
+        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 /Zi "
         "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
-        f'/Fo"{obj_path}" /Fd"{pdb_path}" "{cpp_path}" '
-        f'/Fe"{dll_path}" /link /IMPLIB:"{lib_path}"\r\n',
+        f'/Fo"{obj_path}" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" "{cpp_path}" '
+        # The linker's PDB next to the DLL: the fault log names the probe's own functions.
+        f'/Fe"{dll_path}" /link /DEBUG /OPT:REF /OPT:ICF /PDB:"{pdb_path}" /IMPLIB:"{lib_path}"\r\n',
         encoding="ascii",
     )
     res = subprocess.run(
@@ -164,6 +165,29 @@ def build_guard_test(force: bool = False) -> Path:
                          capture_output=True, text=True, check=False, timeout=120)
     if res.returncode != 0 or not exe_path.is_file():
         raise RuntimeError(f"Building net_guard_test.exe failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return exe_path
+
+
+def build_idle_connect(force: bool = False) -> Path:
+    """idle_connect.exe: DirectPlay 8 connections to the run's FLServer that never log in."""
+    cpp_path = PACKAGE_DIR / "idle_connect.cpp"
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    exe_path = BUILD_DIR / "idle_connect.exe"
+    if not force and exe_path.is_file() and exe_path.stat().st_mtime >= cpp_path.stat().st_mtime:
+        return exe_path
+    sdk_include = REPO_ROOT / "src" / "include" / "SDK"
+    build_cmd = BUILD_DIR / "_build_idle_connect.cmd"
+    build_cmd.write_text(
+        "@echo off\r\n"
+        f'call "{find_vcvars32()}" >nul || exit /b 1\r\n'
+        "cl /nologo /std:c++17 /MD /O2 /W4 /EHsc /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
+        f'/I"{sdk_include}" /Fo"{BUILD_DIR / "idle_connect.obj"}" "{cpp_path}" /Fe"{exe_path}"\r\n',
+        encoding="ascii",
+    )
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(BUILD_DIR),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not exe_path.is_file():
+        raise RuntimeError(f"Building idle_connect.exe failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
     return exe_path
 
 
@@ -1531,6 +1555,8 @@ class MultiplayerServer:
         self.close_seconds: float | None = None
         # The server's own freelancer.ini (freelancer_ini_server / freelancer_ini_client lines).
         self.freelancer_ini: Path | None = None
+        # FLServer.cfg's player limit (mp_max_players).
+        self.max_players = 4
 
     def start(self) -> None:
         exe = self.staging_bin / "FLServer.exe"
@@ -1538,7 +1564,7 @@ class MultiplayerServer:
             raise FileNotFoundError(f"Staged FLServer.exe missing: {exe}")
         accts = mp_user_data_dir(MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
         accts.mkdir(parents=True, exist_ok=True)
-        cfg = server_config_bytes("fl_probe", "fl_probe test server", 4)
+        cfg = server_config_bytes("fl_probe", "fl_probe test server", self.max_players)
         (accts / "FLServer.cfg").write_bytes(cfg)
         texts = [cfg[4:4 + 0x42].decode("utf-16-le"), cfg[0x46:0x46 + 0x102].decode("utf-16-le")]
         problems = [p for t in texts for p in find_outside_hosts(t)]
@@ -1604,6 +1630,123 @@ class MultiplayerServer:
         self.killed = True
         self.proc.kill()
         self.exit_code = self.proc.wait(timeout=10)
+
+
+# The server's log lines about connections without login (port_extended.ini [Connections]).
+SERVER_LIMIT_LINES = [
+    ("refused", re.compile(r"connect from \S+ refused", re.I)),
+    ("login_timeout", re.compile(r"closed: no login within", re.I)),
+    ("pending_evicted", re.compile(r"closed: pending limit", re.I)),
+    ("blocked", re.compile(r"address \S+ blocked for", re.I)),
+    ("unblocked", re.compile(r"address \S+ unblocked", re.I)),
+]
+IDLE_MAX_CONNECTIONS = 16
+
+
+class IdleConnections:
+    """idle_connect.exe beside a multiplayer run: `idle_connections` DirectPlay connections to
+    the server that send nothing, held for `idle_hold_seconds` after the last connect."""
+
+    def __init__(self, probe_meta: dict[str, str], log_dir: Path, file_stem: str, port: int):
+        self.count = int(probe_meta.get("idle_connections", "0"))
+        if not 1 <= self.count <= IDLE_MAX_CONNECTIONS:
+            raise ValueError(f"idle_connections must be 1..{IDLE_MAX_CONNECTIONS}: {self.count}")
+        self.hold_seconds = float(probe_meta.get("idle_hold_seconds", "30"))
+        if not 0 <= self.hold_seconds <= 600:
+            raise ValueError(f"idle_hold_seconds must be 0..600: {self.hold_seconds}")
+        self.spacing_ms = int(probe_meta.get("idle_spacing_ms", "200"))
+        self.source = probe_meta.get("idle_source", "").strip()
+        if self.source and not re.fullmatch(r"127\.\d{1,3}\.\d{1,3}\.\d{1,3}", self.source):
+            raise ValueError(f"idle_source must be in 127.0.0.0/8: {self.source}")
+        self.port = port
+        self.log_path = log_dir / f"{file_stem}.idle.jsonl"
+        self.probe_log_path = log_dir / f"{file_stem}.idle_probe.log.jsonl"
+        self.output_path = log_dir / f"{file_stem}.idle_output.txt"
+        self.proc: subprocess.Popen | None = None
+        self.exit_code: int | None = None
+        self.killed = False
+        self.started_at: float | None = None
+
+    def start(self, probe_dll: Path) -> None:
+        exe = build_idle_connect()
+        for stale in (self.log_path, self.probe_log_path):
+            if stale.exists():
+                stale.unlink()
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("FL_PROBE_")}
+        env["FL_PROBE_LOG"] = str(self.probe_log_path)
+        args = [str(exe), str(probe_dll), str(self.port), str(self.count), f"{self.hold_seconds:g}",
+                str(self.spacing_ms), str(self.log_path)]
+        if self.source:
+            args.append(self.source)
+        self.started_at = time.monotonic()
+        with self.output_path.open("wb") as out:
+            self.proc = subprocess.Popen(args, cwd=str(BUILD_DIR), env=env, stdout=out,
+                                         stderr=subprocess.STDOUT,
+                                         creationflags=subprocess.CREATE_NO_WINDOW)
+
+    def finish(self) -> None:
+        """Waits for the helper's end (its hold time and closes); kills it past that."""
+        if self.proc is None:
+            return
+        budget = self.count * 11.0 + self.spacing_ms * self.count / 1000.0 + self.hold_seconds + 20.0
+        remaining = max(5.0, budget - (time.monotonic() - (self.started_at or time.monotonic())))
+        try:
+            self.exit_code = self.proc.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            self.killed = True
+            self.proc.kill()
+            self.exit_code = self.proc.wait(timeout=10)
+
+    def summarize(self, server: MultiplayerServer, checks: list[tuple[str, str]],
+                  net_allow: list[str]) -> dict[str, Any]:
+        """The helper's events and the server's limit lines (`server_limit` with kind), checked
+        against the `idle.` keys of [expect]."""
+        events = read_probe_events_partial(self.log_path) if self.log_path.is_file() else []
+        lines: list[dict[str, Any]] = []
+        if server.console_path.is_file():
+            for text in server.console_path.read_bytes().decode("utf-8", errors="replace").splitlines():
+                for kind, pattern in SERVER_LIMIT_LINES:
+                    if pattern.search(text):
+                        lines.append({"event": "server_limit", "kind": kind, "text": text.strip()})
+                        break
+        expect_results = check_expectations(events + lines, checks)
+        probe_events = read_probe_events_partial(self.probe_log_path) if self.probe_log_path.is_file() else []
+        guard = net_guard_result(probe_events, net_allow)
+        summary = next((ev for ev in events if ev.get("event") == "idle_summary"), None)
+        return {
+            "log": str(self.log_path),
+            "probe_log": str(self.probe_log_path),
+            "count": self.count,
+            "hold_seconds": self.hold_seconds,
+            "source": self.source or None,
+            "exit_code": self.exit_code,
+            "killed": self.killed,
+            "summary": summary,
+            "connections": [ev for ev in events if ev.get("event") in ("idle_connect", "idle_closed")
+                            and ev.get("kind") != "started"],
+            "server_limit_lines": lines,
+            "expect": expect_results,
+            "net_guard_installed": guard["installed"],
+            "net_blocked_unexpected": guard["unexpected"],
+            "passed": (self.exit_code == 0 and not self.killed and summary is not None
+                       and guard["installed"] and all(r["ok"] for r in expect_results)),
+        }
+
+
+def print_idle_connections(idle: dict[str, Any]) -> None:
+    """One line per connection of idle_connect.exe and the server's limit lines."""
+    total = idle.get("summary") or {}
+    print(f"idle connections: {idle['count']} (accepted {total.get('accepted')}, refused {total.get('refused')}, "
+          f"no answer {total.get('no_answer')}, closed by the server {total.get('closed_by_server')}, "
+          f"held to the end {total.get('held_to_end')})")
+    for ev in idle.get("connections", []):
+        if ev.get("event") == "idle_connect":
+            print(f"  connection {ev.get('conn')}: {ev.get('kind')} at {ev.get('t_ms')} ms (hr {ev.get('hr')})")
+        else:
+            print(f"  connection {ev.get('conn')}: closed by the {ev.get('kind')} at {ev.get('t_ms')} ms, "
+                  f"held {ev.get('held_ms')} ms (hr {ev.get('hr')})")
+    for line in idle.get("server_limit_lines", []):
+        print(f"  server: {line['text']}")
 
 
 def print_net_blocked(summary: dict[str, Any]) -> None:
@@ -1750,7 +1893,9 @@ def run_scenario(
         checks += expect_sets[expect_set.lower()]
     # Multiplayer: `server.<event>.<field>` checks apply to the server's log.
     server_checks = [(k[len("server."):], v) for k, v in checks if k.startswith("server.")]
-    checks = [(k, v) for k, v in checks if not k.startswith("server.")]
+    # `idle.<event>.<field>` checks apply to idle_connect.exe's log and the server's limit lines.
+    idle_checks = [(k[len("idle."):], v) for k, v in checks if k.startswith("idle.")]
+    checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and probe_meta.get("save_file", "").strip():
@@ -1872,6 +2017,9 @@ def run_scenario(
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
     client_args = [str(freelancer_exe), "-w"]
     server: MultiplayerServer | None = None
+    idle: IdleConnections | None = None
+    if int(probe_meta.get("idle_connections", "0") or "0") > 0 and not multiplayer:
+        raise ValueError("idle_connections needs a multiplayer scenario (the runner's server).")
     if multiplayer:
         account_name, account_sig = mp_account()
         env["FL_PROBE_ROLE"] = "client"
@@ -1889,6 +2037,13 @@ def run_scenario(
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
                                    overrides)
         server.freelancer_ini = server_ini
+        server.max_players = int(probe_meta.get("mp_max_players", "4"))
+        if not 1 <= server.max_players <= 128:
+            raise ValueError(f"mp_max_players must be 1..128: {server.max_players}")
+        if int(probe_meta.get("idle_connections", "0") or "0") > 0:
+            idle = IdleConnections(probe_meta, log_dir, file_stem, mp_port)
+        # The client's overlay counts server events from the server's log.
+        env["FL_PROBE_SERVER_LOG"] = str(server.log_path)
         for stale in (server.log_path, server.trace_path):
             if stale.exists():
                 stale.unlink()
@@ -1930,6 +2085,8 @@ def run_scenario(
             prepare_mp_user_dirs()
             server.start()
             server.wait_ready()
+            if idle is not None:
+                idle.start(probe_dll)
 
         client_t0 = time.monotonic()
         proc = subprocess.Popen(
@@ -1983,6 +2140,8 @@ def run_scenario(
         if staged_save_path is not None and staged_save_path.exists():
             staged_save_path.unlink()
 
+        if idle is not None:
+            idle.finish()
         if server is not None:
             firewall_prompts = security_alert_windows()
             server.stop()
@@ -2033,6 +2192,9 @@ def run_scenario(
     server_summary: dict[str, Any] | None = None
     if server is not None:
         server_summary = summarize_mp_server(server, server_checks, net_allow)
+    idle_summary: dict[str, Any] | None = None
+    if idle is not None and server is not None:
+        idle_summary = idle.summarize(server, idle_checks, net_allow)
     render_device = next((ev for ev in events if ev.get("event") == "render_device"), None)
 
     # Picture steps that could not run because the session has no D3D9 display adapter: a
@@ -2144,7 +2306,8 @@ def run_scenario(
     passed = (not wait_timeouts and not controls_missing and stopped is None and not prompts_open
               and not faults and not heap_errors
               and all(r["ok"] for r in expect_results)
-              and guard["ok"] and (server_summary is None or server_summary["passed"]))
+              and guard["ok"] and (server_summary is None or server_summary["passed"])
+              and (idle_summary is None or idle_summary["passed"]))
     traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
 
     try:
@@ -2212,6 +2375,7 @@ def run_scenario(
         "net_blocked_destinations": guard["destinations"],
         "net_blocked_unexpected": guard["unexpected"],
         "server": server_summary,
+        "idle_connections": idle_summary,
         "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],
         "firewall_prompts": firewall_prompts,
         "passed": passed,
@@ -2876,6 +3040,8 @@ def main(argv: list[str] | None = None) -> int:
         for prompt in summary.get("prompts_open") or []:
             print(f"prompt open at the end ({prompt.get('name')}): {prompt.get('text')!r}")
         print_net_blocked(summary)
+        if summary.get("idle_connections"):
+            print_idle_connections(summary["idle_connections"])
         for first, last in summary.get("foreground_frames", []):
             print(f"game window in the foreground from frame {first} to "
                   f"{'the end' if last is None else f'frame {last}'}")

@@ -47,6 +47,7 @@
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
+#pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "iphlpapi.lib")
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
@@ -394,6 +395,9 @@ struct ProbeStep {
     long long controlData = 0;  // CWinControl user data (the nav bar tabs: tooltip ids)
     int grid = 16;            // grid spacing in pixels
     double region[4] = {0.0, 0.0, 1.0, 1.0};  // swept area, normalized x0, y0, x1, y1
+
+    // info = <text>: the step's line in the run overlay.
+    std::string info;
 };
 
 struct ProbeConfig {
@@ -472,6 +476,7 @@ struct ProbeConfig {
     double missileTestRange = 700.0;      // metres from the ship to the target crate
     double missileTestAngle = 30.0;       // degrees right of the ship's nose
     double missileTestTargetSpeed = 0.0;  // m/s of the crate, at right angles to the line of sight
+    double missileTestMaxTurn = 2.90333;  // rad/s: the missile's max_angular_velocity (missile01_mark01)
     double missileTestInterval = 16.0;    // real seconds between launches
     double missileTestDelay = 15.0;       // real seconds from the launch into space to the first
     std::string missileTestLoadout = "MP_ge_fighter";
@@ -493,6 +498,17 @@ struct ProbeConfig {
         std::string type;
     };
     std::vector<ReadValue> readValues;
+    // The run overlay: title, purpose (repeatable), on or off, drawn into captures or not, its
+    // place (auto, right, inside) and the server events it counts in a multiplayer client.
+    std::string title;
+    std::vector<std::string> purposeLines;
+    // The comment lines above the first section, joined: the overlay's purpose when the scenario
+    // has no purpose key (its first sentence).
+    std::string headerText;
+    bool overlay = true;
+    bool overlayInCapture = false;
+    std::string overlayPosition = "auto";
+    std::vector<std::string> overlayServerEvents = {"entered_base", "launched", "docked", "despawn"};
     std::vector<ProbeStep> steps;
 };
 
@@ -840,6 +856,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.missileTestAngle = std::atof(val.c_str());
     } else if (key == "missile_test_target_speed") {
         cfg.missileTestTargetSpeed = std::atof(val.c_str());
+    } else if (key == "missile_test_max_turn") {
+        cfg.missileTestMaxTurn = std::atof(val.c_str());
     } else if (key == "missile_test_interval") {
         cfg.missileTestInterval = std::atof(val.c_str());
     } else if (key == "missile_test_delay") {
@@ -875,6 +893,28 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
             spec.type = parts.size() >= 4 && !parts[3].empty() ? ToLower(parts[3]) : "float";
             cfg.readValues.push_back(spec);
         }
+    } else if (key == "title") {
+        cfg.title = val;
+    } else if (key == "purpose") {
+        cfg.purposeLines.push_back(val);
+    } else if (key == "overlay") {
+        cfg.overlay = ParseBool(val, true);
+    } else if (key == "overlay_in_capture") {
+        cfg.overlayInCapture = ParseBool(val, false);
+    } else if (key == "overlay_position") {
+        cfg.overlayPosition = ToLower(val);
+    } else if (key == "overlay_server_events") {
+        cfg.overlayServerEvents.clear();
+        size_t start = 0;
+        while (start <= val.size()) {
+            const size_t comma = val.find(',', start);
+            const size_t end = comma == std::string::npos ? val.size() : comma;
+            const std::string name = Trim(val.substr(start, end - start));
+            if (!name.empty()) {
+                cfg.overlayServerEvents.push_back(name);
+            }
+            start = end + 1;
+        }
     } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
         cfg.npcCommOffsetsFromPdb = true;
     } else if (key == "trace_npc_comm") {
@@ -898,7 +938,21 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
     std::string curSection;
     ProbeStep* curStep = nullptr;
     char lineBuf[2048];
+    bool inHeader = true;
     while (std::fgets(lineBuf, sizeof(lineBuf), f)) {
+        if (inHeader) {
+            const std::string raw = Trim(lineBuf);
+            if (!raw.empty() && raw[0] == ';') {
+                const std::string text = Trim(raw.substr(1));
+                if (!text.empty()) {
+                    cfg.headerText += (cfg.headerText.empty() ? "" : " ") + text;
+                }
+                continue;
+            }
+            if (!raw.empty()) {
+                inHeader = false;
+            }
+        }
         std::string line = Trim(StripInlineComment(lineBuf));
         if (line.empty() || line[0] == '#') {
             continue;
@@ -946,6 +1000,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "type_text") curStep->action = StepAction::TypeText;
                 else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
+            } else if (key == "info") {
+                curStep->info = val;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
             } else if (key == "frames") {
@@ -4060,6 +4116,43 @@ long PdbMemberOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const w
     return -1;
 }
 
+// The offset of a direct base class (by its name) within a type; -1 when it has none of that name.
+long PdbBaseClassOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const wchar_t* baseName) {
+    DWORD count = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_GET_CHILDRENCOUNT, &count) || count == 0) {
+        return -1;
+    }
+    std::vector<char> buffer(sizeof(TI_FINDCHILDREN_PARAMS) + count * sizeof(ULONG));
+    auto* params = reinterpret_cast<TI_FINDCHILDREN_PARAMS*>(buffer.data());
+    params->Count = count;
+    params->Start = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_FINDCHILDREN, params)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        const ULONG child = params->ChildId[i];
+        DWORD tag = 0;
+        SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMTAG, &tag);
+        if (tag != kSymTagBaseClass) {
+            continue;
+        }
+        ULONG baseType = 0;
+        DWORD baseOffset = 0;
+        WCHAR* name = nullptr;
+        if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_TYPEID, &baseType) ||
+            !SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &baseOffset) ||
+            !SymGetTypeInfo(symHandle, modBase, baseType, TI_GET_SYMNAME, &name) || name == nullptr) {
+            continue;
+        }
+        const bool match = std::wcscmp(name, baseName) == 0;
+        LocalFree(name);
+        if (match) {
+            return static_cast<long>(baseOffset);
+        }
+    }
+    return -1;
+}
+
 void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
     // DbgHelp accepts any unique value as the handle when no process is read.
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F1F));
@@ -4216,6 +4309,17 @@ struct Win3DAccess {
     // +4 the list's head sentinel, cells Next, Prev, Node), CTextNode::m_Text (std::wstring) and
     // CTextPtrNode::m_TextPtr / m_TextLen.
     long nnTextFontStringOffset = -1;
+    // CHUD_ContactList::m_RowLabels: the FontString each contact row's name text shows (the row
+    // text's own FontString stays empty; the list lends the label to it while it draws).
+    long contactRowLabelsOffset = -1;
+    bool contactRowLabelsKnown = false;
+    // CNNMainButton: the button whose panel is open or closing, and its CButtonMover's state
+    // (WidescreenHUDShiftPixelsFor's NeuroNet share).
+    long nnMainOpenOffset = -1;
+    long nnMainClosingOffset = -1;
+    long nnMainMoverActiveOffset = -1;
+    long nnMainMoverElapsedOffset = -1;
+    long nnMainMoverDurationOffset = -1;
     long richContentOffset = -1;
     long textNodeTextOffset = -1;
     long textPtrNodePtrOffset = -1;
@@ -4293,6 +4397,37 @@ void ResolveWin3DAccess() {
                 sym->MaxNameLen = 255;
                 if (SymGetTypeFromName(symHandle, base, member.type, sym)) {
                     *member.offset = PdbMemberOffset(symHandle, base, sym->TypeIndex, member.member, 0);
+                }
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CHUD_ContactList", sym)) {
+                // The registry holds the CWinControl part of the list, which is not its first base.
+                const long labels = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_RowLabels", 0);
+                const long winControl = PdbBaseClassOffset(symHandle, base, sym->TypeIndex, L"CWinControl");
+                if (labels >= 0 && winControl >= 0) {
+                    g_Win3D.contactRowLabelsOffset = labels - winControl;
+                    g_Win3D.contactRowLabelsKnown = true;
+                }
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CNNMainButton", sym)) {
+                const ULONG mainType = sym->TypeIndex;
+                g_Win3D.nnMainOpenOffset = PdbMemberOffset(symHandle, base, mainType, L"m_OpenButton", 0);
+                g_Win3D.nnMainClosingOffset = PdbMemberOffset(symHandle, base, mainType, L"m_ClosingButton", 0);
+                const long moverBase = PdbBaseClassOffset(symHandle, base, mainType, L"CButtonMover");
+                sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+                sym->MaxNameLen = 255;
+                if (moverBase >= 0 && SymGetTypeFromName(symHandle, base, "CButtonMover", sym)) {
+                    const long active = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Active", 0);
+                    const long elapsed = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Elapsed", 0);
+                    const long duration = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Duration", 0);
+                    if (active >= 0 && elapsed >= 0 && duration >= 0) {
+                        g_Win3D.nnMainMoverActiveOffset = moverBase + active;
+                        g_Win3D.nnMainMoverElapsedOffset = moverBase + elapsed;
+                        g_Win3D.nnMainMoverDurationOffset = moverBase + duration;
+                    }
                 }
             }
             sym->SizeOfStruct = sizeof(SYMBOL_INFO);
@@ -4924,7 +5059,49 @@ void* Win3DParentOf(const void* object);
 // (CHUD_Receiver) to the left, the main menu column (CTypeSelect) to the left with its "Version"
 // caption to the right; the centred children (SpecialModeText, SpecialModeTextCancel,
 // ScaledBackground) keep their place. A NeuroNet button flying to an open panel loses its shift
-// on the way; that is left out.
+// on the way, and its panel, once open, has none.
+// The share of a NeuroNet object (root is the CNNMainButton): an object in the open button's
+// chain loses the shift as the button flies to its panel (none once the move ends), one in the
+// closing button's chain gains it back; the rest has the full shift. Without the PDB offsets the
+// full shift.
+double NeuroNetShare(const void* root, const void* object) {
+    if (g_Win3D.nnMainOpenOffset < 0 || g_Win3D.nnMainClosingOffset < 0) {
+        return 1.0;
+    }
+    const auto* main = static_cast<const uint8_t*>(root);
+    unsigned int buttons[2] = {};
+    if (!ReadDwordsGuarded(main + g_Win3D.nnMainOpenOffset, &buttons[0], 1) ||
+        !ReadDwordsGuarded(main + g_Win3D.nnMainClosingOffset, &buttons[1], 1)) {
+        return 1.0;
+    }
+    bool active = false;
+    double progress = 1.0;
+    if (g_Win3D.nnMainMoverActiveOffset >= 0) {
+        active = main[g_Win3D.nnMainMoverActiveOffset] != 0;
+        const float elapsed = *reinterpret_cast<const float*>(main + g_Win3D.nnMainMoverElapsedOffset);
+        const float duration = *reinterpret_cast<const float*>(main + g_Win3D.nnMainMoverDurationOffset);
+        progress = active && duration > 0.0f ? elapsed / duration : 1.0;
+    }
+    auto chainContains = [&](unsigned int wanted) {
+        if (wanted == 0) {
+            return false;
+        }
+        for (const void* walk = object; walk != nullptr && walk != root; walk = Win3DParentOf(walk)) {
+            if (reinterpret_cast<uintptr_t>(walk) == wanted) {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (chainContains(buttons[0])) {
+        return active ? 1.0 - progress : 0.0;
+    }
+    if (chainContains(buttons[1])) {
+        return active ? progress : 0.0;
+    }
+    return 1.0;
+}
+
 int HudShiftPixels(const void* object) {
     if (!g_GameState.hudShift || object == nullptr || g_ClientHeight <= 0 ||
         g_ClientWidth * 3 <= g_ClientHeight * 4) {
@@ -4941,9 +5118,11 @@ int HudShiftPixels(const void* object) {
         root = walk;
     }
     const std::string rootName = Win3DNameOf(root);
-    int share = 0;
-    if (rootName == "HUD_Status" || RttiHasBase(root, ".?AVCNNMainButton@@")) {
-        share = 1;
+    double share = 0.0;
+    if (rootName == "HUD_Status") {
+        share = 1.0;
+    } else if (RttiHasBase(root, ".?AVCNNMainButton@@")) {
+        share = NeuroNetShare(root, object);
     } else if (rootName == "HUD_Target" || rootName == "HUD_ContactList" ||
                RttiHasBase(root, ".?AVCHUD_Receiver@@")) {
         share = -1;
@@ -4952,7 +5131,7 @@ int HudShiftPixels(const void* object) {
     }
     const double equivalent = g_ClientHeight * 4.0 / 3.0;
     const double spare = std::floor((g_ClientWidth - equivalent) * 0.5);
-    return spare >= 1.0 ? share * static_cast<int>(spare) : 0;
+    return spare >= 1.0 ? static_cast<int>(std::floor(share * spare + 0.5)) : 0;
 }
 
 // The animation state of the current frame (TickClientState).
@@ -5654,6 +5833,21 @@ struct OpenPrompt {
     std::string text;
 };
 
+// Whether size bytes at address lie in committed, readable memory (a check before a read of a
+// pointer that may be stale, so that the fault log is not woken).
+bool IsCommittedReadable(uintptr_t address, size_t size) {
+    if (address < 0x10000) {
+        return false;
+    }
+    MEMORY_BASIC_INFORMATION mbi = {};
+    if (VirtualQuery(reinterpret_cast<const void*>(address), &mbi, sizeof(mbi)) == 0 || mbi.State != MEM_COMMIT ||
+        (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) != 0) {
+        return false;
+    }
+    const uintptr_t end = reinterpret_cast<uintptr_t>(mbi.BaseAddress) + mbi.RegionSize;
+    return address + size <= end;
+}
+
 // Copies at most limit characters of a wide text into buffer (terminated); false when unreadable.
 bool CopyWideTextGuarded(const wchar_t* text, wchar_t* buffer, size_t limit) {
     buffer[0] = L'\0';
@@ -5703,6 +5897,22 @@ std::string ControlText(const void* object) {
     if (g_Win3D.nnTextFontStringOffset >= 0 && RttiHasBase(object, ".?AVCNNTextControl@@")) {
         unsigned int fontString = 0;
         unsigned int text = 0;
+        // A contact row's name text shows the list's row label (CHUD_ContactList::m_RowLabels).
+        const std::string name = Win3DNameOf(object);
+        const void* list = Win3DParentOf(object);
+        if (g_Win3D.contactRowLabelsKnown && name.rfind("ContactListNameText", 0) == 0 && list != nullptr &&
+            RttiHasBase(list, ".?AVCHUD_ContactList@@")) {
+            const int row = std::atoi(name.c_str() + 19);
+            unsigned int label = 0;
+            if (row >= 0 && row < 8 &&
+                ReadDwordsGuarded(static_cast<const uint8_t*>(list) + g_Win3D.contactRowLabelsOffset + row * 4, &label, 1) &&
+                IsCommittedReadable(label, 4) &&
+                ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(label)), &text, 1) &&
+                IsCommittedReadable(text, 2)) {
+                return ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(text)),
+                                           kPromptTextMaxChars);
+            }
+        }
         if (ReadDwordsGuarded(base + g_Win3D.nnTextFontStringOffset, &fontString, 1) && fontString != 0 &&
             ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(fontString)), &text, 1)) {
             return ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(text)),
@@ -6277,6 +6487,42 @@ std::string FormatTraceObject(unsigned int id) {
     return item;
 }
 
+// The player the server-side traces follow: the first client id (1 to 64) whose character is in
+// a base or in space, kept once found; 1 until then. Connections that never log in
+// (idle_connections) take the low client ids, so the game client's id can be higher.
+unsigned int g_GamePlayerId = 0;
+
+bool PlayerHasPlaceGuarded(unsigned int id) {
+    __try {
+        unsigned int system = 0;
+        unsigned int base = 0;
+        return (g_TraceFns.getSystem(id, system) == 0 && system != 0) ||
+               (g_TraceFns.getBase(id, base) == 0 && base != 0);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+unsigned int GamePlayerId() {
+    if (g_GamePlayerId != 0) {
+        return g_GamePlayerId;
+    }
+    if (g_TraceFns.getSystem == nullptr || g_TraceFns.getBase == nullptr) {
+        return 1;
+    }
+    for (unsigned int id = 1; id <= 64; ++id) {
+        if (PlayerHasPlaceGuarded(id)) {
+            g_GamePlayerId = id;
+            if (id != 1) {
+                WriteLogLine("\"event\":\"game_player\",\"id\":" + std::to_string(id) + ",\"frame\":" +
+                             std::to_string(g_TotalFrames));
+            }
+            return id;
+        }
+    }
+    return 1;
+}
+
 // Where the player was last seen: in space (a ship, no base) or in a base.
 bool g_PlayerWasInSpace = false;
 bool g_PlayerWasInBase = false;
@@ -6310,7 +6556,7 @@ void NotePlayerChange(const unsigned int before[3], const unsigned int after[3])
 
 void TraceTickBody() {
     const TraceExports& fns = g_TraceFns;
-    const unsigned int playerId = 1;  // the single-player client
+    const unsigned int playerId = GamePlayerId();
     unsigned int player[3] = {};
     if (fns.getShip(playerId, player[0]) != 0) {
         player[0] = 0;
@@ -6475,7 +6721,7 @@ bool TraceTickGuarded() {
 // The player's ship in single player (wait_state): position and speed; false without a ship.
 bool ReadPlayerMotionGuarded(float pos[3], double& speed) {
     __try {
-        const unsigned int playerId = 1;
+        const unsigned int playerId = GamePlayerId();
         unsigned int ship = 0;
         if (g_TraceFns.getShip(playerId, ship) != 0 || ship == 0) {
             return false;
@@ -6580,6 +6826,18 @@ void TraceTick() {
 // missile_test_target_speed along the ship's y axis; IServerImpl::SetTarget locks every gun of
 // the ship on it and IServerImpl::FireWeapon fires all of them at a point straight ahead, as a
 // client's fire request does (only a seeking munition leaves a launcher on a client's shot).
+
+// Totals over every traced missile, reported by missile_test_done: the missiles that ended, the
+// hits among them, the largest turn rate after a physics step and the steps whose turn rate is
+// above missile_test_max_turn by more than 0.001 rad/s.
+struct MissileTotals {
+    int ended = 0;
+    int hits = 0;
+    double maxTurn = 0.0;
+    int turnOverSteps = 0;
+};
+
+MissileTotals g_MissileTotals;
 
 struct MtVec3 {
     float x;
@@ -6782,6 +7040,10 @@ void TraceMissileSteps(double stepDt) {
         const double velocity[3] = {vel[0], vel[1], vel[2]};
         const double speed = Length3(velocity);
         const double turnRate = Length3(turn);
+        g_MissileTotals.maxTurn = (std::max)(g_MissileTotals.maxTurn, turnRate);
+        if (turnRate > g_Config.missileTestMaxTurn + 1e-3) {
+            ++g_MissileTotals.turnOverSteps;
+        }
         const double turnErr[3] = {turn[0] - missile.turnCmd[0], turn[1] - missile.turnCmd[1],
                                    turn[2] - missile.turnCmd[2]};
         const double nose[3] = {-rot[2], -rot[5], -rot[8]};
@@ -6915,7 +7177,9 @@ void TraceMissileFrame() {
         WriteTraceLine(msg);
         WriteLogLine(std::string(msg) + ",\"frame\":" + std::to_string(g_TotalFrames));
         CountGameEvent("missile_end");
+        ++g_MissileTotals.ended;
         if (targetGone) {
+            ++g_MissileTotals.hits;
             CountGameEvent("missile_hit");
         }
         it = g_TrackedMissiles.erase(it);
@@ -7102,7 +7366,7 @@ void MissileTestTick() {
         !ResolveTraceExports()) {
         return;
     }
-    const unsigned int playerId = 1;
+    const unsigned int playerId = GamePlayerId();
     unsigned int ship = 0;
     unsigned int system = 0;
     unsigned int base = 0;
@@ -7134,8 +7398,13 @@ void MissileTestTick() {
         }
         if (g_MissileTest.launches >= g_Config.missileTestLaunches) {
             g_MissileTest.state = MissileTestState::Done;
-            WriteLogLine("\"event\":\"missile_test_done\",\"launches\":" + std::to_string(g_MissileTest.launches) +
-                         ",\"frame\":" + std::to_string(g_TotalFrames));
+            char done[320];
+            std::snprintf(done, sizeof(done),
+                          "\"event\":\"missile_test_done\",\"launches\":%d,\"ended\":%d,\"hits\":%d,\"max_turn\":%.5f,"
+                          "\"turn_limit\":%.5f,\"turn_over_steps\":%d,\"frame\":%d",
+                          g_MissileTest.launches, g_MissileTotals.ended, g_MissileTotals.hits, g_MissileTotals.maxTurn,
+                          g_Config.missileTestMaxTurn, g_MissileTotals.turnOverSteps, g_TotalFrames);
+            WriteLogLine(done);
             CountGameEvent("missile_test_done");
             break;
         }
@@ -7244,7 +7513,7 @@ void KeepPlayerInvulnerable() {
     if (!g_Config.playerInvulnerable || !ResolveTraceExports()) {
         return;
     }
-    const unsigned int playerId = 1;
+    const unsigned int playerId = GamePlayerId();
     unsigned int ship = 0;
     if (g_TraceFns.getShip(playerId, ship) != 0) {
         ship = 0;
@@ -8772,6 +9041,9 @@ struct CaptureStats {
     long wicHr = 0;
 };
 
+void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
+void OverlayReadServerLog();
+
 bool CopyLockDataToBgra(const RpLockData& lock, std::vector<uint8_t>& bgra, bool computeStats,
                         CaptureStats* outStats) {
     if (!lock.bits || lock.width == 0 || lock.height == 0) {
@@ -8973,6 +9245,7 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath) 
         stats.wicHr = E_INVALIDARG;
         return stats;
     }
+    ComposeOverlayInto(bgra.data(), stats.width, stats.height);
 
     stats.wicHr = SaveBgraPngWic(resolvedPath, stats.width, stats.height, bgra.data());
     stats.ok = SUCCEEDED(stats.wicHr);
@@ -9282,6 +9555,7 @@ void MaybeCaptureVideoFrame(void* pipeline) {
         return;
     }
 
+    ComposeOverlayInto(g_VideoSrcBgra.data(), lock.width, lock.height);
     g_VideoDstBgra.resize(static_cast<size_t>(g_VideoWidth) * g_VideoHeight * 4);
     DownscaleBgraBilinear(g_VideoSrcBgra.data(), lock.width, lock.height, g_VideoDstBgra.data(),
                           g_VideoWidth, g_VideoHeight);
@@ -11454,7 +11728,12 @@ const char* StepActionName(StepAction action) {
 
 // Ends the scenario at a failed step (on_failure = quit): logs `scenario_stopped` with the step
 // and the reason, skips the remaining steps and closes the game.
+// The overlay's line about a stopped scenario; the wait_state values of the current step.
+std::string g_OverlayStopText;
+std::string g_OverlayWaitStateText;
+
 void StopScenarioOnFailure(const ProbeStep& step, const char* reason) {
+    g_OverlayStopText = "Stopped at step " + std::to_string(step.order) + ": " + reason;
     char msg[640];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"scenario_stopped\",\"step\":%d,\"action\":\"%s\",\"reason\":\"%s\","
@@ -11522,6 +11801,7 @@ float g_StepStartPos[3] = {};
 
 // Resets the per-step state and marks the step that starts now in the trace.
 void BeginCurrentStep() {
+    g_OverlayWaitStateText.clear();
     g_StepTimerStarted = false;
     g_StepStartMs = 0;
     g_StepFrames = 0;
@@ -12038,6 +12318,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::WaitEvent) {
+            // server.<event>: the events of the server's log (multiplayer client).
+            if (step.eventName.rfind("server.", 0) == 0) {
+                OverlayReadServerLog();
+            }
             if (!g_StepTimerStarted) {
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
@@ -12129,6 +12413,35 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             const bool targetOk = step.waitTarget < 0 || (targetKnown && hasTarget == (step.waitTarget == 1));
             const bool reached = animationOk && shipOk && hudOk && targetOk && npcOk;
             const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+            {
+                std::string status;
+                char part[96];
+                if (step.waitNoAnimation) {
+                    status += animationOk ? "no animation" : "animation playing";
+                }
+                if (step.waitHudPickFree) {
+                    status += std::string(status.empty() ? "" : ", ") + (hudOk ? "HUD clicks taken" : "HUD clicks blocked");
+                }
+                if (step.speedAbove >= 0.0 || step.speedBelow >= 0.0) {
+                    std::snprintf(part, sizeof(part), "speed %.0f m/s", g_SpeedKnown ? speed : 0.0);
+                    status += std::string(status.empty() ? "" : ", ") + part;
+                }
+                if (step.hasNear && distance >= 0.0) {
+                    std::snprintf(part, sizeof(part), "%.0f m from the point", distance);
+                    status += std::string(status.empty() ? "" : ", ") + part;
+                }
+                if (step.moved >= 0.0) {
+                    std::snprintf(part, sizeof(part), "flown %.0f of %.0f m", moved < 0.0 ? 0.0 : moved, step.moved);
+                    status += std::string(status.empty() ? "" : ", ") + part;
+                }
+                if (step.waitTarget >= 0) {
+                    status += std::string(status.empty() ? "" : ", ") + (!targetKnown ? "target unknown" : hasTarget ? "target set" : "no target");
+                }
+                if (step.waitNpcUnmuted) {
+                    status += std::string(status.empty() ? "" : ", ") + (npcOk ? "NPC comm unmuted" : "NPC comm muted");
+                }
+                g_OverlayWaitStateText = status;
+            }
             if (!reached && waitedSec < step.timeout) {
                 return;
             }
@@ -12764,6 +13077,638 @@ Genresult __stdcall HookRpVb_SelectVB(void* vbSelf, void* handle) {
     return gr;
 }
 
+// ---------------------------------------------------------------------------
+// Run overlay
+// ---------------------------------------------------------------------------
+// A layered window owned by the game's window shows what the run does: the scenario's title and
+// purpose ([probe] title, purpose), the current step with a line about it ([step_N] info, or a
+// text made from the step's keys) and its progress, the next steps, the run's progress, and in a
+// multiplayer client the counts of chosen server events, read from the server's log
+// (overlay_server_events). The window is not part of the back buffer, so screenshots, frame
+// captures and videos leave it out; overlay_in_capture = true draws the same panel into
+// screenshots and video frames. Drawn on the game thread at most five times a second, and only
+// when its text changes.
+
+constexpr int kOverlayWidth = 480;
+constexpr int kOverlayPad = 12;
+constexpr int kOverlayNextSteps = 4;
+constexpr ULONGLONG kOverlayUpdateMs = 200;
+constexpr BYTE kOverlayAlpha = 225;
+
+enum class OverlayStyle { Title, Purpose, Run, NowHead, Now, Detail, NextHead, Next, Server, Stop };
+
+struct OverlayLine {
+    std::wstring text;
+    OverlayStyle style;
+};
+
+struct OverlayState {
+    bool disabled = false;
+    HWND hwnd = nullptr;
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr;
+    HGDIOBJ oldBitmap = nullptr;
+    uint8_t* bits = nullptr;
+    int width = 0;
+    int height = 0;
+    HFONT titleFont = nullptr;
+    HFONT bodyFont = nullptr;
+    HFONT boldFont = nullptr;
+    HFONT monoFont = nullptr;
+    ULONGLONG lastUpdateMs = 0;
+    std::wstring lastContent;
+    POINT lastPos = {LONG_MIN, LONG_MIN};
+    bool shown = false;
+    bool logged = false;
+    // The server's log, read from where the last read ended.
+    bool serverChecked = false;
+    std::string serverLogPath;
+    HANDLE serverLog = INVALID_HANDLE_VALUE;
+    std::string serverPartial;
+    std::map<std::string, int> serverCounts;
+    std::string serverLast;
+};
+OverlayState g_Overlay;
+
+std::wstring Utf8ToWide(const std::string& s) {
+    if (s.empty()) {
+        return std::wstring();
+    }
+    const int len = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0);
+    if (len <= 0) {
+        return std::wstring(s.begin(), s.end());
+    }
+    std::wstring out(static_cast<size_t>(len), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), &out[0], len);
+    return out;
+}
+
+std::string FormatNumber(double value) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%g", value);
+    return buf;
+}
+
+// The selector of a step as text: "Name (Class) in Parent [0x1234]".
+std::string DescribeSelector(const ProbeStep& step) {
+    std::string text = step.controlName;
+    if (!step.controlClass.empty()) {
+        text += (text.empty() ? "" : " ") + std::string("(") + step.controlClass + ")";
+    }
+    if (!step.controlParent.empty()) {
+        text += (text.empty() ? "a control of " : " in ") + step.controlParent;
+    }
+    if (step.hasControlData) {
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), " [0x%llx]", static_cast<unsigned long long>(step.controlData));
+        text += buf;
+    }
+    return text.empty() ? "a control" : text;
+}
+
+// The conditions of a wait_state step as text.
+std::string DescribeWaitState(const ProbeStep& step) {
+    std::vector<std::string> parts;
+    if (step.waitNoAnimation) parts.push_back("no animation");
+    if (step.waitHudPickFree) parts.push_back("HUD clicks taken");
+    if (step.waitTarget == 1) parts.push_back("a target set");
+    if (step.waitTarget == 0) parts.push_back("no target");
+    if (step.waitNpcUnmuted) parts.push_back("NPC comm unmuted");
+    if (step.speedBelow >= 0.0) parts.push_back("speed below " + FormatNumber(step.speedBelow) + " m/s");
+    if (step.speedAbove >= 0.0) parts.push_back("speed above " + FormatNumber(step.speedAbove) + " m/s");
+    if (step.hasNear) parts.push_back("within " + FormatNumber(step.nearPoint[3]) + " m of a point");
+    if (step.moved >= 0.0) parts.push_back("flown " + FormatNumber(step.moved) + " m");
+    std::string text;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        text += (i == 0 ? "" : i + 1 == parts.size() ? " and " : ", ") + parts[i];
+    }
+    return text.empty() ? "the game's state" : text;
+}
+
+// The step's line: its info key, or a text made from its action and keys.
+std::string DescribeStep(const ProbeStep& step) {
+    if (!step.info.empty()) {
+        return step.info;
+    }
+    switch (step.action) {
+    case StepAction::Wait:
+        if (step.seconds > 0.0) return "wait " + FormatNumber(step.seconds) + " s";
+        if (step.frames > 0) return "wait " + std::to_string(step.frames) + " frames";
+        return "wait for the 3D scene";
+    case StepAction::FillMode: return "fill mode " + step.fillModeName;
+    case StepAction::Screenshot: return "screenshot " + step.path;
+    case StepAction::FrameDissect: return "dissect one frame";
+    case StepAction::VideoStart: return "start the video " + step.path;
+    case StepAction::VideoStop: return "stop the video";
+    case StepAction::KeyDown: return "hold " + step.keySpec;
+    case StepAction::KeyUp: return "release " + step.keySpec;
+    case StepAction::KeyTap: return "press " + step.keySpec;
+    case StepAction::MouseDown: return "hold the mouse button";
+    case StepAction::MouseUp: return "release the mouse button";
+    case StepAction::MouseClick:
+        return step.hasSelector ? "click " + DescribeSelector(step) : "click";
+    case StepAction::MouseMove: return "move the mouse";
+    case StepAction::WaitEvent:
+        return "wait for " + step.eventName + (step.eventCount > 1 ? " (" + std::to_string(step.eventCount) + " times)" : "");
+    case StepAction::DumpControls: return "list the interface controls";
+    case StepAction::WaitControl:
+        return "wait until " + DescribeSelector(step) + (step.expectAbsent ? " is gone" : " is there");
+    case StepAction::TypeText: return "type \"" + step.text + "\"";
+    case StepAction::WaitState: return "wait for " + DescribeWaitState(step);
+    case StepAction::Quit: return "quit the game";
+    }
+    return StepActionName(step.action);
+}
+
+// The current step's progress: time against its limit, events seen, the wait_state values.
+std::string StepProgressText(const ProbeStep& step) {
+    const double waited =
+        g_StepTimerStarted ? static_cast<double>(ProbeClockMs() - g_StepStartMs) / 1000.0 : 0.0;
+    char buf[256];
+    switch (step.action) {
+    case StepAction::Wait:
+        if (step.seconds > 0.0) {
+            std::snprintf(buf, sizeof(buf), "%.1f of %.1f s", waited, step.seconds);
+            return buf;
+        }
+        if (step.frames > 0) {
+            std::snprintf(buf, sizeof(buf), "frame %d of %d", g_StepFrames, step.frames);
+            return buf;
+        }
+        return "";
+    case StepAction::WaitEvent:
+        std::snprintf(buf, sizeof(buf), "seen %d of %d, %.0f of %.0f s", GetGameEventCount(step.eventName),
+                      step.eventCount, waited, step.timeout);
+        return buf;
+    case StepAction::WaitState:
+        std::snprintf(buf, sizeof(buf), "%.0f of %.0f s", waited, step.timeout);
+        return g_OverlayWaitStateText.empty() ? std::string(buf) : g_OverlayWaitStateText + "; " + buf;
+    case StepAction::WaitControl:
+    case StepAction::MouseClick:
+        if (!step.hasSelector) {
+            return "";
+        }
+        std::snprintf(buf, sizeof(buf), "%.0f of %.0f s", waited, step.timeout);
+        if (step.retryFrom >= 0) {
+            const auto it = g_StepRetryCounts.find(step.order);
+            const int used = it == g_StepRetryCounts.end() ? 0 : it->second;
+            return std::string(buf) + ", retry " + std::to_string(used) + " of " + std::to_string(step.retries);
+        }
+        return buf;
+    default:
+        return "";
+    }
+}
+
+std::string ScenarioStem() {
+    std::string name = g_ScenarioPath;
+    const size_t slash = name.find_last_of("\\/");
+    if (slash != std::string::npos) {
+        name = name.substr(slash + 1);
+    }
+    const size_t dot = name.rfind('.');
+    return dot == std::string::npos ? name : name.substr(0, dot);
+}
+
+// New lines of the server's log since the last read: counts of the chosen events and the last
+// of them.
+void OverlayReadServerLog() {
+    OverlayState& o = g_Overlay;
+    if (!o.serverChecked) {
+        o.serverChecked = true;
+        o.serverLogPath = GetEnvString("FL_PROBE_SERVER_LOG");
+    }
+    if (o.serverLogPath.empty()) {
+        return;
+    }
+    if (o.serverLog == INVALID_HANDLE_VALUE) {
+        o.serverLog = CreateFileA(o.serverLogPath.c_str(), GENERIC_READ,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (o.serverLog == INVALID_HANDLE_VALUE) {
+            return;
+        }
+    }
+    const std::vector<std::string>& wanted = g_Config.overlayServerEvents;
+    char chunk[16384];
+    DWORD got = 0;
+    while (ReadFile(o.serverLog, chunk, sizeof(chunk), &got, nullptr) && got > 0) {
+        o.serverPartial.append(chunk, got);
+        size_t lineEnd = 0;
+        while ((lineEnd = o.serverPartial.find('\n')) != std::string::npos) {
+            const std::string line = o.serverPartial.substr(0, lineEnd);
+            o.serverPartial.erase(0, lineEnd + 1);
+            const size_t at = line.find("\"event\":\"");
+            if (at == std::string::npos) {
+                continue;
+            }
+            const size_t nameStart = at + 9;
+            const size_t nameEnd = line.find('"', nameStart);
+            if (nameEnd == std::string::npos) {
+                continue;
+            }
+            const std::string name = line.substr(nameStart, nameEnd - nameStart);
+            CountGameEvent("server." + name);
+            if (std::find(wanted.begin(), wanted.end(), name) == wanted.end()) {
+                continue;
+            }
+            ++o.serverCounts[name];
+            std::string rest = line.substr(nameEnd + 1);
+            rest.erase(std::remove_if(rest.begin(), rest.end(), [](char c) { return c == '"' || c == '{' || c == '}'; }),
+                       rest.end());
+            if (!rest.empty() && rest[0] == ',') {
+                rest.erase(0, 1);
+            }
+            if (rest.size() > 90) {
+                rest = rest.substr(0, 90) + "...";
+            }
+            o.serverLast = name + (rest.empty() ? "" : ": " + rest);
+        }
+    }
+}
+
+std::vector<OverlayLine> BuildOverlayLines(double& runFraction) {
+    std::vector<OverlayLine> lines;
+    const std::string stem = ScenarioStem();
+    lines.push_back({Utf8ToWide(g_Config.title.empty() ? stem : g_Config.title), OverlayStyle::Title});
+    for (const std::string& purpose : g_Config.purposeLines) {
+        lines.push_back({Utf8ToWide(purpose), OverlayStyle::Purpose});
+    }
+    if (g_Config.purposeLines.empty() && !g_Config.headerText.empty()) {
+        std::string first = g_Config.headerText;
+        const size_t end = first.find(". ");
+        if (end != std::string::npos) {
+            first = first.substr(0, end + 1);
+        }
+        if (first.size() > 300) {
+            first = first.substr(0, 300) + "...";
+        }
+        lines.push_back({Utf8ToWide(first), OverlayStyle::Purpose});
+    }
+    const size_t total = g_Config.steps.size();
+    const size_t current = (std::min)(g_StepIndex, total);
+    const double elapsed = ElapsedSec();
+    char run[256];
+    std::snprintf(run, sizeof(run), "%s: %zu of %zu steps done, %d:%02d of %d:%02d", stem.c_str(),
+                  current, total, static_cast<int>(elapsed) / 60,
+                  static_cast<int>(elapsed) % 60, static_cast<int>(g_Config.maxSeconds) / 60,
+                  static_cast<int>(g_Config.maxSeconds) % 60);
+    lines.push_back({Utf8ToWide(run), OverlayStyle::Run});
+    runFraction = total == 0 ? 1.0 : static_cast<double>(current) / static_cast<double>(total);
+
+    if (!g_OverlayStopText.empty()) {
+        lines.push_back({Utf8ToWide(g_OverlayStopText), OverlayStyle::Stop});
+    } else if (current >= total) {
+        lines.push_back({L"All steps done; the game quits.", OverlayStyle::NowHead});
+    } else {
+        const ProbeStep& step = g_Config.steps[current];
+        lines.push_back({L"Now: step " + std::to_wstring(step.order), OverlayStyle::NowHead});
+        lines.push_back({Utf8ToWide(DescribeStep(step)), OverlayStyle::Now});
+        const std::string progress = StepProgressText(step);
+        if (!progress.empty()) {
+            lines.push_back({Utf8ToWide(progress), OverlayStyle::Detail});
+        }
+        if (current + 1 < total) {
+            lines.push_back({L"Next:", OverlayStyle::NextHead});
+            for (size_t i = current + 1; i < total && i <= current + kOverlayNextSteps; ++i) {
+                lines.push_back({L"step " + std::to_wstring(g_Config.steps[i].order) + L": " +
+                                     Utf8ToWide(DescribeStep(g_Config.steps[i])),
+                                 OverlayStyle::Next});
+            }
+        }
+    }
+    if (!g_Overlay.serverLogPath.empty()) {
+        std::string counts = "Server:";
+        for (const std::string& name : g_Config.overlayServerEvents) {
+            const auto it = g_Overlay.serverCounts.find(name);
+            counts += " " + name + " " + std::to_string(it == g_Overlay.serverCounts.end() ? 0 : it->second) + ",";
+        }
+        counts.pop_back();
+        lines.push_back({Utf8ToWide(counts), OverlayStyle::Server});
+        if (!g_Overlay.serverLast.empty()) {
+            lines.push_back({Utf8ToWide("last " + g_Overlay.serverLast), OverlayStyle::Server});
+        }
+    }
+    return lines;
+}
+
+LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == WM_NCHITTEST) {
+        return HTTRANSPARENT;
+    }
+    if (msg == WM_MOUSEACTIVATE) {
+        return MA_NOACTIVATE;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+HFONT MakeOverlayFont(int height, int weight, const wchar_t* face) {
+    return CreateFontW(-height, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, face);
+}
+
+bool EnsureOverlayResources() {
+    OverlayState& o = g_Overlay;
+    if (o.dc != nullptr) {
+        return true;
+    }
+    o.dc = CreateCompatibleDC(nullptr);
+    if (o.dc == nullptr) {
+        return false;
+    }
+    o.titleFont = MakeOverlayFont(20, FW_BOLD, L"Segoe UI");
+    o.bodyFont = MakeOverlayFont(15, FW_NORMAL, L"Segoe UI");
+    o.boldFont = MakeOverlayFont(15, FW_SEMIBOLD, L"Segoe UI");
+    o.monoFont = MakeOverlayFont(14, FW_NORMAL, L"Consolas");
+    return true;
+}
+
+bool EnsureOverlayDib(int width, int height) {
+    OverlayState& o = g_Overlay;
+    if (o.dib != nullptr && o.width == width && o.height == height) {
+        return true;
+    }
+    if (o.dib != nullptr) {
+        SelectObject(o.dc, o.oldBitmap);
+        DeleteObject(o.dib);
+        o.dib = nullptr;
+        o.bits = nullptr;
+    }
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = width;
+    bmi.bmiHeader.biHeight = -height;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    o.dib = CreateDIBSection(o.dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (o.dib == nullptr) {
+        return false;
+    }
+    o.bits = static_cast<uint8_t*>(bits);
+    o.oldBitmap = SelectObject(o.dc, o.dib);
+    o.width = width;
+    o.height = height;
+    return true;
+}
+
+HFONT OverlayFont(OverlayStyle style) {
+    switch (style) {
+    case OverlayStyle::Title: return g_Overlay.titleFont;
+    case OverlayStyle::NowHead:
+    case OverlayStyle::Now:
+    case OverlayStyle::Stop: return g_Overlay.boldFont;
+    case OverlayStyle::Run:
+    case OverlayStyle::Detail:
+    case OverlayStyle::Server: return g_Overlay.monoFont;
+    default: return g_Overlay.bodyFont;
+    }
+}
+
+COLORREF OverlayColor(OverlayStyle style) {
+    switch (style) {
+    case OverlayStyle::Title: return RGB(255, 255, 255);
+    case OverlayStyle::Purpose: return RGB(170, 195, 220);
+    case OverlayStyle::Run: return RGB(210, 210, 210);
+    case OverlayStyle::NowHead: return RGB(255, 205, 80);
+    case OverlayStyle::Now: return RGB(255, 255, 255);
+    case OverlayStyle::Detail: return RGB(140, 225, 140);
+    case OverlayStyle::NextHead: return RGB(150, 150, 150);
+    case OverlayStyle::Next: return RGB(185, 185, 185);
+    case OverlayStyle::Server: return RGB(120, 200, 255);
+    case OverlayStyle::Stop: return RGB(255, 110, 90);
+    }
+    return RGB(255, 255, 255);
+}
+
+// Draws the lines into the panel bitmap (premultiplied BGRA, the panel's alpha everywhere).
+bool RenderOverlay(const std::vector<OverlayLine>& lines, double runFraction, int maxHeight) {
+    OverlayState& o = g_Overlay;
+    const int inner = kOverlayWidth - 2 * kOverlayPad;
+    std::vector<int> heights;
+    int total = kOverlayPad;
+    for (const OverlayLine& line : lines) {
+        SelectObject(o.dc, OverlayFont(line.style));
+        RECT r = {0, 0, inner, 0};
+        DrawTextW(o.dc, line.text.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+        int h = r.bottom - r.top;
+        if (line.style == OverlayStyle::Run) h += 8;
+        if (line.style == OverlayStyle::Title || line.style == OverlayStyle::NowHead || line.style == OverlayStyle::NextHead ||
+            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop) {
+            total += 4;
+        }
+        heights.push_back(h);
+        total += h + 2;
+    }
+    total += kOverlayPad;
+    total = (std::min)(total, (std::max)(120, maxHeight));
+    if (!EnsureOverlayDib(kOverlayWidth, total)) {
+        return false;
+    }
+    const uint32_t background = 0x00161B24;  // B, G, R = 0x24, 0x1B, 0x16
+    uint32_t* px = reinterpret_cast<uint32_t*>(o.bits);
+    for (int i = 0; i < o.width * o.height; ++i) {
+        px[i] = background;
+    }
+    SetBkMode(o.dc, TRANSPARENT);
+    int y = kOverlayPad;
+    for (size_t i = 0; i < lines.size() && y < total; ++i) {
+        const OverlayLine& line = lines[i];
+        if (line.style == OverlayStyle::Title || line.style == OverlayStyle::NowHead || line.style == OverlayStyle::NextHead ||
+            line.style == OverlayStyle::Run || line.style == OverlayStyle::Stop) {
+            y += 4;
+        }
+        SelectObject(o.dc, OverlayFont(line.style));
+        SetTextColor(o.dc, OverlayColor(line.style));
+        RECT r = {kOverlayPad, y, kOverlayPad + inner, y + heights[i]};
+        DrawTextW(o.dc, line.text.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+        if (line.style == OverlayStyle::Run) {
+            const int barTop = y + heights[i] - 6;
+            RECT back = {kOverlayPad, barTop, kOverlayPad + inner, barTop + 4};
+            HBRUSH backBrush = CreateSolidBrush(RGB(60, 66, 80));
+            FillRect(o.dc, &back, backBrush);
+            DeleteObject(backBrush);
+            RECT done = back;
+            done.right = kOverlayPad + static_cast<int>(inner * (std::min)(1.0, (std::max)(0.0, runFraction)));
+            HBRUSH doneBrush = CreateSolidBrush(RGB(255, 205, 80));
+            FillRect(o.dc, &done, doneBrush);
+            DeleteObject(doneBrush);
+        }
+        y += heights[i] + 2;
+    }
+    GdiFlush();
+    for (int i = 0; i < o.width * o.height; ++i) {
+        uint8_t* p = o.bits + static_cast<size_t>(i) * 4;
+        p[0] = static_cast<uint8_t>(p[0] * kOverlayAlpha / 255);
+        p[1] = static_cast<uint8_t>(p[1] * kOverlayAlpha / 255);
+        p[2] = static_cast<uint8_t>(p[2] * kOverlayAlpha / 255);
+        p[3] = kOverlayAlpha;
+    }
+    return true;
+}
+
+// The window's place: right of the game's window when the screen has room there
+// (overlay_position = auto, right), else left of it, else inside its client area at the left
+// edge (inside).
+bool OverlayScreenPosition(int width, int height, POINT& out) {
+    if (!IsWindow(g_Hwnd) || !IsWindowVisible(g_Hwnd) || IsIconic(g_Hwnd)) {
+        return false;
+    }
+    RECT client = {};
+    GetClientRect(g_Hwnd, &client);
+    POINT origin = {0, 0};
+    ClientToScreen(g_Hwnd, &origin);
+    RECT frame = {};
+    GetWindowRect(g_Hwnd, &frame);
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    GetMonitorInfoW(MonitorFromWindow(g_Hwnd, MONITOR_DEFAULTTONEAREST), &mi);
+    const std::string& where = g_Config.overlayPosition;
+    const int y = (std::max)(static_cast<int>(mi.rcWork.top), (std::min)(static_cast<int>(origin.y),
+                                                                         static_cast<int>(mi.rcWork.bottom) - height));
+    if (where != "inside") {
+        if (frame.right + 4 + width <= mi.rcWork.right) {
+            out = {frame.right + 4, y};
+            return true;
+        }
+        if (where == "auto" && frame.left - 4 - width >= mi.rcWork.left) {
+            out = {frame.left - 4 - width, y};
+            return true;
+        }
+    }
+    out = {origin.x + 12, origin.y + (client.bottom - client.top) * 14 / 100};
+    return true;
+}
+
+// Builds the overlay's lines and draws the panel when they changed; true when it was drawn.
+bool RefreshOverlayPanel() {
+    OverlayState& o = g_Overlay;
+    if (!EnsureOverlayResources()) {
+        return false;
+    }
+    double runFraction = 0.0;
+    const std::vector<OverlayLine> lines = BuildOverlayLines(runFraction);
+    std::wstring content;
+    for (const OverlayLine& line : lines) {
+        content += line.text + L"\n";
+    }
+    content += std::to_wstring(static_cast<int>(runFraction * 400.0));
+    if (content == o.lastContent && o.bits != nullptr) {
+        return false;
+    }
+    RECT client = {};
+    if (g_Hwnd != nullptr) {
+        GetClientRect(g_Hwnd, &client);
+    }
+    if (!RenderOverlay(lines, runFraction, client.bottom > 0 ? client.bottom - client.top : 900)) {
+        return false;
+    }
+    o.lastContent = content;
+    return true;
+}
+
+void OverlayTick() {
+    OverlayState& o = g_Overlay;
+    if (o.disabled || !g_Config.valid || !g_Config.overlay || g_ProbeRole == "server" || g_Hwnd == nullptr) {
+        return;
+    }
+    const ULONGLONG nowMs = GetTickCount64();
+    if (o.lastUpdateMs != 0 && nowMs - o.lastUpdateMs < kOverlayUpdateMs) {
+        return;
+    }
+    o.lastUpdateMs = nowMs;
+    OverlayReadServerLog();
+    if (!EnsureOverlayResources()) {
+        o.disabled = true;
+        return;
+    }
+    if (o.hwnd == nullptr) {
+        WNDCLASSEXW wc = {};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = &OverlayWndProc;
+        wc.hInstance = g_SelfModule;
+        wc.lpszClassName = L"fl_probe_overlay";
+        RegisterClassExW(&wc);
+        o.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                                 L"fl_probe_overlay", L"fl_probe", WS_POPUP, 0, 0, kOverlayWidth, 100, g_Hwnd,
+                                 nullptr, g_SelfModule, nullptr);
+        WriteLogLine(std::string("\"event\":\"overlay\",\"ok\":") + (o.hwnd != nullptr ? "true" : "false") +
+                     ",\"in_capture\":" + (g_Config.overlayInCapture ? "true" : "false") + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+        if (o.hwnd == nullptr) {
+            o.disabled = true;
+            return;
+        }
+    }
+    const bool contentChanged = RefreshOverlayPanel();
+    if (o.bits == nullptr) {
+        return;
+    }
+    POINT pos = {};
+    if (!OverlayScreenPosition(o.width, o.height, pos)) {
+        if (o.shown) {
+            ShowWindow(o.hwnd, SW_HIDE);
+            o.shown = false;
+        }
+        return;
+    }
+    if (!contentChanged && pos.x == o.lastPos.x && pos.y == o.lastPos.y && o.shown) {
+        return;
+    }
+    o.lastPos = pos;
+    SIZE size = {o.width, o.height};
+    POINT source = {0, 0};
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    UpdateLayeredWindow(o.hwnd, nullptr, &pos, &size, o.dc, &source, 0, &blend, ULW_ALPHA);
+    if (!o.shown) {
+        ShowWindow(o.hwnd, SW_SHOWNOACTIVATE);
+        o.shown = true;
+        if (!o.logged) {
+            o.logged = true;
+            RECT frame = {};
+            GetWindowRect(g_Hwnd, &frame);
+            const char* place = pos.x >= frame.right ? "right" : pos.x + o.width <= frame.left ? "left" : "inside";
+            WriteLogLine(std::string("\"event\":\"overlay_shown\",\"place\":\"") + place + "\",\"x\":" +
+                         std::to_string(pos.x) + ",\"y\":" + std::to_string(pos.y) + ",\"frame\":" +
+                         std::to_string(g_TotalFrames));
+        }
+    }
+}
+
+// overlay_in_capture = true: the panel drawn into a captured frame at the left edge, as the
+// inside position on the screen.
+void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height) {
+    const OverlayState& o = g_Overlay;
+    if (!g_Config.overlayInCapture) {
+        return;
+    }
+    RefreshOverlayPanel();
+    if (o.bits == nullptr) {
+        return;
+    }
+    const int left = 12;
+    const int top = static_cast<int>(height) * 14 / 100;
+    for (int y = 0; y < o.height; ++y) {
+        const int dy = top + y;
+        if (dy < 0 || dy >= static_cast<int>(height)) {
+            continue;
+        }
+        for (int x = 0; x < o.width; ++x) {
+            const int dx = left + x;
+            if (dx < 0 || dx >= static_cast<int>(width)) {
+                continue;
+            }
+            const uint8_t* s = o.bits + (static_cast<size_t>(y) * o.width + x) * 4;
+            uint8_t* d = bgra + (static_cast<size_t>(dy) * width + dx) * 4;
+            const int inv = 255 - s[3];
+            d[0] = static_cast<uint8_t>(s[0] + d[0] * inv / 255);
+            d[1] = static_cast<uint8_t>(s[1] + d[1] * inv / 255);
+            d[2] = static_cast<uint8_t>(s[2] + d[2] * inv / 255);
+        }
+    }
+}
+
 void MaybeCheckHeaps();
 
 Genresult __stdcall HookSwapBuffers(void* self) {
@@ -12809,6 +13754,7 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     ServerSideTick();
     TickClientState();
     AdvanceScenarioPreSwap(self);
+    OverlayTick();
     MaybeCaptureVideoFrame(self);
 
     const Genresult gr = g_OrigSwapBuffers(self);
