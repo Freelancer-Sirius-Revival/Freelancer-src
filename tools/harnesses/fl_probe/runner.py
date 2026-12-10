@@ -237,6 +237,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
     data_files: list[tuple[str, str]] = []
+    ini_lines: list[tuple[str, str]] = []
     expect_sets: dict[str, list[tuple[str, str]]] = {}
     steps: list[tuple[int, dict[str, str]]] = []
     cur_section = ""
@@ -267,6 +268,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 stage_files.append(val)
             elif key_l in ("data_file", "data_append", "data_prepend"):
                 data_files.append((key_l, val))
+            elif key_l in FREELANCER_INI_KEYS:
+                ini_lines.append((key_l, val))
             else:
                 probe_meta[key_l] = val
         elif cur_section == "expect" or cur_section.startswith("expect."):
@@ -284,9 +287,93 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "probe": probe_meta,
         "stage_files": stage_files,
         "data_files": data_files,
+        "ini_lines": ini_lines,
         "expect_sets": expect_sets,
         "steps": ordered_steps,
     }
+
+
+# `freelancer_ini` lines change the staged freelancer.ini that client and server read;
+# `freelancer_ini_client` and `freelancer_ini_server` (multiplayer) change one side's file only.
+FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_ini_server")
+# The server's own freelancer.ini in the staged bin folder; the probe in FLServer opens it in place
+# of freelancer.ini (FL_PROBE_FREELANCER_INI).
+SERVER_FREELANCER_INI = "fl_probe_server.ini"
+SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once")
+
+
+def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
+    """`[Section] key = value` (set: the key's lines of the section become this one line),
+    `[Section] key += value` (add: one more line of the key) or `[Section] -key` (remove: the
+    key's lines go). Returns (operation, section, key, value)."""
+    text = spec.strip()
+    if not text.startswith("[") or "]" not in text:
+        raise ValueError(f"freelancer_ini needs '[Section] key = value': {spec!r}")
+    section, rest = text[1:].split("]", 1)
+    section, rest = section.strip(), rest.strip()
+    if not section or not rest:
+        raise ValueError(f"freelancer_ini needs '[Section] key = value': {spec!r}")
+    if rest.startswith("-") and "=" not in rest:
+        return "remove", section, rest[1:].strip(), ""
+    equals = rest.find("=")
+    if equals > 0 and rest[equals - 1] == "+":
+        return "add", section, rest[:equals - 1].strip(), rest[equals + 1:].strip()
+    if "=" not in rest:
+        raise ValueError(f"freelancer_ini needs '[Section] key = value': {spec!r}")
+    key, value = rest.split("=", 1)
+    return "set", section, key.strip(), value.strip()
+
+
+def apply_ini_lines(text: str, specs: list[str]) -> str:
+    """The text of an ini file with the `freelancer_ini` lines applied (parse_ini_line). Commented
+    lines stay; a section the file lacks is added at its end."""
+    lines = text.splitlines()
+    for spec in specs:
+        op, section, key, value = parse_ini_line(spec)
+        sections: list[tuple[int, int]] = []  # (header index, end index) of each matching section
+        current: int | None = None
+        for index, raw in enumerate(lines + ["[]"]):
+            stripped = raw.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                if current is not None:
+                    sections.append((current, index))
+                current = index if stripped[1:-1].strip().lower() == section.lower() else None
+        new_line = f"{key} = {value}"
+        if not sections:
+            if op == "remove":
+                continue
+            lines += ["", f"[{section}]", new_line]
+            continue
+        def is_key_line(raw: str) -> bool:
+            stripped = raw.strip()
+            return ("=" in stripped and not stripped.startswith(";")
+                    and stripped.split("=", 1)[0].strip().lower() == key.lower())
+        first_hit: int | None = None
+        removed: set[int] = set()
+        for start, end in sections:
+            for index in range(start + 1, end):
+                if is_key_line(lines[index]):
+                    removed.add(index)
+                    if first_hit is None:
+                        first_hit = index
+        if op == "add":
+            removed = set()
+        start, end = sections[0]
+        insert_at = end
+        while insert_at > start + 1 and not lines[insert_at - 1].strip():
+            insert_at -= 1
+        if op == "set" and first_hit is not None:
+            insert_at = first_hit
+        out: list[str] = []
+        for index, raw in enumerate(lines):
+            if index == insert_at and op != "remove":
+                out.append(new_line)
+            if index not in removed:
+                out.append(raw)
+        if insert_at >= len(lines) and op != "remove":
+            out.append(new_line)
+        lines = out
+    return "\r\n".join(lines) + "\r\n"
 
 
 def resolve_stage_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
@@ -479,7 +566,7 @@ def check_expectations(
 
     A key is `<event>.<field>` or `<event>.<type>.<field>`; it selects the first event with
     that `event` name (and that `type` or `kind` value), or with `<event>#<n>` the n-th (counted
-    from 1).
+    from 1), with `<event>#last` the last.
     The fields `min_count` and `max_count` compare the number of matching events instead.
     Numbers compare as numbers (hex allowed), other values as case-insensitive text."""
     results: list[dict[str, Any]] = []
@@ -490,13 +577,13 @@ def check_expectations(
                             "detail": "key needs <event>.<field>"})
             continue
         name, field = parts[0], parts[-1]
-        position = 1
+        position: int | None = 1
         if "#" in name:
             name, _, ordinal = name.partition("#")
-            position = _parse_number(ordinal)
-            if not isinstance(position, int) or position < 1:
+            position = None if ordinal.strip().lower() == "last" else _parse_number(ordinal)
+            if position is not None and (not isinstance(position, int) or position < 1):
                 results.append({"key": key, "expected": expected, "observed": None, "ok": False,
-                                "detail": "the ordinal after # must be 1 or more"})
+                                "detail": "the ordinal after # must be 1 or more, or last"})
                 continue
         type_filter = ".".join(parts[1:-1]) or None
         matching = [
@@ -514,11 +601,11 @@ def check_expectations(
                 ok = len(matching) <= want
             results.append({"key": key, "expected": expected, "observed": len(matching), "ok": ok})
             continue
-        if len(matching) < position:
+        if not matching or (position is not None and len(matching) < position):
             results.append({"key": key, "expected": expected, "observed": None, "ok": False,
                             "detail": "no matching event"})
             continue
-        observed = matching[position - 1].get(field)
+        observed = matching[-1 if position is None else position - 1].get(field)
         want_num = _parse_number(expected)
         got_num = _parse_number(observed)
         if want_num is not None and got_num is not None:
@@ -532,20 +619,29 @@ def check_expectations(
 
 
 def check_spew(spew_file: Path, checks: list[tuple[str, str]]) -> list[dict[str, Any]]:
-    """Evaluate `spew.contains = <pattern>` (some line of the run's FLSpew.txt matches) and
-    `spew.lacks = <pattern>` (no line matches). A pattern matches a line that contains it, with
-    `*` for any text and `?` for one character, case ignored."""
+    """Evaluate `spew.contains = <pattern>` (some line of the run's FLSpew.txt matches),
+    `spew.lacks = <pattern>` (no line matches) and `spew.once = <pattern>` (exactly one line
+    matches). A pattern matches a line that contains it, with `*` for any text and `?` for one
+    character, case ignored."""
     lines = (spew_file.read_text(encoding="latin1", errors="replace").splitlines()
              if spew_file.is_file() else [])
     results: list[dict[str, Any]] = []
     for key, pattern in checks:
         glob = f"*{pattern.lower().replace('[', '[[]')}*"
         hits = [line for line in lines if fnmatch.fnmatchcase(line.lower(), glob)]
-        ok = bool(hits) if key == "spew.contains" else not hits
+        if key == "spew.contains":
+            ok = bool(hits)
+        elif key == "spew.once":
+            ok = len(hits) == 1
+        else:
+            ok = not hits
         if not spew_file.is_file():
             ok = False
-        results.append({"key": key, "expected": pattern, "ok": ok,
-                        "observed": hits[0].strip() if hits else (None if spew_file.is_file() else "no FLSpew.txt")})
+        result = {"key": key, "expected": pattern, "ok": ok,
+                  "observed": hits[0].strip() if hits else (None if spew_file.is_file() else "no FLSpew.txt")}
+        if key == "spew.once":
+            result["lines"] = len(hits)
+        results.append(result)
     return results
 
 
@@ -1433,6 +1529,8 @@ class MultiplayerServer:
         self.windows_at_kill: list[str] = []
         self.ready_seconds: float | None = None
         self.close_seconds: float | None = None
+        # The server's own freelancer.ini (freelancer_ini_server / freelancer_ini_client lines).
+        self.freelancer_ini: Path | None = None
 
     def start(self) -> None:
         exe = self.staging_bin / "FLServer.exe"
@@ -1452,6 +1550,8 @@ class MultiplayerServer:
         env["FL_PROBE_LOG"] = str(self.log_path)
         env["FL_PROBE_TRACE"] = str(self.trace_path)
         env["FL_PROBE_USER_DIR"] = str(MP_SERVER_USER_DIR)
+        if self.freelancer_ini is not None:
+            env["FL_PROBE_FREELANCER_INI"] = str(self.freelancer_ini)
         settings = [f"{k}={v}" for k, v in self.overrides if k != "max_seconds"]
         settings.append(f"max_seconds={self.max_seconds + MP_SERVER_EXTRA_SECONDS:.0f}")
         env["FL_PROBE_SET"] = ";".join(settings)
@@ -1657,11 +1757,20 @@ def run_scenario(
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     data_files = resolve_data_files(scenario_path, parsed["data_files"])
+    ini_lines: list[tuple[str, str]] = parsed["ini_lines"]
+    # --set freelancer_ini=off: the run without the scenario's freelancer_ini lines.
+    if probe_meta.get("freelancer_ini", "").strip().lower() == "off":
+        ini_lines = []
+    for _, spec in ini_lines:
+        parse_ini_line(spec)
+    if not multiplayer and any(kind != "freelancer_ini" for kind, _ in ini_lines):
+        raise ValueError("freelancer_ini_client and freelancer_ini_server need multiplayer = true; "
+                         "a single-player run has one freelancer.ini (freelancer_ini)")
     # `spew.contains` / `spew.lacks`: lines of the game's FLSpew.txt; `exit_code`: the exit code
     # of a run that is to end with a fatal message.
-    spew_checks = [(k, v) for k, v in checks if k in ("spew.contains", "spew.lacks")]
+    spew_checks = [(k, v) for k, v in checks if k in SPEW_KEYS]
     exit_checks = [v for k, v in checks if k == "exit_code"]
-    checks = [(k, v) for k, v in checks if k not in ("spew.contains", "spew.lacks", "exit_code")]
+    checks = [(k, v) for k, v in checks if k not in SPEW_KEYS + ("exit_code",)]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
@@ -1697,6 +1806,23 @@ def run_scenario(
 
     intro_movies = probe_meta.get("intro_movies", "").strip().lower() == "true"
     staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies)
+    # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the
+    # server's) and, with lines for one side only, the server's own file.
+    server_ini: Path | None = None
+    staged_server_ini = staging_bin / SERVER_FREELANCER_INI
+    if staged_server_ini.exists():
+        staged_server_ini.unlink()
+    if ini_lines:
+        base_ini = (staging_bin / "freelancer.ini").read_text(encoding="latin1")
+        common = [spec for kind, spec in ini_lines if kind == "freelancer_ini"]
+        client_only = [spec for kind, spec in ini_lines if kind == "freelancer_ini_client"]
+        server_only = [spec for kind, spec in ini_lines if kind == "freelancer_ini_server"]
+        (staging_bin / "freelancer.ini").write_text(apply_ini_lines(base_ini, common + client_only),
+                                                    encoding="latin1")
+        if client_only or server_only:
+            server_ini = staged_server_ini
+            server_ini.write_text(apply_ini_lines(base_ini, common + server_only), encoding="latin1")
+        check_staged_hosts(staged_config_files(staging_bin))
     freelancer_exe = staging_bin / "freelancer.exe"
     if not freelancer_exe.is_file():
         raise FileNotFoundError(f"Staged freelancer.exe missing: {freelancer_exe}")
@@ -1762,6 +1888,7 @@ def run_scenario(
         server = MultiplayerServer(staging_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
                                    overrides)
+        server.freelancer_ini = server_ini
         for stale in (server.log_path, server.trace_path):
             if stale.exists():
                 stale.unlink()
@@ -1843,6 +1970,9 @@ def run_scenario(
         if disturber is not None:
             disturbance = disturber.stop()
         remove_staged_files(staged_extra)
+        if server_ini is not None and server_ini.exists():
+            shutil.copy2(server_ini, log_dir / f"{file_stem}.server_freelancer.ini")
+            server_ini.unlink()
         if data_files:
             ensure_data_junction(STAGING_DIR / "DATA", REPO_ROOT / "DATA")
         # The game rewrites FLSpew.txt at every start; a file changed since the start of the run
@@ -2035,6 +2165,7 @@ def run_scenario(
     return {
         "scenario": scenario_rel,
         "overrides": [f"{k}={v}" for k, v in overrides],
+        "freelancer_ini": [f"{kind} = {spec}" for kind, spec in ini_lines],
         "log": str(log_path),
         "spew": str(spew_out) if spew_out.is_file() else None,
         "trace": trace_summary,

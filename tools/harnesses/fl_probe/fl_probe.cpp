@@ -479,6 +479,20 @@ struct ProbeConfig {
     std::string missileTestLauncher = "missile01_mark01";
     std::string missileTestAmmo = "missile01_mark01_ammo";
     int missileTestAmmoCount = 60;
+    // random_population = false: the process that runs the server keeps Content.dll's population
+    // switch off (KeepRandomPopulationOff). player_invulnerable = true: every new ship of player 1
+    // is made invulnerable (KeepPlayerInvulnerable).
+    bool randomPopulationOff = false;
+    bool playerInvulnerable = false;
+    // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global read from the
+    // module's PDB address every frame (ReadValuesTick).
+    struct ReadValue {
+        std::string label;
+        std::string module;
+        std::string symbol;
+        std::string type;
+    };
+    std::vector<ReadValue> readValues;
     std::vector<ProbeStep> steps;
 };
 
@@ -840,6 +854,27 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.missileTestAmmo = val;
     } else if (key == "missile_test_ammo_count") {
         cfg.missileTestAmmoCount = std::atoi(val.c_str());
+    } else if (key == "random_population") {
+        cfg.randomPopulationOff = !ParseBool(val, true);
+    } else if (key == "player_invulnerable") {
+        cfg.playerInvulnerable = ParseBool(val, false);
+    } else if (key == "read_value") {
+        std::vector<std::string> parts;
+        size_t start = 0;
+        while (start <= val.size()) {
+            const size_t comma = val.find(',', start);
+            const size_t end = comma == std::string::npos ? val.size() : comma;
+            parts.push_back(Trim(val.substr(start, end - start)));
+            start = end + 1;
+        }
+        if (parts.size() >= 3 && !parts[0].empty() && !parts[1].empty() && !parts[2].empty()) {
+            ProbeConfig::ReadValue spec;
+            spec.label = parts[0];
+            spec.module = ToLower(parts[1]);
+            spec.symbol = parts[2];
+            spec.type = parts.size() >= 4 && !parts[3].empty() ? ToLower(parts[3]) : "float";
+            cfg.readValues.push_back(spec);
+        }
     } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
         cfg.npcCommOffsetsFromPdb = true;
     } else if (key == "trace_npc_comm") {
@@ -3289,9 +3324,46 @@ void InstallContentHooks();
 void PatchInputIatOnModule(HMODULE mod);
 
 
+// The server's own freelancer.ini (FL_PROBE_FREELANCER_INI, written by the runner when a
+// scenario has lines for the server only): CreateFileA of a file named freelancer.ini in a
+// module of the game folder opens that file instead. The first opens are logged as
+// `freelancer_ini_redirect` with the calling module.
+using FnCreateFileA = HANDLE(WINAPI*)(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+FnCreateFileA g_RealCreateFileA = nullptr;
+std::string g_FreelancerIniRedirect;
+volatile LONG g_FreelancerIniRedirects = 0;
+
+bool IsFreelancerIniName(const char* path) {
+    const char* name = path;
+    for (const char* at = path; *at != '\0'; ++at) {
+        if (*at == '\\' || *at == '/' || *at == ':') {
+            name = at + 1;
+        }
+    }
+    return _stricmp(name, "freelancer.ini") == 0;
+}
+
+HANDLE WINAPI HookCreateFileA(LPCSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
+                              DWORD disposition, DWORD flags, HANDLE templateFile) {
+    if (path != nullptr && !g_FreelancerIniRedirect.empty() && IsFreelancerIniName(path)) {
+        const LONG count = InterlockedIncrement(&g_FreelancerIniRedirects);
+        if (count <= 5) {
+            WriteLogLine("\"event\":\"freelancer_ini_redirect\",\"from\":\"" + JsonEscape(path) + "\",\"to\":\"" +
+                         JsonEscape(g_FreelancerIniRedirect) + "\",\"caller\":\"" +
+                         JsonEscape(ModuleNameOfAddress(_ReturnAddress())) + "\",\"n\":" + std::to_string(count));
+        }
+        path = g_FreelancerIniRedirect.c_str();
+    }
+    return g_RealCreateFileA(path, access, share, security, disposition, flags, templateFile);
+}
+
 void PatchGameModule(HMODULE mod, const std::string& nameLower) {
     WriteLogLine("\"event\":\"game_module\",\"name\":\"" + JsonEscape(nameLower) + "\",\"frame\":" +
                  std::to_string(g_TotalFrames));
+    if (!g_FreelancerIniRedirect.empty()) {
+        PatchModuleIat(mod, nullptr, "CreateFileA", reinterpret_cast<void*>(&HookCreateFileA),
+                       reinterpret_cast<void**>(&g_RealCreateFileA));
+    }
     // The input hooks (virtual input, isolation) in every module of the game folder.
     if (g_VirtualInputActive) {
         PatchInputIatOnModule(mod);
@@ -4902,6 +4974,7 @@ constexpr int kSkipRepeatFrames = 30;
 constexpr int kSkipMaxPresses = 3;
 const void* g_SkipTarget = nullptr;
 int g_SkipPresses = 0;
+int g_RoomSkipPresses = 0;
 int g_SkipPressFrame = 0;
 bool g_SkipKeyDown = false;
 bool g_ClientBaseKnown = false;
@@ -4972,8 +5045,26 @@ void TickClientState() {
             g_SkipPressFrame = g_TotalFrames;
             g_SkipKeyDown = true;
             InjectSingleKey(VK_ESCAPE, true);
-            WriteGameEvent("\"event\":\"animation_skip\",\"press\":" + std::to_string(g_SkipPresses) +
-                           ",\"frame\":" + std::to_string(g_TotalFrames));
+            WriteGameEvent("\"event\":\"animation_skip\",\"kind\":\"letterbox\",\"press\":" +
+                           std::to_string(g_SkipPresses) + ",\"frame\":" + std::to_string(g_TotalFrames));
+            CountGameEvent("animation_skip");
+        }
+    }
+    // The room camera of a base (a move between rooms): Escape (USER_CANCEL) ends the move at once
+    // (RoomControl.cpp). One press when a move starts, again after kSkipRepeatFrames while it runs.
+    if (g_Config.skipAnimations && g_Animation.cameraMoving && g_Animation.skippable == nullptr &&
+        !g_SkipKeyDown) {
+        if (!before.cameraMoving) {
+            g_RoomSkipPresses = 0;
+        }
+        if (g_RoomSkipPresses < kSkipMaxPresses &&
+            (g_RoomSkipPresses == 0 || g_TotalFrames - g_SkipPressFrame >= kSkipRepeatFrames)) {
+            ++g_RoomSkipPresses;
+            g_SkipPressFrame = g_TotalFrames;
+            g_SkipKeyDown = true;
+            InjectSingleKey(VK_ESCAPE, true);
+            WriteGameEvent("\"event\":\"animation_skip\",\"kind\":\"room_camera\",\"press\":" +
+                           std::to_string(g_RoomSkipPresses) + ",\"frame\":" + std::to_string(g_TotalFrames));
             CountGameEvent("animation_skip");
         }
     }
@@ -5496,32 +5587,54 @@ void DirectClickPoint(const ProbeStep& step, const RegistryControl& rc, int& x, 
     y = (region.y0 + region.y1) / 2;
 }
 
-// dump_controls from the registry: every shown object with its flags and screen point.
-void DumpRegistryControls(int stepOrder, const std::vector<RegistryControl>& controls) {
+std::string ControlText(const void* object);
+
+// dump_controls from the registry: every object with its flags, screen point and text. With a
+// selector (control, control_class, control_parent, control_data) only the matching objects;
+// the head has their number (`matched`) and the shown ones among them (`matched_shown`).
+void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryControl>& controls) {
     Win3DCameraView view = {};
     ReadWin3DCamera(view);
+    const bool selective = !step.controlName.empty() || !step.controlClass.empty() ||
+                           !step.controlParent.empty() || step.hasControlData;
     int shown = 0;
+    int matched = 0;
+    int matchedShown = 0;
+    std::vector<ControlInfo> infos;
+    std::vector<const RegistryControl*> listed;
     for (const RegistryControl& rc : controls) {
         shown += rc.shown ? 1 : 0;
-    }
-    char head[400];
-    std::snprintf(head, sizeof(head),
-                  "\"event\":\"dump_controls\",\"step\":%d,\"source\":\"registry\",\"ok\":true,\"count\":%d,"
-                  "\"registry_objects\":%u,\"camera\":{\"center\":[%.1f,%.1f],\"scale\":[%.2f,%.2f],"
-                  "\"rotation_diagonal\":[%.3f,%.3f,%.3f]},\"frame\":%d",
-                  stepOrder, shown, static_cast<unsigned>(controls.size()), view.centerX, view.centerY,
-                  view.xScale, view.yScale, view.rotation[0], view.rotation[4], view.rotation[8], g_TotalFrames);
-    WriteLogLine(head);
-    for (const RegistryControl& rc : controls) {
         ControlInfo info = rc.info;
         DescribeControl(info);
+        if (selective && !ControlMatches(info, step)) {
+            continue;
+        }
+        ++matched;
+        matchedShown += rc.shown ? 1 : 0;
+        infos.push_back(info);
+        listed.push_back(&rc);
+    }
+    char head[480];
+    std::snprintf(head, sizeof(head),
+                  "\"event\":\"dump_controls\",\"step\":%d,\"source\":\"registry\",\"ok\":true,\"count\":%d,"
+                  "\"matched\":%d,\"matched_shown\":%d,"
+                  "\"registry_objects\":%u,\"camera\":{\"center\":[%.1f,%.1f],\"scale\":[%.2f,%.2f],"
+                  "\"rotation_diagonal\":[%.3f,%.3f,%.3f]},\"frame\":%d",
+                  step.order, shown, matched, matchedShown, static_cast<unsigned>(controls.size()), view.centerX,
+                  view.centerY, view.xScale, view.yScale, view.rotation[0], view.rotation[4], view.rotation[8],
+                  g_TotalFrames);
+    WriteLogLine(head);
+    for (size_t i = 0; i < listed.size(); ++i) {
+        const RegistryControl& rc = *listed[i];
+        ControlInfo& info = infos[i];
         info.minX = info.maxX = rc.x;
         info.minY = info.maxY = rc.y;
         info.hits = 0;
-        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(stepOrder) + "," +
+        const std::string text = rc.info.object != nullptr ? ControlText(rc.info.object) : std::string();
+        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(step.order) + "," +
                      ControlJson(info, rc.x, rc.y) + ",\"flags\":" + std::to_string(rc.flags) +
                      ",\"shown\":" + (rc.shown ? "true" : "false") + ",\"on_screen\":" +
-                     (rc.onScreen ? "true" : "false"));
+                     (rc.onScreen ? "true" : "false") + ",\"text\":\"" + JsonEscape(text) + "\"");
     }
 }
 
@@ -6383,38 +6496,46 @@ bool ReadPlayerMotionGuarded(float pos[3], double& speed) {
     }
 }
 
-// A multiplayer client: the ship object's position; the speed from the distance to the position
-// of an earlier frame at least kClientSpeedWindowMs before.
-constexpr ULONGLONG kClientSpeedWindowMs = 100;
-float g_ClientSpeedPos[3] = {};
-ULONGLONG g_ClientSpeedMs = 0;
-double g_ClientSpeed = 0.0;
+// The player's ship: its position (a multiplayer client from its ship object, single player
+// through Server.dll) and its speed from the distance to the position of an earlier frame at
+// least kSpeedWindowMs of game time before. A ship in a trade lane moves without physics
+// velocity, so the speed comes from the positions.
+constexpr ULONGLONG kSpeedWindowMs = 100;
+float g_SpeedPos[3] = {};
+ULONGLONG g_SpeedMs = 0;
+bool g_SpeedKnown = false;
+double g_Speed = 0.0;
 
 bool ReadPlayerMotion(float pos[3], double& speed) {
+    bool haveShip = false;
     if (g_ProbeRole == "client") {
-        if (!ReadClientShipPosition(pos)) {
-            g_ClientSpeedMs = 0;
-            return false;
-        }
-        const ULONGLONG nowMs = GetTickCount64();
-        if (g_ClientSpeedMs == 0) {
-            std::memcpy(g_ClientSpeedPos, pos, sizeof(g_ClientSpeedPos));
-            g_ClientSpeedMs = nowMs;
-        } else if (nowMs - g_ClientSpeedMs >= kClientSpeedWindowMs) {
-            const double dx = pos[0] - g_ClientSpeedPos[0];
-            const double dy = pos[1] - g_ClientSpeedPos[1];
-            const double dz = pos[2] - g_ClientSpeedPos[2];
-            g_ClientSpeed = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0 / static_cast<double>(nowMs - g_ClientSpeedMs);
-            std::memcpy(g_ClientSpeedPos, pos, sizeof(g_ClientSpeedPos));
-            g_ClientSpeedMs = nowMs;
-        }
-        speed = g_ClientSpeed;
-        return true;
+        haveShip = ReadClientShipPosition(pos);
+    } else if (ResolveTraceExports()) {
+        double physicsSpeed = 0.0;
+        haveShip = ReadPlayerMotionGuarded(pos, physicsSpeed);
     }
-    if (!ResolveTraceExports()) {
+    if (!haveShip) {
+        g_SpeedMs = 0;
+        g_SpeedKnown = false;
         return false;
     }
-    return ReadPlayerMotionGuarded(pos, speed);
+    const ULONGLONG nowMs = ProbeClockMs();
+    // A reading older than a second (an earlier step) starts a new window.
+    if (g_SpeedMs == 0 || nowMs - g_SpeedMs > 1000) {
+        std::memcpy(g_SpeedPos, pos, sizeof(g_SpeedPos));
+        g_SpeedMs = nowMs;
+        g_SpeedKnown = false;
+    } else if (nowMs - g_SpeedMs >= kSpeedWindowMs) {
+        const double dx = pos[0] - g_SpeedPos[0];
+        const double dy = pos[1] - g_SpeedPos[1];
+        const double dz = pos[2] - g_SpeedPos[2];
+        g_Speed = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0 / static_cast<double>(nowMs - g_SpeedMs);
+        g_SpeedKnown = true;
+        std::memcpy(g_SpeedPos, pos, sizeof(g_SpeedPos));
+        g_SpeedMs = nowMs;
+    }
+    speed = g_Speed;
+    return true;
 }
 
 // A multiplayer client has no server of its own to read; its trace holds the packets it sends.
@@ -7032,6 +7153,191 @@ void MissileTick() {
     }
     TraceMissileFrame();
     MissileTestTick();
+}
+
+// ---------------------------------------------------------------------------
+// Server-side settings and global reads
+// ---------------------------------------------------------------------------
+//
+// Run once per frame by the process that runs the server (ServerTick in FLServer, SwapBuffers in
+// single player):
+// - random_population = false keeps Content.dll's population switch at 0: the byte
+//   g_SpacePopPopulationEnabled (SpacePop.cpp) that a mission's Act_RandomPop = false writes
+//   through SpacePopSetPopulationEnabled. Its address comes from Content.pdb. Logged as
+//   `random_population` when the probe writes it.
+// - player_invulnerable = true calls pub::SpaceObj::SetInvincible(ship, true, false, 0) for every
+//   new ship of player 1, the call of a mission's Act_Invulnerable = Player, true. Logged as
+//   `player_invulnerable` with the ship and the result.
+// Every process: read_value = <label>, <module>, <symbol>, <type> reads the global <symbol> of
+// <module> (address from the module's PDB; a static of an anonymous namespace matches by the
+// last part of its name) once the module is loaded, every frame; `read_value` (kind <label>)
+// logs the first value and every change. Types: float, double, int, byte, bool.
+
+// The address of a global from the module's PDB, 0 when not found.
+uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name) {
+    static uintptr_t s_SymHandleSeed = 0x0F1F2000;
+    HANDLE symHandle = reinterpret_cast<HANDLE>(++s_SymHandleSeed);
+    std::string lastPart = name;
+    const size_t colons = name.rfind("::");
+    if (colons != std::string::npos) {
+        lastPart = name.substr(colons + 2);
+    }
+    const std::string mask = "*" + lastPart;
+    PdbGlobalSearch search = {name.c_str(), 0};
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(mod, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), mod, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(mod)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            SymEnumSymbols(symHandle, base, mask.c_str(), FindPdbGlobal, &search);
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    return static_cast<uintptr_t>(search.address);
+}
+
+using FnSetInvincible = int(__cdecl*)(unsigned int objId, bool invincible, bool playerCanDamage, float maxHpLoss);
+
+struct ServerSideState {
+    HMODULE contentModule = nullptr;
+    unsigned char* populationEnabled = nullptr;
+    int populationWrites = 0;
+    unsigned int invulnerableShip = 0;
+};
+ServerSideState g_ServerSide;
+
+void KeepRandomPopulationOff() {
+    if (!g_Config.randomPopulationOff) {
+        return;
+    }
+    HMODULE content = GetModuleHandleA("content.dll");
+    if (content == nullptr) {
+        return;
+    }
+    if (content != g_ServerSide.contentModule) {
+        g_ServerSide.contentModule = content;
+        g_ServerSide.populationEnabled =
+            reinterpret_cast<unsigned char*>(ResolvePdbGlobalAddress(content, "g_SpacePopPopulationEnabled"));
+        WriteLogLine(std::string("\"event\":\"random_population_access\",\"ok\":") +
+                     (g_ServerSide.populationEnabled != nullptr ? "true" : "false") + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+    }
+    if (g_ServerSide.populationEnabled == nullptr || *g_ServerSide.populationEnabled == 0) {
+        return;
+    }
+    const unsigned int before = *g_ServerSide.populationEnabled;
+    *g_ServerSide.populationEnabled = 0;
+    ++g_ServerSide.populationWrites;
+    if (g_ServerSide.populationWrites <= 5) {
+        WriteLogLine("\"event\":\"random_population\",\"enabled\":false,\"was\":" + std::to_string(before) +
+                     ",\"writes\":" + std::to_string(g_ServerSide.populationWrites) + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+    }
+}
+
+void KeepPlayerInvulnerable() {
+    if (!g_Config.playerInvulnerable || !ResolveTraceExports()) {
+        return;
+    }
+    const unsigned int playerId = 1;
+    unsigned int ship = 0;
+    if (g_TraceFns.getShip(playerId, ship) != 0) {
+        ship = 0;
+    }
+    if (ship == 0 || ship == g_ServerSide.invulnerableShip) {
+        return;
+    }
+    g_ServerSide.invulnerableShip = ship;
+    const auto setInvincible = reinterpret_cast<FnSetInvincible>(
+        GetProcAddress(GetModuleHandleA("server.dll"), "?SetInvincible@SpaceObj@pub@@YAHI_N0M@Z"));
+    const int result = setInvincible != nullptr ? setInvincible(ship, true, false, 0.0f) : -1;
+    char msg[200];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"player_invulnerable\",\"ok\":%s,\"ship\":%u,\"result\":%d,\"frame\":%d",
+                  (setInvincible != nullptr && result == 0) ? "true" : "false", ship, result, g_TotalFrames);
+    WriteGameEvent(msg);
+    CountGameEvent("player_invulnerable");
+}
+
+struct ReadValueState {
+    HMODULE module = nullptr;
+    const void* address = nullptr;
+    bool logged = false;
+    std::string last;
+    int changes = 0;
+};
+std::vector<ReadValueState> g_ReadValueStates;
+
+std::string FormatReadValue(const std::string& type, const void* address) {
+    char buf[64];
+    if (type == "double") {
+        std::snprintf(buf, sizeof(buf), "%.17g", *static_cast<const double*>(address));
+    } else if (type == "int") {
+        std::snprintf(buf, sizeof(buf), "%d", *static_cast<const int*>(address));
+    } else if (type == "byte") {
+        std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned int>(*static_cast<const unsigned char*>(address)));
+    } else if (type == "bool") {
+        return *static_cast<const unsigned char*>(address) != 0 ? "true" : "false";
+    } else {
+        std::snprintf(buf, sizeof(buf), "%.9g", static_cast<double>(*static_cast<const float*>(address)));
+    }
+    return buf;
+}
+
+void ReadValuesTick() {
+    if (g_Config.readValues.empty()) {
+        return;
+    }
+    g_ReadValueStates.resize(g_Config.readValues.size());
+    for (size_t i = 0; i < g_Config.readValues.size(); ++i) {
+        const ProbeConfig::ReadValue& spec = g_Config.readValues[i];
+        ReadValueState& state = g_ReadValueStates[i];
+        HMODULE mod = GetModuleHandleA(spec.module.c_str());
+        if (mod == nullptr) {
+            continue;
+        }
+        if (mod != state.module) {
+            state.module = mod;
+            state.address = reinterpret_cast<const void*>(ResolvePdbGlobalAddress(mod, spec.symbol));
+            state.logged = false;
+            WriteLogLine("\"event\":\"read_value_access\",\"kind\":\"" + JsonEscape(spec.label) + "\",\"module\":\"" +
+                         JsonEscape(spec.module) + "\",\"symbol\":\"" + JsonEscape(spec.symbol) + "\",\"ok\":" +
+                         (state.address != nullptr ? "true" : "false") + ",\"frame\":" +
+                         std::to_string(g_TotalFrames));
+        }
+        if (state.address == nullptr) {
+            continue;
+        }
+        const std::string value = FormatReadValue(spec.type, state.address);
+        if (state.logged && value == state.last) {
+            continue;
+        }
+        if (state.logged) {
+            ++state.changes;
+        }
+        state.logged = true;
+        state.last = value;
+        WriteLogLine("\"event\":\"read_value\",\"kind\":\"" + JsonEscape(spec.label) + "\",\"module\":\"" +
+                     JsonEscape(spec.module) + "\",\"symbol\":\"" + JsonEscape(spec.symbol) + "\",\"type\":\"" +
+                     JsonEscape(spec.type) + "\",\"value\":" + value + ",\"change\":" +
+                     std::to_string(state.changes) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    }
+}
+
+// The server-side settings and the global reads of one frame. A multiplayer client runs no
+// server: random population and invulnerability apply in the server's process or in single
+// player only.
+void ServerSideTick() {
+    if (g_ProbeRole != "client") {
+        KeepRandomPopulationOff();
+        KeepPlayerInvulnerable();
+    }
+    ReadValuesTick();
 }
 
 // ---------------------------------------------------------------------------
@@ -8425,6 +8731,7 @@ void ServerTick() {
         }
     }
     MissileTick();
+    ServerSideTick();
     if (g_Config.serverBusyMs > 0.0 && (g_TotalFrames % 2) == 0) {
         LARGE_INTEGER start = {};
         LARGE_INTEGER now = {};
@@ -11811,7 +12118,8 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             const bool npcKnown = step.waitNpcUnmuted && ReadNpcCommMuted(npcMuted);
             const bool npcOk = !step.waitNpcUnmuted || (npcKnown && !npcMuted);
             const bool shipOk = !needShip ||
-                                (haveShip && (step.speedBelow < 0.0 || speed < step.speedBelow) &&
+                                (haveShip && ((step.speedBelow < 0.0 && step.speedAbove < 0.0) || g_SpeedKnown) &&
+                                 (step.speedBelow < 0.0 || speed < step.speedBelow) &&
                                  (step.speedAbove < 0.0 || speed > step.speedAbove) &&
                                  (!step.hasNear || distance <= step.nearPoint[3]) &&
                                  (step.moved < 0.0 || moved >= step.moved));
@@ -11950,7 +12258,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 ResolveWin3DAccess();
                 std::vector<RegistryControl> controls;
                 if (CollectRegistryControls(controls)) {
-                    DumpRegistryControls(step.order, controls);
+                    DumpRegistryControls(step, controls);
                     ++g_StepIndex;
                     BeginCurrentStep();
                     continue;
@@ -12498,6 +12806,7 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     InstallContentHooks();
     MaybeTracePositions();
     TraceTick();
+    ServerSideTick();
     TickClientState();
     AdvanceScenarioPreSwap(self);
     MaybeCaptureVideoFrame(self);
@@ -13311,6 +13620,9 @@ void InitializeProbe() {
     }
     InstallDirectPlayHostHook();
     g_UserDirRoot = GetEnvString("FL_PROBE_USER_DIR");
+    if (g_ProbeRole == "server") {
+        g_FreelancerIniRedirect = GetEnvString("FL_PROBE_FREELANCER_INI");
+    }
     if (g_ProbeRole == "client" || g_ProbeRole == "server") {
         StartVirtualRegistry();
         if (g_ProbeRole == "server") {
