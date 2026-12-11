@@ -17,12 +17,12 @@
 #include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "X86Math/X86Math.h"
-#include "Port/BitCast.h"
-#include "Port/OptionalFixes.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -53,25 +53,25 @@ namespace
     // How far past a lane's end ring PopulateAtLaneEnd populates.
     float s_LaneEndPopulateDistance = 1200.0f;
 
-    const PortExtended::CKey SPACE_POP_KEYS[] = {
-        PortExtended::Float("SpacePop", "heartbeat_interval", &s_SpacePopHeartbeatInterval, 3.0f,
-                            PortExtended::SIDE_SERVER, "s",
+    const DecompExtended::CKey SPACE_POP_KEYS[] = {
+        DecompExtended::Float("SpacePop", "heartbeat_interval", &s_SpacePopHeartbeatInterval, 3.0f,
+                            DecompExtended::SIDE_SERVER, "s",
                             "Interval of the ambient population pass; the spawn chance per pass "
                             "stays the same, so a shorter interval spawns more often.")
             .AtLeast(0.1),
-        PortExtended::Float("SpacePop", "near_zone_distance", &s_NearZoneDistance, 2000.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("SpacePop", "near_zone_distance", &s_NearZoneDistance, 2000.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance from a player (or from the point past a lane end) within "
                             "which population_additive zones spawn their encounters; at most 20 "
                             "such zones count.")
             .AtLeast(0.0),
-        PortExtended::Float("SpacePop", "lane_end_populate_distance", &s_LaneEndPopulateDistance,
-                            1200.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("SpacePop", "lane_end_populate_distance", &s_LaneEndPopulateDistance,
+                            1200.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance past a trade lane's end ring of the point that is "
                             "populated when a player enters the lane."),
     };
 
-    PortExtended::CRegistration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
+    DecompExtended::CRegistration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;

@@ -7,7 +7,7 @@
 // Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #include "MiscUtil.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "GameFlow/AnimScriptSet.h"
 

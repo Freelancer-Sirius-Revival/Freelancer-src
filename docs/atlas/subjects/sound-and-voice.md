@@ -19,7 +19,7 @@ Sound has three layers. SoundManager.dll mixes short sounds and 3D sources on Di
 ## Where it lives
 - SoundManager: sound effects and 3D sources.
 - SoundStreamer: music and streamed dialogue.
-- freelancer: sound archetypes, voices and the comm window in `src/Freelancer/Client/Common/Audio` and [[src/Freelancer/Client/Space/HUD/HUDComm.cpp]].
+- Freelancer: sound archetypes, voices and the comm window in `src/Freelancer/Client/Common/Audio` and [[src/Freelancer/Client/Space/HUD/HUDComm.cpp]].
 - Content: radio chatter and voice data in `src/Game/Content/Comms`.
 
 ## Data files

@@ -14,7 +14,7 @@
 #include "Interface/Win3D.h"
 
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -609,7 +609,7 @@ void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
     }
 
     // Retail stores a flipped origin and hands the pipeline its flip again, which cancels back
-    // to Top; the port passes Top directly. The flipped value is still stored for
+    // to Top; the decomp passes Top directly. The flipped value is still stored for
     // Win3DGetViewport.
     g_ViewportLeft = left;
     g_ViewportWidth = width;
@@ -1150,26 +1150,26 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
 namespace
 {
     // How far past the segment's half-length the straight and the curved drawer stretch each
-    // quad ([Tractor] beam_quad_scale and spark_quad_scale of port_extended.ini).
+    // quad ([Tractor] beam_quad_scale and spark_quad_scale of decomp_extended.ini).
     float s_FuzzyLineQuadScale = 1.25f;
     float s_FuzzyArcQuadScale = 1.2f;
 
-    const PortExtended::CKey FUZZY_LINE_KEYS[] = {
-        PortExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
-                            PortExtended::SIDE_CLIENT, "factor",
+    const DecompExtended::CKey FUZZY_LINE_KEYS[] = {
+        DecompExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Length and width of each quad of the straight tractor beam, as a "
                             "multiple of half its segment (the width also times the beam's "
                             "width); above 1 the quads overlap.")
             .AtLeast(0.0),
-        PortExtended::Float("Tractor", "spark_quad_scale", &s_FuzzyArcQuadScale, 1.2f,
-                            PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Float("Tractor", "spark_quad_scale", &s_FuzzyArcQuadScale, 1.2f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Length and width of each quad of the curved spark arcs the tractor "
                             "beam draws round the loot it pulls, as a multiple of half its "
                             "segment.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
+    DecompExtended::CRegistration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
 
     // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
     double FuzzyInlineLength(Vector const* v)

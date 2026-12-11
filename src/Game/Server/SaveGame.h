@@ -101,7 +101,7 @@ extern char const g_Server_FLS1Magic[5];   // "FLS1"
 // PlayerData::CreateNewCharacter's template, PlayerDB::CreateRestartFile's template).
 //
 // Unlike a plain CSaveGame, its destructor closes the file. It leaves no RTTI, so its
-// original name is not known; CSaveFileBuffer is the port's name for it.
+// original name is not known; CSaveFileBuffer is the decomp's name for it.
 struct CSaveFileBuffer : public CSaveGame {
     // Closes the file, then the base frees the string.
     ~CSaveFileBuffer() {
@@ -135,5 +135,5 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 extern char g_ServerLastSavePath[0x104];
 
 // The base name of the restart save in an account folder, "Restart" ([Saves]
-// restart_file_name of port_extended.ini, defined in PlayerData.cpp).
+// restart_file_name of decomp_extended.ini, defined in PlayerData.cpp).
 extern char g_RestartFileName[0x40];

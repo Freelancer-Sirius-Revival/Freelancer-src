@@ -9,10 +9,10 @@
 // Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
-#include "Port/BitCast.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/BitCast.h"
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
+#include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cctype>

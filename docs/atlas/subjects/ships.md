@@ -21,7 +21,7 @@ A ship is a [[CShip]] of Common.dll: an object that carries equipment ([[CEqObj]
 ## Where it lives
 - Common: [[CShip]], [[CEqObj]] and the archetypes in `src/Game/Common/Objects` and `src/Game/Common/Archetypes`.
 - Server: [[CSrvShip]] and the star system that creates, updates and removes ships.
-- freelancer: [[CClientShipGameobj]], the HUD that controls the player's ship and the cockpit.
+- Freelancer: [[CClientShipGameobj]], the HUD that controls the player's ship and the cockpit.
 - Content: [[CContentNpcShip]], Content's record of an NPC ship and the pilot behind it.
 
 ## Data files

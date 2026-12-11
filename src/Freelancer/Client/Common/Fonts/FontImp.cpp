@@ -1,7 +1,7 @@
 // CFontImp, the TrueType font: realising the GDI face at the current resolution, measuring and
 // auto-scaling text, and the font list loaded from fonts.ini.
 //
-// The class is described in FontImp.h. The widescreen adjustments are port-only.
+// The class is described in FontImp.h. The widescreen adjustments are decomp-only.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 

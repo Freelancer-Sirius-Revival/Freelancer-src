@@ -17,7 +17,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Render/IRenderPipeline.h"
 
 #include <windows.h>
@@ -43,17 +43,17 @@ namespace
     bool g_PresentAllowed = true;
     // "Application is active", latched by OnActivateApp.
     bool g_AppActive = true;
-    // Port-only, for [Developer] run_when_inactive: frames are drawn while the application is
+    // Decomp-only, for [Developer] run_when_inactive: frames are drawn while the application is
     // inactive. Set by OnActivateApp for a windowed single-player game with the switch on and
     // for every windowed game with [Display] draw_when_inactive; false otherwise.
     bool g_DrawWhenInactive = false;
-    // [Display] draw_when_inactive of port_extended.ini: run_when_inactive for every windowed
+    // [Display] draw_when_inactive of decomp_extended.ini: run_when_inactive for every windowed
     // game, single player and multiplayer.
     bool s_DrawWhenInactive = false;
 
-    const PortExtended::CKey WINDOW_KEYS[] = {
-        PortExtended::Bool("Display", "draw_when_inactive", &s_DrawWhenInactive, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey WINDOW_KEYS[] = {
+        DecompExtended::Bool("Display", "draw_when_inactive", &s_DrawWhenInactive, false,
+                           DecompExtended::SIDE_CLIENT,
                            "A game in a window keeps drawing while the window is inactive, in "
                            "single player and multiplayer; single player keeps its simulation "
                            "running as well. A full-screen game stops as before. freelancer.ini "
@@ -61,7 +61,7 @@ namespace
                            "a multiplayer picture stops with it."),
     };
 
-    PortExtended::CRegistration s_WindowKeysRegistration(WINDOW_KEYS);
+    DecompExtended::CRegistration s_WindowKeysRegistration(WINDOW_KEYS);
     // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
     // arrives before that.
     bool g_QuitDialogReady = false;
@@ -77,7 +77,7 @@ namespace
     {
         // The gate g_PresentAllowed stays true whenever the app is not a fullscreen
         // single-player session (there is nothing to release then). PresentWhenInactive is only
-        // ever cleared in the original, so its branch never runs there; the port sets it from
+        // ever cleared in the original, so its branch never runs there; the decomp sets it from
         // freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches). In the original
         // that branch keeps the frame loop running, but TryBeginFrame still draws no frame while
         // g_AppActive is clear.
@@ -89,7 +89,7 @@ namespace
             g_PresentAllowed = true;
         else
             g_PresentAllowed = active;
-        // Port-only: under the same single-player condition the frames are drawn as well
+        // Decomp-only: under the same single-player condition the frames are drawn as well
         // (ClientAppDrawsFrames); with draw_when_inactive in multiplayer too.
         g_DrawWhenInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
@@ -135,7 +135,7 @@ bool ClientAppIsActive()
 
 bool ClientAppDrawsFrames()
 {
-    // Port-only: g_AppActive, or the run_when_inactive drawing (g_DrawWhenInactive).
+    // Decomp-only: g_AppActive, or the run_when_inactive drawing (g_DrawWhenInactive).
     return g_AppActive || g_DrawWhenInactive;
 }
 

@@ -21,7 +21,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/PlayerStartStates.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 #include "Math/VectorX87.h"
@@ -57,18 +57,18 @@ namespace
     // The chase camera's look-ahead: speed times this is the distance it looks ahead.
     float s_ChaseLookAheadTime = 0.05f;
 
-    const PortExtended::CKey THIRD_PERSON_KEYS[] = {
-        PortExtended::Bool("Controls", "level_camera_toggle", &s_LevelCameraToggle, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey THIRD_PERSON_KEYS[] = {
+        DecompExtended::Bool("Controls", "level_camera_toggle", &s_LevelCameraToggle, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The level-camera key switches the level camera on and off; "
                            "otherwise it keeps the current state."),
-        PortExtended::Float("Camera", "chase_look_ahead_time", &s_ChaseLookAheadTime, 0.05f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("Camera", "chase_look_ahead_time", &s_ChaseLookAheadTime, 0.05f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "The chase camera looks ahead of the ship by the ship's speed "
                             "times this (metres per m/s)."),
     };
 
-    PortExtended::CRegistration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
+    DecompExtended::CRegistration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
     // The math engine the cockpit cameras share, acquired on first use; the original repeats
     // the test before every engine call in Solve().

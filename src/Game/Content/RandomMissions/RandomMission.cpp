@@ -23,7 +23,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "X86Math/X86Math.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -44,28 +44,28 @@ namespace
     // ([RandomMission] excluded_enemy_groups).
     char s_RmExcludedEnemyGroups[0x200] = "fc_n_grp";
 
-    const PortExtended::CKey RANDOM_MISSION_ZONE_KEYS[] = {
-        PortExtended::Float("RandomMission", "zone_range_scale", &s_RmZoneRangeScale, 300.0f,
-                            PortExtended::SIDE_SERVER, "m per range unit",
+    const DecompExtended::CKey RANDOM_MISSION_ZONE_KEYS[] = {
+        DecompExtended::Float("RandomMission", "zone_range_scale", &s_RmZoneRangeScale, 300.0f,
+                            DecompExtended::SIDE_SERVER, "m per range unit",
                             "Metres per unit of the range (90, plus 30 per other player in "
                             "multiplayer, at most 300) within which a random mission looks for "
                             "objective zones near the base, along trade lanes and through jumps.")
             .AtLeast(1.0),
-        PortExtended::Text("RandomMission", "excluded_enemy_groups", s_RmExcludedEnemyGroups,
-                           "fc_n_grp", PortExtended::SIDE_SERVER,
+        DecompExtended::Text("RandomMission", "excluded_enemy_groups", s_RmExcludedEnemyGroups,
+                           "fc_n_grp", DecompExtended::SIDE_SERVER,
                            "Groups, by nickname, that a random mission never picks as the enemy "
                            "from the zone populations.")
             .List(),
     };
 
-    PortExtended::CRegistration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
+    DecompExtended::CRegistration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
 
     // Whether groupID is one of s_RmExcludedEnemyGroups.
     bool IsExcludedEnemyGroup(unsigned int groupID)
     {
         char name[0x40];
         char const* cursor = s_RmExcludedEnemyGroups;
-        while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
+        while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
             unsigned int excludedID = 0xffffffff;
             pub::Reputation::GetReputationGroup(excludedID, name);

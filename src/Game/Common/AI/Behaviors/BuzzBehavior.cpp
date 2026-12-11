@@ -12,7 +12,7 @@
 #include "Common/AISteer.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
@@ -23,21 +23,21 @@ namespace
     // The ship types of a target the buzz runs are made at ([NPC] buzz_target_types).
     unsigned int s_BuzzTargetTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
 
-    const PortExtended::CEnumName SHIP_TYPE_NAMES[] = {
+    const DecompExtended::CEnumName SHIP_TYPE_NAMES[] = {
         {"fighter", OBJ_FIGHTER},     {"freighter", OBJ_FREIGHTER}, {"gunboat", OBJ_GUNBOAT},
         {"cruiser", OBJ_CRUISER},     {"transport", OBJ_TRANSPORT}, {"capital", OBJ_CAPITAL},
         {"mining", OBJ_MINING},
     };
 
-    const PortExtended::CKey BUZZ_KEYS[] = {
-        PortExtended::Flags("NPC", "buzz_target_types", &s_BuzzTargetTypes,
+    const DecompExtended::CKey BUZZ_KEYS[] = {
+        DecompExtended::Flags("NPC", "buzz_target_types", &s_BuzzTargetTypes,
                             OBJ_FIGHTER | OBJ_FREIGHTER, SHIP_TYPE_NAMES,
-                            PortExtended::SIDE_SERVER,
+                            DecompExtended::SIDE_SERVER,
                             "Ship types of a target NPCs make head-on and pass-by runs at (the "
                             "buzz behaviour); nothing turns the runs off."),
     };
 
-    PortExtended::CRegistration s_BuzzKeysRegistration(BUZZ_KEYS);
+    DecompExtended::CRegistration s_BuzzKeysRegistration(BUZZ_KEYS);
 } // namespace
 
 // The five ideas are constructed in declaration order.

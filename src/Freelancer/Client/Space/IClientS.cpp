@@ -11,7 +11,7 @@
 // Retail: freelancer.exe, Client\space\IClientS.cpp.
 
 #include "Freelancer/IClientImpl.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Core/Player.h"
 #include "Space/Effects/CliLauncher.h"
@@ -1781,7 +1781,7 @@ void IClientImpl::SendCommonSetMissionLog(unsigned int /*clientID*/, unsigned ch
 void IClientImpl::SendCommonSetInterfaceState(unsigned int /*clientID*/, unsigned char* data,
                                               unsigned int size)
 {
-    // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
+    // Retail reads the first dword whatever the block's size; the decomp ignores a shorter block.
     if (size < 4)
     {
         return;
@@ -1794,7 +1794,7 @@ void IClientImpl::SendCommonSetInterfaceState(unsigned int /*clientID*/, unsigne
 void IClientImpl::SendCommonRequestRankLevel(unsigned int /*clientID*/, unsigned char* data,
                                              unsigned int size)
 {
-    // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
+    // Retail reads the first dword whatever the block's size; the decomp ignores a shorter block.
     if (size < 4)
     {
         return;

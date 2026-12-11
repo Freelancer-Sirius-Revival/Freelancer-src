@@ -16,7 +16,7 @@
 #include <cmath>
 #include <cstdint>
 #include "AI/AISteerInternal.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 // Variables local to this file.
 namespace
@@ -24,15 +24,15 @@ namespace
     // The clearance above which a goto wants cruise (ChooseCruise).
     float s_GotoCruiseMinClearance = 1750.0f;
 
-    const PortExtended::CKey GOTO_KEYS[] = {
-        PortExtended::Float("Goto", "cruise_min_distance", &s_GotoCruiseMinClearance, 1750.0f,
-                            PortExtended::SIDE_BOTH, "m",
+    const DecompExtended::CKey GOTO_KEYS[] = {
+        DecompExtended::Float("Goto", "cruise_min_distance", &s_GotoCruiseMinClearance, 1750.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Clearance to the destination above which a goto, a dock approach "
                             "or the player's autopilot engages cruise.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_GotoKeysRegistration(GOTO_KEYS);
+    DecompExtended::CRegistration s_GotoKeysRegistration(GOTO_KEYS);
 } // namespace
 
 // How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.

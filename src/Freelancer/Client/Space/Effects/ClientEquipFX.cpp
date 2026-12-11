@@ -9,7 +9,7 @@
 
 #include "ClientEquipFX.h"
 #include "Common/EShield.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "CliLauncher.h"
 #include "Common/Loot.h"
@@ -31,7 +31,7 @@
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Csys.h"
 #include "ClientFuse.h"
 #include "Common/Constants.h"
@@ -226,22 +226,22 @@ namespace
     // Whether the light equipment of every ship lights its surroundings, not only the player's.
     bool s_LightSourcesOnEveryShip = false;
 
-    const PortExtended::CKey EQUIPMENT_LIGHT_KEYS[] = {
-        PortExtended::Float("EquipmentLights", "flare_glow_scale", &s_FlareGlowScale, 1.0f,
-                            PortExtended::SIDE_CLIENT, "factor",
+    const DecompExtended::CKey EQUIPMENT_LIGHT_KEYS[] = {
+        DecompExtended::Float("EquipmentLights", "flare_glow_scale", &s_FlareGlowScale, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Factor on the glow colour of a light equipment's flare (running "
                             "lights) where its flare cone does not fade it. A glow colour "
                             "component above 1 after it overflows.")
             .AtLeast(0.0),
-        PortExtended::Bool("EquipmentLights", "light_sources_on_every_ship",
-                           &s_LightSourcesOnEveryShip, false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("EquipmentLights", "light_sources_on_every_ship",
+                           &s_LightSourcesOnEveryShip, false, DecompExtended::SIDE_CLIENT,
                            "The light equipment of every ship is a light source that lights "
                            "what is near it (a spot light with lightsource_cone, else a point "
                            "light; the light source does not blink); otherwise only the "
                            "player's ship has such lights."),
     };
 
-    PortExtended::CRegistration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
+    DecompExtended::CRegistration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
 
     // Init's colour byte: floor(c * 255.0 + 0.5) in double, truncated, low byte kept.
     unsigned char LightColorByte(float component)

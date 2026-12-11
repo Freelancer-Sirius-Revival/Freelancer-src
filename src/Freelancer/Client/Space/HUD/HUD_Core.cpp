@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Core.cpp.
 
 #include "HUD_Core.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
@@ -19,12 +19,12 @@
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "Interface/EventHandler.h"
 #include "HUDTargetableObjects.h"
 #include "WeaponGroups.h"
@@ -153,42 +153,42 @@ namespace
     unsigned long s_ShieldBarColour = 0xff3e3db5;
     unsigned long s_HullBarColour = 0xff782a33;
 
-    const PortExtended::CKey GAUGE_KEYS[] = {
-        PortExtended::Colour("Gauges", "power_colour", &s_PowerBarColour,
-                             PortExtended::Rgba(167, 161, 94, 255), PortExtended::COLOUR_BGRA,
-                             PortExtended::SIDE_CLIENT, "Colour of the power (energy) gauge."),
-        PortExtended::Colour("Gauges", "shield_colour", &s_ShieldBarColour,
-                             PortExtended::Rgba(62, 61, 181, 255), PortExtended::COLOUR_BGRA,
-                             PortExtended::SIDE_CLIENT, "Colour of the shield gauge."),
-        PortExtended::Colour("Gauges", "hull_colour", &s_HullBarColour,
-                             PortExtended::Rgba(120, 42, 51, 255), PortExtended::COLOUR_BGRA,
-                             PortExtended::SIDE_CLIENT, "Colour of the hull gauge."),
-        PortExtended::Double("Gauges", "chip_half_height", &s_ChipHalfHeight,
-                             0.005208333333333333, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey GAUGE_KEYS[] = {
+        DecompExtended::Colour("Gauges", "power_colour", &s_PowerBarColour,
+                             DecompExtended::Rgba(167, 161, 94, 255), DecompExtended::COLOUR_BGRA,
+                             DecompExtended::SIDE_CLIENT, "Colour of the power (energy) gauge."),
+        DecompExtended::Colour("Gauges", "shield_colour", &s_ShieldBarColour,
+                             DecompExtended::Rgba(62, 61, 181, 255), DecompExtended::COLOUR_BGRA,
+                             DecompExtended::SIDE_CLIENT, "Colour of the shield gauge."),
+        DecompExtended::Colour("Gauges", "hull_colour", &s_HullBarColour,
+                             DecompExtended::Rgba(120, 42, 51, 255), DecompExtended::COLOUR_BGRA,
+                             DecompExtended::SIDE_CLIENT, "Colour of the hull gauge."),
+        DecompExtended::Double("Gauges", "chip_half_height", &s_ChipHalfHeight,
+                             0.005208333333333333, DecompExtended::SIDE_CLIENT,
                              "screen heights",
                              "Half the height of the power, shield and hull gauge chips.")
             .Range(0.0, 1.0),
-        PortExtended::Double("Gauges", "chip_step", &s_ChipStep, 0.01068115234375,
-                             PortExtended::SIDE_CLIENT, "4:3 screen widths",
+        DecompExtended::Double("Gauges", "chip_step", &s_ChipStep, 0.01068115234375,
+                             DecompExtended::SIDE_CLIENT, "4:3 screen widths",
                              "Distance from one gauge chip to the next; a gauge is 16 steps "
                              "long.")
             .Range(0.0, 1.0),
-        PortExtended::Double("Gauges", "chip_fill", &s_ChipFill, 0.8, PortExtended::SIDE_CLIENT,
+        DecompExtended::Double("Gauges", "chip_fill", &s_ChipFill, 0.8, DecompExtended::SIDE_CLIENT,
                              "steps",
                              "Width of a gauge chip as a fraction of the step; 1 leaves no gap.")
             .AtLeast(0.0),
-        PortExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 999,
-                          PortExtended::SIDE_CLIENT, "m/s",
+        DecompExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 999,
+                          DecompExtended::SIDE_CLIENT, "m/s",
                           "Highest speed the speed read-out shows as a number; above it shows "
                           "dashes."),
-        PortExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 300.0f,
-                            PortExtended::SIDE_CLIENT, "m/s",
+        DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 300.0f,
+                            DecompExtended::SIDE_CLIENT, "m/s",
                             "While cruise is active, a forward speed above this shows as this "
                             "value.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_GaugeKeysRegistration(GAUGE_KEYS);
+    DecompExtended::CRegistration s_GaugeKeysRegistration(GAUGE_KEYS);
 
     // DrawBars() constants.
     double const HALF = 0.5;
@@ -322,7 +322,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 
     float const halfThickness =
         (float)((double)surfaceHeight * s_ChipHalfHeight);
-    // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
+    // Decomp-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (the original takes the segment width from the surface width itself).
     int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
     int const spanInt = segmentWidth << 4;

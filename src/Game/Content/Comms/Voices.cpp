@@ -7,7 +7,7 @@
 
 #include "Gcs.h"            // VoiceRole (VOICE_ROLE_*)
 #include "Common/INIReader.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Server/Pub.h"
 
 #include <algorithm>

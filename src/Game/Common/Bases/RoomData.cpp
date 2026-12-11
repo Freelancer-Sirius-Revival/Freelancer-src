@@ -8,8 +8,8 @@
 
 #include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h"
-#include "Port/BitCast.h"
-#include "Port/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/BitCast.h"
+#include "Decomp/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "Thorn/Thorn.h"
 #include "Common/Fuse.h"
@@ -39,7 +39,7 @@ namespace
 
     // The %s argument of ReadHotspotBlock's zoom_in / zoom_out errors: the original passes the
     // address of INIReader::GetName, not its result, so the message prints that function's
-    // code bytes. Kept as in the original: this passes the code address of the port's own
+    // code bytes. Kept as in the original: this passes the code address of the decomp's own
     // INIReader::GetName the same way.
     char const* INIReaderGetNameCode()
     {

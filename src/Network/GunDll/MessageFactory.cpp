@@ -1,7 +1,7 @@
 // Received text to message objects, message objects to text.
 //
 // The original's factory is one switch over 174 type codes, each case allocating its class and
-// calling the class's constructor with the document. The port builds its eight classes the same
+// calling the class's constructor with the document. The decomp builds its eight classes the same
 // way and every other code of that switch as a generic message from g_GunMessageClasses, so the
 // reader receives an object of the right type code for every element the original accepts.
 //
@@ -73,7 +73,7 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
 // The text is converted into size characters and parsed as size characters long. When the
 // converted text is shorter - a NUL byte inside the data, or characters of several bytes - a
 // value or text running to its end makes the original lexer read the uninitialised rest of that
-// block; the port clears the rest first.
+// block; the decomp clears the rest first.
 // Retail: 0x10008e60
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {

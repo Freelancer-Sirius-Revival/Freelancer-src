@@ -5,7 +5,7 @@
 
 #include "ClientPacketCodecs.h"
 #include "Common/CmnMisc.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cwchar>
 #include <ostream>

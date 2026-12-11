@@ -44,7 +44,7 @@
 #include <windows.h>
 
 #include "Core/DeveloperSwitches.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 // --- Globals ---
 int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
@@ -70,7 +70,7 @@ IRPDraw* g_NavMapDraw = nullptr;
 // index buffer's shared scratch (handle -1), which owns no handle here.
 void* g_NavMapBufferHandles[3] = {nullptr, nullptr, nullptr};
 
-// The [NavMap] keys of port_extended.ini (see NNNavMap.h), holding the original values.
+// The [NavMap] keys of decomp_extended.ini (see NNNavMap.h), holding the original values.
 float g_NavMapViewSwitchSeconds = 0.4f;
 float g_NavMapZoomInSeconds = 1.5f;
 float g_NavMapZoomOutSeconds = 1.5f;
@@ -147,7 +147,7 @@ namespace
     // hide_filters_when_unavailable).
     bool s_HideFiltersWhenUnavailable = false;
 
-    const PortExtended::CEnumName STAR_TINT_NAMES[] = {
+    const DecompExtended::CEnumName STAR_TINT_NAMES[] = {
         {"random", NAV_MAP_STAR_TINT_RANDOM},
         {"red", NAV_MAP_STAR_TINT_RED},
         {"green", NAV_MAP_STAR_TINT_GREEN},
@@ -192,183 +192,183 @@ namespace
             (float)((double)g_NavMapUniversePosScale * (double)g_NavMapUniverseSpan);
     }
 
-    const PortExtended::CKey NAV_MAP_KEYS[] = {
-        PortExtended::Float("NavMap", "view_switch_time", &g_NavMapViewSwitchSeconds, 0.4f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey NAV_MAP_KEYS[] = {
+        DecompExtended::Float("NavMap", "view_switch_time", &g_NavMapViewSwitchSeconds, 0.4f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Length of the fade between the universe and a system view.")
             .AtLeast(0.001),
-        PortExtended::Float("NavMap", "zoom_in_time", &g_NavMapZoomInSeconds, 1.5f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("NavMap", "zoom_in_time", &g_NavMapZoomInSeconds, 1.5f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Length of the zoom into the system map on a click.")
             .AtLeast(0.001),
-        PortExtended::Float("NavMap", "zoom_out_time", &g_NavMapZoomOutSeconds, 1.5f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("NavMap", "zoom_out_time", &g_NavMapZoomOutSeconds, 1.5f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Length of the zoom back out to the whole system map.")
             .AtLeast(0.001),
-        PortExtended::Double("NavMap", "zoom_factor", &g_NavMapZoomFactor, 8.6,
-                             PortExtended::SIDE_CLIENT, "times",
+        DecompExtended::Double("NavMap", "zoom_factor", &g_NavMapZoomFactor, 8.6,
+                             DecompExtended::SIDE_CLIENT, "times",
                              "Magnification of the zoomed system map; the map mesh, the items "
                              "and the grid labels follow it.")
             .AtLeast(0.001),
-        PortExtended::Float("NavMap", "zoomed_pan_limit", &g_NavMapZoomedPanLimit, 0.5f,
-                            PortExtended::SIDE_CLIENT, "map sizes",
+        DecompExtended::Float("NavMap", "zoomed_pan_limit", &g_NavMapZoomedPanLimit, 0.5f,
+                            DecompExtended::SIDE_CLIENT, "map sizes",
                             "How far the zoomed system map can be dragged from its centre, as a "
                             "fraction of the map's size.")
             .AtLeast(0.0),
-        PortExtended::Float("NavMap", "grid_letter_start_x", &g_NavMapGridLetterStartX, -0.279f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_letter_start_x", &g_NavMapGridLetterStartX, -0.279f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "x of the grid letter A under the system map; the letters B to H "
                             "follow at grid_label_spacing."),
-        PortExtended::Float("NavMap", "grid_number_start_y", &g_NavMapGridNumberStartY, 0.252f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_number_start_y", &g_NavMapGridNumberStartY, 0.252f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "y of the grid number 1 left of the system map; the numbers 2 to 8 "
                             "follow downwards at grid_label_spacing."),
-        PortExtended::Float("NavMap", "grid_label_spacing", &g_NavMapGridSpacing, 0.07f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_label_spacing", &g_NavMapGridSpacing, 0.07f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Distance between neighbouring grid letters and grid numbers."),
-        PortExtended::Float("NavMap", "grid_letter_y", &g_NavMapGridLetterY, -0.294f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_letter_y", &g_NavMapGridLetterY, -0.294f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "y of the row of grid letters under the system map."),
-        PortExtended::Float("NavMap", "grid_number_x", &g_NavMapGridNumberX, -0.309f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_number_x", &g_NavMapGridNumberX, -0.309f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "x of the column of grid numbers left of the system map."),
-        PortExtended::Float("NavMap", "grid_letter_min_x", &g_NavMapGridLetterMinX, -0.31f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_letter_min_x", &g_NavMapGridLetterMinX, -0.31f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "A grid letter moved left of this x by zoom or drag is hidden."),
-        PortExtended::Float("NavMap", "grid_letter_max_x", &g_NavMapGridLetterMaxX, 0.23f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_letter_max_x", &g_NavMapGridLetterMaxX, 0.23f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "A grid letter moved right of this x by zoom or drag is hidden."),
-        PortExtended::Float("NavMap", "grid_number_min_y", &g_NavMapGridNumberMinY, -0.257f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_number_min_y", &g_NavMapGridNumberMinY, -0.257f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "A grid number moved below this y by zoom or drag is hidden."),
-        PortExtended::Float("NavMap", "grid_number_max_y", &g_NavMapGridNumberMaxY, 0.274f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "grid_number_max_y", &g_NavMapGridNumberMaxY, 0.274f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "A grid number moved above this y by zoom or drag is hidden."),
-        PortExtended::Float("NavMap", "pick_box_half_width", &g_NavMapPickHalfWidth, 0.35f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "pick_box_half_width", &g_NavMapPickHalfWidth, 0.35f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Half width of the nav map window's click area; clicks inside it do "
                             "not reach the space view behind it.")
             .AtLeast(0.0),
-        PortExtended::Float("NavMap", "pick_box_half_height", &g_NavMapPickHalfHeight, 0.33f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "pick_box_half_height", &g_NavMapPickHalfHeight, 0.33f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Half height of the nav map window's click area.")
             .AtLeast(0.0),
-        PortExtended::Float("NavMap", "system_name_x", &g_NavMapSystemNameX, -0.274f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "system_name_x", &g_NavMapSystemNameX, -0.274f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "x of the system or universe name under the map."),
-        PortExtended::Float("NavMap", "system_name_y", &g_NavMapSystemNameY, -0.252f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "system_name_y", &g_NavMapSystemNameY, -0.252f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "y of the system or universe name under the map."),
-        PortExtended::Float("NavMap", "label_top_limit", &g_NavMapLabelTopLimit, -0.198f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "label_top_limit", &g_NavMapLabelTopLimit, -0.198f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Top bound for object name labels on the map: a label whose y is "
                             "greater than minus this value is left out."),
-        PortExtended::Float("NavMap", "label_bottom_limit", &g_NavMapLabelBottomLimit, 0.192f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "label_bottom_limit", &g_NavMapLabelBottomLimit, 0.192f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "An object name label is left out when its height less its y "
                             "exceeds this value (it would stick out of the map's bottom)."),
-        PortExtended::Double("NavMap", "universe_map_stretch_x", &g_NavMapUniverseStretchX, 1.175,
-                             PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Double("NavMap", "universe_map_stretch_x", &g_NavMapUniverseStretchX, 1.175,
+                             DecompExtended::SIDE_CLIENT, "factor",
                              "Horizontal stretch of the universe map's background mesh and of "
                              "the legend mesh."),
-        PortExtended::Double("NavMap", "universe_map_stretch_y", &g_NavMapUniverseStretchY, 1.5,
-                             PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Double("NavMap", "universe_map_stretch_y", &g_NavMapUniverseStretchY, 1.5,
+                             DecompExtended::SIDE_CLIENT, "factor",
                              "Vertical stretch of the universe map's background mesh and of the "
                              "legend mesh."),
-        PortExtended::Float("NavMap", "universe_pos_scale", &g_NavMapUniversePosScale, 0.06666667f,
-                            PortExtended::SIDE_CLIENT, "per pos unit",
+        DecompExtended::Float("NavMap", "universe_pos_scale", &g_NavMapUniversePosScale, 0.06666667f,
+                            DecompExtended::SIDE_CLIENT, "per pos unit",
                             "Scale from a universe.ini [system] pos to a fraction of "
                             "universe_map_span on the universe map."),
-        PortExtended::Float("NavMap", "universe_map_span", &g_NavMapUniverseSpan, 200000.0f,
-                            PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "universe_map_span", &g_NavMapUniverseSpan, 200000.0f,
+                            DecompExtended::SIDE_CLIENT, "map units",
                             "Universe map width that the scaled [system] positions span."),
-        PortExtended::Float("NavMap", "universe_map_offset", &g_NavMapUniverseOffset, 100000.0f,
-                            PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "universe_map_offset", &g_NavMapUniverseOffset, 100000.0f,
+                            DecompExtended::SIDE_CLIENT, "map units",
                             "Shift subtracted from a system's scaled x and y on the universe map, "
                             "for the systems and the player marker."),
-        PortExtended::Float("NavMap", "universe_map_lift", &g_NavMapUniverseLift, 5000.0f,
-                            PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "universe_map_lift", &g_NavMapUniverseLift, 5000.0f,
+                            DecompExtended::SIDE_CLIENT, "map units",
                             "Extra shift added to a system's vertical place on the universe map, "
                             "for the systems and the player marker."),
-        PortExtended::Float("NavMap", "universe_map_extent", &g_NavMapUniverseExtent, 112000.0f,
-                            PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "universe_map_extent", &g_NavMapUniverseExtent, 112000.0f,
+                            DecompExtended::SIDE_CLIENT, "map units",
                             "Half width and half height of the universe map in map units; "
                             "systems outside it are pinned to its edge.")
             .AtLeast(1.0),
-        PortExtended::Float("NavMap", "universe_map_scale", &g_NavMapUniverseScale, 1.0f,
-                            PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Float("NavMap", "universe_map_scale", &g_NavMapUniverseScale, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Scale of the item positions on the universe map.")
             .AtLeast(0.001),
-        PortExtended::Float("NavMap", "jump_link_width", &g_NavMapJumpLinkWidth, 0.005f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("NavMap", "jump_link_width", &g_NavMapJumpLinkWidth, 0.005f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Half width of a jump connection band on the universe map (route "
                             "bands keep their width).")
             .AtLeast(0.0),
-        PortExtended::Int("NavMap", "universe_star_size_min", &g_NavMapStarSizeMin, 3000,
-                          PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Int("NavMap", "universe_star_size_min", &g_NavMapStarSizeMin, 3000,
+                          DecompExtended::SIDE_CLIENT, "map units",
                           "Smallest rest size of a system's star on the universe map.")
             .Range(0.0, 2000000000.0),
-        PortExtended::Int("NavMap", "universe_star_size_range", &g_NavMapStarSizeRange, 2000,
-                          PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Int("NavMap", "universe_star_size_range", &g_NavMapStarSizeRange, 2000,
+                          DecompExtended::SIDE_CLIENT, "map units",
                           "Random spread added to universe_star_size_min per star.")
             .Range(0.0, 65537.0),
-        PortExtended::Bool("NavMap", "universe_star_pulse", &g_NavMapStarPulse, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("NavMap", "universe_star_pulse", &g_NavMapStarPulse, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The stars on the universe map pulse in size, each at a random "
                            "phase and rate; false keeps them still."),
-        PortExtended::Float("NavMap", "universe_star_pulse_rate", &g_NavMapStarPulseRate, 0.01f,
-                            PortExtended::SIDE_CLIENT, "cycles per second",
+        DecompExtended::Float("NavMap", "universe_star_pulse_rate", &g_NavMapStarPulseRate, 0.01f,
+                            DecompExtended::SIDE_CLIENT, "cycles per second",
                             "Pulse speed per step of a star's random rate (1 to 100 steps).")
             .AtLeast(0.0),
-        PortExtended::Bool("NavMap", "universe_star_highlight_moves", &g_NavMapStarHighlightMoves,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("NavMap", "universe_star_highlight_moves", &g_NavMapStarHighlightMoves,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The flickering highlight moves to another random star of the "
                            "universe map every 0.1 to 2.1 s; false keeps it where it starts."),
-        PortExtended::Float("NavMap", "system_map_extent", &g_NavMapSystemExtent, 112000.0f,
-                            PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "system_map_extent", &g_NavMapSystemExtent, 112000.0f,
+                            DecompExtended::SIDE_CLIENT, "map units",
                             "Half width and half height of the system map in map units; objects "
                             "outside it are pinned to its edge.")
             .AtLeast(1.0),
-        PortExtended::Bool("NavMap", "draw_trade_lanes", &g_NavMapDrawTradeLanes, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("NavMap", "draw_trade_lanes", &g_NavMapDrawTradeLanes, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The system map draws the trade lanes as animated bands."),
-        PortExtended::Float("NavMap", "trade_lane_frame_time", &g_NavMapTradeLaneFrameSeconds,
-                            0.06666667f, PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("NavMap", "trade_lane_frame_time", &g_NavMapTradeLaneFrameSeconds,
+                            0.06666667f, DecompExtended::SIDE_CLIENT, "s",
                             "Time per frame of the trade lane band animation on the system map.")
             .AtLeast(0.0),
-        PortExtended::Bool("NavMap", "clamp_items_to_map", &g_NavMapClampItemsToMap, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("NavMap", "clamp_items_to_map", &g_NavMapClampItemsToMap, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Systems and objects beyond the map extent are pinned to the map's "
                            "edge; false draws them where they are, outside the frame."),
-        PortExtended::Float("NavMap", "player_marker_limit", &g_NavMapPlayerMarkerLimit,
-                            112000.0f, PortExtended::SIDE_CLIENT, "map units",
+        DecompExtended::Float("NavMap", "player_marker_limit", &g_NavMapPlayerMarkerLimit,
+                            112000.0f, DecompExtended::SIDE_CLIENT, "map units",
                             "Beyond this distance from the map centre on either axis the player "
                             "marker is pinned to the edge and turns into an arrow.")
             .AtLeast(0.0),
-        PortExtended::Float("NavMap", "group_position_poll_interval", &g_NavMapGroupPollSeconds,
-                            30.0f, PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("NavMap", "group_position_poll_interval", &g_NavMapGroupPollSeconds,
+                            30.0f, DecompExtended::SIDE_CLIENT, "s",
                             "In multiplayer the open nav map asks the server for the group "
                             "members' positions this often.")
             .AtLeast(1.0),
-        PortExtended::Enum("NavMap", "universe_star_tint", &s_UniverseStarTint,
-                           NAV_MAP_STAR_TINT_RANDOM, STAR_TINT_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("NavMap", "universe_star_tint", &s_UniverseStarTint,
+                           NAV_MAP_STAR_TINT_RANDOM, STAR_TINT_NAMES, DecompExtended::SIDE_CLIENT,
                            "Colour the stars of the universe map pulse in: random (each star its "
                            "own), or one of red, green, blue, cyan, magenta, yellow, grey for "
                            "all."),
-        PortExtended::IntList("NavMap", "filter_tooltip_ids", s_FilterTooltipIds, nullptr,
-                              "1235, 1236, 1313, 1358, 1359, 967", PortExtended::SIDE_CLIENT,
+        DecompExtended::IntList("NavMap", "filter_tooltip_ids", s_FilterTooltipIds, nullptr,
+                              "1235, 1236, 1313, 1358, 1359, 967", DecompExtended::SIDE_CLIENT,
                               "string id",
                               "Tool tips of the nav map's filter buttons, 6 values: physical, "
                               "political, patrol paths, legend, mineable zones, known bases.")
             .Range(0.0, 1048575.0),
-        PortExtended::Bool("NavMap", "hide_filters_when_unavailable", &s_HideFiltersWhenUnavailable,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("NavMap", "hide_filters_when_unavailable", &s_HideFiltersWhenUnavailable,
+                           false, DecompExtended::SIDE_CLIENT,
                            "Opened over a system whose map is not available (\"NavMap not "
                            "available\"), the nav map keeps its filter buttons hidden and shows "
                            "only the universe button."),
     };
 
-    PortExtended::CRegistration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
+    DecompExtended::CRegistration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
 
     // The two bases Create adds its right-panel offsets to.
     float const NAV_MAP_PANEL_BASE_A = -0.434f;

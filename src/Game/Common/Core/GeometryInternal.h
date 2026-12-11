@@ -3,7 +3,7 @@
 // Defined in PathfindManager.cpp and used by Zone.cpp and ZoneCull.cpp; the box record both use,
 // ZoneFrame, is in Common/Geometry.h.
 //
-// Port-only: shared declaration; retail does not export the helper.
+// Decomp-only: shared declaration; retail does not export the helper.
 
 #pragma once
 

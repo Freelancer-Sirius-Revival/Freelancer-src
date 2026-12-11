@@ -11,7 +11,7 @@
 #include "RPC/IClient.h"
 #include "RPC/IServerImpl.h"
 #include "Common/CmnMisc.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdio>

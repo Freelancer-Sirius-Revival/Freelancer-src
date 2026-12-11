@@ -255,7 +255,7 @@ namespace
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         CContentBase* base = FindContentBaseInfo(&msg->BaseID);
-        // Retail uses both below without a test; the port records no visit for a player
+        // Retail uses both below without a test; the decomp records no visit for a player
         // Content has no state for or a base it has no record of.
         if (state == nullptr || base == nullptr)
             return;
@@ -294,7 +294,7 @@ namespace
         if (msg->Kind == pub::Controller::MISSION_OFFER_VENDOR)
         {
             // A vendor offer. The original tests neither the visit lookup for end() nor state
-            // for null; the port ignores the answer of a player who is not on a base or has no
+            // for null; the decomp ignores the answer of a player who is not on a base or has no
             // state.
             std::map<unsigned int, BaseVisit>::iterator visit =
                 g_BaseVisits.find(msg->PlayerID);
@@ -395,7 +395,7 @@ namespace
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
             // The original asserts when the player has no visit record, then goes on to the
             // base test. Without a debugger the assertion ends the process in the original;
-            // the port goes on without it.
+            // the decomp goes on without it.
             if (visit != g_BaseVisits.end())
             {
                 for (std::vector<unsigned long>::iterator handle =
@@ -411,7 +411,7 @@ namespace
             if (BasePopHasPlayer(msg->PlayerID))
             {
                 // The original asserts here (BasePop must have let the player go), which ends
-                // the process without a debugger; with one it unloads the base anyway. The port
+                // the process without a debugger; with one it unloads the base anyway. The decomp
                 // goes on without the assertion.
             }
             base->Unload();

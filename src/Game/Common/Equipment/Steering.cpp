@@ -22,7 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -265,15 +265,15 @@ namespace
     // The per-axis change below which SetNudgeVec keeps the current nudge vector.
     float s_NudgeChangeThreshold = 0.0001f;
 
-    const PortExtended::CKey NUDGE_KEYS[] = {
-        PortExtended::Float("Steering", "nudge_change_threshold", &s_NudgeChangeThreshold,
-                            0.0001f, PortExtended::SIDE_BOTH, "fraction of the full nudge",
+    const DecompExtended::CKey NUDGE_KEYS[] = {
+        DecompExtended::Float("Steering", "nudge_change_threshold", &s_NudgeChangeThreshold,
+                            0.0001f, DecompExtended::SIDE_BOTH, "fraction of the full nudge",
                             "Change on every axis below which a ship's nudge engine keeps its "
                             "current nudge vector.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_NudgeKeysRegistration(NUDGE_KEYS);
+    DecompExtended::CRegistration s_NudgeKeysRegistration(NUDGE_KEYS);
 } // namespace
 
 // Same shape as CSteering's ctor; m_OwnerShip is this class's own.

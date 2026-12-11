@@ -16,7 +16,7 @@
 // MPCritSec
 // ===========================================================================
 
-// Port-only: the original stores only the flag and leaves the section bytes unset until Lock();
+// Decomp-only: the original stores only the flag and leaves the section bytes unset until Lock();
 // here they start zeroed.
 // Retail: 0x06304750
 MPCritSec::MPCritSec()

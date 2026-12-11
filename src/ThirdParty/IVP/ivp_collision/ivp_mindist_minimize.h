@@ -83,7 +83,7 @@ public:
     int32_t P_Finish_Counter;        // decremented by each walk step; below zero the loop hash is consulted
     // The polygon-space point of the point side, recorded by a walk that
     // converged on the back side of the triangle; proove_polypoly walks the
-    // pierce chain toward it. Port name.
+    // pierce chain toward it. Decomp name.
     IVP_U_Point BacksidePosition;
     FLoopHashEntry loop_hash[0x100];
     int32_t loop_hash_size;

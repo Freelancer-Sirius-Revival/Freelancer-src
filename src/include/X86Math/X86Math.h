@@ -12,7 +12,7 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
 
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
 

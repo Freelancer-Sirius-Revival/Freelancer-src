@@ -59,7 +59,7 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte);
 
 class INIReader;
 
-// Port-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
+// Decomp-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
 // at the first call. The CMissionScript constructor stores it to m_IgnoreFail.
 unsigned char ContentMissionsCannotFail();
 

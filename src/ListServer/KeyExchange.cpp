@@ -5,7 +5,7 @@
 // RC4 key of 40 bits, to which it adds the same eleven zero bytes of salt as the client's
 // provider) under such a key pair.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "KeyExchange.h"
 

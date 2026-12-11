@@ -23,7 +23,7 @@ Two more INI-shaped inputs are *not* read by either parser:
 ### Opening a file and detecting the format
 
 * `open(path, bFatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader switches to the binary half; anything else is read as text. There is no extension check and no separate "open as text" call. The `Version` field is not validated (retail data files carry `1`).
-* A file that cannot be opened returns `false`; with `bFatal = true` the reader first calls the host's fatal-error hook (error code 200). Every call site in the port passes `false` except the key-map loader in the client.
+* A file that cannot be opened returns `false`; with `bFatal = true` the reader first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
 * `open_memory(buffer, bytes)` opens a copy of a memory block and is **always text**; BINI data is never recognised there. It is used for `.fl` save/template contents after they have been decoded (see [saves-and-initial-world.md](saves-and-initial-world.md)). A null buffer or zero length returns `false`.
 * One reader object can be rewound with `reset()`, searched with `find_header(name)` (which rewinds first), and its position can be saved and restored with `get_state` / `set_state`. Server code uses the latter to scan a save for `[Time]` and then continue from where it was.
 * In the whole data set, 1251 of the 1252 INI files in the retail `DATA` folder are BINI; only `InitialWorld.ini` is text. `DATA` is not part of this repository.
@@ -46,7 +46,7 @@ if (Reader.open(Path, false))
 * `read_value()` advances to the next key of the current section and returns `false` when the section ends. In text mode the section ends at the next line whose first non-blank character is `[`, which is left for the following `read_header()`.
 * Some readers do not test the section name or key name at all and read **positionally**: "first value line is X, second is Y". Those places are called out in the per-file pages (for example the `[Group]` blocks of `InitialWorld.ini`).
 * Matching with `is_header` / `is_value` is **case-insensitive** (DACOM's `stricmp`). Repeated sections and repeated keys are all delivered, in file order; whether a later one overrides an earlier one or they accumulate is decided by each reader and noted on the page for that file. There is no built-in default mechanism: "default when missing" means whatever the destination variable was initialised to.
-* Keys that no reader recognises are silently ignored in most readers (a few log "unknown ini parameter", which is compiled out in the retail binary and in the port).
+* Keys that no reader recognises are silently ignored in most readers (a few log "unknown ini parameter", which is compiled out in the retail binary and in the decomp).
 
 ### Text grammar
 
@@ -102,8 +102,8 @@ The standalone function `ValueNum(text, index)` in the same file is different: i
 
 ### Known hazards
 
-* Retail's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names); retail overruns them on very long values. The port enlarges or bounds some of them, so extremely long values are an unsupported area rather than a contract.
-* On a BINI reader, `is_value`, `get_name_ptr` and `get_num_parameters` called while no value is current (before the first `read_value`, or after it returned `false`) dereference null, in retail and in the port. The typed getters (`get_value_*`) return a neutral value instead.
+* Retail's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names); retail overruns them on very long values. The decomp enlarges or bounds some of them, so extremely long values are an unsupported area rather than a contract.
+* On a BINI reader, `is_value`, `get_name_ptr` and `get_num_parameters` called while no value is current (before the first `read_value`, or after it returned `false`) dereference null, in retail and in the decomp. The typed getters (`get_value_*`) return a neutral value instead.
 
 ## DACOM `IProfileParser`
 

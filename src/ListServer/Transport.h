@@ -8,7 +8,7 @@
 // it. The bytes waiting in the queue are limited; a connection whose message does not fit is
 // reported for closing. Nothing of the protocol is read here.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

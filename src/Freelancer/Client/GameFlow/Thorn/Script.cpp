@@ -1,5 +1,5 @@
 // GFScript (one loaded .thn script bound to its room), the Gf mirror property database, the
-// helpers the sequence runs over a loaded script's IScriptEngine, and the port's script load
+// helpers the sequence runs over a loaded script's IScriptEngine, and the decomp's script load
 // that keeps a script name inside the data folder (GFLoadScriptEngine).
 //
 // The classes are declared in Script.h; the sequence and the manager are in
@@ -42,7 +42,7 @@
 #include "SoundManager/SoundManager.h"
 #include "Space/Letterbox.h"
 #include "Thorn/Thorn.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <math.h>
 #include <string.h>

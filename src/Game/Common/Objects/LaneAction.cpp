@@ -6,7 +6,7 @@
 // Retail: Common.dll, class LaneAction.
 
 #include "Common/Equip.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/Object.h"
@@ -16,7 +16,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "ivp_physics/ivp_controller.h"
 #include "Math/X87Trig.h"
@@ -28,7 +28,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The defaults of the [TradeLane] keys of port_extended.ini below.
+    // The defaults of the [TradeLane] keys of decomp_extended.ini below.
     constexpr float LANE_TOP_SPEED = 2500.0f;
     constexpr double LANE_SPIN_UP_RATE = 0.125;
     constexpr float LANE_LAST_LEG_END_SPEED = 400.0f;
@@ -49,28 +49,28 @@ namespace
     // by (ramp at the exit - target * s_LaneExitRampFactor).
     double s_LaneExitRampFactor = 0.4;
 
-    // Derives s_LaneLastLegRampDrop again after port_extended.ini has set a lane key.
+    // Derives s_LaneLastLegRampDrop again after decomp_extended.ini has set a lane key.
     void UpdateLaneRampDrop()
     {
         s_LaneLastLegRampDrop = 1.0 - (double)s_LaneLastLegEndSpeed / s_LaneTopSpeed;
     }
 
-    const PortExtended::CKey LANE_KEYS[] = {
-        PortExtended::Float("TradeLane", "travel_speed", &s_LaneTopSpeed, LANE_TOP_SPEED,
-                            PortExtended::SIDE_BOTH, "m/s",
+    const DecompExtended::CKey LANE_KEYS[] = {
+        DecompExtended::Float("TradeLane", "travel_speed", &s_LaneTopSpeed, LANE_TOP_SPEED,
+                            DecompExtended::SIDE_BOTH, "m/s",
                             "Speed of a ship in a trade lane once it has spun up.")
             .AtLeast(1.0),
-        PortExtended::Double("TradeLane", "spin_up_rate", &s_LaneSpinUpRate, LANE_SPIN_UP_RATE,
-                             PortExtended::SIDE_BOTH, "1/s",
+        DecompExtended::Double("TradeLane", "spin_up_rate", &s_LaneSpinUpRate, LANE_SPIN_UP_RATE,
+                             DecompExtended::SIDE_BOTH, "1/s",
                              "Part of the travel speed a ship gains per second after it entered "
                              "the lane.")
             .AtLeast(0.001),
-        PortExtended::Float("TradeLane", "last_leg_end_speed", &s_LaneLastLegEndSpeed,
-                            LANE_LAST_LEG_END_SPEED, PortExtended::SIDE_BOTH, "m/s",
+        DecompExtended::Float("TradeLane", "last_leg_end_speed", &s_LaneLastLegEndSpeed,
+                            LANE_LAST_LEG_END_SPEED, DecompExtended::SIDE_BOTH, "m/s",
                             "Speed a ship slows to over the last leg before the exit ring.")
             .AtLeast(0.0),
-        PortExtended::Double("TradeLane", "exit_ramp_factor", &s_LaneExitRampFactor, 0.4,
-                             PortExtended::SIDE_BOTH, "factor",
+        DecompExtended::Double("TradeLane", "exit_ramp_factor", &s_LaneExitRampFactor, 0.4,
+                             DecompExtended::SIDE_BOTH, "factor",
                              "Shapes the slow-down after the exit ring: per second the speed "
                              "falls by the speed at the exit minus this times the end speed "
                              "(parts of the travel speed). 1 or less keeps the fall positive, so "
@@ -78,7 +78,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    PortExtended::CRegistration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
+    DecompExtended::CRegistration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
 
     // out = MatrixToQuaternion(in) through the 3D math engine (no null test); returns &out.
     // Retail: 0x0628b070

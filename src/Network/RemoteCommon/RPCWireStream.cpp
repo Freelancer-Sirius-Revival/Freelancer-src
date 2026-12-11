@@ -6,7 +6,7 @@
 #include "RPCWireStream.h"
 #include "Common/FmtStr.h"
 #include "Math/Math3D.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 // Retail: 0x06b347e0
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text) {

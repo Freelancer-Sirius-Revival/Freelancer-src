@@ -18,7 +18,7 @@
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "HUDComm.h"
 #include "Interface/EventHandler.h"
 #include "HUD_Core.h"
@@ -50,7 +50,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
@@ -86,7 +86,7 @@ namespace
     bool s_AllPlayersShowFaction = false;
     int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
 
-    const PortExtended::CEnumName CONTACT_FILTER_NAMES[] = {
+    const DecompExtended::CEnumName CONTACT_FILTER_NAMES[] = {
         {"important", CONTACT_FILTER_IMPORTANT},
         {"ships", CONTACT_FILTER_SHIPS},
         {"solars", CONTACT_FILTER_SOLARS},
@@ -94,72 +94,72 @@ namespace
         {"all", CONTACT_FILTER_ALL},
     };
 
-    const PortExtended::CKey CONTACT_LIST_KEYS[] = {
-        PortExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey CONTACT_LIST_KEYS[] = {
+        DecompExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Radar range of a ship without a scanner. A scanner whose range is "
                             "below it limits the contact list, the cursor and the pick to its "
                             "range; a scanner at or above it does not.")
             .AtLeast(0.0),
-        PortExtended::Double("Hud", "player_name_drop", &g_PlayerNameDrop, 0.004,
-                             PortExtended::SIDE_CLIENT, "interface units",
+        DecompExtended::Double("Hud", "player_name_drop", &g_PlayerNameDrop, 0.004,
+                             DecompExtended::SIDE_CLIENT, "interface units",
                              "How far a player's name sits lower than other names, in the contact "
                              "list rows and in the target window's name lines."),
-        PortExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 3.0f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 3.0f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Time between two rebuilds of the contact list (which objects it "
                             "lists, their order and range); 0 rebuilds every frame.")
             .AtLeast(0.0),
-        PortExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Range within which the list shows stations, planets, jump gates and "
                             "the other solars that are not large solars; lane rings, platforms, "
                             "depots and nomads keep a 14000 m limit. "
                             "In multiplayer this gives the player solars in the contact list at a "
                             "longer range; servers that forbid it need their own check.")
             .AtLeast(0.0),
-        PortExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
-                          PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
+                          DecompExtended::SIDE_CLIENT, "m",
                           "A range below this shows in whole metres; from it on in kilometres.")
             .AtLeast(0.0),
-        PortExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
-                          PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
+                          DecompExtended::SIDE_CLIENT, "m",
                           "A kilometre range below this shows one decimal (5.2K); from it on "
                           "whole kilometres (12K).")
             .AtLeast(0.0),
-        PortExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 99999,
-                          PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 99999,
+                          DecompExtended::SIDE_CLIENT, "m",
                           "A range from this on shows as the far text instead of a number.")
             .AtLeast(0.0),
-        PortExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The Important filter lists hostile ships and other players."),
-        PortExtended::Bool("ContactList", "important_shows_solars", &s_ImportantShowsSolars,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "important_shows_solars", &s_ImportantShowsSolars,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The Important filter lists near hostile solars and nomads."),
-        PortExtended::Bool("ContactList", "important_shows_hostile_freighters",
-                           &s_ImportantShowsHostileFreighters, true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "important_shows_hostile_freighters",
+                           &s_ImportantShowsHostileFreighters, true, DecompExtended::SIDE_CLIENT,
                            "The Important filter lists hostile freighters and miners."),
-        PortExtended::Bool("ContactList", "important_shows_hostile_fighters",
-                           &s_ImportantShowsHostileFighters, true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "important_shows_hostile_fighters",
+                           &s_ImportantShowsHostileFighters, true, DecompExtended::SIDE_CLIENT,
                            "The Important filter lists hostile fighters (ships that are not "
                            "freighters, miners, transports, capital ships or nomads)."),
-        PortExtended::Bool("ContactList", "ships_filter_shows_players", &s_ShipsFilterShowsPlayers,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "ships_filter_shows_players", &s_ShipsFilterShowsPlayers,
+                           false, DecompExtended::SIDE_CLIENT,
                            "The Ships filter lists other players too (Important and All always "
                            "do)."),
-        PortExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
+                           false, DecompExtended::SIDE_CLIENT,
                            "Every player's row starts with the faction short name; otherwise "
                            "only a player on the watch list gets it."),
-        PortExtended::Enum("ContactList", "initial_filter", &s_InitialFilter,
+        DecompExtended::Enum("ContactList", "initial_filter", &s_InitialFilter,
                            CONTACT_FILTER_IMPORTANT, CONTACT_FILTER_NAMES,
-                           PortExtended::SIDE_CLIENT,
+                           DecompExtended::SIDE_CLIENT,
                            "Filter the contact list starts on whenever it is created: important, "
                            "ships, solars, loot or all."),
     };
 
-    PortExtended::CRegistration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
+    DecompExtended::CRegistration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
     // Set while building the list once an entry for the player's target (g_ContactTargetID)
     // has been pushed; RebuildContacts() adds the target itself when it is not.
@@ -382,7 +382,7 @@ namespace
         IFont* const measure = label->FontIface;
         int size[2] = {0, 0};
         measure->MeasureString(size, name, -1);
-        // Port-only Hor+: the list is interface, sized by height; its limit follows the width
+        // Decomp-only Hor+: the list is interface, sized by height; its limit follows the width
         // of a 4:3 surface of this height (the original uses the surface width).
         float const limit = (float)(
             WidescreenEquivalentSurfaceWidth() * LABEL_WIDTH_SCALE * LABEL_WIDTH_FACTOR);

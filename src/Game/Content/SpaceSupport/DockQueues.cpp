@@ -20,11 +20,11 @@
 #include "Missions/MissionObject.h"       // MissionDirectiveList (the ref-owning list of BreakFormationAtDock)
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -49,23 +49,23 @@ namespace
     bool s_JumpGatesIgnoreReputation = true;
     bool s_JumpHolesIgnoreReputation = true;
 
-    const PortExtended::CKey DOCKING_KEYS[] = {
-        PortExtended::Float("Docking", "hostile_attitude", &g_DockHostileAttitude, -0.6f,
-                            PortExtended::SIDE_SERVER, "attitude",
+    const DecompExtended::CKey DOCKING_KEYS[] = {
+        DecompExtended::Float("Docking", "hostile_attitude", &g_DockHostileAttitude, -0.6f,
+                            DecompExtended::SIDE_SERVER, "attitude",
                             "Attitude of a dock target towards a ship at or below which it "
                             "refuses the ship (players and NPCs).")
             .Range(-1.0, 1.0),
-        PortExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
-                           true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
+                           true, DecompExtended::SIDE_SERVER,
                            "Jump gates take every ship; false makes them refuse ships they are "
                            "hostile to, like bases."),
-        PortExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
-                           true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
+                           true, DecompExtended::SIDE_SERVER,
                            "Jump holes take every ship; false makes them refuse ships they are "
                            "hostile to, like bases."),
     };
 
-    PortExtended::CRegistration s_DockingKeysRegistration(DOCKING_KEYS);
+    DecompExtended::CRegistration s_DockingKeysRegistration(DOCKING_KEYS);
 
     // Whether a terminal of this type takes a ship of these classes.
     bool DoesTerminalFitClasses(unsigned int terminalType, std::vector<unsigned int> const* classIDs)

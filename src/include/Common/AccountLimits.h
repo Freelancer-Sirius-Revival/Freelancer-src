@@ -1,14 +1,14 @@
-// The number of characters an account holds, the [Accounts] key of port_extended.ini.
+// The number of characters an account holds, the [Accounts] key of decomp_extended.ini.
 //
 // The client's character page offers NEW CHARACTER below the limit and the server refuses a new
 // character at it, so client and server have to hold the same value. Every module that includes
 // this header holds its own copy of the variable and registers it once.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 namespace Accounts
 {
@@ -21,9 +21,9 @@ namespace Accounts
     // 23, multiplayer description 17 ("<date> <time>"), two costumes of eight accessories,
     // 255 equipment lines (the record counts them in one byte: 40 mounted with a hardpoint name
     // of 30 characters, 215 cargo lines) and 18 collision groups (the most of a stock ship).
-    inline const PortExtended::CKey KEYS[] = {
-        PortExtended::Int("Accounts", "max_characters", &g_MaxCharacters, 5,
-                          PortExtended::SIDE_MUST_MATCH, "characters",
+    inline const DecompExtended::CKey KEYS[] = {
+        DecompExtended::Int("Accounts", "max_characters", &g_MaxCharacters, 5,
+                          DecompExtended::SIDE_MUST_MATCH, "characters",
                           "Most characters one account holds on a multiplayer server. The server "
                           "sends the whole list in one packet; 15 characters at their largest "
                           "(longest names, 255 equipment and cargo lines) fit the default "
@@ -31,5 +31,5 @@ namespace Accounts
             .Range(1.0, 15.0),
     };
 
-    inline PortExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
 } // namespace Accounts

@@ -74,7 +74,7 @@ Repeated blocks add systems; a block whose `nickname` hashes to an id that alrea
 | `pos` | float x,y[,z] | previous block's position | `[0]`,`[1]` required, `[2]` optional (0.0 when empty). Map position of the system. | same |
 | `real_pos` | float x,y,z | see `pos` | `[0..2]`; writes the same position field as `pos`, so whichever of the two appears last in the block wins. | same |
 
-The position of a block that has no `pos`/`real_pos` is whatever the previous `[System]` block left (retail leaves the field unconstructed; the port carries it over).
+The position of a block that has no `pos`/`real_pos` is whatever the previous `[System]` block left (retail leaves the field unconstructed; the decomp carries it over).
 
 ### 2.3 `[Base]` (universe base list)
 
@@ -373,7 +373,7 @@ An unopenable file logs an error. Headers other than `Costume` log a warning and
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L536) |
-| `accessory` | nickname | none | Repeatable; up to 8 accessories (the port drops the ninth; retail overruns the record). An unknown accessory logs a warning. | same |
+| `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth; retail overruns the record). An unknown accessory logs a warning. | same |
 | `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. | same |
 
 A costume whose id already exists keeps the first definition. Warning texts always print an empty costume name (retail quirk).
@@ -429,7 +429,7 @@ Any other header or key is ignored.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the port; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L132) |
+| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L132) |
 
 ---
 

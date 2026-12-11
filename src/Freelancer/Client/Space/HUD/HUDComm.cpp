@@ -42,7 +42,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "SoundManager/SoundManager.h"
@@ -52,7 +52,7 @@
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -80,25 +80,25 @@ namespace
     // The texture step of the static noise's random offset ([Comm] static_noise_step).
     float s_StaticUvStep = 0.00390625f;
 
-    const PortExtended::CKey COMM_WINDOW_KEYS[] = {
-        PortExtended::Bool("Comm", "show_window_on_nav_map", &s_ShowWindowOnNavMap, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey COMM_WINDOW_KEYS[] = {
+        DecompExtended::Bool("Comm", "show_window_on_nav_map", &s_ShowWindowOnNavMap, false,
+                           DecompExtended::SIDE_CLIENT,
                            "The comm window stays visible while the nav map is open; false hides "
                            "it there."),
-        PortExtended::Bool("Comm", "report_complete_in_multiplayer",
-                           &s_ReportCompleteInMultiplayer, false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Comm", "report_complete_in_multiplayer",
+                           &s_ReportCompleteInMultiplayer, false, DecompExtended::SIDE_CLIENT,
                            "The client tells a multiplayer server when a comm line finishes or "
                            "is cancelled, as it always does in single player; mission scripts "
                            "that wait for Cnd_CommComplete need it in multiplayer."),
-        PortExtended::Float("Comm", "static_noise_step", &s_StaticUvStep, 0.00390625f,
-                            PortExtended::SIDE_CLIENT, "texture coordinates",
+        DecompExtended::Float("Comm", "static_noise_step", &s_StaticUvStep, 0.00390625f,
+                            DecompExtended::SIDE_CLIENT, "texture coordinates",
                             "Step of the random offset of the static noise texture in the comm "
                             "window; each frame shifts the texture by 0 to 255 steps "
                             "horizontally and 0 to 252 vertically.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
+    DecompExtended::CRegistration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
 
     CHudfactory<CHUD_Receiver> g_HUDReceiverFactory("Receiver");
 
@@ -1533,7 +1533,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_PlayerSlot.Active = 0;
     m_PlayerSlot.Deferred = 0;
     m_OtherSlot = m_PlayerSlot;
-    // Retail leaves these until the ini sets them; the port zeroes them.
+    // Retail leaves these until the ini sets them; the decomp zeroes them.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));

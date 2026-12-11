@@ -10,10 +10,10 @@
 
 #include "RendCompInternal.h"
 #include "LuaProfile/LuaProfile.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 

@@ -11,7 +11,7 @@
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <algorithm>
 #include <cstdint>

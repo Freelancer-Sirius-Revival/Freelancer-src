@@ -6,7 +6,7 @@
 // The GUIDs, structure layouts, message ids and method order are binary-compatible with
 // Microsoft's DirectPlay 8 (dpnet.dll).
 //
-// Port-only: stands in for the DirectX 8 SDK header dplay8.h, which the Windows SDK does not ship.
+// Decomp-only: stands in for the DirectX 8 SDK header dplay8.h, which the Windows SDK does not ship.
 
 
 #pragma once

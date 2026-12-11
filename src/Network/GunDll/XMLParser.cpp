@@ -828,7 +828,7 @@ HRESULT XMLLexer::Children(int tokenIn)
 }
 
 // The original calls Children for the next sibling, which calls this function again: two calls
-// deeper per sibling, so some 40,000 siblings from a server exhaust a 1 MB stack. The port takes
+// deeper per sibling, so some 40,000 siblings from a server exhaust a 1 MB stack. The decomp takes
 // the siblings in a loop that does what Children does.
 // Retail: 0x1002ec10
 HRESULT XMLLexer::ChildElement(int tokenIn)
@@ -958,7 +958,7 @@ HRESULT XMLLexer::EndTag(int tokenIn)
     // replaced the name's while the length is still the name's, and the handler writes its NUL
     // at that start plus the length. At index m_Length or m_Length + 1 the write lands in the
     // 'ZEnd' word that follows the text in the same block, and the original goes on; beyond
-    // that it damages the heap. The port refuses an end tag whose write would leave the block
+    // that it damages the heap. The decomp refuses an end tag whose write would leave the block
     // with GUN_E_XML_TAGMISMATCH.
     if (m_TokenStart - m_Base + m_TokenLength >= m_Length + 2)
         return GUN_E_XML_TAGMISMATCH;
@@ -987,7 +987,7 @@ HRESULT XMLLexer::EndTagClose(int tokenIn)
 // ---------------------------------------------------------------------------------------------
 
 // Without takeText the original frees, after a failed allocation of the document, a pointer it
-// never set; the library always passes true, and the port starts that pointer at null.
+// never set; the library always passes true, and the decomp starts that pointer at null.
 // Retail: 0x1001cb50
 HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
                               int* errorLine, int* errorColumn)

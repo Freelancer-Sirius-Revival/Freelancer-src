@@ -6,7 +6,7 @@
 // Retail: Thorn.dll, Src\THORN\Thorn.cpp and the DllMain parts of ParamCurve.cpp, SplinePath.cpp.
 
 #include "ThornInternal.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 #include "DACOM/DacomComponentFactory.h"
 
 #include <cstring>

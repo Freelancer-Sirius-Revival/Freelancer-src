@@ -47,7 +47,7 @@
 #include <list>
 #include <map>
 #include "../ServerInternal.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 // The dock queue, the server-equip list and the fuse list start empty; the cargo decay
 // timer and the death-fuse latch start at zero.
@@ -119,21 +119,21 @@ namespace
 {
     // Seconds after its last damage that a dead hull or a disabled launcher of an object with its
     // weapons offline gets its hit points back ([Damage] weapons_offline_recovery_time of
-    // port_extended.ini).
+    // decomp_extended.ini).
     double s_WeaponsOfflineRecoveryTime = 60.0;
 
     // UseRepairKits and UseShieldBatteries use one more item when the part of an item
     // left over is above this fraction of it ([Equipment] heal_item_round_up_fraction).
     float s_HealItemRoundUpFraction = 0.05f;
 
-    const PortExtended::CKey DAMAGE_KEYS[] = {
-        PortExtended::Double("Damage", "weapons_offline_recovery_time",
-                             &s_WeaponsOfflineRecoveryTime, 60.0, PortExtended::SIDE_SERVER, "s",
+    const DecompExtended::CKey DAMAGE_KEYS[] = {
+        DecompExtended::Double("Damage", "weapons_offline_recovery_time",
+                             &s_WeaponsOfflineRecoveryTime, 60.0, DecompExtended::SIDE_SERVER, "s",
                              "Time after its last damage that a hull at zero health or a disabled "
                              "launcher of an object with its weapons offline is repaired to full.")
             .AtLeast(0.0),
-        PortExtended::Float("Equipment", "heal_item_round_up_fraction",
-                            &s_HealItemRoundUpFraction, 0.05f, PortExtended::SIDE_SERVER,
+        DecompExtended::Float("Equipment", "heal_item_round_up_fraction",
+                            &s_HealItemRoundUpFraction, 0.05f, DecompExtended::SIDE_SERVER,
                             "fraction of one item",
                             "Nanobots and shield batteries: the missing hit points are divided by "
                             "one item's, and one more item is used when the rest is above this "
@@ -141,7 +141,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    PortExtended::CRegistration s_DamageKeysRegistration(DAMAGE_KEYS);
+    DecompExtended::CRegistration s_DamageKeysRegistration(DAMAGE_KEYS);
 
     // The CServerEquip listening to equip, found by a walk of serverEquips. End of
     // list -> nullptr and the "not found" flag.

@@ -28,10 +28,10 @@
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Math/VectorX87.h"
 #include "DACOM/DACOM.h"
 
@@ -80,7 +80,7 @@ namespace
     // FindSphereSpawnPoint draws the destination around lookFrom (else around the spawn point).
     bool s_DestinationAroundLookFrom = true;
 
-    // Derives s_ArrivalRadiusSpan after port_extended.ini has set a key of NPC_SPAWN_KEYS.
+    // Derives s_ArrivalRadiusSpan after decomp_extended.ini has set a key of NPC_SPAWN_KEYS.
     void UpdateArrivalRadiusSpan()
     {
         s_ArrivalRadiusSpan = s_ArrivalRadiusMax - s_ArrivalRadiusMin;
@@ -88,74 +88,74 @@ namespace
             s_ArrivalRadiusSpan = 0.0;
     }
 
-    const PortExtended::CKey NPC_SPAWN_KEYS[] = {
-        PortExtended::Double("NpcSpawn", "arrival_radius_min", &s_ArrivalRadiusMin, 100.0,
-                             PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey NPC_SPAWN_KEYS[] = {
+        DecompExtended::Double("NpcSpawn", "arrival_radius_min", &s_ArrivalRadiusMin, 100.0,
+                             DecompExtended::SIDE_SERVER, "m",
                              "Nearest distance from the player at which an arriving cruise "
                              "formation appears; also the sphere around the player that no "
                              "arrival may enter.")
             .AtLeast(0.0),
-        PortExtended::Double("NpcSpawn", "arrival_radius_max", &s_ArrivalRadiusMax, 1875.0,
-                             PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Double("NpcSpawn", "arrival_radius_max", &s_ArrivalRadiusMax, 1875.0,
+                             DecompExtended::SIDE_SERVER, "m",
                              "Farthest distance from the player at which an arriving cruise "
                              "formation appears; below arrival_radius_min it counts as equal.")
             .AtLeast(0.0),
-        PortExtended::Double("NpcSpawn", "spawn_radius", &s_SpawnRadius, 2500.0,
-                             PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Double("NpcSpawn", "spawn_radius", &s_SpawnRadius, 2500.0,
+                             DecompExtended::SIDE_SERVER, "m",
                              "Distance from the player (plus up to 50 m) at which cruising and "
                              "buzzing formations appear; also the sphere around the player they "
                              "may not appear in.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "other_player_exclusion_radius",
-                            &s_OtherPlayerExclusionRadius, 2500.0f, PortExtended::SIDE_SERVER,
+        DecompExtended::Float("NpcSpawn", "other_player_exclusion_radius",
+                            &s_OtherPlayerExclusionRadius, 2500.0f, DecompExtended::SIDE_SERVER,
                             "m",
                             "Distance from every other player's ship within which cruising, "
                             "buzzing and launching formations do not appear.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "patrol_path_step", &s_PatrolPathStep, 200.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcSpawn", "patrol_path_step", &s_PatrolPathStep, 200.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Step of the 15-step walk along a patrol path that looks for the "
                             "spawn point of a patrol_path leader.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "patrol_path_min_distance", &s_PatrolPathMinDistance,
-                            2500.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcSpawn", "patrol_path_min_distance", &s_PatrolPathMinDistance,
+                            2500.0f, DecompExtended::SIDE_SERVER, "m",
                             "Nearest distance from the player at which a patrol_path leader that "
                             "is not arriving appears on its path; keep it below 14 times "
                             "patrol_path_step.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "tradelane_arrival_offset", &s_TradeLaneArrivalOffset,
-                            3750.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcSpawn", "tradelane_arrival_offset", &s_TradeLaneArrivalOffset,
+                            3750.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance past the entry ring at which a formation arriving by trade "
                             "lane leaves the lane (formations for the zones ahead of the player "
                             "use 0)."),
-        PortExtended::Int("NpcSpawn", "tradelane_entry_min_distance", &s_TradeLaneEntryDistance,
-                          5000, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Int("NpcSpawn", "tradelane_entry_min_distance", &s_TradeLaneEntryDistance,
+                          5000, DecompExtended::SIDE_SERVER, "m",
                           "Nearest distance from the spawn point of a trade lane ring that "
                           "becomes the entry ring of a formation arriving by trade lane; nearer "
                           "rings are passed over.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "cruise_band_height", &s_CruiseBandHeight, 500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcSpawn", "cruise_band_height", &s_CruiseBandHeight, 500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Height of the band around the player's height in which cruising "
                             "formations appear, and of the cylinder their destination lies in.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcSpawn", "cruise_destination_radius", &s_CruiseDestinationRadius,
-                            2000.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcSpawn", "cruise_destination_radius", &s_CruiseDestinationRadius,
+                            2000.0f, DecompExtended::SIDE_SERVER, "m",
                             "Horizontal reach around the player of the point a cruising "
                             "formation flies to after it appears.")
             .AtLeast(0.0),
-        PortExtended::Bool("NpcSpawn", "spawn_height_band", &s_SpawnHeightBand, true,
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("NpcSpawn", "spawn_height_band", &s_SpawnHeightBand, true,
+                           DecompExtended::SIDE_SERVER,
                            "Cruising and buzzing formations appear only within a height band "
                            "around the player; false lets them appear anywhere on their "
                            "sphere."),
-        PortExtended::Bool("NpcSpawn", "destination_near_player", &s_DestinationAroundLookFrom,
-                           true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("NpcSpawn", "destination_near_player", &s_DestinationAroundLookFrom,
+                           true, DecompExtended::SIDE_SERVER,
                            "Cruising and buzzing formations fly to a point near the player; "
                            "false makes them fly to a point near where they appear."),
     };
 
-    PortExtended::CRegistration s_NpcSpawnKeysRegistration(NPC_SPAWN_KEYS,
+    DecompExtended::CRegistration s_NpcSpawnKeysRegistration(NPC_SPAWN_KEYS,
                                                            UpdateArrivalRadiusSpan);
     // The clearance added to an object's squared radius (IsClearOfObjects).
     float const OBJECT_CLEARANCE_SQ = 90000.0f;

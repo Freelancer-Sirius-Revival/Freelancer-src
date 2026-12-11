@@ -1,14 +1,14 @@
-# port_extended.ini
+# decomp_extended.ini
 
-`port_extended.ini` holds values that the original game keeps in its code: distances, speeds, times and limits that modders change by patching the binaries. Only the port reads it. `freelancer.ini` names it in `[Data]` like the other data files, `port_extended = port_extended.ini`, relative to the data folder; without that line or without a key every value is the original one.
+`decomp_extended.ini` holds values that the original game keeps in its code: distances, speeds, times and limits that modders change by patching the binaries. Only the decomp reads it. `freelancer.ini` names it in `[Data]` like the other data files, `decomp_extended = decomp_extended.ini`, relative to the data folder; without that line or without a key every value is the original one.
 
-*File location:* any path relative to the data folder, as `freelancer.ini` names it. The template [bin/port_extended.ini](../../bin/port_extended.ini) lists every key at its default, commented out.
+*File location:* any path relative to the data folder, as `freelancer.ini` names it. The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its default, commented out.
 
 Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; `text` takes the text as it is, without quotes; `colour` takes `r, g, b` or `r, g, b, a` with each component from 0 to 255, as the data files write colours (a colour without alpha in its range keeps its alpha; `r, g, b` for a key with alpha keeps the default's); `enum` takes one of the names in its range; `flags` takes any of the names in its range separated by commas, or nothing; `int list` takes whole numbers separated by commas. Names are not case-sensitive. A value outside its range, of the wrong type, or under an unknown section or key is logged once through FDUMP as an error (file, section, key, value and what is allowed) and the default stays. A key given twice takes the last line. *Read by* names the side that uses the value; *must match* means client and server each read their own file and have to hold the same value for the game to stay in step.
 
 *When it is read:* once, at process start, wherever the line stands in `[Data]`. `freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` reads it once it has opened the data folder. A DLL that loads later takes the values when it loads. Error lines reach the game's log once the log is set up (`[Error]` in `freelancer.ini`; on the server, when the server starts).
 
-This page, the template and `src/Game/Common/Core/PortExtendedNames.inc` are written by `tools/port_extended/generate.py` from the key tables in the code ([PortExtended.h](../../src/include/Common/PortExtended.h)).
+This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are written by `tools/decomp_extended/generate.py` from the key tables in the code ([DecompExtended.h](../../src/include/Common/DecompExtended.h)).
 
 ## `[Accounts]`
 

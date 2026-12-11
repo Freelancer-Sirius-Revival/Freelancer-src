@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\LoginMgr.cpp.
 
 #include "LoginMgr.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Core/Player.h"
 #include "Common/INIReader.h"
@@ -19,7 +19,7 @@
 #include "Space/PlayerSpawn.h"
 #include "Interface/ServerFilter.h"
 #include "Core/RegKeyStack.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "GunDll/Protocol.h"
 
 #include <algorithm>

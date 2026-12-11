@@ -2,8 +2,8 @@
 
 The community keeps a list of offsets at which the original game crashes, each given as a module and
 the offset from the Windows error dialog, with the cause as far as players and modders know it; the
-source is the Starport wiki page "Crash Offsets". This document maps each offset to the port's code
-and states the cause the code shows and what the port does in that case: in most cases it leaves
+source is the Starport wiki page "Crash Offsets". This document maps each offset to the decomp's code
+and states the cause the code shows and what the decomp does in that case: in most cases it leaves
 the bad item out and logs a line in `FLSpew.txt` that names the file, section or id to fix; where
 the game cannot go on it stops with a message that names the cause.
 
@@ -15,12 +15,12 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## common.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
-| af690 | `INIReader::INIReader` (`src/Game/Common/INI/INIReader.cpp`) | The constructor writes past an INI reader object that the calling program allocated too small (FLHook allocates 1024 of the 5480 bytes). | Unchanged: the cause lies in another program; every reader in the port is sized by the compiler. | |
+| af690 | `INIReader::INIReader` (`src/Game/Common/INI/INIReader.cpp`) | The constructor writes past an INI reader object that the calling program allocated too small (FLHook allocates 1024 of the 5480 bytes). | Unchanged: the cause lies in another program; every reader in the decomp is sized by the compiler. | |
 | 5e010 | `CFuse::UnBurn` (`src/Game/Common/Archetypes/Fuse.cpp`) | An `ignite_fuse` chain that leads back to the same fuse with the same sub-object and time (shipped in the `li_cruiser`, `br_destroyer`, `freeport7` and battleship fuse files) makes the inner `UnBurn` erase the burn the outer call is still working on. | Carries on: the burn is taken out before its actions are undone, so the inner call finds none. Valid data reaches it, so nothing is logged. | |
 | e3f9d | `p_calloc` in the physics library (`src/ThirdParty/IVP`) | The allocation fails when the 32-bit process has no address space left. | Unchanged: memory exhaustion, no data cause. | |
-| f24a0 | `IVP_VHash::RemoveElem` (`src/ThirdParty/IVP/ivp_utility/ivp_vhash.cpp`) | The original writes to address 0 on purpose when the element to remove is not in the hash. | Already handled: the port returns no element and the callers ignore it. Why an element would be missing is not known. | |
+| f24a0 | `IVP_VHash::RemoveElem` (`src/ThirdParty/IVP/ivp_utility/ivp_vhash.cpp`) | The original writes to address 0 on purpose when the element to remove is not in the hash. | Already handled: the decomp returns no element and the callers ignore it. Why an element would be missing is not known. | |
 | 103141 | `IVP_Priority_Pool::Insert` (`src/ThirdParty/IVP/ivp_physics/ivp_hull_manager.cpp`) | An insert into an empty hull pool with an infinite key reads an entry far past the pool. | Carries on: an empty pool takes the entry as its head. Where the infinite hull value comes from is open. | |
 | 603d6 | `IObjInspectImpl::IsTargetable` (`src/Game/Common/Objects/IObjInspectImpl.cpp`) | The inspect object holds an object that has been destroyed. | Unchanged: the holder that keeps the stale object is not known (see the open rows). | |
 | 4f486 | `CObject::~CObject` (`src/Game/Common/Objects/Object.cpp`) | The per-class object list is already destroyed or overwritten when the object leaves it. No link to `.cmp` reading is visible. | Unchanged: cause not found (see the open rows). | |
@@ -51,12 +51,12 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 | 6c282 | `CFormationBehavior::Evaluate` (`src/Game/Common/AI/Behaviors/FormationBehavior.cpp`) | The walk along the formation leaders meets a leader that has been destroyed. | Unchanged: how a stale leader remains is not known (see the open rows). | |
 | 10ac1 | `GoodInfoList::ReadGoodBlock` (`src/Game/Common/Archetypes/GoodList.cpp`) | A ship package's `hull` line names no good defined before it. | Carries on and logs: the package is left out. | `<goods file>: [Good] <package> names hull <name>, which is no earlier good; the good is left out` |
 | 5d9d4 | `CFuse::CFuse` copy (`src/Game/Common/Archetypes/Fuse.cpp`) | The same failed fuse lookup as 5da50; for a mission solar it is the `death_comm` fuse that no fuse file defines. | Already handled: the callers test the lookup. | `Fuse(<id>) not found in FuseDB. Aborting.` |
-| 1ace | `RoomData` copy (no counterpart in the port) | The instruction at the offset reads no game data and faults only with a damaged stack. No link to `.sur` data. | Unchanged: no data cause. | |
-| b186 | map erase helper (no counterpart in the port) | The same as 1ace. | Unchanged: no data cause. | |
+| 1ace | `RoomData` copy (no counterpart in the decomp) | The instruction at the offset reads no game data and faults only with a damaged stack. No link to `.sur` data. | Unchanged: no data cause. | |
+| b186 | map erase helper (no counterpart in the decomp) | The same as 1ace. | Unchanged: no data cause. | |
 
 ## content.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 490a5 | `CGcsConversationManager::QueueConversation` (`src/Game/Content/Comms/Gcs.cpp`) | The fault follows a failed allocation of a conversation; the dying-ships case does not reach it. | Unchanged: memory exhaustion. | |
 | c45a2 | `SetLeaderGuideTargets` (`src/Game/Content/SpaceSupport/SpawnPlacement.cpp`) | The instruction at the offset cannot fault in this build; the offset belongs to another build (probably the c458f case). | Unchanged: the offset cannot be resolved. | |
@@ -94,7 +94,7 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## server.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 3954990 | `Server_GetLaunchPosition` (`src/Game/Server/Space/ObjectLookup.cpp`) | The offset lies outside the module. By the stated cause: a base with `universe.ini` and `mbases.ini` entries but no object in its system has no launch point (the fault of 14990). | Carries on and logs: the ship launches at the system's origin. | `Base <base> has no object in its system to launch from; the ship launches at the system's origin` |
 | 78d3 | `pub::SpaceObj::Dock` (`src/Game/Server/Space/PubSpace.cpp`) | A dock request at an object that is no ship or solar (loot, a munition, an asteroid; a client can send any id) dequeues through the missing dock host. | Carries on and logs: the request is refused. | `Ship <id> asks to dock with object <id>, which is not a ship or solar; the request is refused` |
@@ -111,7 +111,7 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## freelancer.exe
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 6100 | `PartCacheEntry::BuildFromWire` (`src/Freelancer/Client/Common/Graphics/PartCache.cpp`) | A `VMeshWire` uses a vertex past its mesh's vertices, or more vertices than it declares. | Carries on and logs: the part is left out of the wireframe. | `VMeshWire of VMeshData <crc> uses vertex <n> of a mesh with <n> vertices or more than its <n> remapped vertices; the part is left out of the wireframe` |
 | 114764 | `TradeLaneRingRuntime::PlayTravelEffect` (`src/Freelancer/Client/Space/Effects/TradeLaneRingRuntime.cpp`) | A `next_ring` names a solar that is no lane ring. | Already handled: the lane ends there. | |
@@ -140,7 +140,7 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## alchemy.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 701b | `CNestedSingleRamp::Eval` (`src/Engine/Alchemy/Ramp.cpp`) | An outer time or key time that is not a number matches no key segment, and the blend reads past the last key. | Carries on and logs once per process: the last key's value is used. Where the bad time comes from is open. | `An Alchemy nested ramp is evaluated at outer time <t>, which lies in none of its key segments because it or a key time is not a number; the last key's value is used` |
 | 1f3a6 | `CFXEffectObject::BindRec8Associates` (`src/Engine/Alchemy/FXEffectObject.cpp`) | A node pair of an effect names an id that no node of the effect has. | Carries on and logs: the pair is left out. | `Effect <name> pairs node <a> with node <b>, but the effect has no node with the first id; the pair is left out` |
@@ -148,19 +148,19 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## dalib.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 4353 | `CDPMsgList::Add` (`src/Engine/DALib/DPMsgList.cpp`) | A 12-byte allocation fails. | Unchanged: memory exhaustion. | |
 
 ## rendcomp.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 11163 | `CFVMeshPart::ChannelPresent` (`src/Engine/RendComp/FVMeshPart.cpp`) | A mesh part names mesh data that is not loaded, and its face groups are read through the missing data. | Carries on and logs once per id: the part has no geometry. | `A VMesh part names mesh data <crc>, which is not loaded; the part has no geometry` |
 
 ## engbase.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 124bd | `CEngineObject::GetInstanceParent` (`src/Engine/EngBase/EngineObject.cpp`) | An instance index whose instance has been released. | Unchanged: indices have no registry to test against; which caller keeps the index is open. | |
 | 11731 | `CEngineObject::DestroyInstance` (`src/Engine/EngBase/EngineObject.cpp`) | The same instance is destroyed twice. | Carries on and logs: a second destroy is ignored. Which caller destroys twice is open. | `Engine: destroy_instance: instance <ptr> is already destroyed; the call is ignored` |
@@ -168,32 +168,32 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 
 ## flmaterials.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 5b33 | `CEnvMapMaterial::Bind` (`src/Engine/FLMaterials/FLMaterialClasses.cpp`) | The material that an environment-map material replaces has been released before the queued draw. No texture is involved. | Unchanged: the release is not confirmed (see the open rows). | |
 
 ## thorn.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 5dd2 | `ParseMotionEvent` in `ForeachEvent` (`src/Engine/Thorn/ThornLuaLoadParser.cpp`) | A motion event of a Thorn scene names a primary entity the scene does not have. | Carries on and logs: the event is left out. | `THORN: Event of type <n>(<name>) names primary entity "<name>", which the scene does not have; the event is left out.` |
 
 ## shading.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | f658 | `DecodeTGATexture` via `CTextureLibrary::LoadTGATexture` (`src/Engine/Shading/TextureLibrary.cpp`) | A TGA mip holds fewer bytes than its header describes (a run-length TGA or a cut-off file). The particle limits in `freelancer.ini` play no part. | Carries on and logs: the mip is left out. | `load_tga_mips: <tex>: mip <n> holds <size> bytes, fewer than its header describes (run-length TGA files are not supported); the mip is left out` |
 | 12f1e | `CTextureLibrary::GetTextureFrame` (`src/Engine/Shading/TextureLibrary.cpp`) | A texture record that is no longer valid. A missing `puff_shape` gives no record, which the cloud draw tests. | Unchanged: no path to a bad record found (see the open rows). | |
 
 ## rp8.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
-| 33b2f | D3DX8 block copy (no counterpart in the port) | Microsoft D3DX8 code copies compressed blocks of a texture whose size is no power of two. | Unchanged: the port's renderer uses its own loader, which copies whole blocks. | |
+| 33b2f | D3DX8 block copy (no counterpart in the decomp) | Microsoft D3DX8 code copies compressed blocks of a texture whose size is no power of two. | Unchanged: the decomp's renderer uses its own loader, which copies whole blocks. | |
 
 ## ntdll.dll
 
-| Offset | Function in the port | Cause | What the port does | Log or message |
+| Offset | Function in the decomp | Cause | What the decomp does | Log or message |
 |---|---|---|---|---|
 | 3ff05 | none | An incompatible `d3d8.dll` wrapper damages the heap. | Unchanged: a foreign DLL. | |
 | 11689 | `CEqObj::AllocEquip` (`src/Game/Common/Objects/EqObj.cpp`), loader `LoadEquipKey` (`src/Game/Server/CharacterFile.cpp`) | An `equip` or `cargo` line of a save whose archetype cannot be equipped is left out with the existing warning; no heap damage follows on the paths checked. | Unchanged: the heap damage is not found (see the open rows). | `alloc_equip: Archetype[<nickname>] not supported/equippable!` |

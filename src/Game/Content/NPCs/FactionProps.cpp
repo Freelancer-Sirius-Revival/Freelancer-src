@@ -6,7 +6,7 @@
 #include "FactionProps.h"
 
 #include "Core/ContentInternal.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"
@@ -14,7 +14,7 @@
 #include "Encounters/Formations.h"
 #include "Guides/Guides.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "DACOM/DACOM.h"
@@ -195,16 +195,16 @@ namespace
     // The bound of ApplyFactionReputationChange: the float 1.0 less the double margin 0.1.
     double s_ReputationChangeLimit = (double)1.0f - 0.1;
 
-    const PortExtended::CKey REPUTATION_LIMIT_KEYS[] = {
-        PortExtended::Double("Reputation", "max_reputation", &s_ReputationChangeLimit, 0.9,
-                             PortExtended::SIDE_SERVER, "reputation",
+    const DecompExtended::CKey REPUTATION_LIMIT_KEYS[] = {
+        DecompExtended::Double("Reputation", "max_reputation", &s_ReputationChangeLimit, 0.9,
+                             DecompExtended::SIDE_SERVER, "reputation",
                              "Highest reputation (and, negated, lowest) that kills, damage, "
                              "bribes, mission rewards and empathy can take a faction standing "
                              "to; a reputation that is set directly is not limited.")
             .Range(0.0, 1.0),
     };
 
-    PortExtended::CRegistration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
+    DecompExtended::CRegistration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
 
     // The reputation clamp of ApplyFactionReputationChange to -s_ReputationChangeLimit ..
     // s_ReputationChangeLimit (x87). The original tests the upper bound twice, once on the

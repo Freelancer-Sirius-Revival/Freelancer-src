@@ -1,7 +1,7 @@
 // Universe: the star-system and zone database of Common.dll, loaded from the universe ini files.
 //
 // ISystem and IZone describe a system and its zones, and Startup / Shutdown build and free the
-// tables. Maps are the port's std::map, not VC6's. The zone implementation is CZone
+// tables. Maps are the decomp's std::map, not VC6's. The zone implementation is CZone
 // (Zone.h). See docs/re/common.md (Universe).
 //
 // Retail: Common.dll, Common\Systems.cpp.
@@ -100,7 +100,7 @@ namespace Universe
     // Universe::ISystem -- the interface of a star system. The concrete class is
     // CmnUniverse::CSystem (src/Game/Common/Universe/UniverseInternal.h, UniverseSystem.cpp):
     // ISystem + CCommReferrable + the tables the functions hand out. The original interface
-    // carries no data; the data members below are the port's storage for the scalar getters:
+    // carries no data; the data members below are the decomp's storage for the scalar getters:
     // they stay on the interface because about seventy readers across Common, Server and
     // freelancer read them directly. CSystem's getters return exactly these fields, so both
     // paths agree. Functions are named after the field or behaviour their original body shows.
@@ -254,7 +254,7 @@ namespace Universe
     // (src/Game/Common/Universe/Zone.h, src/Game/Common/Universe/Zone.cpp); nothing outside
     // Common.dll constructs one.
     //
-    // The original interfaces carry no data. The data members below are the port's storage
+    // The original interfaces carry no data. The data members below are the decomp's storage
     // for the getters: they stay on the interface, protected for CZone and read elsewhere
     // through the non-virtual getters below. Every virtual that returns one of them returns
     // exactly that field, so both paths agree.

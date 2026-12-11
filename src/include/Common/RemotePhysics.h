@@ -27,7 +27,7 @@
 // SetLogging, the copy constructor and operator=) plus their own vftable. The three modules'
 // copies of the eight are identical. The other seven members exist only in Common.dll.
 //
-// The port mirrors this with a class-level SHARED_INLINE_API (dllexport in Common, Server
+// The decomp mirrors this with a class-level SHARED_INLINE_API (dllexport in Common, Server
 // and the exe): the eight shared members are inline below, so each module emits its own
 // copy and vftable; the seven Common-only members have their only bodies in
 // src/Game/Common/Physics/RemotePhysics.cpp and the other modules bind to Common.lib's import

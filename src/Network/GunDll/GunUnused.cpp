@@ -4,7 +4,7 @@
 // the original's order, with its results) and then returns E_NOTIMPL where the original would
 // build and send a message, start a request or handle a row.
 //
-// Port-only form of: gundll.dll, IGunHttp, IGunAccount, IGunChat, IGunFriends, IGunXml.
+// Decomp-only form of: gundll.dll, IGunHttp, IGunAccount, IGunChat, IGunFriends, IGunXml.
 
 #include "GunConnection.h"
 #include "GunMessageFields.h"

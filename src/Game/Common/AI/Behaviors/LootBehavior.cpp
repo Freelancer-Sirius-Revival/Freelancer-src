@@ -8,7 +8,7 @@
 #include "LootBehavior.h"
 #include "Common/Loot.h"
 
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -16,7 +16,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/SystemManager.h"
-#include "Port/OptionalFixes.h"        // FL_FIX_NPC_LOOT_SCAN
+#include "Decomp/OptionalFixes.h"        // FL_FIX_NPC_LOOT_SCAN
 
 #include <cstring>
 

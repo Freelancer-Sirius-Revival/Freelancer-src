@@ -1,7 +1,7 @@
 // The list server's log. Console output goes through WriteConsoleW so that names in any script
 // show as they are; when the output is redirected the UTF-8 bytes are written unchanged.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "Log.h"
 

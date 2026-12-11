@@ -5,7 +5,7 @@
 // Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "RoomControl.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Alchemy/Alchemy.h"
 #include "AnimScriptSet.h"

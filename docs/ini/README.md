@@ -23,7 +23,7 @@ All other pages assume it.
 | Parsing | [parsers.md](parsers.md) | `INI_Reader` and the DACOM `IProfileParser`; value parsing rules; path resolution |
 | Engine | [engine-dacom.md](engine-dacom.md) | `DACOM.INI` / `dacomsrv.ini`: `[Libraries]`, `DllPath`, `DACOM` env var, and the sections of every engine module |
 | Master file | [freelancer-ini.md](freelancer-ini.md) | `freelancer.ini`: every section/key and the `[Data]` file lists |
-| Port | [port_extended.md](port_extended.md) | `port_extended.ini`: the port's own settings for values the original keeps in its code |
+| Decomp | [decomp_extended.md](decomp_extended.md) | `decomp_extended.ini`: the decomp's own settings for values the original keeps in its code |
 | State | [saves-and-initial-world.md](saves-and-initial-world.md) | `InitialWorld.ini`, `.fl` save games, new-character templates |
 | Discovery | [data-driven-files.md](data-driven-files.md) | INI files that are only found because another INI names them |
 | World | [world-data.md](world-data.md) | `universe.ini`, systems (Common side), bases, rooms, markets, costumes, new character, fuses, reputation |

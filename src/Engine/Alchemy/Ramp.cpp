@@ -8,8 +8,8 @@
 #include "Shared.h"
 #include "FXBillboardAppearance.h"
 #include "MathKernels.h"
-#include "Port/BitCast.h"
-#include "Port/OptionalFixes.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <intrin.h>
 #include <xmmintrin.h>

@@ -411,7 +411,7 @@ public:
             FIELD_TARGETING_ALWAYS = 3,
         };
         // One "attack_preference" / "attack_order" record: an AttackClass (ATTACK_CLASS_END
-        // terminates the list), a range and an AttackWeapon mask. The type name is the port's.
+        // terminates the list), a range and an AttackWeapon mask. The type name is the decomp's.
         struct AttackPreference
         {
             int32_t  ShipClass;

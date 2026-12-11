@@ -13,7 +13,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/HardpointInfo.h"
 #include "EngBase/IEngineInstance.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 struct IFileSystem;
 struct IChannelArchetype;

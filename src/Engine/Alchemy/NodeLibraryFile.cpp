@@ -6,7 +6,7 @@
 
 #include "Shared.h"
 #include "NodeLibraryFile.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
 // The concrete ramp classes the node-lib readers construct with `new`, as the original

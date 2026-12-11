@@ -14,7 +14,7 @@
 #include "NeuroNet/Chat/MsgWin.h"
 #include "Network/ConnectFlow.h"
 #include "DACOM/DACOM.h"
-#include "Port/PortVersion.h"
+#include "Decomp/DecompVersion.h"
 #include "Core/DataConfigProgress.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Common/Fonts/FontImp.h"
@@ -57,7 +57,7 @@
 
 #include "Common/PlayerAccount.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
@@ -126,23 +126,23 @@ namespace
     bool s_ShowSinglePlayerButtons = true;
     bool s_ShowMultiplayerButton = true;
 
-    const PortExtended::CKey MAIN_MENU_KEYS[] = {
-        PortExtended::Bool("MainMenu", "show_single_player_buttons",
-                           &s_ShowSinglePlayerButtons, true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey MAIN_MENU_KEYS[] = {
+        DecompExtended::Bool("MainMenu", "show_single_player_buttons",
+                           &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows NEW GAME and LOAD GAME; false leaves their "
                            "places in the column empty."),
-        PortExtended::Bool("MainMenu", "show_multiplayer_button", &s_ShowMultiplayerButton,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("MainMenu", "show_multiplayer_button", &s_ShowMultiplayerButton,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows MULTIPLAYER; false leaves its place in the "
                            "column empty."),
-        PortExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, 0x4f7,
-                          PortExtended::SIDE_CLIENT, "string id",
+        DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, 0x4f7,
+                          DecompExtended::SIDE_CLIENT, "string id",
                           "Format of the version line of the main menu and the server list; "
                           "the string has to hold two %d (major and minor version).")
             .Range(0.0, 1048575.0),
     };
 
-    PortExtended::CRegistration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
+    DecompExtended::CRegistration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
 
     // Whether the main column shows the entry of command.
     bool MainColumnSlotShown(int command)
@@ -512,10 +512,10 @@ void MenuNavState::EnterMainMenu()
             ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
-        // The port's version follows the game's.
+        // The decomp's version follows the game's.
         size_t const gameVersionLength = wcslen(text);
         swprintf(text + gameVersionLength, 0x100 - gameVersionLength,
-                 PortVersion::MENU_SUFFIX_FORMAT, PortVersion::MAJOR, PortVersion::MINOR);
+                 DecompVersion::MENU_SUFFIX_FORMAT, DecompVersion::MAJOR, DecompVersion::MINOR);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
     }
 

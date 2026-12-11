@@ -1686,7 +1686,7 @@ class MultiplayerServer:
         self.exit_code = self.proc.wait(timeout=10)
 
 
-# The server's log lines about connections without login (port_extended.ini [Connections]).
+# The server's log lines about connections without login (decomp_extended.ini [Connections]).
 SERVER_LIMIT_LINES = [
     ("refused", re.compile(r"connect from \S+ refused", re.I)),
     ("login_timeout", re.compile(r"closed: no login within", re.I)),
@@ -2088,7 +2088,7 @@ def run_scenario(
             raise ValueError(f"mp_host must be loopback or one of this machine's addresses: {mp_host}")
         client_args.append(f"-s{mp_host}:{mp_port}")
         # original_server = <folder>: the original installation's FLServer.exe (a copy of it)
-        # serves the port's client.
+        # serves the decomp's client.
         server_bin = staging_bin
         original = probe_meta.get("original_server", "").strip()
         if original:

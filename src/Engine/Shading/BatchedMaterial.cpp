@@ -7,7 +7,7 @@
 // Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
 #include "Material.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"

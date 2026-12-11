@@ -279,7 +279,7 @@ void IVP_Controller_Phantom::remove_listener_phantom(IVP_Listener_Phantom* Liste
     // The original has no not-found test: the count drops regardless (an empty vector
     // wraps to 0xffff) and the shift starts at -1, so an absent listener writes
     // elems[-1] = elems[0] and shifts everything down; on an empty vector it walks 0x10000
-    // slots of foreign memory. The port leaves the vector alone when Listener is not in it.
+    // slots of foreign memory. The decomp leaves the vector alone when Listener is not in it.
     if (Index < 0)
     {
         return;

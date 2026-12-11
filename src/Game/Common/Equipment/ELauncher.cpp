@@ -20,7 +20,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -88,14 +88,14 @@ namespace
     // CanFire refuses while the owning ship travels in a trade lane.
     bool s_FireInTradeLane = false;
 
-    const PortExtended::CKey LAUNCHER_KEYS[] = {
-        PortExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
-                           PortExtended::SIDE_MUST_MATCH,
+    const DecompExtended::CKey LAUNCHER_KEYS[] = {
+        DecompExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: guns, missile launchers, mine and countermeasure droppers fire "
                            "while the ship travels in a trade lane."),
     };
 
-    PortExtended::CRegistration s_LauncherKeysRegistration(LAUNCHER_KEYS);
+    DecompExtended::CRegistration s_LauncherKeysRegistration(LAUNCHER_KEYS);
 } // namespace
 
 // Retail: 0x062992b0

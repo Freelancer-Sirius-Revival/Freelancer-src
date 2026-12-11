@@ -29,13 +29,13 @@
 #include <wchar.h>
 #include "Server/SpaceObjInfo.h"
 #include "Server/Controller.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/ResaleFractions.h"
 #include <cstddef>
 
 char g_RestartFileName[0x40] = "Restart";
 
-// The keys of port_extended.ini this file reads.
+// The keys of decomp_extended.ini this file reads.
 namespace
 {
     // The squared distance from the system origin a player ship may reach in multiplayer
@@ -54,38 +54,38 @@ namespace
     // off, a stored visit counts as VISIT_SHIPS alone.
     bool s_WreckLootOnce = true;
 
-    const PortExtended::CKey PLAYER_DATA_KEYS[] = {
-        PortExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
-                             750000.0, PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey PLAYER_DATA_KEYS[] = {
+        DecompExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
+                             750000.0, DecompExtended::SIDE_SERVER, "m",
                              "Distance from the system origin beyond which the server destroys a "
                              "player ship in multiplayer.")
             .AtLeast(0.0)
             .Squared(),
-        PortExtended::Int("Economy", "max_cash", &s_MaxCash, 999999999,
-                          PortExtended::SIDE_SERVER, "credits",
+        DecompExtended::Int("Economy", "max_cash", &s_MaxCash, 999999999,
+                          DecompExtended::SIDE_SERVER, "credits",
                           "Most credits a player can hold; also the cap of the net worth the "
                           "multiplayer cheat check compares. At most 1073741823, so that two "
                           "capped sums still fit a signed 32-bit number.")
             .Range(0.0, 1073741823.0),
-        PortExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, true,
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, true,
+                           DecompExtended::SIDE_SERVER,
                            "Single player loads the existing Restart.fl at login. Off: the old "
                            "Restart.fl is skipped and written anew from the new-game template "
                            "at every login."),
-        PortExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
+                           DecompExtended::SIDE_SERVER,
                            "Name, without .fl, of the save in each account folder that a new "
                            "single player game starts from; it is never offered for deletion. "
                            "A save of the old name counts as an ordinary save.")
             .FileName(),
-        PortExtended::Bool("Loot", "wreck_loot_once", &s_WreckLootOnce, true,
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Loot", "wreck_loot_once", &s_WreckLootOnce, true,
+                           DecompExtended::SIDE_SERVER,
                            "A wreck a player has already looted drops no cargo for that player "
                            "again. Off: only the wreck's own visit value decides, so story "
                            "wrecks can be looted again in later sessions."),
     };
 
-    PortExtended::CRegistration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
+    DecompExtended::CRegistration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
 } // namespace
 
 // Outside single player, IClient::PushToClient(ClientID, a null packet), with no null test

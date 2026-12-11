@@ -31,7 +31,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
@@ -67,39 +67,39 @@ namespace
     float s_PreviewPitch = -71.6442f;
     float s_PreviewRoll = 0.0f;
 
-    const PortExtended::CKey SHIP_DEALER_KEYS[] = {
-        PortExtended::Bool("ShipDealer", "select_ship_button", &s_SelectShipButton, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey SHIP_DEALER_KEYS[] = {
+        DecompExtended::Bool("ShipDealer", "select_ship_button", &s_SelectShipButton, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The ship dealer's \"Select Ship\" button opens the dealer with the "
                            "selected ship; false makes the button do nothing (a double click on "
                            "a buyable row still does)."),
-        PortExtended::Float("ShipDealer", "preview_spin_yaw", &s_PreviewSpinYaw, 0.0f,
-                            PortExtended::SIDE_CLIENT, "degrees per second",
+        DecompExtended::Float("ShipDealer", "preview_spin_yaw", &s_PreviewSpinYaw, 0.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees per second",
                             "Turn rate of the ship in the ship dealer's view about its vertical "
                             "axis."),
-        PortExtended::Float("ShipDealer", "preview_spin_pitch", &s_PreviewSpinPitch, 0.0f,
-                            PortExtended::SIDE_CLIENT, "degrees per second",
+        DecompExtended::Float("ShipDealer", "preview_spin_pitch", &s_PreviewSpinPitch, 0.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees per second",
                             "Turn rate of the ship in the ship dealer's view about its side "
                             "axis."),
-        PortExtended::Float("ShipDealer", "preview_spin_roll", &s_PreviewSpinRoll, 0.0f,
-                            PortExtended::SIDE_CLIENT, "degrees per second",
+        DecompExtended::Float("ShipDealer", "preview_spin_roll", &s_PreviewSpinRoll, 0.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees per second",
                             "Turn rate of the ship in the ship dealer's view about its long "
                             "axis."),
-        PortExtended::Float("ShipDealer", "preview_yaw", &s_PreviewYaw, 162.581f,
-                            PortExtended::SIDE_CLIENT, "degrees",
+        DecompExtended::Float("ShipDealer", "preview_yaw", &s_PreviewYaw, 162.581f,
+                            DecompExtended::SIDE_CLIENT, "degrees",
                             "Turn about the vertical axis of a ship selected in the ship "
                             "dealer's view."),
-        PortExtended::Float("ShipDealer", "preview_pitch", &s_PreviewPitch, -71.6442f,
-                            PortExtended::SIDE_CLIENT, "degrees",
+        DecompExtended::Float("ShipDealer", "preview_pitch", &s_PreviewPitch, -71.6442f,
+                            DecompExtended::SIDE_CLIENT, "degrees",
                             "Turn about the side axis of a ship selected in the ship dealer's "
                             "view."),
-        PortExtended::Float("ShipDealer", "preview_roll", &s_PreviewRoll, 0.0f,
-                            PortExtended::SIDE_CLIENT, "degrees",
+        DecompExtended::Float("ShipDealer", "preview_roll", &s_PreviewRoll, 0.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees",
                             "Turn about the long axis of a ship selected in the ship dealer's "
                             "view."),
     };
 
-    PortExtended::CRegistration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
+    DecompExtended::CRegistration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
 
     uintptr_t PointerArg(void const* pointer)
     {

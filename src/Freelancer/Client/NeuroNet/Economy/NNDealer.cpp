@@ -41,7 +41,7 @@
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/FixedString.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
@@ -64,7 +64,7 @@ unsigned int g_ClassesLeftOnOldShip =
 // Helpers local to this file.
 namespace
 {
-    const PortExtended::CEnumName DEALER_CLASS_NAMES[] = {
+    const DecompExtended::CEnumName DEALER_CLASS_NAMES[] = {
         {"commodity", DEALER_CLASS_COMMODITY},
         {"power", DEALER_CLASS_POWER},
         {"engine", DEALER_CLASS_ENGINE},
@@ -100,58 +100,58 @@ namespace
     // mount_ignores_hold_space).
     bool s_MountIgnoresHoldSpace = true;
 
-    const PortExtended::CKey DEALER_KEYS[] = {
-        PortExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey DEALER_KEYS[] = {
+        DecompExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Equipment and ships whose market entry asks for a higher rank than "
                            "the player's cannot be bought (single player; multiplayer with "
                            "rank_requirement_in_multiplayer). The server does not check rank."),
-        PortExtended::Bool("Dealer", "rank_requirement_in_multiplayer",
+        DecompExtended::Bool("Dealer", "rank_requirement_in_multiplayer",
                            &g_DealerRankRequirementInMultiplayer, false,
-                           PortExtended::SIDE_CLIENT,
+                           DecompExtended::SIDE_CLIENT,
                            "rank_requirement applies in multiplayer too; the client keeps the "
                            "rank the server reports for the player."),
-        PortExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
-                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
+                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes the commodity and equipment dealers refuse to "
                             "buy from the player. The refusal shows the engine message for "
                             "every class. Without engine, an engine can be sold and the ship is "
                             "then without one; the server has no engine rule."),
-        PortExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
-                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
+                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes the ship dealer refuses to move between the old "
                             "and the new ship. The refusal shows the engine message for every "
                             "class."),
-        PortExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
+        DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
                             DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
                                 DEALER_CLASS_POWER,
-                            DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+                            DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes of the old ship that do not move over to a new "
                             "ship the player buys; the rest moves to a free hardpoint of the new "
                             "ship, else into its hold."),
-        PortExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIds, 0x61c,
-                          PortExtended::SIDE_CLIENT, "string id",
+        DecompExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIds, 0x61c,
+                          DecompExtended::SIDE_CLIENT, "string id",
                           "Message the equipment and ship dealers show for a good or ship "
                           "whose required reputation the base does not meet.")
             .Range(0.0, 1048575.0),
-        PortExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
-                           &s_RequireCapableHardpoint, true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
+                           &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Under the weapons and equipment filters a good no hardpoint of the "
                            "ship can take is greyed and refused; false leaves the refusal to "
                            "require_free_hardpoint, and with both false it goes into the cargo "
                            "hold."),
-        PortExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
+                           true, DecompExtended::SIDE_CLIENT,
                            "Under the weapons and equipment filters a good whose hardpoints are "
                            "all taken (or that none takes) is refused; false sells it into the "
                            "cargo hold."),
-        PortExtended::Bool("EquipmentDealer", "mount_ignores_hold_space",
-                           &s_MountIgnoresHoldSpace, true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("EquipmentDealer", "mount_ignores_hold_space",
+                           &s_MountIgnoresHoldSpace, true, DecompExtended::SIDE_CLIENT,
                            "A good bought onto a free hardpoint needs no room in the cargo "
                            "hold; false applies the hold-space limit to it too."),
     };
 
-    PortExtended::CRegistration s_DealerKeysRegistration(DEALER_KEYS);
+    DecompExtended::CRegistration s_DealerKeysRegistration(DEALER_KEYS);
 
     // Whether the dealer refuses an item of classType: its class is in classes.
     bool DealerRefusesClass(unsigned int classes, int classType)
@@ -249,7 +249,7 @@ namespace
 void CNNDealer::CreateControls()
 {
     // Every position is absolute (the dealer half of the screen); where x87 keeps
-    // an intermediate at extended precision across two operations, the port carries it in
+    // an intermediate at extended precision across two operations, the decomp carries it in
     // double. The results of the row controls are not kept: CNNInventory's BindControls finds
     // them by name.
     float priceColumn = 0.025f;

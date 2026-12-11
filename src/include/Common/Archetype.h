@@ -101,7 +101,7 @@ namespace SubObjectID
 }
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
+// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The decomp
 // exports the modern MSVC instantiation instead: the definition is in ArchetypeShips.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
@@ -284,14 +284,14 @@ namespace Archetype
     };
 
     // Callback for the Enum* functions: Enumerate() is called once per record; return true to
-    // continue. The method name is the port's.
+    // continue. The method name is the decomp's.
     struct CArchEnumeratorArchetype  // retail: ArchEnumerator
     {
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
 
     // The client archetype companion a CRootArchetype holds (Companion), implemented in
-    // freelancer.exe (Client\cmn\CliArch.cpp in the original). The method names are the port's.
+    // freelancer.exe (Client\cmn\CliArch.cpp in the original). The method names are the decomp's.
     // See docs/re/freelancer_cliobj.md.
     struct ICliObj
     {

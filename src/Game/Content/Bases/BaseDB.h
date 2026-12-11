@@ -89,7 +89,7 @@ struct BaseNpcRumor
 };
 
 // The feeling thresholds indexed by the know / rumor level ([Bar] rumor_reputation_level_0
-// to _3 of port_extended.ini).
+// to _3 of decomp_extended.ini).
 extern float g_BaseNpcRepThresholds[4];
 
 // The feeling a bar bribe raises the player's reputation with its group to; a bribe is offered

@@ -4,10 +4,10 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2Internal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cstddef>
 #include <cstdarg>

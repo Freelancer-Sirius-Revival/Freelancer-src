@@ -8,7 +8,7 @@
 // an entry of the holder with that identity exists and identity_hold_seconds after the last one
 // went away; then the identity passes to the address of the oldest remaining entry with it.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

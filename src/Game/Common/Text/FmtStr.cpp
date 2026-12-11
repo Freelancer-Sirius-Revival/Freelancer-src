@@ -34,7 +34,7 @@ void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int
 
 void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& remaining)
 {
-    // Port-only: the original passes a size of 0 to Unflatten, which reads on past remaining
+    // Decomp-only: the original passes a size of 0 to Unflatten, which reads on past remaining
     // when the entry there is longer. Here fmt is emptied (as Unflatten of nothing does) and
     // nothing moves when the entry does not fit in remaining or nests deeper than 16 levels.
     if (remaining <= 0 || FmtStrFlatSize(buffer, (unsigned int)remaining) == 0)
@@ -445,7 +445,7 @@ FmtStr::~FmtStr()
 const FmtStr& FmtStr::operator=(const FmtStr& other)
 {
     // The id, a deep copy of the chain, then all fourteen counters. Returns a const reference.
-    // Port-only: the original has no self test (self-assignment frees the chain it is about to
+    // Decomp-only: the original has no self test (self-assignment frees the chain it is about to
     // copy); here self-assignment keeps the chain.
     if (this != &other)
     {

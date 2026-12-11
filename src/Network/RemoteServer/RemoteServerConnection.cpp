@@ -16,11 +16,11 @@
 #include "Common/CmnMisc.h"
 // CollisionGroupDesc's complete definition, for IClient::SendServerSetCollisionGroups.
 #include "Common/Archetype.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/Net.h"
 #include "RPC/Packet.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <list>
 #include <cstdio>
@@ -42,14 +42,14 @@ namespace
     // the stack buffer is encoded into a heap buffer of this size.
     int s_MaxClientPacketSize = 0x2800;
 
-    const PortExtended::CKey PACKET_KEYS[] = {
-        PortExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
-                          PortExtended::SIDE_CLIENT, "bytes",
+    const DecompExtended::CKey PACKET_KEYS[] = {
+        DecompExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
+                          DecompExtended::SIDE_CLIENT, "bytes",
                           "Largest packet the game sends to the server; a larger one is not sent.")
             .Range(10240.0, 16777216.0),
     };
 
-    PortExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+    DecompExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
 
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();

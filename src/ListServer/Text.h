@@ -1,7 +1,7 @@
 // Text helpers of the list server: UTF-8 checks, the cleaning and escaping of values that pass from
 // one peer to another, the protocol's numbers and its 64-character coding of binary values.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

@@ -5,7 +5,7 @@
 // values and the identical-layout D3DLIGHT, D3DMATERIAL and D3DXIMAGE_INFO structures, which RP9
 // translates to Direct3D 9 calls internally.
 //
-// Port-only: stands in for the DirectX 8 SDK headers, which the Windows SDK does not ship.
+// Decomp-only: stands in for the DirectX 8 SDK headers, which the Windows SDK does not ship.
 
 #pragma once
 

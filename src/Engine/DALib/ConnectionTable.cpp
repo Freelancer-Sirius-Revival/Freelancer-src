@@ -1,7 +1,7 @@
 // The limits on connections that have not logged in yet: CConnectionTable, CLogBudget and
 // ConnectionAddressKey (ConnectionTable.h).
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #include "ConnectionTable.h"
 

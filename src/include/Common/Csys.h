@@ -51,7 +51,7 @@ COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
 COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init
 COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);
 
-// Port helper, not a retail export; Common.dll-internal (RoomData.cpp only).
+// Decomp helper, not a retail export; Common.dll-internal (RoomData.cpp only).
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient);
 
 // Orthonormal 3x3: column 2 = -normalize(direction).
@@ -71,7 +71,7 @@ COMMON_API Csys __cdecl DALibEngineGetCsys(long handle);  // retail: DALib_Engin
 // normally the transform's own column 1 orthogonalised against that direction; when the
 // two are (exactly) parallel retail falls back to column 0. Retail decides this by truncating
 // the dot product to an integer, taking the integer abs and comparing it with 0.98 (the
-// author's abs() was the <stdlib.h> one applied to a float); the port matches that. Returns
+// author's abs() was the <stdlib.h> one applied to a float); the decomp matches that. Returns
 // the transform's rotation unchanged when the two positions coincide.
 COMMON_API Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target);
 

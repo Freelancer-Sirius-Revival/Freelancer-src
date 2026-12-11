@@ -172,7 +172,7 @@ struct COMMON_API TextFile32 : public FileMap
 };
 
 // Retail exports only the public API below, member by member (no private helper and
-// no static constant of this port leaves the DLL), so the class itself is not dllexport.
+// no static constant of this decomp leaves the DLL), so the class itself is not dllexport.
 //
 // INIReader reads a text INI file or a binary BINI file through one interface: headers,
 // values and their parameters.

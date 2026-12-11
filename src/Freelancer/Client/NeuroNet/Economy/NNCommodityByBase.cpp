@@ -33,7 +33,7 @@
 #include "Common/BaseData.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -83,24 +83,24 @@ namespace
                                                        196842, 196690, 196764, 196765, 196799};
     unsigned int s_HiddenBaseNameCount = 10;
 
-    const PortExtended::CKey COMMODITY_BY_BASE_KEYS[] = {
-        PortExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey COMMODITY_BY_BASE_KEYS[] = {
+        DecompExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A commodity's info card and trade route window list every visited "
                            "base with a market for it, with its price and whether it sells the "
                            "commodity; false leaves both lists empty."),
-        PortExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIds,
+        DecompExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIds,
                               &s_HiddenBaseNameCount,
                               "261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, "
                               "196765, 196799",
-                              PortExtended::SIDE_CLIENT, "string id",
+                              DecompExtended::SIDE_CLIENT, "string id",
                               "Bases, by the string id of their name, that a commodity's info "
                               "card and trade route window leave out; bases without a name are "
                               "always left out. Up to 64 values.")
             .Range(0.0, 1048575.0),
     };
 
-    PortExtended::CRegistration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
+    DecompExtended::CRegistration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
 
     // True when the window may not stay open: docked with a base-service window
     // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",
@@ -474,7 +474,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     }
 
     // 13 lines. Retail computes Y on x87 with one rounding at the store; the product and the
-    // difference are exact in double, so the port's one rounding gives the same float.
+    // difference are exact in double, so the decomp's one rounding gives the same float.
     float const lineTop = 0.153f;
     float const lineStep = 0.03f;
     for (int line = 0; line < 13; ++line)

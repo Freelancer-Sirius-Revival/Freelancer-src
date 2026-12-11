@@ -15,7 +15,7 @@
 #include "Common/Object.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "GateTunnel.h"
 #include "Core/Globals.h"
 #include "ParticleEffect.h"
@@ -44,16 +44,16 @@ namespace
     // The camera shake amplitude of a jump.
     float s_JumpShakeAmplitude = 0.015f;
 
-    const PortExtended::CKey JUMP_EFFECT_KEYS[] = {
-        PortExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, 0.015f,
-                            PortExtended::SIDE_CLIENT, "radians",
+    const DecompExtended::CKey JUMP_EFFECT_KEYS[] = {
+        DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, 0.015f,
+                            DecompExtended::SIDE_CLIENT, "radians",
                             "Camera shake amplitude in a jump: it grows to this while the ship "
                             "jumps out, holds it in the tunnel and falls to 0 while the ship "
                             "jumps in.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
+    DecompExtended::CRegistration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
 
     // The CSolar fetch: the object when it is of CLASS_SOLAR, else null.
     CSolar const* AsSolar(CObject const* obj)

@@ -12,7 +12,7 @@
 // (CREATESOLAR), rpclocal's marshaller reads it back field by field, and
 // rpclocal's receiver delivers its own static copy to the client's IClient.
 // The original compiles the same struct into both DLLs from a shared header
-// with inline members, and so does the port: every module that constructs one
+// with inline members, and so does the decomp: every module that constructs one
 // gets its own copy. Nothing is exported, and nothing here is a binary
 // interface of the original: the two std::list members and the DamageList are
 // this toolchain's containers on both sides of the call, which is why both
@@ -162,7 +162,7 @@ struct CEqObjCreateInfo
         VibeGroupID = -1;
         Equipment.End = Equipment.begin();
         CollisionGroups.clear();
-        // The original's list erase decrements the list's own size. The port's
+        // The original's list erase decrements the list's own size. The decomp's
         // DamageList keeps that count a second time in Count, so both go to zero
         // together; the tail members are left alone as in the original.
         Damage.Entries.clear();

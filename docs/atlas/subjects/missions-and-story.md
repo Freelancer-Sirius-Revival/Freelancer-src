@@ -19,7 +19,7 @@ The story is a chain of mission controllers in Content.dll. Each story mission i
 ## Where it lives
 - Content: the mission and story code in `src/Game/Content/Missions`.
 - Server: the controller messages ([[Server::IServerImpl::BaseEnter]] is one source) and the `pub::` exports the actions call.
-- freelancer: the mission briefing, objectives in the NeuroNet and the story star.
+- Freelancer: the mission briefing, objectives in the NeuroNet and the story star.
 
 ## Data files
 - DATA/MISSIONS/M01A/m01a.ini [Trigger] [MsnShip] [ObjList] [NPC] [Dialog] [NNObjective]: the script of the first story mission.

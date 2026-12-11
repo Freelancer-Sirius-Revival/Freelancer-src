@@ -7,7 +7,7 @@
 
 #include "NebulaEffect.h"
 #include "NebulaEffectInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/ColorRGB.h"
 
 #include "Space/Effects/CliLauncher.h"
@@ -47,7 +47,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "Port/OptionalFixes.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <windows.h>
 

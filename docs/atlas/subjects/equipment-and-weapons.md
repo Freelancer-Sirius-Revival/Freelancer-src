@@ -20,7 +20,7 @@ Everything a ship carries is equipment: a [[CEquip]] created from an equipment a
 ## Where it lives
 - Common: the equipment classes in `src/Game/Common/Equipment` and their archetypes in `src/Game/Common/Archetypes`.
 - Server: the server equipment listeners in [[src/Game/Server/Space/ServerEquip.cpp]].
-- freelancer: the effect wrappers in [[src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp]] and [[src/Freelancer/Client/Space/Effects/CliLauncher.cpp]].
+- Freelancer: the effect wrappers in [[src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp]] and [[src/Freelancer/Client/Space/Effects/CliLauncher.cpp]].
 - RemoteClient: the codecs of equipment records in the shared packet code.
 
 ## Data files

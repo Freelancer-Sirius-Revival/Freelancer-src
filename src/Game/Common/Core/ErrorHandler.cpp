@@ -65,7 +65,7 @@ namespace
     }
 
     // name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
-    // real file ("wb"). Port-only: the original copies name into the 0x80-byte buffer with an
+    // real file ("wb"). Decomp-only: the original copies name into the 0x80-byte buffer with an
     // unbounded loop; here the copy stops at the buffer.
     // Retail: 0x0630b0f0
     void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
@@ -216,7 +216,7 @@ namespace ErrorHandler
 
     // Formats only while buffer[0] is still 0 (an empty result is re-formatted for the next
     // node), appends "\n" through a 0x200-byte buffer, and writes only to nodes with a FILE*.
-    // Port-only: the original's format buffer is 0x100 bytes with an unbounded vsprintf; here it
+    // Decomp-only: the original's format buffer is 0x100 bytes with an unbounded vsprintf; here it
     // formats into 0x400 bytes, truncated, identical for lines shorter than 0x100.
     // Retail: 0x0630b540
     void __cdecl LogComment(int logID, char const* format, ...)
@@ -315,7 +315,7 @@ namespace ErrorHandler
                 if (severityBits > (unsigned)e->SeverityLimit)
                     continue;
 
-                // Formatted per node into 0x400 bytes. Port-only: the original calls an
+                // Formatted per node into 0x400 bytes. Decomp-only: the original calls an
                 // unbounded vsprintf into its 0x400-byte buffer; here it truncates
                 // (docs/deviations.md "error log hook").
                 char line[0x400];

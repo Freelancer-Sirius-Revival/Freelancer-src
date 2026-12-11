@@ -13,7 +13,7 @@
 
 #include "DALib/Net.h"
 #include "DPNetCodec.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 // Seeded with timeGetTime() at DLL load.
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();

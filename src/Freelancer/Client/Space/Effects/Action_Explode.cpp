@@ -521,7 +521,7 @@ void CAction_Explode::SpawnInnardsDebris()
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types)
 {
     float const roll = (float)rand() * RAND_SCALE;
-    // The running sum stays on the x87 stack; double is the closest the port has.
+    // The running sum stays on the x87 stack; double is the closest the decomp has.
     double sum = 0.0;
     int const count = (int)types->size();
     int index = 0;

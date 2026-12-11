@@ -20,7 +20,7 @@ Every ship has an [[IBehaviorManager]]: it holds the current directive, picks on
 - Common: the whole AI in `src/Game/Common/AI`, the behaviors in `src/Game/Common/AI/Behaviors`.
 - Server: the `pub::AI` exports that scripts and Content use to give ships directives and personalities.
 - Content: the NPC ships, their pilots and the guides that drive patrols in `src/Game/Content/Guides`.
-- freelancer: the player's behavior manager behind the maneuver bar.
+- Freelancer: the player's behavior manager behind the maneuver bar.
 
 ## Data files
 - DATA/MISSIONS/pilots_population.ini [Pilot] [GunBlock] [JobBlock] [EvadeDodgeBlock]: pilot personalities of the population.

@@ -404,7 +404,7 @@ private:
 
 // The nearest and farthest distance of the next wander point, which a wander guide starts with
 // and goes back to ([Wander] min_waypoint_distance and max_waypoint_distance of
-// port_extended.ini; defined in Guides.cpp).
+// decomp_extended.ini; defined in Guides.cpp).
 extern float g_WanderMinRange;
 extern float g_WanderMaxRange;
 

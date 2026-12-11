@@ -8,7 +8,7 @@
 // tests the macro with #if at the place of the fix and keeps retail's code in the #else branch.
 // FL_FIX_NEAR_SHIP_UPDATE_ONCE, the last entry, is the exception: it is 1 unless it is set to 0.
 //
-// Port-only: no retail counterpart; with every macro at 0 the code is retail's.
+// Decomp-only: no retail counterpart; with every macro at 0 the code is retail's.
 
 #pragma once
 
@@ -188,7 +188,7 @@
 // Nebula exclusion shell tint. An [Exclusion Zones] section of a nebula file may name a
 // zone_shell mesh and an exclusion_tint for it. The original never gives the tint a value when
 // the exclusion_tint line is missing, so the shell is drawn with whatever the memory holds; in
-// practice that is black and the shell does not show. The port starts the tint at black. The
+// practice that is black and the shell does not show. The decomp starts the tint at black. The
 // fix starts it at white, the untinted shell. For the player: inside the exclusion zones of five
 // stock nebulas (ku02_keiun, ku02_saiun, ku02_shiun in system Ku02; ku04_hiryo, ku04_hiyo in Ku04, Honshu)
 // the dark pocket gets whitish, mottled shell wisps over the whole view, brighter in Honshu.

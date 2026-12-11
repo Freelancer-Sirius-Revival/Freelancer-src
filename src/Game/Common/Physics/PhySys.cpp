@@ -227,7 +227,7 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         IVP_U_Vector<IVP_U_Float_Point> points;
 
         // A pyramid: the four corners of the z = +0.5 face and the apex (0, 0, -0.5). Retail
-        // leaves the fourth floats as stack garbage; the port stores 0.
+        // leaves the fourth floats as stack garbage; the decomp stores 0.
         IVP_U_Float_Point pyramid[5] = {
             { -0.5f, -0.5f,  0.5f, 0.0f },
             {  0.5f, -0.5f,  0.5f, 0.0f },

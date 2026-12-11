@@ -1,10 +1,10 @@
 # Options screen: files and storage
 
-The options window of the original is `NN_Preferences : WinControl` (one vtable `0x005d4a5c`). The port is `src/Freelancer/Client/NeuroNet/NNPreferences.{h,cpp}`. This page describes only the data that the window reads and writes, and where it ends and neighbouring tables begin. The structure of the window, its slots and notes on its functions are in the comments of `NNPreferences.h` and `NNPreferences.cpp`.
+The options window of the original is `NN_Preferences : WinControl` (one vtable `0x005d4a5c`). The decomp is `src/Freelancer/Client/NeuroNet/NNPreferences.{h,cpp}`. This page describes only the data that the window reads and writes, and where it ends and neighbouring tables begin. The structure of the window, its slots and notes on its functions are in the comments of `NNPreferences.h` and `NNPreferences.cpp`.
 
 ## Files
 
-| File | Contents | Port code |
+| File | Contents | Decomp code |
 |---|---|---|
 | `<user>\PerfOptions.ini` | floating-point performance/sound parameters, optional `[Display]` section | `LoadPerfOptions` / `SavePerfOptions` (`PerfOptions.cpp`); the window saves through `SavePerfOptions("PerfOptions.ini")` |
 | `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); its defaults drive the first-run seeding (below) | `NnPreferences` (`kOptListPath`), seeding — `NnPreferences::SeedGraphicsDefaults` |

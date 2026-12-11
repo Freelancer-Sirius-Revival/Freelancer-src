@@ -49,7 +49,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <stdint.h>
 #include <string.h>

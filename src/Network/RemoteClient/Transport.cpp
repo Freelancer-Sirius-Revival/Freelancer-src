@@ -19,10 +19,10 @@
 #include "Server/IServerImpl.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -39,15 +39,15 @@ namespace
     // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
     int s_MaxServerPacketSize = 0x19000;
 
-    const PortExtended::CKey PACKET_KEYS[] = {
-        PortExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
-                          PortExtended::SIDE_SERVER, "bytes",
+    const DecompExtended::CKey PACKET_KEYS[] = {
+        DecompExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
+                          DecompExtended::SIDE_SERVER, "bytes",
                           "Largest packet the server sends to a client; a larger one (a character "
                           "with very many cargo or visit entries) is not sent.")
             .Range(10240.0, 16777216.0),
     };
 
-    PortExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+    DecompExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
 
     // The limits on connections that have not logged in yet and the session's signing, handed
     // to the host before it starts hosting (CDPServer::SetConnectionSettings).
@@ -59,46 +59,46 @@ namespace
     int s_BlockSeconds = 60;
     bool s_SignedSession = true;
 
-    const PortExtended::CKey CONNECTION_KEYS[] = {
-        PortExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, PortExtended::SIDE_SERVER, "s",
+    const DecompExtended::CKey CONNECTION_KEYS[] = {
+        DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
                           "Time a new connection has to log in, counted from the server's answer to its "
                           "connect; a connection that has not logged in by then is closed. A stock "
                           "client logs in right after that answer, once its server list page has "
                           "closed. 0: no limit. A server reachable only on a LAN keeps 15 and sets the "
                           "other limits of this section to 0.")
             .Range(0.0, 600.0),
-        PortExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
-                          PortExtended::SIDE_SERVER, "connections",
+        DecompExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
+                          DecompExtended::SIDE_SERVER, "connections",
                           "Connections of one IP address that have not logged in yet; a further "
                           "connect from the address is refused. An IPv6 address counts by its /64 "
                           "prefix. 0: no limit. Suggested: 8 for a LAN party behind one public "
                           "address, 0 for a server reachable only on a LAN.")
             .Range(0.0, 128.0),
-        PortExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
-                          PortExtended::SIDE_SERVER, "connections",
+        DecompExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
+                          DecompExtended::SIDE_SERVER, "connections",
                           "Connections of one IP address, logged in or not; a further connect from the "
                           "address is refused. 0: no limit. Suggested: the number of players plus 4 for "
                           "a LAN party behind one public address, 0 for a server reachable only on a "
                           "LAN.")
             .Range(0.0, 128.0),
-        PortExtended::Int("Connections", "max_pending", &s_MaxPending, 16, PortExtended::SIDE_SERVER,
+        DecompExtended::Int("Connections", "max_pending", &s_MaxPending, 16, DecompExtended::SIDE_SERVER,
                           "connections",
                           "Connections of all addresses that have not logged in yet. A connect at the "
                           "limit is accepted, and the oldest such connection of the address with the "
                           "most of them is closed. 0: no limit. Suggested: 0 for a server reachable "
                           "only on a LAN.")
             .Range(0.0, 128.0),
-        PortExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
-                          PortExtended::SIDE_SERVER, "connections",
+        DecompExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
+                          DecompExtended::SIDE_SERVER, "connections",
                           "Connections of one IP address closed by login_seconds within 60 s that block "
                           "the address for block_seconds. 0: no block. Suggested: 0 for a LAN party "
                           "behind one public address and for a server reachable only on a LAN.")
             .Range(0.0, 100.0),
-        PortExtended::Int("Connections", "block_seconds", &s_BlockSeconds, 60, PortExtended::SIDE_SERVER, "s",
+        DecompExtended::Int("Connections", "block_seconds", &s_BlockSeconds, 60, DecompExtended::SIDE_SERVER, "s",
                           "Time the connects of a blocked address are refused. Blocks are kept in "
                           "memory only and end with the server.")
             .Range(10.0, 86400.0),
-        PortExtended::Bool("Connections", "signed_session", &s_SignedSession, true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Connections", "signed_session", &s_SignedSession, true, DecompExtended::SIDE_SERVER,
                            "The session is DirectPlay's fast-signed session: a connect from a forged "
                            "source address gets no connection, so the per-address limits hold. The "
                            "game packets are unchanged. Clients need DirectPlay of DirectX 9 or later, "
@@ -107,7 +107,7 @@ namespace
                            "cannot connect."),
     };
 
-    PortExtended::CRegistration s_ConnectionKeysRegistration(CONNECTION_KEYS);
+    DecompExtended::CRegistration s_ConnectionKeysRegistration(CONNECTION_KEYS);
 
     // The [Connections] keys as the host takes them.
     CConnectionSettings MakeConnectionSettings()

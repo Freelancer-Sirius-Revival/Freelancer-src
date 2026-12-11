@@ -2,11 +2,11 @@
 
 The module creates and updates effect graphs, stores node prototypes and archetypes, manages particle pools and hands geometry to the render pipeline. The sources are in `src/Engine/Alchemy/`. The public types are in [`src/include/Alchemy/Alchemy.h`](../../src/include/Alchemy/Alchemy.h).
 
-This page describes the architecture and the formats. Addresses in the original, slots and source mappings are in the comments at the functions in `src/Engine/Alchemy/`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). The rules for declaring interfaces between modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+This page describes the architecture and the formats. Addresses in the original, slots and source mappings are in the comments at the functions in `src/Engine/Alchemy/`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). The rules for declaring interfaces between modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## Loading and shared state
 
-DACOM loads the port's `bin/alchemy.dll`. The original DLL is not used as a fallback when loading fails. The DLL has no exports. Its components are reachable through DACOM factory registration.
+DACOM loads the decomp's `bin/alchemy.dll`. The original DLL is not used as a fallback when loading fails. The DLL has no exports. Its components are reachable through DACOM factory registration.
 
 Process attach does these steps in order:
 

@@ -20,7 +20,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <algorithm>
 #include <cmath>
@@ -58,14 +58,14 @@ namespace
     // IsGcsCommAllowed lets GCS conversations through (else it refuses every one).
     bool s_NpcChatter = true;
 
-    const PortExtended::CKey GCS_KEYS[] = {
-        PortExtended::Bool("Comm", "npc_chatter", &s_NpcChatter, true, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey GCS_KEYS[] = {
+        DecompExtended::Bool("Comm", "npc_chatter", &s_NpcChatter, true, DecompExtended::SIDE_SERVER,
                            "NPCs talk to each other and to players in space (combat calls, "
                            "traffic, dock chatter); false silences every such line, also where a "
                            "mission opens it."),
     };
 
-    PortExtended::CRegistration s_GcsKeysRegistration(GCS_KEYS);
+    DecompExtended::CRegistration s_GcsKeysRegistration(GCS_KEYS);
 } // namespace
 
 CGcsConversationManager g_GcsConversations;
@@ -223,7 +223,7 @@ void CGcsConversationManager::Update(float deltaTime)
             ++it;
             continue;
         }
-        // Retail leaves the result unwritten; the port zeroes it.
+        // Retail leaves the result unwritten; the decomp zeroes it.
         pub::Controller::CommCompleteMessage message;
         message.ListenerID = it->Listener;
         message.SystemID = it->SystemID;
@@ -396,7 +396,7 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
     event.System = FindSystemInfo(&hail->SystemID);
     event.Player = FindContentPlayerStateByShip(&hail->ShipID);
     // Retail calls FindSpaceObj on the record without a test; the system id comes from the
-    // client, so the port drops a hail for a system without a record.
+    // client, so the decomp drops a hail for a system without a record.
     if (event.System == nullptr)
         return;
     event.Object = event.System->FindSpaceObj(hail->TargetID);

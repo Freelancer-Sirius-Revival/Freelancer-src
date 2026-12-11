@@ -11,7 +11,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 
 #include <cmath>
 #include <cstdarg>

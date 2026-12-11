@@ -12,12 +12,12 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "HUD_Status.h"
 #include "Common/Mouse.h"
 #include "Interface/Controls/UIPulse.h"
@@ -66,29 +66,29 @@ namespace
     float s_ArrowSpacing = 0.15000000596046448f;
     float s_ArrowSizePerLength = 0.5f;
 
-    const PortExtended::CKey STEERING_ARROW_KEYS[] = {
-        PortExtended::Bool("SteeringArrows", "clamp_length", &s_ClampArrowLength, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey STEERING_ARROW_KEYS[] = {
+        DecompExtended::Bool("SteeringArrows", "clamp_length", &s_ClampArrowLength, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The mouse-flight steering arrows end at max_length; false lets them "
                            "reach the cursor, with more arrows the farther it is."),
-        PortExtended::Float("SteeringArrows", "max_length", &s_MaxArrowLength, 1.0f,
-                            PortExtended::SIDE_CLIENT, "steering ranges",
+        DecompExtended::Float("SteeringArrows", "max_length", &s_MaxArrowLength, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "steering ranges",
                             "Longest row of mouse-flight steering arrows, in units of the "
                             "steering circle's range.")
             .Range(0.0, 100.0),
-        PortExtended::Float("SteeringArrows", "spacing", &s_ArrowSpacing, 0.15f,
-                            PortExtended::SIDE_CLIENT, "steering ranges",
+        DecompExtended::Float("SteeringArrows", "spacing", &s_ArrowSpacing, 0.15f,
+                            DecompExtended::SIDE_CLIENT, "steering ranges",
                             "Distance of the first steering arrow from the centre and between "
                             "two arrows.")
             .Range(0.01, 10.0),
-        PortExtended::Float("SteeringArrows", "size_per_length", &s_ArrowSizePerLength, 0.5f,
-                            PortExtended::SIDE_CLIENT, "scale per steering range",
+        DecompExtended::Float("SteeringArrows", "size_per_length", &s_ArrowSizePerLength, 0.5f,
+                            DecompExtended::SIDE_CLIENT, "scale per steering range",
                             "Growth of a steering arrow's size with its distance from the centre "
                             "(size = distance x this + 0.1).")
             .Range(0.0, 100.0),
     };
 
-    PortExtended::CRegistration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
+    DecompExtended::CRegistration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
     char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
 
@@ -654,7 +654,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     float const cursorYf = (float)HUDSteerCursorY(cursorY);
     float const halfW = (float)(surfaceW / 2);
     float const halfH = (float)(surfaceH / 2);
-    // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it
+    // Decomp-only Hor+: the steering circle is interface, scaled by height like the rest of it
     // (the original uses the surface width).
     float const rangePixels = (float)(
         (double)m_Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);

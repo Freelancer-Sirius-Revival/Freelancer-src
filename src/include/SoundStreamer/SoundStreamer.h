@@ -1,7 +1,7 @@
 // The public ABI of soundstreamer.dll: the streaming sound interface and its initialization
 // descriptor.
 //
-// DALib holds the live streamer and drives the device through it; what is private to the port
+// DALib holds the live streamer and drives the device through it; what is private to the decomp
 // stays in src/Engine/SoundStreamer/SoundStreamerInternal.h. See docs/re/audio.md.
 //
 // Retail: soundstreamer.dll.

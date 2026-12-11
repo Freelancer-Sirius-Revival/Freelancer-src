@@ -5,8 +5,8 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
-#include "Port/BitCast.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/TextOrEmpty.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cmath>

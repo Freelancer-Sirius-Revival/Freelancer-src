@@ -353,7 +353,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::RescheduleCollisionEvent (port name)
+// IVP_Ledge_Mindist::RescheduleCollisionEvent (decomp name)
 // ---------------------------------------------------------------------------
 // Callers: UpdatePerTick ((0, 2) / (0, 1)), insert_exact_mindist,
 // insert_lazy_mindist, recalc_all_exact_mindists_events and one other.
@@ -593,7 +593,7 @@ void IVP_Ledge_Mindist::UpdatePerTick()
 // IVP_Mindist_Base::IVP_Mindist_Base(Delegator)
 // IVP_Collision's ctor, the synapse ctors, every StateFlags field zero except
 // coll_dist_selector = 0x3f, CombinedHullSpread = 0, EventQueueHandle = 0xffff.
-// Port-only, for determinism: the original's StateFlags store keeps bits
+// Decomp-only, for determinism: the original's StateFlags store keeps bits
 // 31/30 of uninitialised heap memory, and it leaves the synapse
 // fields, CombinedRadius..SecondaryNormalDot, SeparatingNormal and _pad6c
 // unwritten until init_mindist / the solver; here they are zeroed first.
@@ -609,7 +609,7 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
     , SeparatingNormal{ 0.0f, 0.0f, 0.0f }
     , _pad6c{}
 {
-    for (int32_t I = 0; I < 2; ++I) // port-only (the original leaves them unset)
+    for (int32_t I = 0; I < 2; ++I) // decomp-only (the original leaves them unset)
     {
         synapse[I].HullPoolSlot = 0;
         synapse[I].next = synapse[I].prev = nullptr;
@@ -627,8 +627,8 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
 // IVP_Ledge_Mindist::IVP_Ledge_Mindist(Environment, Delegator)
 // Base ctor; LastDispatchTick = LastPretensionEdge = 0;
 // ++env->sum_of_mindists; ++env->mindists_generated.
-// Port-only, for determinism: the original leaves ManagerNext / ManagerPrev
-// unset here; the port zeroes them.
+// Decomp-only, for determinism: the original leaves ManagerNext / ManagerPrev
+// unset here; the decomp zeroes them.
 // ---------------------------------------------------------------------------
 // Retail: 0x0634dd10
 IVP_Ledge_Mindist::IVP_Ledge_Mindist(IVP_Environment* Environment, IVP_Collision_Delegator* Delegator)
@@ -922,7 +922,7 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Compact_Triangle_Init (port name): the IVP_Compact_Triangle constructor,
+// IVP_Compact_Triangle_Init (decomp name): the IVP_Compact_Triangle constructor,
 // which zeroes the triangle's 16 bytes. The original first masks dwords 1..3
 // (the three edges) down to their top bits and then stores 0 to all four, so
 // the masking has no effect and is omitted. Its single caller is the compact

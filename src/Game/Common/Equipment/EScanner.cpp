@@ -22,7 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -59,15 +59,15 @@ namespace
     // ships).
     bool s_AlwaysScan = false;
 
-    const PortExtended::CKey SCANNER_KEYS[] = {
-        PortExtended::Bool("Scanner", "always_scan", &s_AlwaysScan, false, PortExtended::SIDE_BOTH,
+    const DecompExtended::CKey SCANNER_KEYS[] = {
+        DecompExtended::Bool("Scanner", "always_scan", &s_AlwaysScan, false, DecompExtended::SIDE_BOTH,
                            "On: every ship's scanner refreshes its contact list each tick, also "
                            "on NPC ships in the server and on the ships a process updates in "
                            "reduced form; NPC countermeasure droppers then see incoming "
                            "missiles. Costs one range query per ship per tick."),
     };
 
-    PortExtended::CRegistration s_ScannerKeysRegistration(SCANNER_KEYS);
+    DecompExtended::CRegistration s_ScannerKeysRegistration(SCANNER_KEYS);
 
     // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)

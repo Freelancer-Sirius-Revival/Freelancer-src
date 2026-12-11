@@ -3,7 +3,7 @@
 //
 // Implemented by Common's EngineObject, EngBase's own CInstanceTransform and Deformable2's
 // CBoneRuntime, and handed to IEngine by every caller. InstanceIndex and ArchetypeIndex are
-// `long` as in the original and are -1 when invalid; the alias names are the port's.
+// `long` as in the original and are -1 when invalid; the alias names are the decomp's.
 //
 // Retail: EngBase.dll, IEngineInstance.
 

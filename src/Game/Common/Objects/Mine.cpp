@@ -7,7 +7,7 @@
 #include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,14 +22,14 @@ namespace
     // CMine::InitPhysics gives the mine the dropping ship's angular velocity.
     bool s_MineInheritsAngularVelocity = true;
 
-    const PortExtended::CKey MINE_KEYS[] = {
-        PortExtended::Bool("Mine", "inherit_angular_velocity", &s_MineInheritsAngularVelocity,
-                           true, PortExtended::SIDE_MUST_MATCH,
+    const DecompExtended::CKey MINE_KEYS[] = {
+        DecompExtended::Bool("Mine", "inherit_angular_velocity", &s_MineInheritsAngularVelocity,
+                           true, DecompExtended::SIDE_MUST_MATCH,
                            "On: a dropped mine spins with the angular velocity of the ship that "
                            "dropped it. Off: it leaves without spin."),
     };
 
-    PortExtended::CRegistration s_MineKeysRegistration(MINE_KEYS);
+    DecompExtended::CRegistration s_MineKeysRegistration(MINE_KEYS);
 } // namespace
 
 // ============================================================================

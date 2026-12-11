@@ -53,7 +53,7 @@ Lost buffers (`DSERR_BUFFERLOST`) are logged as an error and not restored. Insta
 
 **EAX.** EAX is set through `IKsPropertySet`. The four `reverb*` keys go out in a single `Set` (`DSPROPSETID_EAX20_BufferProperties`, `ulId = 0`, 16 bytes). `reverbMix` is read and not used anywhere. Listener parameters are written to `DSPROPSETID_EAX20_ListenerProperties`.
 
-**GUIDs that differ from the SDK.** The last bytes of the IIDs `IDirectSound`, `IDirectSound3DListener` and `IDirectSound3DBuffer` in the original are `E5 60`. The SDK header `dsound.h` has `A7 70`. The CLSID matches the SDK. The port copies the 16 bytes of the original (`SoundManagerInternal.h`, `SDK/DSound8.h`) and does not use the SDK macros. `IKsPropertySet` has the same difference.
+**GUIDs that differ from the SDK.** The last bytes of the IIDs `IDirectSound`, `IDirectSound3DListener` and `IDirectSound3DBuffer` in the original are `E5 60`. The SDK header `dsound.h` has `A7 70`. The CLSID matches the SDK. The decomp copies the 16 bytes of the original (`SoundManagerInternal.h`, `SDK/DSound8.h`) and does not use the SDK macros. `IKsPropertySet` has the same difference.
 
 ## SoundStreamer
 
@@ -61,7 +61,7 @@ The object (`0x7C` bytes) provides `IStreamer2` (15 slots; `IStreamer` is the sa
 
 - **Slots.** Device initialisation is slot 3 and `CreateStream(path, IFileSystem*, flags)` is slot 4. Destroy, stop and start are slots 5, 6 and 7. Volume is 8 and 9, status is 10, pan is 13 and 14. Slots 11 and 12 always return 0. In `flags`, only bit 0 (autostart) and bit 1 (loop) have a meaning.
 - **CreateStream.** Without an `IFileSystem`, it creates the file system itself (`AGGDESC 0x34`, `"FileSystem"`). With a given one, it checks the file through slot `+0x70` (file attributes: `-1` or a directory is rejected). The file is mapped (`+0x7C`, `+0x3C`, `+0x40`) and parsed as RIFF/WAVE. The chunks `fmt ` and `data` are required. `fact` and `trim` are optional. `trim` is a real MP3 "encoder delay" chunk: on the first decode block, `trim * bytes/sample` of the decoded PCM is discarded. PCM goes into the DirectSound buffer immediately. Other formats go through ACM (`acmFormatSuggest`, `acmStreamOpen`, `Convert`).
-- **MP3 codec.** The streamer searches for an ACM driver named `Fraunhofer IIS MPEG Layer-3 Codec (advanced)`. Modern Windows often reports `... (decode only)`, and the port accepts this name as well (in SoundStreamer and in SoundManager). Without a codec, `FDUMP` reports "missing MP3 codec?".
+- **MP3 codec.** The streamer searches for an ACM driver named `Fraunhofer IIS MPEG Layer-3 Codec (advanced)`. Modern Windows often reports `... (decode only)`, and the decomp accepts this name as well (in SoundStreamer and in SoundManager). Without a codec, `FDUMP` reports "missing MP3 codec?".
 - **Worker thread.** `CreateThread` starts it (4 KB stack, highest priority; `CoInitialize(NULL)`, so it is an STA). Its loop pauses 40 ms per pass. Under a critical section it fills the active streams (state 2 or 3), picking the emptiest, while the buffer holds less than about 0.12 s. Then it moves finished streams to the waiting list. The thread confirms its startup with a bit in the state word (wait of up to 5 s). `Shutdown` sets a stop bit and waits up to 2 s.
 - **Handle states** (word `+0x80`):
   - 0: dead or error.
@@ -77,7 +77,7 @@ The object (`0x7C` bytes) provides `IStreamer2` (15 slots; `IStreamer` is the sa
 
 ## Client layer and data
 
-In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the port it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls interface methods, not slot numbers.
+In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the decomp it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls interface methods, not slot numbers.
 
 Thorn asks scene objects for `ISoundControl`. The client implements it, not these DLLs.
 
@@ -86,6 +86,6 @@ The catalogs of sounds and voice-over are listed in `freelancer.ini` (`[Startup]
 ## Known limits
 
 - The archetype storage in SoundManager is a linear array. The original uses a `std::map`. The difference is not visible through the interface.
-- The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the port or in the original (`ClientSoundArch.cpp`, `SoundManager.h`).
+- The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the decomp or in the original (`ClientSoundArch.cpp`, `SoundManager.h`).
 - If the manager did not start, the Streamer creates its own DirectSound, as in the original. Two DirectSound objects then exist on one window.
 - The remaining per-function facts are in the comments in `src/Engine/SoundManager/SoundManager.cpp`, `src/Engine/SoundManager/WavLib.cpp`, `src/Engine/SoundStreamer/SoundStreamer.cpp` and `src/Engine/SoundStreamer/StreamingSound.cpp`, and in the SoundManager and SoundStreamer entries of [deviations.md](../deviations.md).

@@ -20,7 +20,7 @@
 #include "Common/Csys.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -47,20 +47,20 @@ namespace
     // The radius such a preview frames ([ShipPreview] camera_distance).
     float s_FixedCameraDistance = 14.0f;
 
-    const PortExtended::CKey SHIP_PREVIEW_KEYS[] = {
-        PortExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
-                           true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey SHIP_PREVIEW_KEYS[] = {
+        DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The ship previews of the ship dealer, the ship trader and the "
                            "inventory frame every ship at camera_distance; false frames each "
                            "ship to its own size."),
-        PortExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Radius those ship previews frame while fixed_camera_distance is "
                             "on; a larger value moves the camera further out.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
+    DecompExtended::CRegistration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
     // Degrees to radians as a float.
     float const DEG_TO_RAD = 0.01745329238474369f;

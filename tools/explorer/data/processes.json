@@ -3,10 +3,10 @@
     {
       "id": "client",
       "name": "Game Client (freelancer.exe)",
-      "entryModule": "freelancer",
+      "entryModule": "Freelancer",
       "description": "Runs the interactive game client: rendering, audio, UI, space flight, and base rooms. In single player it also hosts Server.dll and Content.dll in-process through rpclocal.dll; in multiplayer it connects to FLServer through RemoteServer.dll.",
       "linkedModules": [
-        "freelancer",
+        "Freelancer",
         "dacom",
         "DALib",
         "Common",
@@ -85,10 +85,10 @@
     {
       "id": "listserver",
       "name": "List Server (listserver.exe)",
-      "entryModule": "listserver",
-      "description": "Port-only standalone DirectPlay 8 server directory. Dedicated servers register with it and clients query it for server listings through gundll.dll.",
+      "entryModule": "ListServer",
+      "description": "Decomp-only standalone DirectPlay 8 server directory. Dedicated servers register with it and clients query it for server listings through gundll.dll.",
       "linkedModules": [
-        "listserver"
+        "ListServer"
       ],
       "dacomLibraries": [],
       "runtimeLoadedModules": [],

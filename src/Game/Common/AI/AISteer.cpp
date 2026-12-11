@@ -869,7 +869,7 @@ namespace CmnAiSteer
     }
 
     // The same argument order as BuildOrientationBasis. The original returns out; the three
-    // call sites only use it to copy out, so the port returns nothing.
+    // call sites only use it to copy out, so the decomp returns nothing.
     // Retail: 0x062e3730
     void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint)
     {

@@ -55,7 +55,7 @@
            no precompiled header, so a file another lane adds cannot break the PCH chain. -->
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <!-- Retail FLServer.exe exports nothing; /sdl would add nothing here but keep it in
-           line with freelancer.vcxproj. -->
+           line with Freelancer.vcxproj. -->
       <SDLCheck>false</SDLCheck>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>

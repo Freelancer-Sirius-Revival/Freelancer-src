@@ -1,6 +1,6 @@
-// The port_extended.ini keys of values the engine DLLs keep (EngineSettings.cpp).
+// The decomp_extended.ini keys of values the engine DLLs keep (EngineSettings.cpp).
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

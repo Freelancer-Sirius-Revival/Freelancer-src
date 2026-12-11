@@ -7,7 +7,7 @@
 // pinging). The string sizes are the gaps between the members written; the members never
 // written are Field<offset>.
 //
-// Port-only: stands in for the dw15 SDK header, which the Windows SDK does not ship.
+// Decomp-only: stands in for the dw15 SDK header, which the Windows SDK does not ship.
 
 #pragma once
 

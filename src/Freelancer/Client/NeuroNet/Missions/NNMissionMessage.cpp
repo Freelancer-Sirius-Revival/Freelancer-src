@@ -34,7 +34,7 @@
 #include "Common/Object.h"
 #include "Common/GoodList.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Resources/StringIDs.h"
@@ -76,22 +76,22 @@ namespace
     bool s_PopUpPausesInSpace = true;
     bool s_PopUpLocksControls = true;
 
-    const PortExtended::CKey MISSION_MESSAGE_KEYS[] = {
-        PortExtended::Float("CargoScan", "drop_cargo_notice_time", &s_ScanNoticeSeconds, 20.0f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey MISSION_MESSAGE_KEYS[] = {
+        DecompExtended::Float("CargoScan", "drop_cargo_notice_time", &s_ScanNoticeSeconds, 20.0f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Time the notice of a cargo scan (drop the cargo) stays on screen; "
                             "it closes at once when the scanner is gone or hostile.")
             .AtLeast(0.0),
-        PortExtended::Bool("PopUpDialog", "pause_in_space", &s_PopUpPausesInSpace, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("PopUpDialog", "pause_in_space", &s_PopUpPausesInSpace, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A mission pop-up dialog in space pauses the game until it closes."),
-        PortExtended::Bool("PopUpDialog", "lock_controls", &s_PopUpLocksControls, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("PopUpDialog", "lock_controls", &s_PopUpLocksControls, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A mission pop-up dialog takes the flight controls until a button "
                            "closes it."),
     };
 
-    PortExtended::CRegistration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
+    DecompExtended::CRegistration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
 } // namespace
 
 CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");

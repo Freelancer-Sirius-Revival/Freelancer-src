@@ -68,7 +68,7 @@ void qh_produce_output(void) {
     qh_memstatistics (qh ferr);
     d_1= sizeof(setT) + (qh hull_dim - 1) * SETelemsize;
     /* retail 063855bc: leading hashentry size is the literal 12 (the same 0xc that
-       qh_initqhull_mem registers with qh_memsize); the struct sizes are the port's own */
+       qh_initqhull_mem registers with qh_memsize); the struct sizes are the decomp's own */
     ivp_message(/* retail 063855bc */ "\
     size in bytes: hashentry %d merge %d ridge %d vertex %d facet %d\n\
          normal %d ridge vertices %d facet vertices or neighbors %d\n",

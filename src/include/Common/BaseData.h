@@ -20,7 +20,7 @@ class INIReader;
 // ---------------------------------------------------------------------------
 
 // How a base trades a good. The type name and values are the original's; the enumerator
-// names are the port's. Server.dll's market filters take 0 for both directions, 1 for demand
+// names are the decomp's. Server.dll's market filters take 0 for both directions, 1 for demand
 // only and 2 for sale only; any other value matches neither.
 enum TransactionType
 {

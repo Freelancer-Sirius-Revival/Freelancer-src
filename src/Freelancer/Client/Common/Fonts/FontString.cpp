@@ -6,8 +6,8 @@
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #include "FontString.h"
-#include "Port/BitCast.h"
-#include "Port/MsvcrtNumericFormat.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/MsvcrtNumericFormat.h"
 
 #include "FontAtlas.h"
 #include "FontImp.h"
@@ -15,7 +15,7 @@
 #include "Core/RenderMgr.h"
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Interface/Win3D.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 #include "Space/Cameras/SpaceCamera.h"
 
 #include <cmath>

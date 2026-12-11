@@ -8,7 +8,7 @@
 #include "Common/AISteer.h"
 #include "Common/Geometry.h"
 #include "AISteerInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 #include "Common/Csys.h"
 #include "Common/PhySys.h"
@@ -21,7 +21,7 @@
 #include "Common/IObjDB.h"
 #include "Common/Spatial.h"
 #include "Math/X87Trig.h"             // the original's inline x87 FSIN / FCOS
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstdint>
@@ -43,21 +43,21 @@ namespace
     float s_MaxCircumventRadius = 20000.0f;
     float s_CircumventMarginScale = 0.15f;
 
-    const PortExtended::CKey AVOIDANCE_KEYS[] = {
-        PortExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius, 20000.0f,
-                            PortExtended::SIDE_BOTH, "m",
+    const DecompExtended::CKey AVOIDANCE_KEYS[] = {
+        DecompExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius, 20000.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Largest radius (physical radius or atmosphere range) of an object "
                             "that NPCs and the player's autopilot fly around; larger planets "
                             "and suns are not avoided. Objects below 100 m are never avoided.")
             .AtLeast(100.0),
-        PortExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale, 0.15f,
-                            PortExtended::SIDE_BOTH, "factor of the obstacle radius",
+        DecompExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale, 0.15f,
+                            DecompExtended::SIDE_BOTH, "factor of the obstacle radius",
                             "Margin kept around an obstacle that is flown around, as a part of "
                             "its radius; at least 250 m, 750 m for planets and suns.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
+    DecompExtended::CRegistration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
 
     // The solar object types ClassifyObstaclePhase scans as obstacles alongside the round
     // bodies (moon / planet / sun, scanned separately): the filter mask of its GetOwnScanList

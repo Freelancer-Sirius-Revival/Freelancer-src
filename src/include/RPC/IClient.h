@@ -318,7 +318,7 @@ virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCr
 virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
     // FLPACKET_SERVER_SETGUIDEDTARGET (channel 2, opcode 0x4a)
     // The widths are the original's (dword, dword, word); the names are from the packet name
-    // only: no port caller, and freelancer.exe's receiver does nothing.
+    // only: no decomp caller, and freelancer.exe's receiver does nothing.
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) = 0;
     // FLPACKET_COMMON_UPDATEOBJECT (channel 1, opcode 0x01)

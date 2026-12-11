@@ -19,7 +19,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -42,14 +42,14 @@ namespace
     // A new cloaking device starts active.
     bool s_CloakStartsActive = true;
 
-    const PortExtended::CKey CLOAK_KEYS[] = {
-        PortExtended::Bool("Cloak", "starts_active", &s_CloakStartsActive, true,
-                           PortExtended::SIDE_MUST_MATCH,
+    const DecompExtended::CKey CLOAK_KEYS[] = {
+        DecompExtended::Bool("Cloak", "starts_active", &s_CloakStartsActive, true,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: a cloaking device starts switched on, its ship fully cloaked, "
                            "when the ship is built. Off: it starts switched off."),
     };
 
-    PortExtended::CRegistration s_CloakKeysRegistration(CLOAK_KEYS);
+    DecompExtended::CRegistration s_CloakKeysRegistration(CLOAK_KEYS);
 } // namespace
 
 // Retail: 0x06294460

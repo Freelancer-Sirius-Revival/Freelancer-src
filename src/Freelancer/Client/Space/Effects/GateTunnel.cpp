@@ -26,7 +26,7 @@
 #include <cstdlib>
 #include <new>
 #include "Common/ColorRGB.h"
-#include "Port/OptionalFixes.h" // FL_FIX_GATE_TUNNEL_BLUE
+#include "Decomp/OptionalFixes.h" // FL_FIX_GATE_TUNNEL_BLUE
 
 // Helpers local to this file.
 namespace

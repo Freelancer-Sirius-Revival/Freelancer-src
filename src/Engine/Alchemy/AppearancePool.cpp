@@ -8,9 +8,9 @@
 #include "Shared.h"
 #include "AlDrawContext.h"
 #include "AppearancePool.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in AppearancePool.h to avoid an include cycle.

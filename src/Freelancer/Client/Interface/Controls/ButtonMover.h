@@ -56,7 +56,7 @@ public:
     bool IsActive() const { return m_Active; }
     // When active: stop and put every control at its End, then OnMoveFinished.
     void Finish();
-    // Port-only (WidescreenHUDShiftScope.cpp): how far the running move is, 0..1; 1 when idle.
+    // Decomp-only (WidescreenHUDShiftScope.cpp): how far the running move is, 0..1; 1 when idle.
     float GetProgress() const { return m_Active && m_Duration > 0.0f ? m_Elapsed / m_Duration : 1.0f; }
 
 protected:

@@ -45,7 +45,7 @@ struct FmtStr
 
         Val(unsigned short inType, void* inData, unsigned char inFlags);
         // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
-        // Exported retail overloads; no port caller.
+        // Exported retail overloads; no decomp caller.
         Val(void const* src, int& outConsumed);
         explicit Val(void const* src);
         // The copy constructor forwards to operator=, which deep-copies the TAG_FMT_STR and
@@ -251,7 +251,7 @@ static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset");
 static_assert(offsetof(FmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
 static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
 
-// Port-only: the bytes FmtStr::Unflatten takes from the wire form at data, or 0 when it would
+// Decomp-only: the bytes FmtStr::Unflatten takes from the wire form at data, or 0 when it would
 // read past size bytes or nest deeper than FMT_STR_FLAT_MAX_DEPTH levels. The original Unflatten
 // never looks at its size argument. The walk follows Val::InitFromVoid: the 6-byte header, then
 // per node a 3-byte header and 4 bytes, the 0x14-byte block (TAG_NAV_MARKER) or a nested wire

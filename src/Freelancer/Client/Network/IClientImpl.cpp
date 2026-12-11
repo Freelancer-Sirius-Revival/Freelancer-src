@@ -26,7 +26,7 @@
 #include "LoginMgr.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "NeuroNet/Missions/NNMissionVendor.h"
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
@@ -36,7 +36,7 @@
 #include "RPC/IClientArgs.h"
 #include "ServerConnect.h"
 #include "Interface/WinFactory.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <list>
 #include <stdint.h>
@@ -52,15 +52,15 @@ namespace
     // Whether incoming chat messages reach the chat window ([Chat] show_incoming_chat).
     bool s_ShowIncomingChat = true;
 
-    const PortExtended::CKey INCOMING_CHAT_KEYS[] = {
-        PortExtended::Bool("Chat", "show_incoming_chat", &s_ShowIncomingChat, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey INCOMING_CHAT_KEYS[] = {
+        DecompExtended::Bool("Chat", "show_incoming_chat", &s_ShowIncomingChat, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Chat messages from the server are shown; false drops every one of "
                            "them, also the server's own messages and those of the console "
                            "(group invitations still arrive)."),
     };
 
-    PortExtended::CRegistration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);
+    DecompExtended::CRegistration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);
 } // namespace
 
 // Run by the static initializer of g_Client.

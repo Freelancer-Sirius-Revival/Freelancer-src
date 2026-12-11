@@ -78,7 +78,7 @@ public:
     // x87: both running sums stay in registers and only the total and target are stored as
     // floats, so each addition is rounded by the thread's precision control -- 24-bit in the
     // single-player client (Server and Content run on the main thread after Direct3D 8
-    // CreateDevice without FPU_PRESERVE), 53-bit in FLServer.exe. The port is x87
+    // CreateDevice without FPU_PRESERVE), 53-bit in FLServer.exe. The decomp is x87
     // (/arch:IA32), so a double running sum held in a register reproduces both; a float
     // variable would force 24-bit everywhere. The zero test reads the unrounded sum.
     std::pair<T, float> const* Pick() const

@@ -4,7 +4,7 @@
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-The port is `src/Network/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+The decomp is `src/Network/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## The original file
 
@@ -52,7 +52,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 
 The caller implements `Gun2::IGUNQueueRead` with one method, `long __stdcall Read(GUNQueueMessage*)`. The library calls it from `DispatchQueue` on the caller's thread for every message the server sends except ConnectRes, ConInfoRes and HostDataRes, and for the local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`). The item is `{4, 1, 0, 0, message}`; the message is the library's and is deleted after `Read` returns. A negative result of `Read` ends that `DispatchQueue` call with `S_FALSE`; the items behind it wait for the next call. A reader may send requests from `Read` (the client asks for the next page there). It must not release the last reference to the object there.
 
-## Structure of the port
+## Structure of the decomp
 
 One source file per part of the original, in the original's address order. The ranges are those of the original.
 
@@ -81,7 +81,7 @@ Rebuilt in full is everything the game reaches: the class factory and exports, t
 
 Answering with a defined failure: the methods of the HTTP, account, chat, friends and row helper interfaces; `IGunHost` `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount`, `EnumProperties`; `IGunBrowser` `RequestViewList`, `RequestHeaderRow`, `RequestRowPage`. Each has the original's slot and pops the original's number of bytes, checks the precondition the original checks first (not initialised `0xC1120008`, not connected `0xC1120405`, no session, a null argument) and then returns `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
 
-Received messages of other types. The original's factory (`0x10008f80`) builds one of 174 classes from the element name. The port builds the eight classes it rebuilds as themselves and every other type as a generic message:
+Received messages of other types. The original's factory (`0x10008f80`) builds one of 174 classes from the element name. The decomp builds the eight classes it rebuilds as themselves and every other type as a generic message:
 
 - The same type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
 - A caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
@@ -98,7 +98,7 @@ Both of the game's readers read at most the type code of such a message.
 
 ## Behaviours of the original that are kept
 
-These are the original's behaviours with a list server that does not answer as expected. The port reproduces them; the reasons are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+These are the original's behaviours with a list server that does not answer as expected. The decomp reproduces them; the reasons are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 - **Handshake answers are acted on in any state** (`0x100073d0` tests no status). A repeated ConnectRes repeats the key exchange and sends a second ConInfo. A ConInfoRes without a ConnectRes sets status 2. Messages of a closed connection that are still queued act on the next one.
 - **No time-out.** When the server never answers ConnectRes or ConInfoRes, sends a ConnectRes without its key, or a step of the key exchange fails, the status stays 1 without an event. The wrapper does nothing in status 1, so the client's server list stays at "connecting" and the dedicated server is never listed. Only DirectPlay ending the link (status 3) starts a new attempt.
@@ -110,8 +110,8 @@ These are the original's behaviours with a list server that does not answer as e
 
 ## Differences from the original
 
-- The parts the port does not rebuild, and the generic message: [deviations.md](../deviations.md), "gundll.dll: interfaces and message types the game never reaches are not rebuilt".
-- Where the original reads or writes out of bounds, frees twice, leaks or does not return for what a list server can send, and the port does not: the gundll.dll entries among the safety fixes in [deviations.md](../deviations.md); the ones with an effect someone can meet are also in [retail_bugs_fixed.md](../retail_bugs_fixed.md).
+- The parts the decomp does not rebuild, and the generic message: [deviations.md](../deviations.md), "gundll.dll: interfaces and message types the game never reaches are not rebuilt".
+- Where the original reads or writes out of bounds, frees twice, leaks or does not return for what a list server can send, and the decomp does not: the gundll.dll entries among the safety fixes in [deviations.md](../deviations.md); the ones with an effect someone can meet are also in [retail_bugs_fixed.md](../retail_bugs_fixed.md).
 - The checks on what a list server sends, with their effect on a stock list server: [network_hardening.md](../network_hardening.md), "The list server library and the server list".
-- The sink of a closed connection and the host tables are freed; the original frees neither. `Disconnect` (`0x10002aa0`) clears the pointer to the sink without deleting it, and the end event deletes only the current sink (`0x10006f62`). The port's `Disconnect` queues a release event for the closed sink behind the events the close has queued for it, and deletes the sink when that event is handled; the destructor deletes the sinks of the release events still queued and frees the host tables (`+0x8c`, `+0x90`), which the original's destructor (`0x100016c0`) leaves. Nothing on the wire or in the events a reader receives changes.
+- The sink of a closed connection and the host tables are freed; the original frees neither. `Disconnect` (`0x10002aa0`) clears the pointer to the sink without deleting it, and the end event deletes only the current sink (`0x10006f62`). The decomp's `Disconnect` queues a release event for the closed sink behind the events the close has queued for it, and deletes the sink when that event is handled; the destructor deletes the sinks of the release events still queued and frees the host tables (`+0x8c`, `+0x90`), which the original's destructor (`0x100016c0`) leaves. Nothing on the wire or in the events a reader receives changes.
 - The kept behaviours above: [retail_bugs_kept.md](../retail_bugs_kept.md).

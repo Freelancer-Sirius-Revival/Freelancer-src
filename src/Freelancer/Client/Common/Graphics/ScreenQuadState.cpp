@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, the screen-quad functions.
 
 #include "ScreenQuadState.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Common/Csys.h"
 #include "DALib/DALib.h"

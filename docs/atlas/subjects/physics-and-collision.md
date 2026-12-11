@@ -20,7 +20,7 @@ Each star system has one physics world, a [[CPhysicalSystem]] around an Ipion (I
 ## Where it lives
 - Common: the physics layer in `src/Game/Common/Physics` and the controllers among the equipment.
 - Server: collision damage between objects and the per-system update of the worlds.
-- freelancer: remote physics for objects other players and the server move.
+- Freelancer: remote physics for objects other players and the server move.
 
 ## Data files
 - DATA/constants.ini [PhySysConsts] [EngineEquipConsts]: physics and engine constants.

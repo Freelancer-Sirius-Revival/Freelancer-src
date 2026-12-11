@@ -4,7 +4,7 @@ summary: Vectors, matrices, quaternions and transforms, the 3D math engine compo
 icon: math
 order: 17
 ---
-The game's math types are [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]]. Heavy operations go through the 3D math engine component of x86math.dll ([[CI3DMathEngine]]); Common adds coordinate systems ([[Csys]]) and the Catmull-Rom splines of the AI, and Thorn its own spline paths for cut scenes. Where results feed physics or comparisons the port keeps the float behaviour of the original, with helpers such as [[X87Cos]] and [[MsvcrtAtof]].
+The game's math types are [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]]. Heavy operations go through the 3D math engine component of x86math.dll ([[CI3DMathEngine]]); Common adds coordinate systems ([[Csys]]) and the Catmull-Rom splines of the AI, and Thorn its own spline paths for cut scenes. Where results feed physics or comparisons the decomp keeps the float behaviour of the original, with helpers such as [[X87Cos]] and [[MsvcrtAtof]].
 
 ## Start here
 - [[Vector]]: the three-float vector of the whole game.

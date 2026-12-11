@@ -39,7 +39,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -73,27 +73,27 @@ namespace
     // player_waypoint_label_ids).
     int s_PlayerWaypointLabelIds = IDS_PLAYER_WAYPOINT;
 
-    const PortExtended::CKey INFO_CARD_KEYS[] = {
-        PortExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIds,
-                          0x465, PortExtended::SIDE_CLIENT, "string id",
+    const DecompExtended::CKey INFO_CARD_KEYS[] = {
+        DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIds,
+                          0x465, DecompExtended::SIDE_CLIENT, "string id",
                           "Label of a player waypoint's information text, followed by the "
                           "waypoint's number.")
             .Range(0.0, 1048575.0),
-        PortExtended::Bool("InfoCard", "base_commodities", &g_InfoCardBaseCommodities, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("InfoCard", "base_commodities", &g_InfoCardBaseCommodities, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's info card list the "
                            "commodities a visited base sells and buys."),
-        PortExtended::Bool("InfoCard", "base_equipment", &g_InfoCardBaseEquipment, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("InfoCard", "base_equipment", &g_InfoCardBaseEquipment, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's info card list the "
                            "equipment a visited base sells."),
-        PortExtended::Bool("InfoCard", "base_ships", &g_InfoCardBaseShips, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("InfoCard", "base_ships", &g_InfoCardBaseShips, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's info card list the ships "
                            "a visited base sells."),
     };
 
-    PortExtended::CRegistration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
+    DecompExtended::CRegistration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
 
     // The id of the ship's target, kept by Create between its head and its text; nothing else
     // reads or writes them.

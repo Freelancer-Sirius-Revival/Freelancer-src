@@ -24,7 +24,7 @@ The game and the server talk only through two interfaces: the client calls [[ISe
 - RemoteClient: the server's network side in `src/Network/RemoteClient`, with the packet codecs in `src/Network/RemoteCommon`.
 - DALib: the DirectPlay client and server ([[CDPClient]], [[CDPServer]]).
 - FLServer: the dedicated server window that hosts Server.dll.
-- freelancer: the client's IClient in [[src/Freelancer/Client/Space/IClientS.cpp]] and [[src/Freelancer/Client/Network/IClientImpl.cpp]].
+- Freelancer: the client's IClient in [[src/Freelancer/Client/Space/IClientS.cpp]] and [[src/Freelancer/Client/Network/IClientImpl.cpp]].
 
 ## Data files
 - DATA/UNIVERSE/universe.ini [system]: the systems the server loads.

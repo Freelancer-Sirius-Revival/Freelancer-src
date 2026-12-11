@@ -12,9 +12,9 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 
 #include <algorithm>
 #include <cmath>
@@ -74,16 +74,16 @@ namespace
     float const AFFILIATION_KEEP_FEELING = 0.65f;
     float s_AffiliationJoinFeeling = 0.9f;
 
-    const PortExtended::CKey AFFILIATION_KEYS[] = {
-        PortExtended::Float("Reputation", "affiliation_join_feeling", &s_AffiliationJoinFeeling,
-                            0.9f, PortExtended::SIDE_BOTH, "feeling (-1 to 1)",
+    const DecompExtended::CKey AFFILIATION_KEYS[] = {
+        DecompExtended::Float("Reputation", "affiliation_join_feeling", &s_AffiliationJoinFeeling,
+                            0.9f, DecompExtended::SIDE_BOTH, "feeling (-1 to 1)",
                             "Feeling towards a faction (not a story faction) above which it "
                             "becomes the player's affiliation, once the player's feeling towards "
                             "the current one is 0.65 or less. Keep it above 0.65.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
+    DecompExtended::CRegistration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
 
     // As in the original, static-store keys are compared by subtraction (in the sort and in the
     // bsearch comparator). The 32-bit difference wraps for keys more than

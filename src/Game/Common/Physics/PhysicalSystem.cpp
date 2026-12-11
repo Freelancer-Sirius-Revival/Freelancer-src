@@ -8,8 +8,8 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "PhySysInternal.h"
-#include "Common/PortExtended.h"
-#include "Port/BitCast.h"
+#include "Common/DecompExtended.h"
+#include "Decomp/BitCast.h"
 
 using namespace CmnPhySys;
 
@@ -70,24 +70,24 @@ namespace
     }
 
     // The Ipion tuning globals; the client predicts its own ship, so both sides need the same.
-    const PortExtended::CKey PHYSICS_KEYS[] = {
-        PortExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
-                            PortExtended::SIDE_MUST_MATCH, "m",
+    const DecompExtended::CKey PHYSICS_KEYS[] = {
+        DecompExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
+                            DecompExtended::SIDE_MUST_MATCH, "m",
                             "Collision tolerance of the physics; the contact, friction and impact "
                             "distances follow from it. Changes how contacts feel everywhere.")
             .Range(0.0001, 1.0),
-        PortExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
-                           true, PortExtended::SIDE_MUST_MATCH,
+        DecompExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
+                           true, DecompExtended::SIDE_MUST_MATCH,
                            "Objects moving slowly get 0.1 extra linear and angular damping, so "
                            "they come to rest (ships, loot, planets alike)."),
-        PortExtended::Bool("Physics", "freeze_resting_objects", &g_IvpFreezeRestingCores, true,
-                           PortExtended::SIDE_MUST_MATCH,
+        DecompExtended::Bool("Physics", "freeze_resting_objects", &g_IvpFreezeRestingCores, true,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "Objects that have not moved for a while leave the simulation until "
                            "something touches them; false keeps every object simulated (costs "
                            "time)."),
     };
 
-    PortExtended::CRegistration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
+    DecompExtended::CRegistration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
 
     // The IVP_Compact_Edge part id: the fourth dword of the edge's start point.
     unsigned PhySys_PartIDOfEdge(IVP_Compact_Edge const* edge)
@@ -392,7 +392,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
     }
 
     // The direction is used as given (not normalised here). Retail leaves both fourth floats
-    // as stack garbage; the port stores 0.
+    // as stack garbage; the decomp stores 0.
     IVP_Ray_Solver_Template vpRaySolverTemplate;
     vpRaySolverTemplate.ray_start_point.set(start.x, start.y, start.z);
     vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
@@ -461,7 +461,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         event.SurfaceNormal.z = normalWs.z;
 
         // The client body's surface speed at the hit point. Retail never writes the point's
-        // fourth float; the port stores 0.
+        // fourth float; the decomp stores 0.
         IVP_U_Point hitPointWs;
         hitPointWs.set(hitPoint.x, hitPoint.y, hitPoint.z);
         hitPointWs.hesse = 0.0f;
@@ -551,7 +551,7 @@ void __cdecl PhySys::Startup(unsigned systemID)
     std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it == g_PhysicalSystems.end())
     {
-        // Retail builds the system on the stack and copies it into the map. The port builds it
+        // Retail builds the system on the stack and copies it into the map. The decomp builds it
         // in place, since AddRef registers it with IVP by address.
         it = g_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                        std::forward_as_tuple(systemID)).first;
@@ -617,7 +617,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     const float dirY = (float)(dy * invLength);
     const float dirZ = (float)(dz * invLength);
 
-    // Retail leaves both fourth floats as stack garbage; the port stores 0.
+    // Retail leaves both fourth floats as stack garbage; the decomp stores 0.
     IVP_Ray_Solver_Template vpRaySolverTemplate;
     vpRaySolverTemplate.ray_start_point.set(from.x, from.y, from.z);
     vpRaySolverTemplate.ray_start_point.hesse = 0.0f;

@@ -15,7 +15,7 @@
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Common/Object.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cmath>
@@ -27,7 +27,7 @@
 namespace
 {
     // The squared distance to the dock object within which a player's dock request goes on
-    // ([Docking] max_request_distance of port_extended.ini).
+    // ([Docking] max_request_distance of decomp_extended.ini).
     float s_DockRequestRangeSq = 10000.0f * 10000.0f;
     // The distance at which the dock goto ends; the approach goes on within 1.05 times it.
     float s_DockApproachRange = 1000.0f;
@@ -38,35 +38,35 @@ namespace
     bool s_DockIgnoresFreighters = true;
     bool s_DockIgnoresCapitalShips = true;
 
-    const PortExtended::CKey DOCK_KEYS[] = {
-        PortExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey DOCK_KEYS[] = {
+        DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Distance to the dock object beyond which a player's dock request "
                             "fails at once with the 'dock too far' voice.")
             .AtLeast(0.0)
             .Squared(),
-        PortExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
-                            PortExtended::SIDE_BOTH, "m",
+        DecompExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Distance from the dock object at which a docking ship ends its "
                             "flight there and starts the approach; the approach goes on while "
                             "the ship stays within 1.05 times it.")
             .AtLeast(1.0),
-        PortExtended::Float("Docking", "bay_approach_speed", &s_DockBayApproachSpeed, 18.0f,
-                            PortExtended::SIDE_BOTH, "m/s",
+        DecompExtended::Float("Docking", "bay_approach_speed", &s_DockBayApproachSpeed, 18.0f,
+                            DecompExtended::SIDE_BOTH, "m/s",
                             "Speed limit of a docking ship on the last legs into the bay of a "
                             "station, base or ship.")
             .AtLeast(1.0),
-        PortExtended::Bool("Docking", "ignore_freighters", &s_DockIgnoresFreighters, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Docking", "ignore_freighters", &s_DockIgnoresFreighters, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The Dock maneuver is not offered with a freighter targeted; false "
                            "offers it for a freighter that has dock hardpoints."),
-        PortExtended::Bool("Docking", "ignore_capital_ships", &s_DockIgnoresCapitalShips, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Docking", "ignore_capital_ships", &s_DockIgnoresCapitalShips, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The Dock maneuver is not offered with a capital ship targeted; "
                            "false offers it for a capital ship that has dock hardpoints."),
     };
 
-    PortExtended::CRegistration s_DockKeysRegistration(DOCK_KEYS);
+    DecompExtended::CRegistration s_DockKeysRegistration(DOCK_KEYS);
 } // namespace
 
 // Constructs the ideas, m_DockOp and m_Spline, and zeroes m_DockState, m_TargetWatcher,

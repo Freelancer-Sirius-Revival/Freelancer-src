@@ -21,7 +21,7 @@
 //
 // Nothing else in retail ever writes these values: the menu that would have edited them was
 // stripped from the shipped build, so every option keeps its default for the life of the
-// process. See docs/re/freelancer.md. The port's `option = <name>, <value>` lines of
+// process. See docs/re/freelancer.md. The decomp's `option = <name>, <value>` lines of
 // freelancer.ini [Developer] overwrite values right after the scatter (DeveloperSwitches.h).
 
 // The option indices, in the numeric order the array is indexed by. The bracketed entries are

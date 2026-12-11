@@ -30,7 +30,7 @@ bool HUDStatusIsRearView();
 
 // In the turret view the steering keys turn the camera and the keyboard's steering direction is
 // refused (SetPlayerBehaviorDirectionGated); cleared, they steer the ship there. [TurretView]
-// steering_keys_turn_camera of port_extended.ini; defined in HUD_Status.cpp.
+// steering_keys_turn_camera of decomp_extended.ini; defined in HUD_Status.cpp.
 extern bool g_TurretViewKeysTurnCamera;
 
 // The player-status panel ([Status] section): the weapon list, the repair and battery counts,

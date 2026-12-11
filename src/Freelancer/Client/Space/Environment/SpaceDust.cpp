@@ -17,7 +17,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
@@ -64,21 +64,21 @@ namespace
     CParticleEffect* g_ZoneDustEffect = nullptr;
     CParticleEffect* g_FadingDustEffect = nullptr; // the previous zone's, fading out
 
-    const PortExtended::CKey SPACE_DUST_KEYS[] = {
-        PortExtended::Int("SpaceDust", "system_dust", &s_SystemDustFullDetail, 80,
-                          PortExtended::SIDE_CLIENT, "amount",
+    const DecompExtended::CKey SPACE_DUST_KEYS[] = {
+        DecompExtended::Int("SpaceDust", "system_dust", &s_SystemDustFullDetail, 80,
+                          DecompExtended::SIDE_CLIENT, "amount",
                           "Amount of a system's space dust at full dust detail; the dust "
                           "effect's intensity is the amount times 0.002 (500 is full "
                           "intensity), blended with system_dust_low_detail by the dust "
                           "detail.")
             .Range(0.0, 500.0),
-        PortExtended::Int("SpaceDust", "system_dust_low_detail", &s_SystemDustZeroDetail, 30,
-                          PortExtended::SIDE_CLIENT, "amount",
+        DecompExtended::Int("SpaceDust", "system_dust_low_detail", &s_SystemDustZeroDetail, 30,
+                          DecompExtended::SIDE_CLIENT, "amount",
                           "Amount of a system's space dust at the lowest dust detail.")
             .Range(0.0, 500.0),
     };
 
-    PortExtended::CRegistration s_SpaceDustKeysRegistration(SPACE_DUST_KEYS);
+    DecompExtended::CRegistration s_SpaceDustKeysRegistration(SPACE_DUST_KEYS);
 
     // Retail: 0x0054bdc0
     void ReleaseDustEffect(CParticleEffect** slot)

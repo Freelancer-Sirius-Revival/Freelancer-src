@@ -41,7 +41,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
@@ -65,15 +65,15 @@ namespace
     float s_AnimSeconds = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
 
-    const PortExtended::CKey NAV_BAR_KEYS[] = {
-        PortExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey NAV_BAR_KEYS[] = {
+        DecompExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Time the navigation bar on a base takes to slide and scale its "
                             "buttons and service tabs in and out.")
             .Range(0.001, 60.0),
     };
 
-    PortExtended::CRegistration s_NavBarKeysRegistration(NAV_BAR_KEYS);
+    DecompExtended::CRegistration s_NavBarKeysRegistration(NAV_BAR_KEYS);
 
     // The original also holds three floats here (-0.6, -0.6, 0.6) that nothing reads.
 

@@ -10,7 +10,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
@@ -29,14 +29,14 @@ namespace
 {
     bool s_ShowChargeText = true;
 
-    const PortExtended::CKey CRUISE_PROGRESS_KEYS[] = {
-        PortExtended::Bool("CruiseProgress", "show_charge_text", &s_ShowChargeText, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey CRUISE_PROGRESS_KEYS[] = {
+        DecompExtended::Bool("CruiseProgress", "show_charge_text", &s_ShowChargeText, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Shows the cruise engine's countdown and charge percentage under the "
                            "crosshair."),
     };
 
-    PortExtended::CRegistration s_CruiseProgressKeysRegistration(CRUISE_PROGRESS_KEYS);
+    DecompExtended::CRegistration s_CruiseProgressKeysRegistration(CRUISE_PROGRESS_KEYS);
 } // namespace
 
 // Retail: 0x004d5bd0

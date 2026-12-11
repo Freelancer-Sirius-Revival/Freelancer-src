@@ -138,7 +138,7 @@ public:
 };
 
 // The first part of the golem tuning block -- the part IVP_Controller_Motion's constructor
-// reads (Field_0x1c is never read). The name is the port's; the original type name is not
+// reads (Field_0x1c is never read). The name is the decomp's; the original type name is not
 // known. The split mirrors the original's own construction of the block: the golem block's
 // initializer first fills these nine floats with their defaults, then adds its own five.
 // FLControllerGolemParms (src/Game/Common/Physics/PhySysInternal.h) derives from this.

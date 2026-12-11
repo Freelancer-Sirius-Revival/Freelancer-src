@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
 // x87 note: retail evaluates every axis and quad formula on the x87 stack and rounds only where
-// it stores to a float. The port evaluates them in double and rounds at the same stores.
+// it stores to a float. The decomp evaluates them in double and rounds at the same stores.
 
 #include "Mouse.h"
 
@@ -14,7 +14,7 @@
 #include "Core/Globals.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
 #include "NeuroNet/NNModal.h"
@@ -24,7 +24,7 @@
 #include "DALib/DALib.h"
 #include "Common/INIReader.h"
 #include "Common/FixedString.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IRenderPipeline.h"
@@ -74,7 +74,7 @@ namespace
     unsigned const MAX_CURSORS = 0x14;
 
     // The cursor movement per mouse count as a fraction of the surface width, before the mouse
-    // speed option ([Mouse] cursor_speed of port_extended.ini).
+    // speed option ([Mouse] cursor_speed of decomp_extended.ini).
     double s_MouseAxisScale = 0.00125;
 
     // The mouse speed multiplier with the mouse speed option at 0, and how much it rises up to
@@ -82,27 +82,27 @@ namespace
     float s_MouseSpeedMin = 0.25f;
     float s_MouseSpeedSpan = 1.75f;
 
-    const PortExtended::CKey MOUSE_KEYS[] = {
-        PortExtended::Float("Mouse", "speed_min", &s_MouseSpeedMin, 0.25f,
-                            PortExtended::SIDE_CLIENT, "factor",
+    const DecompExtended::CKey MOUSE_KEYS[] = {
+        DecompExtended::Float("Mouse", "speed_min", &s_MouseSpeedMin, 0.25f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Mouse speed multiplier with the mouse speed slider of the options at "
                             "its lowest setting.")
             .AtLeast(0.0),
-        PortExtended::Float("Mouse", "speed_span", &s_MouseSpeedSpan, 1.75f,
-                            PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Float("Mouse", "speed_span", &s_MouseSpeedSpan, 1.75f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "How much the mouse speed multiplier rises from the lowest to the "
                             "highest setting of the mouse speed slider (speed_min + speed_span at "
                             "the top).")
             .AtLeast(0.0),
-        PortExtended::Double("Mouse", "cursor_speed", &s_MouseAxisScale, 0.00125,
-                             PortExtended::SIDE_CLIENT, "surface widths per count",
+        DecompExtended::Double("Mouse", "cursor_speed", &s_MouseAxisScale, 0.00125,
+                             DecompExtended::SIDE_CLIENT, "surface widths per count",
                              "Cursor movement per mouse count as a fraction of the screen width, "
                              "multiplied by the mouse speed option (0.00125 moves 1 pixel per "
                              "count at 800 pixels).")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_MouseKeysRegistration(MOUSE_KEYS);
+    DecompExtended::CRegistration s_MouseKeysRegistration(MOUSE_KEYS);
 
     // The wheel scale (float, 1/120).
     float const WHEEL_SCALE = 0.008333333767950535f;
@@ -748,7 +748,7 @@ namespace
     // Retail: 0x0041d9c0
     bool MouseCursor::ComputeQuad(float* out, int x, int y) const
     {
-        // Port-only Hor+: the cursor keeps its size relative to the height-scaled interface
+        // Decomp-only Hor+: the cursor keeps its size relative to the height-scaled interface
         // (retail scales by the surface width itself).
         float const surfaceScale = (float)(
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);

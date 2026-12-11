@@ -49,7 +49,7 @@ namespace Archetype
         CollisionGroup* CollisionGroups;              // linked list
         unsigned short ShieldIDNext;              // ShieldIDMaker, starts at 0xfff0
         std::vector<ShieldLink> ShieldLinks;
-        // The fuse list, filled by Read's "fuse" case. The original keeps a list here; the port
+        // The fuse list, filled by Read's "fuse" case. The original keeps a list here; the decomp
         // keeps a heap vector, which the client and the server iterate. The two words after it
         // stand for the rest of the original's list and are not used.
         // The client's EquippedObjScanFuseIgnitions (ClientEquipFX.cpp) compares hit points

@@ -12,8 +12,8 @@
 #include "ThornInternal.h"
 #include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
-#include "Port/TextOrEmpty.h"
-#include "Port/BitCast.h"
+#include "Decomp/TextOrEmpty.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdio>
 #include <cstring>

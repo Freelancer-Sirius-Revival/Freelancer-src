@@ -13,7 +13,7 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/Csys.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <math.h>
 #include <string.h>

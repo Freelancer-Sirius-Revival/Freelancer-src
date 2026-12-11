@@ -44,7 +44,7 @@ struct IVP_Core_AxisLock_Owner
 
 // ============================================================================
 // IVP_Core_AxisLock: the object IVP_Core::AxisLock points at (IVP's car_wheel,
-// per calc_next_psi_solver). The name is the port's; the original class is not
+// per calc_next_psi_solver). The name is the decomp's; the original class is not
 // identified. IVP_Core's constructor never sets it. IVP_ApplyContactReactionPair
 // uses it as the base of a 3x4 matrix and writes a world position into
 // ContactPoint; IVP_Calc_Next_PSI_Solver::calc_rotation_matrix reads
@@ -102,7 +102,7 @@ enum EIVP_MovementState
     IVP_MT_STATIC = 0x10,
 };
 
-// Port settings Common sets from port_extended.ini ([Physics], PhysicalSystem.cpp); both true
+// Decomp settings Common sets from decomp_extended.ini ([Physics], PhysicalSystem.cpp); both true
 // by default.
 // A core in a slow movement state gets 0.1 extra linear and angular damping (damp_velocities).
 extern bool g_IvpSlowMotionExtraDamping;
@@ -231,7 +231,7 @@ public:
     // two cores carry different stamps. An int held in a pointer-sized slot.
     uint32_t MindistEventStamp;              // +0x1B8
 
-    // Port-only: PhySys (PhySysBuild.cpp, BuildIVP_Real/BuildIVP_Sphere) builds
+    // Decomp-only: PhySys (PhySysBuild.cpp, BuildIVP_Real/BuildIVP_Sphere) builds
     // cores with `new IVP_Core()` and fills every field itself. Only the two
     // vector headers are initialised.
     IVP_Core() = default;
@@ -300,7 +300,7 @@ public:
     // Sum = current_time.time_offset + time_base (float), split into an
     // ftol integer part and the remainder, written to TimeOfLastMotion and
     // TimeOfLastLongMotion. Retail computes the identical split twice (once per
-    // target); the port computes it once.
+    // target); the decomp computes it once.
     void update_time_of_last_motion();
 
     // IDeltaTime (+0x70) = InvDeltaTime, QWorldFCoreNext = QWorldFCore,
@@ -362,7 +362,7 @@ public:
     //   TermY = (LeverArm.z^2 + LeverArm.x^2) * InvRotInertia.y
     //   TermZ = (LeverArm.x^2 + LeverArm.y^2) * InvRotInertia.z
     //   return 1.0f / (max(TermX,TermY,TermZ) + ((Flags & IVP_CORE_PINNED) ? 1.0f : InvMass))
-    // Port-local name.
+    // Decomp-local name.
     double calc_conservative_effective_mass(const Vector* LeverArm) const; // returned unrounded
 
     // Ipion synchronize_with_rot_z: saves RotSpeed/QWorldFCoreNext into an

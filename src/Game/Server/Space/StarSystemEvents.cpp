@@ -25,7 +25,7 @@
 #include "Server/Controller.h"
 #include "Common/Loot.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 // On a local copy of the record.
 // Retail: 0x06d09270
@@ -408,19 +408,19 @@ bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int inde
 namespace
 {
     // The squared distance a broadcast comm reaches ([Comm] broadcast_distance of
-    // port_extended.ini).
+    // decomp_extended.ini).
     float s_CommBroadcastRangeSq = 10000.0f * 10000.0f;
 
-    const PortExtended::CKey COMM_KEYS[] = {
-        PortExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, 10000.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey COMM_KEYS[] = {
+        DecompExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, 10000.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance from the sender within which players hear a broadcast "
                             "comm.")
             .AtLeast(0.0)
             .Squared(),
     };
 
-    PortExtended::CRegistration s_CommKeysRegistration(COMM_KEYS);
+    DecompExtended::CRegistration s_CommKeysRegistration(COMM_KEYS);
 } // namespace
 
 // With no sender (an id that is not set) every valid player gets it in single player, when

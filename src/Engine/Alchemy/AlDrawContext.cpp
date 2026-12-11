@@ -7,7 +7,7 @@
 
 #include "Shared.h"
 #include "AlDrawContext.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
 // CGenericFXObjectBase's definition, for the batch links; included here rather than in

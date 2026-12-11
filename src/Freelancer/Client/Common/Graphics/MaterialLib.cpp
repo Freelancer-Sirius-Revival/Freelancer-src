@@ -8,7 +8,7 @@
 #include "MaterialLib.h"
 
 #include "Core/PerfOptions.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
@@ -72,19 +72,19 @@ namespace Archetype
         std::map<unsigned long, CliMaterialEntry> g_MaterialCacheByCRC;
 
         // The texture size limit while the high-detail-textures option is below 1.0
-        // ([Graphics] low_detail_texture_size of port_extended.ini).
+        // ([Graphics] low_detail_texture_size of decomp_extended.ini).
         int s_LowDetailTextureSize = 0x80;
 
-        const PortExtended::CKey MATERIAL_KEYS[] = {
-            PortExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
-                              PortExtended::SIDE_CLIENT, "pixels",
+        const DecompExtended::CKey MATERIAL_KEYS[] = {
+            DecompExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
+                              DecompExtended::SIDE_CLIENT, "pixels",
                               "Largest width and height of a model texture while the high detail "
                               "textures option is off; a larger texture loads halved until it "
                               "fits. 0 loads every texture at full size.")
                 .AtLeast(0.0),
         };
 
-        PortExtended::CRegistration s_MaterialKeysRegistration(MATERIAL_KEYS);
+        DecompExtended::CRegistration s_MaterialKeysRegistration(MATERIAL_KEYS);
 
         // Returns whether the entry was inserted. Only when the key was ALREADY there does the
         // existing entry gain a reference -- after the lock has been released, as in the

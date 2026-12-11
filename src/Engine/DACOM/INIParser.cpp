@@ -8,7 +8,7 @@
 
 #include "DACOMInternal.h"
 #include "LuaProfile/LuaProfile.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cctype>
 #include <cstdarg>

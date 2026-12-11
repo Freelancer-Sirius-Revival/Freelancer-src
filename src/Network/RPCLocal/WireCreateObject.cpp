@@ -103,7 +103,7 @@ void RPCBuildHardpointDictionary() {
 // The original's two create-object codec slots move packet+0xa0..0xa8 as ONE twelve-byte run,
 // so the three members are adjacent with no padding.
 //
-// The port's shared header is not retail's 0x7c bytes (its two containers are this
+// The decomp's shared header is not retail's 0x7c bytes (its two containers are this
 // toolchain's std::list and DamageList), so each tail is pinned RELATIVE to its first field:
 // retail offset minus 0x7c on the right-hand side.
 static_assert(offsetof(PayloadServerCreateShip, UsingTradelane) == sizeof(RPCCreateObjectWire),

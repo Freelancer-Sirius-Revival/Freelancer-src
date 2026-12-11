@@ -3,7 +3,7 @@
 // Retail: freelancer.exe.
 
 #include "UIPulse.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 unsigned char g_HUDChromeColorRGBA[4] = {0x87u, 0xC3u, 0xE0u, 0xC0u};
 
@@ -23,29 +23,29 @@ unsigned long g_NNPaletteViolet = 0xFFFF5ACE;
 // Helpers local to this file.
 namespace
 {
-    const PortExtended::CKey PALETTE_KEYS[] = {
-        PortExtended::Colour("Interface", "hud_colour", &g_HUDChromeColorRGBA,
-                             PortExtended::Rgba(135, 195, 224, 192), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey PALETTE_KEYS[] = {
+        DecompExtended::Colour("Interface", "hud_colour", &g_HUDChromeColorRGBA,
+                             DecompExtended::Rgba(135, 195, 224, 192), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of the HUD frames, the steering arrows, the target view "
                              "tint and the tool tip and rollover borders."),
-        PortExtended::Colour("Interface", "main_colour", &g_NNPaletteCyan,
-                             PortExtended::Rgba(135, 195, 224, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("Interface", "main_colour", &g_NNPaletteCyan,
+                             DecompExtended::Rgba(135, 195, 224, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Main colour of the NeuroNet interface: idle buttons and texts, and "
                              "one end of the hover pulse."),
-        PortExtended::Colour("Interface", "highlight_colour", &g_NNPaletteAmber,
-                             PortExtended::Rgba(245, 234, 82, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("Interface", "highlight_colour", &g_NNPaletteAmber,
+                             DecompExtended::Rgba(245, 234, 82, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Highlight colour of the NeuroNet interface: selected entries, "
                              "highlighted texts and the other end of the hover pulse."),
-        PortExtended::Colour("Interface", "disabled_colour", &g_NNPaletteGrey,
-                             PortExtended::Rgba(128, 128, 128, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("Interface", "disabled_colour", &g_NNPaletteGrey,
+                             DecompExtended::Rgba(128, 128, 128, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of inactive buttons and texts of the NeuroNet interface."),
     };
 
-    PortExtended::CRegistration s_PaletteKeysRegistration(PALETTE_KEYS);
+    DecompExtended::CRegistration s_PaletteKeysRegistration(PALETTE_KEYS);
 
     // Phase in seconds and direction; zero until the first NNUIPulseReset().
     float g_PulsePhase = 0.0f;

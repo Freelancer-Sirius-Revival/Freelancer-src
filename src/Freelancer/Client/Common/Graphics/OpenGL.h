@@ -228,7 +228,7 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
 // Retail builds the per-column cosine/sine table into two 256-float stack arrays indexed 1..Cols
 // (index 0 unused) and reads table[Cols] for the last column rather than wrapping back to
 // table[0] -- so the last column is not bit-identical to the first even though both are at
-// theta==0 mod 2pi. The port keeps that quirk and the same 256-column ceiling.
+// theta==0 mod 2pi. The decomp keeps that quirk and the same 256-column ceiling.
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 
 // Draws the grid Win3DBuildSpherePoints produces: every interior latitude ring

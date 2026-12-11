@@ -28,7 +28,7 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 // Helpers local to this file.
 namespace
@@ -1069,7 +1069,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
     {
         // The original GETs the ambient (ILightControl::GetColor) in place into
         // m_SceneAmbient and stages only those three words; the rest of its copy
-        // is uninitialized stack. Port-only: here the rest is defined. Nothing
+        // is uninitialized stack. Decomp-only: here the rest is defined. Nothing
         // reads it: the tick's SCENE sink copies only Color[0..2].
         PackLightProps(out);
         if (m_LightControl == nullptr)
@@ -1086,7 +1086,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         out->Color[2] = live.Color[2];
         return;
     }
-    // Other entity types: the original copies nothing. Port-only: the output
+    // Other entity types: the original copies nothing. Decomp-only: the output
     // is zeroed so callers stay deterministic.
     std::memset(out, 0, sizeof(*out));
 }
@@ -1816,7 +1816,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         return StartPsysPropAnim(scene);
     if (&m_Desc == &m_AudioPropDesc)
         return StartAudioPropAnim(scene);
-    // Port-only check: the original has no such report. The scene loop rejects event types
+    // Decomp-only check: the original has no such report. The scene loop rejects event types
     // outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX before it calls Start, so it never
     // reaches this branch.
     if (m_Type < THORN_EVENT_TYPE_MIN || m_Type > THORN_EVENT_TYPE_MAX)

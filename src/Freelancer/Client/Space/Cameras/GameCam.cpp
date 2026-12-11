@@ -18,7 +18,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
@@ -88,31 +88,31 @@ namespace
     // Whether holding the fire key also fires the missile launchers every frame.
     bool s_HeldFireLaunchesMissiles = false;
 
-    const PortExtended::CKey GAME_CAMERA_KEYS[] = {
-        PortExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey GAME_CAMERA_KEYS[] = {
+        DecompExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Hull hits, shield hits and jumps shake the camera; otherwise "
                            "nothing starts a shake. "
                            "In multiplayer this gives the player a steady camera under fire when "
                            "off; servers that forbid it need their own check."),
-        PortExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
-                            PortExtended::SIDE_CLIENT, "radians",
+        DecompExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
+                            DecompExtended::SIDE_CLIENT, "radians",
                             "Camera shake amplitude a hull hit sets; it decays by 0.001 per "
                             "frame.")
             .AtLeast(0.0),
-        PortExtended::Float("Camera", "shield_hit_shake", &s_ShieldHitShake, 0.005f,
-                            PortExtended::SIDE_CLIENT, "radians",
+        DecompExtended::Float("Camera", "shield_hit_shake", &s_ShieldHitShake, 0.005f,
+                            DecompExtended::SIDE_CLIENT, "radians",
                             "Camera shake amplitude a shield hit raises a smaller shake to.")
             .AtLeast(0.0),
-        PortExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
+                           false, DecompExtended::SIDE_CLIENT,
                            "Holding the fire key also fires the active missile launchers "
                            "every frame; otherwise it fires the guns only. "
                            "In multiplayer this gives the player missiles fired every frame while "
                            "the fire key is held; servers that forbid it need their own check."),
     };
 
-    PortExtended::CRegistration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
+    DecompExtended::CRegistration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
 } // namespace
 
 // Retail: 0x0051b2f0

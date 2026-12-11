@@ -3,7 +3,7 @@
 //
 // The query object lives on the caller's stack: an IVP_U_Vector with a 0x80-entry inline buffer
 // filled by collect_objects, which recurses over the object volume tree. Class and member names
-// are port-local.
+// are decomp-local.
 //
 // Retail: Common.dll (Ipion physics), sphere query.
 

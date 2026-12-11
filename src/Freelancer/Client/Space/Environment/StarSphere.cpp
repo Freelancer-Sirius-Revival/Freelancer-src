@@ -17,7 +17,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Common/ClientMath.h"
@@ -35,7 +35,7 @@
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
-#include "Port/OptionalFixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
+#include "Decomp/OptionalFixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
 
 #include <algorithm>
 #include <cmath>
@@ -70,34 +70,34 @@ namespace
     bool s_SunHiddenInTradeLane = true;
     bool s_SunHiddenByAsteroidField = true;
 
-    const PortExtended::CKey SUN_KEYS[] = {
-        PortExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
-                             PortExtended::SIDE_CLIENT, "factor",
+    const DecompExtended::CKey SUN_KEYS[] = {
+        DecompExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
+                             DecompExtended::SIDE_CLIENT, "factor",
                              "Size factor of a sun's lens flare while nothing hides the sun; "
                              "a nebula, an asteroid field or a trade lane that hides it takes "
                              "up to 1 off it, so above 1 part of the flare stays.")
             .AtLeast(0.0),
-        PortExtended::Float("Sun", "flare_alpha", &s_FlareAlpha, 1.0f,
-                            PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Float("Sun", "flare_alpha", &s_FlareAlpha, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "factor",
                             "Alpha factor of the lens flare's beads while the sun is away from "
                             "the screen centre; near the centre they fade out.")
             .AtLeast(0.0),
-        PortExtended::Bool("Sun", "hidden_in_tradelane", &s_SunHiddenInTradeLane, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sun", "hidden_in_tradelane", &s_SunHiddenInTradeLane, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while the player "
                            "travels in a trade lane."),
-        PortExtended::Bool("Sun", "hidden_by_nebula", &g_SunHiddenByNebula, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sun", "hidden_by_nebula", &g_SunHiddenByNebula, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while a nebula lies "
                            "between the camera and the sun, and go out while the camera is "
                            "deep inside a nebula."),
-        PortExtended::Bool("Sun", "hidden_by_asteroid_field", &s_SunHiddenByAsteroidField,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sun", "hidden_by_asteroid_field", &s_SunHiddenByAsteroidField,
+                           true, DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while an asteroid "
                            "field lies between the camera and the sun."),
     };
 
-    PortExtended::CRegistration s_SunKeysRegistration(SUN_KEYS);
+    DecompExtended::CRegistration s_SunKeysRegistration(SUN_KEYS);
 
     // Enable gates, all on.
     unsigned char g_StarBillboardEnabled = 1;

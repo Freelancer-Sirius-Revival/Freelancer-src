@@ -72,7 +72,7 @@ namespace
 } // namespace
 
 // Reset's stores, inlined. The original never writes m_Samples or m_Timestamps here, so they
-// start indeterminate; the port zeroes them, since GetSample or a
+// start indeterminate; the decomp zeroes them, since GetSample or a
 // m_SampleCount==0 Doit could read them before the first sample.
 // Retail: 0x06290930
 CDeadReckonedVector::CDeadReckonedVector()

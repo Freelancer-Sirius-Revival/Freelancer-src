@@ -19,9 +19,9 @@
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
-// The keys of port_extended.ini this file reads.
+// The keys of decomp_extended.ini this file reads.
 namespace
 {
     // ChooseSystemArrivalLocation places a ship arriving through a jump gate or hole this
@@ -30,22 +30,22 @@ namespace
     // ... on a ring of this radius round the gate's axis ([JumpGate] arrival_ring_radius).
     double s_ArrivalRingRadius = 500.0;
 
-    const PortExtended::CKey SOLAR_KEYS[] = {
-        PortExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
-                            350.0f, PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey SOLAR_KEYS[] = {
+        DecompExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
+                            350.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance behind a jump gate or jump hole at which a ship arriving "
                             "through it appears. Too small a value places ships inside the "
                             "gate's hull.")
             .AtLeast(0.0),
-        PortExtended::Double("JumpGate", "arrival_ring_radius", &s_ArrivalRingRadius, 500.0,
-                             PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Double("JumpGate", "arrival_ring_radius", &s_ArrivalRingRadius, 500.0,
+                             DecompExtended::SIDE_SERVER, "m",
                              "Radius of the ring round a jump gate's or jump hole's axis on "
                              "which an arriving ship appears at a random point. 0 puts every "
                              "arrival on the same point.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
+    DecompExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
 } // namespace
 
 CSrvSolar::~CSrvSolar()

@@ -10,7 +10,7 @@
 #include "DALib/DALib.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
@@ -36,16 +36,16 @@ namespace
     // icon_texture_inset).
     float s_IconTextureInset = 0.00390625f;
 
-    const PortExtended::CKey MONTAGE_KEYS[] = {
-        PortExtended::Float("Interface", "icon_texture_inset", &s_IconTextureInset,
-                            0.00390625f, PortExtended::SIDE_CLIENT, "texture coordinates",
+    const DecompExtended::CKey MONTAGE_KEYS[] = {
+        DecompExtended::Float("Interface", "icon_texture_inset", &s_IconTextureInset,
+                            0.00390625f, DecompExtended::SIDE_CLIENT, "texture coordinates",
                             "Amount cut from each side of a button icon's texture tile before "
                             "it is drawn; at half the tile's size or more the icon turns "
                             "mirrored.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_MontageKeysRegistration(MONTAGE_KEYS);
+    DecompExtended::CRegistration s_MontageKeysRegistration(MONTAGE_KEYS);
 } // namespace
 
 // Retail: 0x00559db0

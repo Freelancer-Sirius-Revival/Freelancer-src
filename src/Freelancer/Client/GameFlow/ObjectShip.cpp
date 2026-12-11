@@ -29,7 +29,7 @@
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "X86Math/X86Math.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <list>
 #include <stdarg.h>

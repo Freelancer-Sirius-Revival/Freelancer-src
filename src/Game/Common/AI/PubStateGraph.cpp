@@ -100,7 +100,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     }
     else if (graphCount > 0)
     {
-        // Deviation: retail goes on and writes through the null array; the port stops reading
+        // Deviation: retail goes on and writes through the null array; the decomp stops reading
         // and drops the count, so the lookups (which, like retail, do not test the pointer)
         // find nothing.
         g_StateGraphCount = 0;
@@ -114,7 +114,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         IStateGraph& graph = g_StateGraphs[graphIndex];
 
         // Deviation: retail scans the name straight into Name and the type into a 0x100-byte
-        // stack buffer with an unbounded "%s", so a longer token overruns. The port bounds both
+        // stack buffer with an unbounded "%s", so a longer token overruns. The decomp bounds both
         // and truncates the name to the field; identical for names up to 0x3f characters.
         char nameBuf[0x100];
         char typeBuf[0x100];

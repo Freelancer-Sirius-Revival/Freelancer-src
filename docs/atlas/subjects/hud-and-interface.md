@@ -18,7 +18,7 @@ All of the client's interface is a tree of [[CWin3D]] objects. NeuroNet controls
 - [[CWinFactory]]: creates a control by class name.
 
 ## Where it lives
-- freelancer: the control tree in `src/Freelancer/Client/Interface`, the HUD in `src/Freelancer/Client/Space/HUD`, the NeuroNet in `src/Freelancer/Client/NeuroNet`, the base screens in `src/Freelancer/Client/GameFlow`.
+- Freelancer: the control tree in `src/Freelancer/Client/Interface`, the HUD in `src/Freelancer/Client/Space/HUD`, the NeuroNet in `src/Freelancer/Client/NeuroNet`, the base screens in `src/Freelancer/Client/GameFlow`.
 - imeui: text input with Windows input methods.
 - Common: the rich-text display lists the interface draws ([[src/Game/Common/Text/RenderDisplayList.cpp]]).
 

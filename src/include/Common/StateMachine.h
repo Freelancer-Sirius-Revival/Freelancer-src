@@ -186,7 +186,7 @@ public:
 //   LookupHandlerByID  CStateMachineGroup::RemoveStateMachine(id); the result is the
 //                      registered CMessageHandler sub-object
 // The handler passed to and returned from the last three is always the CMessageHandler
-// (sub-)object that registered itself. Method names are this port's own.
+// (sub-)object that registered itself. Method names are this decomp's own.
 // ---------------------------------------------------------------------------
 
 class CMessageHandler;

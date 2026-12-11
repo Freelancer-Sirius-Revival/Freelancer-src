@@ -470,7 +470,7 @@ public:
     // Wire.Header is built first, by RPCCreateObjectWire's constructors
     // (the head, then COMMON.DLL's std::list<CollisionGroupDesc> ctor at +0x74 and
     // DamageList ctor at +0x80); the body is the tail. The offsets here and in the destructor
-    // are retail's (header 0x7c). The port's RPCCreateObjectWire is 0x80 bytes (this build's
+    // are retail's (header 0x7c). The decomp's RPCCreateObjectWire is 0x80 bytes (this build's
     // std::list and DamageList, Containers.h), so every tail field sits 4 bytes later.
     CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP) {
         Wire.UsingTradelane = 0;         // byte +0x9c

@@ -33,7 +33,7 @@ IObjDB* GetClientObjDB();
 
 // A solar whose CObject radius is above it (200) is a large solar: updated every frame and
 // listed by the contact list at any range. [ContactList] large_solar_radius of
-// port_extended.ini; defined in ClientObjDB.cpp.
+// decomp_extended.ini; defined in ClientObjDB.cpp.
 extern float g_LargeSolarRadius;
 
 // Link go into its m_ManagerKind bucket; a solar game object also goes into

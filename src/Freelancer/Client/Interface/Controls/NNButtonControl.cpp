@@ -26,7 +26,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -51,26 +51,26 @@ namespace
     unsigned long s_ButtonSelectedColour = 0xFF00FFFF;
     unsigned long s_ActionButtonSelectedColour = 0xFF00FFFF;
 
-    const PortExtended::CKey BUTTON_KEYS[] = {
-        PortExtended::Bool("Interface", "pulse_only_while_hovered", &s_PulseOnlyWhileHovered,
-                           true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey BUTTON_KEYS[] = {
+        DecompExtended::Bool("Interface", "pulse_only_while_hovered", &s_PulseOnlyWhileHovered,
+                           true, DecompExtended::SIDE_CLIENT,
                            "Buttons that pulse on mouse-over (the NeuroNet icons and others) "
                            "pulse only while the mouse is over them; false makes them pulse "
                            "all the time."),
-        PortExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
-                             PortExtended::Rgba(255, 255, 0, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
+                             DecompExtended::Rgba(255, 255, 0, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of a selected 3D button (or one lit while pressed); its "
                              "glow stays yellow."),
-        PortExtended::Colour("Interface", "action_button_selected_colour",
-                             &s_ActionButtonSelectedColour, PortExtended::Rgba(255, 255, 0, 255),
-                             PortExtended::COLOUR_RGBA, PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("Interface", "action_button_selected_colour",
+                             &s_ActionButtonSelectedColour, DecompExtended::Rgba(255, 255, 0, 255),
+                             DecompExtended::COLOUR_RGBA, DecompExtended::SIDE_CLIENT,
                              "Colour of a selected 3D button marked action_button (in its "
                              "control's ini or by the code that creates it); its glow stays "
                              "yellow."),
     };
 
-    PortExtended::CRegistration s_ButtonKeysRegistration(BUTTON_KEYS);
+    DecompExtended::CRegistration s_ButtonKeysRegistration(BUTTON_KEYS);
 
     // The 3DMathEngine this file acquires on first use, shared by SetOrientation and
     // MouseEvent.
@@ -505,7 +505,7 @@ void CNNButtonControl::Update()
 // Retail: 0x0055af90
 void CNNButtonControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
+    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     m_GlowARGB = 0;

@@ -14,7 +14,7 @@
 #include "Core/IDLists.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Core/ContentStageNames.h"
 #include "Core/StaticIDs.h"
 #include "NPCs/FactionProps.h"
@@ -27,7 +27,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Resources/StringIDs.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,15 +53,15 @@ namespace
     // and maximum ([RandomMission] mp_even_difficulty).
     bool s_MpEvenDifficulty = false;
 
-    const PortExtended::CKey RANDOM_MISSION_DB_KEYS[] = {
-        PortExtended::Bool("RandomMission", "mp_even_difficulty", &s_MpEvenDifficulty, false,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey RANDOM_MISSION_DB_KEYS[] = {
+        DecompExtended::Bool("RandomMission", "mp_even_difficulty", &s_MpEvenDifficulty, false,
+                           DecompExtended::SIDE_SERVER,
                            "In multiplayer a job's difficulty is drawn evenly between the "
                            "base's minimum and maximum difficulty (mbases.ini). Off: two jobs in "
                            "three get a raised maximum, and the draw leans towards the "
                            "minimum."),
-        PortExtended::Float("RandomMission", "max_difficulty", &g_RmMaxDifficulty, 100.0f,
-                            PortExtended::SIDE_SERVER, "difficulty",
+        DecompExtended::Float("RandomMission", "max_difficulty", &g_RmMaxDifficulty, 100.0f,
+                            DecompExtended::SIDE_SERVER, "difficulty",
                             "Highest random mission difficulty: rank_diff lines, mbases.ini misn "
                             "lines and picked jobs are clamped to it, offers and bonus loot "
                             "entries above it are dropped. Difficulties above the last Diff2Money.ini "
@@ -69,7 +69,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
+    DecompExtended::CRegistration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
 } // namespace
 
 // [RankDiffDB] rank_diff = <stage name>, <difficulty>.

@@ -800,7 +800,7 @@ public:
     //    m_AccumulatedDamageTime, so after the first second accumulated damage applies on
     //    every tick that pushes the ratio above 1%.
     //
-    // Names for what the original leaves anonymous are the port's own.
+    // Names for what the original leaves anonymous are the decomp's own.
     unsigned int DockedObjID;            // the dock object's id; 0 == the live path
 private:
     float m_DockExitTimer;                  // seconds; armed to 12.0f or 0.0f
@@ -842,7 +842,7 @@ public:
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
 
-    // The name is the port's. Wraps a CObject that already exists: m_Object = obj,
+    // The name is the decomp's. Wraps a CObject that already exists: m_Object = obj,
     // CObject::AddRef(obj), Advise(true), return m_Object != nullptr. Only caller: the
     // single-player walk of the star system's load.
     bool AttachExisting(CObject* obj);
@@ -937,7 +937,7 @@ public:
     void Deleted(CObject* obj) override;
 
     // The proximity phantom and, for a seeking mine, the controller registration. Only
-    // caller: the mine spawner, right after EnterSystem. The name is the port's.
+    // caller: the mine spawner, right after EnterSystem. The name is the decomp's.
     void Arm();
 
     // CMine narrowing: null unless m_Object is a CMine.
@@ -949,7 +949,7 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     void* m_Phantom;                  // PhySys phantom handle (CreatePhantom)
     unsigned int m_IntruderCount;     // objects inside the phantom (Added ++ / Deleted --)
     // The original has a dword here that nothing writes or reads.
@@ -992,7 +992,7 @@ public:
     void OnCollision(CollisionEvent const& hit) override;
 
     // Registers the controller and builds the proximity phantom. Only caller: the missile
-    // spawner, right after EnterSystem. The name is the port's.
+    // spawner, right after EnterSystem. The name is the decomp's.
     virtual void Arm();
 
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
@@ -1010,7 +1010,7 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
     // Turn toward the target (proportional navigation on the line of sight) and keep the
-    // velocity on the nose. Only caller: Update. The name is the port's.
+    // velocity on the nose. Only caller: Update. The name is the decomp's.
     void Seek(Vector const& targetPos, Vector const& targetVel);
 
 private:
@@ -1064,7 +1064,7 @@ public:
 
     // The decoy pass: every guided missile of another owner inside the archetype's Range
     // may be retargeted onto this countermeasure (diversionPctg). Only caller: the
-    // countermeasure spawner, right after EnterSystem. The name is the port's.
+    // countermeasure spawner, right after EnterSystem. The name is the decomp's.
     void DivertMissiles();
 
     // CCounterMeasure narrowing: null unless m_Object is a CCounterMeasure.
@@ -1097,7 +1097,7 @@ public:
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
     void ApplyDamageList(DamageList& damage) override;
 
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     // The original has a byte here that the constructor zeroes; nothing reads it.
     // The constructor clears it, the destructor frees it (operator delete) when it is
     // non-null, and nothing else writes it. Its meaning is not known; the type is the one

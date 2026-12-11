@@ -1,7 +1,7 @@
 // The string cache: the static string pool, its case-insensitive intern index and the static
 // owner whose destructor drops that index.
 //
-// Also StringAlloc, StringShutdown and CacheString::clear, and the port's tally of the bytes each
+// Also StringAlloc, StringShutdown and CacheString::clear, and the decomp's tally of the bytes each
 // source (the game, a client) put into the pool, logged once when the pool is first found full
 // (StringCacheSetSource). g_StringCacheOwner must be constructed (its atexit destructor
 // registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
@@ -80,7 +80,7 @@ namespace
 
     StringCacheOwner g_StringCacheOwner;
 
-    // Port-only: which source put the strings into the pool, for one log line when the pool is
+    // Decomp-only: which source put the strings into the pool, for one log line when the pool is
     // found full. Source 0 is everything not attributed to a client (the game's own data, the
     // whole of single player, the client process); 1..128 are the ids RemoteClient gives its
     // 128 connections. Per source: the strings copied into the pool (interned or temporary)
@@ -157,7 +157,7 @@ namespace
 
 void __cdecl StringCacheSetSource(unsigned int clientID)
 {
-    // Port-only (the original has no such function): RemoteClient.dll names the client whose
+    // Decomp-only (the original has no such function): RemoteClient.dll names the client whose
     // packet the server thread is handling, and 0 again afterwards; an id outside 1..128 counts
     // as 0.
     g_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;

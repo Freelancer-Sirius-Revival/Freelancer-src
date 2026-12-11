@@ -4,7 +4,7 @@
 // The built-in INI parser is in INIParser.cpp and the g_RegExp component in RegExp.cpp.
 // DllMain installs FDUMP and registers the g_RegExp factory; the manager is constructed on the
 // first DACOM_Acquire. The file also holds the other exports: the CRC-32 helpers of DACOM_CRC
-// (DACOM's own table), stricmp and string comparison, the DLL version queries and the port-only
+// (DACOM's own table), stricmp and string comparison, the DLL version queries and the decomp-only
 // DACOM_FatalError, which logs an error, shows it and ends the process. The public ABI
 // (ICOManager, IProfileParser, IRegExp) is src/include/DACOM/DACOM.h; docs/re/dacom.md describes the
 // contracts.
@@ -13,7 +13,7 @@
 
 #include "DACOMInternal.h"
 #include "LuaProfile/LuaProfile.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cctype>
 #include <cstdarg>

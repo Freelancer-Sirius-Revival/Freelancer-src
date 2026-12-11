@@ -22,7 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
@@ -64,27 +64,27 @@ namespace
     // ([Launch] manual_launch).
     bool s_ManualLaunch = false;
 
-    const PortExtended::CKey LAUNCH_KEYS[] = {
-        PortExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
-                           PortExtended::SIDE_BOTH,
+    const DecompExtended::CKey LAUNCH_KEYS[] = {
+        DecompExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
+                           DecompExtended::SIDE_BOTH,
                            "A ship launching from a station or capital ship is controlled by "
                            "its pilot at once, inside the bay, instead of being flown out by "
                            "the launch autopilot. The launch counts as complete at that moment "
                            "(missions waiting for it go on, the bay is free again). "
                            "In multiplayer this gives the player control of the ship inside the "
                            "bay at once; servers that forbid it need their own check."),
-        PortExtended::Float("Launch", "ring_exit_throttle", &s_RingExitThrottle, 1.0f,
-                            PortExtended::SIDE_BOTH, "fraction of full throttle",
+        DecompExtended::Float("Launch", "ring_exit_throttle", &s_RingExitThrottle, 1.0f,
+                            DecompExtended::SIDE_BOTH, "fraction of full throttle",
                             "Throttle a ship has when its launch from a docking ring ends.")
             .Range(0.0, 1.0),
-        PortExtended::Float("JumpGate", "arrival_glide_per_second", &s_ArrivalGlidePerSecond,
-                            2000.0f, PortExtended::SIDE_BOTH, "m per s of jump-in time",
+        DecompExtended::Float("JumpGate", "arrival_glide_per_second", &s_ArrivalGlidePerSecond,
+                            2000.0f, DecompExtended::SIDE_BOTH, "m per s of jump-in time",
                             "Distance behind the arrival point, per second of the jump-in, from "
                             "which an arriving ship glides in, slowing to rest at the point.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
+    DecompExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
 
     // The `obj is a CEqObj ? obj : null` receiver the original builds before every
     // CEqObj::SetControlExclusion call in this file; the call itself is made through the

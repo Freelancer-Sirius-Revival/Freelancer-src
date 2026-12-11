@@ -5,7 +5,7 @@
 // Retail: Shading.dll, Src\Shading\Materials\AtmosphereMaterial.cpp.
 
 #include "Material.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"

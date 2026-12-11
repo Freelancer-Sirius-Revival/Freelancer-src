@@ -42,7 +42,7 @@ namespace SpaceObj {
 
 // CargoDesc: one element of ShipInfo's cargo list (forward-declared in Pub.h for the
 // COwnerList<CargoDesc> exports). Only the two dwords the cargo loader reads are known;
-// the original's full size is not known, and nothing in the port allocates one.
+// the original's full size is not known, and nothing in the decomp allocates one.
 struct CargoDesc {
     unsigned int GoodID;   // GoodList::FindByID, Good2Arch
     // Loaded as unsigned, so the division reads it unsigned; SetCount takes it raw.
@@ -151,7 +151,7 @@ struct LootInfo {
 // pub::SpaceObj::ActivateEquipment and pub::SpaceObj::Dock between them read +0x00, +0x04
 // (a single byte, the on/off flag Dock derives from DockHostResponse), +0x08, +0x0c and
 // +0x10. +0x10 is an EquipDescVector-sized block (see CargoOut).
-// Type values, from ActivateEquipment's switch; the names are the port's.
+// Type values, from ActivateEquipment's switch; the names are the decomp's.
 enum EQInfoType {
     EQINFO_TYPE_CRUISE = 0,          // IObjAffect::ToggleCruise
     EQINFO_TYPE_SCAN_CARGO = 1,      // IObjInspect::ScanCargo

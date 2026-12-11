@@ -30,7 +30,7 @@
     }
   },
   "modules": {
-    "freelancer": {
+    "Freelancer": {
       "group": "executables",
       "summary": "Game client executable: WinMain entry point, main menu, NeuroNet interface, space flight, HUD, base rooms, and client-side object representations."
     },
@@ -38,9 +38,9 @@
       "group": "executables",
       "summary": "Dedicated multiplayer server executable: MFC administration window, server configuration, account management, chat console, and Server.dll host."
     },
-    "listserver": {
+    "ListServer": {
       "group": "executables",
-      "summary": "Port-only DirectPlay 8 list server: tracks active dedicated servers and serves server lists to clients through gundll.dll."
+      "summary": "Decomp-only DirectPlay 8 list server: tracks active dedicated servers and serves server lists to clients through gundll.dll."
     },
     "Common": {
       "group": "game",

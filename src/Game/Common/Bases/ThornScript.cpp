@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\ThornScript.cpp.
 
 #include "Common/ThornScript.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "Core/MsvcrtAtof.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

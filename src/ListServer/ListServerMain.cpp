@@ -2,7 +2,7 @@
 // once-a-second deadlines, and the clean shutdown on Ctrl+C or when the console closes. Exit code
 // 0 after a clean stop, 1 when the server cannot start, 2 for a bad command line.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "KeyExchange.h"
 #include "Log.h"

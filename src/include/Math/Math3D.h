@@ -93,7 +93,7 @@ public:
     float e[3][3];
 };
 
-// Writes the identity. Port helper: the original writes the nine values in place wherever it
+// Writes the identity. Decomp helper: the original writes the nine values in place wherever it
 // needs an identity (Csys::SetIdentity), without a function.
 inline void MatrixSetIdentity(Matrix& out)
 {

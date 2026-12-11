@@ -212,7 +212,7 @@ namespace
         if (g_BasePopInstance != nullptr)
         {
             // The original asserts on a second BasePop, which ends the process without a
-            // debugger; with one it takes over g_BasePopInstance. The port takes over without
+            // debugger; with one it takes over g_BasePopInstance. The decomp takes over without
             // the assertion.
         }
         g_BasePopInstance = this;

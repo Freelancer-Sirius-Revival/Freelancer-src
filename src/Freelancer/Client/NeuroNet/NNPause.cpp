@@ -27,7 +27,7 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
@@ -45,14 +45,14 @@ namespace
     // The pause menu (F1) opens in space in multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
 
-    const PortExtended::CKey PAUSE_KEYS[] = {
-        PortExtended::Bool("Interface", "pause_menu_in_space_multiplayer",
-                           &s_PauseMenuInSpaceMultiplayer, true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey PAUSE_KEYS[] = {
+        DecompExtended::Bool("Interface", "pause_menu_in_space_multiplayer",
+                           &s_PauseMenuInSpaceMultiplayer, true, DecompExtended::SIDE_CLIENT,
                            "The pause menu opens in space in multiplayer; off, it opens only "
                            "while docked there. Single player is not affected."),
     };
 
-    PortExtended::CRegistration s_PauseKeysRegistration(PAUSE_KEYS);
+    DecompExtended::CRegistration s_PauseKeysRegistration(PAUSE_KEYS);
 } // namespace
 
 CNNPause::CNNPause()

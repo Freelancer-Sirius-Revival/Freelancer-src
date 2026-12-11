@@ -1,14 +1,14 @@
-// The port_extended.ini keys of values the engine DLLs keep (RP9, RendComp, SoundManager,
+// The decomp_extended.ini keys of values the engine DLLs keep (RP9, RendComp, SoundManager,
 // SoundStreamer, Shading). The engine DLLs do not link Common.dll, so their keys are declared
 // here; when the file changes one, the value goes to the DLL through the setter the DLL exports
-// (Port/EngineSettings.h). The file is read at process start, before DACOM loads the engine
+// (Decomp/EngineSettings.h). The file is read at process start, before DACOM loads the engine
 // DLLs ([Libraries] in dacom.ini); InitializeEngine hands the values over once they are loaded.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #include "EngineSettings.h"
-#include "Common/PortExtended.h"
-#include "Port/EngineSettings.h"
+#include "Common/DecompExtended.h"
+#include "Decomp/EngineSettings.h"
 
 #include <windows.h>
 
@@ -52,14 +52,14 @@ namespace
     bool s_Tga24BitSourceFormat = true;
     int s_AdapterIndex = 0;
 
-    const PortExtended::CEnumName TEXTURE_FILTER_NAMES[] = {
+    const DecompExtended::CEnumName TEXTURE_FILTER_NAMES[] = {
         {"point", TEXTURE_FILTER_POINT},
         {"linear", TEXTURE_FILTER_LINEAR},
         {"anisotropic", TEXTURE_FILTER_ANISOTROPIC},
     };
 
     // Direct3D 9 takes no anisotropic mip filter.
-    const PortExtended::CEnumName MIP_FILTER_NAMES[] = {
+    const DecompExtended::CEnumName MIP_FILTER_NAMES[] = {
         {"none", TEXTURE_FILTER_NONE},
         {"point", TEXTURE_FILTER_POINT},
         {"linear", TEXTURE_FILTER_LINEAR},
@@ -77,52 +77,52 @@ namespace
             setter(d3d8Type, (unsigned long)value);
     }
 
-    const PortExtended::CKey ENGINE_KEYS[] = {
-        PortExtended::Bool("Sound", "mute_when_inactive", &s_MuteWhenInactive, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey ENGINE_KEYS[] = {
+        DecompExtended::Bool("Sound", "mute_when_inactive", &s_MuteWhenInactive, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Sound effects and music fall silent while the game window is not "
                            "active."),
-        PortExtended::Bool("Sound", "load_sound_effects", &s_LoadSoundEffects, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sound", "load_sound_effects", &s_LoadSoundEffects, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Sound effects, voices and interface sounds load; false leaves the "
                            "game without them (streamed music stays)."),
-        PortExtended::Float("Graphics", "single_lod_draw_distance", &s_SingleLodDrawDistance,
-                            1000000.0f, PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Graphics", "single_lod_draw_distance", &s_SingleLodDrawDistance,
+                            1000000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Distance up to which an object with a single level of detail "
                             "(sphere planets, suns) is drawn. "
                             "In multiplayer this gives the player planets and suns drawn farther "
                             "away; servers that forbid it need their own check.")
             .AtLeast(0.0),
-        PortExtended::Bool("Graphics", "sphere_detail_by_distance", &s_SphereDetailByDistance,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Graphics", "sphere_detail_by_distance", &s_SphereDetailByDistance,
+                           true, DecompExtended::SIDE_CLIENT,
                            "Planets and suns are tessellated less finely the farther away they "
                            "are; false always uses the finest level."),
-        PortExtended::Enum("Graphics", "texture_mag_filter", &s_TextureMagFilter,
-                           TEXTURE_FILTER_LINEAR, TEXTURE_FILTER_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("Graphics", "texture_mag_filter", &s_TextureMagFilter,
+                           TEXTURE_FILTER_LINEAR, TEXTURE_FILTER_NAMES, DecompExtended::SIDE_CLIENT,
                            "Default filter for magnified textures; materials that set their own "
                            "keep it. anisotropic needs a card that supports it."),
-        PortExtended::Enum("Graphics", "texture_min_filter", &s_TextureMinFilter,
-                           TEXTURE_FILTER_LINEAR, TEXTURE_FILTER_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("Graphics", "texture_min_filter", &s_TextureMinFilter,
+                           TEXTURE_FILTER_LINEAR, TEXTURE_FILTER_NAMES, DecompExtended::SIDE_CLIENT,
                            "Default filter for minified textures; materials that set their own "
                            "keep it. anisotropic needs a card that supports it."),
-        PortExtended::Enum("Graphics", "texture_mip_filter", &s_TextureMipFilter,
-                           TEXTURE_FILTER_POINT, MIP_FILTER_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("Graphics", "texture_mip_filter", &s_TextureMipFilter,
+                           TEXTURE_FILTER_POINT, MIP_FILTER_NAMES, DecompExtended::SIDE_CLIENT,
                            "Default filter between mipmap levels (linear: trilinear "
                            "filtering)."),
-        PortExtended::Int("Graphics", "max_anisotropy", &s_MaxAnisotropy, DEFAULT_MAX_ANISOTROPY,
-                          PortExtended::SIDE_CLIENT, "",
+        DecompExtended::Int("Graphics", "max_anisotropy", &s_MaxAnisotropy, DEFAULT_MAX_ANISOTROPY,
+                          DecompExtended::SIDE_CLIENT, "",
                           "Default degree of anisotropic filtering; takes effect with an "
                           "anisotropic filter and must not exceed what the card supports.")
             .Range(1.0, 16.0),
-        PortExtended::Bool("Log", "stream_source_errors", &s_LogStreamSourceErrors, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Log", "stream_source_errors", &s_LogStreamSourceErrors, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A failed vertex stream bind in the renderer is written to "
                            "FLSpew.txt."),
-        PortExtended::Bool("Graphics", "tga_24bit_source_format", &s_Tga24BitSourceFormat, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Graphics", "tga_24bit_source_format", &s_Tga24BitSourceFormat, true,
+                           DecompExtended::SIDE_CLIENT,
                            "24-bit TGA textures get the texture format the renderer picks for "
                            "24-bit images; false gives them the 32-bit one."),
-        PortExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, PortExtended::SIDE_CLIENT,
+        DecompExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, DecompExtended::SIDE_CLIENT,
                           "adapter number",
                           "Display adapter (monitor) the game renders on, 0 the main one; a "
                           "number without an adapter uses 0. Full screen shows on that monitor; "
@@ -131,7 +131,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
+    DecompExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
 } // namespace
 
 // Hands every value to its engine DLL; a DLL that is not loaded yet is skipped.

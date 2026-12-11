@@ -20,7 +20,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "DACOM/IIDs.h"
 #include "Common/Graphics/EngineLight.h"
@@ -1452,20 +1452,20 @@ namespace
     bool s_AsteroidBlendSwitch = true;
     bool s_DrawNearFieldAsteroids = true;
 
-    const PortExtended::CKey ASTEROID_KEYS[] = {
-        PortExtended::Bool("Asteroids", "cube_view_test", &s_AsteroidCubeViewTest, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey ASTEROID_KEYS[] = {
+        DecompExtended::Bool("Asteroids", "cube_view_test", &s_AsteroidCubeViewTest, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Each asteroid cube of a field's near field is tested against the "
                            "view and drawn only in it, and the cubes near the edge of the near "
                            "field fade in; otherwise every cube in reach is drawn and none "
                            "fades."),
-        PortExtended::Bool("Asteroids", "blend_switch", &s_AsteroidBlendSwitch, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Asteroids", "blend_switch", &s_AsteroidBlendSwitch, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Each asteroid cube of a field's near field switches to blended "
                            "render states while it fades in and to opaque ones otherwise; "
                            "otherwise the cubes keep the render states the draw before left."),
-        PortExtended::Bool("Asteroids", "draw_near_field", &s_DrawNearFieldAsteroids, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Asteroids", "draw_near_field", &s_DrawNearFieldAsteroids, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The static asteroids around the camera in an asteroid field are "
                            "drawn; otherwise only the field's dynamic asteroids, billboards "
                            "and bands. "
@@ -1473,7 +1473,7 @@ namespace
                            "fields when off; servers that forbid it need their own check."),
     };
 
-    PortExtended::CRegistration s_AsteroidKeysRegistration(ASTEROID_KEYS);
+    DecompExtended::CRegistration s_AsteroidKeysRegistration(ASTEROID_KEYS);
     // Read only by the near-field draw and written nowhere: the orientation cache is filled
     // but never read back, and no draw is skipped.
     int g_AsteroidUseOrientCache = 0;

@@ -8,7 +8,7 @@
 #include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"

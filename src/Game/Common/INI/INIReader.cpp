@@ -13,7 +13,7 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
 #include "DACOM/CallDacomStricmp.h"
 
 #include <ctype.h>

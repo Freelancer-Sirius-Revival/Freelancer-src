@@ -10,7 +10,7 @@
 // XML_MAX_ATTRIBUTES attributes on one element. Names start with a letter and go on with letters,
 // digits and '_' (ASCII).
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

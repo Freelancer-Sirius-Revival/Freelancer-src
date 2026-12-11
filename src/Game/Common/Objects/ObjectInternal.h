@@ -25,7 +25,7 @@ namespace CmnCobject
     // Element-wise copy of the 3x3 rotation.
     void CopyMatrix9(Matrix& dst, Matrix const& src);
 
-    // [Cargo] external_equipment_uses_hold of port_extended.ini: mounted external equipment
+    // [Cargo] external_equipment_uses_hold of decomp_extended.ini: mounted external equipment
     // takes hold space in CShip's hold sums and in EquipDesc::GetCargoSpaceOccupied. Defined
     // in Ship.cpp.
     extern bool g_ExternalEquipmentUsesHold;

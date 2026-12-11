@@ -38,7 +38,7 @@ Three tables are *written* by Content and read back by name: `Universe\systems_s
 
 ## Files with no reader in the source
 
-These INI files of the original game data have no reader in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source, and no data file names them. The port does not read them. It is not known whether the original executable does (the `freelancer.ini` of the original lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
+These INI files of the original game data have no reader in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source, and no data file names them. The decomp does not read them. It is not known whether the original executable does (the `freelancer.ini` of the original lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
 
 ## What is not an INI reader
 

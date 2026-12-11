@@ -17,7 +17,7 @@
 | `[Resources]` | client `LoadClientIniData`, server `ReadFreelancerIni` | resource DLLs |
 | `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
 | `[Error]` | client `ErrorHandler::activate` | log channels |
-| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | port-only switches, see [developer_switches.md](../developer_switches.md) |
+| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
 
 Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
@@ -32,7 +32,7 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 ## `[Developer]`
 
-Port-only; the original has no such section. `bin\freelancer.ini` carries it commented out. Every key is absent by default, and an absent key gives the behaviour of the original. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
+Decomp-only; the original has no such section. `bin\freelancer.ini` carries it commented out. Every key is absent by default, and an absent key gives the behaviour of the original. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Loading happens in two passes over the same section:
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDB_load` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::Database::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::load` | [world-data.md](world-data.md) |
-| `port_extended` | 0 (a commented-out line) | both | Port-only: values the original keeps in its code (distances, speeds, times, limits) | `PortExtended::Load` | [port_extended.md](port_extended.md) |
+| `decomp_extended` | 0 (a commented-out line) | both | Decomp-only: values the original keeps in its code (distances, speeds, times, limits) | `DecompExtended::Load` | [decomp_extended.md](decomp_extended.md) |
 | `fonts` | 1 | client | Font definitions | `LoadFonts` | [client-ui-config.md](client-ui-config.md) |
 | `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromIni` | [client-ui-config.md](client-ui-config.md) |
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchIni` | [client-audio-misc.md](client-audio-misc.md) |
@@ -147,9 +147,9 @@ Loading happens in two passes over the same section:
 
 The client passes an object factory to `DataConfig::startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `ReadUnknown`); the server passes none. See [archetypes-and-equipment.md](archetypes-and-equipment.md).
 
-### Keys in the retail file that the port ignores
+### Keys in the retail file that the decomp ignores
 
-The retail `freelancer.ini` carries a few more `[Data]` lines that the port's dispatchers do not know and therefore skip: `fonts_dir` (directory for in-process font files), `concave` (`concave.ini`) and `stars` (`solar\StarArch.ini`). The star-arch file is nevertheless loaded, from a **fixed name** (`solar\StarArch.ini`) in the space-scene code rather than through the `stars` key. After the `[Data]` pass the client also loads the fixed-name `audio\SoundCFG.ini` (see [client-audio-misc.md](client-audio-misc.md)).
+The retail `freelancer.ini` carries a few more `[Data]` lines that the decomp's dispatchers do not know and therefore skip: `fonts_dir` (directory for in-process font files), `concave` (`concave.ini`) and `stars` (`solar\StarArch.ini`). The star-arch file is nevertheless loaded, from a **fixed name** (`solar\StarArch.ini`) in the space-scene code rather than through the `stars` key. After the `[Data]` pass the client also loads the fixed-name `audio\SoundCFG.ini` (see [client-audio-misc.md](client-audio-misc.md)).
 
 ## Example
 
@@ -162,7 +162,7 @@ local_server = rpclocal.dll
 initial_world = InitialWorld.ini      ;relative to Data path
 AppGUID = {A690F026-26F0-4e57-ACA0-ECF868E48D21}
 
-;[Developer]                         ;port-only, see developer_switches.md
+;[Developer]                         ;decomp-only, see developer_switches.md
 ;allow_multiple_instances = true
 ...
 

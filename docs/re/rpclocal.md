@@ -12,7 +12,7 @@ Where things are:
 - Containers: `Containers.{h,cpp}`.
 - Slots: the headers and the comments in the code.
 
-The quirks of the wire format of the original that the port keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+The quirks of the wire format of the original that the decomp keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 ## What it does
 
@@ -56,13 +56,13 @@ The table from opcode to `IClient` or `IServer` slot is not stored separately. I
 ## Delivery
 
 - **Queues.** `CDAConnection` (`CRPCConnection`, `Transport.h`) holds pointer queues (`CPacketQueue`). `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue). `PushToServer` without a connection drops the packet without a message.
-- **Queued packets.** Every packet is queued by pointer, as in the original, `SET_WEAPON_GROUP` (0x11) included. The packet carries its payload in the layout of its type in the original (`RPCPayloadCodec` in `Payloads.h`: payload size, `marshal` and `deliver`). Packets that own their blocks free them in their destructor. These are the "buffer family" of channel 1, `POP_UP_DIALOG` and the lists. Where the original stores the caller's pointer in the payload, the port does the same.
+- **Queued packets.** Every packet is queued by pointer, as in the original, `SET_WEAPON_GROUP` (0x11) included. The packet carries its payload in the layout of its type in the original (`RPCPayloadCodec` in `Payloads.h`: payload size, `marshal` and `deliver`). Packets that own their blocks free them in their destructor. These are the "buffer family" of channel 1, `POP_UP_DIALOG` and the lists. Where the original stores the caller's pointer in the payload, the decomp does the same.
 - **Containers.** `Containers.cpp` serializes lists (equipment, collision groups, names, missions, and others). The packet owns the nodes, the records and the strings.
   - rpclocal links `Common.lib` (`src/Network/RPCLocal/rpclocal.vcxproj:55`) and works with the real Common types. The `rpclocal.dll` of the original imports 417 symbols from COMMON.DLL by name (`.rdata:06db3004`, `06db3070..06db308c`, `06db30d8`, `06db30ac`), among them `EquipDesc::is_internal`, `make_internal`, `set_hardpoint`, `set_*` and `StringAlloc`.
   - ch2 `SETEQUIPMENT`, `SETCARGO` and `REMOTEOBJECTCARGOUPDATE` use `EquipDescVector` (`RPCEquipHandleFromVector` and `RPCEquipVectorFromHandle`, `Containers.cpp`). Equipment is interned through the real `EquipDesc` and `StringAlloc`.
   - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`Payloads.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
   - The list nodes (0x0c, 0x10 and 0x14 bytes) and the 4-byte handle are wire layouts. They do not replace Common types; the collision-group node holds Common's `CollisionGroupDesc`. The 0x18 equipment record `RPCEquipWireRecord` is declared once for rpclocal and the remote DLLs, in `src/include/RPC/EquipWireRecord.h`.
-- **Wire format.** The port reproduces every quirk of the packet format of the original, because both ends of a connection must agree on the bytes. The quirks are listed in [packet_format_quirks.md](packet_format_quirks.md).
+- **Wire format.** The decomp reproduces every quirk of the packet format of the original, because both ends of a connection must agree on the bytes. The quirks are listed in [packet_format_quirks.md](packet_format_quirks.md).
 - **Threading.** The run permissions (`GiveServerRunPermission` and `WaitForClientRunPermission`) are ordinary `Common.dll` imports. The order of the `Update` steps is described in [server.md](server.md).
 
 ## Gaps

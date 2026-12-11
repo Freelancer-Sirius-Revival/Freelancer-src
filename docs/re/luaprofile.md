@@ -2,11 +2,11 @@
 
 `luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2. It registers a single component, `"ILua"`. In the original it takes no part in the game: it is not in `[Libraries]`, no module of the original creates `"ILua"`, and INI loading goes through the built-in parser of dacom.
 
-This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The port is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
+This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The decomp is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
 
 ## Role and boundaries
 
-- `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). Nobody calls `CreateInstance("ILua")`. The port's `bin/DACOM.INI` does not load the library either.
+- `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). Nobody calls `CreateInstance("ILua")`. The decomp's `bin/DACOM.INI` does not load the library either.
 - `IProfileParser` is provided by the built-in parser of dacom (`ProfileParser2`, aggregated into `COManager`), see [dacom.md](dacom.md). `CreateInstance` selects a factory by the CRC of the name, so `"ILua"` is reachable only under its own name. The factories `"ProfileParser"` and `"ProfileParser2"` (priority `0x80000000`) are separate dacom components.
 - This VM is not Thorn. `src/Engine/Thorn/lua32/` is a different copy of Lua 3.2. It is also not a shared `lua_State`: every `ILua` instance creates its own `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
 
@@ -37,9 +37,9 @@ The object is `calloc(0x28)`. The constructor prepares the VM. It defines the Lu
 
 The built-in parser of dacom behaves the same for slots 5–8. EngBase, system, RP8, Shading, alchemy, Deformable2, SoundManager and RendComp open a section with `flags == 3`. Its slots 3 and 4 differ: INI file loading, and a walk over section names. Therefore slot 3 and 4 have no names. This DLL has no converter from INI sections to Lua tables. On a new `ILua`, `OpenSection("Engine")` returns 0 until slot 3 has executed Lua with an `Engine` table.
 
-The `ILua` facet (slot 3) calls a global Lua function `(name, out_rec*, argc, argv**)`. If the name is not a function, the result is `0xFFFFFFFE`, and the previous `lua_State` is not restored. Arguments are records of `tag` and payload (tag 9 is a string, 5 is a float, 6 is a double, bit `0x1000` marks an integer). The original has no callers. In the port, `InvokeGlobal` sets only the active `Payload.String`. The original copies an uninitialized word into the inactive bytes of the union, and the port does not reproduce this.
+The `ILua` facet (slot 3) calls a global Lua function `(name, out_rec*, argc, argv**)`. If the name is not a function, the result is `0xFFFFFFFE`, and the previous `lua_State` is not restored. Arguments are records of `tag` and payload (tag 9 is a string, 5 is a float, 6 is a double, bit `0x1000` marks an integer). The original has no callers. In the decomp, `InvokeGlobal` sets only the active `Payload.String`. The original copies an uninitialized word into the inactive bytes of the union, and the decomp does not reproduce this.
 
 ## Known differences
 
 - `luaV_tostring` formats a number with `MsvcrtFormatLuaNumber`, which gives the text of the original's MSVCRT `sprintf("%.16g")` (`"1e+020"` for `1e20`). The result is interned and visible to Lua. See [crt_compat.md](../crt_compat.md).
-- The port does not use `FL_DevOnlyLibs.ini` (it is not in the repository). It is not known what the development version of the original loaded through it.
+- The decomp does not use `FL_DevOnlyLibs.ini` (it is not in the repository). It is not known what the development version of the original loaded through it.

@@ -13,7 +13,7 @@
 #include "Common/Constants.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/Explosion.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <cstdio>
@@ -34,15 +34,15 @@ namespace
     // BuildDealerEquipmentStatText writes its lines ([Inventory] equipment_stats).
     bool s_EquipmentStats = true;
 
-    const PortExtended::CKey EQUIPMENT_STAT_KEYS[] = {
-        PortExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey EQUIPMENT_STAT_KEYS[] = {
+        DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
+                           DecompExtended::SIDE_CLIENT,
                            "An item's info card in the inventory and dealer windows lists the "
                            "values of its archetype (damage, range, capacity, ...); false leaves "
                            "them out."),
     };
 
-    PortExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
+    DecompExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
 
     int FtolTrunc(float value)
     {

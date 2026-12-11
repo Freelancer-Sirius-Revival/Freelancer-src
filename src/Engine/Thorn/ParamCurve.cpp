@@ -9,7 +9,7 @@
 
 #include "ThornInternal.h"
 #include "SplineMath.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstring>

@@ -28,7 +28,7 @@
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "Server/SpaceObjInfo.h"
 
 #include <algorithm>

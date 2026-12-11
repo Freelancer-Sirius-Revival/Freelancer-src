@@ -9,7 +9,7 @@
 #include "PhySysInternal.h"
 #include "Common/RemotePhysics.h"
 #include "Common/PhyCollisionStateManager.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "ivp_utility/ivp_core_trap.h"
 
 using namespace CmnPhySys;

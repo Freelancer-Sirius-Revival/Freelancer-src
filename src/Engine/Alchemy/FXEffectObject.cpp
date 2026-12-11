@@ -7,7 +7,7 @@
 #include "FXEffectObject.h"
 
 #include "Shared.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstdint>

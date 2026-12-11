@@ -16,7 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
-#include "Port/OptionalFixes.h" // FL_FIX_FX_MESH_NAME
+#include "Decomp/OptionalFixes.h" // FL_FIX_FX_MESH_NAME
 
 #include <cstdarg>
 #include <cstddef>

@@ -7,9 +7,9 @@
 // Retail: freelancer.exe, Client\cmn\SoundArch.cpp, Sound.cpp and Sound.h.
 
 #include "ClientSoundArch.h"
-#include "Port/BitCast.h"
-#include "Port/TextOrEmpty.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/TextOrEmpty.h"
+#include "Decomp/Vc6Sort.h"
 
 #include "Core/PerfOptions.h"
 
@@ -2478,7 +2478,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             {
                 if (reader.IsValue("nickname"))
                 {
-                    // The port also keeps the text.
+                    // The decomp also keeps the text.
                     char const* const nick = reader.GetValueString();
                     scratch.SetNickname(nick);
                 }
@@ -2593,7 +2593,7 @@ void UnloadClientSoundArchesByCategory(unsigned mask)
 }
 
 // Every archetype in id order is released until it answers 0, then the registry is
-// emptied. The port also frees each archetype's malloc'd file and heap entry.
+// emptied. The decomp also frees each archetype's malloc'd file and heap entry.
 // Retail: 0x0042b4d0
 void ShutdownClientSoundArch()
 {

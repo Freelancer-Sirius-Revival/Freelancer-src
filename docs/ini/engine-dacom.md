@@ -93,7 +93,7 @@ Read by `FSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 
 The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L819)).
 
-Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the port's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
+Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the decomp's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
 ---
 
@@ -139,7 +139,7 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1981) |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the decomp. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1981) |
 | `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
 | `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
 | `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1992) |
@@ -182,7 +182,7 @@ Every name below is read and applied as the initial value of the Direct3D render
 Notes:
 
 * `LIGHTING` is **read twice by name**: once as a pipeline property (8.2, default 1) and once as the render state (default 0). A single `LIGHTING =` line therefore sets both. `TEXTURE`, `TEXTURE_LOD` etc. are not render-state names and appear only once.
-* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults in the port but are **not read from the INI** (the stage maps are filled only with their defaults).
+* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults in the decomp but are **not read from the INI** (the stage maps are filled only with their defaults).
 * Keys that are listed in the retail `DACOM.INI` as comments, for example `DEVICE_GAMMA`, are not read by this code.
 
 ### 8.5 `[TextureFormatClasses]` (optional)
@@ -334,7 +334,7 @@ The server loads the same parser and component manager, so every section above a
 ```
 
 * `@include FL_Dev.ini`: no `FL_Dev.ini` exists in `bin\`. A missing include is ignored.
-* The original's `dacomsrv.ini` also lists `DebugLib.dll`, between `Thorn.dll` and `RP9.dll`. The port does not build that library and leaves the entry out. See [deviations.md](../deviations.md), "FLServer: `DebugLib.dll` is not built and not loaded".
+* The original's `dacomsrv.ini` also lists `DebugLib.dll`, between `Thorn.dll` and `RP9.dll`. The decomp does not build that library and leaves the entry out. See [deviations.md](../deviations.md), "FLServer: `DebugLib.dll` is not built and not loaded".
 * No other sections are present, so the server runs every RP9, Shading and sound default of the sections above.
 
 ---

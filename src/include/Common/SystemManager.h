@@ -622,7 +622,7 @@ private:
         LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
     };
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
     int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
     SystemManager* m_Owner;               // +0x04 SystemManager::Init writes it
     // +0x08: watches the current target. Its destructor clears it when the gun groups are

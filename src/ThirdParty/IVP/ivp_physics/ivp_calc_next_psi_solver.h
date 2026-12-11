@@ -19,7 +19,7 @@ class IVP_Hull_Manager;
 // that holds the core; the drivers build one per core. The class and method
 // names are the IVP SDK's.
 //
-// IVP_Core field names used below are the port's (ivp_core.h); where they
+// IVP_Core field names used below are the decomp's (ivp_core.h); where they
 // differ from the SDK roles these functions establish, the SDK role is given
 // in the comment at the access:
 //   AxisLock            = car_wheel

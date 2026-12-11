@@ -21,7 +21,7 @@
 #include "Universe/SystemInfo.h"
 #include "Voices.h"
 #include "Server/Pub.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -32,7 +32,7 @@
 // minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
 constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
 
-// The keys of port_extended.ini this file reads.
+// The keys of decomp_extended.ini this file reads.
 namespace
 {
     // What MakeObjectLocationName appends to a base's and to a jump target system's voice
@@ -44,27 +44,27 @@ namespace
     char s_ShortFactionSuffix[0x20] = "_short";
     char s_ShortFactionFallback[0x40] = "gcs_refer_faction_player";
 
-    const PortExtended::CKey GCS_LINE_KEYS[] = {
-        PortExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey GCS_LINE_KEYS[] = {
+        DecompExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
+                           DecompExtended::SIDE_SERVER,
                            "Appended to a base's msg_id_prefix where NPC voice lines name the "
                            "base as a place; the voice lines have to exist under the new names."),
-        PortExtended::Text("Comm", "jump_target_separator", s_JumpTargetSeparator, "-",
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Text("Comm", "jump_target_separator", s_JumpTargetSeparator, "-",
+                           DecompExtended::SIDE_SERVER,
                            "Appended to a jump gate's or jump hole's target system msg_id_prefix "
                            "where NPC voice lines name it as a place."),
-        PortExtended::Text("Comm", "short_faction_suffix", s_ShortFactionSuffix, "_short",
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Text("Comm", "short_faction_suffix", s_ShortFactionSuffix, "_short",
+                           DecompExtended::SIDE_SERVER,
                            "Appended to a faction's msg_id_prefix (faction_prop.ini), or to "
                            "short_faction_fallback, for the short faction name in NPC voice "
                            "lines."),
-        PortExtended::Text("Comm", "short_faction_fallback", s_ShortFactionFallback,
-                           "gcs_refer_faction_player", PortExtended::SIDE_SERVER,
+        DecompExtended::Text("Comm", "short_faction_fallback", s_ShortFactionFallback,
+                           "gcs_refer_faction_player", DecompExtended::SIDE_SERVER,
                            "Voice line name for a faction without a msg_id_prefix, before "
                            "short_faction_suffix."),
     };
 
-    PortExtended::CRegistration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
+    DecompExtended::CRegistration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
 } // namespace
 
 // =======================================================================================
@@ -1220,7 +1220,7 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
 
 // The voice test of CGcsLineCombatScream / CGcsLineCombatTakingDamage:
 // VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK for anything else. GetType's
-// status is not tested; retail leaves the local uninitialised on failure, the port uses 0.
+// status is not tested; retail leaves the local uninitialised on failure, the decomp uses 0.
 bool CGcsLine::HasCombatVoiceRoles()
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
@@ -1896,7 +1896,7 @@ CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // Retail looks the ship up (not null-tested) between GetVoiceID and the voice record;
-    // both are plain lookups, so the port asks after the voice test.
+    // both are plain lookups, so the decomp asks after the voice test.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);

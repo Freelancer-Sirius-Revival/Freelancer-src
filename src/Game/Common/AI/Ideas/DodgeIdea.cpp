@@ -7,7 +7,7 @@
 // Retail: Common.dll, class DodgeIdea.
 
 #include "DodgeIdea.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"

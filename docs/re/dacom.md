@@ -2,7 +2,7 @@
 
 `dacom.dll` is the root of the whole architecture. It contains the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This page is meant for anyone who changes module loading or INI parsing.
 
-The port is `src/Engine/DACOM/`:
+The decomp is `src/Engine/DACOM/`:
 
 - `DACOM.cpp`: the manager, the library loader, the CRC and `DllMain`.
 - `INIParser.cpp`: the built-in INI parser and its factories.
@@ -25,9 +25,9 @@ The built-in parser of dacom answers `IProfileParser`. `luaprofile.dll` does not
 
 `COManager::QueryInterface` (`065b2090`) answers `"1.11_ICOManager"` itself. It hands every other request to the inner `IUnknown`, which knows `"1.11_IProfileParser"` and `"1.11_IProfileParser2"`.
 
-EngBase, system, alchemy, rendcomp, rp8 (RP9 in the port), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`. A plain 8-byte AGGDESC gives `-3`.
+EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`. A plain 8-byte AGGDESC gives `-3`.
 
-`luaprofile.dll` registers only `"ILua"`. No module of the original creates such a component, and the original does not load it (it is not in `[Libraries]`). It is not in the port's `bin/DACOM.INI` either.
+`luaprofile.dll` registers only `"ILua"`. No module of the original creates such a component, and the original does not load it (it is not in `[Libraries]`). It is not in the decomp's `bin/DACOM.INI` either.
 
 ## Library loading
 
@@ -37,7 +37,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the port), shading, sound and de
 
 ## Component registry
 
-- `RegisterComponent(factory, name, priority)` inserts the reference before the first reference with a priority less than or equal to the new one (unsigned). Among equal priorities, the one registered last wins. The registry is `map<CRC32(name), list<reference>>` in ascending CRC order (a `std::map` in the port, with the same iteration order). The CRC folds case with the table of the original. The index is signed, and bytes >= 0x80 read the tail of the table.
+- `RegisterComponent(factory, name, priority)` inserts the reference before the first reference with a priority less than or equal to the new one (unsigned). Among equal priorities, the one registered last wins. The registry is `map<CRC32(name), list<reference>>` in ascending CRC order (a `std::map` in the decomp, with the same iteration order). The CRC folds case with the table of the original. The index is signed, and bytes >= 0x80 read the tail of the table.
 - `CreateInstance(desc, out)` sets `*out = 0`. If `desc == NULL`, there is no name, or the name is `"COManager"`, the result is the manager itself. Otherwise it takes the bucket for the CRC of the name. No bucket gives `-3`. The factories are tried in order, and the first success wins. If none succeeds, the code of the last one is returned.
 - `SetINIConfig(text, flags)`: with `flags & 2`, `text` is an INI in memory (`IProfileParser2::LoadFromMemory`). Otherwise it is a file path. After loading, `LoadConfiguration` runs (`[DACOM]` and `[Libraries]`). Load errors of single libraries do not change the result.
 
@@ -49,13 +49,13 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the port), shading, sound and de
 - Retry executes `INT3`.
 - Ignore at level 2 stops showing warnings.
 
-Common.dll (`ErrorHandler::activate`) then replaces `FDUMP` with its own handler. The default handler of the port returns `void`, and the one of the original returns `int` 0.
+Common.dll (`ErrorHandler::activate`) then replaces `FDUMP` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
 
 ## The `RegExp` component
 
 `DllMain` registers it, so `COManager` is already constructed when dacom.dll attaches. `CreateInstance` requires an 8-byte AGGDESC `{8, "RegExp"}`. The interfaces are `IRegExp` and `IDAComponent`.
 
-Internally it is the regexp of Henry Spencer with extensions: `\<`, `\>`, `\` escaping in literals and classes, and `\d \n \r \s \t`. The compiler and the matcher share global cursors, so the engine is not reentrant. The expression and source strings are borrowed. The program and the capture buffer belong to the object. In the port, `isalnum` in the matcher is applied to an unsigned byte, which differs from the original.
+Internally it is the regexp of Henry Spencer with extensions: `\<`, `\>`, `\` escaping in literals and classes, and `\d \n \r \s \t`. The compiler and the matcher share global cursors, so the engine is not reentrant. The expression and source strings are borrowed. The program and the capture buffer belong to the object. In the decomp, `isalnum` in the matcher is applied to an unsigned byte, which differs from the original.
 
 ## Built-in INI parser (format)
 
@@ -66,4 +66,4 @@ The parser object contains the `IProfileParser` facet (+0), `IProfileParser2` (+
 - A `key = value` line: the key is the words up to `=`. The value is the words up to the end of the line. A repeated `=` is part of the value.
 - `@include file`: the path is relative to the directory of the current file if the name has no drive and does not start with `\`.
 - Sections are stored sorted by `_stricmp`. Duplicates are kept (the new one after the equal ones). A lookup returns the first.
-- A key outside a section dereferences NULL (a crash in the original). An unexpected token executes `INT3`. The port reproduces this behaviour.
+- A key outside a section dereferences NULL (a crash in the original). An unexpected token executes `INT3`. The decomp reproduces this behaviour.

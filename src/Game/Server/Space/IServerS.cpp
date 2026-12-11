@@ -30,7 +30,7 @@
 #include "../AntiCheat.h"
 #include "Common/Solar.h"
 #include "Common/RichText.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include <windows.h>
 #include <vector>
 #include <map>

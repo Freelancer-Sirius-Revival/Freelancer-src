@@ -6,7 +6,7 @@
 // Retail: Common.dll, class MoveIdea.
 
 #include "MoveIdea.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"

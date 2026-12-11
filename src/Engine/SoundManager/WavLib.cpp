@@ -9,7 +9,7 @@
 
 #include "SoundManagerInternal.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
+#include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cstdlib>

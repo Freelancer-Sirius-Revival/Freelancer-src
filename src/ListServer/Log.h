@@ -6,7 +6,7 @@
 // one line a second. Start-up, shutdown and error lines have no budget. When the file reaches its
 // size limit it is renamed to <file>.old (an earlier .old is replaced) and a new file is started.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

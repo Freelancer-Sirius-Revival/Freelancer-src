@@ -24,7 +24,7 @@
 #include "WinControl.h"
 
 #include "Common/Csys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IRenderPipeline.h"
@@ -99,9 +99,9 @@ namespace
     // bindings ([Hud] other_buttons_through_windows).
     bool s_OtherButtonsThroughWindows = false;
 
-    const PortExtended::CKey WIN3D_KEYS[] = {
-        PortExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
-                           false, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey WIN3D_KEYS[] = {
+        DecompExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
+                           false, DecompExtended::SIDE_CLIENT,
                            "Mouse buttons other than the left one are not taken by the HUD or "
                            "menu window under the cursor and reach their key bindings, so the "
                            "fire button fires over the HUD. A window that holds the mouse (a "
@@ -110,7 +110,7 @@ namespace
                            "HUD window; servers that forbid it need their own check."),
     };
 
-    PortExtended::CRegistration s_Win3DKeysRegistration(WIN3D_KEYS);
+    DecompExtended::CRegistration s_Win3DKeysRegistration(WIN3D_KEYS);
 
     // A null allocation still runs the tail with node 0, as in the original.
     // Retail: 0x0059e810
@@ -212,7 +212,7 @@ namespace
         *count = size + 1;
     }
 
-    // Port-only (WidescreenHUDShiftScope.h): every draw, update, hit test and mouse call on an object
+    // Decomp-only (WidescreenHUDShiftScope.h): every draw, update, hit test and mouse call on an object
     // runs with the Win3D camera shifted for that object's HUD corner window (no-op for
     // everything else, and on a 4:3 surface). The original makes the plain calls: Draw(),
     // Update() or UpdateInactive() by the active flag, HitTest(ray), MouseEnter / MouseOver /
@@ -670,7 +670,7 @@ CWin3D* Win3DGetFirstRegistered()
 // Retail: 0x0059da70
 Vector* Win3DGetMouseRay(Vector* out)
 {
-    // Port-only: inside a shifted HUD window the ray comes through the shifted camera.
+    // Decomp-only: inside a shifted HUD window the ray comes through the shifted camera.
     if (WidescreenHUDCurrentShift() != 0.0f)
     {
         WidescreenHUDCursorRay(out);
@@ -1058,7 +1058,7 @@ void Win3DSetHover(CWin3D* object)
 // Retail: 0x0059e080
 void Win3DUpdateAll(double deltaSeconds)
 {
-    // Port-only (WidescreenHUDShiftScope.h): a modal loop opened from a shifted MouseEvent re-enters here
+    // Decomp-only (WidescreenHUDShiftScope.h): a modal loop opened from a shifted MouseEvent re-enters here
     // with the outer shift still on the camera; reset to the unshifted baseline for this frame.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
     NNUIPulseAdvance(deltaSeconds);
@@ -1156,7 +1156,7 @@ void Win3DDrawAll()
     if (g_DrawSuppressCount > 0)
         return;
 
-    // Port-only (WidescreenHUDShiftScope.h): reset any outer widescreen shift when re-entered from a modal loop.
+    // Decomp-only (WidescreenHUDShiftScope.h): reset any outer widescreen shift when re-entered from a modal loop.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
 
     Win3DBeginDraw();
@@ -1417,7 +1417,7 @@ namespace
         if (msgID - 1 > 12 || msgID == USER_BUTTON)
             return false;
 
-        // Port-only (WidescreenHUDShiftScope.h): a modal pump opened from a shifted MouseEvent re-enters
+        // Decomp-only (WidescreenHUDShiftScope.h): a modal pump opened from a shifted MouseEvent re-enters
         // here with the outer shift still on the camera; keep g_MouseRay and picking unshifted.
         WidescreenHUDShiftScope const baseScope(0.0f, false);
 

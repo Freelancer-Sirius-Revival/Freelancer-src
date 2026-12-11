@@ -191,7 +191,7 @@ the original module the code comes from, or says that the file exists only in th
   floating-point conversion keeps `static_cast` where `(type)x` makes the compiler compute or
   store intermediate values differently (about 1,800 places).
 - Read the bits of a value as another type with `BitCast`, and store bits into an existing object
-  with `BitCopy` (`src/include/Port/BitCast.h`). A float result of `BitCast` can pass through the x87
+  with `BitCopy` (`src/include/Decomp/BitCast.h`). A float result of `BitCast` can pass through the x87
   unit, so use it only for bits that are a float value; where a float object receives bits that
   may be anything (an integer or a pointer kept in a float slot, a field read from a file or a
   packet), use `BitCopy`, which is exact for every bit pattern.
@@ -285,7 +285,7 @@ not yet listed:
 - A fix for a case that can almost never occur and that changes nothing observable gets at most
   a comment at the place, and no row in the lists.
 - A fix that changes how the unmodified game looks or plays is optional: it sits behind a switch
-  in `src/include/Port/OptionalFixes.h` and is off by default.
+  in `src/include/Decomp/OptionalFixes.h` and is off by default.
 - Where the code behaves differently from the original for another reason, the difference is
   listed in [deviations.md](deviations.md); a difference only in source form or compiled code is
   not listed.

@@ -13,7 +13,7 @@
 #include "GameObj.h"
 #include "Common/Projectile.h"
 #include "EquippedObj.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "GameObjInternal.h"
 

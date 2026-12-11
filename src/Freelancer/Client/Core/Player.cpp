@@ -440,7 +440,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
     // No generation counter here (the collision revision is bumped by
     // SyncPlayerCollisionGroupList and SetPlayerCollisionGroupHealth only).
     // The original stores an id it cannot resolve after the ERROR; every later reader of the
-    // player's ship archetype then reads through null. The port keeps the current ship for such
+    // player's ship archetype then reads through null. The decomp keeps the current ship for such
     // an id.
     Archetype::CShipArchetype* shipArch = nullptr;
     if ((shipArchID & FLIDMaker::ID_VALUE_MASK) != 0)
@@ -725,7 +725,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     SetPlayerLocationID(charInfo->LocationID);
 
     // An empty name is the _Nullstr, i.e. L"". The original copies it with an unbounded wcscpy
-    // into the 24 wchars; the port cuts a longer name at 23 characters.
+    // into the 24 wchars; the decomp cuts a longer name at 23 characters.
     wchar_t const* const name = charInfo->Name.c_str();
     size_t const nameLength = wcslen(name);
     if (nameLength < 24)
@@ -743,7 +743,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
 
 bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
 {
-    // Port-only. ApplyCharacterSelectEquipFields takes the record's base, or without one its
+    // Decomp-only. ApplyCharacterSelectEquipFields takes the record's base, or without one its
     // system, and its ship archetype as they are; one the client's universe or archetype data
     // lacks faults later (SetPlayerBaseID reads the base's system through null, StarSysEnter the
     // system, SpawnPlayerShip the ship).

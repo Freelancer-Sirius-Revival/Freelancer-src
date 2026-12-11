@@ -16,7 +16,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/PhyArch.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
@@ -56,7 +56,7 @@ namespace Archetype
         int s_LightHPType = HP_TYPE_NONE;
         int s_AttachedFXHPType = HP_TYPE_NONE;
 
-        const PortExtended::CEnumName HP_TYPE_NAMES[] = {
+        const DecompExtended::CEnumName HP_TYPE_NAMES[] = {
             {"none", HP_TYPE_NONE},
             {"internal", HP_TYPE_INTERNAL},
             {"hp_gun", HP_TYPE_GUN},
@@ -68,33 +68,33 @@ namespace Archetype
             {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
         };
 
-        const PortExtended::CKey EQUIPMENT_ARCHETYPE_KEYS[] = {
-            PortExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
-                               PortExtended::SIDE_CLIENT,
+        const DecompExtended::CKey EQUIPMENT_ARCHETYPE_KEYS[] = {
+            DecompExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
+                               DecompExtended::SIDE_CLIENT,
                                "On: armour counts as attached equipment, so a good of armour "
                                "takes its equipment's DA_archetype as its model in the "
                                "dealers."),
-            PortExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
-                               HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+            DecompExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
+                               HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
                                "Hardpoint type armour reports to the dealer, inventory, repair "
                                "and ship view screens: it decides the list tab the good shows "
                                "under, the class shown with its name and the hardpoints the "
                                "ship view marks. The server does not read it."),
-            PortExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
-                               HP_TYPE_NONE, HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+            DecompExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
+                               HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
                                "Hardpoint type a cloaking device reports to the dealers and the "
                                "inventory, as armor_hp_type."),
-            PortExtended::Enum("Equipment", "light_hp_type", &s_LightHPType, HP_TYPE_NONE,
-                               HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+            DecompExtended::Enum("Equipment", "light_hp_type", &s_LightHPType, HP_TYPE_NONE,
+                               HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
                                "Hardpoint type a light reports to the dealers and the "
                                "inventory, as armor_hp_type."),
-            PortExtended::Enum("Equipment", "attached_fx_hp_type", &s_AttachedFXHPType,
-                               HP_TYPE_NONE, HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+            DecompExtended::Enum("Equipment", "attached_fx_hp_type", &s_AttachedFXHPType,
+                               HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
                                "Hardpoint type attached effect equipment reports to the dealers "
                                "and the inventory, as armor_hp_type."),
         };
 
-        PortExtended::CRegistration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
+        DecompExtended::CRegistration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
     CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)

@@ -6,9 +6,9 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <cmath>
 #include <cstdarg>

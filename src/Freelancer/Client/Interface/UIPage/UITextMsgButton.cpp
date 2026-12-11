@@ -18,7 +18,7 @@
 #include "Common/Csys.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <string.h>
 
@@ -32,21 +32,21 @@ namespace
     // The caption of a non-interactive button ([Interface] menu_button_disabled_text_colour).
     TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808008ul};
 
-    const PortExtended::CKey TEXT_MSG_BUTTON_KEYS[] = {
-        PortExtended::Colour("Interface", "menu_button_text_colour",
-                             &s_TextMsgButtonIdleAttrs.Packed, PortExtended::Rgb(135, 195, 224),
-                             PortExtended::COLOUR_XRGB, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey TEXT_MSG_BUTTON_KEYS[] = {
+        DecompExtended::Colour("Interface", "menu_button_text_colour",
+                             &s_TextMsgButtonIdleAttrs.Packed, DecompExtended::Rgb(135, 195, 224),
+                             DecompExtended::COLOUR_XRGB, DecompExtended::SIDE_CLIENT,
                              "Text colour of the text buttons of the start menu pages while the "
                              "mouse is not over them."),
-        PortExtended::Colour("Interface", "menu_button_disabled_text_colour",
+        DecompExtended::Colour("Interface", "menu_button_disabled_text_colour",
                              &s_TextMsgButtonInactiveAttrs.Packed,
-                             PortExtended::Rgb(128, 128, 128), PortExtended::COLOUR_XRGB,
-                             PortExtended::SIDE_CLIENT,
+                             DecompExtended::Rgb(128, 128, 128), DecompExtended::COLOUR_XRGB,
+                             DecompExtended::SIDE_CLIENT,
                              "Text colour of the text buttons of the start menu pages that "
                              "cannot be chosen."),
     };
 
-    PortExtended::CRegistration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
+    DecompExtended::CRegistration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
     // The "<default>" style mesh.
     char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";

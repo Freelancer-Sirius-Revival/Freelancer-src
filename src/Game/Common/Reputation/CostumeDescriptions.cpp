@@ -9,7 +9,7 @@
 #include "Common/Reputation.h"
 #include "Common/Costume.h"
 #include "ReputationInternal.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"

@@ -37,7 +37,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
 
@@ -75,7 +75,7 @@ namespace
         ZERO_HEALTH_PART_CHROME,
     };
 
-    const PortExtended::CEnumName ZERO_HEALTH_PART_COLOUR_NAMES[] = {
+    const DecompExtended::CEnumName ZERO_HEALTH_PART_COLOUR_NAMES[] = {
         {"flashing", ZERO_HEALTH_PART_FLASHING},
         {"blue", ZERO_HEALTH_PART_BLUE},
         {"amber", ZERO_HEALTH_PART_AMBER},
@@ -84,35 +84,35 @@ namespace
 
     int s_ZeroHealthPartColour = ZERO_HEALTH_PART_FLASHING;
 
-    const PortExtended::CKey TARGET_BASE_KEYS[] = {
-        PortExtended::Float("NavMap", "sector_row_offset", &s_SectorRowOffset, 2700.0f,
-                            PortExtended::SIDE_CLIENT, "nav map units",
+    const DecompExtended::CKey TARGET_BASE_KEYS[] = {
+        DecompExtended::Float("NavMap", "sector_row_offset", &s_SectorRowOffset, 2700.0f,
+                            DecompExtended::SIDE_CLIENT, "nav map units",
                             "Added to a position's scaled z before its sector row is looked up "
                             "for the sector text (target info, nav map); the drawn grid stays.")
             .Range(-1.0e7, 1.0e7),
-        PortExtended::Float("NavMap", "sector_start", &s_SectorStart, -99999.0f,
-                            PortExtended::SIDE_CLIENT, "nav map units",
+        DecompExtended::Float("NavMap", "sector_start", &s_SectorStart, -99999.0f,
+                            DecompExtended::SIDE_CLIENT, "nav map units",
                             "Lower edge of the first sector row and column of the sector text.")
             .Range(-1.0e7, 1.0e7),
-        PortExtended::Float("NavMap", "sector_size", &s_SectorSize, 33333.0f,
-                            PortExtended::SIDE_CLIENT, "nav map units",
+        DecompExtended::Float("NavMap", "sector_size", &s_SectorSize, 33333.0f,
+                            DecompExtended::SIDE_CLIENT, "nav map units",
                             "Width of a sector row and column of the sector text; eight bands "
                             "follow sector_start, positions past them name the last.")
             .Range(1.0, 1.0e7),
-        PortExtended::Bool("TargetPanel", "catch_mouse", &s_PanelCatchesMouse, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetPanel", "catch_mouse", &s_PanelCatchesMouse, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The expanded target panel catches the mouse over its view; false "
                            "lets clicks there through to the flight view and stops sub-target "
                            "picking in the panel."),
-        PortExtended::Enum("TargetPanel", "zero_health_part_colour", &s_ZeroHealthPartColour,
+        DecompExtended::Enum("TargetPanel", "zero_health_part_colour", &s_ZeroHealthPartColour,
                            ZERO_HEALTH_PART_FLASHING, ZERO_HEALTH_PART_COLOUR_NAMES,
-                           PortExtended::SIDE_CLIENT,
+                           DecompExtended::SIDE_CLIENT,
                            "Colour of a piece of equipment at zero health (destroyed or with "
                            "hit_pts = 0) in the target view: flashing (the damage colour), blue "
                            "(the undamaged colour), amber or chrome (the HUD colour)."),
     };
 
-    PortExtended::CRegistration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
+    DecompExtended::CRegistration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
 
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.

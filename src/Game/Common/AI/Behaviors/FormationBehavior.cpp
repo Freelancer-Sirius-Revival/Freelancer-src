@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <cstring>
 #include "AI/AISteerInternal.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 float g_BehaviorHostileAttitude = -0.6f;
 
@@ -33,32 +33,32 @@ namespace
     float s_FormationLookAhead = 200.0f;
     float s_FormationCruiseLookAhead = 500.0f;
 
-    const PortExtended::CKey FORMATION_KEYS[] = {
-        PortExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
-                            PortExtended::SIDE_BOTH, "m",
+    const DecompExtended::CKey FORMATION_KEYS[] = {
+        DecompExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Distance within which a ship accepts its target as the leader of "
                             "its formation.")
             .AtLeast(0.0)
             .Squared(),
-        PortExtended::Float("Formation", "look_ahead", &s_FormationLookAhead, 200.0f,
-                            PortExtended::SIDE_BOTH, "m",
+        DecompExtended::Float("Formation", "look_ahead", &s_FormationLookAhead, 200.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Distance beyond its own radius at which an escort that has passed "
                             "its formation slot aims, outside cruise and in trade lanes.")
             .AtLeast(0.0),
-        PortExtended::Float("Formation", "cruise_look_ahead", &s_FormationCruiseLookAhead,
-                            500.0f, PortExtended::SIDE_BOTH, "m",
+        DecompExtended::Float("Formation", "cruise_look_ahead", &s_FormationCruiseLookAhead,
+                            500.0f, DecompExtended::SIDE_BOTH, "m",
                             "Distance beyond its own radius at which an escort that has passed "
                             "its formation slot aims while it cruises outside a trade lane.")
             .AtLeast(0.0),
-        PortExtended::Float("NPC", "hostile_attitude", &g_BehaviorHostileAttitude, -0.6f,
-                            PortExtended::SIDE_BOTH, "attitude (-1 to 1)",
+        DecompExtended::Float("NPC", "hostile_attitude", &g_BehaviorHostileAttitude, -0.6f,
+                            DecompExtended::SIDE_BOTH, "attitude (-1 to 1)",
                             "Attitude at or below which a ship counts as hostile when a ship "
                             "picks a formation leader and when a capital ship gathers the "
                             "positions of hostile ships. The other hostility tests keep -0.6.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_FormationKeysRegistration(FORMATION_KEYS);
+    DecompExtended::CRegistration s_FormationKeysRegistration(FORMATION_KEYS);
 } // namespace
 
 // The original leaves m_FaceAxis unset; here it starts at zero.

@@ -5,7 +5,7 @@
 // macro below covers members that retail emits into Common.dll, Server.dll and freelancer.exe
 // alike, each with its own body.
 //
-// Port-only: build plumbing for the port's header-based exports.
+// Decomp-only: build plumbing for the decomp's header-based exports.
 
 #pragma once
 
@@ -24,7 +24,7 @@
 //
 // freelancer.exe is the third such module: the original FreeLancer.exe exports its own
 // copies of the same inline members of CDeadReckonedVector and CRemotePhysicsSimulation, so
-// FREELANCER_EXPORTS (freelancer.vcxproj) selects dllexport too. A member whose body is not
+// FREELANCER_EXPORTS (Freelancer.vcxproj) selects dllexport too. A member whose body is not
 // compiled into the exe (only header-inline and implicit members are) is merely declared
 // there, and the exe's calls to it resolve through Common.lib's import thunk, as in the
 // original.

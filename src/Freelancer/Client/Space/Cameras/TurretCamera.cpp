@@ -12,7 +12,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
@@ -35,7 +35,7 @@ namespace
     const float TURRET_YAW_WRAP = 6.2831854820251465f;        // 2*pi
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
 
-    // The limits of the camera's target pitch: in degrees as port_extended.ini gives them, and
+    // The limits of the camera's target pitch: in degrees as decomp_extended.ini gives them, and
     // in radians as ComputeView() clamps with them (pi/3 and -pi/3).
     float s_PitchMaxDegrees = 60.0f;
     float s_PitchMinDegrees = -60.0f;
@@ -43,25 +43,25 @@ namespace
     float s_PitchMin = -1.0471975803375244f;
     const double PITCH_DEGREES_TO_RADIANS = 0.017453292519943295;
 
-    // Derives the radian limits again after port_extended.ini has set a pitch key.
+    // Derives the radian limits again after decomp_extended.ini has set a pitch key.
     void UpdatePitchLimits()
     {
         s_PitchMax = (float)((double)s_PitchMaxDegrees * PITCH_DEGREES_TO_RADIANS);
         s_PitchMin = (float)((double)s_PitchMinDegrees * PITCH_DEGREES_TO_RADIANS);
     }
 
-    const PortExtended::CKey TURRET_CAMERA_KEYS[] = {
-        PortExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
-                            PortExtended::SIDE_CLIENT, "degrees",
+    const DecompExtended::CKey TURRET_CAMERA_KEYS[] = {
+        DecompExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees",
                             "Highest pitch the turret camera turns up to.")
             .Range(0.0, 90.0),
-        PortExtended::Float("TurretView", "camera_pitch_min", &s_PitchMinDegrees, -60.0f,
-                            PortExtended::SIDE_CLIENT, "degrees",
+        DecompExtended::Float("TurretView", "camera_pitch_min", &s_PitchMinDegrees, -60.0f,
+                            DecompExtended::SIDE_CLIENT, "degrees",
                             "Lowest pitch the turret camera turns down to.")
             .Range(-90.0, 0.0),
     };
 
-    PortExtended::CRegistration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
+    DecompExtended::CRegistration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
                                                                UpdatePitchLimits);
 
     // The identity 3x4 both callers of ComputeView() build first.

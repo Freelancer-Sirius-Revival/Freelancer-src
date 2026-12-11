@@ -14,7 +14,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"
@@ -56,20 +56,20 @@ namespace
     // colour); the cross fades to alpha 0 at its ends.
     unsigned long s_LeadMarkColour = 0xFF1D1DBF;
 
-    const PortExtended::CKey LEAD_MARK_KEYS[] = {
-        PortExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
-                            PortExtended::SIDE_CLIENT, "pixels",
+    const DecompExtended::CKey LEAD_MARK_KEYS[] = {
+        DecompExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
+                            DecompExtended::SIDE_CLIENT, "pixels",
                             "Width of the horizontal and the vertical line of a lead-fire mark's "
                             "cross.")
             .Range(0.0, 100.0),
-        PortExtended::Colour("LeadMarks", "colour", &s_LeadMarkColour,
-                             PortExtended::Rgba(191, 29, 29, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("LeadMarks", "colour", &s_LeadMarkColour,
+                             DecompExtended::Rgba(191, 29, 29, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of the lead-fire marks' crosses; their edges take the "
                              "same colour at alpha 0."),
     };
 
-    PortExtended::CRegistration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
+    DecompExtended::CRegistration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
 // Retail: 0x004f1dd0
@@ -174,7 +174,7 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         unsigned type = 0;
         object->GetType(type);
         float size = 0.0f;
-        // Port-only Hor+: marker size follows the height-scaled interface; the original uses the
+        // Decomp-only Hor+: marker size follows the height-scaled interface; the original uses the
         // surface width.
         double const unit = WidescreenEquivalentSurfaceWidth() * (double)0.0015625f;
         if (object == playerTarget)

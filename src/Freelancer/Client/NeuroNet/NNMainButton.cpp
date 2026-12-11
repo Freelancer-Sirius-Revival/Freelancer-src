@@ -32,7 +32,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -53,15 +53,15 @@ namespace
     // The duration of every slide and scale.
     float s_BarAnimationSeconds = 0.3f;
 
-    const PortExtended::CKey MAIN_BUTTON_KEYS[] = {
-        PortExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
-                            0.3f, PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey MAIN_BUTTON_KEYS[] = {
+        DecompExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
+                            0.3f, DecompExtended::SIDE_CLIENT, "s",
                             "Time the NeuroNet button bar in space takes to slide and scale its "
                             "buttons in and out.")
             .Range(0.001, 60.0),
     };
 
-    PortExtended::CRegistration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
+    DecompExtended::CRegistration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
 
     // The "ScaledBackground" mesh of each panel slot.
     char const* const g_ScaledBackgroundMeshes[7] = {

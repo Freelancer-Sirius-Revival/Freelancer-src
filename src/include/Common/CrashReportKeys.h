@@ -1,13 +1,13 @@
-// The [Crash] key of port_extended.ini: whether the crash handlers of freelancer.exe
+// The [Crash] key of decomp_extended.ini: whether the crash handlers of freelancer.exe
 // (Client/Core/Main.cpp) and FLServer.exe (FLServer/CrashReport.cpp) run dxdiag.exe for the crash
 // report. Every module that includes this header holds its own copy of the variable and
 // registers it once; each process reads its own file.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 namespace CrashReport
 {
@@ -15,11 +15,11 @@ namespace CrashReport
     // the files Dr. Watson attaches.
     inline bool g_RunDxDiag = true;
 
-    inline const PortExtended::CKey KEYS[] = {
-        PortExtended::Bool("Crash", "run_dxdiag", &g_RunDxDiag, true, PortExtended::SIDE_BOTH,
+    inline const DecompExtended::CKey KEYS[] = {
+        DecompExtended::Bool("Crash", "run_dxdiag", &g_RunDxDiag, true, DecompExtended::SIDE_BOTH,
                            "After a crash, the game and the server run dxdiag.exe (up to 60 "
                            "seconds) and add its report to the crash report."),
     };
 
-    inline PortExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
 } // namespace CrashReport

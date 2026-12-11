@@ -765,7 +765,7 @@ namespace
     // unchanged.
     //
     // The original builds ONE object and switches its class per pass. C++
-    // cannot do that, so the port uses three locals; every field a later pass
+    // cannot do that, so the decomp uses three locals; every field a later pass
     // reads is freshly written before use, so nothing carries over.
     // ------------------------------------------------------------------------
 

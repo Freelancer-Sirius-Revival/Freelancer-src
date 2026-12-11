@@ -14,7 +14,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstdio>
 
@@ -24,15 +24,15 @@ namespace
     // Added to the target radius: a trip shorter than the sum gets no path legs.
     float s_NavPathTargetMargin = 200.0f;
 
-    const PortExtended::CKey NN_PATH_KEYS[] = {
-        PortExtended::Float("Missions", "nav_path_target_margin", &s_NavPathTargetMargin, 200.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey NN_PATH_KEYS[] = {
+        DecompExtended::Float("Missions", "nav_path_target_margin", &s_NavPathTargetMargin, 200.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance added to the target radius of a story mission's path "
                             "objective; a player nearer the target than the sum gets no path.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_NnPathKeysRegistration(NN_PATH_KEYS);
+    DecompExtended::CRegistration s_NnPathKeysRegistration(NN_PATH_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------------------

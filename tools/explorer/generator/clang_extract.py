@@ -741,7 +741,7 @@ def extract_all_tus(
             ))
 
     # Heaviest modules first for better multicore load balancing
-    heavy = {"freelancer", "Common", "Server", "Content"}
+    heavy = {"Freelancer", "Common", "Server", "Content"}
     to_parse.sort(key=lambda j: (j[2] not in heavy, j[2], j[3]))
 
     if verbose:

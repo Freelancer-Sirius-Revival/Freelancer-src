@@ -48,7 +48,7 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
 // The {table, mask, heap flag} open-addressing table of int16 record indices
 // both IVP_Create_Exact_Mindists and IVP_Mindist_Manager::RecheckOvElement
 // keep on the stack. Its destructor frees the table only when it was heap
-// allocated and is non-null, then nulls it. Name is this port's own.
+// allocated and is non-null, then nulls it. Name is this decomp's own.
 struct FCollisionIndexTable
 {
     int16_t* Table = nullptr;

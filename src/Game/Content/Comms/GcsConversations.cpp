@@ -9,7 +9,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/ShipFormations.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Core/RandomIndex.h"
 #include "Guides/Guides.h"
 #include "Guides/GuidesInternal.h"
@@ -709,7 +709,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
 
     // Retail calls CanPlay through the null line for GCS_EVENT_SCAN_UNUSED_17 and for
     // GCS_EVENT_SCAN_RESPONSE with a player listener (the scan worker never sends either); the
-    // port treats a missing line like one that cannot play.
+    // decomp treats a missing line like one that cannot play.
     if (line != nullptr && line->CanPlay())
     {
         m_Lines.insert(m_Lines.end(), 1, line);

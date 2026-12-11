@@ -139,7 +139,7 @@ public:
     //      entry's Key and into PoolMinKey/AccumulatedDeltaA, hands both negated
     //      values (outer first) to each entry's payload handler and then zeroes
     //      both: a rebase of the hull-value coordinate system to zero.
-    // Names are the port's.
+    // Names are the decomp's.
     float OuterValueAtLastEdit = 0.0f; // +0x10
     float InnerValueAtLastEdit = 0.0f; // +0x14
     // +0x18: running total of every DrainAndShift rebase's OuterValueAtLastEdit
@@ -165,11 +165,11 @@ public:
     // own handler is expected to change PoolLiveIndex/PoolCount as a side
     // effect of processing itself (e.g. removing itself from the pool);
     // this function would spin forever on a listener that does not. Name is
-    // this port's own.
+    // this decomp's own.
     void WalkActiveEntries();
 
     // See the Outer/InnerValueAtLastEdit field comments above. Name is
-    // the port's.
+    // the decomp's.
     void DrainAndShift();
 
     // Forwarders to IVP_Priority_Pool on this pool. PoolInsert returns the slot index callers keep for PoolRemove (e.g.
@@ -236,7 +236,7 @@ struct IVP_NarrowPhaseCacheSlot
 };
 
 // ============================================================================
-// IVP_RealObjectConstructionTemplate -- port name for the construction parameters
+// IVP_RealObjectConstructionTemplate -- decomp name for the construction parameters
 // passed down IVP_Environment's object creation. The IVP_Real_Object constructor
 // reads the names, the core flags, the material and the client data;
 // init_core_rest_state_and_damping reads the mass, inertia, damping and
@@ -434,7 +434,7 @@ public:
 
 struct IVP_Anchor;
 
-// Port consumer contract for anchor teardown; no native actuator hierarchy is claimed.
+// Decomp consumer contract for anchor teardown; no native actuator hierarchy is claimed.
 class IIVPAnchorEvents
 {
 public:
@@ -544,7 +544,7 @@ public:
 
     // Forces the core's movement-state byte to 0x21, re-files this object's OV
     // element (IVP_Mindist_Manager::RecheckOvElement), then restores the byte.
-    // Port name; unlike recheck_collision_filter it does not test for an OV
+    // Decomp name; unlike recheck_collision_filter it does not test for an OV
     // element. Body in ivp_real_object.cpp.
     void recheck_ov_element_as_moving();
 
@@ -569,7 +569,7 @@ public:
     // Turns a phantom back into an ordinary object and returns 1 -- collision
     // detection off, the phantom deleted, movement state IVP_MT_STATIC_PHANTOM ->
     // IVP_MT_STATIC, collision detection back on when it was enabled
-    // (COLLISION_DETECTION_TRUE) before. Port
+    // (COLLISION_DETECTION_TRUE) before. Decomp
     // name; the SDK name is not known.
     int32_t convert_phantom_to_object();
 
@@ -587,14 +587,14 @@ public:
     // If the core's movement byte is exactly 8, calls ReviveFrictionCoreIfSleeping.
     void ensure_in_simulation();
 
-    // Puts the object's core to sleep now. Port name (the SDK name is not
+    // Puts the object's core to sleep now. Decomp name (the SDK name is not
     // known). Called by PhySys's event_pre_collision.
     void disable_simulation();
 
     // For every synapse in synapse_list_head whose two objects' cores carry
     // different MindistEventStamp values, re-runs the mindist's
     // DispatchNarrowPhaseSolve and, unless it has a recalc_result, reschedules it
-    // (RescheduleCollisionEvent(0, 2)). Port name. Callers include
+    // (RescheduleCollisionEvent(0, 2)). Decomp name. Callers include
     // IVP_Split_Object_From_Core.
     void recheck_mindists_of_other_cores();
 
@@ -618,7 +618,7 @@ public:
     // Caller PhySys::SetCollisionGroup.
     void recheck_collision_filter();
 
-    // *Out = core->MWorldFCore.vv (x, y, z; Out->hesse untouched). Port name.
+    // *Out = core->MWorldFCore.vv (x, y, z; Out->hesse untouched). Decomp name.
     // Caller PhySys::GetClosestPhantomIntruderPos.
     void get_core_position_ws(IVP_U_Point* Out) const;
 
@@ -731,7 +731,7 @@ public:
              const IVP_U_Point* InitialPosition);
 };
 
-// ---- Core merge / split, both free functions in the original. Port names. ----
+// ---- Core merge / split, both free functions in the original. Decomp names. ----
 
 // Welds Object into Host's core. Distance < 0 (or NaN) means "measure it": the
 // distance between the two cores' positions extrapolated to Host's environment

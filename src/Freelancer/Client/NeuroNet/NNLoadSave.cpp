@@ -27,7 +27,7 @@
 
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/Universe.h"
@@ -59,15 +59,15 @@ namespace
     // Half the width of the five page buttons' hit boxes.
     float s_ButtonHalfWidth = 0.089f;
 
-    const PortExtended::CKey LOAD_SAVE_KEYS[] = {
-        PortExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
-                            0.089f, PortExtended::SIDE_CLIENT, "screen units",
+    const DecompExtended::CKey LOAD_SAVE_KEYS[] = {
+        DecompExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
+                            0.089f, DecompExtended::SIDE_CLIENT, "screen units",
                             "Half the width of the area that takes clicks on each button of the "
                             "load and save page.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
+    DecompExtended::CRegistration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
 } // namespace
 
 // Retail: 0x00485960

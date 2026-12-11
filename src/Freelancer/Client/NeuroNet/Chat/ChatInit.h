@@ -97,7 +97,7 @@ extern std::string g_ChatImageRoot;
 extern ChatID g_ChatInputTarget;
 
 // The chat input line's width and height ([Chat] input_width and input_height of
-// port_extended.ini); CChatTextInputDisplay::Create sizes the line from them.
+// decomp_extended.ini); CChatTextInputDisplay::Create sizes the line from them.
 extern float g_ChatInputWidth;
 extern float g_ChatInputHeight;
 

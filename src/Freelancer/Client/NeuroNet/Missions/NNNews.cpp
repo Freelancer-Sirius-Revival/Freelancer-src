@@ -38,7 +38,7 @@
 #include "Common/Fonts/IFont.h"
 #include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <list>
 #include <math.h>
@@ -582,7 +582,7 @@ void CNNNews::TickerShow(int start, float offset)
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
     // float times a small integer).
     double x = -(double)offset;
-    // Port-only: the ticker is interface, as wide as on a 4:3 surface of this height (the
+    // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height (the
     // original takes the surface width times 0.73125f).
     double const limit = WidescreenEquivalentSurfaceWidth() * (double)0.73125f;
 

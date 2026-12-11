@@ -19,7 +19,7 @@
 #include <vector>
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::vector, 47
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
+// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The decomp
 // exports the modern MSVC instantiation instead: the definition is in Fuse.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits right after
@@ -70,11 +70,11 @@ public:
 
     // Called by the CFuse copy constructor; the result becomes the clone's action. Every
     // freelancer.exe override is `new <same class>` plus CopyArchProperties from *this. The name
-    // is the port's.
+    // is the decomp's.
     virtual CFuseAction* Clone() const = 0;
     // Called by the freelancer.exe fuse loader right after the action object is created for its
     // section header; every override loops ReadValue and calls ReadFuseActionValue first. The
-    // name is the port's.
+    // name is the decomp's.
     virtual bool Read(INIReader& reader) = 0;
 
     virtual int Load();

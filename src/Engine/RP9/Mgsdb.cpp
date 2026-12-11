@@ -5,7 +5,7 @@
 // Retail: rp8.dll, the MGSDB code.
 
 #include "Mgsdb.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <windows.h>
 #include <winver.h>

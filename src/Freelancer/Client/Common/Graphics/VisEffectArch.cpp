@@ -16,7 +16,7 @@
 #include "Space/Effects/EffectTypes.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "ReadFile/ReadFile.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <map>
 #include <stdarg.h>
@@ -75,10 +75,10 @@ namespace
     // Client\cmn\VisEffectArch.cpp's VisEffect map. The original keys it by the StringAlloc'd
     // nickname POINTER; StringAlloc(text, false) interns through Common's stricmp-ordered
     // StringCache, so two keys are one entry exactly when their texts are stricmp-equal. The
-    // port keys the map by the text under the same stricmp, which gives the same entries and
+    // decomp keys the map by the text under the same stricmp, which gives the same entries and
     // lookups. Only the iteration order differs, and only the exit teardown walks it.
     // Teardown order as in the original: g_ALELib (above in this file) and the material cache
-    // (MaterialLib.cpp, linked before this file -- see the note in freelancer.vcxproj) are
+    // (MaterialLib.cpp, linked before this file -- see the note in Freelancer.vcxproj) are
     // built first, so both outlive this map, whose ~VisEffectArch releases through them.
     std::map<std::string, VisEffectArch, ALENameLess> g_VisEffects;
 
@@ -278,7 +278,7 @@ namespace
                 }
                 else if (reader->IsValue("alchemy"))
                 {
-                    // Retail stores a StringAlloc'd pointer; the port copies at most
+                    // Retail stores a StringAlloc'd pointer; the decomp copies at most
                     // MAX_PATH-1 characters, and longer paths cannot be opened by either.
                     CopyZ(entry->AlchemyPath, MAX_PATH, reader->GetValueString());
                 }
@@ -658,7 +658,7 @@ void BeamEffectArch::InitDefaults()
     SegmentMode = SEGMENT_SPEAR;
     UVModeV = 0;
     UVModeU = 0;
-    // Every float from ColorCoreR to the end (the original stores a 28th float, which the port
+    // Every float from ColorCoreR to the end (the original stores a 28th float, which the decomp
     // leaves out).
     float* f = &ColorCoreR;
     int index = 0;

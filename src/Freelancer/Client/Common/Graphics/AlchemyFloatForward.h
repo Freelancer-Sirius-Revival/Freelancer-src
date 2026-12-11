@@ -1,6 +1,6 @@
 // Declaration of the forwarder that hands a float to an IFxEffect method without converting it.
 //
-// Port-only: a private boundary for the modern compiler; the value stays in its original
+// Decomp-only: a private boundary for the modern compiler; the value stays in its original
 // object.
 
 #pragma once

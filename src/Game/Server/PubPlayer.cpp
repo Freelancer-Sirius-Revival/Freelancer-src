@@ -681,7 +681,7 @@ SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID) {
     return 0;
 }
 
-// A no-op in the original too, not an unfinished port. Do not "finish" it.
+// A no-op in the original too, not unfinished code. Do not "finish" it.
 // Retail: 0x06d567c0
 SERVER_API int __cdecl SetCostume(const unsigned int& playerID, int costumeID) {
     (void)playerID; (void)costumeID;

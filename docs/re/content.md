@@ -26,7 +26,7 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | `BasePop` | both | LOWEST | none | Base populator (room NPCs) |
 | `StoryLauncher` | SP only | BELOW_NORMAL | none | Reads `missions\specific_npc.ini`; on message `7` creates `Story` |
 | `Story` | SP | (created by code, NORMAL) | 5.0 s | Campaign: `[StoryInfo]`, chapter number, launches `Mission_*` |
-| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the port `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
+| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the decomp `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
 | `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
 | `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
@@ -126,7 +126,7 @@ A factory builds directives by type: `Idle`, `Delay`, `Goto`, `Trail`, `Follow`,
 
 In the original, Content is built from 65 `.obj` files. Their boundaries follow the shared header of static IDs (`CreateID("any")`, `"house_fighters"`, and so on). They became the "TU" numbers in the source comments. The tail `06fa9000`–`06fb2221` is CRT code, `__ehhandler`s and EH funclets. Each of those belongs to its parent function.
 
-The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Game/Content/`. The table names files without the subdirectory.
+The decomp's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Game/Content/`. The table names files without the subdirectory.
 
 | TU | Addresses | Subsystem | `src/Game/Content/` |
 |---|---|---|---|
@@ -168,10 +168,10 @@ The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`,
 | 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |
 | 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `SystemInfoTradeLanes.cpp`, `TradeLane.h`, `SystemZoneEnumerator.*` |
 
-Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the point of use in the port. They are not separate functions.
+Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the point of use in the decomp. They are not separate functions.
 
-## Rules for working on the port
+## Rules for working on the decomp
 
-- One class of the original is one class in the port. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `BaseOp` and `Personality` come only from `src/include/Common/*.h` and `src/include/Server/*.h`. The public interface of the module is `src/include/Content/Content.h`.
-- Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no port-only logs.
+- One class of the original is one class in the decomp. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `BaseOp` and `Personality` come only from `src/include/Common/*.h` and `src/include/Server/*.h`. The public interface of the module is `src/include/Content/Content.h`.
+- Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no decomp-only logs.
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).

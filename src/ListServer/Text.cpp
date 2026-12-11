@@ -1,6 +1,6 @@
 // Text helpers of the list server.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "Text.h"
 

@@ -2,7 +2,7 @@
 
 In the original, Ipion Virtual Physics (IVP), statically linked into `Common.dll`, does the physics. `PhySys` is a thin layer between the game objects (`CObject`, `CShip`, `CBeam`, and others) and IVP.
 
-In the port, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`, and the world is in `PhysicalSystem.cpp` in the same directory. IVP itself is a separate tree, `src/ThirdParty/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
+In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`, and the world is in `PhysicalSystem.cpp` in the same directory. IVP itself is a separate tree, `src/ThirdParty/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
 
 ## The world (`PhysicalSystem`)
 
@@ -20,7 +20,7 @@ In the port, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collision
 - Controllers (`PhySys::Controller`, `RCBegin`, `RCSet` and `RCEnd` for remote correction) work with the first registered core. `CRemotePhysicsSimulation` is the network part.
 - `PhyArch` stores the parts from `.sur` (extents, `!fxd`, the hardpoint list). `Root::get_phy_part(id)` looks up a part, and `GetDefaultPart()` returns the unit box.
 
-## IVP in the port (`src/ThirdParty/IVP`)
+## IVP in the decomp (`src/ThirdParty/IVP`)
 
 | Directory | Contents |
 |---|---|
@@ -35,4 +35,4 @@ These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Fr
 
 - There is no home-made solver beside IVP. Only IVP moves objects.
 - The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `CEquipManager` stores its lists by pointer.
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

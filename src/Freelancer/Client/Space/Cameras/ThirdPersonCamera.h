@@ -37,7 +37,7 @@ private:
     Vector m_TranslationCache;
     // The level-camera toggle that gates the auto-level branch is freelancer.exe's
     // PlayerStart::g_LevelCamera (Common/PlayerStartStates.h): the camera lives in g_SpaceApp,
-    // which is built before port_extended.ini is read.
+    // which is built before decomp_extended.ini is read.
 
     // The look offset vector {0, camera_offset[0], camera_offset[1]} from the ship companion
     // (ctor default {0, 7, 60}).

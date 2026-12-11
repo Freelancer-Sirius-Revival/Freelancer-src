@@ -18,7 +18,7 @@
 // A member-less class layer, IVP_U_Set_Active_Base<T>, sits between IVP_VHash
 // and the set and supplies Compare. The class name IVP_U_Set_Active and the
 // listener interface IVP_Listener_Set_Active<T> are the SDK's; the
-// intermediate layer's name is this port's own.
+// intermediate layer's name is this decomp's own.
 // ============================================================================
 
 template <class T>
@@ -46,7 +46,7 @@ inline unsigned IVP_U_Set_Active_Hash_Index(const void* Elem)
     return (Spread + Key * 75u) | 0x80000000u;
 }
 
-// The member-less intermediate layer (port-local name, see the file head).
+// The member-less intermediate layer (decomp-local name, see the file head).
 template <class T>
 class IVP_U_Set_Active_Base : public IVP_VHash
 {

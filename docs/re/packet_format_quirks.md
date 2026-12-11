@@ -1,13 +1,13 @@
 # Retail packet format: quirks to preserve
 
-The port stays compatible with retail servers and clients. Both ends of a connection must agree on the bytes, so every asymmetry of the retail wire format is reproduced. Do not fix them. A fix on one side alone puts bytes on the wire, or reads bytes from it, that the other end does not expect. What a receiver does with a malformed packet is a separate matter. It can be made safer without changing the format.
+The decomp stays compatible with retail servers and clients. Both ends of a connection must agree on the bytes, so every asymmetry of the retail wire format is reproduced. Do not fix them. A fix on one side alone puts bytes on the wire, or reads bytes from it, that the other end does not expect. What a receiver does with a malformed packet is a separate matter. It can be made safer without changing the format.
 
-This page lists the quirks that the port reproduces. It is not a list of deviations, because the port does exactly what retail does. The packet model is in [rpclocal.md](rpclocal.md). The end of the page explains how a source comment refers to a quirk.
+This page lists the quirks that the decomp reproduces. It is not a list of deviations, because the decomp does exactly what retail does. The packet model is in [rpclocal.md](rpclocal.md). The end of the page explains how a source comment refers to a quirk.
 
 Conventions:
 
 - Addresses without a module name are in `rpclocal.dll` of the original.
-- The port code is in `src/Network/RPCLocal/`. Its comments (`Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too. The port's rpclocal has no field-by-field encoders and decoders (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode"), so a quirk of the original's encoders and decoders has no rpclocal code to point at.
+- The decomp code is in `src/Network/RPCLocal/`. Its comments (`Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too. The decomp's rpclocal has no field-by-field encoders and decoders (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode"), so a quirk of the original's encoders and decoders has no rpclocal code to point at.
 - Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).
 - "ch2 `0x29`" is the packet `0x20029`.
 
@@ -15,11 +15,11 @@ Conventions:
 
 ### 1.1 Routing header without bounds checking
 
-`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The port uses `CRPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
+`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp uses `CRPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
 
 ### 1.2 Delivery: always through the queue, some from file-level statics
 
-There is no synchronous delivery. All types go through the queue, as in retail. Retail delivers some types from `.data` objects, so they are not reentrant there either. The port keeps file-level statics for them (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
+There is no synchronous delivery. All types go through the queue, as in retail. Retail delivers some types from `.data` objects, so they are not reentrant there either. The decomp keeps file-level statics for them (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
 
 ### 1.3 Session id passed by reference
 
@@ -27,11 +27,11 @@ The unit replacing the session id is passed by reference for ch2 `0x30, 0x33, 0x
 
 ### 1.4 Packet statistics
 
-`.data:06dbbf4c`, `FUN_06da16b0`: the decoder adds `Length + 2` to the statistics, but compares the uncorrected length with `Max + 2` (`06da4eff..06da4f0b`, `06d9313b..06d93147`). A new maximum must therefore exceed the old one by 4. The average is an unsigned `DIV` (`06da4c80`, `06da4f13`). Port: `g_RPCPacketStats` (`Transport.cpp`).
+`.data:06dbbf4c`, `FUN_06da16b0`: the decoder adds `Length + 2` to the statistics, but compares the uncorrected length with `Max + 2` (`06da4eff..06da4f0b`, `06d9313b..06d93147`). A new maximum must therefore exceed the old one by 4. The average is an unsigned `DIV` (`06da4c80`, `06da4f13`). Decomp: `g_RPCPacketStats` (`Transport.cpp`).
 
 ### 1.5 The packet dump slot
 
-Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, the other 150 share an empty `RET 0x4`. Retail prints three wide strings (LOGIN, SELECTCHARACTER, CREATENEWCHAR) through `operator<<(void const*)` (`.rdata:06db318c`, ordinal 439). This prints an address and not the text. The port does the same (`PacketDump.cpp`).
+Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, the other 150 share an empty `RET 0x4`. Retail prints three wide strings (LOGIN, SELECTCHARACTER, CREATENEWCHAR) through `operator<<(void const*)` (`.rdata:06db318c`, ordinal 439). This prints an address and not the text. The decomp does the same (`PacketDump.cpp`).
 
 ### 1.6 Shapes shared by several packets
 
@@ -41,7 +41,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-Where retail leaves padding or the tail of a field uninitialised, the port writes zeros. This is a safety fix, described in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), which lists the places where such bytes reach the wire, and not a wire quirk. The wire size and the bytes that retail does write are the same.
+Where retail leaves padding or the tail of a field uninitialised, the decomp writes zeros. This is a safety fix, described in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), which lists the places where such bytes reach the wire, and not a wire quirk. The wire size and the bytes that retail does write are the same.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
@@ -59,7 +59,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 **Retail, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) borrows the pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
 
-**Port.** The flag is `ownsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
+**Decomp.** The flag is `ownsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
 
 ### 2.4 `0x12 PLAYER_TRADE`
 
@@ -69,7 +69,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 - The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
 - Sub-type `0x80` does not transmit the session id (`StopTradeRequest` receives `payload+0x08`).
 - Sub-type `0x10` leaves `Health = 1.0f` (no `set_status`, `06d83842` / `06d8baa0`).
-- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`). The target keeps its constructor value 0, and four bytes of the received message are overwritten. The port's receivers pass that 0 on as the target of the accept in the client process (`src/Network/RemoteServer/ServerPacketReceivers.cpp`) and do not read the target in the server process (`src/Network/RemoteClient/FLServerPacketHandler.cpp`). Port: `CPlayerTradePacket::Decode` (`src/Network/RemoteCommon/CommonPacketCodecs.cpp`) makes the same store in the client process. On the server, where retail's store lands past the counted end of the message, the port only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server).
+- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`). The target keeps its constructor value 0, and four bytes of the received message are overwritten. The decomp's receivers pass that 0 on as the target of the accept in the client process (`src/Network/RemoteServer/ServerPacketReceivers.cpp`) and do not read the target in the server process (`src/Network/RemoteClient/FLServerPacketHandler.cpp`). Decomp: `CPlayerTradePacket::Decode` (`src/Network/RemoteCommon/CommonPacketCodecs.cpp`) makes the same store in the client process. On the server, where retail's store lands past the counted end of the message, the decomp only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server).
 
 ### 2.5 `0x1b POP_UP_DIALOG`
 
@@ -79,7 +79,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 ### 3.1 Delivered from file-level statics: `0x02`, `0x06`, `0x0a`, `0x21`, `0x22`
 
-ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYSTEM_SWITCH_OUT`, `0x22 SYSTEM_SWITCH_IN` are delivered from `.data` (`0x06dbb904`, `0x06dbb824/28`, `0x06dbb8f4..fc`, `0x06dbb82c/30`, `0x06dbb91c`) — not reentrant in retail either; port: file-level statics in `PayloadChannel2.cpp` (`g_LoginResponseStatic`, `g_DestroyObjectStatic`, `g_ActivateObjectStatic`, `g_SystemSwitchOutStatic`, `g_SystemSwitchInStatic`). The ch3 statics are in section 4.
+ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYSTEM_SWITCH_OUT`, `0x22 SYSTEM_SWITCH_IN` are delivered from `.data` (`0x06dbb904`, `0x06dbb824/28`, `0x06dbb8f4..fc`, `0x06dbb82c/30`, `0x06dbb91c`) — not reentrant in retail either; decomp: file-level statics in `PayloadChannel2.cpp` (`g_LoginResponseStatic`, `g_DestroyObjectStatic`, `g_ActivateObjectStatic`, `g_SystemSwitchOutStatic`, `g_SystemSwitchInStatic`). The ch3 statics are in section 4.
 
 ### 3.2 `0x04 CREATESHIP` and `0x42 CREATESOLAR`
 
@@ -94,7 +94,7 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 ### 3.4 `0x28 CREATELOOT`: the swap of `record+0x2c` / `record+0x30`
 
 **Retail.** The sender `0x06d8aae0` and the receiver `caseD_28` (`0x06d811c8`) convert a 0x48-byte record to the 0x46-byte wire form and back; 16 of the 18 transfers are mutually inverse, two are not: sender `06d8abe3` (`record+0x30` → `wire+0x38`) and `06d8abea` (`record+0x2c` → `wire+0x3c`), receiver `06d812c7` (`wire+0x38` → `record+0x2c`) and `06d812cd` (`wire+0x3c` → `record+0x30`) — the fields are swapped over the round trip. The list counter is truncated to a byte (`06d811e9 MOVZX ESI,AL`), the walk uses a byte index over the whole list (`06d81267..06d812ea`). The packet sends two extra vectors only in single player (`06d92b7f`, `06d92ff1`).
-**Port.** `src/Network/RPCLocal/Payloads.h` (the "RETAIL TRANSPOSITION" comment) and `PayloadChannel2.cpp` repeat both the swap and the walk.
+**Decomp.** `src/Network/RPCLocal/Payloads.h` (the "RETAIL TRANSPOSITION" comment) and `PayloadChannel2.cpp` repeat both the swap and the walk.
 
 ### 3.5 `0x29 SETREPUTATION`
 
@@ -143,4 +143,4 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 
 ## How source comments refer to this page
 
-A comment next to code that reproduces one of these quirks states what retail does at the address and that the port matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Add a newly found quirk of the same kind to the section of its channel and packet type.
+A comment next to code that reproduces one of these quirks states what retail does at the address and that the decomp matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Add a newly found quirk of the same kind to the section of its channel and packet type.

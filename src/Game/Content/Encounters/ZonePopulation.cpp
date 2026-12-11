@@ -21,7 +21,7 @@
 #include "Universe/SystemZoneEnumerator.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
 
@@ -177,21 +177,21 @@ float g_EncounterPlacementRange = 2700.0f;
 // Types and helpers local to this file.
 namespace
 {
-    const PortExtended::CKey ENCOUNTER_DENSITY_KEYS[] = {
-        PortExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, 3750.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey ENCOUNTER_DENSITY_KEYS[] = {
+        DecompExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, 3750.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Single player: distance from the spawn point within which NPC ships "
                             "count against a zone's density; also the reach of the "
                             "density_restriction counts in single player and multiplayer.")
             .AtLeast(0.0),
-        PortExtended::Float("SpacePop", "density_radius_mp", &g_EncounterDensityRadiusMP, 9200.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("SpacePop", "density_radius_mp", &g_EncounterDensityRadiusMP, 9200.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Multiplayer: distance from the spawn point within which NPC ships "
                             "count against a zone's density and the population budget.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_EncounterDensityKeysRegistration(ENCOUNTER_DENSITY_KEYS);
+    DecompExtended::CRegistration s_EncounterDensityKeysRegistration(ENCOUNTER_DENSITY_KEYS);
 
     // RollSpawnChance writes -0.01f and then the clamped chance; nothing in Content reads it.
     float g_ZoneSpawnChance;

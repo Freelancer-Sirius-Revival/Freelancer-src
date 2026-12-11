@@ -31,7 +31,7 @@
 #include "../ServerInternal.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include <windows.h>
 #include <cmath>
 #include <cstring>
@@ -63,16 +63,16 @@ namespace
     // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
     bool s_PlaySpaceScripts = true;
 
-    const PortExtended::CKey PUB_SPACE_KEYS[] = {
-        PortExtended::Bool("Missions", "play_space_scripts", &s_PlaySpaceScripts, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey PUB_SPACE_KEYS[] = {
+        DecompExtended::Bool("Missions", "play_space_scripts", &s_PlaySpaceScripts, true,
+                           DecompExtended::SIDE_SERVER,
                            "Missions play their in-space cutscenes (scripted camera, effects "
                            "and sounds). Off: the server sends none; the mission's own steps "
                            "round each cutscene (an invincible player ship, silent NPCs) still "
                            "run."),
     };
 
-    PortExtended::CRegistration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
+    DecompExtended::CRegistration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
 } // namespace
 
 namespace pub {

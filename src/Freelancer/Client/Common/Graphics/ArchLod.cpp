@@ -7,7 +7,7 @@
 #include "ArchLod.h"
 
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -48,12 +48,12 @@ namespace Archetype
         unsigned char g_ArchLODWarned = 0;
 
         // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
-        // lod_range_scale of port_extended.ini).
+        // lod_range_scale of decomp_extended.ini).
         float s_LODRangeScale = 1.0f;
 
-        const PortExtended::CKey ARCH_LOD_KEYS[] = {
-            PortExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 1.0f,
-                                PortExtended::SIDE_CLIENT, "factor",
+        const DecompExtended::CKey ARCH_LOD_KEYS[] = {
+            DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 1.0f,
+                                DecompExtended::SIDE_CLIENT, "factor",
                                 "Factor on every LODranges distance of the ship, solar and "
                                 "equipment archetypes as they are read: above 1 the detailed "
                                 "models stay longer and objects are drawn farther away. The "
@@ -61,7 +61,7 @@ namespace Archetype
                 .AtLeast(0.0),
         };
 
-        PortExtended::CRegistration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
+        DecompExtended::CRegistration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
 
         // The range scale is a double constant.
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;

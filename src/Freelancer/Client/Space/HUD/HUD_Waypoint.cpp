@@ -24,7 +24,7 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
@@ -56,21 +56,21 @@ namespace
     float s_ReachedDistance = 150.0f;
     float s_InactiveReachedDistance = 300.0f;
 
-    const PortExtended::CKey WAYPOINT_KEYS[] = {
-        PortExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey WAYPOINT_KEYS[] = {
+        DecompExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "The waypoint the player flies to counts as reached within this "
                             "distance: the voice plays and the next waypoint follows.")
             .AtLeast(0.0),
-        PortExtended::Float("Waypoint", "inactive_reached_distance", &s_InactiveReachedDistance,
-                            300.0f, PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Waypoint", "inactive_reached_distance", &s_InactiveReachedDistance,
+                            300.0f, DecompExtended::SIDE_CLIENT, "m",
                             "While no waypoint object is shown, the first player waypoint "
                             "within this distance counts as reached and is removed with every "
                             "waypoint before it.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_WaypointKeysRegistration(WAYPOINT_KEYS);
+    DecompExtended::CRegistration s_WaypointKeysRegistration(WAYPOINT_KEYS);
 
     // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)

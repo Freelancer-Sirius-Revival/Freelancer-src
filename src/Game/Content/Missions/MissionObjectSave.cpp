@@ -135,7 +135,7 @@ namespace
 } // namespace
 
 // Retail leaves both reputations unset before GetRep
-// (which writes its out-parameter on every path); the port starts them at 0.
+// (which writes its out-parameter on every path); the decomp starts them at 0.
 // Retail: 0x06f68360
 bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude)
 {
@@ -436,7 +436,7 @@ void CMissionObject::SnapshotMissionObjects()
 }
 
 // The label rows leave RepA / RepB unset in retail (only read for an empty
-// name); the port zeroes them.
+// name); the decomp zeroes them.
 // Retail: 0x06f11ff0
 void CMissionObject::SnapshotVibeInfos()
 {

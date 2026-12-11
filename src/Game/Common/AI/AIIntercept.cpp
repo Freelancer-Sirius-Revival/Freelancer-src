@@ -64,7 +64,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 
     // Bounding-box corner cache, guarded by CornersValid (set before the calls). The
     // original reads the transform through GetOrientation, which shares one implementation
-    // with GetTransform; the callee reads a whole Transform, so the port calls GetTransform().
+    // with GetTransform; the callee reads a whole Transform, so the decomp calls GetTransform().
     if (self->CornersValid == 0)
     {
         self->CornersValid = 1;
@@ -402,7 +402,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
-    // (Vector::operator-); (-a)*(-b) == a*b exactly, so the port drops the negations.
+    // (Vector::operator-); (-a)*(-b) == a*b exactly, so the decomp drops the negations.
     Vector const refForward = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const targetForward = MatrixColumn2(target->Iface->GetTransform().rotation);
     float const headingDot = (float)DotZyx(refForward, targetForward);

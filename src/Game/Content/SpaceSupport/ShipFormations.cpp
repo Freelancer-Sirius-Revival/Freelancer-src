@@ -6,7 +6,7 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Encounters/Formations.h"
 #include "NPCs/ContentNpcShip.h"
 #include "DockLaunchQueue.h"

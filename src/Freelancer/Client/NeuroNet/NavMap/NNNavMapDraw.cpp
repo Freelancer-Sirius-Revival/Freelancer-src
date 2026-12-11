@@ -49,7 +49,7 @@
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IFont.h"
 #include "Render/IRenderPipeline.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -82,20 +82,20 @@ namespace
     unsigned char s_JumpLinkColour[4] = {0x00, 0x40, 0x80, 0xff};
     unsigned char s_JumpLinkEdgeColour[4] = {0x00, 0x10, 0x20, 0x00};
 
-    const PortExtended::CKey NAV_MAP_DRAW_KEYS[] = {
-        PortExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
-                             PortExtended::Rgba(0, 64, 128, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey NAV_MAP_DRAW_KEYS[] = {
+        DecompExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
+                             DecompExtended::Rgba(0, 64, 128, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of a jump connection on the universe map along its centre "
                              "line; the band fades to jump_link_edge_colour at its sides."),
-        PortExtended::Colour("NavMap", "jump_link_edge_colour", &s_JumpLinkEdgeColour,
-                             PortExtended::Rgba(0, 16, 32, 0), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+        DecompExtended::Colour("NavMap", "jump_link_edge_colour", &s_JumpLinkEdgeColour,
+                             DecompExtended::Rgba(0, 16, 32, 0), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of a jump connection on the universe map at the sides of "
                              "its band."),
     };
 
-    PortExtended::CRegistration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
+    DecompExtended::CRegistration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
 
     // The route bands' half-width (a plain jump link's is g_NavMapJumpLinkWidth).
     float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;

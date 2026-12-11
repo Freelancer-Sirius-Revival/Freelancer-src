@@ -15,7 +15,7 @@
 #include "Encounters/RandomEncounters.h"
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
 
@@ -305,16 +305,16 @@ namespace
     // (SpawnTradeLaneAttack).
     int s_LaneAttackerDistance = 1400;
 
-    const PortExtended::CKey TRADE_LANE_ATTACK_KEYS[] = {
-        PortExtended::Int("TradeLaneAttack", "attacker_distance", &s_LaneAttackerDistance, 1400,
-                          PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey TRADE_LANE_ATTACK_KEYS[] = {
+        DecompExtended::Int("TradeLaneAttack", "attacker_distance", &s_LaneAttackerDistance, 1400,
+                          DecompExtended::SIDE_SERVER, "m",
                           "Distance from the disrupted trade lane ring along its axis (the side "
                           "follows the player's travel direction) at which the lane attackers "
                           "appear.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
+    DecompExtended::CRegistration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
 } // namespace
 
 // Retail: 0x06f782e0
@@ -518,7 +518,7 @@ void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direct
 void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID)
 {
     // The ring's lane, else the first. Retail reads the find result without testing it; the
-    // ring comes from the client (IServerImpl::StopTradelane), so the port returns for a ring
+    // ring comes from the client (IServerImpl::StopTradelane), so the decomp returns for a ring
     // that has no lane.
     TradeLane* theLane = m_TradeLanes.data();
     if (*ringID != 0)

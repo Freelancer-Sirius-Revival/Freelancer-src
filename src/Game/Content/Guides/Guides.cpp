@@ -21,7 +21,7 @@
 #include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cmath>
@@ -47,21 +47,21 @@ float g_WanderMaxRange = 3000.0f;
 // Helpers local to this file.
 namespace
 {
-    const PortExtended::CKey WANDER_KEYS[] = {
-        PortExtended::Float("Wander", "min_waypoint_distance", &g_WanderMinRange, 1500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey WANDER_KEYS[] = {
+        DecompExtended::Float("Wander", "min_waypoint_distance", &g_WanderMinRange, 1500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Nearest distance of the next point a wandering NPC flies to. When no "
                             "point is free the guide halves both distances while this one is "
                             "above 100 m.")
             .AtLeast(0.0),
-        PortExtended::Float("Wander", "max_waypoint_distance", &g_WanderMaxRange, 3000.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("Wander", "max_waypoint_distance", &g_WanderMaxRange, 3000.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Farthest distance of the next point a wandering NPC flies to; keep "
                             "it above min_waypoint_distance.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_WanderKeysRegistration(WANDER_KEYS);
+    DecompExtended::CRegistration s_WanderKeysRegistration(WANDER_KEYS);
 
     // a + b.
     // Retail: 0x06f0bb80

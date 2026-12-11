@@ -26,7 +26,7 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstring>
 
@@ -54,36 +54,36 @@ namespace
         g_RmVignetteOuterRadius = g_RmCombatAreaRadius + RM_MAIN_BATTLE_AREA_EXTRA;
     }
 
-    const PortExtended::CKey RANDOM_MISSION_VIGNETTE_KEYS[] = {
-        PortExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey RANDOM_MISSION_VIGNETTE_KEYS[] = {
+        DecompExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance from a random mission's pre-battle or main battle at which "
                             "a player makes its ships spawn.")
             .AtLeast(0.0),
-        PortExtended::Float("RandomMission", "solar_spawn_range", &s_RmSolarSpawnRange, 7500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("RandomMission", "solar_spawn_range", &s_RmSolarSpawnRange, 7500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance from a random mission's main battle at which a player makes "
                             "its solars spawn.")
             .AtLeast(0.0),
-        PortExtended::Float("RandomMission", "combat_area_radius", &g_RmCombatAreaRadius, 3500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("RandomMission", "combat_area_radius", &g_RmCombatAreaRadius, 3500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Radius of a random mission's combat area up to the main battle; from "
                             "the main battle on the area is 6000 m wider. Keep it above "
                             "combat_area_margin.")
             .AtLeast(0.0),
-        PortExtended::Float("RandomMission", "combat_area_margin", &s_RmCombatAreaMargin, 250.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("RandomMission", "combat_area_margin", &s_RmCombatAreaMargin, 250.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "A player leaves a random mission's combat area this far outside its "
                             "radius and is back in it this far inside.")
             .AtLeast(0.0),
-        PortExtended::Float("RandomMission", "return_to_battle_tick", &s_RmReturnToBattleTick,
-                            5.0f, PortExtended::SIDE_SERVER, "s",
+        DecompExtended::Float("RandomMission", "return_to_battle_tick", &s_RmReturnToBattleTick,
+                            5.0f, DecompExtended::SIDE_SERVER, "s",
                             "Interval at which the return-to-battle countdown of a random mission "
                             "updates its remaining time.")
             .AtLeast(0.1),
     };
 
-    PortExtended::CRegistration s_RandomMissionVignetteKeysRegistration(
+    DecompExtended::CRegistration s_RandomMissionVignetteKeysRegistration(
         RANDOM_MISSION_VIGNETTE_KEYS, UpdateRmVignetteOuterRadius);
 
     // The cookie counter of OnStateEvent's function-local statics; every cookie is the

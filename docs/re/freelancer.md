@@ -2,7 +2,7 @@
 
 `src/Freelancer/` builds into `freelancer.exe`. It contains the entry point, the window and message loop, the client state machine, the menu game flow (Gf\Script, Thorn scenes), the interface widgets (NeuroNet `NN_*`, `WinControl`), the HUD, space (cameras, rendering, client objects), sound, effects, and the connection to the server.
 
-This page describes the architecture and how the subsystems work together. It is meant for anyone who edits the client. Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+This page describes the architecture and how the subsystems work together. It is meant for anyone who edits the client. Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 Rendering, materials, scenes and physics are in other modules (RP8, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
 
@@ -17,7 +17,7 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 - **Client states** are objects `IEnvironment : IInputEvent` (15 slots, `IEnvironment.h`): `GF` (the base game flow, `GF.cpp`), `SpaceApp` (`SpaceApp.h`), `IntroFocus` (`MenuNavState.cpp`) and `MissionBriefing` (`MissionBriefing.cpp`).
 - `EnterClientState(id, prev)` (`ClientState.cpp`) takes these ids: 1 exit, 2 space, 3 base (GF), 4 and 5 slot 10 of GF and SpaceApp (empty), 6 menu, 7 game load, 8 mission briefing. Other ids return the previous state. The next transition is set by `G_PendingClientStateId`.
 - **Frame.** `TickClientFrame` updates the timer (`FrameTimer.cpp`), the current state, lighting, the HUD and rendering. In the menu the state presents the frame itself (3D, then clear Z, then UI).
-- **Order of static initializers.** KeyMap event handlers of one id are called in reverse order of registration. The first one that returns `true` consumes the event. Some handlers are registered by static initializers, so the order of the `_initterm` table decides who sees the mouse first. In the original, the NeuroNet window takes a click before the room hotspot does. In the port the order of the `.CRT$XCU` segment is set by the linker, so `GF.cpp` is pinned with `#pragma init_seg(lib)`. A new static handler that shares an id with an existing one must be checked against the table `0x0060f000..0x006101bc`.
+- **Order of static initializers.** KeyMap event handlers of one id are called in reverse order of registration. The first one that returns `true` consumes the event. Some handlers are registered by static initializers, so the order of the `_initterm` table decides who sees the mouse first. In the original, the NeuroNet window takes a click before the room hotspot does. In the decomp the order of the `.CRT$XCU` segment is set by the linker, so `GF.cpp` is pinned with `#pragma init_seg(lib)`. A new static handler that shares an id with an existing one must be checked against the table `0x0060f000..0x006101bc`.
 
 ## Menu and base game flow
 
@@ -29,11 +29,11 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 
 ## Interface layer
 
-- **Win3D / WinControl.** `Win3D*.cpp` is the viewport host (perspective, matrices). `WinControl` and `WinControlChildren` are the base of GUI trees (child list, create/render/destroy cascade). The original has 93 classes derived from `Win3D` with their own function table, 69 of them from `WinControl`; the port has the same 93 classes.
+- **Win3D / WinControl.** `Win3D*.cpp` is the viewport host (perspective, matrices). `WinControl` and `WinControlChildren` are the base of GUI trees (child list, create/render/destroy cascade). The original has 93 classes derived from `Win3D` with their own function table, 69 of them from `WinControl`; the decomp has the same 93 classes.
 - **NeuroNet (`NN_*`).** The window factories are `NN_MainButton`, `NN_Inventory`, `NN_Dealer`, `NN_Trade`, `NN_Repair`, `NN_NavMap`, `NN_Pause`, `NN_LoadSave`, `NN_Preferences`, `NN_Scanner`, `NN_News`, `NN_Exit`, `NN_Help` and others (`NN*.cpp`). The controls are `NNTextControl`, `NNStaticControl`, `NNButtonControl` and `NNGroupControl`. Button captions are drawn by `FontAtlas` and `FontImp`. `FontStringChild::Rasterize` uses `ETO_OPAQUE`. Without it the letters of previous buttons stay in the shared bitmap.
 - **Nav map zone outlines.** `CNNNavMap::DrawZoneOutlines` (`NeuroNetNavMap` in the original, `FUN_0049aa30`, `NNNavMapZones.cpp`) draws every zone of the current system as a closed loop of thin red bands on the system view:
   - A sphere or ellipsoid is drawn as 16-point rings, a box as its four top corners, a cylinder as the rectangle of its side. Rings and meshes get no outline.
-  - It runs only while `bDrawZoneOutlines` (`+0x898`) is set. The only store to that byte in the original is the zero in the constructor (`0048e337`), so the stock game never draws the outlines. The port's constructor stores the `freelancer.ini` key `[Developer] nav_map_zone_outlines` there (see [developer_switches.md](../developer_switches.md)).
+  - It runs only while `bDrawZoneOutlines` (`+0x898`) is set. The only store to that byte in the original is the zero in the constructor (`0048e337`), so the stock game never draws the outlines. The decomp's constructor stores the `freelancer.ini` key `[Developer] nav_map_zone_outlines` there (see [developer_switches.md](../developer_switches.md)).
   - A second flag, also only zeroed (`+0xb48`, `bOutlineObjectOrNebulaZonesOnly`), limits the outlines to object and nebula zones (property mask `0xffc0`).
 - **KeyMap.** The files are `interface/KeyMap.ini` and the user's `UserKeyMap.ini` (`KeyMap.cpp`). The controls settings page is part of `NN_Preferences` (`NNPreferences.*`, see [options_screen.md](options_screen.md)). `PerfOptions.cpp` is the registry of the performance options (`PerfOptions.ini` in the user directory; sections `[PerfVersion]`, `[PerfCount]`, `[PerfOptions]`, `[Display]`).
 - **Text.** `IDs*` and `InfocardMap` handle the IDS strings of the resource DLLs. `RichDisplay` and `UIRichTextWin` handle RDL text. `FontString` handles drawing: `FontString::Paint` takes the clip from the surface size and shifts the shadow by 1 or 2 pixels depending on the screen width. The `TextControl 0x23` property sets horizontal cropping (left and right, in pixels). The news ticker uses it.
@@ -89,7 +89,7 @@ Deviations from retail are in [deviations.md](../deviations.md). See also [../hd
 
 ## Original code ranges without a function entry
 
-The comments in the port refer to some ranges of `.text` of the original that are not entered as functions in its address table. The ranges and what is in them:
+The comments in the decomp refer to some ranges of `.text` of the original that are not entered as functions in its address table. The ranges and what is in them:
 
 | Range | What it is |
 |---|---|

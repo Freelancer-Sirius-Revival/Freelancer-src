@@ -1,7 +1,7 @@
-// Port-only: the options page's resolution list, built from the device's modes and the
+// Decomp-only: the options page's resolution list, built from the device's modes and the
 // desktop's shape. Declared in Widescreen.h.
 //
-// Port-only: the original writes five fixed 4:3 resolutions.
+// Decomp-only: the original writes five fixed 4:3 resolutions.
 
 #include "Widescreen.h"
 #include "Globals.h"
@@ -21,7 +21,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Port-only: how far a resolution's aspect ratio may be from the desktop's and still count as
+    // Decomp-only: how far a resolution's aspect ratio may be from the desktop's and still count as
     // the desktop's shape. 1366x768 and 1360x768 are within 0.4 % of 16:9; 1280x800 is 10 % away.
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 

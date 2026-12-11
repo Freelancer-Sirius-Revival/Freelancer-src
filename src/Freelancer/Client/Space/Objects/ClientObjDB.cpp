@@ -28,7 +28,7 @@
 #include "Space/Environment/StarSys.h"
 #include "X86Math/X86Math.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -366,9 +366,9 @@ float g_LargeSolarRadius = 200.0f;
 // The key of this file.
 namespace
 {
-    const PortExtended::CKey CLIENT_OBJ_DB_KEYS[] = {
-        PortExtended::Float("ContactList", "large_solar_radius", &g_LargeSolarRadius, 200.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey CLIENT_OBJ_DB_KEYS[] = {
+        DecompExtended::Float("ContactList", "large_solar_radius", &g_LargeSolarRadius, 200.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "A solar with a radius above this (and not a lane ring) is a large "
                             "solar: the contact list shows it at any range, and the client "
                             "updates it every frame wherever the camera is. "
@@ -376,7 +376,7 @@ namespace
                             "at any range; servers that forbid it need their own check."),
     };
 
-    PortExtended::CRegistration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
+    DecompExtended::CRegistration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
 } // namespace
 
 IObjDB* GetClientObjDB()

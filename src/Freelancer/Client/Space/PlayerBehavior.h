@@ -14,7 +14,7 @@
 #include "Common/StrafeDir.h"
 
 // Whether mouse flight steers the ship in the turret view, where the turret camera then no
-// longer follows the mouse ([TurretView] mouse_flies_ship of port_extended.ini, default false).
+// longer follows the mouse ([TurretView] mouse_flies_ship of decomp_extended.ini, default false).
 extern bool g_TurretViewMouseFliesShip;
 
 // The player's IObjRW from the player ship watcher, or null.

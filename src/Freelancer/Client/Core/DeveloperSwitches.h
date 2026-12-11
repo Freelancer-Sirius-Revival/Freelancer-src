@@ -2,11 +2,11 @@
 // original contains complete and never switches on (nav map teleport and zone outlines, a game
 // that keeps running in an inactive window, layout frames on the PAGE_* screens, the values of
 // the developer option table). Without the section every value is the original's. Drawing
-// while the window is inactive is the port's addition to run_when_inactive (Window.cpp).
+// while the window is inactive is the decomp's addition to run_when_inactive (Window.cpp).
 // allow_multiple_instances of the same section is read by ClientAllowsMultipleInstances
 // (Main.cpp), missions_cannot_fail by Content.dll.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

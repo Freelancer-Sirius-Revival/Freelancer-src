@@ -7,12 +7,12 @@
 // Retail: RendComp.dll, Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
 #include "RendCompInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
+#include "Decomp/EngineSettings.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 

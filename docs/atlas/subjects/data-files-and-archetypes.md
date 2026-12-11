@@ -19,7 +19,7 @@ Almost all game content is read from ini files below `DATA`, in text or binary (
 
 ## Where it lives
 - Common: the loaders in `src/Game/Common/Archetypes`, the reader in `src/Game/Common/INI`, ids in [[src/Game/Common/Core/FLIDMaker.cpp]], the universe in `src/Game/Common/Universe`.
-- freelancer: the client companions ([[src/Freelancer/Client/Common/CliArch.cpp]]) and the `[Data]` keys only the client reads.
+- Freelancer: the client companions ([[src/Freelancer/Client/Common/CliArch.cpp]]) and the `[Data]` keys only the client reads.
 - dacom: the DACOM ini parser of the engine DLLs.
 - Server: the `pub::` lookups of ids and nicknames for scripts.
 

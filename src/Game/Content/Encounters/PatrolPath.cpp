@@ -9,7 +9,7 @@
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Core/IDLists.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 float g_PatrolPathObjectDistanceSq = 5000.0f * 5000.0f;
@@ -17,9 +17,9 @@ float g_PatrolPathObjectDistanceSq = 5000.0f * 5000.0f;
 // Helpers local to this file.
 namespace
 {
-    const PortExtended::CKey PATROL_PATH_KEYS[] = {
-        PortExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
-                            5000.0f, PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey PATROL_PATH_KEYS[] = {
+        DecompExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
+                            5000.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance from a patrol path point within which a ring, gate, "
                             "station, jump hole or other dockable object becomes a dock target "
                             "of the NPCs on that path.")
@@ -27,7 +27,7 @@ namespace
             .Squared(),
     };
 
-    PortExtended::CRegistration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
+    DecompExtended::CRegistration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
 
     // Returns a + b, each component stored as a float.
     // Retail: 0x06f0bb80

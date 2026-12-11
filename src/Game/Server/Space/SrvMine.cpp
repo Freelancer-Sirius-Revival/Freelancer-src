@@ -72,7 +72,7 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_MINE);
 
-    // Before Open, so the port's CSimple::Open scaffold finds a valid instance and does
+    // Before Open, so the decomp's CSimple::Open scaffold finds a valid instance and does
     // nothing.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 

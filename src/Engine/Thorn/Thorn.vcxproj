@@ -38,7 +38,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup>
     <TargetName>Thorn</TargetName>
-    <!-- Output to the per-configuration bin dir (Directory.Build.props) like other ports. bin/DACOM.INI uses an absolute path so DllPath does not load EXE\Thorn.dll. Never copy into EXE\. -->
+    <!-- Output to the per-configuration bin dir (Directory.Build.props) like the other modules. bin/DACOM.INI uses an absolute path so DllPath does not load EXE\Thorn.dll. Never copy into EXE\. -->
     <OutDir>$(ProjectDir)..\..\..\$(FlBinDirName)\</OutDir>
     <IgnoreImportLibrary>true</IgnoreImportLibrary>
   </PropertyGroup>

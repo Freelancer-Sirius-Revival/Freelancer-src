@@ -2,7 +2,7 @@
 // base (NPC ships and the player ship).
 //
 // Solar NPCs are in SolarNpc.h; the ship base (ContentShipBase.h) is shared by the NPC ships
-// and the player ship. The class name is the port's.
+// and the player ship. The class name is the decomp's.
 //
 // Retail: Content.dll.
 

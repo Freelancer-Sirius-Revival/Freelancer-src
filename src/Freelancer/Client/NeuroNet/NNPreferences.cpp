@@ -5,7 +5,7 @@
 
 #include "NNPreferences.h"
 // MsvcrtAtoi: the original's CRT wraps atoi mod 2^32, today's CRT saturates.
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include "GameFlow/GF.h"
 #include "Core/Globals.h"
@@ -42,7 +42,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
@@ -86,35 +86,35 @@ namespace
                                                0x60044, 0x60045, 0x60046, 0x60047, 0x60048};
     unsigned int s_CreditsTextCount = 10;
 
-    const PortExtended::CKey PREFERENCES_KEYS[] = {
-        PortExtended::IntList("Credits", "text_ids", s_CreditsTextIds, &s_CreditsTextCount,
+    const DecompExtended::CKey PREFERENCES_KEYS[] = {
+        DecompExtended::IntList("Credits", "text_ids", s_CreditsTextIds, &s_CreditsTextCount,
                               "393279, 393280, 393281, 393282, 393283, 393284, 393285, 393286, "
                               "393287, 393288",
-                              PortExtended::SIDE_CLIENT, "string id",
+                              DecompExtended::SIDE_CLIENT, "string id",
                               "Texts of the credits page in the options menu, shown one after "
                               "another; up to 64.")
             .Range(0.0, 1048575.0),
-        PortExtended::Bool("Sound", "interface_volume_follows_sfx", &s_InterfaceVolumeFollowsSfx,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sound", "interface_volume_follows_sfx", &s_InterfaceVolumeFollowsSfx,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The sound effects volume slider also sets the interface volume; "
                            "off, the interface volume keeps its value from PerfOptions.ini."),
-        PortExtended::Bool("Sound", "ambience_volume_follows_music", &s_AmbienceVolumeFollowsMusic,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Sound", "ambience_volume_follows_music", &s_AmbienceVolumeFollowsMusic,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The music volume slider also sets the ambience volume; off, the "
                            "ambience volume keeps its value from PerfOptions.ini."),
-        PortExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 8,
-                          PortExtended::SIDE_CLIENT, "sounds",
+        DecompExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 8,
+                          DecompExtended::SIDE_CLIENT, "sounds",
                           "Lowest setting of the total sound elements slider. The mixer plays at "
                           "least 8 and at most 128 sounds.")
             .Range(8.0, 128.0),
-        PortExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 32,
-                          PortExtended::SIDE_CLIENT, "sounds",
+        DecompExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 32,
+                          DecompExtended::SIDE_CLIENT, "sounds",
                           "Highest setting of the total sound elements slider. The mixer plays "
                           "at least 8 and at most 128 sounds.")
             .Range(8.0, 128.0),
     };
 
-    PortExtended::CRegistration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
+    DecompExtended::CRegistration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
 
     // The ids text (0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)
@@ -789,7 +789,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 videoMemory >>= 20;
                 RefreshRows(-1);
                 // The original looks the default mode up by width and colour depth; its list has
-                // one height per width. The port's list can hold two heights of one width, so it
+                // one height per width. The decomp's list can hold two heights of one width, so it
                 // looks up the original's 4:3 height as well.
                 int width = 0x320;
                 int height = 0x258;
@@ -2721,7 +2721,7 @@ void CNNPreferences::RefreshRows(int id)
             m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
 
             // The current display mode's entry (the last match wins). The original matches the
-            // width and the colour depth; the port matches the height too.
+            // width and the colour depth; the decomp matches the height too.
             wchar_t modeText[0x40];
             bool found = false;
             for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)

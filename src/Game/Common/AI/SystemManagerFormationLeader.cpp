@@ -14,7 +14,7 @@
 #include "Behavior.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 
@@ -27,21 +27,21 @@ namespace
     // The part of the slowest escort's speed and turn rate a waiting leader keeps at least.
     double s_LeaderMinSpeedFraction = 0.5;
 
-    const PortExtended::CKey FORMATION_LEADER_KEYS[] = {
-        PortExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
-                           true, PortExtended::SIDE_BOTH,
+    const DecompExtended::CKey FORMATION_LEADER_KEYS[] = {
+        DecompExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
+                           true, DecompExtended::SIDE_BOTH,
                            "A formation leader slows down for escorts that fall behind and "
                            "outside cruise enters cruise only with its formation closed up; "
                            "false keeps it at the slowest escort's full speed and lets it "
                            "cruise at any time."),
-        PortExtended::Double("Formation", "leader_min_speed_fraction", &s_LeaderMinSpeedFraction,
-                             0.5, PortExtended::SIDE_BOTH, "fraction",
+        DecompExtended::Double("Formation", "leader_min_speed_fraction", &s_LeaderMinSpeedFraction,
+                             0.5, DecompExtended::SIDE_BOTH, "fraction",
                              "Part of the slowest escort's speed and turn rate a formation "
                              "leader keeps at least while it waits for its escorts.")
             .Range(0.0, 1.0),
     };
 
-    PortExtended::CRegistration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
+    DecompExtended::CRegistration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
 } // namespace
 
 // Null while m_LeaderSuppressed is set. Otherwise the follow leader, or the formation leader

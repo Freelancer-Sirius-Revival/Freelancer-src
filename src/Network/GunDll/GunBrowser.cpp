@@ -11,7 +11,7 @@
 
 #include "GunMessages.h"
 #include "GunDll/Protocol.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 // Never called by the game.
 // Retail: 0x10006bc0

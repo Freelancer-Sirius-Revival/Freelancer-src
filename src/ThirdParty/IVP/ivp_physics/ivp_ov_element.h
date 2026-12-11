@@ -2,7 +2,7 @@
 // IVP_Mindist_Manager.
 //
 // Each collidable IVP_Real_Object has an element in the tree; the manager turns overlapping
-// volumes into mindists. The IVP_OV_* names are the port's; details are in the block below.
+// volumes into mindists. The IVP_OV_* names are the decomp's; details are in the block below.
 //
 // Retail: Common.dll (Ipion physics), IVP_Mindist_Manager.
 
@@ -22,7 +22,7 @@
 // The "object volume tree": each collidable IVP_Real_Object has an element
 // with a centre and radius filed in one node of a level-indexed spatial
 // subdivision, plus a vector of its pairwise collision records. Retail names
-// are not recovered; the IVP_OV_* names are the port's.
+// are not recovered; the IVP_OV_* names are the decomp's.
 // ============================================================================
 
 class IVP_Real_Object;
@@ -300,7 +300,7 @@ public:
     void insert_invalid_mindist(IVP_Ledge_Mindist* Mindist);
 
     // insert_exact_mindist's linking half without the
-    // narrow-phase pass or event. Port-local name.
+    // narrow-phase pass or event. Decomp-local name.
     void insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mindist);
 
     // Unlink from the invalid list (InvalidMindistHead) and both objects'

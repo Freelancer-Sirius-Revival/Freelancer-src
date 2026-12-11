@@ -25,7 +25,7 @@
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "RendComp/RendComp.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <math.h>
 #include <string.h>
@@ -379,7 +379,7 @@ void CNNStaticControl::Update()
 // Retail: 0x00588770
 void CNNStaticControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
+    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     CWin3D::Draw();

@@ -15,7 +15,7 @@
 namespace CmnUniverse
 {
     // A star system: Universe::ISystem, CCommReferrable (msg_id_prefix) and the connection
-    // and zone lists (the port keeps the scalars on ISystem, see its comment). The universe
+    // and zone lists (the decomp keeps the scalars on ISystem, see its comment). The universe
     // loader builds one on the stack per [System] block of universe.ini and copies it into
     // the system map by value, as the original does.
     // Retail: Common.dll, struct SYSTEM

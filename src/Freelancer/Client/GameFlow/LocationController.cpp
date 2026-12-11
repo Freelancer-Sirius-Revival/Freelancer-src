@@ -37,7 +37,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/ScriptBehavior.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/Universe.h"
@@ -293,7 +293,7 @@ void ClearClientLocationMaps()
 
 RoomData* LookupClientLocationRoom(unsigned locationID)
 {
-    // Port-only: a miss returns null; the original reads through null.
+    // Decomp-only: a miss returns null; the original reads through null.
     std::map<unsigned, FLocationRoomEntry*>::const_iterator it = g_LocationRooms.find(locationID);
     if (it == g_LocationRooms.end() || it->second == nullptr)
         return nullptr;
@@ -320,15 +320,15 @@ namespace
     // warn_missing_start_location).
     bool s_WarnMissingStartLocation = true;
 
-    const PortExtended::CKey LOCATION_KEYS[] = {
-        PortExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
-                           true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey LOCATION_KEYS[] = {
+        DecompExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
+                           true, DecompExtended::SIDE_CLIENT,
                            "Entering a base for which the server set no start room writes the "
                            "warning 'Failed to get start location' to FLSpew.txt (with a local "
                            "server only); false leaves the line out."),
     };
 
-    PortExtended::CRegistration s_LocationKeysRegistration(LOCATION_KEYS);
+    DecompExtended::CRegistration s_LocationKeysRegistration(LOCATION_KEYS);
 
     // The base map lookup; an error to the debug log on a miss.
     // Retail: 0x00439590

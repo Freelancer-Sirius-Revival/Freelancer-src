@@ -40,7 +40,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/AnimDB.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
@@ -65,16 +65,16 @@ namespace
     // particle ([Effects] gun_light_every_camera).
     bool s_MuzzleLightInEveryCamera = false;
 
-    const PortExtended::CKey LAUNCHER_FX_KEYS[] = {
-        PortExtended::Bool("Effects", "gun_light_every_camera", &s_MuzzleLightInEveryCamera, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey LAUNCHER_FX_KEYS[] = {
+        DecompExtended::Bool("Effects", "gun_light_every_camera", &s_MuzzleLightInEveryCamera, false,
+                           DecompExtended::SIDE_CLIENT,
                            "The muzzle light of a gun's light_anim on the player's own ship "
                            "shows in every camera, together with the gun's flash particle. "
                            "Off: the light only from the cockpit camera, in place of the "
                            "particle."),
     };
 
-    PortExtended::CRegistration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
+    DecompExtended::CRegistration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
 } // namespace
 
 // Retail: 0x0052dde0

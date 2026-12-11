@@ -204,7 +204,7 @@ extern "C"
                                        unsigned int* build);
     DACOM_LINK extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);  // retail: FDUMP
 
-    // Port-only. Ends the process on an error the game cannot go on from. The printf-style
+    // Decomp-only. Ends the process on an error the game cannot go on from. The printf-style
     // message (one sentence that names the file, the section and the nickname at fault) goes
     // to FDUMP as FDUMP_FATAL with file and line, then to the display the exe installed, if any
     // (the client shows a message box; the dedicated server has its console log only). The
@@ -212,7 +212,7 @@ extern "C"
     // reporter.
     __declspec(noreturn) void __cdecl DACOM_FatalError(const char* file, int line,
                                                        const char* format, ...);
-    // Port-only. Installs the display DACOM_FatalError calls; null shows nothing.
+    // Decomp-only. Installs the display DACOM_FatalError calls; null shows nothing.
     void __cdecl DACOM_SetFatalErrorDisplay(FatalErrorDisplayFn display);
 }
 

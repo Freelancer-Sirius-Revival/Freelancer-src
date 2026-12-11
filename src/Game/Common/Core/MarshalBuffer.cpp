@@ -7,7 +7,7 @@
 
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"   // StringAlloc for GetEquipDescList's hardpoint names
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -569,7 +569,7 @@ void MarshalBuffer::PutCostume(const Costume& c)
         PutFLID(c.AccessoryIDs[index]);
 }
 
-// The inverse of PutCostume. A short read keeps the previous value. Port-only: in the original a
+// The inverse of PutCostume. A short read keeps the previous value. Decomp-only: in the original a
 // short read of the first five dwords stores the hidden return pointer and unwritten accessory
 // slots are left unset; here those read as 0 and the local starts zeroed.
 // Retail: 0x06313680

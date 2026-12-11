@@ -2,7 +2,7 @@
 
 `movie.dll` is a standalone (non-DACOM) DLL that plays the intro movies. It has seven cdecl `MediaPlayer::*` exports. Read this page if you change the movie playback at client startup.
 
-The port is `src/Engine/Movie/`. The exports are declared in `src/include/Movie/Movie.h`. `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` calls six of them through the import library `movie.lib`: `SetApproach`, `Startup`, `PlayMovie`, `UpdateMovie`, `StopMovie` and `Shutdown`. The exe of the original imports them statically in the same way.
+The decomp is `src/Engine/Movie/`. The exports are declared in `src/include/Movie/Movie.h`. `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` calls six of them through the import library `movie.lib`: `SetApproach`, `Startup`, `PlayMovie`, `UpdateMovie`, `StopMovie` and `Shutdown`. The exe of the original imports them statically in the same way.
 
 Function addresses and globals are in the comments at the definitions in `src/Engine/Movie/`. The big-number, random-stream and hash library behind the `IWMAuthorizer` (field arithmetic, RC4, MD4, SHA-1) is in `src/Engine/Movie/Crypto/`.
 

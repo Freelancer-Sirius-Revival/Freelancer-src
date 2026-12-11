@@ -6,7 +6,7 @@
 // answered and is closed at its deadline. Messages of other types, malformed messages and messages
 // in the wrong state are counted and not answered.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "ListServer.h"
 

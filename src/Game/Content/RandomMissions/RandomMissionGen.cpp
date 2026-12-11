@@ -30,8 +30,8 @@
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
-#include "Common/PortExtended.h"
-#include "Port/MsvcrtCompat.h"
+#include "Common/DecompExtended.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -1649,35 +1649,35 @@ namespace
     // The NPC ship class whose ships random missions use ([RandomMission] npc_ship_class).
     char s_RmNpcShipClass[0x40] = "class_fighter";
 
-    const PortExtended::CKey RANDOM_MISSION_GEN_KEYS[] = {
-        PortExtended::IntList("RandomMission", "formation_size_weights_sp",
+    const DecompExtended::CKey RANDOM_MISSION_GEN_KEYS[] = {
+        DecompExtended::IntList("RandomMission", "formation_size_weights_sp",
                               s_RmFormationSizeWeightsSp, &s_RmFormationSizeWeightCountSp,
-                              "0, 0, 3, 9, 6, 2, 1, 1, 1", PortExtended::SIDE_SERVER,
+                              "0, 0, 3, 9, 6, 2, 1, 1, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
                               "Single player: the chance weight of a random mission ship group "
                               "of each size, from 0 ships on; sizes past the list are not picked. "
                               "npcranktodiff.ini gives the sizes a rank can have.")
             .Range(0.0, 1000000.0),
-        PortExtended::IntList("RandomMission", "formation_size_weights_mp",
+        DecompExtended::IntList("RandomMission", "formation_size_weights_mp",
                               s_RmFormationSizeWeightsMp, &s_RmFormationSizeWeightCountMp,
-                              "0, 0, 2, 3, 9, 6, 4, 2, 1", PortExtended::SIDE_SERVER,
+                              "0, 0, 2, 3, 9, 6, 4, 2, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
                               "Multiplayer: the chance weight of a random mission ship group of "
                               "each size, from 0 ships on; sizes past the list are not picked.")
             .Range(0.0, 1000000.0),
-        PortExtended::Float("RandomMission", "assassinate_target_distance",
-                            &s_RmAssassinateTargetDistance, 6000.0f, PortExtended::SIDE_SERVER,
+        DecompExtended::Float("RandomMission", "assassinate_target_distance",
+                            &s_RmAssassinateTargetDistance, 6000.0f, DecompExtended::SIDE_SERVER,
                             "m",
                             "Greatest distance from the objective at which an assassination "
                             "mission's target ships are placed; the least is 500 m less.")
             .AtLeast(500.0),
-        PortExtended::Text("RandomMission", "npc_ship_class", s_RmNpcShipClass, "class_fighter",
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Text("RandomMission", "npc_ship_class", s_RmNpcShipClass, "class_fighter",
+                           DecompExtended::SIDE_SERVER,
                            "NPC ship class (npcships.ini) of the ships random missions spawn; its "
                            "ships need levels in npcranktodiff.ini."),
     };
 
-    PortExtended::CRegistration s_RandomMissionGenKeysRegistration(RANDOM_MISSION_GEN_KEYS);
+    DecompExtended::CRegistration s_RandomMissionGenKeysRegistration(RANDOM_MISSION_GEN_KEYS);
 
     // A candidate of PickRmShipFormationSize.
     struct RmFormationSizeChoice

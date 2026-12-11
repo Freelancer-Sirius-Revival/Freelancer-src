@@ -37,7 +37,7 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
@@ -93,7 +93,7 @@ namespace
     };
     int s_ArrivalRegionSource = REGION_SOURCE_TABLE;
 
-    const PortExtended::CEnumName REGION_SOURCE_NAMES[] = {
+    const DecompExtended::CEnumName REGION_SOURCE_NAMES[] = {
         {"table", REGION_SOURCE_TABLE},
         {"system_name_plus_one", REGION_SOURCE_SYSTEM_NAME_PLUS_ONE},
     };
@@ -102,34 +102,34 @@ namespace
     // ([ArrivalText] system_name_ids_offset).
     int s_ArrivalSystemNameOffset = 0;
 
-    const PortExtended::CKey ARRIVAL_TEXT_KEYS[] = {
-        PortExtended::Bool("ArrivalText", "typewriter", &s_ArrivalTypewriter, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey ARRIVAL_TEXT_KEYS[] = {
+        DecompExtended::Bool("ArrivalText", "typewriter", &s_ArrivalTypewriter, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The arrival caption types itself out letter by letter; off, it "
                            "appears whole."),
-        PortExtended::Bool("ArrivalText", "show_system_arrival", &s_ShowSystemArrival, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ArrivalText", "show_system_arrival", &s_ShowSystemArrival, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A caption names the system on arrival in space. Base arrival "
                            "captions stay."),
-        PortExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The system arrival caption of the original systems names the region "
                            "('<system> System, <region> Space'); off, it names the system "
                            "alone."),
-        PortExtended::Enum("ArrivalText", "region_source", &s_ArrivalRegionSource,
-                           REGION_SOURCE_TABLE, REGION_SOURCE_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("ArrivalText", "region_source", &s_ArrivalRegionSource,
+                           REGION_SOURCE_TABLE, REGION_SOURCE_NAMES, DecompExtended::SIDE_CLIENT,
                            "Region name of the system arrival caption: table (one of four "
                            "region strings for the original systems by their strid_name, none "
                            "for other systems) or system_name_plus_one (the string after each "
                            "system's strid_name, which every system then needs)."),
-        PortExtended::Int("ArrivalText", "system_name_ids_offset", &s_ArrivalSystemNameOffset, 0,
-                          PortExtended::SIDE_CLIENT, "string ids",
+        DecompExtended::Int("ArrivalText", "system_name_ids_offset", &s_ArrivalSystemNameOffset, 0,
+                          DecompExtended::SIDE_CLIENT, "string ids",
                           "Added to a system's strid_name for the name its arrival caption "
                           "shows; 1 shows the string after it.")
             .Range(-1048575.0, 1048575.0),
     };
 
-    PortExtended::CRegistration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
+    DecompExtended::CRegistration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
 } // namespace
 
 CNNArrivalText::CNNArrivalText()

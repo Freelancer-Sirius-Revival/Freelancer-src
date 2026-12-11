@@ -1,10 +1,10 @@
 # Render stack: RP9, RendComp, ximage
 
-This page describes how the graphics stack of the Freelancer client is organised in the port: the Direct3D 9 pipeline (`RP9.dll`), the mesh and renderer layer (`RendComp.dll`), the large-image tiler (`ximage.dll`), and how they connect to materials. It is meant for anyone who changes rendering, or who needs to find which DLL is responsible for a stage of the frame.
+This page describes how the graphics stack of the Freelancer client is organised in the decomp: the Direct3D 9 pipeline (`RP9.dll`), the mesh and renderer layer (`RendComp.dll`), the large-image tiler (`ximage.dll`), and how they connect to materials. It is meant for anyone who changes rendering, or who needs to find which DLL is responsible for a stage of the frame.
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
-Facts about single functions, and their addresses in the original, are in the comments at each function in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage`. The slot headers are in `src/include/Render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, and their addresses in the original, are in the comments at each function in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage`. The slot headers are in `src/include/Render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 The pipeline built from `src/` is the Direct3D 9 port of the `rp8.dll` of the original (`RP9.dll`, described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
 
@@ -76,7 +76,7 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 Things to know before editing RP9 code:
 
-- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`FRp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The port needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
+- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`FRp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The decomp needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
 - **States.** Requests for render and texture-stage states are deferred and merged in `FlushDrawState` before every draw, as in the original. `GetPipelineState` reads a separate mirror and does not read the queue. The light manager (`StateCache`) works as in the original: light entries, a pool of 64 indices and a deferred `LightEnable`.
 - **Vertex buffers.** `CreateVb` with the pool flag returns buffers by FVF from the shared pool of `IVertexBufferManager` (a `DISCARD` / `NOOVERWRITE` ring). The index buffer for `DrawIndexedPrimitiveVb` is an internal scratch IB. It is not the one `CreateIb` creates.
 - **Draw.** Slots 69–72 (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVb`, `DrawIndexedPrimitiveVb`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
@@ -129,6 +129,6 @@ The creation descriptor is `FBigImageDesc` (0x2C bytes). It is not the common 0x
 
 ## Known limits
 
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 - The repository has no pixel comparison with the original.
 - `jflp.dll` and `HudShift.dll` must not be added to `bin/DACOM.INI`. They patch fixed addresses (including inside RendComp) and crash an exe that is not the original.

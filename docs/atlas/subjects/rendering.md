@@ -18,7 +18,7 @@ freelancer.exe decides what is visible and in which order; the engine DLLs draw 
 - [[CDirectX9]]: the Direct3D 9 implementation of the pipeline.
 
 ## Where it lives
-- freelancer: the scene draw and draw queue in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], meshes and materials of the client in `src/Freelancer/Client/Common/Graphics`.
+- Freelancer: the scene draw and draw queue in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], meshes and materials of the client in `src/Freelancer/Client/Common/Graphics`.
 - EngBase: engine instances, hardpoints and animation.
 - RendComp: the render manager and the mesh plugins.
 - Shading: materials, textures and the batcher.

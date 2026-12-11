@@ -33,7 +33,7 @@ public:
 
     // A memberwise copy of the whole object, the CRITICAL_SECTION bytes and m_Initialized
     // included. As in the original, that aliases the OS critical section between the two
-    // objects: whichever copy is destroyed first invalidates the other. Nothing in the port
+    // objects: whichever copy is destroyed first invalidates the other. Nothing in the decomp
     // copies a live MPCritSec.
     MPCritSec& operator=(MPCritSec const& other);
 

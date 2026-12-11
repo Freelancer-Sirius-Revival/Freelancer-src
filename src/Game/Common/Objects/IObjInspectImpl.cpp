@@ -1527,7 +1527,7 @@ bool IObjInspectImpl::IsDying() const
 }
 
 // ===========================================================================
-// Retail Common.dll exports all 47 members of its VC6 std::vector<IObjInspect*>; the port
+// Retail Common.dll exports all 47 members of its VC6 std::vector<IObjInspect*>; the decomp
 // exports the modern instantiation. The importing declaration is in IObjInspectImpl.h.
 // ===========================================================================
 template class COMMON_API std::vector<IObjInspect*>;

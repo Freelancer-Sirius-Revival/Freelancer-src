@@ -5,7 +5,7 @@
 // Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #include "ScriptSound.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"

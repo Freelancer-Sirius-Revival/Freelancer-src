@@ -288,7 +288,7 @@ namespace PhySys
         // core_is_going_to_be_deleted_event detach the controller and empty it.
         IVP_U_Vector<IVP_Core> m_Cores;
         // The original has a dword here that only the copy constructor and operator= copy;
-        // nothing else writes or reads it, and the port leaves it out. Clear() still compares elems with
+        // nothing else writes or reads it, and the decomp leaves it out. Clear() still compares elems with
         // the address just past the vector (IVP's inline-buffer test), which elems never holds
         // here.
     };

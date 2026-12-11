@@ -47,7 +47,7 @@ private:
     bool m_CouldThrust;
 };
 
-// CETractor::VerifyTarget return codes. A global enum; the names are the port's. AddTarget
+// CETractor::VerifyTarget return codes. A global enum; the names are the decomp's. AddTarget
 // forwards the result and TractorArm::Update treats only TRACTOR_OK as a valid target.
 enum TractorFailureCode
 {

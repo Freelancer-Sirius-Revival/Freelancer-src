@@ -24,7 +24,7 @@
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
 #include <cmath>
@@ -1306,7 +1306,7 @@ void CActAdjHealth::Parse(INIReader& reader)
 }
 
 // The upper bound is re-read each pass; the clamp lets NaN through. Retail also looks up the
-// member's mission name into a local nothing reads; it has no side effect, so the port omits it.
+// member's mission name into a local nothing reads; it has no side effect, so the decomp omits it.
 // Retail: 0x06ec4f00
 bool CActAdjHealth::Execute()
 {
@@ -1981,7 +1981,7 @@ void CActGiveMb::Parse(INIReader& reader)
 }
 
 // On an empty list retail still writes the Ship field through the list head's unset value;
-// the port skips both writes.
+// the decomp skips both writes.
 // Retail: 0x06ecace0
 bool CActGiveMb::Execute()
 {
@@ -2166,7 +2166,7 @@ void CActMarkObj::Parse(INIReader& reader)
 
 // Lower bound == end: retail guards the call by testing the end iterator's mapped word, the
 // multimap head node's uninitialised value (a retail bug: heap garbage); on zero it returns
-// false without the call. The port takes the nonzero case, which puts the name on the
+// false without the call. The decomp takes the nonzero case, which puts the name on the
 // [MarkObj] list so a later-spawned NPC is marked on creation.
 // Otherwise each member's name comes from the NPC, solar or loot lookup; an unset member id
 // makes the result false.
@@ -2277,7 +2277,7 @@ bool CActJumper::Execute()
 // Act_SendComm
 // ---------------------------------------------------------------------------------------
 
-// Retail does not write the costume's accessory slots; the port zeroes them.
+// Retail does not write the costume's accessory slots; the decomp zeroes them.
 // Retail: 0x06ec4910
 CActSendComm::CActSendComm(CMissionScript* inMission)
     : CAct(inMission)
@@ -2325,7 +2325,7 @@ void CActSendComm::Parse(INIReader& reader)
                 (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), 0);
             int index = 8;
             // Retail stores every further value, so a ninth accessory overwrites
-            // AccessoryCount and the next ones land past the costume; the port stops at the
+            // AccessoryCount and the next ones land past the costume; the decomp stops at the
             // eight AccessoryIDs.
             while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
             {
@@ -2391,7 +2391,7 @@ bool CActSendComm::Execute()
 // Act_EtherComm
 // ---------------------------------------------------------------------------------------
 
-// Retail does not write the costume's accessory slots; the port zeroes them.
+// Retail does not write the costume's accessory slots; the decomp zeroes them.
 // Retail: 0x06ec8730
 CActEtherComm::CActEtherComm(CMissionScript* inMission)
     : CAct(inMission)
@@ -2427,7 +2427,7 @@ void CActEtherComm::Parse(INIReader& reader)
         (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), 0);
     int index = 7;
     // Retail stores every further value, so a ninth accessory overwrites
-    // AccessoryCount and the next ones land past the costume; the port stops at the eight
+    // AccessoryCount and the next ones land past the costume; the decomp stops at the eight
     // AccessoryIDs.
     while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
     {
@@ -2462,7 +2462,7 @@ bool CActEtherComm::Execute()
 // Act_SetOrient
 // ---------------------------------------------------------------------------------------
 
-// Retail leaves m_Orientation unset; the port zeroes it.
+// Retail leaves m_Orientation unset; the decomp zeroes it.
 // Retail: 0x06ec93a0
 CActSetOrient::CActSetOrient(CMissionScript* inMission)
     : CAct(inMission)
@@ -2568,7 +2568,7 @@ void CActRelocateForm::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
-// GetSlotTransform's result is not tested; the port's outputs start at zero where retail's
+// GetSlotTransform's result is not tested; the decomp's outputs start at zero where retail's
 // are indeterminate.
 // Retail: 0x06ecdea0
 bool CActRelocateForm::Execute()
@@ -2837,7 +2837,7 @@ namespace
     };
 } // namespace
 
-// Retail leaves m_Position, m_TravelIDs and m_TargetIDs unset; the port zeroes them.
+// Retail leaves m_Position, m_TravelIDs and m_TargetIDs unset; the decomp zeroes them.
 // Retail: 0x06ecc3f0
 CActNNPath::CActNNPath(CMissionScript* inMission)
     : CAct(inMission)
@@ -2909,7 +2909,7 @@ bool CActNNPath::Execute()
 // Act_PlayerForm
 // ---------------------------------------------------------------------------------------
 
-// Retail leaves m_Formation unset; the port starts it null.
+// Retail leaves m_Formation unset; the decomp starts it null.
 // Retail: 0x06eccec0
 CActPlayerForm::CActPlayerForm(CMissionScript* inMission)
     : CAct(inMission)
@@ -3217,7 +3217,7 @@ bool CActSetVibeLbl::Execute()
     return true;
 }
 
-// Retail leaves m_Lo and m_Hi unset; the port zeroes them.
+// Retail leaves m_Lo and m_Hi unset; the decomp zeroes them.
 // Retail: 0x06eca550
 CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
     : CAct(inMission)
@@ -3254,7 +3254,7 @@ bool CActSetVibeLblToShip::Execute()
     return true;
 }
 
-// Retail leaves m_Lo and m_Hi unset; the port zeroes them.
+// Retail leaves m_Lo and m_Hi unset; the decomp zeroes them.
 // Retail: 0x06eca860
 CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* inMission)
     : CAct(inMission)
@@ -3324,8 +3324,8 @@ namespace
     }
 
     // The placement of Act_SpawnShipRel relative to *relObjID. Retail's fifth argument is the
-    // record's orientation and position together; the port passes the two members.
-    // GetLocation's result is not tested; the port's outputs start at zero where retail's are
+    // record's orientation and position together; the decomp passes the two members.
+    // GetLocation's result is not tested; the decomp's outputs start at zero where retail's are
     // indeterminate. A negative or NaN heading means none. POINT places the ship 2500 from the
     // object, away from the offset point, using the fast inverse square root approximation with
     // one Newton step; any other mode leaves the position.

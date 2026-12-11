@@ -7,7 +7,7 @@
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "MatchThrottle2Idea.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
@@ -16,7 +16,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/SystemManager.h"
 #include "X86Math/X86Math.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstring>
@@ -51,32 +51,32 @@ namespace
     // Whether only an NPC follower switches its thrusters on to catch up.
     bool s_CatchUpThrustersNpcOnly = true;
 
-    const PortExtended::CKey MATCH_THROTTLE_KEYS[] = {
-        PortExtended::Float("Formation", "catch_up_range", &s_CatchUpRange, 500.0f,
-                            PortExtended::SIDE_BOTH, "m",
+    const DecompExtended::CKey MATCH_THROTTLE_KEYS[] = {
+        DecompExtended::Float("Formation", "catch_up_range", &s_CatchUpRange, 500.0f,
+                            DecompExtended::SIDE_BOTH, "m",
                             "Distance from its slot beyond which a formation member or follower "
                             "catches up in cruise at catch_up_cruise_throttle instead of "
                             "matching its leader's throttle. Trail orders use 1500.")
             .AtLeast(0.0),
-        PortExtended::Float("Formation", "catch_up_cruise_throttle", &s_CatchUpCruiseThrottle,
-                            1.2f, PortExtended::SIDE_BOTH, "fraction of cruise speed",
+        DecompExtended::Float("Formation", "catch_up_cruise_throttle", &s_CatchUpCruiseThrottle,
+                            1.2f, DecompExtended::SIDE_BOTH, "fraction of cruise speed",
                             "Cruise throttle of a formation member or follower that catches up; "
                             "[AI] max_cruise_throttle caps it.")
             .AtLeast(0.0),
-        PortExtended::Float("Formation", "follower_min_cruise_throttle",
-                            &s_FollowerMinCruiseThrottle, 0.8f, PortExtended::SIDE_BOTH,
+        DecompExtended::Float("Formation", "follower_min_cruise_throttle",
+                            &s_FollowerMinCruiseThrottle, 0.8f, DecompExtended::SIDE_BOTH,
                             "fraction of cruise speed",
                             "Cruise throttle a formation member or follower keeps at least while "
                             "its leader cruises at a matching throttle above 0.8.")
             .AtLeast(0.0),
-        PortExtended::Bool("Formation", "catch_up_thrusters_npc_only", &s_CatchUpThrustersNpcOnly,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Formation", "catch_up_thrusters_npc_only", &s_CatchUpThrustersNpcOnly,
+                           true, DecompExtended::SIDE_CLIENT,
                            "Only NPC followers switch their thrusters on to catch up; false lets "
                            "the formation and follow autopilot of the player's ship use them "
                            "too."),
     };
 
-    PortExtended::CRegistration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
+    DecompExtended::CRegistration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
 } // namespace
 
 // m_Distance, m_CruiseSpeed and m_EngineSpeed, which the original's constructor leaves unset

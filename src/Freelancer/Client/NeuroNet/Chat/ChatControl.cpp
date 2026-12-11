@@ -18,7 +18,7 @@
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <stdlib.h>
@@ -67,14 +67,14 @@ namespace
     // The history pane's height in the panel; its title sits 0.03 above it.
     float s_ChatHistoryY = 0.215f;
 
-    const PortExtended::CKey CHAT_PANEL_KEYS[] = {
-        PortExtended::Float("Chat", "history_y", &s_ChatHistoryY, 0.215f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+    const DecompExtended::CKey CHAT_PANEL_KEYS[] = {
+        DecompExtended::Float("Chat", "history_y", &s_ChatHistoryY, 0.215f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Vertical position of the chat history pane in the Chat window; its "
                             "title moves with it."),
     };
 
-    PortExtended::CRegistration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
+    DecompExtended::CRegistration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
     unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};

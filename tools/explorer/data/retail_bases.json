@@ -1,7 +1,7 @@
 {
   "_comment": "Retail image load ranges (preferred ImageBase and end VA) from the original 32-bit PE headers.",
   "modules": {
-    "freelancer": {
+    "Freelancer": {
       "retailBinary": "freelancer.exe",
       "imageBase": "0x00400000",
       "end": "0x00686000",

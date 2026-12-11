@@ -30,9 +30,9 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <list>
 #include <stdio.h>
@@ -65,9 +65,9 @@ namespace
     // hit points ([Repair] hull_cost_from_ship_price).
     bool s_HullCostFromShipPrice = false;
 
-    const PortExtended::CKey REPAIR_KEYS[] = {
-        PortExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey REPAIR_KEYS[] = {
+        DecompExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
+                           DecompExtended::SIDE_CLIENT,
                            "Hull repair costs the ship's price (the first good whose ship is the "
                            "player's ship, normally the hull) times the damage times the base's "
                            "ship_repair_cost, instead of the hull hit points times the damage "
@@ -75,18 +75,18 @@ namespace
                            "points. "
                            "In multiplayer this gives the player another hull repair price, which "
                            "the client computes; servers that forbid it need their own check."),
-        PortExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
-                            PortExtended::SIDE_CLIENT, "fraction of the price",
+        DecompExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
+                            DecompExtended::SIDE_CLIENT, "fraction of the price",
                             "Repair cost of an item of equipment: its market price times this, "
                             "times its damage (1 - health) and its count.")
             .AtLeast(0.0),
-        PortExtended::Bool("Repair", "list_unnamed_equipment", &s_ListUnnamedEquipment, false,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Repair", "list_unnamed_equipment", &s_ListUnnamedEquipment, false,
+                           DecompExtended::SIDE_CLIENT,
                            "The repair list also shows damaged equipment whose archetype has no "
                            "ids_name, with an empty name."),
     };
 
-    PortExtended::CRegistration s_RepairKeysRegistration(REPAIR_KEYS);
+    DecompExtended::CRegistration s_RepairKeysRegistration(REPAIR_KEYS);
 
     // The original has three floats here (-0.6, -0.6, 0.6), this file's copies of a header
     // constant that nothing reads.

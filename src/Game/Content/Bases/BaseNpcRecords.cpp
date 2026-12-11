@@ -14,7 +14,7 @@
 #include "Common/INIReader.h"
 #include "Content/Content.h"
 #include "Server/Pub.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstdint>
 #include <cstring>
@@ -27,33 +27,33 @@ float g_BarBribeTargetReputation = 0.6f;
 // Keys local to this file.
 namespace
 {
-    const PortExtended::CKey BAR_NPC_KEYS[] = {
-        PortExtended::Float("Bar", "rumor_reputation_level_0", &g_BaseNpcRepThresholds[0], 0.0f,
-                            PortExtended::SIDE_SERVER, "reputation",
+    const DecompExtended::CKey BAR_NPC_KEYS[] = {
+        DecompExtended::Float("Bar", "rumor_reputation_level_0", &g_BaseNpcRepThresholds[0], 0.0f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation with a bar character's faction that its rumors and know "
                             "lines of level 0 (mbases.ini) need.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Bar", "rumor_reputation_level_1", &g_BaseNpcRepThresholds[1], 0.2f,
-                            PortExtended::SIDE_SERVER, "reputation",
+        DecompExtended::Float("Bar", "rumor_reputation_level_1", &g_BaseNpcRepThresholds[1], 0.2f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumors and know lines of level 1 need.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Bar", "rumor_reputation_level_2", &g_BaseNpcRepThresholds[2], 0.4f,
-                            PortExtended::SIDE_SERVER, "reputation",
+        DecompExtended::Float("Bar", "rumor_reputation_level_2", &g_BaseNpcRepThresholds[2], 0.4f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumors and know lines of level 2 need.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Bar", "rumor_reputation_level_3", &g_BaseNpcRepThresholds[3], 0.6f,
-                            PortExtended::SIDE_SERVER, "reputation",
+        DecompExtended::Float("Bar", "rumor_reputation_level_3", &g_BaseNpcRepThresholds[3], 0.6f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumors and know lines of level 3 need.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Bar", "bribe_target_reputation", &g_BarBribeTargetReputation, 0.6f,
-                            PortExtended::SIDE_SERVER, "reputation",
+        DecompExtended::Float("Bar", "bribe_target_reputation", &g_BarBribeTargetReputation, 0.6f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation a bar bribe raises the player to with its faction; a "
                             "bribe is offered only below it, and its price is the bribe's cost "
                             "times ten times the raise.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
+    DecompExtended::CRegistration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
 } // namespace
 
 // Weight of a rumor whose stage window lies inside the story (starts after the first stage

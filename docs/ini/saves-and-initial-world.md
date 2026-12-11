@@ -77,7 +77,7 @@ Jump gates and holes that are closed at the start of the game. Read by `LoadCont
 
 ### `[DynBaseInfo]` and `[DynSysInfo]`
 
-Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)): the reader finds the section, takes the first `nickname` key, looks the object up and stops. The looked-up result is not used, and nothing in the port writes these sections (the matching save routines are empty loops, as in retail). Both loaders rebuild their base/system tables from the universe before scanning, so the sections can be absent. See also [systems-and-bases.md](systems-and-bases.md).
+Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)): the reader finds the section, takes the first `nickname` key, looks the object up and stops. The looked-up result is not used, and nothing in the decomp writes these sections (the matching save routines are empty loops, as in retail). Both loaders rebuild their base/system tables from the universe before scanning, so the sections can be absent. See also [systems-and-bases.md](systems-and-bases.md).
 
 ## Character save files (`[Player]`)
 

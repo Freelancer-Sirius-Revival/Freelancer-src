@@ -13,7 +13,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Math/X87Trig.h"        // x87 sine and cosine for Load
 
 #include <cmath>
@@ -37,9 +37,9 @@ namespace
     // NearField widens the zone's radius by (cube size + fill distance) times this.
     float s_NearFieldMarginScale = 1.74f;
 
-    const PortExtended::CKey ASTEROID_FIELD_KEYS[] = {
-        PortExtended::Float("AsteroidField", "near_field_margin_scale", &s_NearFieldMarginScale,
-                            1.74f, PortExtended::SIDE_MUST_MATCH, "factor",
+    const DecompExtended::CKey ASTEROID_FIELD_KEYS[] = {
+        DecompExtended::Float("AsteroidField", "near_field_margin_scale", &s_NearFieldMarginScale,
+                            1.74f, DecompExtended::SIDE_MUST_MATCH, "factor",
                             "A point is near an asteroid field, so that the field fills its "
                             "asteroid cubes round it, within the zone's radius plus (cube_size + "
                             "fill_dist) times this. Larger values fill cubes farther out (more "
@@ -47,7 +47,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
+    DecompExtended::CRegistration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 
     // The __FILE__ of the original's FDUMP sites in this file.
     const char g_AsteroidSystemSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";

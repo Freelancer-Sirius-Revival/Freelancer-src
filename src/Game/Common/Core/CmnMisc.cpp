@@ -8,7 +8,7 @@
 // Retail: Common.dll, Common\CmnMisc.cpp.
 
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
 #include "Common/Reputation.h"
 #include "ReadFile/ReadFile.h"
@@ -335,7 +335,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
         return nullptr;
     }
 
-    // Port-only: the original also copies the rest of the string into a stack buffer here and
+    // Decomp-only: the original also copies the rest of the string into a stack buffer here and
     // never reads it back, so a long tail overruns the frame; here the copy is left out
     // (docs/deviations.md, "ParseGUID").
     cursor += 1;
@@ -763,7 +763,7 @@ void __cdecl BuildDirectory(char const* path)
     }
 }
 
-// Formats and sends the text nowhere. Port-only: the original formats with an unbounded
+// Formats and sends the text nowhere. Decomp-only: the original formats with an unbounded
 // vsprintf into its 0x100-byte buffer, so a text of 0x100 chars or more overruns the stack;
 // here the copy is bounded to the buffer (the text is discarded either way).
 // Retail: 0x06302dc0
@@ -805,25 +805,25 @@ namespace
     // place of Documents and Pictures ([Paths] folders_beside_game).
     bool s_FoldersBesideGame = false;
 
-    const PortExtended::CKey PATH_KEYS[] = {
-        PortExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
-                           PortExtended::SIDE_BOTH,
+    const DecompExtended::CKey PATH_KEYS[] = {
+        DecompExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
+                           DecompExtended::SIDE_BOTH,
                            "Folder of the game in the user's local application data (FLSpew.txt) "
                            "and in documents_folder (saves, accounts, PerfOptions.ini, the key "
                            "map); it is created when missing.")
             .FileName(),
-        PortExtended::Text("Paths", "documents_folder", s_DocumentsFolder, "My Games",
-                           PortExtended::SIDE_BOTH,
+        DecompExtended::Text("Paths", "documents_folder", s_DocumentsFolder, "My Games",
+                           DecompExtended::SIDE_BOTH,
                            "Folder in the user's Documents folder that holds user_folder; it is "
                            "created when missing.")
             .FileName(),
-        PortExtended::Text("Paths", "screenshot_folder", s_ScreenshotFolder, "FreelancerShots",
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Text("Paths", "screenshot_folder", s_ScreenshotFolder, "FreelancerShots",
+                           DecompExtended::SIDE_CLIENT,
                            "Folder in the user's Pictures folder that screenshots go into; it is "
                            "created when missing.")
             .FileName(),
-        PortExtended::Bool("Paths", "folders_beside_game", &s_FoldersBesideGame, false,
-                           PortExtended::SIDE_BOTH,
+        DecompExtended::Bool("Paths", "folders_beside_game", &s_FoldersBesideGame, false,
+                           DecompExtended::SIDE_BOTH,
                            "Saves, accounts and settings (documents_folder\\user_folder) and "
                            "screenshots (screenshot_folder) go into the folder that holds the "
                            "EXE folder instead of the user's Documents and Pictures folders. "
@@ -831,7 +831,7 @@ namespace
                            "application data."),
     };
 
-    PortExtended::CRegistration s_PathKeysRegistration(PATH_KEYS);
+    DecompExtended::CRegistration s_PathKeysRegistration(PATH_KEYS);
 
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {

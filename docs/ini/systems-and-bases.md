@@ -194,7 +194,7 @@ fixture = example_npc, placement_name, fidget_script, role
 |---|---|---|---|
 | `faction` | string | -1 | Reputation group nickname. |
 | `weight` | float | -1 | Selection weight among the base's factions. |
-| `mission_type` | string, float, float, [float] | none | Repeatable. **Value 0 is not read** (the type is always `DestroyMission`); value 1 minimum and value 2 maximum difficulty (not clamped here); optional value 3 weight (default 1.0). The entry is stored only if the build flag for the current game mode is set; both flags are always true in the port. |
+| `mission_type` | string, float, float, [float] | none | Repeatable. **Value 0 is not read** (the type is always `DestroyMission`); value 1 minimum and value 2 maximum difficulty (not clamped here); optional value 3 weight (default 1.0). The entry is stored only if the build flag for the current game mode is set; both flags are always true in the decomp. |
 | `npc` | id | none | Repeatable; a `[GF_NPC]` nickname of this base that belongs to this faction. After loading, every NPC named here gets this section's faction as affiliation (overriding the NPC's own `affiliation`). Duplicates are ignored. |
 
 ### 5.3 `[MVendor]` (pass 2)
@@ -212,7 +212,7 @@ A bar/base character. Stored under `CreateID(nickname)` (first definition wins).
 | `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to 0..100. |
 | `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below 0.6 ([BaseNpcRecords.cpp:25](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L25)). |
 | `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0-3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:55](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L55)). |
-| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the port stores at most 8). Stage names are matched case-insensitively against a table of 43 names that run `base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; an unknown name keeps the previous value. Tier values are used as an index into a four-entry threshold table (0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:65](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L65), table at [ContentStageNames.cpp:10](../../src/Game/Content/Core/ContentStageNames.cpp#L10)). |
+| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 43 names that run `base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; an unknown name keeps the previous value. Tier values are used as an index into a four-entry threshold table (0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:65](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L65), table at [ContentStageNames.cpp:10](../../src/Game/Content/Core/ContentStageNames.cpp#L10)). |
 | `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
 
 ### 5.5 `[mRoom]` (pass 2)
@@ -242,7 +242,7 @@ Read by `LoadNewsItems` ([BaseSupport.cpp:155](../../src/Game/Content/Bases/Base
 | `logo` | string | none | Logo texture name (allocated once; not validated). |
 | `audio` | string | none | Audio name. |
 
-The three template keys are stored in the slots listed above in the port's data structure (slot names in the port may not reflect their in-game role); the key names are exactly as tested by the code.
+The three template keys are stored in the slots listed above in the decomp's data structure (slot names in the decomp may not reflect their in-game role); the key names are exactly as tested by the code.
 
 ---
 

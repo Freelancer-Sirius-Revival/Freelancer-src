@@ -8,7 +8,7 @@
 
 // One global object. The "anim =" files come from bodyparts.ini through the
 // CostumeDescriptions. Users hand the returned script to IDeformable::Play: the HUD comm
-// portrait and the GameFlow character code. The class name is the port's.
+// portrait and the GameFlow character code. The class name is the decomp's.
 
 #include <list>
 #include <map>

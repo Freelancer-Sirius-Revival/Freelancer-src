@@ -12,7 +12,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/ISave.h"
 #include "DACOM/DACOM.h"
 
@@ -39,17 +39,17 @@ namespace
     char s_StoryFactionNames[0x200] =
         "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp";
 
-    const PortExtended::CKey REPUTATION_KEYS[] = {
-        PortExtended::Text("Reputation", "story_factions", s_StoryFactionNames,
+    const DecompExtended::CKey REPUTATION_KEYS[] = {
+        DecompExtended::Text("Reputation", "story_factions", s_StoryFactionNames,
                            "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,"
                            "fc_ouk_grp,fc_uk_grp",
-                           PortExtended::SIDE_BOTH,
+                           DecompExtended::SIDE_BOTH,
                            "Factions the reputation screen does not list and the server never "
                            "makes a player's affiliation, by group nickname.")
             .List(),
     };
 
-    PortExtended::CRegistration s_ReputationKeysRegistration(REPUTATION_KEYS);
+    DecompExtended::CRegistration s_ReputationKeysRegistration(REPUTATION_KEYS);
 
     std::map<unsigned, Group> g_Groups;
 } // namespace
@@ -73,7 +73,7 @@ namespace CmnReputation
 
         char name[0x80];
         char const* cursor = s_StoryFactionNames;
-        while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
+        while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
             unsigned short id = MakeID(name);
             g_StoryFactionIDs.push_back(id);

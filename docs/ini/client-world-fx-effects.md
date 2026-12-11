@@ -233,7 +233,7 @@ Up to five "glow rings" are created on the gate at timed moments. **State carrie
 | `jump_ambient` | byte x3 | `0, 0, 0` | Ambient RGB during the jump (low 8 bits of the truncated value). | [L300](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L300) |
 | `jump_background_color` | byte x3 | `0, 0, 0` | Background RGB during the jump. | [L309](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L309) |
 
-The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter". The per-key defaults above are zero in the port; in the first section retail leaves them uninitialised.
+The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter". The per-key defaults above are zero in the decomp; in the first section retail leaves them uninitialised.
 
 ### 4.2 `[JumpShipEffect]`
 

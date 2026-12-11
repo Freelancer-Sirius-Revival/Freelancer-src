@@ -9,7 +9,7 @@
 #include "PhySysInternal.h"
 #include "Common/Hierarchy.h"
 #include "Common/PhyCollisionStateManager.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 using namespace CmnPhySys;
 

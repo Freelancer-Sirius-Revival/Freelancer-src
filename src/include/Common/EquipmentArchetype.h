@@ -146,7 +146,7 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
-        // [Equipment] armor_is_attached of port_extended.ini, false by default.
+        // [Equipment] armor_is_attached of decomp_extended.ini, false by default.
         virtual bool IsAttached() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
@@ -197,7 +197,7 @@ namespace Archetype
         float OfflineThreshold;
         float OfflineRebuildTime;
         // The allocator byte of the original's hp_shield_type vector; the copy constructor
-        // copies it. Zero in the port.
+        // copies it. Zero in the decomp.
         unsigned char HPShieldTypesAllocator;
         // malloc'd [begin, end, cap) array of hp_shield_type ids, growing by doubling. The
         // destructor frees HPShieldTypesBegin.
@@ -253,7 +253,7 @@ namespace Archetype
         bool ElevationValid;
         bool AutoTurret;
         // The allocator byte of the original's hp_gun_type vector; the copy constructor copies
-        // it. Zero in the port. Aligned to 4 like the vector object it stands for.
+        // it. Zero in the decomp. Aligned to 4 like the vector object it stands for.
         alignas(4) unsigned char HPGunTypesAllocator;
         // malloc'd [begin, end, cap) array of hp_gun_type ids, growing by doubling. The
         // destructor frees HPGunTypesBegin.
@@ -324,7 +324,7 @@ namespace Archetype
         explicit CLightArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] light_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        // [Equipment] light_hp_type of decomp_extended.ini, HP_TYPE_NONE by default.
         virtual HPAttachmentType GetHPType() const;
 
         bool AlwaysOn;       // always_on, default true
@@ -367,7 +367,7 @@ namespace Archetype
     public:
         explicit CAttachedFXEquipArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] attached_fx_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        // [Equipment] attached_fx_hp_type of decomp_extended.ini, HP_TYPE_NONE by default.
         virtual HPAttachmentType GetHPType() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
@@ -417,7 +417,7 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] cloaking_device_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        // [Equipment] cloaking_device_hp_type of decomp_extended.ini, HP_TYPE_NONE by default.
         virtual HPAttachmentType GetHPType() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.

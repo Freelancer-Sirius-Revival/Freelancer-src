@@ -15,9 +15,9 @@
 #include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
+#include "Decomp/EngineSettings.h"
 
 #include <cmath>
 #include <cstdint>
@@ -1976,7 +1976,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 
     EnumAdapters();
 
-    // The adapter [Graphics] adapter of port_extended.ini names, adapter 0 when there is none
+    // The adapter [Graphics] adapter of decomp_extended.ini names, adapter 0 when there is none
     // of that number.
     m_AdapterIndex = s_AdapterIndex < m_Adapters.size() ? s_AdapterIndex : 0;
     m_DeviceType = D3DDEVTYPE_HAL;

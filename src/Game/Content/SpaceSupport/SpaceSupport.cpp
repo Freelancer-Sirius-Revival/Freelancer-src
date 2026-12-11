@@ -13,7 +13,7 @@
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "GateLocks.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "DockQueues.h"
 #include "NPCs/FactionProps.h"
 #include "Comms/Gcs.h"
@@ -29,12 +29,12 @@
 #include "TradelaneRequests.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"  // the records of controller messages 0x0d, 0x13, 0x39
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
 #include <cmath>
@@ -68,19 +68,19 @@ namespace
     // outside every sphere).
     bool s_ExclusionSpheresActive = true;
 
-    const PortExtended::CKey SPACE_SUPPORT_KEYS[] = {
-        PortExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
-                           true, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey SPACE_SUPPORT_KEYS[] = {
+        DecompExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
+                           true, DecompExtended::SIDE_SERVER,
                            "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
                            "them phantom loot like every other NPC ship."),
-        PortExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
+                           DecompExtended::SIDE_SERVER,
                            "NPC spawns keep out of the exclusion spheres around players, "
                            "spawn points, missions and random-mission vignettes; false lets "
                            "them appear inside every such sphere."),
     };
 
-    PortExtended::CRegistration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
+    DecompExtended::CRegistration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
 
     // A module-wide unique id taken at static initialisation. Only read by the timer case:
     // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so

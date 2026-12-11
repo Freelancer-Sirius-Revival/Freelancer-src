@@ -12,7 +12,7 @@
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Render/Slots.h"
 #include "DALib/DALib.h"
@@ -1076,7 +1076,7 @@ namespace
         return value;
     }
 
-    // [Lighting] room_ambient_scale of port_extended.ini, and the byte scale
+    // [Lighting] room_ambient_scale of decomp_extended.ini, and the byte scale
     // EngineLightApplyList converts the ambient with: 255 times the factor.
     double s_RoomAmbientScale = 1.0;
     double s_AmbientByteScale = 255.0;
@@ -1096,22 +1096,22 @@ namespace
         return (unsigned)value * (unsigned)tint / 0xff;
     }
 
-    const PortExtended::CKey LIGHTING_KEYS[] = {
-        PortExtended::Colour("Lighting", "ambient_tint", &s_AmbientTint,
-                             PortExtended::Rgb(255, 255, 255), PortExtended::COLOUR_RGBA,
-                             PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey LIGHTING_KEYS[] = {
+        DecompExtended::Colour("Lighting", "ambient_tint", &s_AmbientTint,
+                             DecompExtended::Rgb(255, 255, 255), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
                              "Tint of the ambient light the game sets for cutscenes, the ship "
                              "views of the dealers, the jump tunnel, asteroid fields and the "
                              "comm window: each channel is scaled by the tint's value / 255."),
-        PortExtended::Double("Lighting", "room_ambient_scale", &s_RoomAmbientScale, 1.0,
-                             PortExtended::SIDE_CLIENT, "factor",
+        DecompExtended::Double("Lighting", "room_ambient_scale", &s_RoomAmbientScale, 1.0,
+                             DecompExtended::SIDE_CLIENT, "factor",
                              "Brightness factor of the ambient light of lit objects in base "
                              "rooms: the room's ambient plus the ambient parts of the nearest "
                              "lights; each colour channel stays at most 255.")
             .Range(0.0, 100.0),
     };
 
-    PortExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
+    DecompExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
 } // namespace
 
 // Retail: 0x004102c0

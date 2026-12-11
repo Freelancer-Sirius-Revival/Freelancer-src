@@ -259,7 +259,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
                     // forward: a transport record of a type from 2 to 999 takes 0 bytes, and a
                     // clock record whose two lengths add up to 0xfff8 takes 0x10000; the loop then
                     // never ends. A record that wraps the offset back makes it handle the buffer
-                    // again. The port ends the loop there and drops the rest of the buffer.
+                    // again. The decomp ends the loop there and drops the rest of the buffer.
                     if (!IsProgress(offset, offset + taken))
                         break;
                     offset += taken;

@@ -602,7 +602,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
 
         // The original copies an uninitialised stack local into Field_0x1c. Nothing reads that
-        // field, so the port keeps the 0.0f default.
+        // field, so the decomp keeps the 0.0f default.
 
         // The original stores a null result and then calls set_target_position
         // on it, a crash reproduced with nothrow.

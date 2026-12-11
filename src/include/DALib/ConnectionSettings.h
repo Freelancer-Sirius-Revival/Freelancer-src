@@ -3,9 +3,9 @@
 // indication until the server accepts its login. A limit of 0 is off; without the call every
 // limit is off and the session is unsigned.
 //
-// RemoteClient.dll fills it from the [Connections] keys of port_extended.ini.
+// RemoteClient.dll fills it from the [Connections] keys of decomp_extended.ini.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

@@ -6,7 +6,7 @@
 // Retail: Common.dll, class FaceIdea.
 
 #include "FaceIdea.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"

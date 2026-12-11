@@ -4,7 +4,7 @@
 // The base types are in PubTypes.h, Personality in Personality.h and CBaseOp with the
 // directive ops in DirectiveOps.h; this header includes them and declares CContentCallback
 // and CDirectiveCallback. FormationRtype and the other global enums are the original's, with
-// the port's enumerator names.
+// the decomp's enumerator names.
 //
 // Retail: Common.dll, namespace pub::AI.
 

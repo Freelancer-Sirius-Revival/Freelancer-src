@@ -5,9 +5,9 @@
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/Slots.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <algorithm>
 #include <cmath>

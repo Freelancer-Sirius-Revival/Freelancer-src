@@ -1,6 +1,6 @@
 // The in-flight HUD's corner windows pushed out to the edges of a widescreen surface.
 //
-// Port-only: the job retail-era HudShift did by patching the exe.
+// Decomp-only: the job retail-era HudShift did by patching the exe.
 
 #pragma once
 

@@ -339,7 +339,7 @@ static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, Colu
                   offsetof(GunRow, Columns) == offsetof(Gun2::GUNServerRow, RowID),
               "row block");
 
-// Port-only: a received message of a type whose class the port does not rebuild (every type of
+// Decomp-only: a received message of a type whose class the decomp does not rebuild (every type of
 // the original's factory except the eight above; g_GunMessageClasses). It has the original's
 // type code and header (Cx, Cx and HR, or none, read as the original's base class reads them)
 // and is as large as the largest original class; everything behind the header is zero.

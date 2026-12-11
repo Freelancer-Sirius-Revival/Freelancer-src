@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\Gf\Script.cpp.
 
 #include "Script.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
@@ -30,7 +30,7 @@
 #include "GameFlow/ObjectProp.h"
 #include "GameFlow/RoomControl.h"
 #include "Thorn/Thorn.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <stdint.h>
 #include <stdlib.h>

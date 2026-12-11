@@ -8,7 +8,7 @@
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp.
 
 #include "ThornInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "SplineMath.h"
 
 #include <cmath>

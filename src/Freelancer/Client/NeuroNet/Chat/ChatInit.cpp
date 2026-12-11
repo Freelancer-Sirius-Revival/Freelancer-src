@@ -24,7 +24,7 @@
 #include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
@@ -50,7 +50,7 @@ float g_ChatInputHeight = 0.065f;
 namespace
 {
     // The number of chat messages the store keeps, preloaded into its pool at ChatInit
-    // ([Chat] history_lines of port_extended.ini).
+    // ([Chat] history_lines of decomp_extended.ini).
     int s_ChatHistoryLines = 0x20;
     // The recent chat on screen: the most messages it shows and how long a message stays.
     int s_ChatRecentLines = 0x20 + 1;
@@ -65,53 +65,53 @@ namespace
     // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
     TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
 
-    const PortExtended::CKey CHAT_KEYS[] = {
-        PortExtended::Colour("Chat", "notice_colour", &g_ChatStyleAttrsNotice.Packed,
-                             PortExtended::Rgb(191, 29, 29), PortExtended::COLOUR_XRGB,
-                             PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey CHAT_KEYS[] = {
+        DecompExtended::Colour("Chat", "notice_colour", &g_ChatStyleAttrsNotice.Packed,
+                             DecompExtended::Rgb(191, 29, 29), DecompExtended::COLOUR_XRGB,
+                             DecompExtended::SIDE_CLIENT,
                              "Colour of the chat notices, such as the joining and departing "
                              "player messages."),
-        PortExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 32,
-                          PortExtended::SIDE_CLIENT, "messages",
+        DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 32,
+                          DecompExtended::SIDE_CLIENT, "messages",
                           "Number of chat messages the chat history keeps; a new message "
                           "replaces the oldest. Every entry is allocated at start-up, and the "
                           "store needs at least one.")
             .Range(1.0, 1024.0),
-        PortExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
-                          PortExtended::SIDE_CLIENT, "messages",
+        DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
+                          DecompExtended::SIDE_CLIENT, "messages",
                           "Most messages the recent chat on screen shows; 0 shows none. It "
                           "cannot show more than history_lines.")
             .Range(0.0, 1024.0),
-        PortExtended::Int("Chat", "display_time", &s_ChatDisplayTimeMs, 10000,
-                          PortExtended::SIDE_CLIENT, "ms",
+        DecompExtended::Int("Chat", "display_time", &s_ChatDisplayTimeMs, 10000,
+                          DecompExtended::SIDE_CLIENT, "ms",
                           "Time a message stays in the recent chat on screen; message times "
                           "count in whole seconds.")
             .Range(0.0, 86400000.0),
-        PortExtended::Bool("Chat", "show_new_player_messages", &s_ShowNewPlayerMessages, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Chat", "show_new_player_messages", &s_ShowNewPlayerMessages, true,
+                           DecompExtended::SIDE_CLIENT,
                            "A chat notice names each player who joins the server."),
-        PortExtended::Bool("Chat", "show_departing_player_messages",
-                           &s_ShowDepartingPlayerMessages, true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Chat", "show_departing_player_messages",
+                           &s_ShowDepartingPlayerMessages, true, DecompExtended::SIDE_CLIENT,
                            "A chat notice names each player who leaves the server."),
-        PortExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Vertical position of the chat input line on the screen."),
-        PortExtended::Float("Chat", "input_width", &g_ChatInputWidth, 0.46f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("Chat", "input_width", &g_ChatInputWidth, 0.46f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Width of the chat input line; the line stays centred.")
             .AtLeast(0.0),
-        PortExtended::Float("Chat", "input_height", &g_ChatInputHeight, 0.065f,
-                            PortExtended::SIDE_CLIENT, "screen units",
+        DecompExtended::Float("Chat", "input_height", &g_ChatInputHeight, 0.065f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
                             "Height of the chat input line.")
             .AtLeast(0.0),
-        PortExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 80,
-                          PortExtended::SIDE_CLIENT, "characters",
+        DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 80,
+                          DecompExtended::SIDE_CLIENT, "characters",
                           "Most characters a chat message takes. The server joins the sender's "
                           "name and the message in a 1024-byte buffer, which sets the limit.")
             .Range(1.0, 400.0),
     };
 
-    PortExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
+    DecompExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
 
     // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
     // byte in its low byte and the RGB colour above it (flags | RGB << 8);

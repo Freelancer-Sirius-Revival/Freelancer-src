@@ -2,7 +2,7 @@
 //
 // The mechanism and the list of windows are described in WidescreenHUDShiftScope.h.
 //
-// Port-only: the in-flight HUD's corner windows at the edges of a widescreen surface; nothing
+// Decomp-only: the in-flight HUD's corner windows at the edges of a widescreen surface; nothing
 // here exists in retail.
 
 #include "WidescreenHUDShiftScope.h"

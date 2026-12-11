@@ -273,7 +273,7 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
     add_hit_object(Ball, nullptr, nullptr, Dist, &Normal);
 }
 
-// Filter by ray_flags, then dispatch on IVP_Object::object_type. Port-only: the original skips
+// Filter by ray_flags, then dispatch on IVP_Object::object_type. Decomp-only: the original skips
 // the filters for a null Object and then reads its object_type, a fault; here a null Object
 // returns, as a filtered one does (no hit).
 // Retail: 0x0634a7d0

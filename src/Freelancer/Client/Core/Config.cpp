@@ -7,7 +7,7 @@
 // Retail: freelancer.exe, Client\config.cpp (DisplaySettings and the command-line overrides).
 
 #include "Globals.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "GameOptions.h"

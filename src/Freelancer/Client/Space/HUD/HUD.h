@@ -18,13 +18,13 @@ struct TextureRef;
 
 // The radar range of a player ship without a scanner, which the game camera's ship scan then
 // uses. A scanner range below it limits the contact list, the cursor and tooltip and the pick; at
-// or above it they are not limited. [Hud] default_radar_range of port_extended.ini; defined in
+// or above it they are not limited. [Hud] default_radar_range of decomp_extended.ini; defined in
 // HUD_ContactList.cpp.
 extern float g_DefaultRadarRange;
 
 // How far a player's name text sits lower than other names (subtracted from the y offset in
 // double): the contact list rows and the target window's name lines. [Hud] player_name_drop of
-// port_extended.ini; defined in HUD_ContactList.cpp.
+// decomp_extended.ini; defined in HUD_ContactList.cpp.
 extern double g_PlayerNameDrop;
 
 // -------------------------------------------------------------------------------------------
@@ -139,7 +139,7 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     unsigned char m_Byte38;          // zeroed by the constructor, never set; Slot1() returns it
     float m_Radius;                  // "radius", 40.0f
     float m_Range;                   // "range", 200.0f

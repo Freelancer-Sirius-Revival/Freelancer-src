@@ -7,7 +7,7 @@
 
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "X86Math/X86Math.h"
@@ -383,7 +383,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     // RayOrientedBoxIntersect reports RAY_BOX_MISS after the SAT passed (reachable, e.g.
     // a NaN rayDir from a zero-length normalise in the caller, or a zero rayDir with
     // the origin inside the box), the original reads stack garbage in the two-point branch
-    // below; the port zero-fills it instead.
+    // below; the decomp zero-fills it instead.
     Vector hitPoints[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
     RayOrientedBoxIntersect(rayOrigin, rayDir, box, &hitType, hitPoints);
 
@@ -659,12 +659,12 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint)
 {
     // The original takes a pointer to one record {radius, segStart, segDir} and copies it
-    // into RaySegmentCapsuleIntersect's by-value arguments; the port passes the three pieces.
+    // into RaySegmentCapsuleIntersect's by-value arguments; the decomp passes the three pieces.
     float ts[2];
     int const hitCount = RaySegmentCapsuleIntersect(rayOrigin, rayDir, radius, segStart, segDir, ts);
 
     // RETAIL UB: points[0] is copied to *outPoint unconditionally; with no valid t the
-    // original copies uninitialised stack. The port zero-fills instead.
+    // original copies uninitialised stack. The decomp zero-fills instead.
     Vector points[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
     int validCount = 0;
     for (int i = 0; i < hitCount; ++i)
@@ -691,7 +691,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
 // Retail: 0x062e1410
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
-    // The original takes the same capsule record as RaySegmentCapsuleFirstHit; the port
+    // The original takes the same capsule record as RaySegmentCapsuleFirstHit; the decomp
     // passes the pieces. The offset stays on the x87 stack.
     double ox = (double)point.x - segStart.x;
     double oy = (double)point.y - segStart.y;

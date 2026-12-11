@@ -24,7 +24,7 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 // Variables local to this file.
 namespace
@@ -440,7 +440,7 @@ namespace
     {
         if (source == nullptr)
             return nullptr;
-        // Port-only guard; the one caller passes a 1024-byte stack buffer.
+        // Decomp-only guard; the one caller passes a 1024-byte stack buffer.
         if (destination == nullptr || capacity <= 0)
             return nullptr;
 

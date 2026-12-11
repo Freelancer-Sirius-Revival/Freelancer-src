@@ -2,7 +2,7 @@
 // the ini file or the command line outside the bounds is clamped and reported, a value that is not
 // a number is ignored and reported.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "ServerSettings.h"
 

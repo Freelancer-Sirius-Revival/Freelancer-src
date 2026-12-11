@@ -17,7 +17,7 @@ struct DisplaySettings; // Core/Globals.h
 struct RenderMode;      // Render/RenderMode.h
 
 // The game window's style when it runs in a window ([Display] window_frame of
-// port_extended.ini): by default a title bar with the system menu and the minimize box, children
+// decomp_extended.ini): by default a title bar with the system menu and the minimize box, children
 // clipped.
 extern int g_GameWindowedStyle;
 
@@ -80,12 +80,12 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 bool ClientPresentAllowed();
 // The application is active; latched on WM_ACTIVATEAPP.
 bool ClientAppIsActive();
-// Port-only: ClientAppIsActive, or true while an inactive windowed single-player game draws its
+// Decomp-only: ClientAppIsActive, or true while an inactive windowed single-player game draws its
 // frames for [Developer] run_when_inactive. The test of BeginClientRenderFrame.
 bool ClientAppDrawsFrames();
 // ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun. Caller: WndProc's SC_CLOSE.
 bool RenderMgrFrameReady();
-// Port-only: RenderMgrFrameReady with ClientAppDrawsFrames for ClientAppIsActive. Caller: the
+// Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames for ClientAppIsActive. Caller: the
 // loading screen's Update (the original calls RenderMgrFrameReady there).
 bool RenderMgrFrameReadyToDraw();
 // WinMain arms the quit screen once InitializeEngine returns and replays a close that arrived

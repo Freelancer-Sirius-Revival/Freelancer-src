@@ -64,7 +64,7 @@
 // SetHardpoint(StringAlloc) or MakeInternal(), which is what names the fields.
 //
 // Retail rpclocal.dll imports COMMON.DLL, DACOM.DLL, KERNEL32.DLL, MSVCP60.DLL and MSVCRT.DLL,
-// and takes the EquipDesc accessors by name; the port links Common.lib the same way. The
+// and takes the EquipDesc accessors by name; the decomp links Common.lib the same way. The
 // module-private structs below are the WIRE layouts (the list nodes, the 4-byte handle), which
 // are rpclocal's own and not Common.dll types; the real Common types cross the interface. The
 // record is RPCEquipWireRecord (RPC/EquipWireRecord.h), shared with RemoteCommon.
@@ -155,7 +155,7 @@ public:
 
     // The handle's destructor. For every node: free record->Hardpoint,
     // then the record; then unlink and free every node, the dummy node and the header.
-    // Retail leaves the handle's own pointer dangling afterwards; the port nulls it.
+    // Retail leaves the handle's own pointer dangling afterwards; the decomp nulls it.
     void Destroy();
 
     // Deep copy of one handle into another. Allocates a fresh record per element, including
@@ -177,7 +177,7 @@ private:
 
 // retail EquipDescList == std::list<EquipDesc>, with the same header and
 // { Next, Prev, EquipDesc } nodes, grown through the imported
-// `COMMON.DLL::std::list<struct EquipDesc,...>::_Buynode`. The port uses the real
+// `COMMON.DLL::std::list<struct EquipDesc,...>::_Buynode`. The decomp uses the real
 // EquipDescList and its own std::list rather than rebuilding the node chain by hand; what
 // stays retail-exact is the WIRE format -- the handle, the nodes and the records above.
 
@@ -268,7 +268,7 @@ __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* 
 // pair. Retail builds it twice per packet -- the sender fills a stack-local list and then
 // transfers it node by node into the packet, each transfer allocating a FRESH value. The
 // reverse transfer does the same on the way out. Because every hop re-allocates the value,
-// this port collapses the two hops into one push_back per element, which produces
+// this decomp collapses the two hops into one push_back per element, which produces
 // byte-identical packet contents.
 //
 // The list header sits INSIDE the payload, so these take the header, not the packet.
@@ -290,7 +290,7 @@ void RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
 //
 // The accessor is a LINEAR walk from the head, returning the index'th
 // node's value or null when the walk reaches the dummy first. Retail really does re-walk
-// the list from the start for every element; the receiver's loop is O(n^2) and this port
+// the list from the start for every element; the receiver's loop is O(n^2) and this decomp
 // keeps the same accessor so the null-on-overrun behaviour is identical.
 // ===========================================================================
 
@@ -342,7 +342,7 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // the equipment handle and the std::list<CollisionGroupDesc>; the DamageList is the last
 // member built.
 //
-// The port splits it the same way: RPCCreateObjectHead is everything up to and including
+// The decomp splits it the same way: RPCCreateObjectHead is everything up to and including
 // the handle, and its destructor frees the id block and the handle; RPCCreateObjectWire adds
 // the two Common.dll containers as REAL members, so the compiler's own unwind follows the
 // retail map in the retail order. The normal destructor matches the base part of the retail
@@ -398,11 +398,11 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
 
 // std::list::operator= in retail's three phases: the body of
 // CRPCCollisionGroupPacket::AssignGroups, and inlined in the CHARACTERINFO record conversion
-// and copy. Generic over the SOURCE: the port's callers hand either a
+// and copy. Generic over the SOURCE: the decomp's callers hand either a
 // std::list<CollisionGroupDesc> or a retail-layout node chain. Each value is a byte copy of
 // the whole record.
 //
-// Retail's self-assignment guard (`payload == source`) has no counterpart: the port's
+// Retail's self-assignment guard (`payload == source`) has no counterpart: the decomp's
 // source and destination are never the same object. The destination's dummy node exists
 // already (RPCCollisionGroupList::Init, the stand-in for the packet constructor).
 template<typename IteratorType>
@@ -541,7 +541,7 @@ struct PayloadServerCreateShip {
     float Attitude;                 // +0xc4
     unsigned char MarkedBy;       // +0xc8 <- src+0xa8
 };
-// Retail's payload is 0xcc (operator new(0xec)); the port's is sizeof(RPCCreateObjectWire)
+// Retail's payload is 0xcc (operator new(0xec)); the decomp's is sizeof(RPCCreateObjectWire)
 // + 0x50, the tail offsets being asserted relative to sizeof(RPCCreateObjectWire) in WireCreateObject.cpp.
 
 // The caller-side record is CShipCreateInfo (src/include/Server/CreateInfo.h). The
@@ -570,7 +570,7 @@ struct PayloadServerCreateShip {
 // The costume block on the wire is the same compaction RPCCreateObjectHeaderWrite uses for
 // the create-object array: four dwords, a count, and one heap block of count dwords.
 //
-// NOT BYTE-EXACT: the two strings are MSVCP60 basic_string in retail; the port uses
+// NOT BYTE-EXACT: the two strings are MSVCP60 basic_string in retail; the decomp uses
 // std::wstring, so neither record has its retail size. Both records are heap objects reached
 // only through a pointer, and the only size that has to match retail is the payload's.
 // ===========================================================================
@@ -616,7 +616,7 @@ struct RPCCharacterInfoWireRecord {
     // PayloadServerSendComm::ReceiverIsOwnShip.
     unsigned int Field_0x24c;
     // The encoder reads it as a float (x87) but the decoder and sender move it as a raw
-    // dword, so the port keeps the bit pattern.
+    // dword, so the decomp keeps the bit pattern.
     unsigned int HullStatusBits;
     unsigned int NumKills;
     unsigned int NumMissionFailures;

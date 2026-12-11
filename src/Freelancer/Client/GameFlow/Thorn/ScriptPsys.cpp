@@ -11,7 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "GameFlow/ObjectShip.h"
 #include "Common/Graphics/VisEffectArch.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdint>
 #include <cstring>

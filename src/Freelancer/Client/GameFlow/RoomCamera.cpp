@@ -1,5 +1,5 @@
 // The room camera: projection, viewport and frustum setup of the ICamera every RoomObject owns,
-// including the port's Hor+ widescreen adjustment. Declared in RoomCamera.h.
+// including the decomp's Hor+ widescreen adjustment. Declared in RoomCamera.h.
 //
 // Retail: freelancer.exe, the room camera class.
 
@@ -9,7 +9,7 @@
 #include "Common/RichText.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
-#include "Core/Widescreen.h"   // port-only (Hor+)
+#include "Core/Widescreen.h"   // decomp-only (Hor+)
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -76,7 +76,7 @@ namespace
         v->z = (float)(inv * v->z);
     }
 
-    // Port-only Hor+ (Widescreen.h): m_HalfFovXDeg keeps the horizontal half-angle on a 4:3
+    // Decomp-only Hor+ (Widescreen.h): m_HalfFovXDeg keeps the horizontal half-angle on a 4:3
     // surface, m_TanHalfFovX / the X plane / m_XScale take its tangent times this factor.
     double HorPlusScale(CRoomCamera const* camera)
     {
@@ -160,7 +160,7 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
 // Retail: 0x005566a0
 void CRoomCamera::RebuildPlaneX()
 {
-    // Port-only Hor+: m_HalfFovXDeg is the 4:3 angle the widened m_TanHalfFovX came from (the
+    // Decomp-only Hor+: m_HalfFovXDeg is the 4:3 angle the widened m_TanHalfFovX came from (the
     // original stores the angle of m_TanHalfFovX itself, atan2(m_TanHalfFovX, 1)).
     m_HalfFovXDeg = (float)(
         atan2((double)m_TanHalfFovX / HorPlusScale(this), 1.0) * RAD_TO_DEG);
@@ -465,7 +465,7 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     // Tan of the doubled angle times pi/360, rounded to float in the argument slot.
     const float tanValue = (float)(
         tan(((double)halfFovXDeg + halfFovXDeg) * PI_OVER360));
-    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
+    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
     // widened tangent (the original stores the tangent itself in m_TanHalfFovX).
     cam->m_TanHalfFovX = (float)((double)tanValue * HorPlusScale(cam));
     cam->m_HalfFovXDeg = (float)(atan2((double)tanValue, 1.0) * RAD_TO_DEG);
@@ -493,7 +493,7 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     // (x + x) * 0.5 is stored back, then tan(x * pi/180) and RebuildPlaneX.
     const double halfX = ((double)cam->m_HalfFovXDeg + cam->m_HalfFovXDeg) * 0.5;
     cam->m_HalfFovXDeg = (float)halfX;
-    // Port-only Hor+: the original stores tan(halfX * pi/180) unscaled.
+    // Decomp-only Hor+: the original stores tan(halfX * pi/180) unscaled.
     cam->m_TanHalfFovX = (float)(tan(halfX * PI_OVER180) * HorPlusScale(cam));
     cam->RebuildPlaneX();
     cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
@@ -560,7 +560,7 @@ void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
     int const* edges = GetViewport();
     const double tanValue = tan(((double)(*halfFovXDeg) + *halfFovXDeg) * PI_OVER360);
-    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
+    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
     // widened tangent (the original uses the tangent itself).
     const double tanX = tanValue * HorPlusScale(this);
     m_TanHalfFovX = (float)tanX;
@@ -598,7 +598,7 @@ void CRoomCamera::SetZNearValue(const float* zNear)
 
     const double tanX =
         tan(((double)m_HalfFovXDeg + m_HalfFovXDeg) * PI_OVER360);
-    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX (and the X plane built
+    // Decomp-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX (and the X plane built
     // from it) widens (the original stores tanX itself in m_TanHalfFovX).
     m_TanHalfFovX = (float)(tanX * HorPlusScale(this));
     m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);

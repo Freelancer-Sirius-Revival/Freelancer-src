@@ -44,8 +44,8 @@
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
-#include "Common/PortExtended.h"
-#include "Port/OptionalFixes.h" // FL_FIX_NEAR_SHIP_UPDATE_ONCE
+#include "Common/DecompExtended.h"
+#include "Decomp/OptionalFixes.h" // FL_FIX_NEAR_SHIP_UPDATE_ONCE
 
 // Helpers local to this file.
 namespace
@@ -54,12 +54,12 @@ namespace
     char const* const STAR_SYSTEM_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
 
     // The radius round each player ship within which UpdateNearShips updates the system's
-    // objects ([Server] object_update_radius of port_extended.ini).
+    // objects ([Server] object_update_radius of decomp_extended.ini).
     float s_ObjectUpdateRadius = 10000.0f;
 
-    const PortExtended::CKey STAR_SYSTEM_KEYS[] = {
-        PortExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, 10000.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey STAR_SYSTEM_KEYS[] = {
+        DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, 10000.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance from a player ship within which the server runs objects "
                             "(AI, solar guns, fuses, timers); objects further from every player, "
                             "docking solars excepted, are not updated. One scan holds at most 2048 objects, so a larger radius "
@@ -67,7 +67,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
+    DecompExtended::CRegistration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
@@ -792,7 +792,7 @@ void CStarSystem::UpdateNearShips(float step)
     }
 }
 
-// The system's update. The name is the port's. target is the double of the original dt;
+// The system's update. The name is the decomp's. target is the double of the original dt;
 // in multiplayer the step is clamped to 0.2. The loop runs while 0.0 < target (NaN skips),
 // adding the float step into a double accumulator and shortening the last step to the
 // remainder.
@@ -800,7 +800,7 @@ void CStarSystem::UpdateNearShips(float step)
 // exactly one step, multiplayer at most five, and the double add always moves the
 // accumulator forward. A hang or many iterations means an upstream bad dt.
 // Callers: Server_StepSystems and IServerImpl::Dock (0.2f).
-// Returns the number of step iterations, a port diagnostic; the original returns nothing.
+// Returns the number of step iterations, a decomp diagnostic; the original returns nothing.
 // Retail: 0x06d0be50
 unsigned int CStarSystem::Update(float dt)
 {

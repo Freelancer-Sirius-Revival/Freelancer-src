@@ -2,7 +2,7 @@
 
 When the player selects an item in the buy or sell window (equipment, ship), the window updates the description panel: name, IDS text and a block of statistics.
 
-`NnInventory::ShowInfoCard(ArchId, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+`NnInventory::ShowInfoCard(ArchId, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 ## Panel layout
 
@@ -38,6 +38,6 @@ The class is `Equipment::get_class_type()`. Values outside the listed classes gi
 
 The hardpoint type gives the class and level of a weapon or shield. The ranges GunSpecial1–10, TurretSpecial1–10, FighterShieldSpecial1–10, EliteShieldSpecial1–10 and FreighterShieldSpecial1–10 give the class (IDS `0x395`…`0x399`) and the level `type − range start + 1`. Other types skip both lines.
 
-The port reproduces a quirk of the original. For a guided munition (`Munition.Motor` lifetime greater than zero), the first range shows `SeekerRange`. This value is the leftover on the FPU stack after the `FSTP` of the full formula, and not the computed value.
+The decomp reproduces a quirk of the original. For a guided munition (`Munition.Motor` lifetime greater than zero), the first range shows `SeekerRange`. This value is the leftover on the FPU stack after the `FSTP` of the full formula, and not the computed value.
 
 The IDS labels (`0x6cf`…`0x6e0`, `0x3b1`, `0x3c6`, `0x3d1`) are laid out in a table in `DealerEquipStats.cpp`, which is the only source. The field offsets of `Launcher`, `Munition`, `Mine`, `CounterMeasure`, `ShieldGenerator`, `Thruster`, `Explosion` and `MotorData` are in `src/include/Common/Archetype.h`.

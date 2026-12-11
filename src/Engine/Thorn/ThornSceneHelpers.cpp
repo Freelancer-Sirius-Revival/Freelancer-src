@@ -6,7 +6,7 @@
 // Retail: Thorn.dll, the helper functions of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cfloat>

@@ -66,18 +66,18 @@ struct IDirectiveInfo
 //               whether to bother with the ammo checks.
 //   EquipFlags  equipment-specific flags. CELauncher ORs the LAUNCHER_STATUS_* bits into it.
 //
-// The field names are the port's: nothing about EquipStatus is exported.
+// The field names are the decomp's: nothing about EquipStatus is exported.
 struct EquipStatus
 {
     unsigned char Flags;        // EQUIP_STATUS_FLAG_* bits, see above
     unsigned EquipFlags;        // LAUNCHER_STATUS_* bits from CELauncher::GetStatus
 
     // The original's default constructor: clears the low 3 bits of Flags and the low 29 bits
-    // of EquipFlags (IObjInspectImpl.cpp). Nothing in the port calls it.
+    // of EquipFlags (IObjInspectImpl.cpp). Nothing in the decomp calls it.
     void InitBits();
 };
 
-// Bit names are likewise the port's.
+// Bit names are likewise the decomp's.
 unsigned char const EQUIP_STATUS_FLAG_ACTIVE = 0x01;      // CEquip::IsActive
 unsigned char const EQUIP_STATUS_FLAG_DESTROYED = 0x02;   // CEquip::IsDestroyed
 unsigned char const EQUIP_STATUS_FLAG_DISABLED = 0x04;    // CEquip::IsDisabled
@@ -284,7 +284,7 @@ struct IObjInspect
     virtual CObject const* Cobject() const = 0;
 };
 
-// The original Common.dll exports every member of std::vector<IObjInspect*>; the port
+// The original Common.dll exports every member of std::vector<IObjInspect*>; the decomp
 // reproduces that export.
 // The definition is in IObjInspectImpl.cpp; other modules import it through this declaration.
 #ifndef COMMON_EXPORTS

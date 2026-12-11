@@ -39,7 +39,7 @@
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
 
@@ -71,20 +71,20 @@ namespace
     // ([PlayerInfo] always_listed_factions).
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
 
-    const PortExtended::CKey PLAYER_INFO_KEYS[] = {
-        PortExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
-                           false, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey PLAYER_INFO_KEYS[] = {
+        DecompExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
+                           false, DecompExtended::SIDE_CLIENT,
                            "The player information page shows the player's worth in "
                            "multiplayer too."),
-        PortExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
-                           "li_p_grp", PortExtended::SIDE_CLIENT,
+        DecompExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
+                           "li_p_grp", DecompExtended::SIDE_CLIENT,
                            "Groups the reputation screen lists from the start, by nickname of "
                            "at most 15 characters: the client marks them visited and tells the "
                            "server, which keeps the mark in the save.")
             .List(),
     };
 
-    PortExtended::CRegistration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
+    DecompExtended::CRegistration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
 
     // The statistics hidden outside single player: worth (1, unless the key shows it) and next
     // level (2).
@@ -190,7 +190,7 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
     // server.
     char name[0x40];
     char const* cursor = s_AlwaysListedFactions;
-    while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
+    while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
     {
         FixedString<16> groupName;
         groupName = name;

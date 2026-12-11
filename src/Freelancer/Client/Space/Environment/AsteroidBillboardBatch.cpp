@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #include "AsteroidBillboardBatch.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Common/Graphics/EngineLight.h"
 #include "Core/GameOptions.h"

@@ -10,7 +10,7 @@
 #include "FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
 #include "NpcArchetypes.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
@@ -24,15 +24,15 @@ namespace
     // has large ship names).
     bool s_FreightersNamedLikeFighters = true;
 
-    const PortExtended::CKey NPC_NAME_KEYS[] = {
-        PortExtended::Bool("NpcNames", "freighters_named_like_fighters",
-                           &s_FreightersNamedLikeFighters, true, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey NPC_NAME_KEYS[] = {
+        DecompExtended::Bool("NpcNames", "freighters_named_like_fighters",
+                           &s_FreightersNamedLikeFighters, true, DecompExtended::SIDE_SERVER,
                            "NPC freighters get pilot names like fighters; false gives them the "
                            "ship name, large ship designation and large ship name of capital "
                            "ships (only in factions with large_ship_names)."),
     };
 
-    PortExtended::CRegistration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
+    DecompExtended::CRegistration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
 } // namespace
 
 // Retail: 0x06f31650

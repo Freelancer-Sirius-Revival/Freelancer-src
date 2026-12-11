@@ -11,7 +11,7 @@
 #include "Common/Hierarchy.h"
 #include "Common/Solar.h"
 #include "ObjectInternal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"   // the original's x87 sin / cos (CShip::GenerateFollowOffset)
 
@@ -22,7 +22,7 @@
 #include "Common/AnimDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -68,34 +68,34 @@ namespace
     // The cruise force compensates the zone's drag modifier (CShip::GetLinearDrag).
     bool s_CruiseCompensatesZoneDrag = true;
 
-    const PortExtended::CKey SHIP_KEYS[] = {
-        PortExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
-                            PortExtended::SIDE_CLIENT, "attitude (-1 to 1)",
+    const DecompExtended::CKey SHIP_KEYS[] = {
+        DecompExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
+                            DecompExtended::SIDE_CLIENT, "attitude (-1 to 1)",
                             "Attitude towards the player at or below which an object counts as "
                             "an enemy for the closest, next and previous enemy target keys. "
                             "In multiplayer this gives the player enemy target keys that also pick "
                             "less hostile objects; servers that forbid it need their own check.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
-                            PortExtended::SIDE_BOTH, "m per ring",
+        DecompExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
+                            DecompExtended::SIDE_BOTH, "m per ring",
                             "Distance from the leader's axis of a following ship's place, per "
                             "ring; four followers share a ring, ring n sits n times this far "
                             "out.")
             .AtLeast(0.0),
-        PortExtended::Bool("Cruise", "compensates_zone_drag", &s_CruiseCompensatesZoneDrag, true,
-                           PortExtended::SIDE_MUST_MATCH,
+        DecompExtended::Bool("Cruise", "compensates_zone_drag", &s_CruiseCompensatesZoneDrag, true,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: the cruise force grows with a zone's drag_modifier, so cruise "
                            "speed is the same in every zone. Off: cruise is slower in zones of "
                            "higher drag."),
-        PortExtended::Bool("Cargo", "external_equipment_uses_hold",
+        DecompExtended::Bool("Cargo", "external_equipment_uses_hold",
                            &CmnCobject::g_ExternalEquipmentUsesHold, false,
-                           PortExtended::SIDE_MUST_MATCH,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: mounted external equipment (guns, shields, thrusters, lights, "
                            "...) takes its volume from the cargo hold. Loadouts that already "
                            "fill the hold can then exceed it."),
     };
 
-    PortExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+    DecompExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
 
     // The traverser mask of the hold sums.
     int HoldWalkMask()

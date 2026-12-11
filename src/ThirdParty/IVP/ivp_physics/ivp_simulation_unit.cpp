@@ -22,7 +22,7 @@
 // Retail: 0x06348e10
 IVP_Simulation_Unit::IVP_Simulation_Unit()
     : State(8)
-    , Prev(nullptr) // port-only: the original leaves Prev/Next uninitialized
+    , Prev(nullptr) // decomp-only: the original leaves Prev/Next uninitialized
     , Next(nullptr)
 {
     // Cores: inline buffer of 2. ControllerBuckets: {0, 0, null}.
@@ -512,7 +512,7 @@ void IVP_Simulation_Unit::update_cores_last_motion_time()
     }
 }
 
-// The library's sim_unit_revive_for_simulation (the one port of
+// The library's sim_unit_revive_for_simulation (the decomp's one copy of
 // it; IVP_Core::revive_sleeping_core forwards here). No null tests; the sleep
 // test is State's low byte.
 // Retail: 0x06349490

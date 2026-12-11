@@ -403,7 +403,7 @@ public:
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
     CClientMeshHolder m_MeshHolder;   // +0x080
 public:
     Vector Offset;                  // +0x0a8

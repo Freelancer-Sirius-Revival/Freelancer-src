@@ -84,7 +84,7 @@ void SetPlayerLastOrientation(float const* orientation);
 // false if charInfo is null. Does NOT call IServer::CharacterSelect / wait.
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo);
 
-// Port-only: true when the record's base (or, without one, its system) and its ship archetype
+// Decomp-only: true when the record's base (or, without one, its system) and its ship archetype
 // (0 = none) are in the client's universe and archetype data.
 bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo);
 

@@ -14,7 +14,7 @@
 #include "Common/Archetype.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/RTCSlider.h"
 #include "Common/CmnMisc.h"
 #include "Common/Timing.h"
@@ -69,15 +69,15 @@ namespace
     // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
     bool s_DefaultsByCpuSpeed = true;
 
-    const PortExtended::CKey PERF_OPTIONS_KEYS[] = {
-        PortExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey PERF_OPTIONS_KEYS[] = {
+        DecompExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The graphics settings the game picks without saved options (first "
                            "start) are lowered for a CPU of 1000 MHz or less; false rates every "
                            "CPU as fast."),
     };
 
-    PortExtended::CRegistration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
+    DecompExtended::CRegistration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
 
     // ftol() truncates toward zero; retail relies on that everywhere below.
     int Ftol(float value)
@@ -272,7 +272,7 @@ namespace
     }
 
     // level_of_detail: the original option object carries, after the common head, an archetype
-    // enumerator, a byte and a float, the last two written by the apply below. The port keeps
+    // enumerator, a byte and a float, the last two written by the apply below. The decomp keeps
     // the three tail members as file statics.
     //
     // The enumerator: a record with a companion gets CliObjRecomputeLODPick(companion, 0); every
@@ -319,7 +319,7 @@ namespace
 
     // ------------------------------------------------------------------
     // The registry. The original builds it from static initializers into a heap std::list,
-    // one registration call per option object. The port holds the same rows in a fixed table,
+    // one registration call per option object. The decomp holds the same rows in a fixed table,
     // in the original's list order -- the static-initializer order of the registrars. That
     // order drives ApplyChangedPerfOptions and SavePerfOptions. The [PerfCount] check compares
     // against the full original count of 36.

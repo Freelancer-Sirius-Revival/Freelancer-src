@@ -14,7 +14,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/SystemManager.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Math/VectorX87.h"
 
 #include <cmath>
@@ -368,7 +368,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point);
 //   1. dot(refForward, targetForward) > 0.0f -- the two objects' facings
 //      point into the same half-space. The original builds each forward vector as
 //      the negated MatrixColumn2 of the object's own GetTransform; negating both sides
-//      leaves the dot product unchanged, so the port skips the two negations.
+//      leaves the dot product unchanged, so the decomp skips the two negations.
 //   2. dot(normalize(targetPos - refPos), -refForward) < cosThreshold, with
 //      the cosine clamped to [-1, +1]. At the one live call site
 //      cosThreshold is 0.0f, i.e. "the target is in the reference's forward
@@ -450,7 +450,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 //   1. frame = iface->GetTransform(), with its translation REPLACED by the
 //      object's centre of mass from GetPhysicalRadius. (The original reads it through
 //      GetOrientation, which shares one implementation with GetTransform, and copies a
-//      full Transform; the port calls GetTransform().)
+//      full Transform; the decomp calls GetTransform().)
 //   2. Return 1.0f unless 0.01f < |point - centre| < max(radius*5,100).
 //   3. turnRadius = linearSpeed / angularSpeed, where a zero argument means "not
 //      cached" and is refilled from GetAngularSpeedXY(0,1) and
@@ -467,7 +467,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 //      has units of radians.
 // Dead code kept as in the original: GetThrottle's out-parameter is written and never read.
 // The result stays unrounded and the CMoveIdea caller compares it before rounding, so the
-// port returns double.
+// decomp returns double.
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed);
 

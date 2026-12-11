@@ -155,7 +155,7 @@ struct PayloadCommonUpdateObject {
 // IClientArgs.h, built by Server.dll's StarSystem::SPObjUpdate.
 
 // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON.
-// The original's FireWeaponInfo layout, with the VC6 vector triple. The port's
+// The original's FireWeaponInfo layout, with the VC6 vector triple. The decomp's
 // FireWeaponInfo holds a std::vector, so the wire keeps the original's triple; the elements
 // are copied into a block the packet owns (freed by the destructor) and copied back out on
 // receipt.
@@ -674,7 +674,7 @@ struct PayloadServerPlayerList {
 // MISCOBJUPDATE's two containers are the standard ones:
 //   * Text is the original's VC6 basic_string<unsigned short> -- wide: the encoder doubles
 //     the character count, and the decoder allocates len*2+2 and measures with wcslen. The
-//     port holds std::wstring.
+//     decomp holds std::wstring.
 //   * IDs is the original's VC6 std::vector<unsigned int>; AddID is its push_back.
 // Both are members of CServerMiscObjUpdatePacket (PacketRegistry.cpp), built by its
 // constructor.
@@ -731,7 +731,7 @@ struct PayloadServerMiscObjUpdate {
     // Defined in PayloadChannel2.cpp.
     void AddID(unsigned int value);
 };
-// The port's struct is larger than the original's (std::wstring / std::vector are not
+// The decomp's struct is larger than the original's (std::wstring / std::vector are not
 // VC6's 0x10 bytes each); CServerMiscObjUpdatePacket holds it as a typed member, so the
 // class is 0x20 + sizeof(this struct).
 
@@ -748,7 +748,7 @@ const unsigned int MISC_OBJ_UPDATE_VARIANT_SYSTEM      = 6;
 const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;
 
 // ===========================================================================
-// ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT -- retail registry 0x40, payload 0x20 (the port
+// ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT -- retail registry 0x40, payload 0x20 (the decomp
 // sizes it from PayloadServerDamageObject, see there).
 //
 // The payload is { dword, a std::list, a four-field tail }: payload+0x00 = A1, then the
@@ -766,7 +766,7 @@ const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;
 
 // ch2 0x05 DAMAGEOBJECT holds the real Common.dll DamageList (DamageList.h). The original's
 // packet constructor builds it in place behind ObjectID; the sender assigns into it and the
-// receiver assigns it into a stack DamageList. The port's DamageList follows the build's
+// receiver assigns it into a stack DamageList. The decomp's DamageList follows the build's
 // std::list size (0x1c Release, 0x20 Debug / DebugASan) rather than the original's, so the
 // class is sized as the 0x20 header plus this struct (PacketRegistry.cpp) and holds it as a
 // typed member.

@@ -4,7 +4,7 @@
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
 #include "SaveGame.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <windows.h>
 #include <cstring>
@@ -25,15 +25,15 @@ namespace
     // encrypt_saves); off, the plain text file stays.
     bool s_EncryptSaves = true;
 
-    const PortExtended::CKey SAVE_GAME_KEYS[] = {
-        PortExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey SAVE_GAME_KEYS[] = {
+        DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, true,
+                           DecompExtended::SIDE_SERVER,
                            "Character files (saves, Restart.fl, multiplayer characters) are "
                            "written in the FLS1 cipher. Off: they stay plain text; both forms "
                            "load."),
     };
 
-    PortExtended::CRegistration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
+    DecompExtended::CRegistration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
 } // namespace
 
 void Server_FLS1Transform(char* data, int length) {

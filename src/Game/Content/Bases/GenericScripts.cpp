@@ -20,7 +20,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdlib>
@@ -42,16 +42,16 @@ namespace
     // rumours.
     float s_BarOfferMinReputation = 0.0f;
 
-    const PortExtended::CKey GENERIC_SCRIPT_KEYS[] = {
-        PortExtended::Float("Bar", "offer_min_reputation", &s_BarOfferMinReputation, 0.0f,
-                            PortExtended::SIDE_SERVER, "reputation",
+    const DecompExtended::CKey GENERIC_SCRIPT_KEYS[] = {
+        DecompExtended::Float("Bar", "offer_min_reputation", &s_BarOfferMinReputation, 0.0f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation with a bar character's faction from which it offers "
                             "missions and rumours; -1 makes every bar character offer them. "
                             "Bartenders and shop keepers offer regardless.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_GenericScriptKeysRegistration(GENERIC_SCRIPT_KEYS);
+    DecompExtended::CRegistration s_GenericScriptKeysRegistration(GENERIC_SCRIPT_KEYS);
 
     struct GenericScriptSegment
     {

@@ -221,7 +221,7 @@ void CWinControl::Destroy()
 // Retail: 0x005a0760
 void CWinControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
+    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     DrawStaticMesh();

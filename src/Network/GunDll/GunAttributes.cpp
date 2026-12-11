@@ -139,7 +139,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     {
         // When the new value is too long, the original frees the attribute and leaves it in the
         // table; a received HostData item that repeats a property with a long value
-        // (GunReadHostItemTable) then frees it a second time. The port keeps the attribute with
+        // (GunReadHostItemTable) then frees it a second time. The decomp keeps the attribute with
         // its old value.
         return attribute->SetValue(value);
     }

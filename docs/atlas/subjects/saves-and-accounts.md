@@ -20,7 +20,7 @@ The server keeps one [[PlayerData]] per connected client: account, selected char
 ## Where it lives
 - Server: the player record, saves and accounts in [[src/Game/Server/PlayerData.cpp]], [[src/Game/Server/PlayerDB.cpp]], [[src/Game/Server/CharacterFile.cpp]] and [[src/Game/Server/SaveGame.cpp]].
 - Common: [[CPlayerAccount]] and the reputation data a save carries.
-- freelancer: the load and save screens of the NeuroNet ([[src/Freelancer/Client/NeuroNet/NNLoadSave.cpp]]).
+- Freelancer: the load and save screens of the NeuroNet ([[src/Freelancer/Client/NeuroNet/NNLoadSave.cpp]]).
 - Content: the story and mission state written into a save.
 
 ## Data files

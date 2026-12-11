@@ -104,7 +104,7 @@ void __fastcall IVP_Core_StopMovementWithoutCollisionRecheck(IVP_Core* Core)
 // IVP_Core::recalc_contact_points_of_fixed_core / refresh_contact_points
 // ============================================================================
 
-// Reached only from refresh_contact_points()'s fixed-core branch. Port-local
+// Reached only from refresh_contact_points()'s fixed-core branch. Decomp-local
 // name. For every contact point of every object of a core that has just become
 // fixed: flag its friction system (union_find_necessary = 1); if the OTHER side's
 // core is fixed too (IVP_CORE_PHYSICAL_UNMOVEABLE) the contact point is destroyed,
@@ -398,7 +398,7 @@ void IVP_Core::ensure_in_simulation()
 }
 
 // Retail computes the (Sum, IntPart, Frac) triple twice, once per
-// target pair; the port computes it once.
+// target pair; the decomp computes it once.
 // Retail: 0x063470e0
 void IVP_Core::update_time_of_last_motion()
 {
@@ -1245,7 +1245,7 @@ void IVP_Core::clear_objects_vector()
 //      unconditionally. Else, return 1 if elapsed time since the (unchanged)
 //      TimeOfLastLongMotion is <= 4.0f, else return 3.
 //
-// Port-local name.
+// Decomp-local name.
 // Retail: 0x063478f0
 int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffset)
 {

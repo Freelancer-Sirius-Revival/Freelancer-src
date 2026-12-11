@@ -299,10 +299,10 @@ public:
 
     void DispatchMsgs();
 
-    // Port-only. The limits on connections that have not logged in yet and the session's
+    // Decomp-only. The limits on connections that have not logged in yet and the session's
     // signing; called before BeginHosting.
     void SetConnectionSettings(const CConnectionSettings& settings);
-    // Port-only. The server has accepted the login of proxy's connection, which ends its login
+    // Decomp-only. The server has accepted the login of proxy's connection, which ends its login
     // time.
     void NoteLoginAccepted(CDPClientProxy* proxy);
 
@@ -350,7 +350,7 @@ public:
     void Update();
     static void Shutdown();
     // How long Shutdown waits for each worker thread, in milliseconds (INFINITE without
-    // end, the default). Port-only: freelancer.exe sets it from port_extended.ini.
+    // end, the default). Decomp-only: freelancer.exe sets it from decomp_extended.ini.
     static void SetShutdownWait(unsigned long milliseconds);
 
     // Inline: freelancer.exe exports its own copies of these four.

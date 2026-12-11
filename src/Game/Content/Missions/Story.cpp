@@ -8,7 +8,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cstdio>
 #include <cstring>
@@ -38,31 +38,31 @@ namespace
     char s_ShipPurchaseReputationGroup[0x40] = "gd_bh_grp";
     float s_ShipPurchaseReputation = -0.2f;
 
-    const PortExtended::CKey STORY_KEYS[] = {
-        PortExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
+    const DecompExtended::CKey STORY_KEYS[] = {
+        DecompExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
                               "3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0",
-                              PortExtended::SIDE_SERVER, "credits",
+                              DecompExtended::SIDE_SERVER, "credits",
                               "Worth (cash and assets) the player has to gain between story "
                               "missions, 13 values in story order (chapters 5, 9, 12 to 42 in "
                               "steps of 3); 0 starts the next mission at once.")
             .Range(0.0, 100000000.0),
-        PortExtended::Bool("Story", "ship_purchase_sets_reputation",
-                           &s_ShipPurchaseSetsReputation, true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Story", "ship_purchase_sets_reputation",
+                           &s_ShipPurchaseSetsReputation, true, DecompExtended::SIDE_SERVER,
                            "Buying a ship in story chapters 15 to 22 sets the player's "
                            "reputation with ship_purchase_reputation_group to "
                            "ship_purchase_reputation (once); joining chapter 23 sets it "
                            "regardless."),
-        PortExtended::Text("Story", "ship_purchase_reputation_group",
-                           s_ShipPurchaseReputationGroup, "gd_bh_grp", PortExtended::SIDE_SERVER,
+        DecompExtended::Text("Story", "ship_purchase_reputation_group",
+                           s_ShipPurchaseReputationGroup, "gd_bh_grp", DecompExtended::SIDE_SERVER,
                            "Group nickname whose reputation ship_purchase_sets_reputation and "
                            "chapter 23 set; a name that is no group sets nothing."),
-        PortExtended::Float("Story", "ship_purchase_reputation", &s_ShipPurchaseReputation,
-                            -0.2f, PortExtended::SIDE_SERVER, "feeling",
+        DecompExtended::Float("Story", "ship_purchase_reputation", &s_ShipPurchaseReputation,
+                            -0.2f, DecompExtended::SIDE_SERVER, "feeling",
                             "Reputation the player gets with ship_purchase_reputation_group.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_StoryKeysRegistration(STORY_KEYS);
+    DecompExtended::CRegistration s_StoryKeysRegistration(STORY_KEYS);
 
     // CStory save and load share this process-wide flag.
     unsigned char g_StoryDebugFlag = 0;

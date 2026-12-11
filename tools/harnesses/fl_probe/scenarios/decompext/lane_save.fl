@@ -96,5 +96,5 @@ seconds = 0
 
 [StoryInfo]
 ship_bought = false
-Mission = GenericMission, ..\fl_probe_msn\portext_lane.ini
+Mission = GenericMission, ..\fl_probe_msn\decompext_lane.ini
 MissionNum = 1

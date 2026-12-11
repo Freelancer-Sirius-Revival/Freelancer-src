@@ -4,7 +4,7 @@
 
 This page describes the architecture and the shared formats. Addresses and details of single functions and slots are in the comments at the functions in `src/Engine/EngBase/`.
 
-The port is `src/Engine/EngBase/`:
+The decomp is `src/Engine/EngBase/`:
 
 - `EngBase.cpp`: the factories and the module entry.
 - `EngineObject.cpp`, `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
@@ -50,7 +50,7 @@ Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IC
 
 The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, Deformable, RenderManager, FLAppearance, VMeshWire). A list node is `0x3C` bytes: Next, Prev, name (up to +0x38), pointer to the component (+0x38).
 
-`SetSearchPath` creates `SearchPath` (`{size 8, "SearchPath"}`) and calls `ISearchPath::SetPath(path)`. The original pushes one more stack argument before the call, which does not belong to this frame. The port passes two (`this, path`), as the ReadFile side requires.
+`SetSearchPath` creates `SearchPath` (`{size 8, "SearchPath"}`) and calls `ISearchPath::SetPath(path)`. The original pushes one more stack argument before the call, which does not belong to this frame. The decomp passes two (`this, path`), as the ReadFile side requires.
 
 ## Archetypes and the instance hierarchy
 
@@ -98,4 +98,4 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `I3DMathEngine`, the vectors are copied without transformation.
 - Other modules provide these parts: the nested UTF `CreateInstance` is ReadFile, the mesh part is the `IEngineComponent` of the nested file system, and the post-spawn of the Thorn menu is the client.
-- `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the port matches this. Slot 57 always returns `-1`.
+- `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.

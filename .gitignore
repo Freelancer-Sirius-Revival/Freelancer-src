@@ -68,7 +68,7 @@ Desktop.ini
 *.lib
 *.pyc
 
-# The retail DLL the port uses unchanged (re-included after *.dll above)
+# The retail DLL the decomp uses unchanged (re-included after *.dll above)
 !/EBUEula.dll
 
 # Throwaway RE scratch: per-investigation emulators, listing dumps, audit dumps.

@@ -1,12 +1,12 @@
 // The list server's server identities and the table that holds each one for one address.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "Identity.h"
 
 #include "Log.h"
 #include "Text.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <iterator>
 

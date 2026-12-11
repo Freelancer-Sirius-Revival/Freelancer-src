@@ -1184,7 +1184,7 @@ namespace
 // z kept unrounded), normalised by IVP_NormalizeX87, whose return value is ours.
 //
 // The original also copies an uninitialised stack value into the fourth float
-// of the caller's 16-byte point. The port's Vector has no fourth float and the
+// of the caller's 16-byte point. The decomp's Vector has no fourth float and the
 // value is indeterminate, so that write is left out.
 // Retail: 0x06353b50
 float IVP_Contact_Point::ClampTangentDirection(Vector* InOutDir)

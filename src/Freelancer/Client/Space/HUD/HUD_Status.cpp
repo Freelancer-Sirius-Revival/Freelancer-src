@@ -21,7 +21,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PlayerStartStates.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
@@ -95,62 +95,62 @@ namespace
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
 
-    const PortExtended::CKey STATUS_KEYS[] = {
-        PortExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 1.0f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey STATUS_KEYS[] = {
+        DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Time between two refreshes of the weapon list and the panel's "
                             "states; 0 refreshes every frame.")
             .AtLeast(0.0),
-        PortExtended::Float("StatusPanel", "animation_time", &s_AnimationSeconds, 0.3f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("StatusPanel", "animation_time", &s_AnimationSeconds, 0.3f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Duration of each stage of the panel's open and close animations.")
             .AtLeast(0.0),
-        PortExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
-                          PortExtended::SIDE_CLIENT, "count",
+        DecompExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
+                          DecompExtended::SIDE_CLIENT, "count",
                           "Highest nanobot count the panel shows; a larger count shows as this.")
             .AtLeast(0.0),
-        PortExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
-                          PortExtended::SIDE_CLIENT, "count",
+        DecompExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
+                          DecompExtended::SIDE_CLIENT, "count",
                           "Highest shield battery count the panel shows; a larger count shows "
                           "as this.")
             .AtLeast(0.0),
-        PortExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
+                           true, DecompExtended::SIDE_CLIENT,
                            "A click on the nanobot icon uses nanobots (the key always does)."),
-        PortExtended::Bool("StatusPanel", "battery_button_clickable", &s_BatteryButtonClickable,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("StatusPanel", "battery_button_clickable", &s_BatteryButtonClickable,
+                           true, DecompExtended::SIDE_CLIENT,
                            "A click on the shield battery icon uses a battery (the key always "
                            "does)."),
-        PortExtended::Bool("StatusPanel", "show_nanobot_count", &s_ShowNanobotCount, true,
-                           PortExtended::SIDE_CLIENT, "Shows the nanobot count."),
-        PortExtended::Bool("StatusPanel", "show_battery_count", &s_ShowBatteryCount, true,
-                           PortExtended::SIDE_CLIENT, "Shows the shield battery count."),
-        PortExtended::Bool("StatusPanel", "show_nanobot_icon", &s_ShowNanobotIcon, true,
-                           PortExtended::SIDE_CLIENT, "Shows the nanobot icon."),
-        PortExtended::Bool("StatusPanel", "show_battery_icon", &s_ShowBatteryIcon, true,
-                           PortExtended::SIDE_CLIENT, "Shows the shield battery icon."),
-        PortExtended::Bool("StatusPanel", "special_mode_captions", &s_SpecialModeCaptions, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("StatusPanel", "show_nanobot_count", &s_ShowNanobotCount, true,
+                           DecompExtended::SIDE_CLIENT, "Shows the nanobot count."),
+        DecompExtended::Bool("StatusPanel", "show_battery_count", &s_ShowBatteryCount, true,
+                           DecompExtended::SIDE_CLIENT, "Shows the shield battery count."),
+        DecompExtended::Bool("StatusPanel", "show_nanobot_icon", &s_ShowNanobotIcon, true,
+                           DecompExtended::SIDE_CLIENT, "Shows the nanobot icon."),
+        DecompExtended::Bool("StatusPanel", "show_battery_icon", &s_ShowBatteryIcon, true,
+                           DecompExtended::SIDE_CLIENT, "Shows the shield battery icon."),
+        DecompExtended::Bool("StatusPanel", "special_mode_captions", &s_SpecialModeCaptions, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Shows the mouse flight, turret view and rear view captions and the "
                            "key hint under them (the docking and trade lane captions stay)."),
-        PortExtended::Float("Tractor", "collect_all_range", &s_TractorAllRangeSquared, 1000.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Tractor", "collect_all_range", &s_TractorAllRangeSquared, 1000.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Loot within this distance makes the tractor-all button available "
                             "and is pulled in by it; each item still needs to be within the "
                             "tractor's own reach.")
             .AtLeast(0.0)
             .Squared(),
-        PortExtended::Bool("Controls", "auto_level_toggle", &s_AutoLevelToggle, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Controls", "auto_level_toggle", &s_AutoLevelToggle, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The auto-level key switches auto-level on and off; otherwise it "
                            "keeps the current state."),
-        PortExtended::Bool("TurretView", "steering_keys_turn_camera", &g_TurretViewKeysTurnCamera,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TurretView", "steering_keys_turn_camera", &g_TurretViewKeysTurnCamera,
+                           true, DecompExtended::SIDE_CLIENT,
                            "In the turret view the steering keys turn the camera; otherwise "
                            "they steer the ship."),
     };
 
-    PortExtended::CRegistration s_StatusKeysRegistration(STATUS_KEYS);
+    DecompExtended::CRegistration s_StatusKeysRegistration(STATUS_KEYS);
 } // namespace
 
 
@@ -1470,7 +1470,7 @@ namespace
 {
     // The auto-avoidance toggle that OnEvent USER_TOGGLE_AUTO_AVOIDANCE flips. Nothing else
     // touches it. The auto-level toggle is freelancer.exe's PlayerStart::g_AutoLevel, which
-    // starts as [Player] auto_level of port_extended.ini says.
+    // starts as [Player] auto_level of decomp_extended.ini says.
     unsigned char g_StatusAutoAvoidance = 0;
 
     // The ship's first tractor pulls in every object of targets (IObjAffect::TractorAll).

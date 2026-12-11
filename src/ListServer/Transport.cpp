@@ -5,7 +5,7 @@
 // forwards the port), Freelancer's application GUID. Connects are accepted without reply data,
 // which the client would read as messages.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 // This file holds the storage of the DirectPlay GUIDs that DPlay8Min.h declares.
 #define INITGUID

@@ -26,7 +26,7 @@
 
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -46,19 +46,19 @@ namespace
     // A blinking text pulses smoothly in its off colour ([Interface] smooth_text_blink).
     bool s_SmoothTextBlink = false;
 
-    const PortExtended::CKey TEXT_CONTROL_KEYS[] = {
-        PortExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey TEXT_CONTROL_KEYS[] = {
+        DecompExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Typed-out texts (arrival captions, target names) play the looped "
                            "typing sound while they type; false types them silently."),
-        PortExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, false,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, false,
+                           DecompExtended::SIDE_CLIENT,
                            "A blinking text (such as the highlighted buttons of the menus) "
                            "pulses smoothly like the other highlighted controls instead of "
                            "switching between two colours every second."),
     };
 
-    PortExtended::CRegistration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
+    DecompExtended::CRegistration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
 
     // How many CNNTextControls hold a typewriter run (m_Typing). The ctor clamps it to 0 from
     // below; the dtor and TEXT_PROP_TYPEWRITER decrement it and stop
@@ -622,7 +622,7 @@ void CNNTextControl::SetPosition(Vector const* newPosition)
 // Retail: 0x0058a7f0
 void CNNTextControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
+    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     // Three game options gate the draw before the child walk.

@@ -24,7 +24,7 @@ class IVP_Real_Object;    // ivp_real_object.h
 // the derived class inherits. Four default methods crash on purpose in the
 // original (get_radius_and_radius_dev_to_given_center, get_rotation_inertia,
 // get_all_terminal_ledges before its real work, insert_all_ledges_hitting_ray);
-// the port uses IVP_CoreTrap.
+// the decomp uses IVP_CoreTrap.
 // ============================================================================
 
 #pragma pack(push, 4)
@@ -96,7 +96,7 @@ public:
     virtual int32_t get_type() = 0;
 };
 
-// The module's one concrete implementation. "_Default" is a port name: it
+// The module's one concrete implementation. "_Default" is a decomp name: it
 // backs the module's single static instance, which IVP_Ball installs. The
 // original name is not known.
 class IVP_SurfaceManager_Default : public IVP_SurfaceManager

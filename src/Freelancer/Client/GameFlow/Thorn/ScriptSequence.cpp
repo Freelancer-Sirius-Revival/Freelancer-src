@@ -12,7 +12,7 @@
 #include "GameFlow/CharacterInfoDB.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "DACOM/DACOM.h"
@@ -42,7 +42,7 @@
 #include "SoundManager/SoundManager.h"
 #include "Space/Letterbox.h"
 #include "Thorn/Thorn.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <math.h>
 #include <string.h>
@@ -58,14 +58,14 @@ namespace
     // ([Cinematics] escape_skips_all).
     bool s_EscapeSkipsAll = false;
 
-    const PortExtended::CKey CINEMATICS_KEYS[] = {
-        PortExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey CINEMATICS_KEYS[] = {
+        DecompExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, false,
+                           DecompExtended::SIDE_CLIENT,
                            "Escape skips every playing letterboxed sequence, also those the "
                            "story marks unskippable; false skips only the skippable ones."),
     };
 
-    PortExtended::CRegistration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
+    DecompExtended::CRegistration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
 } // namespace
 
 // The skip_transition_scripts option callback. Set when value < 0.5; the compare treats a NaN

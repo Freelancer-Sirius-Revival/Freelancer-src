@@ -25,7 +25,7 @@
 #include "ClientObjDB.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "EngBase/EngBase.h"
 #include "Space/PlayerSpawn.h"
 #include "Network/ServerConnect.h"
@@ -52,15 +52,15 @@ namespace
     // droppers ([Countermeasure] fire_with_weapons).
     bool s_FireCountermeasuresWithWeapons = true;
 
-    const PortExtended::CKey EQUIPPED_OBJ_KEYS[] = {
-        PortExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
-                           true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey EQUIPPED_OBJ_KEYS[] = {
+        DecompExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The fire weapons command also drops countermeasures from every "
                            "active countermeasure dropper; false leaves them to the "
                            "countermeasure command."),
     };
 
-    PortExtended::CRegistration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
+    DecompExtended::CRegistration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
 } // namespace
 
 // ===========================================================================

@@ -23,7 +23,7 @@
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
-#include "Core/Widescreen.h"      // port-only (Hor+)
+#include "Core/Widescreen.h"      // decomp-only (Hor+)
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -697,7 +697,7 @@ void CCharacterObject::PickLods(ICamera* camera)
         distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
     }
     float const halfFov = camera->GetHalfFovXDeg();
-    // Port-only Hor+: GetHalfFovXDeg is the angle on a 4:3 surface, so the LOD pairs it with
+    // Decomp-only Hor+: GetHalfFovXDeg is the angle on a 4:3 surface, so the LOD pairs it with
     // the width of that surface and picks what a 4:3 screen of this height would (the original
     // pairs it with the surface width itself).
     float const surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
@@ -836,10 +836,10 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     }
 
     // The play frame starts at the identity.
-    // Port-only: GFLoadScriptEngine refuses a path outside the data folder; the original loads
+    // Decomp-only: GFLoadScriptEngine refuses a path outside the data folder; the original loads
     // any path.
     IScriptEngine* const engine = GFLoadScriptEngine(scriptName);
-    // Port-only: the original goes on with a null engine and faults in AddScript, or later in
+    // Decomp-only: the original goes on with a null engine and faults in AddScript, or later in
     // GFScript::Advance when the own script plays. Here no own script is made then, as for an
     // empty name.
     if (engine == nullptr)

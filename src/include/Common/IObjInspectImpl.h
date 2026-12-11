@@ -422,7 +422,7 @@ public:
     int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 
-    // The port's delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are
+    // The decomp's delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are
     // file-local functions in IObjInspectImpl.cpp: the original exports no
     // such members.
 };

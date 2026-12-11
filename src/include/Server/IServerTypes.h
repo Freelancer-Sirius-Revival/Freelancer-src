@@ -82,7 +82,7 @@ struct LoginInfo {  // retail: SLoginInfo
     // Never written by the client (CLoginMgr::Login leaves it uninitialised) nor copied by
     // rpclocal; nothing reads it.
     unsigned char Field_0x50[0x50];
-    // The second wide string; only its 16-character width is known (the name is the port's).
+    // The second wide string; only its 16-character width is known (the name is the decomp's).
     wchar_t Password[16];
     unsigned int CreateFlag;    // nonzero = allow account creation
     unsigned int Pad_C4;        // padding
@@ -156,7 +156,7 @@ struct GoTradelaneInfo {  // retail: XGoTradelane
     // One byte, passed on by Server.dll's trade-lane start: copied unread into the type-4
     // message it hands the other ships' IBehaviorManager and into the
     // IClient::SendCommonGoTradeLane notification to the observing players. Nothing in
-    // Server.dll tests it; the name is the port's.
+    // Server.dll tests it; the name is the decomp's.
     bool MidLane;
     unsigned char Pad_0x0d[3];
 };
@@ -241,7 +241,7 @@ static_assert(sizeof(SPObjCollisionInfo) == 0x14, "SSPObjCollisionInfo sizeof 0x
 // SPBadLandsObjCollision's record.
 struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     // CStarSystem::BadlandsCollision passes it as the killer of Destroy(DESTROY_FUSE, ...)
-    // on the object; the name is the port's.
+    // on the object; the name is the decomp's.
     unsigned int BadLandsObjID;
     unsigned int ObjectID;      // the object destroyed (FindObject)
     unsigned short SubObjID;  // serialized by rpclocal; Server.dll does not read it

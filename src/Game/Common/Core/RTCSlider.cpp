@@ -12,7 +12,7 @@
 #include "Common/RTCSlider.h"
 
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/FdumpSeverity.h"
 
 #include <map>
@@ -31,16 +31,16 @@ namespace
     const float FPS_CAP30 = 30.0f;
     const float FPS_CAP20 = 20.0f;
 
-    const PortExtended::CKey FPS_KEYS[] = {
-        PortExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
-                            PortExtended::SIDE_CLIENT, "frames per second",
+    const DecompExtended::CKey FPS_KEYS[] = {
+        DecompExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
+                            DecompExtended::SIDE_CLIENT, "frames per second",
                             "Frame-rate limit of the client while neither of the performance "
                             "settings fps_20_cap and fps_30_cap (rtcslider.ini) is in force. The "
                             "client waits between frames until 1/max_fps seconds have passed.")
             .AtLeast(1.0),
     };
 
-    PortExtended::CRegistration s_FpsKeysRegistration(FPS_KEYS);
+    DecompExtended::CRegistration s_FpsKeysRegistration(FPS_KEYS);
 
     float g_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> g_RTCSliderSettings;

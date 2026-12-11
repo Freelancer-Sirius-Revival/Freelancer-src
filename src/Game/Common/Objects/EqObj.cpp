@@ -25,7 +25,7 @@
 #include "EngBase/EngBase.h"
 #include "Math/X87Trig.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <list>
@@ -49,19 +49,19 @@ namespace
     // AddEquippedItem warns about internal equipment given a hardpoint.
     bool s_WarnInternalOnHardpoint = true;
 
-    const PortExtended::CKey EQOBJ_KEYS[] = {
-        PortExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
-                           &s_CloakCountsInTotalHitPoints, true, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey EQOBJ_KEYS[] = {
+        DecompExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
+                           &s_CloakCountsInTotalHitPoints, true, DecompExtended::SIDE_SERVER,
                            "On: a cloaking device's hit points count in a ship's total hit "
                            "points, against which the server scales the damage of hazard "
                            "zones."),
-        PortExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, true,
-                           PortExtended::SIDE_BOTH,
+        DecompExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, true,
+                           DecompExtended::SIDE_BOTH,
                            "On: a loadout item of internal equipment that names a hardpoint "
                            "writes a warning to the log."),
     };
 
-    PortExtended::CRegistration s_EqObjKeysRegistration(EQOBJ_KEYS);
+    DecompExtended::CRegistration s_EqObjKeysRegistration(EQOBJ_KEYS);
 
     // The walk mask of the GetTotal* family.
     int TotalHitPointsMask()

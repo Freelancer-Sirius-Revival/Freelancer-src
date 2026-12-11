@@ -15,7 +15,7 @@
 #include "ContentNpcShip.h"
 #include "NpcArchetypes.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 
@@ -29,22 +29,22 @@ namespace
     float s_FriendlyFeeling = 0.2f;
     float s_NeutralFeelingFloor = -0.2f;
 
-    const PortExtended::CKey FEELING_KEYS[] = {
-        PortExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
-                            PortExtended::SIDE_SERVER, "reputation",
+    const DecompExtended::CKey FEELING_KEYS[] = {
+        DecompExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation at or above which one faction counts as friendly to "
                             "another: job board offers, encounter factions, random encounter "
                             "and trade lane attack hostility.")
             .Range(-1.0, 1.0),
-        PortExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.2f,
-                            PortExtended::SIDE_SERVER, "reputation",
+        DecompExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.2f,
+                            DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation at or below which one faction counts as hostile to "
                             "another for the same choices (between it and friendly_threshold: "
                             "neutral); keep it below friendly_threshold.")
             .Range(-1.0, 1.0),
     };
 
-    PortExtended::CRegistration s_FeelingKeysRegistration(FEELING_KEYS);
+    DecompExtended::CRegistration s_FeelingKeysRegistration(FEELING_KEYS);
 
     // The thresholds shared by GetFactionFeelingMask, GetVibeFeelingMask and
     // GetHostileFactionShares; both are ordered compares, so NaN is hostile.

@@ -28,7 +28,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Interface/WinFactory.h"
 #include "MenuNavState.h"
 
@@ -52,15 +52,15 @@ namespace
     bool s_VersionFilterStartsOn = false;
     bool s_FilterStartApplied = false;
 
-    const PortExtended::CKey SERVER_LIST_KEYS[] = {
-        PortExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
-                           false, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey SERVER_LIST_KEYS[] = {
+        DecompExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
+                           false, DecompExtended::SIDE_CLIENT,
                            "The multiplayer server list opens the first time with its filter "
                            "on servers of this client's version switched on; false starts it "
                            "off. The filter dialog changes it as before."),
     };
 
-    PortExtended::CRegistration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
+    DecompExtended::CRegistration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
@@ -416,7 +416,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
     m_Filter.VersionMin = (unsigned)g_ClientGlobals.PackedVersion;
     m_Filter.VersionMax = (unsigned)g_ClientGlobals.PackedVersion;
-    // The page is constructed before port_extended.ini is read, so its first Create sets
+    // The page is constructed before decomp_extended.ini is read, so its first Create sets
     // the version filter's starting state.
     if (!s_FilterStartApplied)
     {

@@ -31,7 +31,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -177,7 +177,7 @@ void CRandEncParams::Spawn(bool forced)
         }
 
         // Retail unlinks the picked node unconditionally; with nothing picked that is the
-        // list's own head (undefined), which the port does not erase.
+        // list's own head (undefined), which the decomp does not erase.
         Transform placement = around;
         if (picked != freePositions.end())
             freePositions.erase(picked);
@@ -253,7 +253,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
             params.LabelIDs.push_back(*label);
 
         // Retail reads the classes of the list's head when nothing is picked (undefined);
-        // the port leaves them empty.
+        // the decomp leaves them empty.
         EncounterShip memberLine;
         if (choices == nullptr)
         {
@@ -575,7 +575,7 @@ void CRandEncTLParams::Spawn(bool forced)
         return;
     }
 
-    // Retail leaves the location unset when GetLocation fails; the port starts it at zero.
+    // Retail leaves the location unset when GetLocation fails; the decomp starts it at zero.
     Vector targetPosition = {0.0f, 0.0f, 0.0f};
     Matrix targetRotation;
     std::memset(&targetRotation, 0, sizeof(targetRotation));
@@ -615,7 +615,7 @@ void CRandEncTLParams::Spawn(bool forced)
     for (int index = 0; index < FormationsToSpawn; ++index)
     {
         // Deviation: with nothing picked (an empty copy or a zero sum) retail goes on with the
-        // list head's uninitialised value and frees the head itself (undefined); the port
+        // list head's uninitialised value and frees the head itself (undefined); the decomp
         // skips that formation.
         std::list<RandEncPosition>::iterator const picked =
             RandEncPickWeighted(&freePositions, &RandEncPosition::Weight);
@@ -673,7 +673,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     }
 
     // Deviation: with nothing picked retail writes the count into the list head's
-    // uninitialised value and spawns from it (undefined); the port creates nothing.
+    // uninitialised value and spawns from it (undefined); the decomp creates nothing.
     std::list<RandEncFormation>::iterator const picked =
         RandEncPickWeighted(&Formations, &RandEncFormation::Weight);
     if (picked == Formations.end())
@@ -721,7 +721,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
             params.LabelIDs.push_back(*label);
 
         // The ship classes -- a weighted ship choice (deviation: retail reads the list head's
-        // value when nothing is picked; the port leaves them empty) or choices' index-th
+        // value when nothing is picked; the decomp leaves them empty) or choices' index-th
         // element -- passed straight to PickFactionShipLineArch (only its classes are read).
         EncounterShip line;
         if (choices == nullptr)
@@ -1397,7 +1397,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     // Those hostile to the target -- the player's reputation
     // when the target is the player's ship, else pub::SpaceObj::GetRep (its
-    // result is not tested; the port's GetRep writes 0 before any failure).
+    // result is not tested; the decomp's GetRep writes 0 before any failure).
     if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
     {
         int const vibe = player->GetReputation();

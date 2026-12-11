@@ -20,7 +20,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/IServerTypes.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <algorithm>
 #include <memory>
@@ -50,14 +50,14 @@ namespace
     // first record of the character at any base is its record everywhere.
     bool s_BarNpcRecordsPerBase = true;
 
-    const PortExtended::CKey PLAYER_STATE_KEYS[] = {
-        PortExtended::Bool("Bar", "npc_records_per_base", &s_BarNpcRecordsPerBase, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey PLAYER_STATE_KEYS[] = {
+        DecompExtended::Bool("Bar", "npc_records_per_base", &s_BarNpcRecordsPerBase, true,
+                           DecompExtended::SIDE_SERVER,
                            "A bar character's talk count and mission state are kept per base; "
                            "false shares them across every base the character stands in."),
     };
 
-    PortExtended::CRegistration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
+    DecompExtended::CRegistration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
 
     // The record is the bar character npcID's record at baseID.
     bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)

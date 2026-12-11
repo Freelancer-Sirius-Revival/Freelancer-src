@@ -312,7 +312,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 {
     if (!DALib::Startup(g_ClientGlobals.Window, nullptr))
         return false;
-    // Port-only: the engine DLLs are loaded now; port_extended.ini was read before them.
+    // Decomp-only: the engine DLLs are loaded now; decomp_extended.ini was read before them.
     SendEngineSettings();
     DALib::OpenData(g_Display.DataPath.CStr());
     if (!PumpInitMessages())
@@ -521,7 +521,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
         return false;
     }
     // The frame-rate cap starts at RtcSlider's default, which [Graphics] max_fps of
-    // port_extended.ini may have set during the startup.
+    // decomp_extended.ini may have set during the startup.
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
 
     RefreshLoadingProgress();

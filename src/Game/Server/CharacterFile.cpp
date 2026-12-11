@@ -21,11 +21,11 @@
 #include "Common/Csys.h"
 #include "Common/Reputation.h"
 #include "Common/NewCharDB.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/IServerTypes.h"
 #include "DACOM/DACOM.h"
 #include "RPC/IClient.h"
-#include "Port/MsvcrtCompat.h"          // MsvcrtAtoi (the wrapping MSVCRT.DLL atoi)
+#include "Decomp/MsvcrtCompat.h"          // MsvcrtAtoi (the wrapping MSVCRT.DLL atoi)
 #include "ServerInternal.h"
 #include "Space/SrvGameObject.h"
 #include "Resources/StringIDs.h"
@@ -796,16 +796,16 @@ namespace
     // save_costume_accessories).
     bool s_SaveCostumeAccessories = false;
 
-    const PortExtended::CKey CHARACTER_FILE_KEYS[] = {
-        PortExtended::Bool("Saves", "save_costume_accessories", &s_SaveCostumeAccessories, false,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey CHARACTER_FILE_KEYS[] = {
+        DecompExtended::Bool("Saves", "save_costume_accessories", &s_SaveCostumeAccessories, false,
+                           DecompExtended::SIDE_SERVER,
                            "Saved characters keep the accessories of their costume and comm "
                            "costume as accessory and com_accessory lines; otherwise they are "
                            "lost at the next save. Older builds and the original game read "
                            "these lines too."),
     };
 
-    PortExtended::CRegistration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
+    DecompExtended::CRegistration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
 
     // Writes one "<prefix><part>" key per body part via GetPartName; a zero part id, a
     // missed part or a null name skips the line. Note the body/head slot swap below. The

@@ -5,12 +5,12 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/Slots.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Render/FvfSize.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cstddef>
 #include <cstdarg>

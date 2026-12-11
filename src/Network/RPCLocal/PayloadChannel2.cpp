@@ -12,7 +12,7 @@
 // The COMMON.DLL reputation calls of ch2 0x04 / 0x42, and SinglePlayer().
 #include "Common/CmnMisc.h"
 #include "RPC/IClientArgs.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -1719,7 +1719,7 @@ namespace
         const PayloadServerSetDirective* source =
             reinterpret_cast<const PayloadServerSetDirective*>(args[1]);
         PayloadServerSetDirective wire = *source;
-        // Deviation: retail never writes the pads; the port zeroes them.
+        // Deviation: retail never writes the pads; the decomp zeroes them.
         wire.Pad_0x09[0] = 0;
         wire.Pad_0x09[1] = 0;
         wire.Pad_0x09[2] = 0;
@@ -1832,7 +1832,7 @@ namespace
 
         const RPCRelationList* list = &packet.Wire.Relations;
         // The original copies the packet's list into a local list, skipping null values, so its
-        // size counts only the non-null ones. The port reads the packet's list in place and
+        // size counts only the non-null ones. The decomp reads the packet's list in place and
         // counts explicitly.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
@@ -1927,7 +1927,7 @@ namespace
         strncpy(info.Name, wire.Name, wire.NameSize);
 
         const RPCRelationList* list = &packet.Wire.Relations;
-        // The original copies the list skipping null values; the port counts explicitly.
+        // The original copies the list skipping null values; the decomp counts explicitly.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
              node = node->Next) {
@@ -2484,10 +2484,10 @@ bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
     // gives the same bytes.
     //
     // Retail quirk: a null source value re-appends the copy made for the previous entry, so
-    // a null entry duplicates the record before it on the wire; the port converts the
+    // a null entry duplicates the record before it on the wire; the decomp converts the
     // previous source again. Before any record the original's copy pointer is uninitialised;
-    // the port treats it as null, which the packet copy skips. (The original then
-    // double-frees the shared copy from its local list; the port has no local list.)
+    // the decomp treats it as null, which the packet copy skips. (The original then
+    // double-frees the shared copy from its local list; the decomp has no local list.)
     const CharacterSet::CharacterInfo* previous = nullptr;
     for (const MetaNode<CharacterSet::CharacterInfo>* node = source->Characters.GetHead();
          node != nullptr; node = node->Next) {

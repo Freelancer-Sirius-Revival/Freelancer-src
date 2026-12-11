@@ -8,7 +8,7 @@
 
 #include "FrameTimer.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Timing.h"
 #include "DALib/Net.h"
 #include "Common/Audio/ClientSoundArch.h"
@@ -47,18 +47,18 @@ namespace
     const double FPS_WINDOW_SECONDS = 2.0;
 
     // The frame cap's wait sleeps 1 ms per check ([Graphics] frame_cap_sleep of
-    // port_extended.ini).
+    // decomp_extended.ini).
     bool s_FrameCapSleep = true;
 
-    const PortExtended::CKey FRAME_TIMER_KEYS[] = {
-        PortExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey FRAME_TIMER_KEYS[] = {
+        DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
+                           DecompExtended::SIDE_CLIENT,
                            "While the frame-rate cap holds the next frame back, the game sleeps "
                            "1 ms between its checks of the time; false checks without sleeping, "
                            "which keeps one processor core fully busy."),
     };
 
-    PortExtended::CRegistration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
+    DecompExtended::CRegistration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
 
     // Retail: 0x0042d770
     void TickFrameTimer()

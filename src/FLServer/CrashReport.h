@@ -5,7 +5,7 @@
 // ErrorHandler.h).
 //
 // Retail: FLServer.exe. The same code is in freelancer.exe (the client's copy is in
-// src/Freelancer/Client/Core/Main.cpp); retail links two copies, so does the port.
+// src/Freelancer/Client/Core/Main.cpp); retail links two copies, so does the decomp.
 
 #pragma once
 

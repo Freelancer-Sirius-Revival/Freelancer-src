@@ -1,9 +1,9 @@
-# Retail bugs kept in the port
+# Retail bugs kept in the decomp
 
-This page lists defects and oddities of the original game that the port reproduces on purpose.
+This page lists defects and oddities of the original game that the decomp reproduces on purpose.
 Everything described here is the behaviour of the original game, and the default build of the
-port does the same. Defects that the port corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
-Places where the port defines what the original leaves undefined, or behaves differently from it for
+decomp does the same. Defects that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
+Places where the decomp defines what the original leaves undefined, or behaves differently from it for
 another reason, are in [deviations.md](deviations.md). Quirks of the packet format are in
 [re/packet_format_quirks.md](re/packet_format_quirks.md). Defects that nothing in the game can
 reach, and code that behaves correctly although it looks wrong, are not listed.
@@ -14,7 +14,7 @@ those on [retail_bugs_fixed.md](retail_bugs_fixed.md).
 ## Kept because a fix changes how the game looks or plays: optional fix
 
 A normal build keeps the original's behaviour. Each fix sits behind a macro of
-[`src/include/Port/OptionalFixes.h`](../src/include/Port/OptionalFixes.h) and is off unless that macro is
+[`src/include/Decomp/OptionalFixes.h`](../src/include/Decomp/OptionalFixes.h) and is off unless that macro is
 set. The second table of [retail_bugs_fixed.md](retail_bugs_fixed.md#optional-fixes-off-by-default)
 describes each fix, what it changes and how to switch it on.
 
@@ -44,7 +44,7 @@ describes each fix, what it changes and how to switch it on.
 
 ## Kept because both ends of a connection must agree
 
-The port stays compatible with original servers and clients, so the asymmetries of the original's
+The decomp stays compatible with original servers and clients, so the asymmetries of the original's
 packet format are reproduced. A fix on one side alone puts bytes on the wire that the other side
 does not expect. They are listed in [re/packet_format_quirks.md](re/packet_format_quirks.md),
 among them the pop-up dialog block size (GA-043, section 2.5 `0x1b POP_UP_DIALOG` there), the

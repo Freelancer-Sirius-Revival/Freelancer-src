@@ -4,7 +4,7 @@
 
 This page is meant for anyone who works on rooms, intros, `IScriptEngine` or the `.thn` format. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
@@ -88,7 +88,7 @@ Binding connects an entity created by the script to a DACOM object supplied by t
 
 Curve data is in three places: a map by signed ID (`FParamKeyStorage`), a key list for traversal and sorting (`EvaluationKeys_`), and derived Hermite knots (`Knots_`). Do not merge them into one array without checking the order of publication and deletion.
 
-The calling event sets the wrapping period, not the curve. The public result is a `float`. Inside the port, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the port and is not the layout of an object of the original.
+The calling event sets the wrapping period, not the curve. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
 
 `CSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 

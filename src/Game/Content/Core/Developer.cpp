@@ -3,7 +3,7 @@
 // the process's exe, the one Freelancer.exe and FLServer.exe start with. It is read from memory,
 // so the read draws no loading screen frame.
 //
-// Port-only: the original has no such key and always uses 0, the value without the key.
+// Decomp-only: the original has no such key and always uses 0, the value without the key.
 
 #include "ContentInternal.h"
 

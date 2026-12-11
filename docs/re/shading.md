@@ -2,7 +2,7 @@
 
 This page covers the two DLLs that together provide materials to the client: `Shading.dll` (texture and material libraries, the batcher, material animation, base material types) and `flmaterials.dll` (the Freelancer game materials and the `FLAppearance` component). It explains where a material comes from, what the `IMaterial` interface looks like, and where the data is. For the layout of the whole stack and the pipeline, see [render.md](render.md).
 
-Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Engine/Shading` and `src/Engine/FLMaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Engine/Shading` and `src/Engine/FLMaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 Sources: `src/Engine/Shading/` and `src/Engine/FLMaterials/`. The public interfaces are `src/include/Render/IMaterial.h`, `IBatchedMaterial.h`, `IFLAppearance.h` and `Shading.h`. `Deformable2.dll` implements its own `EyeMaterial` of the same interface (`src/Engine/Deformable2/EyeMaterial.*`).
 

@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ServerFilterDialog.
 
 #include "ServerFilterDialog.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Core/ClientState.h"
 #include "Core/FrameTimer.h"

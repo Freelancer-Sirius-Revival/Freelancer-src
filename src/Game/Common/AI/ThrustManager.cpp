@@ -19,7 +19,7 @@
 #include "Common/IObjDB.h"
 #include "DACOM/DACOM.h"
 #include "Common/PlayerStartStates.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstring>
@@ -38,15 +38,15 @@ namespace
     // The highest cruise throttle SetThrottle passes on.
     float s_MaxCruiseThrottle = 1.2f;
 
-    const PortExtended::CKey THRUST_KEYS[] = {
-        PortExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
-                            PortExtended::SIDE_BOTH, "fraction of cruise speed",
+    const DecompExtended::CKey THRUST_KEYS[] = {
+        DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
+                            DecompExtended::SIDE_BOTH, "fraction of cruise speed",
                             "Highest cruise throttle an NPC or the player's autopilot flies at; "
                             "every higher request is cut to it.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_ThrustKeysRegistration(THRUST_KEYS);
+    DecompExtended::CRegistration s_ThrustKeysRegistration(THRUST_KEYS);
 } // namespace
 
 // The ThrustManager part of SystemManager's setup.

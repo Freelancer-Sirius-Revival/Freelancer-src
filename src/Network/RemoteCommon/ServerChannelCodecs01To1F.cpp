@@ -6,7 +6,7 @@
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs01To1F.h"
 #include "Common/EquipDesc.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include <cstring>
 #include <new>
 #include <string>

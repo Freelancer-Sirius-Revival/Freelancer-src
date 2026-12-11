@@ -13,14 +13,14 @@
 //
 // The original Common.dll never imports the CRT's sin, cos, tan, atan or atan2 helpers: each
 // call is inlined as one x87 instruction, with no range reduction and no SSE2 path. The UCRT
-// sin/cos/tan/atan/atan2 the port would otherwise call dispatch to an SSE2 implementation
+// sin/cos/tan/atan/atan2 the decomp would otherwise call dispatch to an SSE2 implementation
 // whenever MXCSR and the x87 exception masks are at their defaults, so their last bits differ
 // from the x87 instruction. These helpers execute the instruction itself.
 //
 // Rounding: the x87 trigonometry instructions ignore the precision control and return a 64-bit
 // significand. The result is rounded exactly once, to the width the original stores it at:
 //   - the plain names return double: the original keeps the result on the x87 stack (the
-//     port's convention for a value the original keeps on the stack is double);
+//     decomp's convention for a value the original keeps on the stack is double);
 //   - the ...F names return float, stored straight from the register: the original stores the
 //     result to a float right after the instruction. Never write (float)X87Sin(a) for such a
 //     site: that rounds 80 -> 53 -> 24 bits where the original rounds 80 -> 24 once.
@@ -28,7 +28,7 @@
 // product / quotient. Where the precision control rounds such a value to 24 or 53 bits a double
 // holds it exactly. Inside the physics step (IVP_Sim_Unit_Manager::simulate_variable_time_step
 // runs with a 64-bit significand) the original keeps an intermediate value at 64 bits in the
-// register, where the port holds it in a double (53 bits): an angle that comes out of a trig
+// register, where the decomp holds it in a double (53 bits): an angle that comes out of a trig
 // call inside the step can differ from the original's in the last bits.
 //
 // NOT here: asin / acos. The original calls MSVCRT's _CIasin / _CIacos. On the target system

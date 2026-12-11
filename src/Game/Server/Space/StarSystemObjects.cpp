@@ -1134,7 +1134,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 }
 
 // One side of a PhySys collision -> the CSrvGameObject wrapper and the sub-object it was
-// hit on. Only caller: ProcessCollisions. The name is the port's.
+// hit on. Only caller: ProcessCollisions. The name is the decomp's.
 // Retail: 0x06ce3360
 void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                         unsigned short* outSubObjID)
@@ -1207,7 +1207,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
 
 // The system's collision pass: PhySys::GenerateCollisions once per beam, then every event
 // PhySys::GetCollisions returns for this system is resolved on both sides and delivered to
-// both wrappers' OnCollision. Only caller: StepPhysics. The name is the port's.
+// both wrappers' OnCollision. Only caller: StepPhysics. The name is the decomp's.
 // Retail: 0x06ce34d0
 void CStarSystem::ProcessCollisions()
 {

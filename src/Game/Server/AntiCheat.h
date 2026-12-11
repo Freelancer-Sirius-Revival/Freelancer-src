@@ -1,4 +1,4 @@
-// The server's tests of what a multiplayer client reports ([AntiCheat] of port_extended.ini).
+// The server's tests of what a multiplayer client reports ([AntiCheat] of decomp_extended.ini).
 //
 // The IServerImpl slots call these functions before they act on a report. Every function does
 // nothing in single player. Three kinds of findings are logged through FDUMP:

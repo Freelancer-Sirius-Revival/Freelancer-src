@@ -50,7 +50,7 @@ namespace pub {
 namespace AI {
 
 // OpRtype values. The original exports no enumerator names; the names in PubAI.h are the
-// port's. The functions below return the literal values:
+// decomp's. The functions below return the literal values:
 //   0  SubmitState: personality applied / zone cleared
 //   1  SubmitDirective: accepted (sent to the player's client, or set on the AI)
 //   2  SubmitDirective: the AI already has a current directive

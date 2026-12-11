@@ -1,14 +1,14 @@
 // Widescreen support: helpers that widen the camera frustums when the surface is wider than 4:3.
 //
 // Retail ships 4:3 only; every camera keeps its horizontal half-angle fixed while the viewport
-// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). The port's
+// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). The decomp's
 // cameras go "Hor+": the stored horizontal half-angle (HalfFovXDeg on the space camera,
 // m_HalfFovXDeg on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
 // camera spanning the full surface width widens its frustum by the factor below. The vertical
 // angle and the Win3D interface stay as on 4:3 and the HUD corner windows are drawn out to the
 // edges (WidescreenHUDShiftScope.h). See docs/deviations.md (WIDESCREEN).
 //
-// Port-only: widescreen resolutions and Hor+ cameras; retail is 4:3 only.
+// Decomp-only: widescreen resolutions and Hor+ cameras; retail is 4:3 only.
 
 #pragma once
 
@@ -60,8 +60,8 @@ inline bool WidescreenGetDesktopSize(int* outWidth, int* outHeight)
 
 struct PrefVideoMode;
 
-// Port-only replacement for the five fixed resolutions Create writes (800x600, 1024x768,
-// 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at 32 bpp). The port
+// Decomp-only replacement for the five fixed resolutions Create writes (800x600, 1024x768,
+// 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at 32 bpp). The decomp
 // lists, in this order:
 //   1. every device resolution of at least 800x600 whose aspect ratio is within
 //      PREF_DESKTOP_ASPECT_TOLERANCE of the desktop's, ascending, including those above the
@@ -74,7 +74,7 @@ struct PrefVideoMode;
 // belongs to group 2 or 3 is listed there; the running mode is always listed.
 // Entries 0..PREF_VIDEO_RESOLUTION_COUNT-1 hold the list at 16 bpp, the next
 // PREF_VIDEO_RESOLUTION_COUNT entries the same list at 32 bpp, as in the original's table. The
-// original keeps both halves when 32-bit modes are possible; the port then removes the 16-bit
+// original keeps both halves when 32-bit modes are possible; the decomp then removes the 16-bit
 // entries except the running mode's own. ProbeModes drops what the device does not report.
 // Unused entries get width -1, which FindVideoMode never matches.
 void BuildWidescreenModeTable(PrefVideoMode* modes);

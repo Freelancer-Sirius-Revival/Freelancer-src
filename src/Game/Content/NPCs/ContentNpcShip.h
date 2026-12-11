@@ -2,7 +2,7 @@
 //
 // It is the ship base plus a pub::AI::CContentCallback (the AI reports tether / lead / flee /
 // combat events there), an optional guide and its own copy of the pilot personality. The NPC
-// ship event list is in NpcShipEventList.h. The class names are the port's.
+// ship event list is in NpcShipEventList.h. The class names are the decomp's.
 //
 // Retail: Content.dll.
 

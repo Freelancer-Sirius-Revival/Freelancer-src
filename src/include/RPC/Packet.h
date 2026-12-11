@@ -365,7 +365,7 @@ protected:
     // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
     // their header (RemoteCommon's ServerChannelCodecs.cpp). RemoteClient's and RemoteServer's
     // encoders are the same; RemoteClient's decoder checks the id array and a hardpoint text
-    // run before it allocates them, and returns 5 when that allocation fails, and the port
+    // run before it allocates them, and returns 5 when that allocation fails, and the decomp
     // follows RemoteClient. Run on the packet's own marshal scratch; the original ignores the
     // return and lets the sticky error stop the packet's next field. Encode returns 0 or 0x16,
     // Decode 0 or the stream error (5 on an allocation failure).

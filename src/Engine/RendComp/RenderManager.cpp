@@ -10,8 +10,8 @@
 #include "RendCompInternal.h"
 #include "LuaProfile/LuaProfile.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
-#include "Port/BitCast.h"
+#include "Decomp/EngineSettings.h"
+#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
 #include <cmath>

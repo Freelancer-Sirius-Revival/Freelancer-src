@@ -42,7 +42,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/ResaleFractions.h"
 
 #include "DALib/DALib.h"
@@ -114,37 +114,37 @@ namespace
         }
     }
 
-    const PortExtended::CKey INVENTORY_KEYS[] = {
-        PortExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey INVENTORY_KEYS[] = {
+        DecompExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
+                           DecompExtended::SIDE_CLIENT,
                            "The cargo bar's tool tip shows free and total cargo space with "
                            "decimals (as 12.5) instead of cut to whole units; the text of "
                            "string 1179 stays, its %d are shown as decimals."),
-        PortExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Weapon and equipment rows of the inventory and dealer lists add "
                            "\" (Class n)\" to the item's name, n from its hardpoint type."),
-        PortExtended::Bool("Inventory", "class_number_in_item_name", &s_ClassNumberInItemName,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Inventory", "class_number_in_item_name", &s_ClassNumberInItemName,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The class text of class_in_item_name holds the number; false "
                            "leaves \" (Class )\"."),
-        PortExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Rows of the inventory list have a toggle that mounts or unmounts the "
                            "item; false hides it."),
-        PortExtended::Bool("WeaponGroups", "ammo_guns_join_on_mount", &s_AmmoGunsJoinOnMount,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("WeaponGroups", "ammo_guns_join_on_mount", &s_AmmoGunsJoinOnMount,
+                           false, DecompExtended::SIDE_CLIENT,
                            "A gun mounted at a dealer or from the cargo hold joins the first "
                            "weapon group also when its munition needs ammo (missile and torpedo "
                            "launchers); guns whose munition needs none always join."),
-        PortExtended::Bool("EquipmentDealer", "mount_internal_on_buy", &s_MountInternalOnBuy,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("EquipmentDealer", "mount_internal_on_buy", &s_MountInternalOnBuy,
+                           true, DecompExtended::SIDE_CLIENT,
                            "A single bought internal item (cargo-bay equipment other than "
                            "nanobots and shield batteries) is mounted when nothing of its class "
                            "is; false puts it into the cargo hold."),
     };
 
-    PortExtended::CRegistration s_InventoryKeysRegistration(INVENTORY_KEYS);
+    DecompExtended::CRegistration s_InventoryKeysRegistration(INVENTORY_KEYS);
 } // namespace
 
 // The filter mode the player's own inventory last showed. SetMode writes it when the window is

@@ -18,7 +18,7 @@ Goods are listed once ([[CGoodInfo]] in the good list) and each base has a marke
 
 ## Where it lives
 - Common: goods in [[src/Game/Common/Archetypes/GoodList.cpp]] and bases and markets in [[src/Game/Common/Bases/BaseData.cpp]].
-- freelancer: the dealer and trade screens in `src/Freelancer/Client/NeuroNet/Economy`.
+- Freelancer: the dealer and trade screens in `src/Freelancer/Client/NeuroNet/Economy`.
 - Server: cash, cargo and the trade checks in [[src/Game/Server/PlayerData.cpp]] and [[src/Game/Server/AntiCheat.cpp]].
 - Content: base characters and the mission vendors of the bars.
 

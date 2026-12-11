@@ -20,7 +20,7 @@ A shot becomes a projectile object: a [[CMunition]] round or beam, a [[CGuided]]
 ## Where it lives
 - Common: the projectile objects in [[src/Game/Common/Objects/Projectile.cpp]], [[DamageList]] and the shield equipment.
 - Server: hits, damage and destruction in [[src/Game/Server/Space/SrvEqObjDamage.cpp]], missiles and rounds in [[src/Game/Server/Space/Guided.cpp]], the fuse database in [[src/Game/Server/ServerFuse.cpp]].
-- freelancer: the client projectiles in [[src/Freelancer/Client/Space/Objects/Munition.cpp]], hit effects and the client fuses.
+- Freelancer: the client projectiles in [[src/Freelancer/Client/Space/Objects/Munition.cpp]], hit effects and the client fuses.
 
 ## Data files
 - DATA/EQUIPMENT/weapon_equip.ini [Munition] [Motor] [Explosion] [Mine]: rounds, missile motors, explosions and mines.

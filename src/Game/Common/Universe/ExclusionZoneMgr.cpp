@@ -11,7 +11,7 @@
 #include "Common/FLIDMaker.h"
 
 #include "DACOM/DACOM.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 
 #include <cmath>
 #include <cstdlib>

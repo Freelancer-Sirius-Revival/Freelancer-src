@@ -22,7 +22,7 @@
 #include "AITargetList.h"
 #include "Math/X87Trig.h"
 #include "Common/FLIDMaker.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -45,26 +45,26 @@ namespace
     float s_GunFireConeDegrees = GUN_FIRE_CONE_DEGREES;
     float s_GunFireConeRadians = 0.05235988f;
 
-    // Derives s_GunFireConeRadians again after port_extended.ini has set a key.
+    // Derives s_GunFireConeRadians again after decomp_extended.ini has set a key.
     void UpdateGunFireCone()
     {
         s_GunFireConeRadians = (float)(s_GunFireConeDegrees * (3.14159265358979323846 / 180.0));
     }
 
-    const PortExtended::CKey FIRE_CONTROL_KEYS[] = {
-        PortExtended::Bool("NPC", "gun_burst_pauses", &s_GunBurstPauses, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey FIRE_CONTROL_KEYS[] = {
+        DecompExtended::Bool("NPC", "gun_burst_pauses", &s_GunBurstPauses, true,
+                           DecompExtended::SIDE_SERVER,
                            "NPC guns rest between bursts for the pilot's "
                            "gun_fire_no_burst_interval_time; false lets them fire on every "
                            "refire tick."),
-        PortExtended::Float("NPC", "gun_fire_cone_angle", &s_GunFireConeDegrees,
-                            GUN_FIRE_CONE_DEGREES, PortExtended::SIDE_SERVER, "degrees",
+        DecompExtended::Float("NPC", "gun_fire_cone_angle", &s_GunFireConeDegrees,
+                            GUN_FIRE_CONE_DEGREES, DecompExtended::SIDE_SERVER, "degrees",
                             "Half-angle of the cone around a gun's direction in which an NPC "
                             "gun or auto turret counts as pointing at its target and fires.")
             .Range(0.001, 180.0),
     };
 
-    PortExtended::CRegistration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
+    DecompExtended::CRegistration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
                                                               UpdateGunFireCone);
 } // namespace
 
@@ -990,7 +990,7 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
 
     // The original passes 64 as the capacity although IDs holds 8 ushorts and counts up to
     // 64, so with exactly eight countermeasure droppers the terminator runs into the
-    // following formation-leader block, and from nine on the ids do too. The port passes 8 and counts
+    // following formation-leader block, and from nine on the ids do too. The decomp passes 8 and counts
     // at most 8: a ship with more droppers cycles the first eight.
     int const MAX_IDS = (int)(sizeof(IDs) / sizeof(IDs[0]));
     IObjRW* const obj = Owner->OwnerObject();

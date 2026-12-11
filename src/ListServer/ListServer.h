@@ -2,7 +2,7 @@
 // HostData, and the server list handed out with Page / PageRes (docs/re/list_server_protocol.md).
 // Runs on the main thread only; DirectPlay's threads reach it through the transport's events.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

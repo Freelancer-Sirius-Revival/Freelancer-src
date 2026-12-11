@@ -400,7 +400,7 @@ public:
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
     // +0x00 is the compiler's vptr (OnEvent above).
     IStateGraph* m_StateGraph;            // +0x04
     SystemManager* m_Sys;                 // +0x08

@@ -554,7 +554,7 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
 // Retail: 0x0632a3f0
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
-    // Port-only: the original reads rdl's first node before the erase loop, so passing the
+    // Decomp-only: the original reads rdl's first node before the erase loop, so passing the
     // entry itself (SetStyle(id, GetStyle(id))) walks freed nodes there. Here it is read after
     // the erase, so that case leaves the entry empty.
     Style& entry = s_Styles[id];

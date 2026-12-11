@@ -128,7 +128,7 @@ Every guide in Phase 2 follows this five-section structure:
 2. **How it works** — Control flow and data flow with one Mermaid flow or sequence diagram whose code nodes carry symbol anchors.
 3. **Where it lives** — Key classes, interfaces, and files, illustrated with `:::excerpt` blocks for the concrete code paths.
 4. **Data files and modding hooks** — Which INI sections, keys, or resource files influence the mechanism, with conditions and effects.
-5. **Differences from the original** — Where the port behaves differently from the original game (if it does), linking to `docs/deviations.md` or `docs/retail_bugs_fixed.md`. Omit or state explicitly when behaviour matches the original.
+5. **Differences from the original** — Where the decomp behaves differently from the original game (if it does), linking to `docs/deviations.md` or `docs/retail_bugs_fixed.md`. Omit or state explicitly when behaviour matches the original.
 
 ### Prose rules
 

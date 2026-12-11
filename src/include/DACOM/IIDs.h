@@ -1,4 +1,4 @@
-// Every DACOM interface id used anywhere in the port, in one place.
+// Every DACOM interface id used anywhere in the decomp, in one place.
 //
 // The strings are the ones the original binaries pass to QueryInterface and CreateInstance; a
 // typo is a silent QueryInterface failure at runtime (docs/cross_dll_protocol.md).
@@ -108,7 +108,7 @@ namespace Iids
     static const char g_VMeshWire[] = "1.11_IVMeshWire";
 
     // The exact compare of two interface id strings the QueryInterface and CreateInstance
-    // bodies use; the original inlines it in every module. The ports of
+    // bodies use; the original inlines it in every module. The decomp's
     // Deformable2, EngBase, flmaterials, RendComp, RP9 and Shading test both pointers for null
     // first (false then).
     inline bool Equal(const char* left, const char* right)

@@ -15,7 +15,7 @@
 #include "NeuroNet/Chat/ChatInit.h"
 
 #include "Common/ErrorHandler.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
@@ -38,24 +38,24 @@ namespace
     const int SERVER_LIST_INTERNET = 1;
     int s_ServerList = SERVER_LIST_ASK;
 
-    const PortExtended::CEnumName SERVER_LIST_NAMES[] = {
+    const DecompExtended::CEnumName SERVER_LIST_NAMES[] = {
         {"ask", SERVER_LIST_ASK},
         {"lan", SERVER_LIST_LAN},
         {"internet", SERVER_LIST_INTERNET},
     };
 
-    const PortExtended::CKey TYPE_SELECT_KEYS[] = {
-        PortExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, true,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey TYPE_SELECT_KEYS[] = {
+        DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, true,
+                           DecompExtended::SIDE_CLIENT,
                            "MULTIPLAYER in the main menu shows the online-play notice until "
                            "it has been accepted once per run; false goes on without it."),
-        PortExtended::Enum("MainMenu", "multiplayer_server_list", &s_ServerList, SERVER_LIST_ASK,
-                           SERVER_LIST_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("MainMenu", "multiplayer_server_list", &s_ServerList, SERVER_LIST_ASK,
+                           SERVER_LIST_NAMES, DecompExtended::SIDE_CLIENT,
                            "Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan "
                            "or internet (without the prompt)."),
     };
 
-    PortExtended::CRegistration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
+    DecompExtended::CRegistration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
     // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
     // passes.

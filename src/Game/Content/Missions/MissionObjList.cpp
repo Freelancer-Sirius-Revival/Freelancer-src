@@ -17,7 +17,7 @@
 #include "Core/ContentInternal.h"
 #include "Common/DirectiveOps.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -40,16 +40,16 @@ namespace
     // trail_as_follow).
     bool s_TrailAsFollow = false;
 
-    const PortExtended::CKey OBJ_LIST_KEYS[] = {
-        PortExtended::Bool("AI", "trail_as_follow", &s_TrailAsFollow, false,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey OBJ_LIST_KEYS[] = {
+        DecompExtended::Bool("AI", "trail_as_follow", &s_TrailAsFollow, false,
+                           DecompExtended::SIDE_SERVER,
                            "Trail directives (mission ObjList Trail lines, the approach of a "
                            "cargo scan) are flown as Follow directives with the same target and "
                            "distance (offset 0): the ship follows the target as its leader "
                            "instead of trailing it."),
     };
 
-    PortExtended::CRegistration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
+    DecompExtended::CRegistration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // The objects in a system's space-object list are NPC ships.
     CContentNpcShip* AsNpcShip(CContentSpaceObj* object)

@@ -206,7 +206,7 @@ struct ThornExtendedProgress
 };
 
 // A parametric curve: maps a time in [0,1] to a value through keys. The last two methods are
-// port additions that hand out the extended-precision result.
+// decomp additions that hand out the extended-precision result.
 struct IParamCurve : IDAComponent
 {
     virtual float DACOM_API Evaluate(float t) = 0;

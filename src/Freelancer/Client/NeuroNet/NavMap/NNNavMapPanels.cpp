@@ -18,7 +18,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -32,17 +32,17 @@ namespace
     // filter_title_ids).
     int s_NavMapFilterTitleIds[8] = {0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, 0x1, 0x3c8};
 
-    const PortExtended::CKey NAV_MAP_PANEL_KEYS[] = {
-        PortExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,
+    const DecompExtended::CKey NAV_MAP_PANEL_KEYS[] = {
+        DecompExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,
                               "1338, 1339, 1340, 1341, 1360, 1361, 1, 968",
-                              PortExtended::SIDE_CLIENT, "string id",
+                              DecompExtended::SIDE_CLIENT, "string id",
                               "Title of the nav map per filter, 8 values: physical, political, "
                               "patrol paths, missions, legend, mineable zones, info card, known "
                               "bases.")
             .Range(0.0, 1048575.0),
     };
 
-    PortExtended::CRegistration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
+    DecompExtended::CRegistration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
 } // namespace
 
 // ----------------------------------------------------------------------------------------

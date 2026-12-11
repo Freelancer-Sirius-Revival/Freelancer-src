@@ -31,7 +31,7 @@
 #include <type_traits>
 
 // ---------------------------------------------------------------------------
-// IVP_Mindist_Manager::DetachMindist (port name)
+// IVP_Mindist_Manager::DetachMindist (decomp name)
 // ---------------------------------------------------------------------------
 // The manager's full detach: cancel the mindist's queued collision
 // event, unlink it from the manager's list and both synapses from their

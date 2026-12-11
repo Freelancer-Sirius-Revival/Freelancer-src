@@ -650,7 +650,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
         // The original keeps the session key of an earlier ConnectRes in m_SessionKey until it
         // is overwritten or cleared below, and never destroys it: every
         // further key exchange of the object (a reconnect, or a server repeating ConnectRes) leaks
-        // one key. The port destroys it here.
+        // one key. The decomp destroys it here.
         if (m_SessionKey != nullptr)
         {
             delete m_SessionKey;

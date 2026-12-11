@@ -195,7 +195,7 @@ public:
     };
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
     // Rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a bit of
     // 0x7000, | 8 while m_Avoidance has a contact. ctor: 0.
     int m_ZoneStatusFlags;                       // +0x000

@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, class Thorn_Scene.
 
 #include "ThornScene.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "DALib/DALib.h"
 #include "Common/NewCharDB.h"

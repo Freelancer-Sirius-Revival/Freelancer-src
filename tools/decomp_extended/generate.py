@@ -1,15 +1,15 @@
-r"""Write the files that follow from the port_extended.ini key tables.
+r"""Write the files that follow from the decomp_extended.ini key tables.
 
-The modules declare their keys in tables of PortExtended::Float / Double / Int / Bool / Text /
-Colour / Enum / Flags / IntList calls next to the code that reads them (src/include/Common/PortExtended.h). This script reads those
+The modules declare their keys in tables of DecompExtended::Float / Double / Int / Bool / Text /
+Colour / Enum / Flags / IntList calls next to the code that reads them (src/include/Common/DecompExtended.h). This script reads those
 declarations from src/ and writes:
 
-  docs/ini/port_extended.md                    the reference, one table per section
-  bin/port_extended.ini                        the template, every key commented out at its default
-  src/Game/Common/Core/PortExtendedNames.inc   the section and key names the loader accepts
+  docs/ini/decomp_extended.md                    the reference, one table per section
+  bin/decomp_extended.ini                        the template, every key commented out at its default
+  src/Game/Common/Core/DecompExtendedNames.inc   the section and key names the loader accepts
 
-  python -I tools/port_extended/generate.py           write the three files
-  python -I tools/port_extended/generate.py --check   exit code 1 when a file is not up to date
+  python -I tools/decomp_extended/generate.py           write the three files
+  python -I tools/decomp_extended/generate.py --check   exit code 1 when a file is not up to date
 """
 import os
 import re
@@ -17,11 +17,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "src")
-DOC_PATH = os.path.join(ROOT, "docs", "ini", "port_extended.md")
-TEMPLATE_PATH = os.path.join(ROOT, "bin", "port_extended.ini")
-NAMES_PATH = os.path.join(ROOT, "src", "Game", "Common", "Core", "PortExtendedNames.inc")
+DOC_PATH = os.path.join(ROOT, "docs", "ini", "decomp_extended.md")
+TEMPLATE_PATH = os.path.join(ROOT, "bin", "decomp_extended.ini")
+NAMES_PATH = os.path.join(ROOT, "src", "Game", "Common", "Core", "DecompExtendedNames.inc")
 
-CALL = re.compile(r"PortExtended::(Float|Double|Int|Bool|Text|Colour|Enum|Flags|IntList)\s*\(")
+CALL = re.compile(r"DecompExtended::(Float|Double|Int|Bool|Text|Colour|Enum|Flags|IntList)\s*\(")
 TYPE_NAMES = {"Float": "float", "Double": "double", "Int": "int", "Bool": "bool", "Text": "text",
               "Colour": "colour", "Enum": "enum", "Flags": "flags", "IntList": "int list"}
 TEXT_FORMS = {"FileName": "file name", "DataFile": "data file", "List": "list"}
@@ -162,7 +162,7 @@ def array_size(variable, text, path):
 
 
 def name_table(argument, text, path):
-    """The (name, value expression) pairs of a PortExtended::CEnumName array defined in text."""
+    """The (name, value expression) pairs of a DecompExtended::CEnumName array defined in text."""
     match = re.search(r"\b" + re.escape(argument.strip()) + r"\s*\[[^\]]*\]\s*=\s*\{(.*?)\};",
                       text, re.S)
     if not match:
@@ -221,8 +221,8 @@ def flag_names(argument, table, text, path):
 
 
 def colour_value(argument, text, path):
-    """The components of a PortExtended::Rgb / Rgba argument."""
-    match = re.fullmatch(r"(?:PortExtended::)?(Rgba?)\s*\((.*)\)", argument.strip(), re.S)
+    """The components of a DecompExtended::Rgb / Rgba argument."""
+    match = re.fullmatch(r"(?:DecompExtended::)?(Rgba?)\s*\((.*)\)", argument.strip(), re.S)
     if not match:
         raise ValueError("%s: not an Rgb or Rgba colour: %s" % (path, argument))
     components = [int(number_value(value, text, path)) for value in match.group(2).split(",")]
@@ -277,7 +277,7 @@ def read_keys():
     for path in source_files():
         with open(path, encoding="utf-8", errors="replace") as handle:
             raw = handle.read()
-        if "PortExtended::" not in raw:
+        if "DecompExtended::" not in raw:
             continue
         text = strip_comments(raw)
         for match in CALL.finditer(text):
@@ -373,16 +373,16 @@ def sections(keys):
 
 def doc_text(keys):
     lines = [
-        "# port_extended.ini",
+        "# decomp_extended.ini",
         "",
-        "`port_extended.ini` holds values that the original game keeps in its code: distances, "
-        "speeds, times and limits that modders change by patching the binaries. Only the port "
+        "`decomp_extended.ini` holds values that the original game keeps in its code: distances, "
+        "speeds, times and limits that modders change by patching the binaries. Only the decomp "
         "reads it. `freelancer.ini` names it in `[Data]` like the other data files, "
-        "`port_extended = port_extended.ini`, relative to the data folder; without that line or "
+        "`decomp_extended = decomp_extended.ini`, relative to the data folder; without that line or "
         "without a key every value is the original one.",
         "",
         "*File location:* any path relative to the data folder, as `freelancer.ini` names it. "
-        "The template [bin/port_extended.ini](../../bin/port_extended.ini) lists every key at its "
+        "The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its "
         "default, commented out.",
         "",
         "Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; "
@@ -404,9 +404,9 @@ def doc_text(keys):
         "when it loads. Error lines reach the game's log once the log is set up "
         "(`[Error]` in `freelancer.ini`; on the server, when the server starts).",
         "",
-        "This page, the template and `src/Game/Common/Core/PortExtendedNames.inc` are written by "
-        "`tools/port_extended/generate.py` from the key tables in the code "
-        "([PortExtended.h](../../src/include/Common/PortExtended.h)).",
+        "This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are written by "
+        "`tools/decomp_extended/generate.py` from the key tables in the code "
+        "([DecompExtended.h](../../src/include/Common/DecompExtended.h)).",
         "",
     ]
     for section, section_keys in sections(keys):
@@ -425,11 +425,11 @@ def doc_text(keys):
 
 def template_text(keys):
     lines = [
-        "; port_extended.ini: the port's own settings for values the original keeps in its code.",
-        "; Reference: docs\\ini\\port_extended.md. Copy this file into the data folder and name it in",
-        "; freelancer.ini: [Data] port_extended = port_extended.ini. Every key below is commented",
+        "; decomp_extended.ini: the decomp's own settings for values the original keeps in its code.",
+        "; Reference: docs\\ini\\decomp_extended.md. Copy this file into the data folder and name it in",
+        "; freelancer.ini: [Data] decomp_extended = decomp_extended.ini. Every key below is commented",
         "; out at its default; remove the ';' in front of a key to change it.",
-        "; Written by tools\\port_extended\\generate.py from the key tables in the code.",
+        "; Written by tools\\decomp_extended\\generate.py from the key tables in the code.",
     ]
     for section, section_keys in sections(keys):
         lines.append("")
@@ -446,8 +446,8 @@ def template_text(keys):
 
 
 def names_text(keys):
-    lines = ["// The section and key of every port_extended.ini key the modules declare. Written by",
-             "// tools/port_extended/generate.py from the key tables; do not edit."]
+    lines = ["// The section and key of every decomp_extended.ini key the modules declare. Written by",
+             "// tools/decomp_extended/generate.py from the key tables; do not edit."]
     for key in keys:
         lines.append('{"%s", "%s"},' % (key.section, key.name))
     return "\n".join(lines) + "\n"

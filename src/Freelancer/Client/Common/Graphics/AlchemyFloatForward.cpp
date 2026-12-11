@@ -2,7 +2,7 @@
 // through to an Alchemy effect call as the original DWORD: the generic float forwarder and the
 // ship's engine-effect parameter setter.
 //
-// The forwarder is a port helper that keeps the float bit-exact under the modern compiler.
+// The forwarder is a decomp helper that keeps the float bit-exact under the modern compiler.
 //
 // Retail: freelancer.exe, Client\Gf\ObjectShip.cpp (the engine setter).
 

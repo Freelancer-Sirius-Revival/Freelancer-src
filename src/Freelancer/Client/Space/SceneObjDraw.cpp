@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "SceneObjDraw.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Alchemy/Alchemy.h"
 #include "Space/Effects/BeamEffect.h"
@@ -25,7 +25,7 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Space/Effects/EffectBase.h"
 #include "Space/Effects/EffectVertexBatch.h"
@@ -93,9 +93,9 @@ namespace
     // Whether a field controller's far plane is cut back to the far clip.
     bool s_ClampFieldFarPlane = true;
 
-    const PortExtended::CKey SCENE_DRAW_KEYS[] = {
-        PortExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
-                            DEFAULT_DRAW_RANGE, PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey SCENE_DRAW_KEYS[] = {
+        DecompExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
+                            DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
                             "Draw range of a system whose ini sets no space_farclip: ships and "
                             "small solars beyond it are not drawn. The far clip is this plus "
                             "1000. "
@@ -103,15 +103,15 @@ namespace
                             "away in systems without space_farclip; servers that forbid it need "
                             "their own check.")
             .AtLeast(0.0),
-        PortExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 10000.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 10000.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Radius around the camera within which ships and solars are "
                             "collected for drawing each frame. "
                             "In multiplayer this gives the player ships and solars drawn farther "
                             "away; servers that forbid it need their own check.")
             .AtLeast(0.0),
-        PortExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Far plane of the passes that draw distant solars, the star sphere "
                             "and asteroid bands, and of the level-of-detail pick of distant "
                             "solars. The far clip still ends the ordinary object pass. "
@@ -119,15 +119,15 @@ namespace
                             "and asteroid bands drawn farther away; servers that forbid it need "
                             "their own check.")
             .AtLeast(1000.0),
-        PortExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Deep inside a nebula the far plane its fog gives is cut back to the "
                            "system's far clip; otherwise the nebula's far plane is kept. "
                            "In multiplayer this gives the player a longer view deep inside a "
                            "nebula when off; servers that forbid it need their own check."),
     };
 
-    PortExtended::CRegistration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
+    DecompExtended::CRegistration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
 
     // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
     // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
@@ -639,19 +639,19 @@ namespace
     constexpr int MAX_OBJECT_LIGHTS = 8;
 
     // The number of lights that light one object ([Lighting] object_light_count of
-    // port_extended.ini).
+    // decomp_extended.ini).
     int s_ObjectLightCount = MAX_OBJECT_LIGHTS;
 
-    const PortExtended::CKey LIGHTING_KEYS[] = {
-        PortExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
-                          MAX_OBJECT_LIGHTS, PortExtended::SIDE_CLIENT, "lights",
+    const DecompExtended::CKey LIGHTING_KEYS[] = {
+        DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
+                          MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
                           "Most lights that light one object at a time: the system's light "
                           "sources and the effect lights in reach, largest range first. Weapon "
                           "and explosion lights have the smallest range and are left out first.")
             .Range(1.0, (double)MAX_OBJECT_LIGHTS),
     };
 
-    PortExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS);
+    DecompExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS);
 
     // nebula is the containing nebula, fogFactor the float lerp factor; camera is handed on to
     // the light list.

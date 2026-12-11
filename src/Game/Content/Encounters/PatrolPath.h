@@ -2,7 +2,7 @@
 // into a polyline of points.
 //
 // CSystemInfo owns the paths and every zone of a path points at it. The class name is the
-// port's.
+// decomp's.
 //
 // Retail: Content.dll.
 

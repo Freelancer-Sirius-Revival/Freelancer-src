@@ -10,7 +10,7 @@
 #include "Common/Hierarchy.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/CargoBarControl.h"
@@ -36,12 +36,12 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Fonts/FontImp.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "HUDComm.h"
 #include "Interface/EventHandler.h"
 #include "HUD_Core.h"
@@ -125,7 +125,7 @@ namespace
     const int TARGET_LEAD_MARK_NEVER = 2;
     int s_TargetLeadMark = TARGET_LEAD_MARK_NOT_SOLARS;
 
-    const PortExtended::CEnumName TARGET_LEAD_MARK_NAMES[] = {
+    const DecompExtended::CEnumName TARGET_LEAD_MARK_NAMES[] = {
         {"always", TARGET_LEAD_MARK_ALWAYS},
         {"not_solars", TARGET_LEAD_MARK_NOT_SOLARS},
         {"never", TARGET_LEAD_MARK_NEVER},
@@ -138,92 +138,92 @@ namespace
     const int CONTACT_LEAD_MARKS_MISSILES_ONLY = 2;
     int s_ContactLeadMarks = CONTACT_LEAD_MARKS_HOSTILE;
 
-    const PortExtended::CEnumName CONTACT_LEAD_MARK_NAMES[] = {
+    const DecompExtended::CEnumName CONTACT_LEAD_MARK_NAMES[] = {
         {"all", CONTACT_LEAD_MARKS_ALL},
         {"hostile", CONTACT_LEAD_MARKS_HOSTILE},
         {"missiles_only", CONTACT_LEAD_MARKS_MISSILES_ONLY},
     };
 
-    const PortExtended::CKey TARGETABLE_OBJECTS_KEYS[] = {
-        PortExtended::Enum("LeadMarks", "selected_target", &s_TargetLeadMark,
+    const DecompExtended::CKey TARGETABLE_OBJECTS_KEYS[] = {
+        DecompExtended::Enum("LeadMarks", "selected_target", &s_TargetLeadMark,
                            TARGET_LEAD_MARK_NOT_SOLARS, TARGET_LEAD_MARK_NAMES,
-                           PortExtended::SIDE_CLIENT,
+                           DecompExtended::SIDE_CLIENT,
                            "Lead mark of the selected target: always (solars too), not_solars "
                            "(ships, loot, missiles, mines and other objects that are no solar), "
                            "never."),
-        PortExtended::Enum("LeadMarks", "other_contacts", &s_ContactLeadMarks,
+        DecompExtended::Enum("LeadMarks", "other_contacts", &s_ContactLeadMarks,
                            CONTACT_LEAD_MARKS_HOSTILE, CONTACT_LEAD_MARK_NAMES,
-                           PortExtended::SIDE_CLIENT,
+                           DecompExtended::SIDE_CLIENT,
                            "Lead marks of on-screen contacts: hostile (hostile ships and mines), "
                            "all (every ship and every object that is not a missile), "
                            "missiles_only. Each setting marks a missile that homes in on the "
                            "player. "
                            "In multiplayer this gives the player lead marks on every ship (all); "
                            "servers that forbid it need their own check."),
-        PortExtended::Float("ContactMarkers", "far_size_factor", &s_ProjectNumerFar, 3000.0f,
-                            PortExtended::SIDE_CLIENT, "pixels x 100",
+        DecompExtended::Float("ContactMarkers", "far_size_factor", &s_ProjectNumerFar, 3000.0f,
+                            DecompExtended::SIDE_CLIENT, "pixels x 100",
                             "Bracket size of a contact farther than ten of its own radii: the "
                             "screen radius is this x radius / (10 x distance), clamped to "
                             "[min_screen_radius, 100]; 3000 joins the near formula without a step.")
             .AtLeast(0.0),
-        PortExtended::Float("ContactMarkers", "min_screen_radius", &s_BracketRadiusMin, 10.0f,
-                            PortExtended::SIDE_CLIENT, "pixels",
+        DecompExtended::Float("ContactMarkers", "min_screen_radius", &s_BracketRadiusMin, 10.0f,
+                            DecompExtended::SIDE_CLIENT, "pixels",
                             "Smallest screen radius of a contact bracket; from this radius up to "
                             "100 the bracket's corner arms shorten.")
             .Range(0.0, 99.0),
-        PortExtended::Float("ContactMarkers", "alpha_at_zero_distance", &s_MarkerFadeIntercept,
-                            1.25f, PortExtended::SIDE_CLIENT, "alpha",
+        DecompExtended::Float("ContactMarkers", "alpha_at_zero_distance", &s_MarkerFadeIntercept,
+                            1.25f, DecompExtended::SIDE_CLIENT, "alpha",
                             "Alpha of an idle contact's bracket at distance 0 before the clamp to "
                             "1 (halved for loot); at the defaults the bracket is opaque up to "
                             "625 m and gone at 3125 m."),
-        PortExtended::Float("ContactMarkers", "alpha_loss_per_metre", &s_MarkerFadeSlope,
-                            0.0004f, PortExtended::SIDE_CLIENT, "alpha per m",
+        DecompExtended::Float("ContactMarkers", "alpha_loss_per_metre", &s_MarkerFadeSlope,
+                            0.0004f, DecompExtended::SIDE_CLIENT, "alpha per m",
                             "Alpha an idle contact's bracket loses per metre of distance; 0 keeps "
                             "it from fading."),
-        PortExtended::Bool("ContactMarkers", "show_unhovered", &s_ShowUnhoveredMarkers, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactMarkers", "show_unhovered", &s_ShowUnhoveredMarkers, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Contacts other than the target and the one under the mouse show "
                            "their bracket; false draws it fully transparent."),
-        PortExtended::Bool("ContactMarkers", "draw_markers", &s_DrawContactMarkers, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactMarkers", "draw_markers", &s_DrawContactMarkers, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Contacts other than the target get brackets and lead marks; false "
                            "draws none."),
-        PortExtended::Bool("ContactMarkers", "mark_objects", &s_MarkObjects, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("ContactMarkers", "mark_objects", &s_MarkObjects, true,
+                           DecompExtended::SIDE_CLIENT,
                            "Objects in space get contact records; false leaves every object "
                            "without one, so none gets a bracket, lead mark or name label."),
-        PortExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
-                            3000.0f, PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
+                            3000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Distance within which another player's ship shows its name above "
                             "its bracket. "
                             "In multiplayer this gives the player other players' names at a longer "
                             "range; servers that forbid it need their own check.")
             .AtLeast(0.0),
-        PortExtended::Float("TargetBracket", "select_pulse_time", &s_SelectPulseSeconds, 0.3f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("TargetBracket", "select_pulse_time", &s_SelectPulseSeconds, 0.3f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target bracket's expansion after a target change; 0 "
                             "shows the bracket at once, without the lock sound.")
             .Range(0.0, 10.0),
-        PortExtended::Int("TargetBracket", "range_metres_limit", &s_RangeMetresLimit, 2000,
-                          PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Int("TargetBracket", "range_metres_limit", &s_RangeMetresLimit, 2000,
+                          DecompExtended::SIDE_CLIENT, "m",
                           "The range under the target bracket is shown in metres up to this "
                           "distance and in kilometres above it.")
             .AtLeast(0.0),
-        PortExtended::Bool("TargetBracket", "show_top_right_corner", &s_ShowTopRightCorner, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetBracket", "show_top_right_corner", &s_ShowTopRightCorner, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The target bracket draws its top right corner."),
-        PortExtended::Bool("TargetBracket", "show_bottom_left_corner", &s_ShowBottomLeftCorner,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetBracket", "show_bottom_left_corner", &s_ShowBottomLeftCorner,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The target bracket draws its bottom left corner."),
-        PortExtended::Bool("TargetBracket", "show_top_left_corner", &s_ShowTopLeftCorner, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetBracket", "show_top_left_corner", &s_ShowTopLeftCorner, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The target bracket draws its top left corner."),
-        PortExtended::Bool("TargetBracket", "show_bottom_right_corner", &s_ShowBottomRightCorner,
-                           true, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetBracket", "show_bottom_right_corner", &s_ShowBottomRightCorner,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The target bracket draws its bottom right corner."),
     };
 
-    PortExtended::CRegistration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
+    DecompExtended::CRegistration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
 
     // The constructor's IDS fetch into a 0x80-wchar buffer; a zero result leaves the buffer as
     // the empty string.
@@ -273,7 +273,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     m_WaypointRecord.Valid = 1;
     std::memset(&m_BestPathRecord, 0, sizeof(m_BestPathRecord));
     m_BestPathRecord.Valid = 1;
-    // Port-only: the original leaves m_HotIndex and m_HotScreenRadius unset in the constructor;
+    // Decomp-only: the original leaves m_HotIndex and m_HotScreenRadius unset in the constructor;
     // RebuildContacts sets both before any read.
     m_HotIndex = 0;
     m_HotScreenRadius = 0.0f;
@@ -2035,7 +2035,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         double edge = std::tan((double)ui->HalfFovXDeg *
                                (double)0.0174533f) *
                       (double)(-(-1.3f)) * (double)0.945f;
-        // Port-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
+        // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
         edge *= SpaceCameraHorPlusScale(ui);
         if (!(local.x > 0.0f))
             edge = -edge;

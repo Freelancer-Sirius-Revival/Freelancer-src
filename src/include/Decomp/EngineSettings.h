@@ -1,4 +1,4 @@
-// The setters the engine DLLs export for their port_extended.ini keys.
+// The setters the engine DLLs export for their decomp_extended.ini keys.
 //
 // The engine DLLs do not link Common.dll, which holds the loader. freelancer.exe declares their
 // keys (Client/Core/EngineSettings.cpp) and, when the file changes a value, finds the setter in
@@ -8,7 +8,7 @@
 //
 // A DLL that defines setters defines ENGINE_SETTINGS_EXPORTS before including this header.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

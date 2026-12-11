@@ -28,7 +28,7 @@
 // RPCPacketFactory<T> (RPC/Packet.h) is that body.
 //
 // CONSTRUCTORS store exactly what the original constructor stores and nothing else: the
-// original operator new does not zero, so neither does the port. The base stores (a 1,
+// original operator new does not zero, so neither does the decomp. The base stores (a 1,
 // the packet id and three zeroes) are CRPCRefObject's and CDAPacket's; the rest is listed
 // per class. A byte the original copies out of uninitialised stack memory (the empty
 // allocator object of an MSVCP60 container, for one) is stored as 0; nothing ever reads it.

@@ -44,7 +44,7 @@ public:
                                  float radius) override;
     const Transform* DACOM_API GetViewTransform() override;
 
-    // The common prefix's remaining slots, plus two port-only placeholders.
+    // The common prefix's remaining slots, plus two decomp-only placeholders.
     int DACOM_API ProjectVec(Vector* out3, const Vector* world) override;
     void GetVelocity(Vector* out3) override;
     int SetProperty(char const* key, char const* value) override;

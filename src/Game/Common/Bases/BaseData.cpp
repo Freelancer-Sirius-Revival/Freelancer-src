@@ -13,7 +13,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
@@ -33,16 +33,16 @@ namespace
     // The ship_repair_cost of a base whose section does not set it.
     float s_DefaultShipRepairCost = 0.33f;
 
-    const PortExtended::CKey BASE_KEYS[] = {
-        PortExtended::Float("Bases", "default_ship_repair_cost", &s_DefaultShipRepairCost, 0.33f,
-                            PortExtended::SIDE_CLIENT, "credits per hit point",
+    const DecompExtended::CKey BASE_KEYS[] = {
+        DecompExtended::Float("Bases", "default_ship_repair_cost", &s_DefaultShipRepairCost, 0.33f,
+                            DecompExtended::SIDE_CLIENT, "credits per hit point",
                             "ship_repair_cost of a base whose [BaseInfo] section does not give "
                             "one: the price of one missing hit point of hull or ship part at the "
                             "repair dealer.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_BaseKeysRegistration(BASE_KEYS);
+    DecompExtended::CRegistration s_BaseKeysRegistration(BASE_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------

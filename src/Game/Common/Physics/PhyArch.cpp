@@ -175,7 +175,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
 
     // The unchecked reads below land in variables retail never re-initialises, so a failed
     // read keeps the previous part's or chunk's value. Retail leaves them uninitialised before
-    // the first read; the port starts them at 0.
+    // the first read; the decomp starts them at 0.
     unsigned partID = 0;
     int chunkCount = 0;
     unsigned surfaceSize = 0;

@@ -34,7 +34,7 @@
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Common/PubAI.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -986,7 +986,7 @@ namespace
     // class 0), JobStruct::ATTACK_WEAPON_* flags.
     unsigned int s_RmNpcWeaponsVsFighters = pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS;
 
-    const PortExtended::CEnumName RM_NPC_WEAPON_NAMES[] = {
+    const DecompExtended::CEnumName RM_NPC_WEAPON_NAMES[] = {
         {"GUNS", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS},
         {"GUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUIDED},
         {"UNGUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_UNGUIDED},
@@ -994,35 +994,35 @@ namespace
     };
 
     // The countdown also fails the mission at one second left, so it needs more than one second.
-    const PortExtended::CKey RANDOM_MISSION_KEYS[] = {
-        PortExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
-                            30.0f, PortExtended::SIDE_SERVER, "s",
+    const DecompExtended::CKey RANDOM_MISSION_KEYS[] = {
+        DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
+                            30.0f, DecompExtended::SIDE_SERVER, "s",
                             "Time the player has in single player to return to the combat area "
                             "of a random mission before it fails.")
             .AtLeast(2.0),
-        PortExtended::Float("RandomMission", "return_to_battle_time_mp", &s_RmReturnToBattleTimeMp,
-                            45.0f, PortExtended::SIDE_SERVER, "s",
+        DecompExtended::Float("RandomMission", "return_to_battle_time_mp", &s_RmReturnToBattleTimeMp,
+                            45.0f, DecompExtended::SIDE_SERVER, "s",
                             "Time the players have in multiplayer to return to the combat area of "
                             "a random mission before it fails.")
             .AtLeast(2.0),
-        PortExtended::Float("RandomMission", "wave_spawn_distance", &s_RmWaveSpawnDistance,
-                            2625.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("RandomMission", "wave_spawn_distance", &s_RmWaveSpawnDistance,
+                            2625.0f, DecompExtended::SIDE_SERVER, "m",
                             "Start radius of the search for a free place for every ship group of "
                             "a random mission after the first.")
             .AtLeast(0.0),
-        PortExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance random mission NPCs stay within around their group's spawn "
                             "point or the main battle; they attack ships within twice this.")
             .AtLeast(0.0),
-        PortExtended::Flags("RandomMission", "npc_weapons_vs_fighters", &s_RmNpcWeaponsVsFighters,
+        DecompExtended::Flags("RandomMission", "npc_weapons_vs_fighters", &s_RmNpcWeaponsVsFighters,
                             pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS,
-                            RM_NPC_WEAPON_NAMES, PortExtended::SIDE_SERVER,
+                            RM_NPC_WEAPON_NAMES, DecompExtended::SIDE_SERVER,
                             "Weapons random mission NPCs use against fighters; against weapons "
                             "platforms, solars and anything else they use all four."),
     };
 
-    PortExtended::CRegistration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
+    DecompExtended::CRegistration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
 
     // The x87 squared distance of ResolveLine and OnSucceeded: the three differences kept in
     // extended precision, summed (x*x + z*z) + y*y.

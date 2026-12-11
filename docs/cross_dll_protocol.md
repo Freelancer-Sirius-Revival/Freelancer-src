@@ -30,7 +30,7 @@ In comments an IID is written as a string.
 
 ## 3. Argument counts and calling conventions
 
-These are mistakes that have occurred in the port.
+These are mistakes that have occurred in the decomp.
 
 - **`RET imm16` gives the number of bytes the callee pops.** `__thiscall` (object in `ECX`) also pops its arguments in the callee. With the object as an explicit argument on the stack, the number of arguments is `imm/4 - 1`. With `__thiscall`, it is `imm/4`. The calling side decides, and within one interface the conventions can differ per slot. The first instructions of a function are not enough to tell.
 - **A balanced stack does not prove that a call is right.** `__stdcall(a, b)` and `__thiscall(a, b)` pop the same 8 bytes. The receiver in `ECX` does not show in the argument count. If the original reloads `ECX` right before `CALL [vtable+N]` and reads it nowhere else, the call is `__thiscall`. MSVC makes an indirect `__thiscall` call through a virtual function declared `__thiscall`, not through a function pointer. Helpers written in assembly are not needed.

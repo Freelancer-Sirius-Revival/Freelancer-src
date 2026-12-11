@@ -60,7 +60,7 @@ public:
 };
 
 // IVP_Environment::interval_gate, set_time'd once per
-// IVP_Environment::simulate_dtime. Port-local name. Raises bWithinInterval while
+// IVP_Environment::simulate_dtime. Decomp-local name. Raises bWithinInterval while
 // less than Threshold has passed since the last time let through (kept in a
 // file-static). Nothing reads the flag, Field_0x00 or the two vectors.
 class IVP_Env_Interval_Gate
@@ -159,7 +159,7 @@ public:
     uint16_t EnqueueEvent(void* Payload, float EventHi, float EventLo);
 
     // Retail takes the payload and reads the handle from it; the
-    // port takes the handle, which both call sites already hold.
+    // decomp takes the handle, which both call sites already hold.
     void CancelEvent(int32_t Handle);
 
     // EnqueueEvent plus the write-back into the listener's handle.
@@ -591,7 +591,7 @@ struct IVP_Event_Collision; // ivp_listener.h
 // ============================================================================
 
 // ----------------------------------------------------------------------------
-// IVP_Environment_Create_Parms: port-local name for the read-only descriptor
+// IVP_Environment_Create_Parms: decomp-local name for the read-only descriptor
 // the constructor takes. A non-null sub-manager is adopted as-is (not owned);
 // a null one makes the environment construct its own.
 // ----------------------------------------------------------------------------

@@ -30,7 +30,7 @@ enum GunTransportEventType : unsigned long
     GUN_TRANSPORT_CONNECTED = 0,
     GUN_TRANSPORT_CONNECT_FAILED = 1,
     GUN_TRANSPORT_DISCONNECTED = 2,
-    // Port-only: posted by the connection's Disconnect for the sink it closed, behind every event
+    // Decomp-only: posted by the connection's Disconnect for the sink it closed, behind every event
     // of that sink; the sink is deleted when it is handled.
     GUN_TRANSPORT_SINK_RELEASED = 5,
 };
@@ -43,7 +43,7 @@ struct GunTransportEvent
 };
 
 // The transport event {kind, sink, result} posted to queue as a GUN_QUEUE_ITEM_TRANSPORT_EVENT,
-// copied by the queue (the derived sink's reports and the connection's port-only
+// copied by the queue (the derived sink's reports and the connection's decomp-only
 // GUN_TRANSPORT_SINK_RELEASED). Returns the post's result.
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result);
 

@@ -10,7 +10,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/ResaleFractions.h"
 #include "Common/StringCache.h"
 #include "Common/Constants.h"
@@ -27,7 +27,7 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/EquipmentArchetype.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include <climits>
 #include <cmath>
 #include <cstdarg>
@@ -39,7 +39,7 @@
 #include <set>
 #include <string>
 
-// The keys of port_extended.ini this file reads, and the state of each session.
+// The keys of decomp_extended.ini this file reads, and the state of each session.
 namespace
 {
     // Measured values are logged at all ([AntiCheat] log_measured).
@@ -55,55 +55,55 @@ namespace
     // ([AntiCheat] mining_report_distance).
     float s_MiningReportDistance = 2000.0f;
 
-    const PortExtended::CKey ANTI_CHEAT_KEYS[] = {
-        PortExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey ANTI_CHEAT_KEYS[] = {
+        DecompExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
+                           DecompExtended::SIDE_SERVER,
                            "Logs a client whose hit rate, hit range, mining rate, speed, position "
                            "jumps or trade distance exceed what the server computes by more than "
                            "the margin of that measure. Such reports are never refused."),
-        PortExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Hits of the player's own shots over ten seconds beyond the shots "
                              "its launchers can fire before the rate is logged.")
             .AtLeast(0.0),
-        PortExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Distance from the shooting ship to the hit object beyond the gun's "
                              "range, and of the reported impact point from the hit object beyond "
                              "its radius, before the hit is logged (plus 100 m for lag).")
             .AtLeast(0.0),
-        PortExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Mining reports over ten seconds beyond the shots the player's "
                              "launchers can fire before the rate is logged.")
             .AtLeast(0.0),
-        PortExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Average speed of a player ship over two seconds beyond the cruise "
                              "speed before it is logged. Trade lanes and the seconds after a "
                              "launch, a jump or a lane are not measured.")
             .AtLeast(0.0),
-        PortExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Distance between two position reports of a player ship beyond "
                              "cruise speed times the time between them (plus 50 m) before the "
                              "jump is logged.")
             .AtLeast(0.0),
-        PortExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, 100.0,
-                             PortExtended::SIDE_SERVER, "percent",
+        DecompExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, 100.0,
+                             DecompExtended::SIDE_SERVER, "percent",
                              "Distance between two trading ships beyond 1500 m when the trade "
                              "completes before it is logged. 1500 m is the default of the "
                              "client's [Trade] max_distance; the server expects its clients to "
                              "keep that value.")
             .AtLeast(0.0),
-        PortExtended::Float("AntiCheat", "mining_report_distance", &s_MiningReportDistance,
-                            2000.0f, PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("AntiCheat", "mining_report_distance", &s_MiningReportDistance,
+                            2000.0f, DecompExtended::SIDE_SERVER, "m",
                             "Farthest a mined asteroid may lie from the reporting ship and outside "
                             "the lootable zone it was mined in; a report beyond it is ignored.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_AntiCheatKeysRegistration(ANTI_CHEAT_KEYS);
+    DecompExtended::CRegistration s_AntiCheatKeysRegistration(ANTI_CHEAT_KEYS);
 
     // Seconds over which hit and mining reports are counted.
     const double RATE_WINDOW = 10.0;

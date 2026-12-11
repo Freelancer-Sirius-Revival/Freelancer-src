@@ -45,7 +45,7 @@ namespace
     // DirectPlay's DPNERR_USERCANCEL, the result of a session the library closes itself.
     constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
 
-    // The 16-bit offset of a record loop must move forward. Port: the original keeps going when
+    // The 16-bit offset of a record loop must move forward. Decomp: the original keeps going when
     // it does not (see the callers).
     bool IsProgress(unsigned long offset, unsigned long next)
     {
@@ -289,7 +289,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
             // The original keeps going when the 16-bit offset does not move forward
             // (a record of a type from 2 to 999, or a clock record whose lengths add up to
-            // 0xfff8): the loop never ends. The port takes the rest of the data as consumed.
+            // 0xfff8): the loop never ends. The decomp takes the rest of the data as consumed.
             if (!IsProgress(offset, next))
             {
                 all = true;
@@ -302,7 +302,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
     unsigned long taken = (unsigned short)offset;
     // The original subtracts the 16-bit offset from *size even when the last record claimed more
     // than the data holds; the size then wraps and the glue's reader reads past the
-    // data. The port takes the data as consumed then.
+    // data. The decomp takes the data as consumed then.
     if (all || taken > *size)
         taken = *size;
     *data += taken;
@@ -371,7 +371,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
                                    (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
                                    time);
         // The original keeps going when the 16-bit offset does not move forward; the
-        // loop then never ends. The port stops there.
+        // loop then never ends. The decomp stops there.
         if (!IsProgress(offset, offset + taken))
             break;
         offset += taken;

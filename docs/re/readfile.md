@@ -7,7 +7,7 @@
 
 Almost all reading of `DATA` goes through it, starting with `DALib::OpenData`.
 
-This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The port is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
+This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The decomp is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
 
 ## Registration
 
@@ -67,14 +67,14 @@ The offsets must be smaller than the file size, and the file size must be greate
 
 ## General rules
 
-- **Path joining** (`FUN_06b75420`, used by DOS and by UTF `+0xA4`): an absolute path (leading `\`, `/` or `X:`) is copied as it is. Otherwise a separator is appended to the root, a leading `.\` is dropped, and each leading `..` removes the previous component. On a buffer overflow it fails. The original has undefined behaviour here: a root of length `OutChars-1` without a trailing separator writes the terminator past the buffer. The callers in the port provide a buffer that is one byte larger.
-- **Masks** for UTF search: `*` matches the rest of the pattern, `?` matches one character, the comparison ignores case, and `\` is the same as `/`. A pattern without a dot gets `.*`. A pattern that starts with `.` gets a `*` prefix. A name without a dot gets a trailing `.`. The folding table is indexed by a signed byte, so characters `0x80…0xFF` read the 128 bytes of `.data` before the table. The port copies them from the PE. DOS `FindFirst` does not use this matcher. It calls Win32 `FindFirstFileA` on the joined path.
-- **DOS `FindFirst` is broken in the original.** It checks the result of the path join the wrong way round. A successful join gives `-1` and `LastError 0xA1`. The port reproduces this. The search that works is UTF (EngBase calls it with the mask `"*"` on the `Cmpnd` node). It returns a 1-based search slot number. `FindNext` fills `WIN32_FIND_DATA` with the flags, time, size and name of the node.
+- **Path joining** (`FUN_06b75420`, used by DOS and by UTF `+0xA4`): an absolute path (leading `\`, `/` or `X:`) is copied as it is. Otherwise a separator is appended to the root, a leading `.\` is dropped, and each leading `..` removes the previous component. On a buffer overflow it fails. The original has undefined behaviour here: a root of length `OutChars-1` without a trailing separator writes the terminator past the buffer. The callers in the decomp provide a buffer that is one byte larger.
+- **Masks** for UTF search: `*` matches the rest of the pattern, `?` matches one character, the comparison ignores case, and `\` is the same as `/`. A pattern without a dot gets `.*`. A pattern that starts with `.` gets a `*` prefix. A name without a dot gets a trailing `.`. The folding table is indexed by a signed byte, so characters `0x80…0xFF` read the 128 bytes of `.data` before the table. The decomp copies them from the PE. DOS `FindFirst` does not use this matcher. It calls Win32 `FindFirstFileA` on the joined path.
+- **DOS `FindFirst` is broken in the original.** It checks the result of the path join the wrong way round. A successful join gives `-1` and `LastError 0xA1`. The decomp reproduces this. The search that works is UTF (EngBase calls it with the mask `"*"` on the `Cmpnd` node). It returns a 1-based search slot number. `FindNext` fills `WIN32_FIND_DATA` with the flags, time, size and name of the node.
 - The DOS "write" slots refuse and do nothing (the original has no `WriteFile` import). MEM does the writing: `Write` and the growth of the buffer round the end up to 64 KB.
 - Memory-mapping slots `+0x3C`, `+0x40` and `+0x44`: for DOS these do not create a new `CreateFileMapping` or `MapViewOfFile`. They return a token over a mapping that already exists (`protect` must be `2` and `access` must be `4`, otherwise the error is `5`). `+0x44` does not call `UnmapViewOfFile`. For a nested UTF the token gives a pointer into the mapping of the parent. A top-level UTF refuses.
 - **`SearchPath`**: `SetPath` splits the string on `;` (empty segments are skipped) and opens the entries from right to left. Each entry is cut at its first component (`\\server\share`, `X:\dir`, or up to the first separator) and opened as a DOS object. The remainder is taken relative to it. `CreateInstance` tries the children in order. The initial result is `-6`. `0` is returned immediately. Otherwise the result of the last child is returned. `GetPath` copies the stored string (buffer `0x108`).
 
-## Differences in the port and gaps
+## Differences in the decomp and gaps
 
 - Containers are `std::map` and `std::vector` instead of VC6 trees. MEM uses `FMemDataBuffer` composition instead of multiple-inheritance adaptors.
 - The UTF allocator of the `0x0C` walker is not reproduced exactly. The installed data has no `0x0C` format.

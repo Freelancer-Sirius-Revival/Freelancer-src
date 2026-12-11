@@ -36,7 +36,7 @@ struct SystemZone;             // SystemZoneEnumerator.h
 // factories of its two halves: the parameter object ("TLParams" / "SPParams") and the
 // populator ("TLPzr" / "SPPzr") that reads the section into it and decides when it spawns.
 // TL is "TL_Attack" (the trade-lane attack), SP "SP_Attack". The class names are the
-// port's.
+// decomp's.
 // =======================================================================================
 
 // CRandEncParams::Positions element: "formation_position" -- a spawn point and its weight.
@@ -271,7 +271,7 @@ private:
 // first element whose running float sum reaches R is picked (an unordered compare keeps
 // walking); none -> end.
 // Deviation: where retail then uses the list's head node (an empty list, a zero sum, a walk
-// past the end), it reads the sentinel's uninitialised value; every caller in the port stops
+// past the end), it reads the sentinel's uninitialised value; every caller in the decomp stops
 // on end() instead.
 template <typename ElementType>
 typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementType>* elements,

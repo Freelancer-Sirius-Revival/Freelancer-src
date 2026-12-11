@@ -16,7 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "ReadFile/ReadFile.h" // IFileSystem : IComponentFactory (DALib::g_DataFileSystem into DeformLODDesc)
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <stdint.h>
 #include <string.h>

@@ -68,7 +68,7 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
     const unsigned char* cur = reinterpret_cast<const unsigned char*>(buffer);
     do
     {
-        // Port-only: the original steps by Length + 8 and takes that from size without a test,
+        // Decomp-only: the original steps by Length + 8 and takes that from size without a test,
         // reads the fixed records' fields whatever Length says and the text to its terminator;
         // here the read returns false at a record that does not fit in the bytes left, a fixed
         // record shorter than its fields, or a text record without a terminator.
@@ -174,7 +174,7 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
 
     while (size != 0 && written < maxSize)
     {
-        // Port-only: the original steps by Length + 8 and takes that from size without a test
+        // Decomp-only: the original steps by Length + 8 and takes that from size without a test
         // (a Length of 0xfffffff8 never moves) and runs wcslen on a text record with no bound;
         // here the walk ends (false, the text so far kept) at a record that does not fit in
         // the bytes left or a text record without a terminator.

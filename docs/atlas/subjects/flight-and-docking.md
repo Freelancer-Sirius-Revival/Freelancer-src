@@ -20,7 +20,7 @@ Flying is input on the client turned into throttle and steering of the player's 
 - Common: the dock behavior, the lane and launch actions and the engine.
 - Content: dock queues, lane requests and the radio lines of stations in `src/Game/Content/SpaceSupport`.
 - Server: [[CSrvShip::RequestEvent]] and the system's dock queue.
-- freelancer: the maneuver bar, the cameras and the lane ring effects.
+- Freelancer: the maneuver bar, the cameras and the lane ring effects.
 
 ## Data files
 - DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, cruise charge time and cruise speed.

@@ -1,7 +1,7 @@
 // The list server's settings: the table of limits with their defaults and bounds, read from
 // listserver.ini beside the program, and the command-line overrides.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

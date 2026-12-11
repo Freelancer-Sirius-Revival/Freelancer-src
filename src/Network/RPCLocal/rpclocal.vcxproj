@@ -87,7 +87,7 @@
     </ProjectReference>
     <!-- Common.lib is linked above (retail imports COMMON.DLL FmtStr exports); the
          reference makes MSBuild build Common before rpclocal links against it, the
-         same way freelancer.vcxproj orders itself after Common. -->
+         same way Freelancer.vcxproj orders itself after Common. -->
     <ProjectReference Include="..\..\Game\Common\Common.vcxproj">
       <Project>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</Project>
     </ProjectReference>

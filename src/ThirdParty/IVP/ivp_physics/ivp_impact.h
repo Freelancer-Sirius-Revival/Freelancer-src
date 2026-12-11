@@ -1,14 +1,14 @@
 // Declarations of the IVP impact system: the long-term impact solve of a contact and the
 // IVP_Impact_System that propagates an impact through the pushed cores.
 //
-// The mapping from the port's class names to the Ipion SDK's is in the block below.
+// The mapping from the decomp's class names to the Ipion SDK's is in the block below.
 //
 // Retail: Common.dll (Ipion physics), IVP_Impact_System.
 
 #pragma once
 
 // The Ipion impact system. Names are the Ipion SDK's roles (IVP_Mindist::do_impact,
-// IVP_Impact_Solver_Long_Term::do_impact_long_term, IVP_Impact_System). Port names of the
+// IVP_Impact_Solver_Long_Term::do_impact_long_term, IVP_Impact_System). Decomp names of the
 // classes, from ivp_mindist.h:
 //   IVP_Impact_Solver_Long_Term    = Ipion's name (the contact point's Owner)
 //   IVP_Contact_Point              = Ipion's name

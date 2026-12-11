@@ -9,7 +9,7 @@
 // CLogBudget keeps the log of these events to 20 lines a second. ConnectionAddressKey gives the
 // address a connect counts under.
 //
-// CDPServer drives both (DPServer.cpp). Port-only: no retail counterpart.
+// CDPServer drives both (DPServer.cpp). Decomp-only: no retail counterpart.
 
 #pragma once
 

@@ -2,7 +2,7 @@
 // pose and the status interface, with their flags.
 //
 // The IIDs are DACOM strings, not COM GUIDs. DALib holds the live manager in DALib::g_Sound and
-// freelancer drives it from ClientSoundArch.cpp. Everything private to the port (the DirectSound
+// freelancer drives it from ClientSoundArch.cpp. Everything private to the decomp (the DirectSound
 // GUIDs, the instance and attached nodes, the factory) stays in
 // src/Engine/SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
 //
@@ -80,7 +80,7 @@ struct ISoundArchetype : IDAComponent
 // THE BASE CLASS DOES NOT IMPLEMENT THE 3D METHODS. In Sound::Source and Sound::StreamedSource
 // GetPosition, GetConeAngles, GetConeOrientation, GetConeOutsideVolume and GetVelocity answer
 // "unsupported" (0xFFFFFFF9); only Sound::Source3D has real bodies. The mixer guards every one
-// of those calls with Is3d(), so this is not a behavioural difference, but the port mirrors it:
+// of those calls with Is3d(), so this is not a behavioural difference, but the decomp mirrors it:
 // CSoundSource answers "unsupported" and CSpatialSource overrides.
 struct ISoundSource : IDAComponent
 {
@@ -183,7 +183,7 @@ struct ISoundSource : IDAComponent
 //
 // Freelancer.exe never supplies one: both of its MixerTick calls pass 0, and its sound loop
 // moves the listener itself through SetOrientationFromMatrix / SetListenerPosition /
-// SetListenerVelocity just before. No port class implements it.
+// SetListenerVelocity just before. No decomp class implements it.
 struct ISoundListenerPose : IDAComponent
 {
     virtual int DACOM_API GetOrientation(Vector* outFront, Vector* outUp) = 0;

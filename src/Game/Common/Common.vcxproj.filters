@@ -81,7 +81,7 @@
     <ClCompile Include="Core\DataConfig.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\PortExtended.cpp">
+    <ClCompile Include="Core\DecompExtended.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp">
@@ -716,10 +716,10 @@
     <ClInclude Include="Core\GeometryInternal.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="Core\PortExtendedInternal.h">
+    <ClInclude Include="Core\DecompExtendedInternal.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <None Include="Core\PortExtendedNames.inc">
+    <None Include="Core\DecompExtendedNames.inc">
       <Filter>Core</Filter>
     </None>
     <ClInclude Include="Objects\ObjectInternal.h">
@@ -797,7 +797,7 @@
     <ClInclude Include="..\..\include\Common\StrafeDir.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\Port\OptionalFixes.h">
+    <ClInclude Include="..\..\include\Decomp\OptionalFixes.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\RoomData.h">
@@ -827,7 +827,7 @@
     <ClInclude Include="..\..\include\Common\Constants.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\Common\PortExtended.h">
+    <ClInclude Include="..\..\include\Common\DecompExtended.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\Reputation.h">

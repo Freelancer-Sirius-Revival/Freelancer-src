@@ -313,7 +313,7 @@ private:
 };
 
 // The combat area radius of a random mission up to its main battle ([RandomMission]
-// combat_area_radius of port_extended.ini).
+// combat_area_radius of decomp_extended.ini).
 extern float g_RmCombatAreaRadius;
 
 // The radius of the stay-in-range directive of random mission NPCs around their group or the
@@ -437,7 +437,7 @@ protected:
 
 // The "return to the combat area" countdown of the vignette machine, in seconds: the
 // single-player time, set to the multiplayer time by every runtime machine built outside single
-// player ([RandomMission] return_to_battle_time_sp and _mp of port_extended.ini).
+// player ([RandomMission] return_to_battle_time_sp and _mp of decomp_extended.ini).
 extern float g_RmReturnToBattleTime;
 
 // The runtime machine's states (RM_STATE_IDLE..RM_STATE_START the base's, the others the

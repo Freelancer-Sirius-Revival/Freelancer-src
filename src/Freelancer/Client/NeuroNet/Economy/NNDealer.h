@@ -36,7 +36,7 @@ enum BuyLimitReason
     BUY_REASON_AMMO_LIMIT = 11          // MAX_PLAYER_AMMO
 };
 
-// [Dealer] rank_requirement and rank_requirement_in_multiplayer of port_extended.ini (defined in
+// [Dealer] rank_requirement and rank_requirement_in_multiplayer of decomp_extended.ini (defined in
 // NNDealer.cpp): the dealers refuse goods and ships above the player's rank, in single player and,
 // with the second, in multiplayer.
 extern bool g_DealerRankRequirement;
@@ -45,7 +45,7 @@ extern bool g_DealerRankRequirementInMultiplayer;
 // Whether the dealers test the player's rank in this game.
 bool DealerRankRequirementApplies();
 
-// The equipment classes of the class lists of port_extended.ini ([Dealer] unsellable_classes,
+// The equipment classes of the class lists of decomp_extended.ini ([Dealer] unsellable_classes,
 // untransferable_classes, [ShipDealer] classes_left_on_old_ship), one bit each from
 // A_CLASS_COMMODITY on.
 enum DealerClassBit : unsigned int
@@ -86,11 +86,11 @@ enum DealerClassBit : unsigned int
 // The bit of classType in DealerClassBit; 0 for a class outside A_CLASS_COMMODITY .. A_CLASS_ARMOR.
 unsigned int DealerClassBitOf(int classType);
 
-// [ShipDealer] classes_left_on_old_ship of port_extended.ini (defined in NNDealer.cpp): the
+// [ShipDealer] classes_left_on_old_ship of decomp_extended.ini (defined in NNDealer.cpp): the
 // DealerClassBit classes CNNInventory::TransferEquipmentFromDealer leaves on the old ship.
 extern unsigned int g_ClassesLeftOnOldShip;
 
-// [Dealer] reputation_too_low_ids of port_extended.ini (defined in NNDealer.cpp): the message of
+// [Dealer] reputation_too_low_ids of decomp_extended.ini (defined in NNDealer.cpp): the message of
 // the equipment and ship dealers for a good or ship whose required reputation the base does not
 // meet.
 extern int g_ReputationTooLowIds;

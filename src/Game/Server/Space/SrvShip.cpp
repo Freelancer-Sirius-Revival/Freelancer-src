@@ -22,24 +22,24 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
-// The keys of port_extended.ini this file reads.
+// The keys of decomp_extended.ini this file reads.
 namespace
 {
     // ApplyDamageRatio divides the zone damage to the hull by the armour's HitPtsScale
     // ([Damage] armor_reduces_zone_damage).
     bool s_ArmorReducesZoneDamage = true;
 
-    const PortExtended::CKey SHIP_KEYS[] = {
-        PortExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
-                           true, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey SHIP_KEYS[] = {
+        DecompExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
+                           true, DecompExtended::SIDE_SERVER,
                            "Armour upgrades reduce the hull damage of damaging zones (radiation, "
                            "nebula clouds) as they reduce every other hull damage. Off: zone "
                            "damage ignores armour."),
     };
 
-    PortExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+    DecompExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
 } // namespace
 
 // Retail: 0x06d00e80

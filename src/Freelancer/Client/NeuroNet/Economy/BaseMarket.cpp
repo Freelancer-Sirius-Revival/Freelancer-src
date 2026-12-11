@@ -9,7 +9,7 @@
 #include "Space/PlayerSpawn.h"
 
 #include "Common/GoodList.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 
@@ -26,29 +26,29 @@ namespace
     // stock_from_market_file).
     bool s_StockFromMarketFile = false;
 
-    const PortExtended::CKey MARKET_KEYS[] = {
-        PortExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
-                            PortExtended::SIDE_CLIENT, "credits",
+    const DecompExtended::CKey MARKET_KEYS[] = {
+        DecompExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
+                            DecompExtended::SIDE_CLIENT, "credits",
                             "Highest unit price of a good at a base; a higher price (base price "
                             "times the base's price variance) is cut to it. The server prices "
                             "the player's worth without this limit. A multiplayer server "
                             "computes purchase prices with the default value; client and server "
                             "are expected to use the same value.")
             .AtLeast(0.0),
-        PortExtended::Int("Market", "default_stock", &s_DefaultStock, 2130706432,
-                          PortExtended::SIDE_CLIENT, "units",
+        DecompExtended::Int("Market", "default_stock", &s_DefaultStock, 2130706432,
+                          DecompExtended::SIDE_CLIENT, "units",
                           "Stock the client gives a good whose market entry has a minimum stock "
                           "other than 0 and a maximum stock above 0; buying lowers it until the "
                           "next docking. 0 hides such goods.")
             .AtLeast(0.0),
-        PortExtended::Bool("Market", "stock_from_market_file", &s_StockFromMarketFile, false,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Market", "stock_from_market_file", &s_StockFromMarketFile, false,
+                           DecompExtended::SIDE_CLIENT,
                            "Such a good's stock is the maximum stock of its market entry in "
                            "place of default_stock. The client refills it at every docking; "
                            "the server does not count stock."),
     };
 
-    PortExtended::CRegistration s_MarketKeysRegistration(MARKET_KEYS);
+    DecompExtended::CRegistration s_MarketKeysRegistration(MARKET_KEYS);
 } // namespace
 
 // Retail: 0x00437de0

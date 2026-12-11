@@ -310,7 +310,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
 {
     HKEY key = nullptr;
     bool result = false;
-    // Port-only: the original leaves the 0x2c-byte stack buffer unset; here it starts zeroed.
+    // Decomp-only: the original leaves the 0x2c-byte stack buffer unset; here it starts zeroed.
     char buffer[0x2c] = {};
     if (RegOpenKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)

@@ -57,7 +57,7 @@ public:
     IVP_U_Vector<IVP_Sim_Unit_Controller_Bucket> ControllerBuckets;  // no inline storage
 
     // Sets Cores' inline buffer, ControllerBuckets = {0,0,null} and State's low
-    // byte to 8. Port-only: the original ANDs State with 0xffffc008 (keeping
+    // byte to 8. Decomp-only: the original ANDs State with 0xffffc008 (keeping
     // the allocation's upper bits) and leaves Prev/Next uninitialized until the
     // unit is first pushed onto a manager list; here they start at zero. Only
     // the low byte of State and the pushed links are ever read, so this is not

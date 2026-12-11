@@ -3,7 +3,7 @@
 //
 // CRandomMissionObject has its bodies in RandomMissionObject.cpp; CDestroyMission is the
 // controller that CreateInstance builds, with bodies in DestroyMission.cpp. A random mission
-// object is a CMissionObject and a CStateMachineGroup. The class names are the port's.
+// object is a CMissionObject and a CStateMachineGroup. The class names are the decomp's.
 //
 // Retail: Content.dll.
 

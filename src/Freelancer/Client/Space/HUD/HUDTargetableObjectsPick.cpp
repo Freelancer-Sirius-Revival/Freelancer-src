@@ -7,14 +7,14 @@
 #include "HUDTargetableObjects.h"
 #include "Common/Hierarchy.h"
 #include "Common/Solar.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/Archetype.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/RenderMgr.h"
 #include "HUD_Waypoint.h"
 #include "Common/Mouse.h"
@@ -40,9 +40,9 @@ namespace
     // The length of CameraRayPick's ray ([Targeting] mouse_pick_distance).
     float s_PickRayLength = 1.0e7f;
 
-    const PortExtended::CKey PICK_KEYS[] = {
-        PortExtended::Float("Targeting", "mouse_pick_distance", &s_PickRayLength, 1.0e7f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey PICK_KEYS[] = {
+        DecompExtended::Float("Targeting", "mouse_pick_distance", &s_PickRayLength, 1.0e7f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Length of the ray under the mouse cursor that picks an object in "
                             "space. "
                             "In multiplayer this gives the player objects picked with the mouse at "
@@ -50,7 +50,7 @@ namespace
             .Range(1.0, 1.0e9),
     };
 
-    PortExtended::CRegistration s_PickKeysRegistration(PICK_KEYS);
+    DecompExtended::CRegistration s_PickKeysRegistration(PICK_KEYS);
 
     // The bracket test of PickUnderCursor and FindPickableNearCursor: the edges are computed in
     // double, and each edge fails when unordered.

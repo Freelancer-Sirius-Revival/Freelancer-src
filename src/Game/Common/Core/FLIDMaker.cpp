@@ -261,7 +261,7 @@ int FLIDMaker::Initialize()
 }
 
 // Initialize's result is not checked (a failed allocation faults on the next read, as in the
-// original). Port-only: the original copies the name into a 0x100-byte stack buffer unbounded;
+// original). Decomp-only: the original copies the name into a 0x100-byte stack buffer unbounded;
 // here at most 0xff bytes are copied and hashed.
 // Retail: 0x0630d1f0
 unsigned int FLIDMaker::CreateStaticID(char const* name)
@@ -341,7 +341,7 @@ char const* IDString::GetString() const
 // IServerTypes.h, so all seven must have exactly one out-of-line definition, here.
 // ---------------------------------------------------------------------------
 
-// Port-only: the original writes only Buffer[0]; here the whole buffer is zeroed (nothing reads
+// Decomp-only: the original writes only Buffer[0]; here the whole buffer is zeroed (nothing reads
 // past the terminator).
 // Retail: 0x06261030
 CharacterID::CharacterID()
@@ -389,7 +389,7 @@ bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
 }
 
-// No null or length checks (a null name prints "(null)" in both CRTs). Port-only: the original's
+// No null or length checks (a null name prints "(null)" in both CRTs). Decomp-only: the original's
 // sprintf is unbounded; here it truncates at the 0x100 buffer.
 // Retail: 0x062662d0
 unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
@@ -400,7 +400,7 @@ unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
     return CreateID(local);
 }
 
-// Lower-cased, CRC from 0xFFFF through g_MakeIDTable. No null check. Port-only: the original's
+// Lower-cased, CRC from 0xFFFF through g_MakeIDTable. No null check. Decomp-only: the original's
 // copy into the 0x80-byte buffer is unbounded; here at most 0x7f bytes are copied. The original's
 // table is initialised data; here the same table is computed on first use.
 // Retail: 0x0630e510

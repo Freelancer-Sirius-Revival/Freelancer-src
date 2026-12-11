@@ -4,7 +4,7 @@
 // The hierarchy is public Common.dll ABI (Server.dll and the client read IVP_Real_Object
 // fields), so it is declared once in src/include.
 //
-// Port-only: keeps the src/ThirdParty/IVP and src/Game/Common includers resolving.
+// Decomp-only: keeps the src/ThirdParty/IVP and src/Game/Common includers resolving.
 
 #pragma once
 

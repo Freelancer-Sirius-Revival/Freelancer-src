@@ -6,7 +6,7 @@
 
 #include "FLMaterialsInternal.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <cstdio>
 #include <cstring>

@@ -97,7 +97,7 @@ enum PopUpButton
 };
 
 // DockHostResponse — used in pub::SpaceObj::Dock
-// The enumerator names are the port's, after what Content.dll's producers mean by each value:
+// The enumerator names are the decomp's, after what Content.dll's producers mean by each value:
 // CheckDockPermission and ChooseDockTerminal. Server's pub::SpaceObj::Dock switches the
 // docking lights on for 3 and 4 and stops after the lights for 3; CSrvShip::RequestReturned
 // keeps a dock request (type 0) answered 3 pending (m_DockInUse).
@@ -291,7 +291,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
                                             ConnectionType connectionType);
 
 // The record pub::System::EnumerateObjects builds from each Universe::SystemObject before
-// handing it to the sink. The type name is the port's.
+// handing it to the sink. The type name is the decomp's.
 struct SysObj {
     char Nickname[0x20];        // the SystemObject's nickname, cut to 0x20 bytes
     Vector Pos;
@@ -384,7 +384,7 @@ namespace SrvAsteroid {
     struct SrvAsteroidField;
 
     // Members in the original's order; the std::list layout is not the original's VC6 one
-    // (nothing outside the port depends on it).
+    // (nothing outside the decomp depends on it).
     class SERVER_API SrvAsteroidSystem {
     public:
         SrvAsteroidSystem();
@@ -486,7 +486,7 @@ protected:
     std::set<unsigned int> m_Invites;
 
     // The original exports both protected statics, s_GroupIDToGroupPtrMap and s_UIGroupID.
-    // The original's VC6 map spells its allocator with the mapped type; the port uses a
+    // The original's VC6 map spells its allocator with the mapped type; the decomp uses a
     // plain std::map, so the exported name differs on purpose.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;
     static GroupMapType s_GroupIDToGroupPtrMap;

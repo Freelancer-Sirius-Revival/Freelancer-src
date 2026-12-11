@@ -939,7 +939,7 @@ public:
     // stops being valid: the sum over both sides of the hull manager's spread
     // (OuterGradient - InnerGradient) * dt + (OuterValueAtLastEdit -
     // InnerValueAtLastEdit) at the current time (IVP_RefreshHullKeysAndSpread).
-    // Port name.
+    // Decomp name.
     float CombinedHullSpread;
     // The normalized difference of the two sides' closest points, or the raw
     // difference on the degenerate path (see SeparationGap).

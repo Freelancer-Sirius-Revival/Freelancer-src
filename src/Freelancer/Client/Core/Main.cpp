@@ -7,7 +7,7 @@
 // Retail: freelancer.exe, Client\main.cpp.
 
 #include "Common/CliArch.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "FrameTick.h"
 #include "Interface/ClientIMEFocus.h"
 #include "ClientState.h"
@@ -23,7 +23,7 @@
 #include "Common/ErrorHandler.h"
 #include "Common/CmnMisc.h"
 #include "Common/CrashReportKeys.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Space/Objects/Debris.h"
@@ -92,16 +92,16 @@ namespace
         CGunWrapper::SetShutdownWait((unsigned long)s_ListServerExitWait);
     }
 
-    const PortExtended::CKey LIST_SERVER_KEYS[] = {
-        PortExtended::Int("Network", "list_server_exit_wait", &s_ListServerExitWait, -1,
-                          PortExtended::SIDE_CLIENT, "ms",
+    const DecompExtended::CKey LIST_SERVER_KEYS[] = {
+        DecompExtended::Int("Network", "list_server_exit_wait", &s_ListServerExitWait, -1,
+                          DecompExtended::SIDE_CLIENT, "ms",
                           "At exit, how long the game waits for each list-server thread to end; "
                           "-1 waits without end. With a limit a hung thread no longer blocks the "
                           "exit, but it may still run while the game unloads.")
             .AtLeast(-1.0),
     };
 
-    PortExtended::CRegistration s_ListServerKeysRegistration(LIST_SERVER_KEYS,
+    DecompExtended::CRegistration s_ListServerKeysRegistration(LIST_SERVER_KEYS,
                                                              ApplyListServerExitWait);
 
     // Whether OpenSpewLog opens the spew log ([Log] spew_log), and its file name in the user's
@@ -109,17 +109,17 @@ namespace
     bool s_WriteSpewLog = true;
     char s_SpewFileName[0x40] = "FLSpew.txt";
 
-    const PortExtended::CKey SPEW_LOG_KEYS[] = {
-        PortExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey SPEW_LOG_KEYS[] = {
+        DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
                            "The game writes its log FLSpew.txt into the user's local data folder; "
                            "false writes none, and crash reports then carry no log."),
-        PortExtended::Text("Log", "spew_file", s_SpewFileName, "FLSpew.txt",
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Text("Log", "spew_file", s_SpewFileName, "FLSpew.txt",
+                           DecompExtended::SIDE_CLIENT,
                            "File name of the game's log in the user's local data folder.")
             .FileName(),
     };
 
-    PortExtended::CRegistration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
+    DecompExtended::CRegistration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
 
     // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
     // and, unless it timed out, append the report path to g_CrashReportFiles. Nothing without
@@ -373,7 +373,7 @@ namespace
         exit(1);
     }
 
-    // Port-only. Installed with DACOM_SetFatalErrorDisplay by WinMain: drops the render device,
+    // Decomp-only. Installed with DACOM_SetFatalErrorDisplay by WinMain: drops the render device,
     // forces the cursor visible and shows the text under caption IDS_FREELANCER_FATAL_ERROR.
     // DACOM_FatalError ends the process after it.
     void __cdecl ClientShowFatalError(const char* text)
@@ -609,7 +609,7 @@ namespace
         ClearClientVoices();
         ShutdownClientSoundArch();
         ShutdownRenderMgr(false);
-        // The original frees the PerfOptions std::list here. The port's
+        // The original frees the PerfOptions std::list here. The decomp's
         // registry is the static g_Options table (PerfOptions.cpp), so there is nothing to free.
         if (Reputation::Vibe::Count() != 0)
         {
@@ -719,9 +719,9 @@ void SetFpuExceptionTrap(bool enable)
 // Helpers local to this file.
 namespace
 {
-    // Port-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
+    // Decomp-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
     // section or the key is absent. Retail has no such key: it tests its single-instance mutex at
-    // the very start of WinMain; the port tests right after WinMain's change of directory.
+    // the very start of WinMain; the decomp tests right after WinMain's change of directory.
     // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
     bool ClientAllowsMultipleInstances(const char* iniPath)
     {
@@ -772,7 +772,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     __try
     {
         // The single-instance guard: the mutex is created here, as in the original. The original
-        // leaves WinMain with 1 at once when it already exists; the port only notes it and
+        // leaves WinMain with 1 at once when it already exists; the decomp only notes it and
         // decides after the change of directory below,
         // where freelancer.ini can be read (ClientAllowsMultipleInstances, deviations.md
         // "Client: single-instance guard can be switched off in freelancer.ini").
@@ -788,7 +788,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         _makepath(folder, drive, dir, nullptr, nullptr);
         SetCurrentDirectoryA(folder);
 
-        // Port-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
+        // Decomp-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
         // LoadStartupConfig names below (INIPath); nothing in between can change
         // it. Between the mutex and this point retail only builds the folder path and changes
         // the directory, so a refused second client does nothing else, as in retail.
@@ -822,7 +822,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // Global DALib data exports (not in namespace DALib).
         g_FatalErrorFn = ClientFatalError;
         g_CriticalWarningFn = ClientCriticalWarning;
-        // Port-only: the message box of DACOM_FatalError.
+        // Decomp-only: the message box of DACOM_FatalError.
         DACOM_SetFatalErrorDisplay(ClientShowFatalError);
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
@@ -849,16 +849,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         commandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&commandLine);
         g_Display.LoadStartupConfig(&commandLine);
-        // Port-only: port_extended.ini ([Data] port_extended), relative to the data path just
+        // Decomp-only: decomp_extended.ini ([Data] decomp_extended), relative to the data path just
         // read; its keys hold their values from here on. Its error lines are kept until the
         // ReportCollected below.
-        PortExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
+        DecompExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
         ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
         OpenSpewLog();
-        // Port-only: the port_extended error lines kept so far go to the [Error] logs and the
+        // Decomp-only: the decomp_extended error lines kept so far go to the [Error] logs and the
         // spew log, which OpenSpewLog has just created; later ones go out at once.
-        PortExtended::ReportCollected();
-        // Port-only: freelancer.ini [Developer] (DeveloperSwitches.h). After the option scatter
+        DecompExtended::ReportCollected();
+        // Decomp-only: freelancer.ini [Developer] (DeveloperSwitches.h). After the option scatter
         // of LoadStartupConfig and with the spew log open; before the first option reader and
         // before the window (its WM_ACTIVATEAPP reads PresentWhenInactive).
         LoadDeveloperSwitches(g_Display.INIPath.CStr());

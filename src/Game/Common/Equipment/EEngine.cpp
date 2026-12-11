@@ -21,7 +21,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -191,19 +191,19 @@ namespace
     // ([Cruise] drop_on_empty_power).
     bool s_DropCruiseOnEmptyPower = false;
 
-    const PortExtended::CKey ENGINE_KEYS[] = {
-        PortExtended::Bool("Cruise", "enabled", &s_CruiseEnabled, true,
-                           PortExtended::SIDE_MUST_MATCH,
+    const DecompExtended::CKey ENGINE_KEYS[] = {
+        DecompExtended::Bool("Cruise", "enabled", &s_CruiseEnabled, true,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: ships cruise. Off: no ship, player or NPC, can engage its "
                            "cruise engine."),
-        PortExtended::Bool("Cruise", "drop_on_empty_power", &s_DropCruiseOnEmptyPower, false,
-                           PortExtended::SIDE_MUST_MATCH,
+        DecompExtended::Bool("Cruise", "drop_on_empty_power", &s_DropCruiseOnEmptyPower, false,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "A ship, player or NPC, whose power runs out while it charges or "
                            "flies cruise drops out of cruise. Off: it stays in cruise without "
                            "thrust until the power is back."),
     };
 
-    PortExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS);
+    DecompExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS);
 } // namespace
 
 // The sums of the timer and dt are compared unrounded, as in the original. A NaN timer takes the

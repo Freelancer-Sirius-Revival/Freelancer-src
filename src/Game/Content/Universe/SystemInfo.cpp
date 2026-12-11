@@ -11,7 +11,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
-#include "Port/Vc6Sort.h"
+#include "Decomp/Vc6Sort.h"
 #include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Encounters/Formations.h"
@@ -23,10 +23,10 @@
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -799,34 +799,34 @@ namespace
     float s_NpcLaneEndPersistDistanceSp = 4000.0f;
     float s_NpcLaneEndPersistDistanceMp = 4000.0f;
 
-    const PortExtended::CKey NPC_LIFE_KEYS[] = {
-        PortExtended::Float("NpcLife", "persist_distance_sp", &s_NpcPersistDistanceSp, 2500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey NPC_LIFE_KEYS[] = {
+        DecompExtended::Float("NpcLife", "persist_distance_sp", &s_NpcPersistDistanceSp, 2500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Single player: distance from the player within which an NPC ship "
                             "never runs out of lifetime; beyond it the lifetime runs out faster "
                             "the farther the ship is.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcLife", "persist_distance_mp", &s_NpcPersistDistanceMp, 2500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("NpcLife", "persist_distance_mp", &s_NpcPersistDistanceMp, 2500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Multiplayer: distance from any player within which an NPC ship "
                             "never runs out of lifetime; beyond it the lifetime runs out faster "
                             "the farther the ship is.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcLife", "lane_end_persist_distance_sp",
-                            &s_NpcLaneEndPersistDistanceSp, 4000.0f, PortExtended::SIDE_SERVER,
+        DecompExtended::Float("NpcLife", "lane_end_persist_distance_sp",
+                            &s_NpcLaneEndPersistDistanceSp, 4000.0f, DecompExtended::SIDE_SERVER,
                             "m",
                             "Single player: distance from the end ring of a trade lane the "
                             "player travels within which an NPC ship never runs out of lifetime.")
             .AtLeast(0.0),
-        PortExtended::Float("NpcLife", "lane_end_persist_distance_mp",
-                            &s_NpcLaneEndPersistDistanceMp, 4000.0f, PortExtended::SIDE_SERVER,
+        DecompExtended::Float("NpcLife", "lane_end_persist_distance_mp",
+                            &s_NpcLaneEndPersistDistanceMp, 4000.0f, DecompExtended::SIDE_SERVER,
                             "m",
                             "Multiplayer: distance from the end ring of a trade lane a player "
                             "travels within which an NPC ship never runs out of lifetime.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
+    DecompExtended::CRegistration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
 } // namespace
 
 // One radius variable is rewritten before each call. The decay rate grows from 1 at the

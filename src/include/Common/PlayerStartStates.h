@@ -1,4 +1,4 @@
-// The states the player's ship controls start in, the [Player] keys of port_extended.ini.
+// The states the player's ship controls start in, the [Player] keys of decomp_extended.ini.
 //
 // Common.dll starts the player's ship with them (ThrustManager::Init, the IBehaviorManager
 // constructor) and freelancer.exe starts its own toggles with them (the HUD flips its copy of
@@ -7,11 +7,11 @@
 // ship does. Every module that includes this header holds its own copy of the variables and
 // registers it once.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 namespace PlayerStart
 {
@@ -20,15 +20,15 @@ namespace PlayerStart
     // Whether the player's ship starts with the level camera on.
     inline bool g_LevelCamera = true;
 
-    inline const PortExtended::CKey KEYS[] = {
-        PortExtended::Bool("Player", "auto_level", &g_AutoLevel, true, PortExtended::SIDE_CLIENT,
+    inline const DecompExtended::CKey KEYS[] = {
+        DecompExtended::Bool("Player", "auto_level", &g_AutoLevel, true, DecompExtended::SIDE_CLIENT,
                            "The player's ship starts with auto-level on, and the HUD's "
                            "auto-level toggle with it."),
-        PortExtended::Bool("Player", "level_camera", &g_LevelCamera, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Player", "level_camera", &g_LevelCamera, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The player's ship and the chase camera start with the level camera "
                            "on."),
     };
 
-    inline PortExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
 } // namespace PlayerStart

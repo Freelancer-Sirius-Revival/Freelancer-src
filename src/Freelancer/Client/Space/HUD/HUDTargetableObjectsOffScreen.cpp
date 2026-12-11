@@ -9,7 +9,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Reputation.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "HUDComm.h"
 #include "HUD_Core.h"
 #include "Common/Mouse.h"
@@ -37,18 +37,18 @@
 namespace
 {
     // The distance beyond which the off-screen arrow of a contact that is neither the target nor
-    // loot starts to fade ([Hud] offscreen_arrow_fade_distance of port_extended.ini).
+    // loot starts to fade ([Hud] offscreen_arrow_fade_distance of decomp_extended.ini).
     float s_OffScreenFadeStart = 1500.0f;
 
-    const PortExtended::CKey OFFSCREEN_KEYS[] = {
-        PortExtended::Float("Hud", "offscreen_arrow_fade_distance", &s_OffScreenFadeStart, 1500.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey OFFSCREEN_KEYS[] = {
+        DecompExtended::Float("Hud", "offscreen_arrow_fade_distance", &s_OffScreenFadeStart, 1500.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Distance beyond which the off-screen arrow of a contact that is "
                             "neither the target nor loot fades out, by 0.001 per metre.")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
+    DecompExtended::CRegistration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
 
     // DrawOffScreenContact's cursor test, the same shape as DrawWaypointArrow's: arrowPos
     // through the Win3D camera (a failure is "not under the cursor"), then its distance to the
@@ -123,7 +123,7 @@ namespace
             double edge = std::tan((double)ui->HalfFovXDeg *
                                    (double)0.0174533f) *
                           (double)(-(-1.3f)) * (double)0.89f;
-            // Port-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
+            // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
             edge *= SpaceCameraHorPlusScale(ui);
             if (!(local.x > 0.0f))
                 edge = -edge;

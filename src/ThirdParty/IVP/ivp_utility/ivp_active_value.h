@@ -15,7 +15,7 @@
 // ============================================================================
 // Names: "current_time" / "double_null" are the two values the manager
 // creates. The class names and the remaining member names are the IVP SDK's
-// as far as they are known; names marked PORT-LOCAL are descriptive names
+// as far as they are known; names marked DECOMP-LOCAL are descriptive names
 // for functions whose SDK name is not known.
 // ============================================================================
 
@@ -25,12 +25,12 @@ class IVP_U_Active_Int;
 class IVP_U_Active_Value_Manager;
 
 // Starts at -1. Both terminal setters increment it and nothing else in the
-// module reads it. PORT-LOCAL NAME.
+// module reads it. DECOMP-LOCAL NAME.
 extern int GActiveValueChangeCounter;
 
 // The listeners an active float / int calls when its value changes:
 // FireListeners calls each one with the value as argument. No class
-// implements them. PORT-LOCAL function names.
+// implements them. DECOMP-LOCAL function names.
 class IVP_U_Active_Float_Listener
 {
 public:
@@ -45,7 +45,7 @@ public:
 
 // The second base of the terminal values; the terminal classes implement
 // FireIfChanged. AddDelayedFloat / AddDelayedInt queue these sub-objects and
-// FireDelayed calls FireIfChanged on each. PORT-LOCAL class and function names.
+// FireDelayed calls FireIfChanged on each. DECOMP-LOCAL class and function names.
 class IVP_U_Active_Float_Delayed
 {
 public:
@@ -82,7 +82,7 @@ public:
     // The body is the vector member's destructor.
     virtual ~IVP_U_Active_Float() {}
     // Pure in this class; the terminal returns 0 after printing its type
-    // name. PORT-LOCAL NAME.
+    // name. DECOMP-LOCAL NAME.
     virtual int PrintTypeName() = 0;
 
     // Calls every listener, highest index first.
@@ -100,7 +100,7 @@ public:
 
     explicit IVP_U_Active_Int(const char* NameIn);
     virtual ~IVP_U_Active_Int() {}
-    // Pure in this class. PORT-LOCAL NAME.
+    // Pure in this class. DECOMP-LOCAL NAME.
     virtual int PrintTypeName() = 0;
 
     // The same body as the float version.
@@ -116,7 +116,7 @@ public:
     IVP_U_Active_Terminal_Double(const char* NameIn, float Value);
     virtual ~IVP_U_Active_Terminal_Double() {}
     virtual int PrintTypeName() override;
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void SetDoubleValue(float Value, int32_t bDelayed);
     virtual void FireIfChanged() override;
 };
@@ -130,7 +130,7 @@ public:
     IVP_U_Active_Terminal_Int(const char* NameIn, int32_t Value);
     virtual ~IVP_U_Active_Terminal_Int() {}
     virtual int PrintTypeName() override;
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void SetIntValue(int32_t Value, int32_t bDelayed);
     virtual void FireIfChanged() override;
 };
@@ -172,30 +172,30 @@ public:
     // `if (DeleteOnEnvDelete) delete this`.
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Environment);
     virtual void InsertActiveFloat(IVP_U_Active_Float* Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void RemoveActiveFloat(IVP_U_Active_Float* Value);
     virtual void InsertActiveInt(IVP_U_Active_Int* Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void RemoveActiveInt(IVP_U_Active_Int* Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void AddDelayedFloat(IVP_U_Active_Float_Delayed* Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void AddDelayedInt(IVP_U_Active_Int_Delayed* Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void FireDelayed();
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual void InitActiveValuesGeneric();
     // Called by IVP_Environment::simulate_psi:
-    // sets "current_time", then FireDelayed. PORT-LOCAL NAME.
+    // sets "current_time", then FireDelayed. DECOMP-LOCAL NAME.
     virtual void RefreshPsiActiveValues(IVP_Environment* Environment);
     // The named float, created if missing.
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Float* GetActiveFloat(const char* Name, float Value);
     // A new named float, or null if the name
-    // exists. PORT-LOCAL NAME.
+    // exists. DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Float* CreateActiveFloat(const char* Name, float Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Int* GetActiveInt(const char* Name, int32_t Value);
-    // PORT-LOCAL NAME.
+    // DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Int* CreateActiveInt(const char* Name, int32_t Value);
 };

@@ -8,7 +8,7 @@
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
 #include "Common/IObjInspectImpl.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Behavior.h"
 #include "AI/Behaviors/DockBehavior.h"
 
@@ -73,7 +73,7 @@ namespace
 // Retail: 0x062d2220
 IBehaviorManager::IBehaviorManager(IObjRW* owner)
 {
-    // Port-only: the fields the original's constructor never writes are zeroed first, so the
+    // Decomp-only: the fields the original's constructor never writes are zeroed first, so the
     // state is deterministic; the original's own stores follow in its order.
     memset(m_BehaviorScores, 0, sizeof(m_BehaviorScores));
     m_ElapsedTime = 0.0f;

@@ -10,7 +10,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Common/Mouse.h"
@@ -54,19 +54,19 @@ namespace
     float s_FlashSeconds = 0.7f;
     float s_MaxAlpha = 0.8f;
 
-    const PortExtended::CKey DAMAGE_INDICATOR_KEYS[] = {
-        PortExtended::Float("DamageIndicator", "fade_time", &s_FlashSeconds, 0.7f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey DAMAGE_INDICATOR_KEYS[] = {
+        DecompExtended::Float("DamageIndicator", "fade_time", &s_FlashSeconds, 0.7f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Time a hit arrow takes to fade out. A hit adds this much flash, up "
                             "to 1 s in all.")
             .Range(0.01, 1000.0),
-        PortExtended::Float("DamageIndicator", "max_alpha", &s_MaxAlpha, 0.8f,
-                            PortExtended::SIDE_CLIENT, "fraction",
+        DecompExtended::Float("DamageIndicator", "max_alpha", &s_MaxAlpha, 0.8f,
+                            DecompExtended::SIDE_CLIENT, "fraction",
                             "Highest opacity of a hit arrow.")
             .Range(0.0, 1.0),
     };
 
-    PortExtended::CRegistration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
+    DecompExtended::CRegistration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
 
     float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;

@@ -1,7 +1,7 @@
 // IVP_SignedLowByte: the signed low byte of a movement-state dword, for the original's signed
 // compares of IVP_Real_Object::flags and IVP_Core::MovementState.
 //
-// Port-only: keeps the modern compiler from folding the original's shift-and-compare into a
+// Decomp-only: keeps the modern compiler from folding the original's shift-and-compare into a
 // compare of the whole dword.
 
 #pragma once

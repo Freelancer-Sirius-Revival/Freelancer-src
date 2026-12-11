@@ -11,7 +11,7 @@
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"
 #include "PacketClasses.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstddef>
 #include <cstring>
@@ -29,12 +29,12 @@
 //     temporaries that die with the call.
 //
 // Retail's per-type packet classes do the allocation and the teardown in their own
-// constructor/destructor, and so does this port (PacketRegistry.cpp); what is left
+// constructor/destructor, and so does this decomp (PacketRegistry.cpp); what is left
 // here are the list and handle primitives those bodies and the codecs share.
 
 // ===========================================================================
 // Small helpers. Retail calls MSVCRT's VC6 operator new, which returns NULL on failure, and
-// operator delete directly. The port uses std::nothrow and tests the result
+// operator delete directly. The decomp uses std::nothrow and tests the result
 // only where the retail site does: a new-expression with an initializer is tested, a bare
 // operator new call is not (a failure faults on the next store, in retail and here alike).
 // ===========================================================================
@@ -180,7 +180,7 @@ void RPCEquipWireHandle::Destroy() {
     header->Head = nullptr;
     header->Size = 0;
     ::operator delete(header);
-    // Retail leaves the caller's handle pointing at the freed header; the port nulls it. The
+    // Retail leaves the caller's handle pointing at the freed header; the decomp nulls it. The
     // release runs on the receiver statics, whose handle is filled again by the next packet
     // before anything reads it.
     m_List = nullptr;
@@ -327,7 +327,7 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
     }
 
     // Retail reserves size elements (moving any existing ones in). Every caller hands in a
-    // fresh, empty vector, so the port just replaces the block; on an empty vector the two
+    // fresh, empty vector, so the decomp just replaces the block; on an empty vector the two
     // are the same. The allocation is untested.
     const unsigned int wanted = header->Size;
     if (wanted != 0) {
@@ -946,7 +946,7 @@ namespace
 
 // The wire id block's destructor. Called by the CHARACTERINFO packet destructor
 // (RPCCharacterInfoWireList::Release); retail also reaches it from three unwind paths, which
-// the port's non-throwing constructors do not need.
+// the decomp's non-throwing constructors do not need.
 // Retail: 0x06d95b60
 void RPCCostumeWire::Destroy() {
     if (IDs != nullptr) {

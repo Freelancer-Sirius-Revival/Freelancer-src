@@ -67,7 +67,7 @@
 #include "Common/Object.h"
 #include "Common/INIReader.h"
 #include "Common/PlayerStartStates.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Network/ServerConnect.h"
@@ -84,15 +84,15 @@ namespace
     // suspend_auto_level).
     bool s_TurretViewSuspendsAutoLevel = false;
 
-    const PortExtended::CKey SPACE_APP_KEYS[] = {
-        PortExtended::Bool("TurretView", "suspend_auto_level", &s_TurretViewSuspendsAutoLevel,
-                           false, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey SPACE_APP_KEYS[] = {
+        DecompExtended::Bool("TurretView", "suspend_auto_level", &s_TurretViewSuspendsAutoLevel,
+                           false, DecompExtended::SIDE_CLIENT,
                            "Auto level is off while the turret view is up, so the ship does not "
                            "roll back level under the turning camera; leaving the view restores "
                            "the player's auto level setting."),
     };
 
-    PortExtended::CRegistration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
+    DecompExtended::CRegistration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
 
     // The value the space frame returns -- the next client state, CLIENT_STATE_STAY to stay.
     // The frame zeroes it and raises CLIENT_STATE_MENU from m_LeaveRequested; the space init

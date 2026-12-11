@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ScrollControl.
 
 #include "ScrollControl.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"

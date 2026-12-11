@@ -4,7 +4,7 @@ For every piece of equipment, the client game object of a ship or solar creates 
 
 This page describes the structure. Facts about single functions are in the comments at the functions.
 
-Port files, under `src/Freelancer/Client/Space/`:
+Decomp files, under `src/Freelancer/Client/Space/`:
 
 - `Effects/ClientEquipFX.{h,cpp}`: factory, cleanup, rebuild.
 - `Objects/GameObj.h`, `Objects/GameObj.cpp`: list initialisation.
@@ -15,7 +15,7 @@ Port files, under `src/Freelancer/Client/Space/`:
 ## Structure
 
 - The object stores a `CEqObj*` (`+0x10`) and accepts equipment only if `(ObjectClass & 0x103) == 0x103`. A list node is `{Next, Prev, Wrapper*}`.
-- A wrapper is a descendant of `ClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. The update of the object calls slot 2 of every wrapper. On a `false` answer it calls the destructor and unlinks the node. In the port the base is `FClientEquip : INotify`, the node is `FEquipFxListNode`, and the per-type tables are ordinary virtual overrides.
+- A wrapper is a descendant of `ClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. The update of the object calls slot 2 of every wrapper. On a `false` answer it calls the destructor and unlinks the node. In the decomp the base is `FClientEquip : INotify`, the node is `FEquipFxListNode`, and the per-type tables are ordinary virtual overrides.
 - **Rebuild** (`FClientGameobj::RebuildEquipFx`) does these steps:
   1. Clear the list.
   2. Walk all equipment of the ship and call `FClientGameobj::CreateEquipFx(id)` for each piece.
@@ -28,7 +28,7 @@ Port files, under `src/Freelancer/Client/Space/`:
 
 The factory chooses the class by the `CEquip` type mask (`EEquipType`):
 
-| Type | Value | Port class | Size |
+| Type | Value | Decomp class | Size |
 |---|---:|---|---:|
 | Light | `0x1` | `FCliLightEquipFx` | `0x20` |
 | AttachedFX | `0x2` | `FCliAttachedFxEquipFx` | `0x20` |
@@ -53,7 +53,7 @@ The tradelane wrapper holds two `AnimDB::VChannel`s. They are registered every f
 
 ## Lights
 
-Equipment lights enter the common effects hierarchy (`FEffectBase`), go through the shared batch of screen quads, and are drawn by their own class `FCliEquipLight` (effect bucket `0x2e`). The port has no separate light driver. The `Light` wrapper reacts to the events `0xa`, `0xb` and `0xc`, and a separate call activates it.
+Equipment lights enter the common effects hierarchy (`FEffectBase`), go through the shared batch of screen quads, and are drawn by their own class `FCliEquipLight` (effect bucket `0x2e`). The decomp has no separate light driver. The `Light` wrapper reacts to the events `0xa`, `0xb` and `0xc`, and a separate call activates it.
 
 ## Firing chain
 
@@ -69,4 +69,4 @@ The client entry of firing is `FClientEquippedObj::HandleEquipMsg` (operations `
 ## Known gaps
 
 - The ammo of the launchers of the player is taken out of the inventory item after each shot (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/Player.cpp`).
-- Where the port still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- Where the decomp still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

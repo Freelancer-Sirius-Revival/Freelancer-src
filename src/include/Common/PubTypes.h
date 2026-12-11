@@ -19,7 +19,7 @@
 
 typedef unsigned int Uint;
 
-// A global enum, as in the original. Enumerator names are the port's; the values are those
+// A global enum, as in the original. Enumerator names are the decomp's; the values are those
 // CShip::AddFormationFollower / RemoveFormationFollower and Content's HandleFormationRequest
 // return.
 enum FormationRtype  // retail: FORMATION_RTYPE
@@ -45,7 +45,7 @@ enum GotoKind
     GOTO_KIND_NONE = 3,     // the constructor value; OnApplyDirective rejects it
 };
 
-// The docking terminal types (the enumerators are the port's). GetDockHardpoints answers
+// The docking terminal types (the enumerators are the decomp's). GetDockHardpoints answers
 // Archetype::CEqObjArchetype::DockingSphere::Type, filled from the berth table (berth 1,
 // moor_small 3, moor_medium 4, moor_large 5, ring / pad 6, jump 7, airlock 8; no match 0);
 // pub::SpaceObj::GetTerminalInfo answers the same value. pub::AI::CDirectiveLaunchOp::
@@ -110,7 +110,7 @@ enum OpType  // retail: OP_TYPE
     OP_TYPE_DIRECTIVE_CANCEL_OP              = 21,
 };
 
-// Enumerator names are the port's, from the return sites (the values are consumed only by
+// Enumerator names are the decomp's, from the return sites (the values are consumed only by
 // Content.dll):
 //   0  Server SubmitState: personality applied / user zone cleared (mode 2).
 //   1  Server SubmitDirective: directive accepted (forwarded to the player's client or set

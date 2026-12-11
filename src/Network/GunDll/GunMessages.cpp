@@ -342,7 +342,7 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
 }
 
 // ---------------------------------------------------------------------------------------------
-// Generic messages (port-only)
+// Generic messages (decomp-only)
 // ---------------------------------------------------------------------------------------------
 
 CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)

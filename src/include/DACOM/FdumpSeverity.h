@@ -2,7 +2,7 @@
 //
 // dacom.dll formats the message from it ("%s(%d) : ERROR:General:%s", "... WARNING ...", "...
 // NOTICE ..."); the low word is the severity, 0x100000 the "General" category every caller in the
-// game uses. The enumerator names are the port's.
+// game uses. The enumerator names are the decomp's.
 //
 // Retail: dacom.dll, FDUMP.
 

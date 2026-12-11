@@ -71,7 +71,7 @@ namespace PhySys
 
 // ---- CSphereIntruderChecker ----
 // A phantom listener that collects the CObjects a probe sphere touches. Its only base is
-// PhySys::CObjectCB. The port holds a current std::list; no other module allocates the class.
+// PhySys::CObjectCB. The decomp holds a current std::list; no other module allocates the class.
 class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB  // retail: SphereIntruderChecker
 {
 public:

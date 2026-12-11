@@ -7,8 +7,8 @@
 #include "Deformable2Internal.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
-#include "Port/BitCast.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/BitCast.h"
+#include "Decomp/MsvcrtCompat.h"
 
 #include <cstddef>
 #include <cstdarg>

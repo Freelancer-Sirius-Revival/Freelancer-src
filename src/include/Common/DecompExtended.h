@@ -1,7 +1,7 @@
-// PortExtended: the keys of port_extended.ini, the port's data file for values the original
+// DecompExtended: the keys of decomp_extended.ini, the decomp's data file for values the original
 // keeps in its code.
 //
-// freelancer.ini names the file in [Data] (port_extended = port_extended.ini); DataConfig hands
+// freelancer.ini names the file in [Data] (decomp_extended = decomp_extended.ini); DataConfig hands
 // it to the loader in Common.dll. A module declares its keys in a table next to the code that
 // reads them and registers the table with a CRegistration object at file scope. Each variable
 // holds the original value from static initialisation and keeps it without the file or without
@@ -9,11 +9,11 @@
 // outside its range, of the wrong type, or under an unknown section or key is logged once through
 // FDUMP and the variable keeps its value.
 //
-// tools/port_extended/generate.py reads the tables and writes the reference
-// docs/ini/port_extended.md, the template bin/port_extended.ini and the name list
-// src/Game/Common/Core/PortExtendedNames.inc the loader checks the file against.
+// tools/decomp_extended/generate.py reads the tables and writes the reference
+// docs/ini/decomp_extended.md, the template bin/decomp_extended.ini and the name list
+// src/Game/Common/Core/DecompExtendedNames.inc the loader checks the file against.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 
@@ -22,7 +22,7 @@
 #include <cfloat>
 #include <climits>
 
-namespace PortExtended
+namespace DecompExtended
 {
     // The type of a key's variable.
     enum KeyType : unsigned char
@@ -337,7 +337,7 @@ namespace PortExtended
     // Removes the table that starts at keys (a module that is unloaded).
     COMMON_API void Unregister(CKey const* keys);
 
-    // Reads the files the [Data] port_extended lines of iniPath (freelancer.ini) name, wherever
+    // Reads the files the [Data] decomp_extended lines of iniPath (freelancer.ini) name, wherever
     // the lines stand in the section; dataPath is the data folder the names are relative to
     // (null: the data file system's folder). Only the first call reads: a host calls it at
     // process start, before the first reader of a key, and DataConfig::Startup calls it for a
@@ -373,4 +373,4 @@ namespace PortExtended
     private:
         CKey const* m_Keys;
     };
-} // namespace PortExtended
+} // namespace DecompExtended

@@ -6435,7 +6435,7 @@ bool ResolveTraceExports() {
         GetProcAddress(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
     fns.inspectCash = reinterpret_cast<FnPlayerInspectCash>(
         GetProcAddress(server, "?InspectCash@Player@pub@@YAHABIAAH@Z"));
-    // The port's export names the enumerator CCargoEnumerator, the original's CargoEnumerator.
+    // The decomp's export names the enumerator CCargoEnumerator, the original's CargoEnumerator.
     fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
         GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
     if (fns.enumerateCargo == nullptr) {
@@ -16771,7 +16771,7 @@ void InitializeProbe() {
     if (g_ProbeRole == "client" || g_ProbeRole == "server") {
         StartVirtualRegistry();
         if (g_ProbeRole == "server") {
-            // FLServer's MFC settings: the port's server uses MFC 14, the original MFC 4.2.
+            // FLServer's MFC settings: the decomp's server uses MFC 14, the original MFC 4.2.
             PatchRegistryImports(GetModuleHandleA("mfc140.dll"));
             PatchRegistryImports(GetModuleHandleA("mfc42.dll"));
         }

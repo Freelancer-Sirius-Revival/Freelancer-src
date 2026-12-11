@@ -11,7 +11,7 @@
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cstdio>
@@ -36,15 +36,15 @@ namespace
     // player).
     bool s_PlayerGateLocks = true;
 
-    const PortExtended::CKey GATE_KEYS[] = {
-        PortExtended::Bool("Gates", "player_gate_locks", &s_PlayerGateLocks, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey GATE_KEYS[] = {
+        DecompExtended::Bool("Gates", "player_gate_locks", &s_PlayerGateLocks, true,
+                           DecompExtended::SIDE_SERVER,
                            "A gate locked for one player (by a mission or the player's saved "
                            "game) refuses that player's ship; false lets the ship through (gates "
                            "locked for every player stay locked)."),
     };
 
-    PortExtended::CRegistration s_GateKeysRegistration(GATE_KEYS);
+    DecompExtended::CRegistration s_GateKeysRegistration(GATE_KEYS);
 } // namespace
 
 // Retail: 0x06f6d400

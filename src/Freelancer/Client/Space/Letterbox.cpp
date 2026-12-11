@@ -13,7 +13,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Core/Widescreen.h"
 
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/RichText.h"
 
 #include <math.h>
@@ -35,15 +35,15 @@ namespace
     // The cinema aspect the bars converge on.
     float s_CinemaAspect = 1.85f;
 
-    const PortExtended::CKey LETTERBOX_KEYS[] = {
-        PortExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
-                            PortExtended::SIDE_CLIENT, "width / height",
+    const DecompExtended::CKey LETTERBOX_KEYS[] = {
+        DecompExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
+                            DecompExtended::SIDE_CLIENT, "width / height",
                             "Aspect ratio of the picture between the letterbox bars of a "
                             "cutscene; a screen at least this wide gets no bars.")
             .AtLeast(0.1),
     };
 
-    PortExtended::CRegistration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
+    DecompExtended::CRegistration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
 
     // pi/360 (float) and 180/pi (double), the two constants the room camera update turns the
     // half-angle into a tangent and back with.

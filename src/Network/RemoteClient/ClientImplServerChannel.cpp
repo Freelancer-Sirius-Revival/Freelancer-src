@@ -15,7 +15,7 @@
 #include "Server/CharacterSet.h"
 #include "Server/CreateInfo.h"
 #include "Common/Reputation.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
@@ -23,7 +23,7 @@
 #include <new>
 
 void CClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned char& status) {
-    // Retail only sends the answer. The port also notes an accepted login, which opens the
+    // Retail only sends the answer. The decomp also notes an accepted login, which opens the
     // connection to every client packet type (CRemoteClientProxy::OnReceive).
     if (status == LOGIN_ACCEPTED)
         RemoteClientMarkLoginAccepted(clientID);

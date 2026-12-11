@@ -7,7 +7,7 @@
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdio>
 #include <cstdlib>

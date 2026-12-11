@@ -6,7 +6,7 @@
 
 #include "FLMaterialsInternal.h"
 #include "EngBase/EngBase.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Render/FvfSize.h"
 #include "X86Math/X86Math.h"
 

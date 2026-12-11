@@ -105,7 +105,7 @@ enum RmSolarType
 // The RmSolarType names, shared by the solar formation and killable solar loaders.
 extern RmNamedValue const g_RmSolarTypes[4];
 
-// The highest random mission difficulty ([RandomMission] max_difficulty of port_extended.ini):
+// The highest random mission difficulty ([RandomMission] max_difficulty of decomp_extended.ini):
 // the difficulties of rank_diff lines, of mbases.ini misn lines and of a picked job are
 // clamped to it, offers and bonus loot entries above it are dropped.
 extern float g_RmMaxDifficulty;

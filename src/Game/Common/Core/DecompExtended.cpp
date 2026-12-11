@@ -1,15 +1,15 @@
-// The loader of port_extended.ini and the registry of the key tables the modules declare
-// (Common/PortExtended.h).
+// The loader of decomp_extended.ini and the registry of the key tables the modules declare
+// (Common/DecompExtended.h).
 //
 // The file's lines are kept after reading, so a table registered later (Server.dll and
 // Content.dll load after DataConfig has read freelancer.ini) gets its values at registration.
 // Sections and keys are checked against the names of every module's tables
-// (PortExtendedNames.inc), so a key of a module this process never loads is not unknown.
+// (DecompExtendedNames.inc), so a key of a module this process never loads is not unknown.
 //
-// Port-only: no retail counterpart.
+// Decomp-only: no retail counterpart.
 
-#include "Common/PortExtended.h"
-#include "PortExtendedInternal.h"
+#include "Common/DecompExtended.h"
+#include "DecompExtendedInternal.h"
 #include "Common/CmnMisc.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
@@ -28,7 +28,7 @@
 #include <string>
 #include <vector>
 
-namespace PortExtended
+namespace DecompExtended
 {
     // Types and helpers local to this file.
     namespace
@@ -44,7 +44,7 @@ namespace PortExtended
 
         // The section and name of every key the tables of all modules declare.
         const KeyName KEY_NAMES[] = {
-#include "PortExtendedNames.inc"
+#include "DecompExtendedNames.inc"
         };
 
         // One "name = value" line of the file.
@@ -704,13 +704,13 @@ namespace PortExtended
 
         void ReportDeclaration(CKey const& key, char const* problem)
         {
-            Report("port_extended : *** ERROR: [%s] %s: %s\n", key.m_Section,
+            Report("decomp_extended : *** ERROR: [%s] %s: %s\n", key.m_Section,
                              key.m_Name, problem);
         }
 
         void ReportHeld(CKey const& key, std::string const& held, std::string const& expected)
         {
-            Report("port_extended : *** ERROR: the variable of [%s] %s holds %s, its "
+            Report("decomp_extended : *** ERROR: the variable of [%s] %s holds %s, its "
                              "declaration gives %s\n",
                              key.m_Section, key.m_Name, held.c_str(), expected.c_str());
         }
@@ -777,15 +777,15 @@ namespace PortExtended
             }
         }
 
-        // A declaration whose name is missing from PortExtendedNames.inc, or whose variable does
+        // A declaration whose name is missing from DecompExtendedNames.inc, or whose variable does
         // not hold its default, is a mistake in the code: reported, the key still works.
         void CheckDeclaration(CKey const& key)
         {
             if (!IsKnownKey(key.m_Section, key.m_Name))
             {
                 Report(
-                    "port_extended : *** ERROR: [%s] %s is missing from PortExtendedNames.inc "
-                    "(tools/port_extended/generate.py writes it)\n",
+                    "decomp_extended : *** ERROR: [%s] %s is missing from DecompExtendedNames.inc "
+                    "(tools/decomp_extended/generate.py writes it)\n",
                     key.m_Section, key.m_Name);
             }
 
@@ -816,7 +816,7 @@ namespace PortExtended
             }
             if (!same)
             {
-                Report("port_extended : *** ERROR: the variable of [%s] %s holds "
+                Report("decomp_extended : *** ERROR: the variable of [%s] %s holds "
                                  "%.17g, its declaration gives %.17g\n",
                                  key.m_Section, key.m_Name, held, expected);
             }
@@ -926,7 +926,7 @@ namespace PortExtended
                 continue;
             while (reader.ReadValue())
             {
-                if (reader.IsValue("port_extended"))
+                if (reader.IsValue("decomp_extended"))
                     Load(reader.GetValueString(), dataPath);
             }
         }
@@ -946,7 +946,7 @@ namespace PortExtended
         INIReader reader;
         if (!reader.Open(fullPath, false))
         {
-            Report("%s : *** ERROR: port_extended file not found\n", fullPath);
+            Report("%s : *** ERROR: decomp_extended file not found\n", fullPath);
             return false;
         }
 
@@ -985,4 +985,4 @@ namespace PortExtended
         }
         return true;
     }
-} // namespace PortExtended
+} // namespace DecompExtended

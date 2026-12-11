@@ -19,7 +19,7 @@
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/SpaceSupport.h"
 #include "Universe/SystemInfo.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -41,25 +41,25 @@ namespace
     // The time a scanned ship has to jettison the demanded cargo.
     float s_CargoScanAnswerTime = 20.0f;
 
-    const PortExtended::CKey CARGO_SCAN_KEYS[] = {
-        PortExtended::Int("CargoScan", "scan_range", &s_CargoScanRange, 500,
-                          PortExtended::SIDE_SERVER, "m",
+    const DecompExtended::CKey CARGO_SCAN_KEYS[] = {
+        DecompExtended::Int("CargoScan", "scan_range", &s_CargoScanRange, 500,
+                          DecompExtended::SIDE_SERVER, "m",
                           "Range at which NPCs scan a ship's cargo; an NPC scans only when the "
                           "cargo scan range of its scanner is above it.")
             .AtLeast(0.0),
-        PortExtended::Float("CargoScan", "search_range", &s_CargoScanSearchRange, 2500.0f,
-                            PortExtended::SIDE_SERVER, "m",
+        DecompExtended::Float("CargoScan", "search_range", &s_CargoScanSearchRange, 2500.0f,
+                            DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a cargo-scanning NPC picks a ship to scan "
                             "(at most 16 ships count).")
             .AtLeast(0.0),
-        PortExtended::Float("CargoScan", "jettison_time", &s_CargoScanAnswerTime, 20.0f,
-                            PortExtended::SIDE_SERVER, "s",
+        DecompExtended::Float("CargoScan", "jettison_time", &s_CargoScanAnswerTime, 20.0f,
+                            DecompExtended::SIDE_SERVER, "s",
                             "Time a scanned ship has to jettison the demanded cargo before the "
                             "scanning NPC turns hostile (counted in whole seconds).")
             .AtLeast(0.0),
     };
 
-    PortExtended::CRegistration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
+    DecompExtended::CRegistration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
 
     // The ship of id in ship's system, as a CContentShipBase.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)

@@ -27,7 +27,7 @@
 // set of those mindists and, on request, reference-counted sets of the
 // intruding objects and cores, and tells its listeners.
 //
-// IVP_Mindist_Base is the mindist base layer of the port's
+// IVP_Mindist_Base is the mindist base layer of the decomp's
 // IVP_Ledge_Mindist (ivp_mindist.h, Ipion's IVP_Mindist); it is only forward-
 // declared here and the phantom upcasts the IVP_Ledge_Mindist* it is handed
 // where a listener or the mindist set needs it.

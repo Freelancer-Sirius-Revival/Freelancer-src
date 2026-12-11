@@ -13,7 +13,7 @@
 #include "Server/IServerTypes.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/EquipDesc.h"
 
 // Helpers local to this file.

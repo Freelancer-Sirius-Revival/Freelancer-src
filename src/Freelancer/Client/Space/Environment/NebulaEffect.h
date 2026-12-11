@@ -48,7 +48,7 @@ struct NebulaCloudPuff
 struct NebulaClouds
 {
 private:
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     NebulaCloudPuff** m_PuffTable;
     int m_PuffCountINI;                          // puff_count
     float m_DetailCountScale;                    // from the detail level (SetDetail)
@@ -217,7 +217,7 @@ struct NebulaLightningSegment
 // The nebula's [Lightning] member (load, disable and draw).
 struct NebulaLightning
 {
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     float Timer;                           // countdown, only written by the load (nothing advances it)
     // The original has four floats here that nothing writes or reads.
     float Intensity;
@@ -270,7 +270,7 @@ struct CNebulaEffect : INebula
     ~CNebulaEffect() override;
 
 private:
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     ShapeDB m_Shapes;
     // The original reserves more bytes for the shape table; nothing touches the bytes past it.
     float m_FrameDelta;

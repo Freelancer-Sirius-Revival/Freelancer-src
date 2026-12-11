@@ -7,8 +7,8 @@
 
 #include "TextureLibrary.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/EngineSettings.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "Render/Slots.h"
 
 #include <cmath>

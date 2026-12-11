@@ -11,7 +11,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
@@ -119,19 +119,19 @@ namespace
     // SetPlayerCruise(false) also sets the throttle to 0 ([Cruise] zero_throttle_on_exit).
     bool s_ZeroThrottleOnCruiseExit = false;
 
-    const PortExtended::CKey PLAYER_BEHAVIOR_KEYS[] = {
-        PortExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey PLAYER_BEHAVIOR_KEYS[] = {
+        DecompExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
+                           DecompExtended::SIDE_CLIENT,
                            "In the turret view mouse flight steers the ship and the mouse no "
                            "longer turns the turret camera; otherwise the mouse turns the "
                            "camera."),
-        PortExtended::Bool("Cruise", "zero_throttle_on_exit", &s_ZeroThrottleOnCruiseExit, false,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("Cruise", "zero_throttle_on_exit", &s_ZeroThrottleOnCruiseExit, false,
+                           DecompExtended::SIDE_CLIENT,
                            "Leaving cruise sets the player's throttle to 0, so the ship slows "
                            "down (by drag) instead of flying on at full throttle."),
     };
 
-    PortExtended::CRegistration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
+    DecompExtended::CRegistration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
 } // namespace
 
 // Retail: 0x0054baf0

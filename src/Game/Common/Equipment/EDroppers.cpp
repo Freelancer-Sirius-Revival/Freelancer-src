@@ -20,7 +20,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -45,18 +45,18 @@ namespace
     // CECounterMeasureDropper::Update watches for missiles also while the dropper is inactive.
     bool s_CountermeasureWatchWhenInactive = false;
 
-    const PortExtended::CKey DROPPER_KEYS[] = {
-        PortExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
-                           PortExtended::SIDE_MUST_MATCH,
+    const DecompExtended::CKey DROPPER_KEYS[] = {
+        DecompExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: mine droppers drop mines while the ship cruises."),
-        PortExtended::Bool("Countermeasure", "watch_when_inactive",
-                           &s_CountermeasureWatchWhenInactive, false, PortExtended::SIDE_BOTH,
+        DecompExtended::Bool("Countermeasure", "watch_when_inactive",
+                           &s_CountermeasureWatchWhenInactive, false, DecompExtended::SIDE_BOTH,
                            "On: a countermeasure dropper that is switched off still drops a "
                            "countermeasure by itself when a missile comes at its ship within "
                            "the dropper's AI range; a disabled or destroyed dropper does not."),
     };
 
-    PortExtended::CRegistration s_DropperKeysRegistration(DROPPER_KEYS);
+    DecompExtended::CRegistration s_DropperKeysRegistration(DROPPER_KEYS);
 } // namespace
 
 CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,

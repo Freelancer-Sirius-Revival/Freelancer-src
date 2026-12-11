@@ -21,7 +21,7 @@
 #include "Common/RTCSlider.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
@@ -166,7 +166,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             RtcSlider::Load(fullPath);
         }
-        // port_extended: read before every other entry (PortExtended::LoadAtStart).
+        // decomp_extended: read before every other entry (DecompExtended::LoadAtStart).
     }
 } // namespace
 
@@ -184,11 +184,11 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     // Incremented before the open (a failed open still counts).
     g_DataConfigRefCount = 1;
 
-    // Port-only: the game's FDUMP handler is in place by now, so the port_extended error lines
-    // kept so far go out. The port's own settings (docs/ini/port_extended.md) are read before
+    // Decomp-only: the game's FDUMP handler is in place by now, so the decomp_extended error lines
+    // kept so far go out. The decomp's own settings (docs/ini/decomp_extended.md) are read before
     // every other [Data] entry, unless the host read them at process start.
-    PortExtended::ReportCollected();
-    PortExtended::LoadAtStart(iniPath, nullptr);
+    DecompExtended::ReportCollected();
+    DecompExtended::LoadAtStart(iniPath, nullptr);
 
     INIReader reader;
     bool abort = false;

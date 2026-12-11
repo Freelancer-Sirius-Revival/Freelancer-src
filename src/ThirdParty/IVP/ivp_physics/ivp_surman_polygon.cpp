@@ -121,7 +121,7 @@ IVP_Compact_Ledge* IVP_SurfaceManager_Polygon::get_single_convex()
 }
 
 // Three dword copies of mass_center. The original returns mass_center.z's bits; no
-// caller reads the result, the port returns OutVec3.
+// caller reads the result, the decomp returns OutVec3.
 // Retail: 0x0634ac70
 float* IVP_SurfaceManager_Polygon::get_mass_center(float* OutVec3)
 {

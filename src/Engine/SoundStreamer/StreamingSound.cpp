@@ -6,9 +6,9 @@
 
 #include "SoundStreamerInternal.h"
 #define ENGINE_SETTINGS_EXPORTS
-#include "Port/EngineSettings.h"
+#include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <cstring>
 #include <mmsystem.h>

@@ -8,7 +8,7 @@
 
 #include "TradeLaneRingRuntime.h"
 #include "Common/Solar.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "CliLauncher.h"
 #include "ClientEquipFX.h"

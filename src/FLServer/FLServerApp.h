@@ -93,7 +93,7 @@ private:
 
 	// The original has an array of 64 owned std::string pointers and their count here, which
 	// the destructor frees; their only writer is never called, so both stay empty and the
-	// port leaves them out.
+	// decomp leaves them out.
 
 	RECT m_ConsoleFrameRect = {};             // frame rect saved when leaving the console
 	CView* m_MainView = nullptr;              // main frame's active view after startup

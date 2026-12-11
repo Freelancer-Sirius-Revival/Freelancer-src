@@ -743,7 +743,7 @@ extern unsigned char g_NavMapShowLabels;    // 1 at start; m_LabelButton's toggl
 // The CI3DMathEngine every nav map function acquires on first use.
 extern CI3DMathEngine* g_NavMapMath;
 
-// The [NavMap] keys of port_extended.ini (NNNavMap.cpp), each holding the original value.
+// The [NavMap] keys of decomp_extended.ini (NNNavMap.cpp), each holding the original value.
 // Transitions.
 extern float g_NavMapViewSwitchSeconds;     // view_switch_time: universe <-> system fade
 extern float g_NavMapZoomInSeconds;         // zoom_in_time: ZoomToClick

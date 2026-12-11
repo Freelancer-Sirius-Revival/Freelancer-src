@@ -176,7 +176,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
         IVP_U_Vector<IVP_U_Float_Point> points;
 
         // The eight corners, appended in retail's order. Retail leaves each corner's fourth
-        // float as stack garbage; the port stores 0.
+        // float as stack garbage; the decomp stores 0.
         const float ex = halfExtents.x;
         const float ey = halfExtents.y;
         const float ez = halfExtents.z;
@@ -254,7 +254,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     newPhantom->SystemID = parms.SystemID;
 
     // A part without a surface is a warning and result 1 with a null handle. Retail leaks the
-    // phantom on this path; so does the port.
+    // phantom on this path; so does the decomp.
     if (part.Surface == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_PhySysSource, 0x5d0, "Failed to create Phantom surface.");

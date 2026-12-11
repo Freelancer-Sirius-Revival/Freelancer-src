@@ -7,7 +7,7 @@
 // Retail: Common.dll, class BreakAwayIdea.
 
 #include "BreakAwayIdea.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"

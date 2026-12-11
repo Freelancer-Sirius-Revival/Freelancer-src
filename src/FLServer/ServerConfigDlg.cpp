@@ -14,9 +14,9 @@
 #include "ServerConfigDlg.h"
 #include "FLServerApp.h"
 #include "RichEditText.h"
-#include "Port/MsvcrtCompat.h"
+#include "Decomp/MsvcrtCompat.h"
 #include "Server/PlayerDB.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 
 // Types and helpers local to this file.
 namespace
@@ -28,15 +28,15 @@ namespace
 	// The string of the dialog's legal notice ([FLServer] legal_notice_ids).
 	int s_LegalNoticeIds = 0xf02d;
 
-	const PortExtended::CKey SERVER_CONFIG_KEYS[] = {
-		PortExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, 0xf02d,
-		                  PortExtended::SIDE_SERVER, "string id",
+	const DecompExtended::CKey SERVER_CONFIG_KEYS[] = {
+		DecompExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, 0xf02d,
+		                  DecompExtended::SIDE_SERVER, "string id",
 		                  "Text of ServerResources.dll shown as the legal notice in FLServer's "
 		                  "configuration dialog.")
 			.Range(0.0, 65535.0),
 	};
 
-	PortExtended::CRegistration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
+	DecompExtended::CRegistration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
 
 	// FLServer.cfg — written and read field by field in this order (binary, "wb" / "rb").
 	// Version 2 files lack the trailing allowPvp byte. Retail keeps every field as a separate

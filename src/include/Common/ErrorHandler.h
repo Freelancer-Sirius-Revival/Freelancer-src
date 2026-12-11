@@ -15,7 +15,7 @@
 // The global severity enum -- the low nibble of an FDUMP flags word (LogLastError masks it with
 // & 0xf and ORs in 0x100000). The only value the game passes to LogLastError is 2, always with a
 // "WARNING" format; 1 is the nibble every "*** ERROR" FDUMP uses (0x100001). The enumerator
-// names are the port's.
+// names are the decomp's.
 enum SeverityLevel
 {
     SEVERITY_LEVEL_ERROR = 1,

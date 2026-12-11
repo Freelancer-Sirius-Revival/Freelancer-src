@@ -12,14 +12,14 @@
 #include "RenderMgr.h"
 #include "Globals.h"
 #include "IEnvironment.h"   // the current state's Resize
-#include "Widescreen.h"   // port-only (widescreen)
+#include "Widescreen.h"   // decomp-only (widescreen)
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Common/Mouse.h"
 #include "Interface/Win3D.h"
 #include "Space/Cameras/SpaceCamera.h"
 
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/TextRenderContext.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -59,27 +59,27 @@ namespace
     const int WINDOW_FRAME_NONE = 0;
     const int WINDOW_FRAME_NONE_WITH_MENU = WS_SYSMENU | WS_MINIMIZEBOX;
 
-    const PortExtended::CEnumName WINDOW_FRAME_NAMES[] = {
+    const DecompExtended::CEnumName WINDOW_FRAME_NAMES[] = {
         {"title_bar", WINDOW_FRAME_TITLE_BAR},
         {"none", WINDOW_FRAME_NONE},
         {"none_with_menu", WINDOW_FRAME_NONE_WITH_MENU},
     };
 
-    const PortExtended::CKey RENDER_MGR_KEYS[] = {
-        PortExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey RENDER_MGR_KEYS[] = {
+        DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, DecompExtended::SIDE_CLIENT,
                              "gamma",
                              "Display gamma with the gamma slider of the options at its lowest "
                              "setting; the slider adds 0 to 1. Takes effect in full screen.")
             .AtLeast(0.1),
-        PortExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
-                           WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, PortExtended::SIDE_CLIENT,
+        DecompExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
+                           WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
                            "Frame of the game window when it runs in a window: title_bar (a "
                            "title bar with the window menu and the minimize button), none (no "
                            "frame), none_with_menu (no frame; the window keeps its window menu "
                            "and minimize styles)."),
     };
 
-    PortExtended::CRegistration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
+    DecompExtended::CRegistration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
 
     IRenderPipeline* FramePipeline()
     {
@@ -93,7 +93,7 @@ namespace
     bool TryBeginFrame()
     {
         g_RenderFrameBegun = false;
-        // The original draws no frame while the application is inactive. The port's
+        // The original draws no frame while the application is inactive. The decomp's
         // ClientAppDrawsFrames also lets an inactive windowed single-player game with
         // [Developer] run_when_inactive draw; without that switch it is ClientAppIsActive.
         if (!ClientAppDrawsFrames())
@@ -460,7 +460,7 @@ bool RenderMgrFrameReady()
 
 bool RenderMgrFrameReadyToDraw()
 {
-    // Port-only: RenderMgrFrameReady with ClientAppDrawsFrames in place of ClientAppIsActive.
+    // Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames in place of ClientAppIsActive.
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
@@ -548,7 +548,7 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
                 height = 0x300;
             }
         }
-        // Port-only: full screen with no saved [Display] size on a 32-bit capable adapter,
+        // Decomp-only: full screen with no saved [Display] size on a 32-bit capable adapter,
         // the first rung is the desktop's own size when it is at least 800x600 and at least
         // as wide as 4:3 -- a widescreen monitor starts native instead of stretching 1024x768.
         int desktopWidth = 0;

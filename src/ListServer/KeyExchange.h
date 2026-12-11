@@ -2,7 +2,7 @@
 // start-up in an ephemeral context of the Microsoft Base Cryptographic Provider, and the check of
 // the client's ConInfo (session key unwrapped, key name decrypted).
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #pragma once
 

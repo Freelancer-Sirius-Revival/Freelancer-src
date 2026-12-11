@@ -15,7 +15,7 @@
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"
 #include "Common/Reputation.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstdint>
 #include <cstring>

@@ -18,7 +18,7 @@ Particle effects are Alchemy effects: alchemy.dll reads `.ale` effect libraries 
 - [[CEngineLight]]: a light for the engine: the Direct3D light and its attenuation curve.
 
 ## Where it lives
-- freelancer: effects in `src/Freelancer/Client/Space/Effects`, effect archetypes and lights in `src/Freelancer/Client/Common/Graphics`.
+- Freelancer: effects in `src/Freelancer/Client/Space/Effects`, effect archetypes and lights in `src/Freelancer/Client/Common/Graphics`.
 - alchemy: the particle engine.
 - flmaterials: the appearances that draw backdrops, beams and glows.
 - Server: the fuse database that decides when the effects run.

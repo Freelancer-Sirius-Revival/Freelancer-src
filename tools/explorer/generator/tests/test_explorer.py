@@ -865,7 +865,7 @@ void ReadDebrisArch(INIReader* reader)
             files = {
                 disp_rel: FileRecord(disp_rel, "Common", "", 20, len(disp_src), False, False),
                 eng_rel: FileRecord(eng_rel, "Common", "", 8, len(eng_src), False, False),
-                deb_rel: FileRecord(deb_rel, "freelancer", "", 12, len(deb_src), False, False),
+                deb_rel: FileRecord(deb_rel, "Freelancer", "", 12, len(deb_src), False, False),
             }
             symbols = {
                 "LoadAll": {

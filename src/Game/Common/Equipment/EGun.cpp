@@ -22,11 +22,11 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
-#include "Port/OptionalFixes.h"
+#include "Decomp/OptionalFixes.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -58,18 +58,18 @@ namespace
     // CanFire refuses while the owning ship cruises.
     bool s_GunsFireInCruise = false;
 
-    const PortExtended::CKey GUN_KEYS[] = {
-        PortExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey GUN_KEYS[] = {
+        DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
+                           DecompExtended::SIDE_SERVER,
                            "On: an NPC fires a gun or launches a missile only while the weapon "
                            "has a lock target inside its fire cone (a turret: inside its joint "
                            "limits). Off: every weapon counts as aimed at the NPC's target."),
-        PortExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
-                           PortExtended::SIDE_MUST_MATCH,
+        DecompExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
+                           DecompExtended::SIDE_MUST_MATCH,
                            "On: guns fire while the ship cruises."),
     };
 
-    PortExtended::CRegistration s_GunKeysRegistration(GUN_KEYS);
+    DecompExtended::CRegistration s_GunKeysRegistration(GUN_KEYS);
 
     // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
     // recovered from it (null stays null) and the result is then tested for null as well.

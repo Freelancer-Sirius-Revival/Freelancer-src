@@ -163,7 +163,7 @@ Explains the `PhySys` facade over Ipion Virtual Physics (IVP): loading precompil
 - **Main symbols:** `CDPClient`, `CDPServer`, `CDPClientProxy`, `CGunWrapper`
 - **Main files:** `src/Engine/DALib/DPClient.cpp`, `src/Engine/DALib/DPServer.cpp`, `src/Engine/DALib/DPNetCodec.cpp`, `src/Network/GunDll/`, `src/ListServer/`
 
-Traces the network stack beneath `RemoteClient.dll` and `RemoteServer.dll`: DirectPlay 8 sessions in `DALib.dll`, message coalescing and one-shot zlib block compression (`DPNetCodec`), IPv6 enumeration filtering on modern Windows, server registration and browsing via `gundll.dll`, and the port's standalone `listserver.exe`.
+Traces the network stack beneath `RemoteClient.dll` and `RemoteServer.dll`: DirectPlay 8 sessions in `DALib.dll`, message coalescing and one-shot zlib block compression (`DPNetCodec`), IPv6 enumeration filtering on modern Windows, server registration and browsing via `gundll.dll`, and the decomp's standalone `listserver.exe`.
 
 ### 15. AI behaviors, ideas, and directive queues
 - **Audience:** modders, contributors
@@ -223,7 +223,7 @@ Explains how star systems, zones, jump gates, and bases are loaded from `univers
 
 - **Split:** three guides. 20a (M): the window framework: `CWin3D`, `CWinControl`, the registry and picking (`Win3DPick`), UI pages, widescreen layout. 20b (M): the space HUD: target, contact and maneuver panels, reticle and lead indicator. 20c (S): the nav map (`src/Freelancer/Client/NeuroNet/NavMap/`). The trade screens are part of topic 29.
 
-Covers the client's 2D/3D window hierarchy (`CWinControl`, `CWin3D`), INI-described UI pages (`UIPageDesc`), space HUD widgets (`HUD_Core`, target/contact/maneuver panels), NeuroNet dialogs, and how the port implements Hor+ widescreen cameras and edge-aligned corner HUD shifting while keeping UI layout in 4:3 coordinates.
+Covers the client's 2D/3D window hierarchy (`CWinControl`, `CWin3D`), INI-described UI pages (`UIPageDesc`), space HUD widgets (`HUD_Core`, target/contact/maneuver panels), NeuroNet dialogs, and how the decomp implements Hor+ widescreen cameras and edge-aligned corner HUD shifting while keeping UI layout in 4:3 coordinates.
 
 ---
 
@@ -365,7 +365,7 @@ How the chatter between ships, bases and the player is chosen and assembled from
 
 ### Contributor workflow
 
-### 35. Where the port differs from the original
+### 35. Where the decomp differs from the original
 - **Audience:** contributors, modders
 - **Size:** S
 - **Depends on:** #1

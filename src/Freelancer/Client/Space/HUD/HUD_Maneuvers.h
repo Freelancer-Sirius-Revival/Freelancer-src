@@ -108,7 +108,7 @@ public:
     bool IsTargetTradeLaneDisrupted();
 
 private:
-    // The port leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     CWinControl* m_Buttons[4];              // "ManeuverButton0..3"
     std::vector<HUDManeuver> m_Maneuvers;
     FormationRequestState m_FormationState;

@@ -15,10 +15,10 @@
 #include "SpacePop.h"
 #include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -74,16 +74,16 @@ namespace
     // ([Wander] random_directions).
     bool s_WanderRandomDirections = false;
 
-    const PortExtended::CKey SPACE_PATHS_KEYS[] = {
-        PortExtended::Bool("Wander", "random_directions", &s_WanderRandomDirections, false,
-                           PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey SPACE_PATHS_KEYS[] = {
+        DecompExtended::Bool("Wander", "random_directions", &s_WanderRandomDirections, false,
+                           DecompExtended::SIDE_SERVER,
                            "The candidate points a ship with behavior = wander picks from lie "
                            "in random directions of the level plane at its wander height, each "
                            "at the usual random distance; off: in 16 fixed directions 22.5 "
                            "degrees apart."),
     };
 
-    PortExtended::CRegistration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);
+    DecompExtended::CRegistration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);
 
     // A random unit vector in the x-z plane (one rand() call).
     Vector RandomLevelDirection()

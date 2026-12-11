@@ -14,7 +14,7 @@
 // passes the payload's own list to IServer::ReqCollisionGroups, here a real
 // std::list<CollisionGroupDesc> is built.
 #include "Common/Object.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cstring>
 #include <list>
@@ -1046,7 +1046,7 @@ namespace
 
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
                                    IServer* server, unsigned int sessionID) {
-        // The original passes the payload's address as the list reference. The port's
+        // The original passes the payload's address as the list reference. The decomp's
         // std::list is its own toolchain's container, so the node chain is copied into one
         // first (as the create-object header does).
         std::list<CollisionGroupDesc> groups;

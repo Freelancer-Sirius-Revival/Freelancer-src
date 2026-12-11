@@ -170,7 +170,7 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);
 // The original's push and pop take no lock, and neither do these. The original has a
 // CRITICAL_SECTION behind the started flag, initialised on Start's success path and deleted
 // in the destructor (also when Start never ran); nothing enters it, and the module does not
-// import EnterCriticalSection. The port leaves the section out.
+// import EnterCriticalSection. The decomp leaves the section out.
 // ===========================================================================
 class PacketQueue {
 public:

@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, the IDS string helpers.
 
 #include "IDsStrings.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "DACOM/DACOM.h"
 #include "Common/MiscUtil.h"

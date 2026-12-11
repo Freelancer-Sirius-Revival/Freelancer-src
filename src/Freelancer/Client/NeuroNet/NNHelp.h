@@ -70,7 +70,7 @@ private:
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commodities,
                            unsigned char equipment, unsigned char ships);
 
-// The [InfoCard] keys of port_extended.ini (NNHelp.cpp): whether a card of a visited base lists
+// The [InfoCard] keys of decomp_extended.ini (NNHelp.cpp): whether a card of a visited base lists
 // its commodities, its equipment and its ships (the callers' flags for NNHelpAppendBaseGoods).
 extern bool g_InfoCardBaseCommodities;
 extern bool g_InfoCardBaseEquipment;

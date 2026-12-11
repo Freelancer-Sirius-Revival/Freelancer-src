@@ -1,6 +1,6 @@
 // The list server's reader of received messages.
 //
-// Port-only: the original game has no list server program.
+// Decomp-only: the original game has no list server program.
 
 #include "XMLReader.h"
 

@@ -8,7 +8,7 @@
 #include "TextInternal.h"
 #include "Common/CmnMisc.h"
 #include "Common/FontQuality.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdint>
@@ -122,7 +122,7 @@ void CTextRenderContext::PushDefaultAttributes()
 // Retail: 0x06327510
 void CTextRenderContext::PopDefaultAttributes()
 {
-    // Port-only: the original has no empty check, and an empty stack frees the head node
+    // Decomp-only: the original has no empty check, and an empty stack frees the head node
     // itself; here an empty stack is left alone.
     if (m_AttrStack.empty())
     {
@@ -214,7 +214,7 @@ void CTextRenderContext::PushState()
 // Retail: 0x06327700
 void CTextRenderContext::PopState()
 {
-    // Port-only: the original has no empty check, and an empty stack restores from the head
+    // Decomp-only: the original has no empty check, and an empty stack restores from the head
     // node's uninitialised payload and frees the head; here an empty stack is left alone.
     if (m_StateStack.empty())
     {
@@ -379,14 +379,14 @@ namespace
 
     // The file is read after the static initializer and before fonts.ini, so the changed
     // callback applies the defaults again.
-    const PortExtended::CKey FONT_KEYS[] = {
-        PortExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
-                           PortExtended::SIDE_CLIENT,
+    const DecompExtended::CKey FONT_KEYS[] = {
+        DecompExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
+                           DecompExtended::SIDE_CLIENT,
                            "Font face of the text styles that fonts.ini does not set, in the "
                            "two of every four styles that do not use Arial Unicode MS."),
     };
 
-    PortExtended::CRegistration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
+    DecompExtended::CRegistration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
 } // namespace
 
 // Eight rows of {bold, italic, underline} flags, indexed bold | italic<<1 | underline<<2.
@@ -800,7 +800,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH, m_PosV + m_OriginV, ETO_CLIPPED, nullptr, text, len, nullptr);
     }
 
-    // Port-only: the original's SIZE is uninitialised and is added even when the call fails;
+    // Decomp-only: the original's SIZE is uninitialised and is added even when the call fails;
     // here it is zeroed (a failed measure advances by 0).
     SIZE textSize = {};
     GetTextExtentPoint32W(m_MHdc, text, len, &textSize);

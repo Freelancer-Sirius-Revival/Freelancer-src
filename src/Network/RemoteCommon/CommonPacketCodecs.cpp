@@ -5,7 +5,7 @@
 
 #include "CommonPacketCodecs.h"
 #include "Common/CmnMisc.h" // SinglePlayer selects the original's two FIREWEAPON formats.
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cfloat>
 #include <cmath>

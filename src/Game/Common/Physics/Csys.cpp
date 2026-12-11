@@ -462,7 +462,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 
     // How parallel column 1 already is to dir. Retail truncates the dot product to an integer
     // and takes the integer abs before the 0.98 compare, so only |dot| >= 1 picks column 0.
-    // The port matches this on purpose; GetDirectionMatrix has no direct caller in
+    // The decomp matches this on purpose; GetDirectionMatrix has no direct caller in
     // freelancer.exe.
     const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
                        (double)base.e[0][1] * dir.x;
@@ -658,8 +658,8 @@ void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
 
 // The original's body does not cache; it acquires and calls CreateInstance
 // every time, and the caching lives in about 25 per-translation-unit statics at the call
-// sites. The port's call sites do not cache, so the cache is collapsed into this one static.
-// Retail may hold up to 25 references to the engine, the port holds one; no call site ever
+// sites. The decomp's call sites do not cache, so the cache is collapsed into this one static.
+// Retail may hold up to 25 references to the engine, the decomp holds one; no call site ever
 // releases its reference. If CreateInstance ever stops returning a shared instance, move the
 // cache back out to the call sites.
 // Retail: 0x06391cf0

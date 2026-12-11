@@ -20,7 +20,7 @@
 #include "Server/PlayerData.h"
 #include "Common/EShield.h"
 #include "Common/Solar.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include <list>
 #include <vector>
 
@@ -45,27 +45,27 @@ namespace
     // equipment scale; 0 keeps the hit's own damage ([Damage] player_equipment_fixed_damage).
     float s_PlayerEquipmentFixedDamage = 0.0f;
 
-    const PortExtended::CKey EQ_OBJ_DAMAGE_KEYS[] = {
-        PortExtended::Float("Damage", "player_equipment_fixed_damage",
-                            &s_PlayerEquipmentFixedDamage, 0.0f, PortExtended::SIDE_SERVER,
+    const DecompExtended::CKey EQ_OBJ_DAMAGE_KEYS[] = {
+        DecompExtended::Float("Damage", "player_equipment_fixed_damage",
+                            &s_PlayerEquipmentFixedDamage, 0.0f, DecompExtended::SIDE_SERVER,
                             "hit points",
                             "Above 0: every hit on mounted equipment of a player's ship "
                             "(weapons, zones, collisions alike) deals this fixed amount, "
                             "divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by the "
                             "difficulty, instead of the hit's own damage. 0: the hit's damage.")
             .AtLeast(0.0),
-        PortExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, true,
-                           PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, true,
+                           DecompExtended::SIDE_SERVER,
                            "Explosion damage to the hull falls off with distance in three "
                            "steps. Off: every object the blast reaches takes the full hull "
                            "damage; shields, equipment and power keep the falloff."),
-        PortExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
-                           true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
+                           true, DecompExtended::SIDE_SERVER,
                            "Energy damage of munitions and explosions drains the target's "
                            "power. Off: power takes no damage."),
     };
 
-    PortExtended::CRegistration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
+    DecompExtended::CRegistration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
 } // namespace
 
 // The damage list of the hull, every equipment item and every arch group; ships

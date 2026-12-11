@@ -13,7 +13,7 @@
 class CTextRenderContext;
 class CDeviceTRC;
 
-// A global enum, as in the original. Enumerator names are the port's. Values from the RDLX
+// A global enum, as in the original. Enumerator names are the decomp's. Values from the RDLX
 // "JUST" tag handler: the "loc" attribute maps 'C'/'c' to 1, 'R'/'r' to 2, anything else to 0.
 enum TextJustify
 {

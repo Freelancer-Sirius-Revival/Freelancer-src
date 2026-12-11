@@ -30,7 +30,7 @@ RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The factory cre
 - `CliMunition`: 0x84.
 - The rest: 0x54 to 0x70.
 
-In the port, every class of the original is its own class (`FCliShip`, `FCliMunition`, `FCliEngine`, `FCliGun`, `FCliEQLight`, `FCliTradeLane`, and others). There are no shared `FCliSized<N>` placeholders.
+In the decomp, every class of the original is its own class (`FCliShip`, `FCliMunition`, `FCliEngine`, `FCliGun`, `FCliEQLight`, `FCliTradeLane`, and others). There are no shared `FCliSized<N>` placeholders.
 
 ## Base slots (14, vtable `005c7734`)
 
@@ -49,7 +49,7 @@ In the port, every class of the original is its own class (`FCliShip`, `FCliMuni
 | 11 | `ReleaseResources` — release the resolved materials, then `ReleaseHitEffects` |
 | 12, 13 | `LoadHitEffects`, `ReleaseHitEffects` — walk the distance records |
 
-The names of slots 2–13 are the port's own, because the PE has no strings. The call sites in `Archetype::Load*` confirm the roles.
+The names of slots 2–13 are the decomp's own, because the PE has no strings. The call sites in `Archetype::Load*` confirm the roles.
 
 ## Base (`CliRoot`, 0x54 bytes)
 
@@ -65,7 +65,7 @@ The names of slots 2–13 are the port's own, because the PE has no strings. The
 
 Base keys (`ReadUnknown`): `material_library` (path [, number]), `LODranges`, `MinSpecLOD`, `distance_render`, `envmap_material` and `surface_hit_effects` (threshold and a list of effect IDs). An unknown key gives `false`, and a subclass may continue.
 
-The port reproduces a quirk of the original: if `Root` is not loaded, recomputing `LodPick` exits early and does not change the old value.
+The decomp reproduces a quirk of the original: if `Root` is not loaded, recomputing `LodPick` exits early and does not change the old value.
 
 ## Subclasses
 

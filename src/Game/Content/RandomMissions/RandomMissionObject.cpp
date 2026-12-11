@@ -39,7 +39,7 @@
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
 #include "Resources/StringIDs.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <algorithm>
 #include <cmath>

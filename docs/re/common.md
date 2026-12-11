@@ -2,7 +2,7 @@
 
 `Common.dll` is the shared runtime of the client and the server. It contains identifiers, INI reading, loading of all game tables (archetypes, goods, universe, reputation, costumes, rooms), the object model of ships and equipment, a wrapper over the physics, and the AI interface shared with Server and Content.
 
-This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
@@ -11,7 +11,7 @@ Related pages: [common_archetype.md](common_archetype.md) (archetypes and client
 - Common is not a DACOM component. It does not call `RegisterComponent`, and it is not in `[Libraries]` of `bin/DACOM.INI`. `freelancer.exe`, `Server.dll`, `Content.dll`, `rpclocal.dll`, `RemoteClient.dll` and `FLServer.exe` link `Common.lib` through an ordinary import. The original exports about 3860 names, and the exe uses about 830 of them.
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
 - The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Game/Common/`.
-- The port does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them; `static_assert` checks them where code still handles the record as raw memory. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
+- The decomp does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them; `static_assert` checks them where code still handles the record as raw memory. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
 - `DllMain` initialises nothing (`DisableThreadLibraryCalls`). The real startup is the calls `Async::Startup`, `Timing::init`, `DataConfig::startup` and `PhySys::Startup` from the exe or Server.
 
 ## Source layout
@@ -60,7 +60,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 
 ## Identifiers
 
-- **`CreateID(nickname)`** is the main nickname hash. `CFLIDMaker` (a singleton, `m_pTheMaker`) builds a table of 256 words when first used. It computes a CRC-16-IBM extended to 30 bits (32-bit register, width 30, polynomial `0x8005`, reflect-in). The result is then byte-swapped, shifted and given the high bit: `id | 0x80000000`. The nickname is lower-cased (ASCII only in the port). Examples: `li_elite` gives `0xB746B147`, `Li01` gives `0x83A78E4F`, `ge_fighter` gives `0x80410B80`, `player` gives `0x8ABCE14E`, the empty string gives `0x80000000`, and `nullptr` gives `0`. Dynamic object IDs (`AllocateObjectID`) use 30 bits (`& 0x3FFFFFFF`).
+- **`CreateID(nickname)`** is the main nickname hash. `CFLIDMaker` (a singleton, `m_pTheMaker`) builds a table of 256 words when first used. It computes a CRC-16-IBM extended to 30 bits (32-bit register, width 30, polynomial `0x8005`, reflect-in). The result is then byte-swapped, shifted and given the high bit: `id | 0x80000000`. The nickname is lower-cased (ASCII only in the decomp). Examples: `li_elite` gives `0xB746B147`, `Li01` gives `0x83A78E4F`, `ge_fighter` gives `0x80410B80`, `player` gives `0x8ABCE14E`, the empty string gives `0x80000000`, and `nullptr` gives `0`. Dynamic object IDs (`AllocateObjectID`) use 30 bits (`& 0x3FFFFFFF`).
 - `DACOM_CRC::GetCRC32` (dacom.dll) is a different hash. It is used only for archetypes and hardpoints.
 - **`MakeId(name)`** is the 16-bit faction hash: CRC-16-CCITT (`0x1021`, initial value `0xFFFF`) over the lower-cased string, up to 127 bytes. `Reputation` uses it. `MakeLocationID(base, name)` is `CreateID("%X_%s")`.
 - `ID_String` is a single `unsigned` (0 means empty). `get_string` does not reverse the hash. It returns `0x<hex>` from a rotating buffer of 4 strings.
@@ -72,7 +72,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 - Section and key names are compared case-insensitively.
 - The parameters of a value are a comma-separated list (`get_value_string(i)`). `is_value_empty(i)` checks for an empty parameter.
 - The pointer from `get_value_string` is valid only until the next `read_value()`. Loaders must copy strings at once. Costumes and rooms failed because of this.
-- The original writes into several 0x100-byte buffers without bounds. The port keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
+- The original writes into several 0x100-byte buffers without bounds. The decomp keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
 - The field layout of `INI_Reader` is that of the original: the text half at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`. The sizes differ.
 
 ## File system and paths
@@ -175,7 +175,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Parsing and matrix helpers
 
-- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the port does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
+- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the decomp does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
 - **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Game/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
 - **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
 
@@ -221,4 +221,4 @@ Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Ser
 ## Known gaps
 
 - Physics: IVP is ported in `src/ThirdParty/IVP`. No part of it is marked as unported in the sources (see [common_physys.md](common_physys.md)).
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

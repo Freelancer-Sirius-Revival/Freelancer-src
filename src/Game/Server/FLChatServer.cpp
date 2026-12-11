@@ -28,7 +28,7 @@
 #include "Server/GroupChat.h"
 #include "GF/BaseDB.h"
 #include "Common/RenderDisplayList.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include <cstdarg>
 #include <cstdlib>
 
@@ -73,19 +73,19 @@ namespace
     // block_invites_on_mission).
     bool s_BlockInvitesOnMission = true;
 
-    const PortExtended::CKey GROUP_KEYS[] = {
-        PortExtended::Int("Group", "max_members", &s_MaxGroupMembers, 8,
-                          PortExtended::SIDE_SERVER, "players",
+    const DecompExtended::CKey GROUP_KEYS[] = {
+        DecompExtended::Int("Group", "max_members", &s_MaxGroupMembers, 8,
+                          DecompExtended::SIDE_SERVER, "players",
                           "Most players in one multiplayer group.")
             .AtLeast(1.0),
-        PortExtended::Bool("Group", "block_invites_on_mission", &s_BlockInvitesOnMission,
-                           true, PortExtended::SIDE_SERVER,
+        DecompExtended::Bool("Group", "block_invites_on_mission", &s_BlockInvitesOnMission,
+                           true, DecompExtended::SIDE_SERVER,
                            "A player on a group mission can neither be invited into a group "
                            "nor accept an invitation. Off: both are allowed, and one group "
                            "can hold members of different missions."),
     };
 
-    PortExtended::CRegistration s_GroupKeysRegistration(GROUP_KEYS);
+    DecompExtended::CRegistration s_GroupKeysRegistration(GROUP_KEYS);
 } // namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;

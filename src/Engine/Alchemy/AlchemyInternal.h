@@ -391,7 +391,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetNodeTransform(unsigned long index,
                                                      Transform** outSlot) = 0;
         // Shared by every node class: age += dt; flag bit 0 once age > duration, strictly.
-        // It belongs to the node sub-object, which the port folds into this interface; at
+        // It belongs to the node sub-object, which the decomp folds into this interface; at
         // this position the original's outer interface has
         // CGenericFXObjectBase::ComputeRelativeTransform. Nothing outside a node calls it
         // through the interface.

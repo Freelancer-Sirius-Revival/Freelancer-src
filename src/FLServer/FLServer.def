@@ -8,7 +8,7 @@
 ;       class/method/arity, AGENTS.md); retail ?GetMOTD@PlayerDB@@QAEAAV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@XZ
 ;   @57 ServerLogf: FLServer's own function (.text:0040e330), exported from the local definition;
 ;       its declaration must mangle to ?ServerLogf@@YAHUErrorCode@@PBDZZ.
-;   @12, @23, @36, @53: the members of the port's CMD5Hash; retail's names spell MD5Hash.
+;   @12, @23, @36, @53: the members of the decomp's CMD5Hash; retail's names spell MD5Hash.
 ; The ??_7 vftables are data in retail; forwarders carry no DATA attribute.
 NAME FLServer
 EXPORTS

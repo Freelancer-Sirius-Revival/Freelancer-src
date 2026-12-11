@@ -6,7 +6,7 @@
 // Retail: Common.dll, class PhySys::Controller.
 
 #include "PhySysInternal.h"
-#include "Port/TextOrEmpty.h"
+#include "Decomp/TextOrEmpty.h"
 
 using namespace CmnPhySys;
 

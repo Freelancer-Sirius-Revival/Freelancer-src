@@ -47,7 +47,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 
@@ -73,7 +73,7 @@ namespace
     unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
 
     // The distance to the target within which the trade button is enabled and beyond which an
-    // open trade is withdrawn ([Trade] max_distance of port_extended.ini).
+    // open trade is withdrawn ([Trade] max_distance of decomp_extended.ini).
     float s_TradeRange = 1500.0f;
 
     // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
@@ -89,44 +89,44 @@ namespace
     // The squared distance beyond which the target is dropped ([Targeting] max_target_distance).
     float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
 
-    const PortExtended::CKey TARGET_PANEL_KEYS[] = {
-        PortExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
-                            PortExtended::SIDE_CLIENT, "m",
+    const DecompExtended::CKey TARGET_PANEL_KEYS[] = {
+        DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
+                            DecompExtended::SIDE_CLIENT, "m",
                             "Distance to another player's ship within which the trade button is "
                             "enabled; beyond it a trade request or an open trade is withdrawn. "
                             "A multiplayer server measures trades against the default value "
                             "([AntiCheat] trade_distance_margin); client and server are expected "
                             "to use the same value.")
             .AtLeast(0.0),
-        PortExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, true,
-                           PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, true,
+                           DecompExtended::SIDE_CLIENT,
                            "The target panel types the target's name and sub-target name out "
                            "at 20 ms per character; false shows them whole at once."),
-        PortExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
-                            PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target panel's minimize and maximize animation.")
             .Range(0.01, 10.0),
-        PortExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
-                            0.6f, PortExtended::SIDE_CLIENT, "s",
+        DecompExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
+                            0.6f, DecompExtended::SIDE_CLIENT, "s",
                             "Length of the shrinking red bracket round a newly selected "
                             "sub-target in the target panel's view.")
             .Range(0.01, 10.0),
-        PortExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
-                            10000.0f, PortExtended::SIDE_CLIENT, "m",
+        DecompExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
+                            10000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "The selected target is deselected when it is farther than this from "
                             "the player's ship, unless it is on the watch list. "
                             "In multiplayer this gives the player a target held at a longer range; "
                             "servers that forbid it need their own check.")
             .AtLeast(0.0)
             .Squared(),
-        PortExtended::Bool("TargetPanel", "always_show_wireframe", &g_TargetPanelAlwaysWireframe,
-                           false, PortExtended::SIDE_CLIENT,
+        DecompExtended::Bool("TargetPanel", "always_show_wireframe", &g_TargetPanelAlwaysWireframe,
+                           false, DecompExtended::SIDE_CLIENT,
                            "The expanded target panel draws the target's wireframe behind the "
                            "contact list and formation list too; the target view button is "
                            "hidden and a double click on a contact no longer switches to it."),
     };
 
-    PortExtended::CRegistration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
+    DecompExtended::CRegistration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
 
     // The 3D math engine NextHardpointScreenPos acquires on first use.
     CI3DMathEngine* g_HUDTargetHardpointMath = nullptr;
@@ -471,7 +471,7 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     m_HomePosition.x = -0.296f;
     m_HomePosition.y = -0.367f;
     m_HomePosition.z = 0.0f;
-    // m_CloseButton is left alone (Create below sets it). Port-only: the original leaves
+    // m_CloseButton is left alone (Create below sets it). Decomp-only: the original leaves
     // m_HardpointCount, m_HardpointCursor, the sweep block, the trail count and
     // m_MinimizedFrame..m_FormationButton unset in the constructor; here the init list zeroes
     // them. Create, OnViewObjectChanged and DrawScanSweep write each before it is read.

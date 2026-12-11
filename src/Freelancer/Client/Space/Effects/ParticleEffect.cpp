@@ -28,11 +28,11 @@
 
 #include "DALib/DALib.h"
 #include "Common/Object.h"
-#include "Common/PortExtended.h"
+#include "Common/DecompExtended.h"
 #include "Common/Csys.h"
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -60,16 +60,16 @@ namespace
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
 
-    const PortExtended::CKey PARTICLE_EFFECT_KEYS[] = {
-        PortExtended::Float("Effects", "max_time_after_stop", &s_KillRunTime, 1.0f,
-                            PortExtended::SIDE_CLIENT, "s",
+    const DecompExtended::CKey PARTICLE_EFFECT_KEYS[] = {
+        DecompExtended::Float("Effects", "max_time_after_stop", &s_KillRunTime, 1.0f,
+                            DecompExtended::SIDE_CLIENT, "s",
                             "A particle effect that is stopped emits no more particles and "
                             "is removed after this time at most, with the particles it still "
                             "draws; a shorter remaining run time is kept.")
             .AtLeast(0.01),
     };
 
-    PortExtended::CRegistration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
+    DecompExtended::CRegistration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
 } // namespace
 
 // Retail: 0x005033e0

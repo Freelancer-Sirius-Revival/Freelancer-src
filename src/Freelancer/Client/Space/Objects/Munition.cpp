@@ -8,7 +8,7 @@
 #include "Munition.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
-#include "Port/BitCast.h"
+#include "Decomp/BitCast.h"
 
 #include "GameObjInternal.h"
 
