@@ -381,14 +381,13 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
         return false;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return false;
-    // No null test on this base record, as in the original; the second lookup below is the
-    // tested one.
-    if (m_Mission->PlayerState->GetBaseRecord()->BaseID != m_BaseID)
-        return false;
-    if (m_LocationID != m_Mission->GetCurrentLocationID())
-        return false;
+    // A player in space has no base record.
     CContentBase* const base = m_Mission->PlayerState->GetBaseRecord();
     if (base == nullptr)
+        return false;
+    if (base->BaseID != m_BaseID)
+        return false;
+    if (m_LocationID != m_Mission->GetCurrentLocationID())
         return false;
     unsigned int const locationID = m_Mission->GetCurrentLocationID();
     BaseRoomState* const room = base->FindRoomState(&locationID);
@@ -2382,10 +2381,14 @@ void CCndSystemEnter::Parse(INIReader& reader)
 // Retail: 0x06ec1e30
 bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
-    // Activation (null parms): the cached player state's system, without the
-    // FindContentPlayerState test, as in the original.
+    // Activation (null parms): the cached player state's system. A player without state (none
+    // loaded, or logged out) is in no system.
     if (eventParms == nullptr)
+    {
+        if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+            return false;
         return m_Mission->PlayerState->GetSystemID() == m_SystemID;
+    }
     pub::Controller::SystemEnterMessage const* systemEnter =
         static_cast<pub::Controller::SystemEnterMessage const*>(eventParms);
     if (systemEnter->SystemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)

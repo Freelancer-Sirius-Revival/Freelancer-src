@@ -314,8 +314,12 @@ namespace
         params.ShipArchID = shipArch;
         GetShipMissionProperties(shipArch, &params.ClassIDs);
 
-        // The reputation handle takes the player state.
+        // A player Content has no state for (none loaded) gets no ship object.
         CContentPlayerState* state = FindContentPlayerState(*playerID);
+        if (state == nullptr)
+            return;
+
+        // The reputation handle takes the player state.
         if (params.ReputationHandle != state)
         {
             if (params.ReputationHandle != nullptr)
@@ -500,8 +504,12 @@ namespace
         {
         case Message::PLAYER_WORTH_CHANGED:
         {
-            // The payload is the player's id.
-            FindContentPlayerState(*static_cast<unsigned int const*>(parms))->RecalculateRank();
+            // The payload is the player's id. This message and the player messages below
+            // are skipped for a player Content has no state for, as BASE_ENTER does.
+            CContentPlayerState* const state =
+                FindContentPlayerState(*static_cast<unsigned int const*>(parms));
+            if (state != nullptr)
+                state->RecalculateRank();
             break;
         }
         case Message::BASE_ENTER:
@@ -539,7 +547,9 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* message =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->Save(message->File);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->Save(message->File);
             break;
         }
         case Message::PLAYER_LOAD:
@@ -557,21 +567,27 @@ namespace
         {
             pub::Controller::LocationMessage const* message =
                 static_cast<pub::Controller::LocationMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->SetLocation(message->LocationID);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->SetLocation(message->LocationID);
             break;
         }
         case Message::LOCATION_EXIT:
         {
             pub::Controller::LocationMessage const* message =
                 static_cast<pub::Controller::LocationMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->SetLocation(0);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->SetLocation(0);
             break;
         }
         case Message::SPACE_EXIT:
         {
             pub::Controller::SpaceExitMessage const* message =
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->SetShipObject(nullptr);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->SetShipObject(nullptr);
             break;
         }
         case Message::OBJECT_DESTROYED:
@@ -589,7 +605,9 @@ namespace
         {
             pub::Controller::SystemExitMessage const* message =
                 static_cast<pub::Controller::SystemExitMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->OnSystemChange(0);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->OnSystemChange(0);
             break;
         }
         case Message::PLAYER_LOGOUT:
@@ -603,7 +621,9 @@ namespace
         {
             pub::Controller::SystemEnterMessage const* message =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            FindContentPlayerState(message->PlayerID)->OnSystemChange(message->SystemID);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
+            if (state != nullptr)
+                state->OnSystemChange(message->SystemID);
             break;
         }
         case Message::LOAD_GAME:

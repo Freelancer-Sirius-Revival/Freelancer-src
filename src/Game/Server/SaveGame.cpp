@@ -4,6 +4,7 @@
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
 #include "SaveGame.h"
+#include "Common/PortExtended.h"
 
 #include <windows.h>
 #include <cstring>
@@ -19,6 +20,20 @@ namespace
     // literal is kept as the original has it.
     char const* const g_FLS1KeyString =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
+
+    // RewriteEncoded replaces the plain text save with its FLS1 form ([Saves]
+    // encrypt_saves); off, the plain text file stays.
+    bool s_EncryptSaves = true;
+
+    const PortExtended::CKey SAVE_GAME_KEYS[] = {
+        PortExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, true,
+                           PortExtended::SIDE_SERVER,
+                           "Character files (saves, Restart.fl, multiplayer characters) are "
+                           "written in the FLS1 cipher. Off: they stay plain text; both forms "
+                           "load."),
+    };
+
+    PortExtended::CRegistration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
 } // namespace
 
 void Server_FLS1Transform(char* data, int length) {
@@ -139,6 +154,9 @@ void CSaveGameWriter::ReadBackAndEncode() {
 }
 
 void CSaveGameWriter::RewriteEncoded() {
+    // Both callers have closed the file; without s_EncryptSaves it stays as written.
+    if (!s_EncryptSaves)
+        return;
     File = fopen(m_Path.c_str(), "wb");
     fprintf(File, g_Server_FLS1Magic);                      // magic as the format
     fwrite(Contents.data(), 1, Contents.size(), File);

@@ -9,6 +9,8 @@
 
 #include "RendCompInternal.h"
 #include "LuaProfile/LuaProfile.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
 
@@ -456,11 +458,12 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     {
         const unsigned long bytes = child->GetSize((unsigned long)switchHandle, 0);
         switchCount = bytes >> 2;
-        // As in the original, the buffer holds bytes / 4 * 4 bytes and the read asks for all
-        // bytes.
+        // The buffer holds whole floats; a leaf whose size is no multiple of 4 (damaged
+        // model) has its trailing bytes left unread.
         switchData = (float*)new unsigned char[switchCount * sizeof(float)];
         unsigned long readOut = 0;
-        if (child->Read((unsigned long)switchHandle, switchData, bytes, &readOut, 0) == 0)
+        if (child->Read((unsigned long)switchHandle, switchData, switchCount * sizeof(float),
+                        &readOut, 0) == 0)
         {
             delete[] (const unsigned char*)switchData;
             switchCount = 0;
@@ -538,8 +541,15 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     return 0;
 }
 
+float g_SingleLodDistance = 1000000.0f;
+
+void __cdecl RendCompSetSingleLodDistance(float distance)
+{
+    g_SingleLodDistance = distance;
+}
+
 // The first plugin in list order whose Claim is not -1 becomes the only LOD, switch
-// {0, DEFAULT_LOD_DISTANCE}.
+// {0, g_SingleLodDistance}.
 // Retail: 0x06c33fe0
 int CRenderManager::WalkPlugins(int id, IFileSystem* file)
 {
@@ -554,7 +564,7 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
         FLODSet& set = found->second;
         set.Resize(1);
         set.LODRanges[0] = 0.0f;
-        set.LODRanges[1] = DEFAULT_LOD_DISTANCE;
+        set.LODRanges[1] = g_SingleLodDistance;
         set.Entries[0].Handle = (void*)((intptr_t)claimed);
         set.Entries[0].Plugin = walk->Plugin;
         return 0;

@@ -113,6 +113,10 @@ IntroMode MenuNavGetIntroModeRequest();
 bool MenuNavIsServerSelectActive();
 void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0
 
+// The string id of the version format the main menu and the server list show ([MainMenu]
+// version_format_ids of port_extended.ini, defined in MenuNavState.cpp).
+extern int g_VersionFormatIds;
+
 // The CTypeSelect column (MENU_STATE_MAIN_MENU) gets its input from the Win3D manager.
 
 // The CIntroFocus singleton.

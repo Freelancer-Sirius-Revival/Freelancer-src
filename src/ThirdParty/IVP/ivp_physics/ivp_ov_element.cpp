@@ -402,13 +402,14 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
     uint32_t DoubledBits = 0;
     std::memcpy(&DoubledBits, &Doubled, sizeof(DoubledBits));
 
+    // A radius below 2^-41 (a zero-sized object included) takes the finest level
+    // of the table, so the index below stays within it.
     int32_t LevelPlus1 = IvpFloatExponent(DoubledBits) + 1;
-    if (LevelPlus1 < -0x28)
-        LevelPlus1 = -0x28;
+    if (LevelPlus1 < -0x27)
+        LevelPlus1 = -0x27;
 
     // The table slot holding 2^-(LevelPlus1-1), the reciprocal of this level's
-    // cell size. Coarsening one level steps one slot down. The index has no
-    // bound check: a radius below 2^-41 reaches index 81, one past the table.
+    // cell size. Coarsening one level steps one slot down.
     int32_t TableIndex = 0x29 - LevelPlus1;
 
     int32_t XMin = 0;

@@ -341,6 +341,10 @@ void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summar
 
     if (!arch->IsAttached())
         return;
+    // Armour that counts as attached ([Equipment] armor_is_attached) has no hardpoint and no
+    // HP_child: the prop leaves it out.
+    if (arch->GetClassType() == Archetype::A_CLASS_ARMOR)
+        return;
 
     InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
                                              nullptr, Archetype::CliObjMaterialPaths(companion),

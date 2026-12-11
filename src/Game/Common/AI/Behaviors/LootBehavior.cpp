@@ -33,11 +33,14 @@ namespace
     }
 
     // The cargo-hold check the original inlines twice. True when the free fraction of the hold
-    // exceeds 0.2. No null test on the CShip, as in the original: an owner that is no ship
-    // faults.
+    // exceeds 0.2.
     bool OwnHoldHasRoom(SystemManager* sys)
     {
         CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(sys->OwnerObject(), CObject::CLASS_SHIP));
+        // The owner is no ship when a mission script gives a solar a behavior manager; it has
+        // no hold.
+        if (ship == nullptr)
+            return false;
         Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
         double fraction = 0.0;
         if ((double)arch->HoldSize > 0.0)

@@ -15,6 +15,9 @@ COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // port adds to StringAlloc's overflow error, the first time the pool is full, says how many
 // bytes the game's own data and each client put into the pool.
 COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
+// The client StringCacheSetSource named for the calling thread: the sender of the packet the
+// server is handling, 0 outside a packet of RemoteClient.dll (single player, other threads).
+COMMON_API unsigned int __cdecl StringCacheGetSource();
 
 // Field index of a comma-separated value, run through the CRT atof rather than ParseNumber,
 // so no 0x / base-N / char-literal handling here.

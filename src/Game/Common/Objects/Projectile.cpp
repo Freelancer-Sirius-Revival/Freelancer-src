@@ -8,6 +8,7 @@
 
 #include "Common/PhySys.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -29,6 +30,19 @@ namespace
         // IEngine takes the instance handle as a pointer-sized value.
         DALib::g_Engine->SetInstanceUserData(instance, beam);
     }
+
+    // CGuided::SeekerCanSee(Vector const&) tests the seeker cone as well as the range.
+    bool s_SeekerFovCheck = true;
+
+    const PortExtended::CKey GUIDED_KEYS[] = {
+        PortExtended::Bool("Missiles", "seeker_fov_check", &s_SeekerFovCheck, true,
+                           PortExtended::SIDE_SERVER,
+                           "On: a guided missile keeps its target only while the target is "
+                           "inside its seeker cone (seeker_fov_deg) and range. Off: the range "
+                           "alone counts, so a missile turns back for a target behind it."),
+    };
+
+    PortExtended::CRegistration s_GuidedKeysRegistration(GUIDED_KEYS);
 } // namespace
 
 // Retail: 0x062afa90
@@ -205,6 +219,9 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
     double const range = mun->SeekerRange;
     if (!(distSq < range * range))
         return false;
+
+    if (!s_SeekerFovCheck)
+        return true;
 
     double const invDist = 1.0 / sqrt(distSq);
     double const dot = (dz * invDist * forwardZ + dy * invDist * forwardY) + dx * invDist * forwardX;

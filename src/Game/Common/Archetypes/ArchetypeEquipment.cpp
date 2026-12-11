@@ -16,6 +16,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/PhyArch.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
@@ -44,6 +45,56 @@ namespace Archetype
         {
             dst.CEquipmentArchetype::operator=(src);
         }
+
+        // CArmorArchetype::IsAttached answers this.
+        bool s_ArmorIsAttached = false;
+
+        // The hp types GetHPType answers for armour, cloaking devices, lights and attached
+        // effects ([Equipment] *_hp_type).
+        int s_ArmorHPType = HP_TYPE_INTERNAL;
+        int s_CloakingDeviceHPType = HP_TYPE_NONE;
+        int s_LightHPType = HP_TYPE_NONE;
+        int s_AttachedFXHPType = HP_TYPE_NONE;
+
+        const PortExtended::CEnumName HP_TYPE_NAMES[] = {
+            {"none", HP_TYPE_NONE},
+            {"internal", HP_TYPE_INTERNAL},
+            {"hp_gun", HP_TYPE_GUN},
+            {"hp_turret", HP_TYPE_TURRET},
+            {"hp_torpedo", HP_TYPE_TORPEDO},
+            {"hp_mine_dropper", HP_TYPE_MINE_DROPPER},
+            {"hp_countermeasure_dropper", HP_TYPE_COUNTERMEASURE_DROPPER},
+            {"hp_thruster", HP_TYPE_THRUSTER},
+            {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
+        };
+
+        const PortExtended::CKey EQUIPMENT_ARCHETYPE_KEYS[] = {
+            PortExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
+                               PortExtended::SIDE_CLIENT,
+                               "On: armour counts as attached equipment, so a good of armour "
+                               "takes its equipment's DA_archetype as its model in the "
+                               "dealers."),
+            PortExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
+                               HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+                               "Hardpoint type armour reports to the dealer, inventory, repair "
+                               "and ship view screens: it decides the list tab the good shows "
+                               "under, the class shown with its name and the hardpoints the "
+                               "ship view marks. The server does not read it."),
+            PortExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
+                               HP_TYPE_NONE, HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+                               "Hardpoint type a cloaking device reports to the dealers and the "
+                               "inventory, as armor_hp_type."),
+            PortExtended::Enum("Equipment", "light_hp_type", &s_LightHPType, HP_TYPE_NONE,
+                               HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+                               "Hardpoint type a light reports to the dealers and the "
+                               "inventory, as armor_hp_type."),
+            PortExtended::Enum("Equipment", "attached_fx_hp_type", &s_AttachedFXHPType,
+                               HP_TYPE_NONE, HP_TYPE_NAMES, PortExtended::SIDE_CLIENT,
+                               "Hardpoint type attached effect equipment reports to the dealers "
+                               "and the inventory, as armor_hp_type."),
+        };
+
+        PortExtended::CRegistration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
     CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)
@@ -714,7 +765,14 @@ namespace Archetype
 
     HPAttachmentType CArmorArchetype::GetHPType() const
     {
-        return HP_TYPE_INTERNAL;
+        return (HPAttachmentType)s_ArmorHPType;
+    }
+
+    // Armour is a CEquipmentArchetype, not a CAttachedEquipmentArchetype, also when this
+    // answers true: it has no HP_child.
+    bool CArmorArchetype::IsAttached() const
+    {
+        return s_ArmorIsAttached;
     }
 
     // The original's "inherit=" donor copy also uses it for CRepairDroidArchetype,
@@ -1088,6 +1146,11 @@ namespace Archetype
         return A_CLASS_LIGHT;
     }
 
+    HPAttachmentType CLightArchetype::GetHPType() const
+    {
+        return (HPAttachmentType)s_LightHPType;
+    }
+
     CTractorArchetype::CTractorArchetype(ICliObj* inCompanion)
         : CEquipmentArchetype(inCompanion)
     {
@@ -1157,6 +1220,11 @@ namespace Archetype
     AClassType CAttachedFXEquipArchetype::GetClassType() const
     {
         return A_CLASS_ATTACHED_FX;
+    }
+
+    HPAttachmentType CAttachedFXEquipArchetype::GetHPType() const
+    {
+        return (HPAttachmentType)s_AttachedFXHPType;
     }
 
     // Also used by the "inherit=" donor copy for CLootCrateArchetype (same bare
@@ -1300,6 +1368,11 @@ namespace Archetype
     AClassType CCloakingDeviceArchetype::GetClassType() const
     {
         return A_CLASS_CLOAKING_DEVICE;
+    }
+
+    HPAttachmentType CCloakingDeviceArchetype::GetHPType() const
+    {
+        return (HPAttachmentType)s_CloakingDeviceHPType;
     }
 
     // Used by the "inherit=" donor copy. No self test.

@@ -440,14 +440,15 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         else
         {
             // Object lighting for the cockpit mesh's bounding sphere, with the ship's nebula and
-            // fog factor. A missing player reaches GetNebula() through null, as in the original.
+            // fog factor. The player's ship is missing before it is spawned and after it is
+            // removed; the mesh is then lit with no nebula.
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
             unsigned char flag = 1;
             if (SpaceEffectPerfOneMinus() < 0.999)
                 flag = 0;
             float fogFactor = 0.0f;
-            CNebulaEffect* const nebula = ship->GetNebula(&fogFactor);
+            CNebulaEffect* const nebula = (ship != nullptr) ? ship->GetNebula(&fogFactor) : nullptr;
             SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, flag);
         }
 

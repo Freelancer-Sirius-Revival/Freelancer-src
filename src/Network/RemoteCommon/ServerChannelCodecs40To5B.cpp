@@ -334,6 +334,11 @@ CServerLoadHintPacket::~CServerLoadHintPacket() {
 // Retail: 0x06b42f40
 void CServerLoadHintPacket::SetData(const unsigned char* inData, unsigned int inSize) {
     Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+    // With the address space exhausted the packet keeps no data.
+    if (Data == nullptr) {
+        Size = 0;
+        return;
+    }
     std::memcpy(Data, inData, inSize);
     Size = inSize;
 }
@@ -651,7 +656,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         // The original stores the byte and reads that many ids into the eight AccessoryIDs,
         // re-reading the bound from the packet: the ninth id becomes the bound. Here a count
         // above the eight slots fails.
-        if (countByte > RPC_COSTUME_ACCESSORY_SLOTS) {
+        if (countByte > COSTUME_ACCESSORY_CAPACITY) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
         }

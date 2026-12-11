@@ -256,8 +256,7 @@ void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count)
     target.m_Table.reserve(count);
 }
 
-// Keys run in descending order. As in the original, there is no empty-table test, so an empty
-// table faults on its null begin pointer (data() avoids debug-iterator checks). Returns double
+// Keys run in descending order (data() avoids debug-iterator checks). Returns double
 // because the original leaves the result unrounded on the x87 stack and its caller in
 // freelancer.exe compares it before any store.
 // Retail: 0x062fecb0
@@ -265,6 +264,10 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
 {
     std::pair<float, float> const* const rows = m_Table.data();
     int const count = (int)m_Table.size();
+
+    // A table without rows (a block with no entries in the data) gives the default.
+    if (count == 0)
+        return 1.0;
 
     // All compares are ordered: NaN falls through to the default.
     if (x >= rows[0].first)

@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\CmnMisc.cpp.
 
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 #include "Common/Reputation.h"
 #include "ReadFile/ReadFile.h"
@@ -794,6 +795,44 @@ namespace
 
     bool g_IsMPServer = false;
 
+    // The folder in the user's Pictures folder that GetScreenShotPath returns.
+    char s_ScreenshotFolder[0x20] = "FreelancerShots";
+    // The game's folder in the user's local application data and in the Documents subfolder
+    // ([Paths] user_folder), and that subfolder ([Paths] documents_folder).
+    char s_UserFolder[0x40] = "Freelancer";
+    char s_DocumentsFolder[0x40] = "My Games";
+    // GetUserDataPath and GetScreenShotPath start from the folder above the EXE folder in
+    // place of Documents and Pictures ([Paths] folders_beside_game).
+    bool s_FoldersBesideGame = false;
+
+    const PortExtended::CKey PATH_KEYS[] = {
+        PortExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
+                           PortExtended::SIDE_BOTH,
+                           "Folder of the game in the user's local application data (FLSpew.txt) "
+                           "and in documents_folder (saves, accounts, PerfOptions.ini, the key "
+                           "map); it is created when missing.")
+            .FileName(),
+        PortExtended::Text("Paths", "documents_folder", s_DocumentsFolder, "My Games",
+                           PortExtended::SIDE_BOTH,
+                           "Folder in the user's Documents folder that holds user_folder; it is "
+                           "created when missing.")
+            .FileName(),
+        PortExtended::Text("Paths", "screenshot_folder", s_ScreenshotFolder, "FreelancerShots",
+                           PortExtended::SIDE_CLIENT,
+                           "Folder in the user's Pictures folder that screenshots go into; it is "
+                           "created when missing.")
+            .FileName(),
+        PortExtended::Bool("Paths", "folders_beside_game", &s_FoldersBesideGame, false,
+                           PortExtended::SIDE_BOTH,
+                           "Saves, accounts and settings (documents_folder\\user_folder) and "
+                           "screenshots (screenshot_folder) go into the folder that holds the "
+                           "EXE folder instead of the user's Documents and Pictures folders. "
+                           "That folder has to be writable. FLSpew.txt stays in the local "
+                           "application data."),
+    };
+
+    PortExtended::CRegistration s_PathKeysRegistration(PATH_KEYS);
+
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {
         filesys->GetFileSysPath(out, maxChars);
@@ -822,6 +861,32 @@ namespace
             return false;
         }
         return true;
+    }
+
+    // The folder that holds the EXE's folder ("<exe folder>\.."). Failure empties dest.
+    bool FillFolderAboveGame(char* const dest)
+    {
+        char exePath[PATH_CHARS];
+        DWORD const length = GetModuleFileNameA(nullptr, exePath, PATH_CHARS);
+        if (length == 0 || length >= PATH_CHARS)
+        {
+            *dest = '\0';
+            return false;
+        }
+        char drive[_MAX_DRIVE];
+        char folder[_MAX_DIR];
+        _splitpath(exePath, drive, folder, nullptr, nullptr);
+        _makepath(dest, drive, folder, "..", nullptr);
+        return true;
+    }
+
+    // The folder GetUserDataPath and GetScreenShotPath start from: the special folder, or with
+    // [Paths] folders_beside_game the folder above the EXE folder.
+    bool FillUserBaseFolder(char* const dest, int csIdl)
+    {
+        if (s_FoldersBesideGame)
+            return FillFolderAboveGame(dest);
+        return FillSpecialFolder(dest, csIdl);
     }
 } // namespace
 
@@ -920,25 +985,25 @@ bool __cdecl GetUserLocalDataPath(char* const dest)
 {
     if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_LOCAL_APPDATA))
         return false;
-    return AppendAndEnsureDir(dest, "Freelancer");
+    return AppendAndEnsureDir(dest, s_UserFolder);
 }
 
 // Retail: 0x06302fa0
 bool __cdecl GetUserDataPath(char* const dest)
 {
-    if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_PERSONAL))
+    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_PERSONAL))
         return false;
-    if (!AppendAndEnsureDir(dest, "My Games"))
+    if (!AppendAndEnsureDir(dest, s_DocumentsFolder))
         return false;
-    return AppendAndEnsureDir(dest, "Freelancer");
+    return AppendAndEnsureDir(dest, s_UserFolder);
 }
 
 // Retail: 0x063030b0
 bool __cdecl GetScreenShotPath(char* const dest)
 {
-    if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES))
+    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES))
         return false;
-    return AppendAndEnsureDir(dest, "FreelancerShots");
+    return AppendAndEnsureDir(dest, s_ScreenshotFolder);
 }
 
 // No null checks of out or DALib::g_DataFileSystem, and no retry: a "FileSystem" path that is a

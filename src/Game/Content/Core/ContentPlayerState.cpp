@@ -20,6 +20,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/IServerTypes.h"
+#include "Common/PortExtended.h"
 
 #include <algorithm>
 #include <memory>
@@ -44,6 +45,25 @@ namespace
 
     // The id of "FP7_system", looked up again by OnSystemChange on every call.
     unsigned int g_Fp7SystemID = 0;
+
+    // A bar character's record (talk count, mission state) belongs to one base; else the
+    // first record of the character at any base is its record everywhere.
+    bool s_BarNpcRecordsPerBase = true;
+
+    const PortExtended::CKey PLAYER_STATE_KEYS[] = {
+        PortExtended::Bool("Bar", "npc_records_per_base", &s_BarNpcRecordsPerBase, true,
+                           PortExtended::SIDE_SERVER,
+                           "A bar character's talk count and mission state are kept per base; "
+                           "false shares them across every base the character stands in."),
+    };
+
+    PortExtended::CRegistration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
+
+    // The record is the bar character npcID's record at baseID.
+    bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)
+    {
+        return (record.BaseID == baseID || !s_BarNpcRecordsPerBase) && record.NpcID == npcID;
+    }
 } // namespace
 
 // Retail: 0x06eb6be0
@@ -397,8 +417,8 @@ void CContentPlayerState::AddRumor(unsigned int id)
     m_Rumors.push_back(record);
 }
 
-// The original searches the records twice, both times comparing BaseID and NpcID; one search
-// finds the same record.
+// The original searches the records twice with the same test; one search finds the same
+// record.
 // Retail: 0x06f48ca0
 void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID)
 {
@@ -407,7 +427,7 @@ void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID
     std::vector<VnpcRecord>::iterator it = m_Vnpcs.begin();
     for (; it != m_Vnpcs.end(); ++it)
     {
-        if (it->BaseID == baseID && it->NpcID == npcID)
+        if (IsVnpcRecordOf(*it, baseID, npcID))
             break;
     }
     if (it == m_Vnpcs.end() || it->TalkCount == 0)
@@ -836,7 +856,7 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
     {
         for (std::vector<VnpcRecord>::iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
         {
-            if (it->BaseID == vnpcOwner && it->NpcID == vnpc->ID)
+            if (IsVnpcRecordOf(*it, vnpcOwner, vnpc->ID))
             {
                 it->MissionState = VNPC_MISSION_ACTIVE;
                 break;
@@ -870,7 +890,7 @@ bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
     {
-        if (it->BaseID == baseID && it->NpcID == *npcID)
+        if (IsVnpcRecordOf(*it, baseID, *npcID))
         {
             *outValue = it->MissionState;
             return true;
@@ -884,7 +904,7 @@ unsigned int CContentPlayerState::GetVnpcTalkCount(unsigned int baseID, unsigned
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
     {
-        if (it->BaseID == baseID && it->NpcID == npcID)
+        if (IsVnpcRecordOf(*it, baseID, npcID))
             return it->TalkCount;
     }
     return 0;

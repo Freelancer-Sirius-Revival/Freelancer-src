@@ -926,8 +926,11 @@ void CBspPartition::FreeNode(SpatialNode* node)
 // Retail: 0x0632f060
 void CBspPartition::Remove(void* object)
 {
-    // Retail quirk kept: the root is not tested, so on an empty partition this is a null
-    // dereference.
+    // An empty or cleared partition has no root and holds no object.
+    if (m_Root == nullptr)
+    {
+        return;
+    }
     SpatialNode* node = nullptr;
     unsigned const rootUsed = m_Root->CountUsed();
     for (unsigned index = 0; index < rootUsed; ++index)

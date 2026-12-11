@@ -21,6 +21,7 @@
 #include "Common/IObjDB.h"
 #include "Common/Spatial.h"
 #include "Math/X87Trig.h"             // the original's inline x87 FSIN / FCOS
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstdint>
@@ -36,6 +37,27 @@ namespace
     // reads; the only observable effect is the 50 rand() calls of the first tick.
     unsigned g_AvoidIndexTable[25] = {};
     unsigned g_AvoidIndexTableShuffled = 0;
+
+    // The largest avoidance radius of an obstacle that is still flown around, and the part of
+    // the radius added as margin.
+    float s_MaxCircumventRadius = 20000.0f;
+    float s_CircumventMarginScale = 0.15f;
+
+    const PortExtended::CKey AVOIDANCE_KEYS[] = {
+        PortExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius, 20000.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Largest radius (physical radius or atmosphere range) of an object "
+                            "that NPCs and the player's autopilot fly around; larger planets "
+                            "and suns are not avoided. Objects below 100 m are never avoided.")
+            .AtLeast(100.0),
+        PortExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale, 0.15f,
+                            PortExtended::SIDE_BOTH, "factor of the obstacle radius",
+                            "Margin kept around an obstacle that is flown around, as a part of "
+                            "its radius; at least 250 m, 750 m for planets and suns.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
 
     // The solar object types ClassifyObstaclePhase scans as obstacles alongside the round
     // bodies (moon / planet / sun, scanned separately): the filter mask of its GetOwnScanList
@@ -1040,10 +1062,10 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             }
 
             // NaN passes both tests.
-            if (slotPtr->Timer < 100.0f || slotPtr->Timer > 20000.0f)
+            if (slotPtr->Timer < 100.0f || slotPtr->Timer > s_MaxCircumventRadius)
                 continue;
 
-            double const scaled = (double)(slotPtr->Timer) * 0.15f;
+            double const scaled = (double)(slotPtr->Timer) * s_CircumventMarginScale;
             float const floor = (candidateClose && flagA) ? 750.0f : 250.0f;
             float const margin = ((double)(floor) > scaled) ? floor : (float)(scaled);
 

@@ -19,6 +19,7 @@
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
@@ -139,11 +140,57 @@ CHUDTarget* g_HUDTargetPanel = nullptr;
 // Helpers local to this file.
 namespace
 {
+    // The keys of [Gauges]. s_ChipStep is the product of the original's two factors
+    // 0.08544921875 and 0.125 (the second a power of two, so the product rounds as the two
+    // multiplications did).
+    double s_ChipHalfHeight = 0.005208333333333333;
+    double s_ChipStep = 0.01068115234375;
+    double s_ChipFill = 0.8;
+    int s_SpeedTextMax = 999;
+    float s_CruiseSpeedTextCap = 300.0f;
+    // The bar colours DrawBars gets (D3DCOLOR 0xAARRGGBB).
+    unsigned long s_PowerBarColour = 0xffa7a15e;
+    unsigned long s_ShieldBarColour = 0xff3e3db5;
+    unsigned long s_HullBarColour = 0xff782a33;
+
+    const PortExtended::CKey GAUGE_KEYS[] = {
+        PortExtended::Colour("Gauges", "power_colour", &s_PowerBarColour,
+                             PortExtended::Rgba(167, 161, 94, 255), PortExtended::COLOUR_BGRA,
+                             PortExtended::SIDE_CLIENT, "Colour of the power (energy) gauge."),
+        PortExtended::Colour("Gauges", "shield_colour", &s_ShieldBarColour,
+                             PortExtended::Rgba(62, 61, 181, 255), PortExtended::COLOUR_BGRA,
+                             PortExtended::SIDE_CLIENT, "Colour of the shield gauge."),
+        PortExtended::Colour("Gauges", "hull_colour", &s_HullBarColour,
+                             PortExtended::Rgba(120, 42, 51, 255), PortExtended::COLOUR_BGRA,
+                             PortExtended::SIDE_CLIENT, "Colour of the hull gauge."),
+        PortExtended::Double("Gauges", "chip_half_height", &s_ChipHalfHeight,
+                             0.005208333333333333, PortExtended::SIDE_CLIENT,
+                             "screen heights",
+                             "Half the height of the power, shield and hull gauge chips.")
+            .Range(0.0, 1.0),
+        PortExtended::Double("Gauges", "chip_step", &s_ChipStep, 0.01068115234375,
+                             PortExtended::SIDE_CLIENT, "4:3 screen widths",
+                             "Distance from one gauge chip to the next; a gauge is 16 steps "
+                             "long.")
+            .Range(0.0, 1.0),
+        PortExtended::Double("Gauges", "chip_fill", &s_ChipFill, 0.8, PortExtended::SIDE_CLIENT,
+                             "steps",
+                             "Width of a gauge chip as a fraction of the step; 1 leaves no gap.")
+            .AtLeast(0.0),
+        PortExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 999,
+                          PortExtended::SIDE_CLIENT, "m/s",
+                          "Highest speed the speed read-out shows as a number; above it shows "
+                          "dashes."),
+        PortExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 300.0f,
+                            PortExtended::SIDE_CLIENT, "m/s",
+                            "While cruise is active, a forward speed above this shows as this "
+                            "value.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_GaugeKeysRegistration(GAUGE_KEYS);
+
     // DrawBars() constants.
-    double const HALF_THICKNESS_PER_LINE = 0.005208333333333333;
-    double const SEGMENT_WIDTH_A = 0.08544921875;
-    double const SEGMENT_WIDTH_B = 0.125;
-    double const FIRST_CHIP_SCALE = 0.8;
     double const HALF = 0.5;
     double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
@@ -274,14 +321,13 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     int const surfaceHeight = (int)g_RenderSurfaceHeight;
 
     float const halfThickness =
-        (float)((double)surfaceHeight * HALF_THICKNESS_PER_LINE);
+        (float)((double)surfaceHeight * s_ChipHalfHeight);
     // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (the original takes the segment width from the surface width itself).
-    int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * SEGMENT_WIDTH_A *
-                                              SEGMENT_WIDTH_B);
+    int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
     int const spanInt = segmentWidth << 4;
     double const segmentWidthD = (double)segmentWidth;
-    float const firstChip = (float)(segmentWidthD * FIRST_CHIP_SCALE);
+    float const firstChip = (float)(segmentWidthD * s_ChipFill);
     float const span = (float)spanInt;
     float const halfSpan = (float)((double)spanInt * HALF);
 
@@ -406,7 +452,7 @@ void CHUD_Core::Draw()
         powerRatio = (float)((double)ship->GetPower() /
                                         (double)ship->GetMaxPower());
     }
-    DrawBars(735.0f, 0xffa7a15e, powerRatio);
+    DrawBars(735.0f, s_PowerBarColour, powerRatio);
 
     // Shield, through the IObjInspectImpl's CBase object.
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
@@ -428,7 +474,7 @@ void CHUD_Core::Draw()
             shieldRatio = 1.0f;
         }
     }
-    DrawBars(745.0f, 0xff3e3db5, shieldRatio);
+    DrawBars(745.0f, s_ShieldBarColour, shieldRatio);
 
     // Hull.
     if (base == nullptr)
@@ -445,10 +491,10 @@ void CHUD_Core::Draw()
         return;
     }
     float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
-    DrawBars(755.0f, 0xff782a33, hull);
+    DrawBars(755.0f, s_HullBarColour, hull);
 
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
-    // lane, capped at 300 in cruise, then pushed away from 0 to +-1.
+    // lane, capped at s_CruiseSpeedTextCap (300) in cruise, then pushed away from 0 to +-1.
     float speed = 0.0f;
     bool skipPositive = false;
     if (ship->IsUsingTradelane())
@@ -465,9 +511,9 @@ void CHUD_Core::Draw()
                      (double)axisY * (double)velocity.y;
         dot += (double)axisX * (double)velocity.x;
         speed = (float)(-dot);
-        if (ship->IsCruiseActive() && speed > 300.0f)
+        if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
         {
-            speed = 300.0f;
+            speed = s_CruiseSpeedTextCap;
             skipPositive = true;
         }
     }
@@ -488,7 +534,7 @@ void CHUD_Core::Draw()
     if (m_LastVelocity != speedInt)
     {
         m_LastVelocity = speedInt;
-        if (speedInt > 999)
+        if (speedInt > s_SpeedTextMax)
         {
             m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, IDS_VELOCITY_DASHES, 0);
         }

@@ -128,7 +128,10 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 {
     outCostume->PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
     outCostume->PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
-    for (unsigned int index = 2; !reader->IsValueEmpty(index); ++index)
+    // Accessories past the costume's slots (modded data) are skipped.
+    for (unsigned int index = 2;
+         !reader->IsValueEmpty(index) && outCostume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY;
+         ++index)
     {
         outCostume->AccessoryIDs[outCostume->AccessoryCount] =
             pub::GF::GetAccessory(reader->GetValueString(index));
@@ -183,6 +186,9 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     }
     if (reader->IsValue("accessory"))
     {
+        // An accessory past the costume's slots (modded data) is skipped.
+        if (Appearance.AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
+            return true;
         Appearance.AccessoryIDs[Appearance.AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
         ++Appearance.AccessoryCount;
         return true;
@@ -364,7 +370,8 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
             // The ParseSpaceCostume body, without its result.
             npc->Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
             npc->Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
-            for (unsigned int index = 2; !reader->IsValueEmpty(index); ++index)
+            for (unsigned int index = 2; !reader->IsValueEmpty(index) &&
+                 npc->Appearance.AccessoryCount < COSTUME_ACCESSORY_CAPACITY; ++index)
             {
                 npc->Appearance.AccessoryIDs[npc->Appearance.AccessoryCount] =
                     pub::GF::GetAccessory(reader->GetValueString(index));

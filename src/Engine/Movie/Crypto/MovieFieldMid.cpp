@@ -270,7 +270,8 @@ namespace
     }
 
     // Kind 2/3 ending of Movie_AddFieldElements. The XOR runs even when the multiplies
-    // returned 0, reading whatever the temporary buffers hold.
+    // returned 0, reading the temporary buffers (zeroed by the caller where nothing wrote
+    // them).
     long Movie_MixBinaryElements(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC, int succeeded)
     {
         int keep = 0;
@@ -364,9 +365,10 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     int count;
     unsigned int* leftHigh;
     unsigned int* rightHigh;
-    unsigned int tempA[64];
-    unsigned int tempB[64];
-    unsigned int tempC[64];
+    // Zeroed: a failed step hands Movie_MixBinaryElements buffers it has not written.
+    unsigned int tempA[64] = {};
+    unsigned int tempB[64] = {};
+    unsigned int tempC[64] = {};
     int* holder = (int*)fieldHolder;
     if (kind == 2 || kind == 3)
     {

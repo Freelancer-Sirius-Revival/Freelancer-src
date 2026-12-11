@@ -23,6 +23,7 @@
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "Common/PortExtended.h"
 
 // Helpers local to this file.
 namespace
@@ -44,6 +45,26 @@ namespace
             rows[row].z = (float)(cos * z + x * sin);
         }
     }
+
+    // The throttle scale of the bay exit on a launch path that is not straight, and the
+    // engine throttle a berth launch sets as it leaves the fly-out point.
+    float s_LaunchExitBayThrottleScale = 15.0f;
+    float s_LaunchBerthExitThrottle = 0.5f;
+
+    const PortExtended::CKey LAUNCH_KEYS[] = {
+        PortExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBayThrottleScale,
+                            15.0f, PortExtended::SIDE_SERVER, "factor",
+                            "Throttle scale of an NPC flying out of a bay on a launch path that "
+                            "is not straight.")
+            .AtLeast(0.01),
+        PortExtended::Float("Launch", "berth_exit_throttle", &s_LaunchBerthExitThrottle, 0.5f,
+                            PortExtended::SIDE_SERVER, "fraction of full throttle",
+                            "Engine throttle an NPC launched from a station berth sets as it "
+                            "leaves the fly-out point.")
+            .Range(0.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
 } // namespace
 
 // Retail: 0x062cd640
@@ -68,7 +89,7 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
     , m_DockPoint1Basis{}
     , m_DockMount{}
     , m_DockMountBasis{}
-    , m_LaunchThrottleScale(15.0f)
+    , m_LaunchThrottleScale(s_LaunchExitBayThrottleScale)
     , m_HalfThrottleOnExit(0)
     , m_FlipHeadingOnExit(0)
 {
@@ -321,7 +342,7 @@ int CLaunchBehavior::Update()
         m_SysMgr->GunGroups.SetShieldActive(1);
 
         if (m_HalfThrottleOnExit != 0)
-            AdjustNavHelperThrottle(0.5f);
+            AdjustNavHelperThrottle(s_LaunchBerthExitThrottle);
 
         if (m_FlipHeadingOnExit != 0)
         {

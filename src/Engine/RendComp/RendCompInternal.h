@@ -44,7 +44,12 @@ static const char* const g_FileSphereMeshArchetype =
 
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
-static const float DEFAULT_LOD_DISTANCE = 1000000.0f;
+// The far end of the one LOD range WalkPlugins gives an archetype a plugin claims
+// (RendCompSetSingleLodDistance).
+extern float g_SingleLodDistance;
+// UpdateLevel picks a sphere mesh's level by distance; false: always the highest
+// (RendCompSetSphereDetailByDistance).
+extern bool g_SphereDetailByDistance;
 
 // The six RendComp factories. All share CDacomComponentFactory's QueryInterface, AddRef and
 // Release; each has its own CreateInstance.

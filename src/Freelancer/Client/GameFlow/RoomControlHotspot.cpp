@@ -58,8 +58,8 @@ namespace
 
 // One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's
 // behavior, appended to m_Controllers with its location (MakeLocationID(m_BaseID,
-// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set). No bound on the 0x80
-// slots, as in the original. Caller: the room load (CRoomRuntime::Create).
+// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set). Caller: the room load
+// (CRoomRuntime::Create).
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
@@ -69,6 +69,9 @@ void CRoomRuntime::BuildButtons()
     size_t index = 0;
     for (index = 0; index < room->Hotspots.size(); ++index)
     {
+        // A room with more buttons than the 0x80 slots (modded room data) keeps the first ones.
+        if (m_ControllerCount >= (int)(sizeof(m_Controllers) / sizeof(m_Controllers[0])))
+            break;
         RoomButtonInfo const* const info = room->Hotspots[index];
         int const behavior = info->Behavior;
         // The next slot is cleared before the type test.

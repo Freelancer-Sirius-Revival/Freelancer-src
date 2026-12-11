@@ -70,6 +70,7 @@
     <ClInclude Include="Client\NeuroNet\Chat\ChatControl.h" />
     <ClInclude Include="Client\Core\GameOptions.h" />
     <ClInclude Include="Client\Core\DeveloperSwitches.h" />
+    <ClInclude Include="Client\Core\EngineSettings.h" />
     <ClInclude Include="Client\Space\Effects\GateTunnel.h" />
     <ClInclude Include="Client\Core\IEnvironment.h" />
     <ClInclude Include="Client\Core\ClientState.h" />
@@ -549,6 +550,7 @@
     <ClCompile Include="Client\Core\RenderMgr.cpp" />
     <ClCompile Include="Client\Core\MessagePump.cpp" />
     <ClCompile Include="Client\Core\EngineInit.cpp" />
+    <ClCompile Include="Client\Core\EngineSettings.cpp" />
     <ClCompile Include="Client\Interface\UISounds.cpp" />
     <ClCompile Include="Client\Core\DataConfigProgress.cpp" />
     <ClCompile Include="Client\Common\Fonts\RichFonts.cpp" />

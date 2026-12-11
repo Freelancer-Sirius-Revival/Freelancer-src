@@ -86,7 +86,7 @@ private:
     float m_JumpElapsed;                // elapsed-time accumulator for do_simulation_controller's ease-in
     float m_JumpDuration;               // seconds of the eased approach (the constructor's duration)
 
-    float m_JumpApproachBudget;         // m_JumpDuration * 2000.0f; ease-out distance budget
+    float m_JumpApproachBudget;         // m_JumpDuration * arrival_glide_per_second; ease-out distance budget
     Matrix m_JumpOrient;
     Vector m_JumpPos;
     // The original has a float here that the constructor sets to 1500.0f; nothing reads it.

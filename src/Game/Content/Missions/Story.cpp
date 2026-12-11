@@ -8,6 +8,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
+#include "Common/PortExtended.h"
 
 #include <cstdio>
 #include <cstring>
@@ -17,9 +18,51 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Indexed by m_MissionNum. The CStory ctor rewrites indices
-    // 5/9/12/15/18/21/24/27/30/33/36/39/42; the rest stay zero.
+    // Indexed by m_MissionNum. The CStory ctor writes s_NextMissionWorth into the indices of
+    // STORY_WORTH_CHAPTERS; the rest stay zero.
     float g_StoryRankThresholds[43] = {};
+
+    // The chapters after each story mission that has a worth to reach.
+    constexpr int STORY_WORTH_CHAPTER_COUNT = 13;
+    int const STORY_WORTH_CHAPTERS[STORY_WORTH_CHAPTER_COUNT] = {5,  9,  12, 15, 18, 21, 24,
+                                                                 27, 30, 33, 36, 39, 42};
+
+    // The worth the player has to gain before the mission after each of STORY_WORTH_CHAPTERS.
+    int s_NextMissionWorth[STORY_WORTH_CHAPTER_COUNT] = {3500,  5200,  7000,  10000, 16000,
+                                                         0,     36000, 30000, 0,     0,
+                                                         0,     0,     0};
+
+    // Buying a ship in chapters 15 to 22 sets the player's reputation with
+    // s_ShipPurchaseReputationGroup to s_ShipPurchaseReputation.
+    bool s_ShipPurchaseSetsReputation = true;
+    char s_ShipPurchaseReputationGroup[0x40] = "gd_bh_grp";
+    float s_ShipPurchaseReputation = -0.2f;
+
+    const PortExtended::CKey STORY_KEYS[] = {
+        PortExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
+                              "3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0",
+                              PortExtended::SIDE_SERVER, "credits",
+                              "Worth (cash and assets) the player has to gain between story "
+                              "missions, 13 values in story order (chapters 5, 9, 12 to 42 in "
+                              "steps of 3); 0 starts the next mission at once.")
+            .Range(0.0, 100000000.0),
+        PortExtended::Bool("Story", "ship_purchase_sets_reputation",
+                           &s_ShipPurchaseSetsReputation, true, PortExtended::SIDE_SERVER,
+                           "Buying a ship in story chapters 15 to 22 sets the player's "
+                           "reputation with ship_purchase_reputation_group to "
+                           "ship_purchase_reputation (once); joining chapter 23 sets it "
+                           "regardless."),
+        PortExtended::Text("Story", "ship_purchase_reputation_group",
+                           s_ShipPurchaseReputationGroup, "gd_bh_grp", PortExtended::SIDE_SERVER,
+                           "Group nickname whose reputation ship_purchase_sets_reputation and "
+                           "chapter 23 set; a name that is no group sets nothing."),
+        PortExtended::Float("Story", "ship_purchase_reputation", &s_ShipPurchaseReputation,
+                            -0.2f, PortExtended::SIDE_SERVER, "feeling",
+                            "Reputation the player gets with ship_purchase_reputation_group.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_StoryKeysRegistration(STORY_KEYS);
 
     // CStory save and load share this process-wide flag.
     unsigned char g_StoryDebugFlag = 0;
@@ -62,19 +105,8 @@ namespace
                    pub::Controller::CStoryCreateParms const* parms)
         : m_ControllerID(*inControllerID)
     {
-        g_StoryRankThresholds[5] = 3500.0f;
-        g_StoryRankThresholds[9] = 5200.0f;
-        g_StoryRankThresholds[12] = 7000.0f;
-        g_StoryRankThresholds[15] = 10000.0f;
-        g_StoryRankThresholds[18] = 16000.0f;
-        g_StoryRankThresholds[21] = 0.0f;
-        g_StoryRankThresholds[24] = 36000.0f;
-        g_StoryRankThresholds[27] = 30000.0f;
-        g_StoryRankThresholds[30] = 0.0f;
-        g_StoryRankThresholds[33] = 0.0f;
-        g_StoryRankThresholds[36] = 0.0f;
-        g_StoryRankThresholds[39] = 0.0f;
-        g_StoryRankThresholds[42] = 0.0f;
+        for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
+            g_StoryRankThresholds[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
 
         m_PlayerID = parms->PlayerID;
         m_MissionNum = 0;
@@ -123,8 +155,8 @@ namespace
         int vibeHandle = -1;
         unsigned int groupID = 0xffffffff;
         pub::Player::GetRep(m_PlayerID, vibeHandle);
-        pub::Reputation::GetReputationGroup(groupID, "gd_bh_grp");
-        pub::Reputation::SetReputation(vibeHandle, groupID, -0.2f);
+        pub::Reputation::GetReputationGroup(groupID, s_ShipPurchaseReputationGroup);
+        pub::Reputation::SetReputation(vibeHandle, groupID, s_ShipPurchaseReputation);
     }
 
     // Retail: 0x06ea6ba0
@@ -421,7 +453,12 @@ namespace
             if (FindContentPlayerState(m_PlayerID) != nullptr && m_MissionNum >= 15 &&
                 m_MissionNum < 23 && m_PlayerID == *static_cast<unsigned int const*>(messageParms) &&
                 !m_ShipBought)
-                SetShipBoughtReputation();
+            {
+                if (s_ShipPurchaseSetsReputation)
+                    SetShipBoughtReputation();
+                else
+                    m_ShipBought = true;
+            }
             break;
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {

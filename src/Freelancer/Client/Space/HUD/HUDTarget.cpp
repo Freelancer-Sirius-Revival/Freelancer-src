@@ -64,6 +64,8 @@
 
 unsigned char g_TradeRequested = 0;
 
+bool g_TargetPanelAlwaysWireframe = false;
+
 // Helpers local to this file.
 namespace
 {
@@ -74,15 +76,57 @@ namespace
     // open trade is withdrawn ([Trade] max_distance of port_extended.ini).
     float s_TradeRange = 1500.0f;
 
-    const PortExtended::CKey TRADE_KEYS[] = {
+    // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
+    bool s_NameTypewriter = true;
+
+    // The length of the panel's minimize / maximize move and scale ([TargetPanel]
+    // animation_time).
+    float s_PanelAnimationSeconds = 0.3f;
+
+    // The length of the sub-target flash ([TargetPanel] subtarget_flash_duration).
+    float s_SubTargetFlashSeconds = 0.6f;
+
+    // The squared distance beyond which the target is dropped ([Targeting] max_target_distance).
+    float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
+
+    const PortExtended::CKey TARGET_PANEL_KEYS[] = {
         PortExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
                             PortExtended::SIDE_CLIENT, "m",
                             "Distance to another player's ship within which the trade button is "
-                            "enabled; beyond it a trade request or an open trade is withdrawn.")
+                            "enabled; beyond it a trade request or an open trade is withdrawn. "
+                            "A multiplayer server measures trades against the default value "
+                            "([AntiCheat] trade_distance_margin); client and server are expected "
+                            "to use the same value.")
             .AtLeast(0.0),
+        PortExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The target panel types the target's name and sub-target name out "
+                           "at 20 ms per character; false shows them whole at once."),
+        PortExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Length of the target panel's minimize and maximize animation.")
+            .Range(0.01, 10.0),
+        PortExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
+                            0.6f, PortExtended::SIDE_CLIENT, "s",
+                            "Length of the shrinking red bracket round a newly selected "
+                            "sub-target in the target panel's view.")
+            .Range(0.01, 10.0),
+        PortExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
+                            10000.0f, PortExtended::SIDE_CLIENT, "m",
+                            "The selected target is deselected when it is farther than this from "
+                            "the player's ship, unless it is on the watch list. "
+                            "In multiplayer this gives the player a target held at a longer range; "
+                            "servers that forbid it need their own check.")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Bool("TargetPanel", "always_show_wireframe", &g_TargetPanelAlwaysWireframe,
+                           false, PortExtended::SIDE_CLIENT,
+                           "The expanded target panel draws the target's wireframe behind the "
+                           "contact list and formation list too; the target view button is "
+                           "hidden and a double click on a contact no longer switches to it."),
     };
 
-    PortExtended::CRegistration s_TradeKeysRegistration(TRADE_KEYS);
+    PortExtended::CRegistration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
 
     // The 3D math engine NextHardpointScreenPos acquires on first use.
     CI3DMathEngine* g_HUDTargetHardpointMath = nullptr;
@@ -93,10 +137,8 @@ namespace
     wchar_t* const g_RankSuffix = g_NNTextScratchA;
 
     float const ONE = 1.0f;
-    float const ANIM_SECONDS = 0.3f;
     float const SCALE_SMALL = 0.1f;
     float const SCAN_DEFAULT_DISTANCE = 999999.0f;
-    float const FAR_TARGET_SQUARED = 1.0e8f;
     float const RANK_MAX = 10000.0f;
     float const SWEEP_STEP = 0.3f;
     float const SWEEP_RATE = 3.3333333f;
@@ -192,7 +234,7 @@ HUDSubTargetFlash::HUDSubTargetFlash()
     m_Color[3] = 0;
     SubID = SUBOBJ_ID_NONE;
     m_Timer = 0.0f;
-    m_Duration = 0.6f;
+    m_Duration = s_SubTargetFlashSeconds;
     m_BaseSize = 16.0f;
     m_CornerFrac = 0.22727273f;
     m_TickFrac = 0.27272728f;
@@ -513,13 +555,13 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
                                  0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
-    m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+    m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
     m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
-    m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+    m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
@@ -637,7 +679,7 @@ void CHUDTarget::ToggleExpanded()
     {
         // Opening: slide the toggle from its rest spot to the panel corner and drop the bottom
         // row from y -0.37 to -0.4.
-        CButtonMover::Start(ANIM_SECONDS);
+        CButtonMover::Start(s_PanelAnimationSeconds);
         CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN);
 
         CWinControl* const row[8] = {m_NextEnemyButton, m_ScanButton, m_TractorButton,
@@ -654,15 +696,15 @@ void CHUDTarget::ToggleExpanded()
         }
 
         m_LabelRefreshTimer = ONE;
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
         return;
     }
 
     // Closing: hide the panel controls, shrink the view panel 1.0 -> 0.1, hide the formation
     // button's flags.
     HideExpandedControls(true);
-    CButtonScaler::Start(ANIM_SECONDS);
+    CButtonScaler::Start(s_PanelAnimationSeconds);
     CButtonScaler::AddButton(m_ViewPanel, ONE, SCALE_SMALL);
     m_FormationButton->HideAndDeactivate();
 }
@@ -698,7 +740,7 @@ void CHUDTarget::DrawViewObject()
     {
         return;
     }
-    if (m_Mode != TARGET_PANEL_TARGET)
+    if (!g_TargetPanelAlwaysWireframe && m_Mode != TARGET_PANEL_TARGET)
     {
         return;
     }
@@ -832,7 +874,7 @@ void CHUDTarget::UpdateLabels()
     bool const playerShip = ship != nullptr && ship->IsPlayer();
 
     // The font and the rest position: the home offset copied to the offset, a player ship's y
-    // lowered by 0.004 (subtracted in double, rounded to float).
+    // lowered by g_PlayerNameDrop (0.004; subtracted in double, rounded to float).
     CNNTextControl* const labels[2] = {m_ShipName,
                                       m_SubtargetName};
     for (int index = 0; index < 2; ++index)
@@ -842,7 +884,7 @@ void CHUDTarget::UpdateLabels()
         label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->Offset.y = (float)((double)label->Offset.y - 0.004);
+            label->Offset.y = (float)((double)label->Offset.y - g_PlayerNameDrop);
         }
         label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->Offset), 0);
     }
@@ -979,8 +1021,8 @@ void CHUDTarget::OnViewObjectChanged()
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
         }
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
 
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
 
@@ -1058,7 +1100,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     SelectPreviousSubTarget();
                 }
                 UpdateLabels();
-                m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+                m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
                 return 1;
             }
             if (a == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
@@ -1135,7 +1177,8 @@ void CHUDTarget::Update()
     }
 
     // Keep the player's target valid, then drop a target that is cloaked (a ship with a cloak
-    // percentage of at least 1.0) or -- unless the gameobj is watch-listed -- more than 10 km away.
+    // percentage of at least 1.0) or -- unless the gameobj is watch-listed -- farther than
+    // [Targeting] max_target_distance.
     IObjRW* const synced = SyncPlayerTarget();
     if (synced != nullptr && WatchedObject(CHUDItem::m_Target) != nullptr)
     {
@@ -1158,7 +1201,7 @@ void CHUDTarget::Update()
                 float const dy = to.y - from.y;
                 float const dz = to.z - from.z;
                 // Summed in the original's order.
-                if ((dx * dx + dz * dz) + dy * dy > FAR_TARGET_SQUARED)
+                if ((dx * dx + dz * dz) + dy * dy > s_MaxTargetDistanceSquared)
                 {
                     clear = true;
                 }
@@ -1264,7 +1307,7 @@ void CHUDTarget::Update()
         }
     }
 
-    if (m_Mode != m_ShownMode)
+    if (m_Mode != m_ShownMode || g_TargetPanelAlwaysWireframe)
     {
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
@@ -1283,7 +1326,7 @@ void CHUDTarget::Update()
         }
     }
 
-    if (m_Expanded != 0 && m_Mode != TARGET_PANEL_TARGET)
+    if (!g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_Mode != TARGET_PANEL_TARGET)
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
         {
@@ -1307,7 +1350,7 @@ void CHUDTarget::Update()
         return;
     }
 
-    if (m_Expanded != 0 && m_ShownMode != TARGET_PANEL_TARGET)
+    if (!g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_ShownMode != TARGET_PANEL_TARGET)
     {
         m_ShownMode = m_Mode;
         m_ShipName->ShowAndActivate();
@@ -1329,7 +1372,7 @@ void CHUDTarget::Update()
         if (m_Expanded != 0 && changed)
         {
             UpdateLabels();
-            m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+            m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
         }
         UpdateButtons(true);
         return;
@@ -1376,7 +1419,7 @@ void CHUDTarget::OnMoveFinished()
         HideExpandedControls(false);
         m_ToggleButton->HideAndDeactivate();
         m_MinimizedFrame->HideAndDeactivate();
-        CButtonScaler::Start(ANIM_SECONDS);
+        CButtonScaler::Start(s_PanelAnimationSeconds);
         CButtonScaler::AddButton(m_ViewPanel, SCALE_SMALL, ONE);
         CButtonScaler::Update();
         return;
@@ -1439,7 +1482,12 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->ShowAndActivate();
         m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
-        m_TargetButton->ShowAndActivate(); // shown twice, as in the original
+        // Shown twice, as in the original; hidden again while the panel always shows the
+        // wireframe.
+        if (g_TargetPanelAlwaysWireframe)
+            m_TargetButton->HideAndDeactivate();
+        else
+            m_TargetButton->ShowAndActivate();
         m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
@@ -1455,7 +1503,7 @@ void CHUDTarget::OnScaleFinished()
 
     // The view panel shrank away: slide the toggle home and raise the bottom row back from
     // -0.4 to -0.37 (the buttons are put at -0.4 first, the minimized frame shown there).
-    CButtonMover::Start(ANIM_SECONDS);
+    CButtonMover::Start(s_PanelAnimationSeconds);
     CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN, &m_HomePosition);
 
     SetPos(m_NextEnemyButton, -0.479f, ROW_LOWERED_Y, 0.0f);
@@ -1584,13 +1632,13 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     case USER_NEXT_SUBTARGET:
         SelectNextSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
         return true;
 
     case USER_PREV_SUBTARGET:
         SelectPreviousSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
         return true;
 
     case USER_CONTACT_LIST:

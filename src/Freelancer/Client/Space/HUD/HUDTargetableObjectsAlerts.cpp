@@ -14,6 +14,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"
@@ -48,6 +49,27 @@ namespace
     // above the second.
     constexpr int LAG_ALERT_PING_MS = 600;
     constexpr int LAG_ALERT_SEVERE_PING_MS = 1200;
+
+    // The width of both strokes of a lead mark's cross ([LeadMarks] line_width).
+    float s_LeadMarkLineWidth = 2.0f;
+    // The colour of a lead mark's cross, bytes R, G, B, A as the NeuroNet palette ([LeadMarks]
+    // colour); the cross fades to alpha 0 at its ends.
+    unsigned long s_LeadMarkColour = 0xFF1D1DBF;
+
+    const PortExtended::CKey LEAD_MARK_KEYS[] = {
+        PortExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
+                            PortExtended::SIDE_CLIENT, "pixels",
+                            "Width of the horizontal and the vertical line of a lead-fire mark's "
+                            "cross.")
+            .Range(0.0, 100.0),
+        PortExtended::Colour("LeadMarks", "colour", &s_LeadMarkColour,
+                             PortExtended::Rgba(191, 29, 29, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Colour of the lead-fire marks' crosses; their edges take the "
+                             "same colour at alpha 0."),
+    };
+
+    PortExtended::CRegistration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
 // Retail: 0x004f1dd0
@@ -132,12 +154,12 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
 
-    // The palette red as A:R:G:B, once with its alpha and once with alpha 0 for the edges.
-    unsigned char const* const red = reinterpret_cast<unsigned char const*>(&g_NNPaletteRed);
-    unsigned long const edgeColor = ((unsigned long)red[0] << 16) |
-                                    ((unsigned long)red[1] << 8) |
-                                    (unsigned long)red[2];
-    unsigned long const color = ((unsigned long)red[3] << 24) | edgeColor;
+    // [LeadMarks] colour as A:R:G:B, once with its alpha and once with alpha 0 for the edges.
+    unsigned char const* const rgba = reinterpret_cast<unsigned char const*>(&s_LeadMarkColour);
+    unsigned long const edgeColor = ((unsigned long)rgba[0] << 16) |
+                                    ((unsigned long)rgba[1] << 8) |
+                                    (unsigned long)rgba[2];
+    unsigned long const color = ((unsigned long)rgba[3] << 24) | edgeColor;
 
     // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit on the
     // player's target, 2 on a fighter, freighter, gunboat, cruiser, transport, mining ship,
@@ -168,10 +190,10 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float const y = marker.LeadScreen.y;
         Vector const leftEnd = {x - size, y, 0.0f};
         Vector const rightEnd = {size + x, y, 0.0f};
-        Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, 2.0f);
+        Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, s_LeadMarkLineWidth);
         Vector const topEnd = {x, y - size, 0.0f};
         Vector const bottomEnd = {x, size + y, 0.0f};
-        Win3DImmedDrawLine(&topEnd, &bottomEnd, color, edgeColor, 2.0f);
+        Win3DImmedDrawLine(&topEnd, &bottomEnd, color, edgeColor, s_LeadMarkLineWidth);
     }
 }
 

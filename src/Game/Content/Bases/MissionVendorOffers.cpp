@@ -125,9 +125,6 @@ namespace
             {
                 // A faction by weight. The sum and the running total are x87 doubles; the
                 // roll is (float)(rand() * 1/32768 * (float)sum); a zero sum skips the roll.
-                // No roll, or none taken, leaves the pointer at end() and the original reads
-                // that slot as a candidate -- the stale copy an erase left there, or the bytes
-                // past the block; the port reads the same slot.
                 VendorFaction const* picked = factions->data() + factions->size();
                 double factionSum = 0.0;
                 for (std::vector<VendorFaction>::const_iterator it = factions->begin();
@@ -149,9 +146,16 @@ namespace
                         }
                     }
                 }
+                // No roll, or none taken (faction weights of 0 or below), picks no faction;
+                // the attempt is spent.
+                if (picked == factions->data() + factions->size())
+                {
+                    ++attempt;
+                    continue;
+                }
 
                 // Then a mission_type by its weight the same way; none -> the attempt is
-                // spent. FindFaction's result is not null-tested.
+                // spent. The picked faction is one of the base's, so FindFaction finds it.
                 BaseFaction* faction = base->FindFaction(picked->first);
                 std::vector<BaseMissionType>::iterator pickedType =
                     faction->MissionTypes.end();

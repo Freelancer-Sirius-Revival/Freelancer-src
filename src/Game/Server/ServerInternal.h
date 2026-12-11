@@ -6,6 +6,8 @@
 #include "Server/Pub.h"
 #include "Server/PlayerData.h"
 
+#include <string>
+
 struct PlayerData;
 struct CEqObj;
 class CSrvGameObject;
@@ -39,6 +41,10 @@ void Server_VibeID_Alloc(unsigned int* outID);
 
 // PlayerDB.cpp
 unsigned short AccountNameFileXorKey();
+// A name a client chose, for a log line: every character that is a control character or a
+// line or paragraph separator, or that a (char) cast turns into a control character, becomes
+// '?'. A null name gives the empty text.
+std::wstring Server_LogName(wchar_t const* name);
 
 // SrvMisc.cpp
 namespace pub {
@@ -52,6 +58,9 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
 
 // IServerImpl.cpp
 void Server_SaveSinglePlayerState(ISave* writer);
+
+// IServerS.cpp: lands the session's ship at baseID (IServerImpl::Dock, pub::Player::ForceLand).
+void Server_LandPlayer(unsigned int baseID, unsigned int sessionID);
 
 // The controller list (Dlls.cpp) and pub::SetTimer's body (PubMisc.cpp).
 // Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch

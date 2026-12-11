@@ -7,6 +7,7 @@
 
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Network/ConnectFlow.h"
+#include "Common/AccountLimits.h"
 #include "Common/ClientMath.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
@@ -870,7 +871,8 @@ void CPageCharacterSelect::UpdateButtons()
     bool const none = m_SelectedCharacter == g_NoCharacterID;
     SetButtonActiveAndInteractive(m_LoadCharacter, !none);
     SetButtonActiveAndInteractive(m_DeleteCharacter, !none);
-    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.Characters.Count() < 5);
+    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.Characters.Count() <
+                                                      (unsigned)Accounts::g_MaxCharacters);
 }
 
 // Retail: 0x0056a300

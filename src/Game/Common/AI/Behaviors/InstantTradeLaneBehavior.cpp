@@ -274,10 +274,14 @@ bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, 
     // m_LaneRequestActive gates the block.
     if (m_LaneRequestActive != 0)
     {
-        // The same cancel as in HandleTargetEvent; no null test on m_EntranceRing, as in the
-        // original.
-        unsigned savedID = m_EntranceRing->GetID();
-        (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
+        // The same cancel as in HandleTargetEvent. The ring is null when a later directive
+        // names a ring that does not exist while this request is still open; the cancel is
+        // then skipped.
+        if (m_EntranceRing != nullptr)
+        {
+            unsigned savedID = m_EntranceRing->GetID();
+            (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
+        }
 
         m_Flag55 = 0;
         m_LaneRequestActive = 0;

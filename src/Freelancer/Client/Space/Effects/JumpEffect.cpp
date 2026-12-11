@@ -15,6 +15,7 @@
 #include "Common/Object.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "GateTunnel.h"
 #include "Core/Globals.h"
 #include "ParticleEffect.h"
@@ -40,8 +41,19 @@ namespace
     // JumpEffectDescsClear.
     std::list<JumpEffectDesc> g_JumpEffectDescs;
 
-    // The jump camera-shake amplitude.
-    constexpr float JUMP_SHAKE_AMPLITUDE = 0.015f;
+    // The camera shake amplitude of a jump.
+    float s_JumpShakeAmplitude = 0.015f;
+
+    const PortExtended::CKey JUMP_EFFECT_KEYS[] = {
+        PortExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, 0.015f,
+                            PortExtended::SIDE_CLIENT, "radians",
+                            "Camera shake amplitude in a jump: it grows to this while the ship "
+                            "jumps out, holds it in the tunnel and falls to 0 while the ship "
+                            "jumps in.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
 
     // The CSolar fetch: the object when it is of CLASS_SOLAR, else null.
     CSolar const* AsSolar(CObject const* obj)
@@ -553,15 +565,15 @@ double JumpShipEffect::ShakeAmplitude() const
     case JUMP_STATE_JUMP_OUT:
         // A JumpOutTime not above 0 (NaN included) returns the amplitude itself.
         if (JumpOutTime > 0.0f)
-            return (double)JUMP_SHAKE_AMPLITUDE / JumpOutTime * Clock;
-        return JUMP_SHAKE_AMPLITUDE;
+            return (double)s_JumpShakeAmplitude / JumpOutTime * Clock;
+        return s_JumpShakeAmplitude;
     case JUMP_STATE_JUMP_OUT_TUNNEL:
     case JUMP_STATE_JUMP_IN_TUNNEL:
-        return JUMP_SHAKE_AMPLITUDE;
+        return s_JumpShakeAmplitude;
     case JUMP_STATE_JUMP_IN:
         // A JumpInTime not above 0 (NaN included) gives 0.
         if (JumpInTime > 0.0f)
-            return (1.0 - (double)Clock / JumpInTime) * JUMP_SHAKE_AMPLITUDE;
+            return (1.0 - (double)Clock / JumpInTime) * s_JumpShakeAmplitude;
         return 0.0;
     default:
         return 0.0;

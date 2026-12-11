@@ -347,6 +347,9 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
             throw;
         }
     }
+    // The player cannot be allocated when memory is exhausted; the movie is not played.
+    if (object == nullptr)
+        return 1;
 
     object->Open(hwnd, &clientRect, pathForPlay);
     g_PlayerObject = object;

@@ -10,11 +10,30 @@
 #include "FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
 #include "NpcArchetypes.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
 
 int g_NpcNameReputationCount = 0;
+
+// Helpers local to this file.
+namespace
+{
+    // BuildNpcName names freighters like fighters (else like large ships when their faction
+    // has large ship names).
+    bool s_FreightersNamedLikeFighters = true;
+
+    const PortExtended::CKey NPC_NAME_KEYS[] = {
+        PortExtended::Bool("NpcNames", "freighters_named_like_fighters",
+                           &s_FreightersNamedLikeFighters, true, PortExtended::SIDE_SERVER,
+                           "NPC freighters get pilot names like fighters; false gives them the "
+                           "ship name, large ship designation and large ship name of capital "
+                           "ships (only in factions with large_ship_names)."),
+    };
+
+    PortExtended::CRegistration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
+} // namespace
 
 // Retail: 0x06f31650
 NpcNameRequest::NpcNameRequest()
@@ -131,13 +150,17 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     {
         unsigned int shipType;
         pub::GetType(request->ShipArchID, shipType);
-        bool const fighterOrFreighter = (shipType & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+        // The ship types named like fighters.
+        unsigned int fighterNamedTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
+        if (!s_FreightersNamedLikeFighters && names->HasLargeShipNames())
+            fighterNamedTypes = OBJ_FIGHTER;
+        bool const fighterNamed = (shipType & fighterNamedTypes) != 0;
 
         // The first name's pattern.
         unsigned int firstID;
         if (request->FormationSize == 1)
-            firstID = fighterOrFreighter ? NPC_NAME_LONE_FIGHTER_FIRST : NPC_NAME_LONE_LARGE_SHIP_FIRST;
-        else if (fighterOrFreighter)
+            firstID = fighterNamed ? NPC_NAME_LONE_FIGHTER_FIRST : NPC_NAME_LONE_LARGE_SHIP_FIRST;
+        else if (fighterNamed)
             firstID = request->EscortNumber == 0 ? NPC_NAME_LEADER_FIRST : NPC_NAME_ESCORT_FIRST;
         else
             firstID = NPC_NAME_LARGE_SHIP_FIRST;
@@ -155,7 +178,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         out->First.AppendInt((unsigned int)desigNumber);
         out->First.EndMadLib();
 
-        if (fighterOrFreighter)
+        if (fighterNamed)
         {
             // The second name's pattern.
             unsigned int secondID;

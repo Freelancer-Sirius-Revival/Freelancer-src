@@ -5,6 +5,8 @@
 // Retail: SoundStreamer.dll, Src\SoundStreamer\NewStream.cpp.
 
 #include "SoundStreamerInternal.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 #include "Port/TextOrEmpty.h"
 
@@ -40,7 +42,15 @@ namespace
             return 0;
         return ((value + align - 1) / align) * align;
     }
+
+    // Flags added to every stream buffer (SoundStreamerSetGlobalFocus).
+    unsigned long s_ExtraBufferFlags = 0;
 } // namespace
+
+void __cdecl SoundStreamerSetGlobalFocus(bool globalFocus)
+{
+    s_ExtraBufferFlags = globalFocus ? DSBCAPS_GLOBALFOCUS : 0;
+}
 
 // No handle test.
 // Retail: 0x06ef1d10
@@ -946,7 +956,8 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 
     DSBUFFERDESC desc = {};
     desc.dwSize = 0x14;
-    desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN;
+    desc.dwFlags =
+        DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | s_ExtraBufferFlags;
     desc.dwBufferBytes = requestBytes;
     desc.lpwfxFormat = &m_PcmFormat;
     const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);

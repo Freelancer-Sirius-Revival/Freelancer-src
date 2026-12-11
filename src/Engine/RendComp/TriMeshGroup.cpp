@@ -218,14 +218,21 @@ void TriMeshGroup::Unrebase()
     MinIndex = 0;
 }
 
-// Unrebase, then MinIndex/MaxIndex seeded from the first and the last index (read even when
-// IndexCount is 0, as in the original), widened over every index, and MinIndex subtracted.
+// Unrebase, then MinIndex/MaxIndex seeded from the first and the last index, widened over
+// every index, and MinIndex subtracted.
 // Retail: 0x06c279a0
 void TriMeshGroup::Rebase()
 {
     Unrebase();
     unsigned short* indices = this->Indices;
     const unsigned long count = IndexCount;
+    // A group without indices (modded or damaged model) has the range 0..0.
+    if (count == 0)
+    {
+        MinIndex = 0;
+        MaxIndex = 0;
+        return;
+    }
     const unsigned short first = indices[0];
     const unsigned short last = indices[count - 1];
     MinIndex = (first < last) ? first : last;

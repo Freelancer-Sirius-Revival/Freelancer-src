@@ -28,6 +28,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
 #include "Common/Graphics/OpenGL.h"
+#include "Common/PortExtended.h"
 #include "Interface/WinFactory.h"
 #include "MenuNavState.h"
 
@@ -45,6 +46,21 @@
 namespace
 {
     CPageServerSelect g_PageServerSelect;
+
+    // Whether the server list starts with its version filter on ([ServerList]
+    // version_filter_starts_on), and whether the first Create has applied it.
+    bool s_VersionFilterStartsOn = false;
+    bool s_FilterStartApplied = false;
+
+    const PortExtended::CKey SERVER_LIST_KEYS[] = {
+        PortExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
+                           false, PortExtended::SIDE_CLIENT,
+                           "The multiplayer server list opens the first time with its filter "
+                           "on servers of this client's version switched on; false starts it "
+                           "off. The filter dialog changes it as before."),
+    };
+
+    PortExtended::CRegistration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
@@ -400,6 +416,13 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
     m_Filter.VersionMin = (unsigned)g_ClientGlobals.PackedVersion;
     m_Filter.VersionMax = (unsigned)g_ClientGlobals.PackedVersion;
+    // The page is constructed before port_extended.ini is read, so its first Create sets
+    // the version filter's starting state.
+    if (!s_FilterStartApplied)
+    {
+        m_Filter.FilterVersion = s_VersionFilterStartsOn ? 1 : 0;
+        s_FilterStartApplied = true;
+    }
     m_SelectedServerID = 0xffffffff;
     Result = MENU_STATE_NONE;
 
@@ -417,7 +440,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle = static_cast<CUIRichTextWin*>(FindWidget("SubTitle"));
     m_Legend = static_cast<CUIRichTextWin*>(FindWidget("Legend"));
 
-    // The "Version" TextControl: the IDS_VERSION_FORMAT format with the version word's high
+    // The "Version" TextControl: the [MainMenu] version_format_ids format with the version word's high
     // then low byte as its text (TEXT_PROP_SET_TEXT); hidden.
     m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
     if (m_Version != nullptr)
@@ -429,7 +452,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         Vector const position = {0.319999993f, -0.349999994f, -1.0f};
         versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f, 0, 1, 0, 0);
         wchar_t format[0x100];
-        GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
+        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
         unsigned const versionWord =
             ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];

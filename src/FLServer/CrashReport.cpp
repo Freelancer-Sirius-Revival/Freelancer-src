@@ -10,6 +10,7 @@
 #include "CrashReport.h"
 
 #include "DALib/Net.h"
+#include "Common/CrashReportKeys.h"
 #include "Common/ErrorHandler.h"
 #include "SDK/DwSharedMem.h"
 
@@ -29,10 +30,14 @@ namespace
 	wchar_t g_CrashAppName[0x80];
 
 	// Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
-	// it timed out, append the report path to g_CrashReportFiles.
+	// it timed out, append the report path to g_CrashReportFiles. Nothing without
+	// [Crash] run_dxdiag.
 	// Retail: 0x00408b70
 	void AppendDxDiagReport()
 	{
+		if (!CrashReport::g_RunDxDiag)
+			return;
+
 		STARTUPINFOA startupInfo;
 		memset(&startupInfo, 0, sizeof(startupInfo));
 		PROCESS_INFORMATION processInfo;

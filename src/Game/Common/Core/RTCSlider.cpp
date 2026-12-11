@@ -12,6 +12,7 @@
 #include "Common/RTCSlider.h"
 
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "DACOM/FdumpSeverity.h"
 
 #include <map>
@@ -25,9 +26,21 @@ extern "C"
 namespace
 {
     const char g_RTCSliderSource[] = "E:\\FL\\Scratch\\Source\\Common\\RtcSlider.cpp";
-    const float DEFAULT_FPS_HIGH = 200.0f;
+    // The frame-rate cap with neither fps_20_cap nor fps_30_cap enabled.
+    float s_DefaultFpsCap = 200.0f;
     const float FPS_CAP30 = 30.0f;
     const float FPS_CAP20 = 20.0f;
+
+    const PortExtended::CKey FPS_KEYS[] = {
+        PortExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
+                            PortExtended::SIDE_CLIENT, "frames per second",
+                            "Frame-rate limit of the client while neither of the performance "
+                            "settings fps_20_cap and fps_30_cap (rtcslider.ini) is in force. The "
+                            "client waits between frames until 1/max_fps seconds have passed.")
+            .AtLeast(1.0),
+    };
+
+    PortExtended::CRegistration s_FpsKeysRegistration(FPS_KEYS);
 
     float g_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> g_RTCSliderSettings;
@@ -193,13 +206,13 @@ float __cdecl RtcSlider::GetFpsCap()
     }
     if (SettingIsEnabled(*fps30))
         return FPS_CAP30;
-    return DEFAULT_FPS_HIGH;
+    return s_DefaultFpsCap;
 }
 
 // Retail: 0x0627a890
 float __cdecl RtcSlider::GetDefaultFpsCap()
 {
-    return DEFAULT_FPS_HIGH;
+    return s_DefaultFpsCap;
 }
 
 // Checks nothing.

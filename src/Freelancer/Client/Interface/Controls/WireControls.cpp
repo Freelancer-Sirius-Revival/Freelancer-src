@@ -24,6 +24,7 @@
 
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -49,7 +50,18 @@ namespace
     }
 
     float const ONE = 1.0f;
-    float const WIRE_LINE_WIDTH = 0.003f;
+
+    // The width of each edge of a wire box ([Interface] wire_line_width).
+    float s_WireLineWidth = 0.003f;
+
+    const PortExtended::CKey WIRE_KEYS[] = {
+        PortExtended::Float("Interface", "wire_line_width", &s_WireLineWidth, 0.003f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Width of the lines that frame the NeuroNet panels (the wire boxes).")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_WireKeysRegistration(WIRE_KEYS);
 
     void WireBatchAddLine(Vector const* from, Vector const* to, unsigned long argb,
                           unsigned long rgb, float width)
@@ -306,7 +318,7 @@ void CWireStaticControl::Draw()
                            center[2] + cornerB.z};
         Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
                              center[2] + cornerA.z};
-        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
+        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
     // Bit 1, the right edge, (hx, -hy) -> (hx, hy).
     cornerA.x = -cornerA.x;
@@ -317,7 +329,7 @@ void CWireStaticControl::Draw()
                            center[2] + cornerA.z};
         Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
                              center[2] + cornerB.z};
-        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
+        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
     // Bit 0, the top edge, (hx, hy) -> (-hx, hy).
     cornerB.x = -cornerB.x;
@@ -328,7 +340,7 @@ void CWireStaticControl::Draw()
                            center[2] + cornerB.z};
         Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
                              cornerA.z + center[2]};
-        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
+        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
     // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
     cornerA.x = -HalfExtents.x;
@@ -340,7 +352,7 @@ void CWireStaticControl::Draw()
                            cornerA.z + center[2]};
         Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
                              center[2] + cornerB.z};
-        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
+        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
     // Bit 4 goes back to what it was before the inactive branch could clear it.

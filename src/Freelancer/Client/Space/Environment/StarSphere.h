@@ -265,6 +265,10 @@ private:
 // SunEffect perf quality. Draw/DrawFlare gate on > 0.
 extern float g_SunEffectQuality;
 
+// Whether a nebula between the camera and a sun, or the camera fully inside a nebula, hides the
+// sun ([Sun] hidden_by_nebula of port_extended.ini, default true).
+extern bool g_SunHiddenByNebula;
+
 // Load the shapes of solar\\StarArch.ini.
 void LoadSolarStarArchINI();
 // Clear the StarArch ShapeDB; called by the space teardown (SpaceApp::Destroy).

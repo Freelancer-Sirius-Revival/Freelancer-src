@@ -12,6 +12,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
@@ -32,9 +33,36 @@ namespace
 
     // ComputeView()'s constants.
     const float TURRET_YAW_WRAP = 6.2831854820251465f;        // 2*pi
-    const float TURRET_PITCH_LIMIT = 1.0471975803375244f;     // pi/3
-    const float TURRET_PITCH_LIMIT_NEG = -1.0471975803375244f;
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
+
+    // The limits of the camera's target pitch: in degrees as port_extended.ini gives them, and
+    // in radians as ComputeView() clamps with them (pi/3 and -pi/3).
+    float s_PitchMaxDegrees = 60.0f;
+    float s_PitchMinDegrees = -60.0f;
+    float s_PitchMax = 1.0471975803375244f;
+    float s_PitchMin = -1.0471975803375244f;
+    const double PITCH_DEGREES_TO_RADIANS = 0.017453292519943295;
+
+    // Derives the radian limits again after port_extended.ini has set a pitch key.
+    void UpdatePitchLimits()
+    {
+        s_PitchMax = (float)((double)s_PitchMaxDegrees * PITCH_DEGREES_TO_RADIANS);
+        s_PitchMin = (float)((double)s_PitchMinDegrees * PITCH_DEGREES_TO_RADIANS);
+    }
+
+    const PortExtended::CKey TURRET_CAMERA_KEYS[] = {
+        PortExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
+                            PortExtended::SIDE_CLIENT, "degrees",
+                            "Highest pitch the turret camera turns up to.")
+            .Range(0.0, 90.0),
+        PortExtended::Float("TurretView", "camera_pitch_min", &s_PitchMinDegrees, -60.0f,
+                            PortExtended::SIDE_CLIENT, "degrees",
+                            "Lowest pitch the turret camera turns down to.")
+            .Range(-90.0, 0.0),
+    };
+
+    PortExtended::CRegistration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
+                                                               UpdatePitchLimits);
 
     // The identity 3x4 both callers of ComputeView() build first.
     void MakeIdentityView(Transform* view)
@@ -125,10 +153,11 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     else
     {
         // Left button held or mouse flight locked: the clock runs (compared unrounded); under
-        // 0.25s (or unordered) nothing steers yet.
+        // 0.25s (or unordered) nothing steers yet, and nothing ever while mouse flight flies
+        // the ship in the turret view.
         const double clock = GetClientFrameTimeCapped() + m_MouseAimTime;
         m_MouseAimTime = (float)clock;
-        if (!(clock >= TURRET_MOUSE_AIM_DELAY))
+        if (!(clock >= TURRET_MOUSE_AIM_DELAY) || g_TurretViewMouseFliesShip)
         {
             steer = false;
         }
@@ -165,13 +194,13 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
             this->m_Yaw = (float)((double)this->m_Yaw + TURRET_YAW_WRAP);
         }
 
-        // Pitch target, clamped to +/- pi/3.
+        // Pitch target, clamped to [s_PitchMin, s_PitchMax].
         const double pitchTarget = pitch + m_TargetPitch;
         m_TargetPitch = (float)pitchTarget;
-        if (pitchTarget > TURRET_PITCH_LIMIT)
-            m_TargetPitch = TURRET_PITCH_LIMIT;
-        else if (pitchTarget < TURRET_PITCH_LIMIT_NEG)
-            m_TargetPitch = TURRET_PITCH_LIMIT_NEG;
+        if (pitchTarget > s_PitchMax)
+            m_TargetPitch = s_PitchMax;
+        else if (pitchTarget < s_PitchMin)
+            m_TargetPitch = s_PitchMin;
     }
 
     // Ease the current angles towards the targets by dt * accel_speed; over 1.0f they snap.

@@ -56,7 +56,7 @@ namespace
         if (!SystemParametersInfoA(SPI_GETWORKAREA, 0, &workArea, 0))
             return true;
         RECT frame = {0, 0, width, height};
-        AdjustWindowRectEx(&frame, GAME_WINDOWED_STYLE, FALSE, 0);
+        AdjustWindowRectEx(&frame, (DWORD)g_GameWindowedStyle, FALSE, 0);
         return frame.right - frame.left <= workArea.right - workArea.left &&
                frame.bottom - frame.top <= workArea.bottom - workArea.top;
     }

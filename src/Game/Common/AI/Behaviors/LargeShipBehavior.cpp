@@ -170,9 +170,9 @@ int CLargeShipBehavior::Update()
             float attitudeHigh = 0.0f;
             elem->GetCachedRange(&attitude, &attitudeHigh);
 
-            // -0.6 here; the other consumer of the cached attitude uses -0.2. Iface is
-            // dereferenced with no null test.
-            if (!(attitude <= -0.6f))
+            // g_BehaviorHostileAttitude here; the other consumer of the cached attitude uses
+            // -0.2. Iface is dereferenced with no null test.
+            if (!(attitude <= g_BehaviorHostileAttitude))
                 continue;
 
             Vector const& pos = elem->Iface->GetTransform().translation;

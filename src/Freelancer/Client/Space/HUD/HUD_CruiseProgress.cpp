@@ -10,6 +10,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 #include "Core/GameOptions.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
@@ -22,6 +23,21 @@
 #include <math.h>
 #include <stdint.h>
 #include <wchar.h>
+
+// The key of this file.
+namespace
+{
+    bool s_ShowChargeText = true;
+
+    const PortExtended::CKey CRUISE_PROGRESS_KEYS[] = {
+        PortExtended::Bool("CruiseProgress", "show_charge_text", &s_ShowChargeText, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Shows the cruise engine's countdown and charge percentage under the "
+                           "crosshair."),
+    };
+
+    PortExtended::CRegistration s_CruiseProgressKeysRegistration(CRUISE_PROGRESS_KEYS);
+} // namespace
 
 // Retail: 0x004d5bd0
 CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
@@ -131,8 +147,8 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
 
-    // No cruise -- the latch drops, nothing is drawn.
-    if (!engine->IsCruiseEngaged())
+    // No cruise (or no charge text) -- the latch drops, nothing is drawn.
+    if (!s_ShowChargeText || !engine->IsCruiseEngaged())
     {
         m_Charging = 0;
         return;

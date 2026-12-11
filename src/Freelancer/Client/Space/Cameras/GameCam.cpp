@@ -18,6 +18,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
@@ -38,6 +39,7 @@
 #include <cstddef>
 #include <math.h>
 #include <new>
+#include <memory>
 #include <string.h>
 #include <windows.h>
 
@@ -76,6 +78,41 @@ namespace
     // jitters the view with. g_CameraShakeDecay is the decay per update.
     float g_CameraShakeAmount = 0.0f;
     float g_CameraShakeDecay = 0.001f;
+
+    // Whether UpdateShake() starts a shake on a hit or a jump, and the amplitudes it starts
+    // for a hull hit and a shield hit.
+    bool s_ScreenShake = true;
+    float s_HullHitShake = 0.02f;
+    float s_ShieldHitShake = 0.005f;
+
+    // Whether holding the fire key also fires the missile launchers every frame.
+    bool s_HeldFireLaunchesMissiles = false;
+
+    const PortExtended::CKey GAME_CAMERA_KEYS[] = {
+        PortExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Hull hits, shield hits and jumps shake the camera; otherwise "
+                           "nothing starts a shake. "
+                           "In multiplayer this gives the player a steady camera under fire when "
+                           "off; servers that forbid it need their own check."),
+        PortExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
+                            PortExtended::SIDE_CLIENT, "radians",
+                            "Camera shake amplitude a hull hit sets; it decays by 0.001 per "
+                            "frame.")
+            .AtLeast(0.0),
+        PortExtended::Float("Camera", "shield_hit_shake", &s_ShieldHitShake, 0.005f,
+                            PortExtended::SIDE_CLIENT, "radians",
+                            "Camera shake amplitude a shield hit raises a smaller shake to.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
+                           false, PortExtended::SIDE_CLIENT,
+                           "Holding the fire key also fires the active missile launchers "
+                           "every frame; otherwise it fires the guns only. "
+                           "In multiplayer this gives the player missiles fired every frame while "
+                           "the fire key is held; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
 } // namespace
 
 // Retail: 0x0051b2f0
@@ -409,12 +446,15 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (record.ID == 0)
         return false;
 
-    // The watched client object when it is a ship (ClientGameobjKind::SHIP), else null -- which
-    // is then dereferenced, as in the original.
+    // The watched client object when it is a ship (ClientGameobjKind::SHIP), else null. The
+    // camera watches nothing before it is attached to the player's ship and after that ship is
+    // removed; the command is then not sent.
     CClientGameobj* ship = nullptr;
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
     if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
         ship = object;
+    if (ship == nullptr)
+        return false;
 
     // The original reaches the ship's equip-update handler through the object's virtual table;
     // here it is called directly.
@@ -633,12 +673,12 @@ void CHUDCamera::Update(float deltaSeconds)
     }
 
     // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
-    // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. As in the original, the exclusion
-    // is asked even with no ship.
+    // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. It also drops with no ship (the
+    // camera is not attached to the player's ship yet, or the ship is removed).
     if (g_HUDFireHeld != 0)
     {
-        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC) ||
-            g_NNScreenUp)
+        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship == nullptr ||
+            ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC) || g_NNScreenUp)
             g_HUDFireHeld = 0;
     }
 
@@ -675,15 +715,22 @@ void CHUDCamera::Update(float deltaSeconds)
         }
         else if (ship != nullptr)
         {
-            // Every active gun whose munition has no seeker goes into a local list of hardpoint
-            // ids; a non-empty list is fired. As in the original, the list has no bound check.
-            unsigned short hardpointIDs[24];
+            // Every active gun whose munition has no seeker (with s_HeldFireLaunchesMissiles
+            // every active gun) goes into a list of hardpoint ids with room for every gun of the
+            // ship; a non-empty list is fired.
+            unsigned gunCount = 0;
+            EquipTraverser countWalk(EQUIP_TYPE_GUN);
+            while (ship->GetEquipManager().Traverse(countWalk) != nullptr)
+                ++gunCount;
+
+            std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
             unsigned count = 0;
             EquipTraverser walk(EQUIP_TYPE_GUN);
             CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
             while (gun != nullptr)
             {
-                if (gun->MunitionArch()->Seeker == 0 && gun->IsActive())
+                if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
+                    gun->IsActive())
                 {
                     hardpointIDs[count] = gun->GetID();
                     ++count;
@@ -691,7 +738,7 @@ void CHUDCamera::Update(float deltaSeconds)
                 gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
             }
             if (count != 0)
-                firing->FireWeapons(hardpointIDs, count, &aim,
+                firing->FireWeapons(hardpointIDs.get(), count, &aim,
                                     (int)GetPlayerConnectionID());
         }
     }
@@ -851,6 +898,8 @@ void CHUDCamera::UpdateShake()
             g_CameraShakeAmount = 0.0f;
     }
 
+    if (!s_ScreenShake)
+        return;
     IObjRW* const held = WatchedObject(m_Watched);
     if (held == nullptr)
         return;
@@ -863,15 +912,15 @@ void CHUDCamera::UpdateShake()
     // A hull hit.
     if ((ship->GetShipFlags() & SHIP_FLAG_HULL_HIT) != 0)
     {
-        g_CameraShakeAmount = 0.02f;
+        g_CameraShakeAmount = s_HullHitShake;
         ship->ClearShipFlags(SHIP_FLAG_HULL_HIT);
     }
 
-    // A shield hit: raises the amplitude to 0.005f unless already strictly greater.
+    // A shield hit: raises the amplitude to s_ShieldHitShake unless already strictly greater.
     if ((ship->GetShipFlags() & SHIP_FLAG_SHIELD_HIT) != 0)
     {
-        if (!(g_CameraShakeAmount > 0.005f))
-            g_CameraShakeAmount = 0.005f;
+        if (!(g_CameraShakeAmount > s_ShieldHitShake))
+            g_CameraShakeAmount = s_ShieldHitShake;
         ship->ClearShipFlags(SHIP_FLAG_SHIELD_HIT);
     }
 

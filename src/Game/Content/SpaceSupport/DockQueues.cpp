@@ -20,6 +20,7 @@
 #include "Missions/MissionObject.h"       // MissionDirectiveList (the ref-owning list of BreakFormationAtDock)
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
@@ -44,6 +45,27 @@ float g_DockHostileAttitude = -0.6f;
 // Types and helpers local to this file.
 namespace
 {
+    // Jump gates and jump holes take a ship whatever its attitude (airlocks always do).
+    bool s_JumpGatesIgnoreReputation = true;
+    bool s_JumpHolesIgnoreReputation = true;
+
+    const PortExtended::CKey DOCKING_KEYS[] = {
+        PortExtended::Float("Docking", "hostile_attitude", &g_DockHostileAttitude, -0.6f,
+                            PortExtended::SIDE_SERVER, "attitude",
+                            "Attitude of a dock target towards a ship at or below which it "
+                            "refuses the ship (players and NPCs).")
+            .Range(-1.0, 1.0),
+        PortExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
+                           true, PortExtended::SIDE_SERVER,
+                           "Jump gates take every ship; false makes them refuse ships they are "
+                           "hostile to, like bases."),
+        PortExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
+                           true, PortExtended::SIDE_SERVER,
+                           "Jump holes take every ship; false makes them refuse ships they are "
+                           "hostile to, like bases."),
+    };
+
+    PortExtended::CRegistration s_DockingKeysRegistration(DOCKING_KEYS);
 
     // Whether a terminal of this type takes a ship of these classes.
     bool DoesTerminalFitClasses(unsigned int terminalType, std::vector<unsigned int> const* classIDs)
@@ -502,9 +524,15 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
         return DOCK_HOST_RESPONSE_ACCESS_DENIED;
     }
 
+    // The types that take a ship whatever its attitude.
+    unsigned int anyAttitudeTypes = OBJ_AIRLOCK_GATE;
+    if (s_JumpGatesIgnoreReputation)
+        anyAttitudeTypes |= OBJ_JUMP_GATE;
+    if (s_JumpHolesIgnoreReputation)
+        anyAttitudeTypes |= OBJ_JUMP_HOLE;
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(*dockTargetID, targetType);
-    if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+    if ((targetType & anyAttitudeTypes) == 0)
     {
         float attitude = 1.0f;
         if (*shipRep != -1)

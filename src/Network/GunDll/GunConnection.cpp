@@ -518,9 +518,7 @@ HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* t
     return result;
 }
 
-// The Cx of Connect is the object's own address. The local event message is null when memory
-// runs out; its Init is called all the same, as in the original. Results of the event's Init and
-// of the post are not used.
+// The Cx of Connect is the object's own address. The result of the event's Init is not used.
 // Retail: 0x10006ee0
 HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* event)
 {
@@ -540,30 +538,43 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     }
     case GUN_TRANSPORT_CONNECT_FAILED:
     {
+        // The event message is null when memory is exhausted; the status alone then records the
+        // failure. A message the queue cannot take is freed.
         CGunConnectFailedEvMsg* const failed = new (std::nothrow) CGunConnectFailedEvMsg;
-        failed->Init(0);
+        if (failed != nullptr)
+            failed->Init(0);
         if (m_Sink != nullptr && eventSink == m_Sink)
         {
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, failed);
-        m_EventQueue->Post(&item);
+        if (failed != nullptr)
+        {
+            const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, failed);
+            if (m_EventQueue->Post(&item) < 0)
+                delete failed;
+        }
         m_LastError = event->Result;
         m_Status = IGunConnection::STATUS_FAILED;
         break;
     }
     case GUN_TRANSPORT_DISCONNECTED:
     {
+        // As for a failed connect: without the message the status alone records the disconnect.
         CGunDisconnectEvMsg* const disconnected = new (std::nothrow) CGunDisconnectEvMsg;
-        disconnected->Init(0);
+        if (disconnected != nullptr)
+            disconnected->Init(0);
         if (m_Sink != nullptr && eventSink == m_Sink)
         {
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, disconnected);
-        m_EventQueue->Post(&item);
+        if (disconnected != nullptr)
+        {
+            const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, disconnected);
+            if (m_EventQueue->Post(&item) < 0)
+                delete disconnected;
+        }
         m_Status = IGunConnection::STATUS_DISCONNECTED;
         break;
     }
@@ -687,11 +698,19 @@ HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
         return result;
     }
     CGunConnectEvMsg* const connected = new (std::nothrow) CGunConnectEvMsg;
+    // The event message is null when memory is exhausted; the handshake then fails as it does
+    // when the queue cannot take the message, which is freed.
+    if (connected == nullptr)
+    {
+        m_Status = IGunConnection::STATUS_FAILED;
+        return E_OUTOFMEMORY;
+    }
     connected->Init(0, time);
     const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, connected);
     result = m_EventQueue->Post(&item);
     if (result < 0)
     {
+        delete connected;
         m_Status = IGunConnection::STATUS_FAILED;
     }
     else

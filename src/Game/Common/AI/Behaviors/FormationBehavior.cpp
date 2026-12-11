@@ -19,16 +19,54 @@
 #include <cstdint>
 #include <cstring>
 #include "AI/AISteerInternal.h"
+#include "Common/PortExtended.h"
 
-// Evaluate's candidate range, squared: 5000.
-constexpr double FORMATION_CANDIDATE_RANGE_SQ = 25000000.0;
+float g_BehaviorHostileAttitude = -0.6f;
+
+// Variables local to this file.
+namespace
+{
+    // Evaluate's candidate range, squared.
+    float s_FormationJoinRangeSq = 5000.0f * 5000.0f;
+    // The look-ahead added to the own radius outside cruise or in a trade lane, and while
+    // cruising outside a trade lane.
+    float s_FormationLookAhead = 200.0f;
+    float s_FormationCruiseLookAhead = 500.0f;
+
+    const PortExtended::CKey FORMATION_KEYS[] = {
+        PortExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Distance within which a ship accepts its target as the leader of "
+                            "its formation.")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Float("Formation", "look_ahead", &s_FormationLookAhead, 200.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Distance beyond its own radius at which an escort that has passed "
+                            "its formation slot aims, outside cruise and in trade lanes.")
+            .AtLeast(0.0),
+        PortExtended::Float("Formation", "cruise_look_ahead", &s_FormationCruiseLookAhead,
+                            500.0f, PortExtended::SIDE_BOTH, "m",
+                            "Distance beyond its own radius at which an escort that has passed "
+                            "its formation slot aims while it cruises outside a trade lane.")
+            .AtLeast(0.0),
+        PortExtended::Float("NPC", "hostile_attitude", &g_BehaviorHostileAttitude, -0.6f,
+                            PortExtended::SIDE_BOTH, "attitude (-1 to 1)",
+                            "Attitude at or below which a ship counts as hostile when a ship "
+                            "picks a formation leader and when a capital ship gathers the "
+                            "positions of hostile ships. The other hostility tests keep -0.6.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_FormationKeysRegistration(FORMATION_KEYS);
+} // namespace
 
 // The original leaves m_FaceAxis unset; here it starts at zero.
 // Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
-    , m_StandoffDistance(200.0f)
-    , m_CruiseStandoffDistance(500.0f)
+    , m_StandoffDistance(s_FormationLookAhead)
+    , m_CruiseStandoffDistance(s_FormationCruiseLookAhead)
     , m_DirectionSet(0)
     , m_FaceAxis{ 0.0f, 0.0f, 0.0f }
 {
@@ -166,19 +204,18 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     // Own cached position.
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
-    // Within FORMATION_CANDIDATE_RANGE_SQ, summed in double in (x, z, y) order; unordered
-    // leaves.
+    // Within s_FormationJoinRangeSq, summed in double in (x, z, y) order; unordered leaves.
     Vector const& targetPos = target->GetPosition();
     double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
     double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
     double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
-    if (!(distSq <= FORMATION_CANDIDATE_RANGE_SQ))
+    if (!(distSq <= s_FormationJoinRangeSq))
         return EVAL_SKIP;
 
     float attitude = 0.0f;
     (void)target->GetAttitudeTowards(attitude, owner);
-    if (attitude > -0.6f)
+    if (attitude > g_BehaviorHostileAttitude)
         return EVAL_BLOCKED;
     return EVAL_SKIP;
 }

@@ -53,7 +53,12 @@ enum SceneLayer
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag);
 
-// Default draw range / far clip: draw range 20000, far clip 21000.
+// The far plane of the passes that draw distant solars, the star sphere and asteroid bands, and
+// of the LOD pick of distant solars ([Space] distant_far_plane of port_extended.ini, 250000).
+extern float g_DistantFarPlane;
+
+// Default draw range / far clip: draw range 20000, far clip 21000 ([Space] default_draw_range
+// of port_extended.ini and that plus 1000).
 // Caller: the system INI load (before the file opens).
 void SpaceResetFarClip();
 

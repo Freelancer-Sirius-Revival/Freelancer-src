@@ -128,9 +128,8 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 
 // The path is opened as given (no GetFileSysPath); the bool argument is never read. Returns
 // the growth of the loadout map. A second "nickname" in a block is ignored; an existing entry
-// has its items erased and its id maker reset. "equip" and "cargo" use the current loadout
-// without a null test (before any nickname that is a null dereference, as in the original).
-// "archetype" is tested and ignored. The reader is not closed explicitly.
+// has its items erased and its id maker reset. "equip" and "cargo" lines before the nickname
+// are logged and left out. "archetype" is tested and ignored. The reader is not closed explicitly.
 // Retail: 0x063115e0
 int __cdecl Loadout::Load(char const* path, bool reload)
 {
@@ -164,6 +163,18 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     {
                         current->Items.clear();
                         current->IDMaker.Reset();
+                    }
+                }
+                else if (current == nullptr)
+                {
+                    // A line ahead of the block's nickname has no loadout to go to; an equip
+                    // or cargo line there is left out.
+                    if (reader.IsValue("equip") || reader.IsValue("cargo"))
+                    {
+                        g_Fdump(FDUMP_ERROR,
+                              "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
+                              "is left out\n",
+                              g_LoadoutSource, __LINE__, reader.GetFileName(), reader.GetName());
                     }
                 }
                 else if (reader.IsValue("equip"))

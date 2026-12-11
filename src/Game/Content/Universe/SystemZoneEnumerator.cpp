@@ -9,6 +9,8 @@
 #include "Core/IDLists.h"
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
+#include "Common/Universe.h"
+#include "Port/OptionalFixes.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -21,6 +23,31 @@ namespace
     {
         return ContentMathEngine();
     }
+
+#if FL_FIX_VIGNETTE_EXCLUSION_ZONES
+    // True when text contains word, letters compared without case.
+    bool ContainsNoCase(char const* text, char const* word)
+    {
+        size_t const length = strlen(word);
+        for (; *text != '\0'; ++text)
+        {
+            if (_strnicmp(text, word, length) == 0)
+                return true;
+        }
+        return false;
+    }
+
+    // A zone that cuts an exclusion out of an asteroid field or a nebula: its property flags
+    // hold an exclusion bit or its nickname contains "exclusion".
+    bool IsExclusionZone(unsigned int zoneID, char const* nickname)
+    {
+        unsigned long properties = 0;
+        pub::Zone::GetProperties(zoneID, properties);
+        if ((properties & Universe::ZONE_PROP_EXCLUSION_ZONE) != 0)
+            return true;
+        return ContainsNoCase(nickname, "exclusion");
+    }
+#endif
 } // namespace
 
 // Retail: 0x06fa7ff0
@@ -145,7 +172,13 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             }
             else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
+#if FL_FIX_VIGNETTE_EXCLUSION_ZONES
+                // The exclusion zone of a vignette is no mission zone.
+                if (!IsExclusionZone(ZoneID, reader->GetValueString()))
+                    Lawful = true;
+#else
                 Lawful = true;
+#endif
             }
         }
         else if (reader->IsValue("path_label"))

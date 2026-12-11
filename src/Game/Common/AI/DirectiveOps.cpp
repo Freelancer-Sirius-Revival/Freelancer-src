@@ -12,6 +12,27 @@
 #include <cstdio>
 #include <cstring>
 
+#include "Common/PortExtended.h"
+
+// Variables local to this file.
+namespace
+{
+    // The near range a goto directive's tether starts with ([Goto] default_tether_near_range
+    // of port_extended.ini).
+    float s_GotoTetherNearRange = 200.0f;
+
+    const PortExtended::CKey GOTO_OP_KEYS[] = {
+        PortExtended::Float("Goto", "default_tether_near_range", &s_GotoTetherNearRange, 200.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Near range of the tether of a goto order that names a tether "
+                            "object but no ranges of its own; a guide also keeps its escort "
+                            "within it. At most the far range, 500.")
+            .Range(0.0, 500.0),
+    };
+
+    PortExtended::CRegistration s_GotoOpKeysRegistration(GOTO_OP_KEYS);
+} // namespace
+
 namespace pub { namespace AI {
 
 // ============================================================================
@@ -45,7 +66,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , MaxSpeed(-1.0f)
     , FlyThrough(0), Field59(1), GotoCruise(0), GotoNoCruise(0)
     , TetherObjectID(0)
-    , TetherNearRange(200.0f)
+    , TetherNearRange(s_GotoTetherNearRange)
     , TetherFarRange(500.0f)
     , TetherCruiseRatio(0.0f)
     , DisableAvoidance(0)

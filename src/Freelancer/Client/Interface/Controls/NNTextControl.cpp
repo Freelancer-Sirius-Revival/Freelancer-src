@@ -26,6 +26,7 @@
 
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -40,6 +41,25 @@ CWinfactory<CNNTextControl> g_TextControlFactory("TextControl");
 // Helpers local to this file.
 namespace
 {
+    // Whether a typewriter run starts the looped typing sound ([Interface] typing_sound).
+    bool s_TypingSound = true;
+    // A blinking text pulses smoothly in its off colour ([Interface] smooth_text_blink).
+    bool s_SmoothTextBlink = false;
+
+    const PortExtended::CKey TEXT_CONTROL_KEYS[] = {
+        PortExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Typed-out texts (arrival captions, target names) play the looped "
+                           "typing sound while they type; false types them silently."),
+        PortExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, false,
+                           PortExtended::SIDE_CLIENT,
+                           "A blinking text (such as the highlighted buttons of the menus) "
+                           "pulses smoothly like the other highlighted controls instead of "
+                           "switching between two colours every second."),
+    };
+
+    PortExtended::CRegistration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
+
     // How many CNNTextControls hold a typewriter run (m_Typing). The ctor clamps it to 0 from
     // below; the dtor and TEXT_PROP_TYPEWRITER decrement it and stop
     // UI_SOUND_TYPING_CHARACTERS when it reaches zero.
@@ -425,7 +445,8 @@ void CNNTextControl::Update()
             // a typing reference once.
             if (m_TypeElapsed == 0.0f)
             {
-                PlayUISoundSlotLooped(UI_SOUND_TYPING_CHARACTERS);
+                if (s_TypingSound)
+                    PlayUISoundSlotLooped(UI_SOUND_TYPING_CHARACTERS);
                 if (m_Typing == 0)
                 {
                     m_Typing = 1;
@@ -475,6 +496,16 @@ void CNNTextControl::Update()
     // precision.
     if (m_Blink == 0)
         return;
+    if (s_SmoothTextBlink)
+    {
+        // The off colour through the global UI pulse, every frame.
+        unsigned long offColour = 0;
+        memcpy(&offColour, m_BlinkColourOff, sizeof(offColour));
+        unsigned long pulsed = 0;
+        NNUIPulseBlendFromARGB(&pulsed, offColour);
+        memcpy(m_OverrideColour, &pulsed, sizeof(m_OverrideColour));
+        return;
+    }
     double sum = GetClientFrameTimeCapped() + (double)m_BlinkElapsed;
     m_BlinkElapsed = (float)sum;
     if (sum > 1.0)
@@ -1013,13 +1044,13 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
         return true;
 
-    // With a maximum, a text already that long takes nothing more (the copy is measured
-    // without a null test, as in the original).
+    // With a maximum, a text already that long takes nothing more. A control whose text was
+    // never set (or set to null) has no copy, which counts as empty.
     if (m_MaxLength > 0)
     {
         HUDWideText copy = {nullptr, 0};
         copy.Assign(m_FontString->GetText(), 0xffffffff);
-        int const len = (int)wcslen(copy.Text);
+        int const len = copy.Text != nullptr ? (int)wcslen(copy.Text) : 0;
         copy.Free();
         if (len + 1 > m_MaxLength)
             return true;

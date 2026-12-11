@@ -37,6 +37,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/ScriptBehavior.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/Universe.h"
@@ -164,8 +165,12 @@ namespace
     // Retail: 0x0043bab0
     void ApplyLocationAudio(unsigned locationID)
     {
-        // Every caller passes a room of a loaded base.
-        RoomData* const room = FindLocationRoomEntry(locationID)->Room;
+        // A location that is no room of any base (a hotspot's or a script's room in modded
+        // data) has no audio; the lookup has logged it.
+        FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+        if (entry == nullptr)
+            return;
+        RoomData* const room = entry->Room;
 
         // Unless g_LocationKeepAudio is set, a non-looping music / ambience is cleared.
         unsigned musicID = room->Music.ID;
@@ -310,6 +315,20 @@ namespace
 {
     char const* const g_LocationControllerCpp =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\LocationController.cpp";
+
+    // Whether a base entered without a start location from the server logs a warning ([Log]
+    // warn_missing_start_location).
+    bool s_WarnMissingStartLocation = true;
+
+    const PortExtended::CKey LOCATION_KEYS[] = {
+        PortExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
+                           true, PortExtended::SIDE_CLIENT,
+                           "Entering a base for which the server set no start room writes the "
+                           "warning 'Failed to get start location' to FLSpew.txt (with a local "
+                           "server only); false leaves the line out."),
+    };
+
+    PortExtended::CRegistration s_LocationKeysRegistration(LOCATION_KEYS);
 
     // The base map lookup; an error to the debug log on a miss.
     // Retail: 0x00439590
@@ -1000,7 +1019,7 @@ void EnterClientLocationBase(unsigned baseID)
     unsigned startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
     if (startLocation == 0)
     {
-        if (GetLocalServerInterface() != nullptr)
+        if (s_WarnMissingStartLocation && GetLocalServerInterface() != nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x405,
                   "Failed to get start location\n");
@@ -1185,9 +1204,11 @@ unsigned GetClientLocationBaseSolarID()
 // Retail: 0x0043bbe0
 int GetClientCurrentBaseStridName()
 {
-    // On a miss the lookup writes an error to the debug log and the null entry is read, as in
-    // the original.
+    // On a miss (no base entered, current base 0) the lookup writes an error to the debug log
+    // and there is no name.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(g_LocationCurrentBase);
+    if (entry == nullptr)
+        return 0;
     BaseData* const base = entry->Base;
     if (base == nullptr)
         return 0;

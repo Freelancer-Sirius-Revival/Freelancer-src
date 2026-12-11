@@ -57,10 +57,6 @@ namespace
         return static_cast<float>(static_cast<double>(value) * NAV_MAP_INV255);
     }
 
-    // The universe view's system-to-map scale.
-    float const NAV_MAP_UNIVERSE_SCALE = 13333.3330078125f;
-    float const NAV_MAP_UNIVERSE_OFFSET = 100000.0f;
-    float const NAV_MAP_UNIVERSE_LIFT = 5000.0f;
     // Not the nearest float to 180/pi.
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
     float const NAV_MAP_FULL_TURN = 360.0f;
@@ -79,8 +75,6 @@ namespace
     float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
     // A hover tip's y offset below the cursor.
     float const NAV_MAP_HOVER_DROP = 0.029999999329447746f;
-    // The edge a NAV_MAP_ITEM_PLAYER item is clamped to.
-    float const NAV_MAP_EDGE = 112000.0f;
     // Degrees to radians (float).
     float const NAV_MAP_DEG_TO_RAD = 0.01745329238474369f;
     // PlaceItems' mesh scale terms.
@@ -91,10 +85,6 @@ namespace
     float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
     // Pi as a float.
     float const NAV_MAP_PI = 3.1415927410125732f;
-    // A view switch's duration.
-    float const NAV_MAP_SWITCH_SECONDS = 0.4000000059604645f;
-    // The group-position poll period.
-    float const NAV_MAP_GROUP_POLL_SECONDS = 30.0f;
     // m_NoBestPathText's time on screen.
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
@@ -299,14 +289,14 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
             Vector const* const pos = system->GetPos();
             *outPos = *pos;
             outPos->z = (float)((double)outPos->y *
-                                               (double)NAV_MAP_UNIVERSE_SCALE -
-                                           (double)NAV_MAP_UNIVERSE_OFFSET);
+                                               (double)g_NavMapUniverseMarkerScale -
+                                           (double)g_NavMapUniverseOffset);
             outPos->y = 0.0f;
             outPos->x = (float)((double)outPos->x *
-                                               (double)NAV_MAP_UNIVERSE_SCALE -
-                                           (double)NAV_MAP_UNIVERSE_OFFSET);
+                                               (double)g_NavMapUniverseMarkerScale -
+                                           (double)g_NavMapUniverseOffset);
             outPos->z = (float)((double)outPos->z +
-                                           (double)NAV_MAP_UNIVERSE_LIFT);
+                                           (double)g_NavMapUniverseLift);
             return;
         }
         return;
@@ -384,7 +374,9 @@ void CNNNavMap::AnimateItems()
 
     // The highlight timer. x87: the re-arm is skipped when the
     // timer is still greater than 0 (or unordered); <= 0 re-arms it.
-    double const remaining = static_cast<double>(m_PulseTimer) - static_cast<double>(dt);
+    double remaining = static_cast<double>(m_PulseTimer);
+    if (g_NavMapStarHighlightMoves)
+        remaining -= static_cast<double>(dt);
     m_PulseTimer = static_cast<float>(remaining);
     if (remaining <= 0.0)
     {
@@ -1128,27 +1120,27 @@ void CNNNavMap::PlaceItems()
             // The player marker pinned to the map's edge, pointing out.
             unsigned char const wasClamped = m_ItemClamped;
             m_ItemClamped = 0;
-            if (item->Position.x > NAV_MAP_EDGE)
+            if (item->Position.x > g_NavMapPlayerMarkerLimit)
             {
-                item->Position.x = NAV_MAP_EDGE;
+                item->Position.x = g_NavMapPlayerMarkerLimit;
                 m_ItemClamped = 1;
                 item->Heading = 0.0f;
             }
-            if (item->Position.x < -NAV_MAP_EDGE)
+            if (item->Position.x < -g_NavMapPlayerMarkerLimit)
             {
-                item->Position.x = -NAV_MAP_EDGE;
+                item->Position.x = -g_NavMapPlayerMarkerLimit;
                 m_ItemClamped = 1;
                 item->Heading = 180.0f;
             }
-            if (item->Position.z > NAV_MAP_EDGE)
+            if (item->Position.z > g_NavMapPlayerMarkerLimit)
             {
-                item->Position.z = NAV_MAP_EDGE;
+                item->Position.z = g_NavMapPlayerMarkerLimit;
                 m_ItemClamped = 1;
                 item->Heading = 270.0f;
             }
-            if (item->Position.z < -NAV_MAP_EDGE)
+            if (item->Position.z < -g_NavMapPlayerMarkerLimit)
             {
-                item->Position.z = -NAV_MAP_EDGE;
+                item->Position.z = -g_NavMapPlayerMarkerLimit;
                 m_ItemClamped = 1;
                 item->Heading = 90.0f;
             }
@@ -1162,7 +1154,7 @@ void CNNNavMap::PlaceItems()
                     NavMapReloadItemMesh(item, "NNM_SM_INFO_POSITION");
             }
         }
-        else
+        else if (g_NavMapClampItemsToMap)
         {
             // The rest clamped to the extents.
             if (item->Position.x > m_MapExtentX)
@@ -1433,7 +1425,7 @@ void CNNNavMap::Update()
                 m_Transition = 1;
                 m_TransitionView = NAV_MAP_VIEW_SYSTEM;
                 m_TransitionTime = 0.0f;
-                m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
+                m_TransitionDuration = g_NavMapViewSwitchSeconds;
                 PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
                 break;
             }
@@ -1632,8 +1624,8 @@ bool CNNNavMap::UpdateDrag()
 
     // Each bound only when strictly passed;
     // the upper one is tested only when the lower one was not.
-    float const halfX = (float)((double)m_MapSize.x * 0.5);
-    float const halfY = (float)((double)m_MapSize.y * 0.5);
+    float const halfX = (float)((double)m_MapSize.x * (double)g_NavMapZoomedPanLimit);
+    float const halfY = (float)((double)m_MapSize.y * (double)g_NavMapZoomedPanLimit);
     if (-halfX > m_PanOffset.x)
         m_PanOffset.x = -halfX;
     else if (m_PanOffset.x > halfX)
@@ -1757,7 +1749,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             m_Transition = 1;
             m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
             m_TransitionTime = 0.0f;
-            m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
+            m_TransitionDuration = g_NavMapViewSwitchSeconds;
             return false;
         }
         if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
@@ -1776,7 +1768,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             m_Transition = 1;
             m_TransitionView = NAV_MAP_VIEW_SYSTEM;
             m_TransitionTime = 0.0f;
-            m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
+            m_TransitionDuration = g_NavMapViewSwitchSeconds;
             return false;
         }
         // A zoom ended -- the view is the target one; both zoomed map
@@ -1866,15 +1858,15 @@ void CNNNavMap::UpdateTimers()
         }
     }
 
-    // In multiplayer the group's positions are asked for every 30 s
+    // In multiplayer the group's positions are asked for every 30 s by default
     // (RequestGroupPositions with one zero dword).
     {
         double const poll = GetClientFrameTimeCapped() + (double)m_GroupPollTimer;
         m_GroupPollTimer = (float)poll;
-        if (poll > (double)NAV_MAP_GROUP_POLL_SECONDS)
+        if (poll > (double)g_NavMapGroupPollSeconds)
         {
             m_GroupPollTimer =
-                (float)(poll - (double)NAV_MAP_GROUP_POLL_SECONDS);
+                (float)(poll - (double)g_NavMapGroupPollSeconds);
             if (!SinglePlayer())
             {
                 unsigned zero = 0;

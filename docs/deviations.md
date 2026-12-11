@@ -70,6 +70,15 @@ Module: Common.dll (`src/Game/Common/Text/StringCache.cpp`, `StringAlloc` and th
 **Port.** Common counts, per source, the strings copied into the pool and their bytes. Source 0 is everything not attributed to a client: the game's own data, the whole of single player and the client process. Sources 1 to 128 are the connection ids of RemoteClient.dll, which sets the source with `StringCacheSetSource` while it decodes and handles one client's message and sets it back to 0 afterwards (a scope object in `OnReceive`; the source is per thread, so FLServer's window thread is never counted against a client). The original's line is written as before. The first time the pool is found full in a process, one more line follows through the same log function and level: `StringCache full: game data <bytes> bytes in <n> strings, clients <bytes> bytes in <n> strings; most from client <id>: <bytes> bytes in <n> strings`, with up to two further clients in descending order of bytes. `StringAlloc`'s results, the pool and its cursors are unchanged; the tally is touched only when a string is copied into the pool.
 **Why.** A client can fill a server's pool with invented hardpoint names (see [network_hardening.md](network_hardening.md)); the port keeps the original's handling and names the client in the log.
 
+### Client: an object is lit by up to 8 lights
+
+Status: permanent. Port-only key `object_light_count` of `[Lighting]` in `port_extended.ini`, whose default differs from retail.
+Module: freelancer.exe (`src/Freelancer/Client/Space/SceneObjDraw.cpp`, `StarSysApplyObjectLighting`, retail `FUN_005554d0`).
+
+**Retail.** Before an object is drawn, `FUN_005554d0` collects the lights that reach it into a four-entry array (`FUN_00537f40(slots, 4, ...)`). The lights are sorted by range, largest first, so a system's light sources (Li01 has four: the system light and three planet and moon lights) take the slots before weapon and explosion lights, which have the smallest ranges.
+**Port.** The array holds 8 entries and the count is the key `[Lighting] object_light_count` (1 to 8, default 8). Hardware transform-and-lighting devices commonly report 8 for D3D9's fixed-function lighting (`MaxActiveLights`); the client has no access to the device's figure, so 8 is the upper bound of the key. With 4 the port lights objects as retail does.
+**Why.** Dynamic lights of effects (weapon bolts, explosions) light nearby objects also near planets and stations, where retail leaves them out. Stock explosions then light nearby objects in systems with four light sources.
+
 ## Needed on current Windows
 
 ### SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)

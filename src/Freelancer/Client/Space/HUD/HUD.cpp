@@ -12,6 +12,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
@@ -57,6 +58,37 @@ namespace
 
     // CHUD_Steer::Render()'s 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_HUDSteerMath = nullptr;
+
+    // CHUD_Steer::Render()'s arrow row: whether and where its length is clamped, the arrow
+    // spacing and the growth of the arrow scale with the length ([SteeringArrows]).
+    bool s_ClampArrowLength = true;
+    float s_MaxArrowLength = 1.0f;
+    float s_ArrowSpacing = 0.15000000596046448f;
+    float s_ArrowSizePerLength = 0.5f;
+
+    const PortExtended::CKey STEERING_ARROW_KEYS[] = {
+        PortExtended::Bool("SteeringArrows", "clamp_length", &s_ClampArrowLength, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The mouse-flight steering arrows end at max_length; false lets them "
+                           "reach the cursor, with more arrows the farther it is."),
+        PortExtended::Float("SteeringArrows", "max_length", &s_MaxArrowLength, 1.0f,
+                            PortExtended::SIDE_CLIENT, "steering ranges",
+                            "Longest row of mouse-flight steering arrows, in units of the "
+                            "steering circle's range.")
+            .Range(0.0, 100.0),
+        PortExtended::Float("SteeringArrows", "spacing", &s_ArrowSpacing, 0.15f,
+                            PortExtended::SIDE_CLIENT, "steering ranges",
+                            "Distance of the first steering arrow from the centre and between "
+                            "two arrows.")
+            .Range(0.01, 10.0),
+        PortExtended::Float("SteeringArrows", "size_per_length", &s_ArrowSizePerLength, 0.5f,
+                            PortExtended::SIDE_CLIENT, "scale per steering range",
+                            "Growth of a steering arrow's size with its distance from the centre "
+                            "(size = distance x this + 0.1).")
+            .Range(0.0, 100.0),
+    };
+
+    PortExtended::CRegistration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
     char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
 
@@ -633,13 +665,14 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     HUDVec3ScaleByInverse(&dir, &offset, -rangePixels);
     float const deadZone = (float)((double)m_Radius / m_Range);
 
-    // The length clamped to 1, and zero inside the dead zone.
+    // The length clamped to s_MaxArrowLength (unless the clamp is off), and zero inside the
+    // dead zone.
     double const lengthExact = sqrt((double)dir.x * dir.x +
                                     (double)dir.y * dir.y +
                                     (double)dir.z * dir.z);
     float length = (float)lengthExact;
-    if (lengthExact > 1.0)
-        length = 1.0f;
+    if (s_ClampArrowLength && lengthExact > (double)s_MaxArrowLength)
+        length = s_MaxArrowLength;
     // An unordered compare keeps the length.
     if (length <= deadZone)
         length = 0.0f;
@@ -666,9 +699,9 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     HUDMatrixRotateRows01(&rotation,
                           (float)((double)angle * -0.9999999403953552));
 
-    // One arrow segment every 0.15 while below the length: placed at
-    // rotation * (0, t * 0.265, 0) with z = -1, scaled by t * 0.5 + 0.1.
-    float const step = 0.15000000596046448f;
+    // One arrow segment every s_ArrowSpacing while below the length: placed at
+    // rotation * (0, t * 0.265, 0) with z = -1, scaled by t * s_ArrowSizePerLength + 0.1.
+    float const step = s_ArrowSpacing;
     float t = step;
     if (step < length)
     {
@@ -690,7 +723,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             xform.translation.z = -1.0f;
             if (g_HUDSteerMath == nullptr)
                 g_HUDSteerMath = Acquire3DMathEngine();
-            float const scale = (float)((double)t * 0.5 +
+            float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
                                                    0.10000000149011612);
             g_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 

@@ -182,6 +182,11 @@ void CGraphData::SetData(GraphDesc const* desc)
         }
     }
 
+    // A graph without keys (an [IGraph] section without point lines, or a count of 0) has no
+    // key data; its extent is left as it is.
+    if (m_Data == nullptr)
+        return;
+
     if (!sameBuffer)
         memcpy(m_Data, desc->Data, desc->Count * sizeof(GraphPoint));
 
@@ -199,6 +204,10 @@ void CGraphData::SetData(GraphDesc const* desc)
 // Retail: 0x004192f0
 double CGraphData::Evaluate(float t, GraphRange const* caller)
 {
+    // A graph without keys evaluates to 0.
+    if (m_Data == nullptr)
+        return 0.0;
+
     double x;
     if (caller != nullptr)
     {
@@ -233,6 +242,10 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
 // Retail: 0x00419500
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
+    // A graph without keys evaluates to 0.
+    if (m_Data == nullptr)
+        return 0;
+
     double x;
     if (caller != nullptr)
     {
@@ -352,7 +365,7 @@ int GraphLibraryLoad(char const* path)
     }
 
     // The {len, char[0x80]} name buffer CopyBoundedString fills, and the 0x2000-byte key
-    // array, filled without a bound as in the original.
+    // array.
     unsigned nameLen = 0;
     char name[0x80];
     name[0] = '\0';
@@ -421,6 +434,10 @@ int GraphLibraryLoad(char const* path)
                     {
                         if (reader.IsValue("point"))
                         {
+                            // Points past the 0x400 the key array holds (a modded graph file)
+                            // are ignored.
+                            if (pointCount >= sizeof(points) / sizeof(points[0]))
+                                continue;
                             points[pointCount].x = reader.GetValueFloat(0);
                             if (type == GRAPH_ELEM_FLOAT)
                             {

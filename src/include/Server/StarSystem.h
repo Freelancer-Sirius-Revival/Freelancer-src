@@ -624,9 +624,9 @@ public:
 
     // ------------------------------------------------------------------
     // CreateSolar: a scripted solar from a CREATESOLAR request; only caller
-    // pub::SpaceObj::CreateSolar. Returns the new wrapper. req is written to: MarkedBy and
-    // VibeOtherGroupID per player before CObserver::CreateSolarForPlayer hands it on. The
-    // name is the port's.
+    // pub::SpaceObj::CreateSolar. Returns the new wrapper. req is written to: Equipment and
+    // LoadoutID once, MarkedBy and VibeOtherGroupID per player, before
+    // CObserver::CreateSolarForPlayer hands it on. The name is the port's.
     //   A new CSrvSolar created from Archetype::GetSolar(req.ArchetypeNickname).
     //   CSolar::CreateParms: the CEqObj defaults, then the solar fields from req (id, hit
     //     points, position, orientation, visit value, docking base, vibe, costume, voice,
@@ -635,6 +635,8 @@ public:
     //   EnterSystem(this, null), CheckFuses, appended to m_Solars.
     //   The spatial bucket's single Add with {wrapper, GetPosition(), the CSolar radius}.
     //   CObject::EnableCollisionsR(true).
+    //   req.Equipment = the solar's GetEquipDescList, req.LoadoutID = 0 (the wire carries
+    //     the loadout id only in single player).
     //   Every player view: req.MarkedBy = IsMarkedBy(player), req.VibeOtherGroupID = the
     //     player's RepVibe, then CreateSolarForPlayer.
     // ------------------------------------------------------------------

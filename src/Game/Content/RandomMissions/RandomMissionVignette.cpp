@@ -26,14 +26,66 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
+#include "Common/PortExtended.h"
 
 #include <cstring>
 
+float g_RmCombatAreaRadius = 3500.0f;
 float g_RmVignetteOuterRadius = 3500.0f + 6000.0f;
 
 // Types and helpers local to this file.
 namespace
 {
+    // The radius of the player proximity triggers at which the pre-battle's and the main
+    // battle's ships spawn, and the one at which the main battle's solars spawn.
+    float s_RmShipSpawnRange = 2500.0f;
+    float s_RmSolarSpawnRange = 7500.0f;
+    // The leave trigger of the combat area lies this far outside its radius, the trigger back
+    // into it this far inside.
+    float s_RmCombatAreaMargin = 250.0f;
+    // The interval of the tick that refreshes the return-to-battle countdown.
+    float s_RmReturnToBattleTick = 5.0f;
+
+    // The combat area from the main battle on is this much wider than g_RmCombatAreaRadius.
+    constexpr float RM_MAIN_BATTLE_AREA_EXTRA = 6000.0f;
+
+    void UpdateRmVignetteOuterRadius()
+    {
+        g_RmVignetteOuterRadius = g_RmCombatAreaRadius + RM_MAIN_BATTLE_AREA_EXTRA;
+    }
+
+    const PortExtended::CKey RANDOM_MISSION_VIGNETTE_KEYS[] = {
+        PortExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance from a random mission's pre-battle or main battle at which "
+                            "a player makes its ships spawn.")
+            .AtLeast(0.0),
+        PortExtended::Float("RandomMission", "solar_spawn_range", &s_RmSolarSpawnRange, 7500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance from a random mission's main battle at which a player makes "
+                            "its solars spawn.")
+            .AtLeast(0.0),
+        PortExtended::Float("RandomMission", "combat_area_radius", &g_RmCombatAreaRadius, 3500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Radius of a random mission's combat area up to the main battle; from "
+                            "the main battle on the area is 6000 m wider. Keep it above "
+                            "combat_area_margin.")
+            .AtLeast(0.0),
+        PortExtended::Float("RandomMission", "combat_area_margin", &s_RmCombatAreaMargin, 250.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "A player leaves a random mission's combat area this far outside its "
+                            "radius and is back in it this far inside.")
+            .AtLeast(0.0),
+        PortExtended::Float("RandomMission", "return_to_battle_tick", &s_RmReturnToBattleTick,
+                            5.0f, PortExtended::SIDE_SERVER, "s",
+                            "Interval at which the return-to-battle countdown of a random mission "
+                            "updates its remaining time.")
+            .AtLeast(0.1),
+    };
+
+    PortExtended::CRegistration s_RandomMissionVignetteKeysRegistration(
+        RANDOM_MISSION_VIGNETTE_KEYS, UpdateRmVignetteOuterRadius);
+
     // The cookie counter of OnStateEvent's function-local statics; every cookie is the
     // counter's value the first time its code is reached, post-incremented.
     unsigned int g_RmVignetteNextCookie = 0;
@@ -679,7 +731,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     }
 
     // The players left the combat area: the countdown objective RM_OBJ_RETURN_TO_BATTLE, a
-    // trigger back into the area, the countdown timer and the 5 s RM_MSG_COUNTDOWN_TICK.
+    // trigger back into the area, the countdown timer and the RM_MSG_COUNTDOWN_TICK after
+    // s_RmReturnToBattleTick.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.LeaveArea))
     {
         if (fired->Final)
@@ -697,10 +750,10 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
         AddMachine(new CRmProximityTrigger(cookies.ReenterArea, GetID(),
                                            m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,
-                                           m_AreaRadius - 250.0f, GetMissionPlayers()));
+                                           m_AreaRadius - s_RmCombatAreaMargin, GetMissionPlayers()));
         AddMachine(new CRmTimerTrigger(cookies.Countdown, GetID(), g_RmReturnToBattleTime));
         CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
-        SendDelayedMessageToMe(&tick, 5.0f, SMMS_BROADCAST, 0);
+        SendDelayedMessageToMe(&tick, s_RmReturnToBattleTick, SMMS_BROADCAST, 0);
         return true;
     }
 
@@ -722,7 +775,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         }
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
                                                      m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,
-                                                     m_AreaRadius + 250.0f, GetMissionPlayers()));
+                                                     m_AreaRadius + s_RmCombatAreaMargin, GetMissionPlayers()));
         m_LeftAreaTime = -1.0f;
         return true;
     }
@@ -749,9 +802,10 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // The 5 s tick: the countdown objective is taken out and, while time is left (unordered
-    // stops), put back at the front with the remaining seconds. The objective is read without
-    // an end test, as in the original: the tick only runs while it is active.
+    // The tick every s_RmReturnToBattleTick: the countdown objective is taken out and, while
+    // time is left (unordered stops), put back at the front with the remaining seconds. The
+    // objective is read without an end test, as in the original: the tick only runs while it
+    // is active.
     if (RmMessageOf(this, event, RM_MSG_COUNTDOWN_TICK) != nullptr)
     {
         if (m_LeftAreaTime == -1.0f)
@@ -770,7 +824,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             ->SetCountdown((int)remaining, systemID, 0x44d, m_Position);
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
         CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
-        SendDelayedMessageToMe(&tick, 5.0f, SMMS_BROADCAST, 0);
+        SendDelayedMessageToMe(&tick, s_RmReturnToBattleTick, SMMS_BROADCAST, 0);
         return true;
     }
 
@@ -813,7 +867,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
         AddObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, static_cast<CRmObjective*>(guide));
         SetState(RM_STATE_APPROACH_MAIN);
     }
-    m_AreaRadius = 3500.0f;
+    m_AreaRadius = g_RmCombatAreaRadius;
     std::vector<CContentPlayerState*>* players = m_Mission->GetPlayerStates();
     for (std::vector<CContentPlayerState*>::iterator it = players->begin(); it != players->end();
          ++it)
@@ -836,7 +890,7 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
         m_Position = m_VignetteOffer->TargetShips.Position;
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieTargetNear, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                &m_VignetteOffer->TargetShips.Position, 2500.0f,
+                                                &m_VignetteOffer->TargetShips.Position, s_RmShipSpawnRange,
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieTargetFar, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
@@ -851,12 +905,13 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
         if (fired->Final)
             RemoveMachine(fired->Sender);
         Vector const& target = m_VignetteOffer->TargetShips.Position;
-        SpacePopAddExclusionSphere(target.x, target.y, target.z, 10000.0f);
+        SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), target.x,
+                                   target.y, target.z, 10000.0f);
         m_AreaReached = 1;
         return true;
     }
 
-    // A player within 2500.
+    // A player within s_RmShipSpawnRange.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetNear))
     {
         if (fired->Final)
@@ -885,7 +940,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
                                                      vignette->MissionSystem->GetSystemID(),
                                                      &vignette->TargetShips.Position,
-                                                     m_AreaRadius + 250.0f, GetMissionPlayers()));
+                                                     m_AreaRadius + s_RmCombatAreaMargin, GetMissionPlayers()));
         std::vector<RmShipGroup>& groups = vignette->TargetShips.Groups;
         if (!groups.empty())
         {
@@ -1035,7 +1090,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     RefHandle<CObjListDirective> stayInRange;
     CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
     static_cast<CObjListStayInRange*>(stayInRange.Pointer)
-        ->SetSphere(RmMainBattleCenter(m_VignetteOffer.Get()), 2000.0f);
+        ->SetSphere(RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
     RefHandle<CObjListDirective> gotoCenter;
     CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoCenter.Pointer);
     static_cast<CObjListGotoVec*>(gotoCenter.Pointer)
@@ -1090,11 +1145,11 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         {
             AddAndRecordStateMachine(new CRmProximityLeaveTrigger(
                 cookies.LeaveArea, GetID(), m_VignetteOffer->MissionSystem->GetSystemID(),
-                RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + 250.0f, GetMissionPlayers()));
+                RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + s_RmCombatAreaMargin, GetMissionPlayers()));
         }
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainShips, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                RmMainBattleCenter(m_VignetteOffer.Get()), 7500.0f,
+                                                RmMainBattleCenter(m_VignetteOffer.Get()), s_RmSolarSpawnRange,
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainFar, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
@@ -1179,7 +1234,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    // A player within 7500: the solars spawn, a trigger at 2500 for the ships.
+    // A player within s_RmSolarSpawnRange: the solars spawn, a trigger at s_RmShipSpawnRange for the ships.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainShips))
     {
         if (fired->Final)
@@ -1189,7 +1244,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         SpawnSolars(&m_VignetteOffer->Solars.Solars);
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainNear, GetID(),
                                                 m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                RmMainBattleCenter(m_VignetteOffer.Get()), 2500.0f,
+                                                RmMainBattleCenter(m_VignetteOffer.Get()), s_RmShipSpawnRange,
                                                 GetMissionPlayers()));
         return true;
     }
@@ -1200,12 +1255,13 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         if (fired->Final)
             RemoveMachine(fired->Sender);
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
-        SpacePopAddExclusionSphere(center->x, center->y, center->z, 10000.0f);
+        SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), center->x,
+                                   center->y, center->z, 10000.0f);
         m_AreaReached = 1;
         return true;
     }
 
-    // A player within 2500.
+    // A player within s_RmShipSpawnRange.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainNear))
     {
         if (fired->Final)
@@ -1235,7 +1291,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     // delayed group gets its cookie.
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
     {
-        m_AreaRadius = 3500.0f;
+        m_AreaRadius = g_RmCombatAreaRadius;
         CRmRecordList others = m_Solars->Query(1, 2, 2);
         if (others.Records.size() != 0)
         {
@@ -1271,7 +1327,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         }
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(
             cookies.LeaveArea, GetID(), m_VignetteOffer->MissionSystem->GetSystemID(),
-            RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + 250.0f, GetMissionPlayers()));
+            RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + s_RmCombatAreaMargin, GetMissionPlayers()));
         return true;
     }
 

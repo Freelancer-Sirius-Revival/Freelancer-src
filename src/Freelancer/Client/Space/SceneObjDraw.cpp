@@ -25,6 +25,7 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "Space/Effects/EffectBase.h"
 #include "Space/Effects/EffectVertexBatch.h"
@@ -72,6 +73,8 @@
 #include <vector>
 #include <windows.h>
 
+float g_DistantFarPlane = 250000.0f;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -79,11 +82,52 @@ namespace
     constexpr unsigned DRAW_BUCKET_COUNT = 5;
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
     // The ObjDB fill query radius.
-    constexpr float OBJ_DB_FILL_RANGE = 10000.0f;
+    float s_ObjDBFillRange = 10000.0f;
     // DistSq threshold for the near/far bucket bit.
     constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
+    // The draw range SpaceResetFarClip sets.
+    constexpr float DEFAULT_DRAW_RANGE = 20000.0f;
+    float s_DefaultDrawRange = DEFAULT_DRAW_RANGE;
     // The draw range (SpaceResetFarClip's default); the distance gate in EnqueueObject.
-    float g_SpaceDrawRange = 20000.0f;
+    float g_SpaceDrawRange = DEFAULT_DRAW_RANGE;
+    // Whether a field controller's far plane is cut back to the far clip.
+    bool s_ClampFieldFarPlane = true;
+
+    const PortExtended::CKey SCENE_DRAW_KEYS[] = {
+        PortExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
+                            DEFAULT_DRAW_RANGE, PortExtended::SIDE_CLIENT, "m",
+                            "Draw range of a system whose ini sets no space_farclip: ships and "
+                            "small solars beyond it are not drawn. The far clip is this plus "
+                            "1000. "
+                            "In multiplayer this gives the player ships and solars drawn farther "
+                            "away in systems without space_farclip; servers that forbid it need "
+                            "their own check.")
+            .AtLeast(0.0),
+        PortExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 10000.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Radius around the camera within which ships and solars are "
+                            "collected for drawing each frame. "
+                            "In multiplayer this gives the player ships and solars drawn farther "
+                            "away; servers that forbid it need their own check.")
+            .AtLeast(0.0),
+        PortExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Far plane of the passes that draw distant solars, the star sphere "
+                            "and asteroid bands, and of the level-of-detail pick of distant "
+                            "solars. The far clip still ends the ordinary object pass. "
+                            "In multiplayer this gives the player distant solars, the star sphere "
+                            "and asteroid bands drawn farther away; servers that forbid it need "
+                            "their own check.")
+            .AtLeast(1000.0),
+        PortExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Deep inside a nebula the far plane its fog gives is cut back to the "
+                           "system's far clip; otherwise the nebula's far plane is kept. "
+                           "In multiplayer this gives the player a longer view deep inside a "
+                           "nebula when off; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
 
     // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
     // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
@@ -183,7 +227,7 @@ namespace
     CNebulaEffect* g_FieldController = nullptr;
     float g_FieldRadiusSq = 0.0f;
     // Seeded at load to the draw range squared, the draw range being 20000 by then.
-    float g_FieldBestScore = 20000.0f * 20000.0f;
+    float g_FieldBestScore = DEFAULT_DRAW_RANGE * DEFAULT_DRAW_RANGE;
     // The live star list lives in StarSphere.cpp (GetStarSphereList), filled from the solar ini
     // reader's "star" key.
 
@@ -192,9 +236,8 @@ namespace
     float g_DrawCtxZFar = 250000.0f;
     // The scene draw's second argument. Nothing reads it.
     unsigned g_DrawCtxParam2 = 0;
-    constexpr float DEFAULT_Z_FAR = 250000.0f;
     // The far clip: SpaceResetFarClip sets 1000+20000; the jump arm's SetNearFar far argument.
-    float g_SpaceDrawFar = 21000.0f;
+    float g_SpaceDrawFar = 1000.0f + DEFAULT_DRAW_RANGE;
     // The scene draw's first argument.
     unsigned g_SceneLayerFlags = 0;
 
@@ -591,6 +634,25 @@ namespace
 
     // FogApplyColorAndRange is in NebulaEffect.cpp and EngineLightApplyList in EngineLight.cpp.
 
+    // The most lights that light one object: D3D9's fixed-function lighting keeps at most 8
+    // lights on at once.
+    constexpr int MAX_OBJECT_LIGHTS = 8;
+
+    // The number of lights that light one object ([Lighting] object_light_count of
+    // port_extended.ini).
+    int s_ObjectLightCount = MAX_OBJECT_LIGHTS;
+
+    const PortExtended::CKey LIGHTING_KEYS[] = {
+        PortExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
+                          MAX_OBJECT_LIGHTS, PortExtended::SIDE_CLIENT, "lights",
+                          "Most lights that light one object at a time: the system's light "
+                          "sources and the effect lights in reach, largest range first. Weapon "
+                          "and explosion lights have the smallest range and are left out first.")
+            .Range(1.0, (double)MAX_OBJECT_LIGHTS),
+    };
+
+    PortExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS);
+
     // nebula is the containing nebula, fogFactor the float lerp factor; camera is handed on to
     // the light list.
     // Retail: 0x005554d0
@@ -653,8 +715,9 @@ namespace
         // The shared tail: the ambient, the nearby lights, the light list.
         EngineLightSetAmbientRGBBytes(ambientPtr);
 
-        CEngineLight* lightSlots[4] = {};
-        int const count = CollectNearbyLights(lightSlots, 4, &pos->x, radius, flag);
+        CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
+        int const count = CollectNearbyLights(lightSlots, s_ObjectLightCount, &pos->x, radius,
+                                              flag);
         EngineLightApplyList(lightSlots,
                              (unsigned)count, camera, &pos->x);
     }
@@ -736,9 +799,9 @@ namespace
             if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
                 return;
 
-            // The LOD pick (no cached LOD) against the 250000 far plane, then the plane back to
+            // The LOD pick (no cached LOD) against the distant far plane, then the plane back to
             // the pass's far.
-            cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
             unsigned lod = 0;
             go->PickLOD(&lod, cam, nullptr);
             cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
@@ -1304,7 +1367,7 @@ namespace
         }
     }
 
-    // The far drain of bucket 2 at the 250000 far plane. No test of the camera
+    // The far drain of bucket 2 at the distant far plane. No test of the camera
     // or the pipeline.
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
@@ -1314,12 +1377,12 @@ namespace
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 0);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        cam->SetNearFar(AsCamera(cam)->GetZNear(), DEFAULT_Z_FAR);
+        cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
         DrainBucket(cam, 2, true);
     }
 
     // The near drain around the field controller. Every near/far switch is SetNearFar with far
-    // = DEFAULT_Z_FAR (250000) or the pass far plane (g_DrawCtxZFar). No test of the camera,
+    // = g_DistantFarPlane or the pass far plane (g_DrawCtxZFar). No test of the camera,
     // the pipeline, the controller's virtual calls, a star entry or its methods.
     // Retail: 0x0051f950
     void DrainMeshAndAsteroids(CSpaceCamera* cam)
@@ -1337,11 +1400,11 @@ namespace
         {
             if (g_FieldController != nullptr)
             {
-                cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+                cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
                 g_FieldController->DrawFogShell(cam);
                 cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
                 DrainBucket(cam, 1, false);
-                cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+                cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
                 g_FieldController->DrawExteriorBitsPass(cam);
                 cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
             }
@@ -1359,7 +1422,7 @@ namespace
         // Partial enclosure.
         if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
             g_FieldController->DrawFogShell(cam);
             cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
         }
@@ -1381,7 +1444,7 @@ namespace
 
         if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
             g_FieldController->DrawExteriorBitsPass(cam);
             cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
         }
@@ -1785,10 +1848,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     SelectFieldControllers();
 
     // Outside a field's core, the far helpers enqueue against the
-    // 250000 far plane, which then drops back to the far clip.
+    // distant far plane, which then drops back to the far clip.
     if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
-        cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
+        cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
         EnqueueAsteroidFarHelpers();
         EnqueueTexturePanelPieces();
         cam->SetNearFar(camera->GetZNear(), g_SpaceDrawFar);
@@ -1799,7 +1862,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
     // The pass's far plane -- the far clip, or inside a field's core the controller's
     // FogFarClamp (handed the far clip, which it ignores); only a strictly larger value is cut
-    // back.
+    // back (with s_ClampFieldFarPlane).
     float farValue;
     if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
@@ -1808,7 +1871,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     else
     {
         farValue = g_FieldController->FogFarClamp(g_SpaceDrawFar);
-        if (farValue > g_SpaceDrawFar)
+        if (s_ClampFieldFarPlane && farValue > g_SpaceDrawFar)
             farValue = g_SpaceDrawFar;
     }
 
@@ -1817,7 +1880,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     g_DrawCtxZFar = farValue;
 
     // [OBJECTS] and SOLAR -- the object DB's spatial bucket filled around the camera position
-    // out to OBJ_DB_FILL_RANGE.
+    // out to s_ObjDBFillRange.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0)
     {
         ISpatialPartition* const bucket =
@@ -1825,7 +1888,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         if (bucket != nullptr)
         {
             Geometry::Sphere query;
-            query.radius = OBJ_DB_FILL_RANGE;
+            query.radius = s_ObjDBFillRange;
             Vector const* const camPos = camera->GetPosition();
             query.center = {camPos->x, camPos->y, camPos->z};
             SpatialQueryResult result; // on the stack in retail too
@@ -1995,13 +2058,13 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
     if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
 
-    // Every entry of the star list. Fully inside a field the entry's zone occlusion is set to
-    // 1.0f; otherwise it draws with (camera, 1.0f).
+    // Every entry of the star list. Fully inside a field (with g_SunHiddenByNebula) the entry's
+    // zone occlusion is set to 1.0f; otherwise it draws with (camera, 1.0f).
     StarSphereListNode* const sent = GetStarSphereList()->Sentinel;
     for (StarSphereListNode* n = sent->Next; n != sent; n = n->Next)
     {
         CStarSphere* const item = n->Sphere;
-        if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
+        if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
         {
             item->SetZoneOcclusion(1.0f);
         }
@@ -2041,9 +2104,9 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 // Retail: 0x00410130
 void SpaceResetFarClip()
 {
-    // Draw range 20000, far clip 1000 + 20000.
-    g_SpaceDrawRange = 20000.0f;
-    g_SpaceDrawFar = 1000.0f + 20000.0f;
+    // Draw range s_DefaultDrawRange (20000), far clip 1000 + that.
+    g_SpaceDrawRange = s_DefaultDrawRange;
+    g_SpaceDrawFar = 1000.0f + s_DefaultDrawRange;
 }
 
 // Retail: 0x00410150

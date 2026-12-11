@@ -26,6 +26,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -41,6 +42,36 @@ CWinfactory<CNNRichTextButtonControl> g_RichTextButtonControlFactory("RichTextBu
 // Helpers local to this file.
 namespace
 {
+    // Whether a button with BUTTON_PULSE_WHEN_HOVERED pulses only while the mouse is over it
+    // ([Interface] pulse_only_while_hovered).
+    bool s_PulseOnlyWhileHovered = true;
+    // The body colour of a selected (or lit while pressed) button, without and with
+    // BUTTON_ACTION: bytes R, G, B, A ([Interface] button_selected_colour,
+    // action_button_selected_colour).
+    unsigned long s_ButtonSelectedColour = 0xFF00FFFF;
+    unsigned long s_ActionButtonSelectedColour = 0xFF00FFFF;
+
+    const PortExtended::CKey BUTTON_KEYS[] = {
+        PortExtended::Bool("Interface", "pulse_only_while_hovered", &s_PulseOnlyWhileHovered,
+                           true, PortExtended::SIDE_CLIENT,
+                           "Buttons that pulse on mouse-over (the NeuroNet icons and others) "
+                           "pulse only while the mouse is over them; false makes them pulse "
+                           "all the time."),
+        PortExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
+                             PortExtended::Rgba(255, 255, 0, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Colour of a selected 3D button (or one lit while pressed); its "
+                             "glow stays yellow."),
+        PortExtended::Colour("Interface", "action_button_selected_colour",
+                             &s_ActionButtonSelectedColour, PortExtended::Rgba(255, 255, 0, 255),
+                             PortExtended::COLOUR_RGBA, PortExtended::SIDE_CLIENT,
+                             "Colour of a selected 3D button marked action_button (in its "
+                             "control's ini or by the code that creates it); its glow stays "
+                             "yellow."),
+    };
+
+    PortExtended::CRegistration s_ButtonKeysRegistration(BUTTON_KEYS);
+
     // The 3DMathEngine this file acquires on first use, shared by SetOrientation and
     // MouseEvent.
     CI3DMathEngine* g_ButtonMathEngine = nullptr;
@@ -536,8 +567,7 @@ void CNNButtonControl::Draw()
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
     }
 
-    // The colours. Glow starts black. The original tests BUTTON_ACTION here, but both arms
-    // produce the same pair, so the test is left out.
+    // The colours. Glow starts black.
     unsigned char glow[4] = {0, 0, 0, 0};
     unsigned char body[4] = {0, 0, 0, 0};
     if (!HasFlag(WIN3D_ACTIVE))
@@ -549,13 +579,20 @@ void CNNButtonControl::Draw()
     }
     else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonOptionBits & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
     {
-        // Selected, or lit while pressed: yellow.
+        // Selected, or lit while pressed: a yellow glow and the body in the selected colour of
+        // its kind.
         SetRGBA(glow, 0xff, 0xff, 0x00, 0xff);
-        SetRGBA(body, 0xff, 0xff, 0x00, 0xff);
+        unsigned long const selected = (m_ButtonBits & BUTTON_ACTION) != 0
+                                           ? s_ActionButtonSelectedColour
+                                           : s_ButtonSelectedColour;
+        memcpy(body, &selected, sizeof(body));
     }
-    else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 || ((m_ButtonBits & BUTTON_HOVERED) != 0 && (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
+    else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 ||
+             (((m_ButtonBits & BUTTON_HOVERED) != 0 || !s_PulseOnlyWhileHovered) &&
+              (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
     {
-        // Focused, or hovered with the hover pulse on: two pulse samples.
+        // Focused, or hovered (any time without pulse_only_while_hovered) with the hover pulse
+        // on: two pulse samples.
         unsigned long pulse = 0;
         NNUIPulseBlendARGB(&pulse);
         memcpy(body, &pulse, sizeof(body));

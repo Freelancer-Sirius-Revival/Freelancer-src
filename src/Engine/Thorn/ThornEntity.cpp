@@ -1157,8 +1157,8 @@ unsigned char CThornEntity::UnbindMonitorChildren()
         node->Entity->RemoveMonitorLink(this);
         // Next is read after the reciprocal removal. The original continues at
         // savedNext->Next, so it skips every other link (wrapping through the sentinel); here
-        // the loop continues at savedNext and unbinds every link. A self-link frees node in
-        // the reciprocal removal, in the original as here.
+        // the loop continues at savedNext and unbinds every link. StartSetCamera links no
+        // entity to itself, so the reciprocal removal never frees node.
         ThornMonitorLinkNode* savedNext = node->Next;
         m_MonitorLinks.Erase(node);
         node = savedNext;

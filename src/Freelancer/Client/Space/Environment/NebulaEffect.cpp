@@ -47,14 +47,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "Port/OptionalFixes.h"
+
 #include <windows.h>
 
 // The zone_shell mesh an [Exclusion Zones] section loads. The five user-data floats, the
-// shell scalar and the max alpha start at 1.0f. UserData is handed to the engine as the
+// shell scalar and the max alpha start at 1.0f, the tint at black. UserData is handed to the engine as the
 // instance's user data, and the exclusion-shell draw copies the tint into its first three
 // floats and the faded alpha into the fifth. ShellScalar (shell_scalar) is raised to 1,
 // MaxAlpha (max_alpha) is capped at 1, and each Tint channel (exclusion_tint) is capped at
-// 1 -- the tint is never initialised when the key is absent, as in the original.
+// 1.
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
@@ -536,6 +538,16 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
                 newShell->UserData[i] = 1.0f;
             newShell->ShellScalar = 1.0f;
             newShell->MaxAlpha = 1.0f;
+            // The tint of a section with no exclusion_tint line: black, which draws no
+            // shell; white with FL_FIX_NEBULA_SHELL_TINT, which draws it untinted.
+#if FL_FIX_NEBULA_SHELL_TINT
+            const float defaultTint = 1.0f;
+#else
+            const float defaultTint = 0.0f;
+#endif
+            newShell->Tint.r = defaultTint;
+            newShell->Tint.g = defaultTint;
+            newShell->Tint.b = defaultTint;
 
             // On a failed load there is no current shell.
             if (!newShell->Handle.Load(name, nullptr))

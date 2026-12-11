@@ -665,12 +665,14 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     return result;
 }
 
-// When the list or an item cannot be allocated the null pointer is used all the same and
-// faults, as in the original; only an allocation failure leads there.
 // Retail: 0x1002c970
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
 {
     GunItemList* list = GunItemList::Create();
+    // The list and its items are null when memory is exhausted; the read then fails with
+    // E_OUTOFMEMORY, as a full list does.
+    if (list == nullptr)
+        return E_OUTOFMEMORY;
     GunAttributeTable* item = nullptr;
     unsigned long children = 0;
     HRESULT result = document->GetChildCount(node, &children);
@@ -693,6 +695,11 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
         if (result < 0)
             goto m_FreeList;
         item = GunAttributeTable::Create((unsigned long)itemID);
+        if (item == nullptr)
+        {
+            result = E_OUTOFMEMORY;
+            goto m_FreeList;
+        }
         unsigned long attrCount = 0;
         result = document->GetAttrCount(child, &attrCount);
         if (result < 0)
@@ -793,8 +800,8 @@ Failed:
 }
 
 // ForEach with GunItemList::CopyItem: each item is copied (the table, then its attributes with
-// GunAttributeTable::CopyAttribute), an item of the same id is replaced. When the copy cannot
-// be allocated its id is read through a null pointer, as in the original.
+// GunAttributeTable::CopyAttribute), an item of the same id is replaced. When an item cannot
+// be copied the walk stops and the list holds the items copied before it.
 // Retail: 0x1002ce10
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
 {

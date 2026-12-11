@@ -114,6 +114,11 @@ struct CGameLight : CEngineLight
     // read first), deleted at <= 0. The list itself is left as is.
     static void ReleaseAll();
 
+    // Caller: ~CClientGameobj, before the object and its engine instances are released. Every
+    // game light attached to instance or one of its parts stops following it: its animation
+    // ends and it is disabled.
+    static void DetachInstance(long instance);
+
     CGameLight* GetListNext() const { return m_ListNext; }
     GameLightAnimSlot const& GetAnim() const { return m_Anim; }
     unsigned GetEngineIndex() const { return m_EngineIndex; }

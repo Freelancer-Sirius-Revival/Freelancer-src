@@ -228,12 +228,15 @@ namespace {
 
 // One wire record per EquipDesc, in list order: ArchID, Count, Health (bit copy), ID and
 // Equipped, and for non-internal equipment the hardpoint with its size (strlen + 1). Mission
-// stays zero. A failed record allocation is written through, as the stores are not guarded.
-void BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records) {
+// stays zero. False when a record or its hardpoint cannot be allocated (memory exhausted); the
+// caller then sends nothing, since the server takes REQEQUIPMENT as the ship's whole equipment.
+bool BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records) {
     const std::list<EquipDesc>::const_iterator end = list.end();
     for (std::list<EquipDesc>::const_iterator it = list.begin(); it != end; ++it) {
         const EquipDesc& desc = *it;
         RPCEquipWireRecord* record = new (std::nothrow) RPCEquipWireRecord{};
+        if (record == nullptr)
+            return false;
         record->ArchID = desc.ArchID;
         record->Count = desc.Count;
         std::memcpy(&record->Health, &desc.Health, sizeof(record->Health));
@@ -244,10 +247,15 @@ void BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records)
             record->HardpointSize = (unsigned short)length;
             record->Hardpoint = static_cast<char*>(
                 ::operator new(record->HardpointSize, std::nothrow));
+            if (record->Hardpoint == nullptr) {
+                delete record;
+                return false;
+            }
             std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
         }
         records.PushBack(record);
     }
+    return true;
 }
 
 } // namespace
@@ -257,8 +265,10 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQEQUIPMENT, &packet) != 0)
         return;
     RPCServerEquipHandle records;
-    BuildEquipRecords(equipment, records);
-    packet->AssignEquipment(records);
+    if (!BuildEquipRecords(equipment, records) || !packet->AssignEquipment(records)) {
+        packet->Release();
+        return;
+    }
     PushToServer(packet);
 }
 
@@ -267,8 +277,10 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQCARGO, &packet) != 0)
         return;
     RPCServerEquipHandle records;
-    BuildEquipRecords(cargo, records);
-    packet->AssignEquipment(records);
+    if (!BuildEquipRecords(cargo, records) || !packet->AssignEquipment(records)) {
+        packet->Release();
+        return;
+    }
     PushToServer(packet);
 }
 
@@ -825,7 +837,11 @@ const char* IServerImpl::GetServerSig() {
 }
 
 void IServerImpl::DumpPacketStats(const char* name) {
-    RPCGetRemotePacketFactory()->DumpStats(name);
+    // The factory is null when its first allocation failed.
+    CPacketFactory* const factory = RPCGetRemotePacketFactory();
+    if (factory == nullptr)
+        return;
+    factory->DumpStats(name);
 }
 
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID) {

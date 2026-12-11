@@ -187,8 +187,9 @@ unsigned short* CInputBox::GetTitle()
 // Retail: 0x06711a90
 void CInputBox::SetTitle(unsigned short* title)
 {
-    // Passes 0x3f as the length although m_Title holds 32 characters, as in the original.
-    lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(title), 0x3f);
+    // A title longer than m_Title (31 characters and the terminator) is cut to fit.
+    lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(title),
+              (int)(sizeof(m_Title) / sizeof(m_Title[0])));
 }
 
 void CInputBox::SetMargins(DWORD marginX, DWORD marginY)

@@ -104,12 +104,12 @@ CMissionNag::~CMissionNag()
 {
 }
 
-// The stores every nag Act makes after the new; the player state's system record is not
-// null-tested.
+// The stores every nag Act makes after the new. A player between two systems (after
+// SYSTEM_EXIT) has no system record; SystemID is then 0 until the next SYSTEM_ENTER.
 void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
 {
     PlayerID = mission->PlayerID;
-    SystemID = mission->PlayerState->GetSystemRecord()->GetSystemID();
+    SystemID = mission->PlayerState->GetSystemID();
     SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
     VoiceID = npc != nullptr ? npc->Voice : 0;
     SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;

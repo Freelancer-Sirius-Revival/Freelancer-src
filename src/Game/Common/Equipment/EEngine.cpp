@@ -14,12 +14,14 @@
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/IBehaviorManager.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -181,6 +183,27 @@ namespace
     {
         return ObjectCast<CShip>(owner, CObject::CLASS_SHIP);
     }
+
+    // EngageCruise engages; off, it returns without engaging.
+    bool s_CruiseEnabled = true;
+
+    // A cruising ship without the power for the next step drops out of cruise
+    // ([Cruise] drop_on_empty_power).
+    bool s_DropCruiseOnEmptyPower = false;
+
+    const PortExtended::CKey ENGINE_KEYS[] = {
+        PortExtended::Bool("Cruise", "enabled", &s_CruiseEnabled, true,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: ships cruise. Off: no ship, player or NPC, can engage its "
+                           "cruise engine."),
+        PortExtended::Bool("Cruise", "drop_on_empty_power", &s_DropCruiseOnEmptyPower, false,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "A ship, player or NPC, whose power runs out while it charges or "
+                           "flies cruise drops out of cruise. Off: it stays in cruise without "
+                           "thrust until the power is back."),
+    };
+
+    PortExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS);
 } // namespace
 
 // The sums of the timer and dt are compared unrounded, as in the original. A NaN timer takes the
@@ -249,7 +272,7 @@ bool CEEngine::Update(float dt, unsigned flags)
 // Retail: 0x06296250
 bool CEEngine::EngageCruise(bool engage, bool instant)
 {
-    if (!IsActive() || (bool)(m_CruiseActive) == engage)
+    if (!s_CruiseEnabled || !IsActive() || (bool)(m_CruiseActive) == engage)
         return m_CruiseActive != 0;
     m_CruiseActive = engage;
 
@@ -405,7 +428,8 @@ float CEEngine::GetCruiseChargeTime() const
 // Picks the thrust force and the power rate by the cruise state: throttle thrust when cruise is
 // off or still charging, the ramped cruise thrust once it is charged. The power rate is the
 // archetype's cruise power usage whenever cruise is engaged, the GetPowerDraw rate otherwise.
-// Without enough power for the step, nothing is stored or pushed. The ship is not tested for
+// Without enough power for the step, nothing is stored or pushed ([Cruise] drop_on_empty_power:
+// and a cruising ship drops out of cruise). The ship is not tested for
 // null. The products stay in double precision until each float store, which matches the
 // original's rounding.
 // Retail: 0x06296430
@@ -461,7 +485,15 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
     double const newPower = (double)(ship->GetPower()) - powerRate * dt;
     if (newPower < 0.0 || newPower != newPower)
+    {
+        if (s_DropCruiseOnEmptyPower && m_CruiseActive)
+        {
+            IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+            if (behavior != nullptr)
+                behavior->UpdateCurrentBehaviorCruise(false);
+        }
         return;
+    }
     ship->SetPower((float)(newPower));
     if (force == 0.0f)
         return;

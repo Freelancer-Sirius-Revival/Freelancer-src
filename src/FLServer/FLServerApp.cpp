@@ -34,6 +34,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
 
@@ -590,6 +591,9 @@ BOOL CFLServerApp::InitInstance()
 	}
 	ReadFreelancerINI(m_ServerControl.INIPath);
 	ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
+	// Port-only: port_extended.ini ([Data] port_extended), relative to the data folder just
+	// opened; its keys hold their values from here on. Its error lines wait for DataConfig.
+	PortExtended::LoadAtStart(m_ServerControl.INIPath, nullptr);
 
 	CServerConfigDlg configDlg(NULL);
 	if (configDlg.DoModal() != IDOK)

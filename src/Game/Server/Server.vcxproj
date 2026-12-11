@@ -63,8 +63,10 @@
     <ClInclude Include="ServerInternal.h" />
     <ClInclude Include="Space\SrvGameObject.h" />
     <ClInclude Include="GF\BaseDB.h" />
+    <ClInclude Include="AntiCheat.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="AntiCheat.cpp" />
     <ClCompile Include="IServerImpl.cpp" />
     <ClCompile Include="Space\IServerS.cpp" />
     <ClCompile Include="Pub.cpp" />

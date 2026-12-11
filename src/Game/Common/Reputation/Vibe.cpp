@@ -12,6 +12,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "Port/Vc6Sort.h"
 
@@ -71,7 +72,18 @@ namespace
 
     // The feeling thresholds of the auto-affiliation pass.
     float const AFFILIATION_KEEP_FEELING = 0.65f;
-    float const AFFILIATION_JOIN_FEELING = 0.9f;
+    float s_AffiliationJoinFeeling = 0.9f;
+
+    const PortExtended::CKey AFFILIATION_KEYS[] = {
+        PortExtended::Float("Reputation", "affiliation_join_feeling", &s_AffiliationJoinFeeling,
+                            0.9f, PortExtended::SIDE_BOTH, "feeling (-1 to 1)",
+                            "Feeling towards a faction (not a story faction) above which it "
+                            "becomes the player's affiliation, once the player's feeling towards "
+                            "the current one is 0.65 or less. Keep it above 0.65.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
 
     // As in the original, static-store keys are compared by subtraction (in the sort and in the
     // bsearch comparator). The 32-bit difference wraps for keys more than
@@ -176,15 +188,16 @@ namespace
 
 // The player-only auto-affiliation pass that ends Vibe::Set and Vibe::SetGroupFeelingsTowards.
 // A player who still likes the current affiliation more than 0.65 keeps it; otherwise the new
-// one is the group with the highest feeling strictly above 0.9 that is not a story faction, or
-// none. The changed-affiliation map is written only outside SinglePlayer.
+// one is the group with the highest feeling strictly above s_AffiliationJoinFeeling (0.9) that
+// is not a story faction, or none. The changed-affiliation map is written only outside
+// SinglePlayer.
 // Retail: 0x0631fdd0
 void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 {
     if (ClientID == 0)
         return;
 
-    float bestFeeling = AFFILIATION_JOIN_FEELING;
+    float bestFeeling = s_AffiliationJoinFeeling;
     unsigned newAffiliation = NO_AFFILIATION;
     std::vector<Reputation::Relation>::const_iterator it = GroupFeelings.begin();
     for (; it != GroupFeelings.end(); ++it)

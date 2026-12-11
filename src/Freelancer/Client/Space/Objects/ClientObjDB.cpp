@@ -28,6 +28,7 @@
 #include "Space/Environment/StarSys.h"
 #include "X86Math/X86Math.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -243,13 +244,11 @@ namespace
     // Incremented by ClientObjDB_RebuildSpatial on every non-empty rebuild; nothing reads it.
     unsigned g_ClientSpatialRebuildCount = 0;
 
-    // A solar whose radius is above it is a "large" solar.
-    constexpr float LARGE_SOLAR_RADIUS_THRESHOLD = 200.0f;
     // The radius of ClientObjDB_UpdateAll's update sphere around the listener camera.
     constexpr float SPATIAL_UPDATE_RADIUS = 10000.0f;
 
-    // Large solars. A solar game object goes in when its radius is above 200 and its type is
-    // not OBJ_TRADELANE_RING. ClientObjDB_UpdateAll updates them every frame no matter where the
+    // Large solars. A solar game object goes in when its radius is above g_LargeSolarRadius
+    // (200) and its type is not OBJ_TRADELANE_RING. ClientObjDB_UpdateAll updates them every frame no matter where the
     // camera is, and skips them in its sphere query; ClientObjDB_Unregister erases them.
     std::vector<CClientGameobj*> g_LargeSolars;
 
@@ -362,6 +361,24 @@ namespace
     }
 } // namespace
 
+float g_LargeSolarRadius = 200.0f;
+
+// The key of this file.
+namespace
+{
+    const PortExtended::CKey CLIENT_OBJ_DB_KEYS[] = {
+        PortExtended::Float("ContactList", "large_solar_radius", &g_LargeSolarRadius, 200.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "A solar with a radius above this (and not a lane ring) is a large "
+                            "solar: the contact list shows it at any range, and the client "
+                            "updates it every frame wherever the camera is. "
+                            "In multiplayer this gives the player more solars in the contact list "
+                            "at any range; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
+} // namespace
+
 IObjDB* GetClientObjDB()
 {
     return &g_ClientObjDB;
@@ -376,7 +393,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     if (kind == ClientGameobjKind::SOLAR)
     {
         // GetType's result is not tested.
-        if (go->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
+        if (go->Cobject()->GetRadius() > g_LargeSolarRadius)
         {
             Uint type = 0;
             go->GetType(type);
@@ -446,9 +463,11 @@ void ClientObjDB_Unregister(CClientGameobj* go)
             }
         }
 
-        // The partition is not tested for null here.
+        // The partition is missing in a system without solars at load (a solar created later
+        // is not added to it) and between ClientObjDB_FreeSpatial and the next rebuild.
         Uint type = 0;
-        if (go->GetType(type) == 0 && (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+        if (go->GetType(type) == 0 && (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 &&
+            g_ClientObjDB.Spatial != nullptr)
         {
             g_ClientObjDB.Spatial->Remove(static_cast<IObjRW*>(go));
         }
@@ -490,7 +509,7 @@ void ClientObjDB_UpdateAll(float dt)
         {
             IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
             // A large solar is left to the vector loop below.
-            if (item->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
+            if (item->Cobject()->GetRadius() > g_LargeSolarRadius)
             {
                 Uint type = 0;
                 item->GetType(type);

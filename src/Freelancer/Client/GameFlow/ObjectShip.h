@@ -78,8 +78,7 @@ struct ObjectShipEngineSound
 {
     // Instance -1, Source null.
     ObjectShipEngineSound();
-    // The source's looping is cleared, but the reference is not released, as in the
-    // original.
+    // The source's looping is cleared and its reference released.
     ~ObjectShipEngineSound();
 
     InstanceIndex Instance;            // the hardpoint's engine instance

@@ -1454,7 +1454,12 @@ void* IVP_SurfaceBuilder_Ledge_Soup::Compile(const void* options)
     if (optArr[0] != 0 && m_Ledges.n_elems > 1)
         BuildRootConvexHull();
 
-    BuildCompactSurface(); // return value ignored (a failed allocation is not checked)
+    // The surface block cannot be allocated when memory is exhausted; nothing is compiled.
+    if (!BuildCompactSurface())
+    {
+        FreeBuildState();
+        return nullptr;
+    }
     CompileTree();
     ApplyMassPropertyHeader();
 

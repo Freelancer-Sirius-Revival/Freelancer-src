@@ -18,17 +18,35 @@
 #include "Common/Csys.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
+#include "Common/PortExtended.h"
 
 #include <string.h>
 
-// Constants local to this file.
+// Variables and constants local to this file.
 namespace
 {
-    // The idle caption attributes (the hover colour is computed per frame).
-    TextRenderAttributes const UI_TEXT_MSG_BUTTON_IDLE_ATTRS = {0xe0c38708ul};
+    // The idle caption attributes (the hover colour is computed per frame): flags byte 8 and
+    // the colour above it ([Interface] menu_button_text_colour).
+    TextRenderAttributes s_TextMsgButtonIdleAttrs = {0xe0c38708ul};
 
-    // The caption of a non-interactive button.
-    TextRenderAttributes const UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS = {0x80808008ul};
+    // The caption of a non-interactive button ([Interface] menu_button_disabled_text_colour).
+    TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808008ul};
+
+    const PortExtended::CKey TEXT_MSG_BUTTON_KEYS[] = {
+        PortExtended::Colour("Interface", "menu_button_text_colour",
+                             &s_TextMsgButtonIdleAttrs.Packed, PortExtended::Rgb(135, 195, 224),
+                             PortExtended::COLOUR_XRGB, PortExtended::SIDE_CLIENT,
+                             "Text colour of the text buttons of the start menu pages while the "
+                             "mouse is not over them."),
+        PortExtended::Colour("Interface", "menu_button_disabled_text_colour",
+                             &s_TextMsgButtonInactiveAttrs.Packed,
+                             PortExtended::Rgb(128, 128, 128), PortExtended::COLOUR_XRGB,
+                             PortExtended::SIDE_CLIENT,
+                             "Text colour of the text buttons of the start menu pages that "
+                             "cannot be chosen."),
+    };
+
+    PortExtended::CRegistration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
     // The "<default>" style mesh.
     char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
@@ -112,7 +130,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
     bool const result = CRichTextWin::Create(newParent, nullptr);
     m_Interactive = 1;
-    m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
+    m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
 
     UIPayloadTextMsgButton const* const payload =
         static_cast<UIPayloadTextMsgButton const*>(data);
@@ -181,15 +199,15 @@ void CUITextMsgButton::Draw()
                 relayout = true;
             }
         }
-        else if (((m_CaptionAttrs.Packed ^ UI_TEXT_MSG_BUTTON_IDLE_ATTRS.Packed) & 0xffffff00) != 0)
+        else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonIdleAttrs.Packed) & 0xffffff00) != 0)
         {
-            m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
+            m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
             relayout = true;
         }
     }
-    else if (((m_CaptionAttrs.Packed ^ UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS.Packed) & 0xffffff00) != 0)
+    else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonInactiveAttrs.Packed) & 0xffffff00) != 0)
     {
-        m_CaptionAttrs = UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS;
+        m_CaptionAttrs = s_TextMsgButtonInactiveAttrs;
         relayout = true;
     }
     if (relayout)

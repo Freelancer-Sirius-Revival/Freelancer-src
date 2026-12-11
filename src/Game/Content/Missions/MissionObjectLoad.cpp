@@ -709,8 +709,11 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("NNObjective"))
         {
-            // The first player record is not null-tested.
-            LoadNNObjective(reader, this, &GetFirstPlayer()->GetObjectives());
+            // A mission without a player record has no objective list; the section is
+            // skipped.
+            CMissionPlayer* const player = GetFirstPlayer();
+            if (player != nullptr)
+                LoadNNObjective(reader, this, &player->GetObjectives());
         }
     }
 }

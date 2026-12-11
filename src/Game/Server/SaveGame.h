@@ -133,3 +133,7 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 // The path PlayerData::SerializeToFile last opened for writing;
 // PlayerData::MissionSave copies it to AutoSave.fl.
 extern char g_ServerLastSavePath[0x104];
+
+// The base name of the restart save in an account folder, "Restart" ([Saves]
+// restart_file_name of port_extended.ini, defined in PlayerData.cpp).
+extern char g_RestartFileName[0x40];

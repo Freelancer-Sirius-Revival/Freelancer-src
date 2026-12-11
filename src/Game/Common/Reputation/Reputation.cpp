@@ -12,6 +12,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/ISave.h"
 #include "DACOM/DACOM.h"
 
@@ -34,18 +35,21 @@ namespace
     const char g_ReputationSource[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
     const unsigned MISSING_GROUP = 0xFFFFFFFF;
 
-    char const* const g_StoryFactionNames[] = {
-        "fc_ln_grp",
-        "fc_kn_grp",
-        "fc_rn_grp",
-        "fc_n_grp",
-        "fc_or_grp",
-        "fc_f_grp",
-        "fc_q_grp",
-        "fc_ouk_grp",
-        "fc_uk_grp",
-        nullptr,
+    // The story factions' nicknames, separated by commas ([Reputation] story_factions).
+    char s_StoryFactionNames[0x200] =
+        "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp";
+
+    const PortExtended::CKey REPUTATION_KEYS[] = {
+        PortExtended::Text("Reputation", "story_factions", s_StoryFactionNames,
+                           "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,"
+                           "fc_ouk_grp,fc_uk_grp",
+                           PortExtended::SIDE_BOTH,
+                           "Factions the reputation screen does not list and the server never "
+                           "makes a player's affiliation, by group nickname.")
+            .List(),
     };
+
+    PortExtended::CRegistration s_ReputationKeysRegistration(REPUTATION_KEYS);
 
     std::map<unsigned, Group> g_Groups;
 } // namespace
@@ -67,12 +71,12 @@ namespace CmnReputation
         if (!g_StoryFactionIDs.empty())
             return;
 
-        unsigned index = 0;
-        while (g_StoryFactionNames[index] != nullptr)
+        char name[0x80];
+        char const* cursor = s_StoryFactionNames;
+        while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
-            unsigned short id = MakeID(g_StoryFactionNames[index]);
+            unsigned short id = MakeID(name);
             g_StoryFactionIDs.push_back(id);
-            index += 1;
         }
     }
 }

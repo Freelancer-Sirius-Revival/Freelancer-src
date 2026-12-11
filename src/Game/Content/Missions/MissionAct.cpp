@@ -259,10 +259,11 @@ void CActRandomPopSphere::Parse(INIReader& reader)
 // Retail: 0x06ecdc80
 bool CActRandomPopSphere::Execute()
 {
+    // System 0: the sphere applies in every system.
     if (m_Mode == RANDOM_POP_SPHERE_ON)
-        SpacePopRemoveExclusionSphere(m_CenterX, m_CenterY, m_CenterZ, m_Radius);
+        SpacePopRemoveExclusionSphere(0, m_CenterX, m_CenterY, m_CenterZ, m_Radius);
     else if (m_Mode == RANDOM_POP_SPHERE_OFF)
-        SpacePopAddExclusionSphere(m_CenterX, m_CenterY, m_CenterZ, m_Radius);
+        SpacePopAddExclusionSphere(0, m_CenterX, m_CenterY, m_CenterZ, m_Radius);
     return true;
 }
 
@@ -2326,7 +2327,7 @@ void CActSendComm::Parse(INIReader& reader)
             // Retail stores every further value, so a ninth accessory overwrites
             // AccessoryCount and the next ones land past the costume; the port stops at the
             // eight AccessoryIDs.
-            while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < 8)
+            while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
             {
                 m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
                     (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
@@ -2428,7 +2429,7 @@ void CActEtherComm::Parse(INIReader& reader)
     // Retail stores every further value, so a ninth accessory overwrites
     // AccessoryCount and the next ones land past the costume; the port stops at the eight
     // AccessoryIDs.
-    while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < 8)
+    while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
     {
         m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
             (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));

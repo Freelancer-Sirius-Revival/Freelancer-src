@@ -33,6 +33,7 @@
 #include "Common/AsteroidSystem.h"
 #include "Common/AnimDB.h"
 #include "ServerInternal.h"
+#include "AntiCheat.h"
 #include <windows.h>
 #include <mmsystem.h>
 #include <cstdio>
@@ -236,6 +237,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
         if (player && player->ClientID != 0) return;
     }
     unsigned char result = g_Players.Login(info, sessionID);
+    if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     // FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
@@ -268,6 +270,9 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     // The worker PlayerData::SelectCharacter; a miss or a failed load ends here.
     if (!slot.SelectCharacter(charID, sessionID)) return;
+    // Every selected character starts with empty check state, also one selected again
+    // without a new login.
+    AntiCheat::ResetSession(sessionID);
 
     // The SETREPUTATION argument. The original leaves Attitude unset; here it starts at
     // zero.
@@ -375,6 +380,7 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
     if (hullStatus < 0.0f) hullStatus = 0.0f;
+    AntiCheat::ObserveHullStatus(sessionID, g_Players[sessionID].GetRelativeHealth(), hullStatus);
     g_Players[sessionID].SetRelativeHealth(hullStatus, true);
 }
 // Retail: 0x06d173e0
@@ -397,21 +403,24 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     (void)sessionID;
 }
 // ReqAddItem -- PlayerData::AddEquipment with a local CacheString. hardpoint goes to
-// StringAlloc unchecked (StringAlloc maps null to its empty string).
+// StringAlloc unchecked (StringAlloc maps null to its empty string). The ammo of a package
+// just bought is charged once it is added (AntiCheat::OnAddItem).
 // Retail: 0x06d17460
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                     unsigned char mounted, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
-    g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
-                                      /*mission*/false, /*notify*/true);
+    unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
+                                                                     /*mission*/false, /*notify*/true);
+    AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
 // ReqRemoveItem -- PlayerData::RemoveEquipment without the notification: the client asked
-// for the removal and already knows.
+// for the removal and already knows. A sale's cash is settled before the item goes.
 // Retail: 0x06d174e0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }
 // ReqModifyItem -- the original passes a sixth argument, a literal 0, that
@@ -425,17 +434,23 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
 }
 
+// In multiplayer only a ship purchase sets the cash, up to the cap AntiCheat::AcceptSetCash
+// computes; any other request is ignored.
 // Retail: 0x06d175a0
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!AntiCheat::AcceptSetCash(cash, sessionID)) return;
     g_Players[sessionID].SetCash(cash);
 }
 
+// In multiplayer the cash request of a purchase the server can price is replaced by the
+// server's amount (AntiCheat::CashChange).
 // Retail: 0x06d175e0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
     // AdjustCash without adding to TotalEarned.
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
-    g_Players[sessionID].AdjustCash(delta, false);
+    int const amount = AntiCheat::CashChange(delta, sessionID);
+    g_Players[sessionID].AdjustCash(amount, false);
 }
 
 // IServerImpl::BaseEnter -- the system change is keyed on ExitedBaseID rather than on
@@ -498,6 +513,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
+    AntiCheat::OnBaseExit(sessionID);
     if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
         LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
@@ -626,16 +642,18 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
 }
 
-// GFGoodBuy -- no session test.
+// GFGoodBuy -- no session test. The purchase is noted for the cash request that follows.
 // Retail: 0x06d17bb0
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
+    AntiCheat::OnGoodBuy(info, sessionID);
     pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Null04, info.GoodID,
                                                  info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
-// GFGoodSell -- no session test.
+// GFGoodSell -- no session test. The sale is noted for the item's removal that follows.
 // Retail: 0x06d17bf0
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) {
+    AntiCheat::OnGoodSell(info, sessionID);
     pub::Controller::GoodSellMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, &msgData);
 }

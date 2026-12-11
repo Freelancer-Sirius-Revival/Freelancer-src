@@ -14,6 +14,7 @@
 #include "Common/Archetype.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
+#include "Common/PortExtended.h"
 #include "Common/RTCSlider.h"
 #include "Common/CmnMisc.h"
 #include "Common/Timing.h"
@@ -63,6 +64,20 @@ namespace
     int   g_DefaultGraphics = 0;
     float g_SpaceDustDetail = 1.0f;
     float g_GenericEffectPerf = 1.0f;
+
+    // Whether the graphics level of a first start rates the CPU by its clock speed
+    // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
+    bool s_DefaultsByCpuSpeed = true;
+
+    const PortExtended::CKey PERF_OPTIONS_KEYS[] = {
+        PortExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The graphics settings the game picks without saved options (first "
+                           "start) are lowered for a CPU of 1000 MHz or less; false rates every "
+                           "CPU as fast."),
+    };
+
+    PortExtended::CRegistration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
 
     // ftol() truncates toward zero; retail relies on that everywhere below.
     int Ftol(float value)
@@ -396,7 +411,7 @@ namespace
 
         float cpuScore;
         int const machineSpeed = Timing::GetMachineSpeed();
-        if (machineSpeed > 0x3e8) // > 1000
+        if (!s_DefaultsByCpuSpeed || machineSpeed > 0x3e8) // > 1000
         {
             cpuScore = 1.f;
         }

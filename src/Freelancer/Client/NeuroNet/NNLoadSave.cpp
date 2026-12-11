@@ -27,6 +27,7 @@
 
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/Universe.h"
@@ -54,6 +55,19 @@ namespace
     char const g_DescripButtonMesh[] = "Interface\\LoadSave\\LS_bottomframe.3db";
     char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     wchar_t const g_EmptyText[] = L"";
+
+    // Half the width of the five page buttons' hit boxes.
+    float s_ButtonHalfWidth = 0.089f;
+
+    const PortExtended::CKey LOAD_SAVE_KEYS[] = {
+        PortExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
+                            0.089f, PortExtended::SIDE_CLIENT, "screen units",
+                            "Half the width of the area that takes clicks on each button of the "
+                            "load and save page.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
 } // namespace
 
 // Retail: 0x00485960
@@ -130,7 +144,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     // extents {0.089, 0.021, 0}.
     float const buttonX = -0.32999998f;
     float const buttonY = 0.27f;
-    Vector const buttonHalf = {0.089f, 0.021f, 0.0f};
+    Vector const buttonHalf = {s_ButtonHalfWidth, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
     m_Buttons[0] = CreateButtonControl("LoadSave_SaveGame", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, 0, 0);

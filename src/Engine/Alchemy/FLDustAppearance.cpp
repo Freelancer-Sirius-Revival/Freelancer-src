@@ -71,6 +71,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
     {
         CFLDustAppearance* const node = new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
         node->m_Descriptor = m_Descriptor;
         *out = node;
@@ -188,25 +192,27 @@ namespace AlchemyImpl
     }
 
     // A full pool first evicts the oldest particle; then the spawn, and the tail's
-    // LastViewPos gets the spawn point in camera space (m_ViewXform). As in the original,
-    // a failed allocation stores through null.
+    // LastViewPos gets the spawn point in camera space (m_ViewXform).
     // Retail: 0x06212700
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
+        // A pool of size 0 (FLDustAppearance.poolSize = 0 in the Alchemy INI) has no particle
+        // to evict or allocate; the spawn is dropped.
+        if (g_PoolDust.Capacity == 0)
+            return GR_OK;
         if (g_PoolDust.FreeCount == 0)
             EvictOldestListParticle(&g_PoolDust);
 
         PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
-        if (particle != nullptr)
-        {
-            particle->Pos = spawn->Pos;
-            particle->Vel = spawn->Vel;
-            particle->Appearance = this;
-            particle->Age = age;
-            particle->Duration = duration;
-            particle->InvDuration = 1.0f / duration;
-            ++m_LiveInstanceCount;
-        }
+        if (particle == nullptr)
+            return GR_OK;
+        particle->Pos = spawn->Pos;
+        particle->Vel = spawn->Vel;
+        particle->Appearance = this;
+        particle->Age = age;
+        particle->Duration = duration;
+        particle->InvDuration = 1.0f / duration;
+        ++m_LiveInstanceCount;
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
         Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;

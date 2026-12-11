@@ -20,6 +20,7 @@
 #include "Interface/Win3D.h"
 
 #include "Common/Csys.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
@@ -36,6 +37,24 @@ namespace
     CNNToolTipControl* g_ToolTipSingleton = nullptr;
     int g_TipCursorX = 0;
     int g_TipCursorY = 0;
+
+    // The background colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
+    unsigned long s_TooltipBackgroundColour = 0xFF706143;
+    // The text colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
+    unsigned long s_TooltipTextColour = 0xFFFFF7B9;
+
+    const PortExtended::CKey TOOLTIP_KEYS[] = {
+        PortExtended::Colour("Tooltip", "background_colour", &s_TooltipBackgroundColour,
+                             PortExtended::Rgba(67, 97, 112, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Background colour of the tool tips of the menus and the HUD."),
+        PortExtended::Colour("Tooltip", "text_colour", &s_TooltipTextColour,
+                             PortExtended::Rgb(185, 247, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Text colour of the tool tips of the menus and the HUD."),
+    };
+
+    PortExtended::CRegistration s_TooltipKeysRegistration(TOOLTIP_KEYS);
 
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ToolTipMath = nullptr;
@@ -317,8 +336,8 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_Hover.Live = info->Live;
 
     // The background and text colours, the text scale and m_DrawBackground = 1.
-    m_BackgroundColor = 0xFF706143; // bytes 43 61 70 ff
-    m_ColorIdle = 0xFFFFF7B9; // bytes b9 f7 ff ff
+    m_BackgroundColor = s_TooltipBackgroundColour;
+    m_ColorIdle = s_TooltipTextColour;
     m_TextScale = 0.0011f;
     m_DrawBackground = 1;
 

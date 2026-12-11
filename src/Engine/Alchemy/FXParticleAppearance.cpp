@@ -99,6 +99,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
         CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
         node->m_ParticlePropertySet = m_ParticlePropertySet;
         *out = node;
@@ -522,11 +526,15 @@ namespace AlchemyImpl
 
     // Always returns GR_OK. A full pool evicts the oldest record through its owner. An
     // empty m_LifeName or no g_RuntimeAlchemy spawns nothing; g_RuntimeEffectLibrary is not
-    // tested. The record is appended even when the allocation failed. The child gets
-    // SetOuterTime / SetLODInput only when m_AppearanceOuterTime != 0 / m_LODInput != 1.
+    // tested. The child gets SetOuterTime / SetLODInput only when m_AppearanceOuterTime != 0
+    // / m_LODInput != 1.
     // Retail: 0x0622f6a0
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
+        // A pool of size 0 (FxParticleAppearance.poolSize = 0 in the Alchemy INI) has no
+        // record to evict or allocate; the spawn is dropped.
+        if (g_PoolParticle.Capacity == 0)
+            return GR_OK;
         if (g_PoolParticle.FreeCount == 0)
         {
             PooledParticle* const oldest =
@@ -557,18 +565,18 @@ namespace AlchemyImpl
 
             ParticleAppRecord* const record =
                 static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
-            if (record != nullptr)
-            {
-                record->Appearance = this;
-                record->Pos = captured.Pos;
-                record->Vel = captured.Vel;
-                record->Duration = duration;
-                record->Age = age;
-                record->LifeEffect = held.Value;
-                if (held.Value != nullptr)
-                    held.Value->AddRef();
-                InitializeParticleReciprocal(*record);
-            }
+            // A failed allocation spawns nothing; both references release the child.
+            if (record == nullptr)
+                return GR_OK;
+            record->Appearance = this;
+            record->Pos = captured.Pos;
+            record->Vel = captured.Vel;
+            record->Duration = duration;
+            record->Age = age;
+            record->LifeEffect = held.Value;
+            if (held.Value != nullptr)
+                held.Value->AddRef();
+            InitializeParticleReciprocal(*record);
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
             held.Reset();
 

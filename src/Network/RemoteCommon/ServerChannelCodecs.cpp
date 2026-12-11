@@ -336,6 +336,11 @@ namespace
         record->HardpointSize = (unsigned short)(std::strlen(name) + 1);
         record->Hardpoint = static_cast<char*>(
             ::operator new((unsigned int)record->HardpointSize, std::nothrow));
+        // As in the text path: a failed allocation returns PACKET_NO_MEMORY.
+        if (record->Hardpoint == nullptr) {
+            record->HardpointSize = 0;
+            return PACKET_NO_MEMORY;
+        }
         const char* text = name;
         char* out = record->Hardpoint;
         char value;
@@ -367,7 +372,7 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     // RPCServerCreateObjectRead copies Count ids into CEqObjCreateInfo::CostumeAccessory[8]
     // with no bound. Here a count above the eight slots fails; the sticky error stops the
     // caller's next field.
-    if (idCount > RPC_COSTUME_ACCESSORY_SLOTS) {
+    if (idCount > COSTUME_ACCESSORY_CAPACITY) {
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
@@ -482,13 +487,19 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->Costume.Body = info->CostumeBody;
     fields->Costume.LeftHand = info->CostumeLeftHand;
     fields->Costume.RightHand = info->CostumeRightHand;
+    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative count
+    // gives none; with the address space exhausted the record carries no accessories.
     fields->Costume.Count = info->CostumeAccessoryCount;
-    // A bare operator new of CostumeAccessoryCount << 2, stored untested; the copy (signed, count >
-    // 0) is not bounded by the eight slots: reproduced on purpose.
+    if (fields->Costume.Count < 0)
+        fields->Costume.Count = 0;
+    else if (fields->Costume.Count > (int)COSTUME_ACCESSORY_CAPACITY)
+        fields->Costume.Count = (int)COSTUME_ACCESSORY_CAPACITY;
     fields->Costume.IDs = static_cast<unsigned int*>(::operator new(
-        (unsigned int)info->CostumeAccessoryCount << 2, std::nothrow));
+        (unsigned int)fields->Costume.Count << 2, std::nothrow));
+    if (fields->Costume.IDs == nullptr)
+        fields->Costume.Count = 0;
     const unsigned int* accessories = &info->CostumeAccessory[0];
-    for (int index = 0; index < info->CostumeAccessoryCount; ++index) {
+    for (int index = 0; index < fields->Costume.Count; ++index) {
         fields->Costume.IDs[index] = accessories[index];
     }
     std::memcpy(&fields->Position, &info->Position, sizeof(fields->Position));
@@ -505,13 +516,17 @@ namespace
     // Common's vector<EquipDesc>::insert(end, 1, value) as RPCServerCreateObjectRead calls it:
     // without room, a block of size + max(size, 1) elements, the old elements and the
     // new one copy-constructed into it, the old block freed; otherwise one copy at end.
-    void RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
+    // Returns false when the vector cannot grow (address space exhausted): nothing is
+    // inserted and the vector is kept.
+    bool RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
         if ((unsigned int)(vector->Cap - vector->End) < 1) {
             const unsigned int size = (vector->begin() == nullptr)
                 ? 0 : (unsigned int)(vector->End - vector->begin());
             const unsigned int capacity = size + ((1 < size) ? size : 1);
             EquipDesc* block = static_cast<EquipDesc*>(
                 ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
+            if (block == nullptr)
+                return false;
             EquipDesc* out = block;
             for (EquipDesc* in = vector->begin(); in != vector->End; ++in, ++out) {
                 new (out) EquipDesc(*in);
@@ -521,10 +536,11 @@ namespace
             vector->Cap = block + capacity;
             vector->End = block + size + 1;
             vector->Begin = block;
-            return;
+            return true;
         }
         new (vector->End) EquipDesc(value);
         ++vector->End;
+        return true;
     }
 } // namespace
 
@@ -571,7 +587,9 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
              it != records->end(); ++it) {
             const RPCEquipWireRecord* record = *it;
             const EquipDesc blank;
-            RPCServerEquipDescVectorInsertEnd(&info->Equipment, blank);
+            // An item the vector has no room for (address space exhausted) is left out.
+            if (!RPCServerEquipDescVectorInsertEnd(&info->Equipment, blank))
+                continue;
             EquipDesc* slot = info->Equipment.End - 1;
             slot->SetArchID(record->ArchID);
             slot->SetCount(record->Count);

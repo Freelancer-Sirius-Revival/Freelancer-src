@@ -3,7 +3,9 @@
 // HandleClientPacket, and encodes and sends outgoing packets. A client that sends a type only a
 // server sends, a client type no client sends, or anything but the login packet before its login
 // is accepted, is disconnected. While a client's message is handled, the strings it makes Common
-// put into its pool are counted against that client.
+// put into its pool are counted against that client. The [Connections] keys (the limits on
+// connections that have not logged in yet) go to the host before it starts hosting, and each
+// accepted login is reported to it.
 //
 // Also the exports (GetClientInterface, GetChatClientInterface) and the hooks for the log
 // function, session name, password, port, client count and per-client statistics.
@@ -17,6 +19,7 @@
 #include "Server/IServerImpl.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "Port/MsvcrtCompat.h"
@@ -33,6 +36,93 @@ namespace
 {
     IServer* g_LocalServer = static_cast<IServer*>(&g_Server);
     IChatServer* g_LocalChatServer = static_cast<IChatServer*>(&g_Server);
+    // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
+    int s_MaxServerPacketSize = 0x19000;
+
+    const PortExtended::CKey PACKET_KEYS[] = {
+        PortExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
+                          PortExtended::SIDE_SERVER, "bytes",
+                          "Largest packet the server sends to a client; a larger one (a character "
+                          "with very many cargo or visit entries) is not sent.")
+            .Range(10240.0, 16777216.0),
+    };
+
+    PortExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+
+    // The limits on connections that have not logged in yet and the session's signing, handed
+    // to the host before it starts hosting (CDPServer::SetConnectionSettings).
+    int s_LoginSeconds = 15;
+    int s_MaxPendingPerAddress = 3;
+    int s_MaxConnectionsPerAddress = 16;
+    int s_MaxPending = 16;
+    int s_BlockAfterTimeouts = 3;
+    int s_BlockSeconds = 60;
+    bool s_SignedSession = true;
+
+    const PortExtended::CKey CONNECTION_KEYS[] = {
+        PortExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, PortExtended::SIDE_SERVER, "s",
+                          "Time a new connection has to log in, counted from the server's answer to its "
+                          "connect; a connection that has not logged in by then is closed. A stock "
+                          "client logs in right after that answer, once its server list page has "
+                          "closed. 0: no limit. A server reachable only on a LAN keeps 15 and sets the "
+                          "other limits of this section to 0.")
+            .Range(0.0, 600.0),
+        PortExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
+                          PortExtended::SIDE_SERVER, "connections",
+                          "Connections of one IP address that have not logged in yet; a further "
+                          "connect from the address is refused. An IPv6 address counts by its /64 "
+                          "prefix. 0: no limit. Suggested: 8 for a LAN party behind one public "
+                          "address, 0 for a server reachable only on a LAN.")
+            .Range(0.0, 128.0),
+        PortExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
+                          PortExtended::SIDE_SERVER, "connections",
+                          "Connections of one IP address, logged in or not; a further connect from the "
+                          "address is refused. 0: no limit. Suggested: the number of players plus 4 for "
+                          "a LAN party behind one public address, 0 for a server reachable only on a "
+                          "LAN.")
+            .Range(0.0, 128.0),
+        PortExtended::Int("Connections", "max_pending", &s_MaxPending, 16, PortExtended::SIDE_SERVER,
+                          "connections",
+                          "Connections of all addresses that have not logged in yet. A connect at the "
+                          "limit is accepted, and the oldest such connection of the address with the "
+                          "most of them is closed. 0: no limit. Suggested: 0 for a server reachable "
+                          "only on a LAN.")
+            .Range(0.0, 128.0),
+        PortExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
+                          PortExtended::SIDE_SERVER, "connections",
+                          "Connections of one IP address closed by login_seconds within 60 s that block "
+                          "the address for block_seconds. 0: no block. Suggested: 0 for a LAN party "
+                          "behind one public address and for a server reachable only on a LAN.")
+            .Range(0.0, 100.0),
+        PortExtended::Int("Connections", "block_seconds", &s_BlockSeconds, 60, PortExtended::SIDE_SERVER, "s",
+                          "Time the connects of a blocked address are refused. Blocks are kept in "
+                          "memory only and end with the server.")
+            .Range(10.0, 86400.0),
+        PortExtended::Bool("Connections", "signed_session", &s_SignedSession, true, PortExtended::SIDE_SERVER,
+                           "The session is DirectPlay's fast-signed session: a connect from a forged "
+                           "source address gets no connection, so the per-address limits hold. The "
+                           "game packets are unchanged. Clients need DirectPlay of DirectX 9 or later, "
+                           "which every current Windows has. Whether clients that run on Wine's "
+                           "DirectPlay connect to a signed session is not known; off for clients that "
+                           "cannot connect."),
+    };
+
+    PortExtended::CRegistration s_ConnectionKeysRegistration(CONNECTION_KEYS);
+
+    // The [Connections] keys as the host takes them.
+    CConnectionSettings MakeConnectionSettings()
+    {
+        CConnectionSettings settings;
+        settings.m_LoginSeconds = s_LoginSeconds;
+        settings.m_MaxPendingPerAddress = s_MaxPendingPerAddress;
+        settings.m_MaxConnectionsPerAddress = s_MaxConnectionsPerAddress;
+        settings.m_MaxPending = s_MaxPending;
+        settings.m_BlockAfterTimeouts = s_BlockAfterTimeouts;
+        settings.m_BlockSeconds = s_BlockSeconds;
+        settings.m_SignedSession = s_SignedSession;
+        return settings;
+    }
+
     // The 0x200-byte log buffer starts at byte 1; byte 0 stays zero, so the test for a trailing
     // newline reads a zero byte for an empty message.
     char g_ServerLogStorage[0x201] = {};
@@ -175,6 +265,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
 {
     m_NumClients = 0;
     m_Host = CreateRemoteClientHost();
+    m_Host->SetConnectionSettings(MakeConnectionSettings());
     m_Host->BeginHosting(port);
     m_Host->SetSessionName(L"Freelancer Default Session Name");
     m_Host->SetPassword(L"");
@@ -233,10 +324,10 @@ void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
             return;
         }
 
-        buffer = static_cast<unsigned char*>(malloc(0x19000));
+        buffer = static_cast<unsigned char*>(malloc((size_t)s_MaxServerPacketSize));
         if (buffer != nullptr)
         {
-            if (packet->Encode(&buffer, 0x19000, &written) == 0)
+            if (packet->Encode(&buffer, (unsigned int)s_MaxServerPacketSize, &written) == 0)
                 proxy->Send(buffer, written);
             free(buffer);
         }
@@ -306,8 +397,11 @@ CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
 void RemoteClientMarkLoginAccepted(unsigned int clientID)
 {
     CDPClientProxy* const proxy = g_Client.FindProxy(clientID);
-    if (proxy != nullptr)
-        static_cast<CRemoteClientProxy*>(proxy)->MarkLoginAccepted();
+    if (proxy == nullptr)
+        return;
+    static_cast<CRemoteClientProxy*>(proxy)->MarkLoginAccepted();
+    // The connection's login time ends.
+    g_Client.GetHost()->NoteLoginAccepted(proxy);
 }
 
 extern "C" REMOTECLIENT_API IClient* GetClientInterface()
@@ -370,7 +464,10 @@ void CRemoteClientProxy::OnConnect(long result)
     }
     g_Client.CountClient();
     CConnectResponsePacket* packet = nullptr;
-    if (g_Client.GetPacketFactory()->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
+    // The factory is null when its first allocation failed (address space exhausted); then
+    // no response is sent.
+    CPacketFactory* const factory = g_Client.GetPacketFactory();
+    if (factory != nullptr && factory->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
     {
         packet->Value = m_ClientID;
         g_Client.PushToClient(m_ClientID, packet);
@@ -421,7 +518,11 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 
         CDAPacket* packet = nullptr;
         unsigned int decodedSize = 0;
-        g_Client.GetPacketFactory()->Allocate(channel, opcode, &packet);
+        // Without a factory (its first allocation failed) the client is refused, as for a
+        // packet that cannot be allocated.
+        CPacketFactory* const factory = g_Client.GetPacketFactory();
+        if (factory != nullptr)
+            factory->Allocate(channel, opcode, &packet);
         if (packet == nullptr)
         {
             Refuse();

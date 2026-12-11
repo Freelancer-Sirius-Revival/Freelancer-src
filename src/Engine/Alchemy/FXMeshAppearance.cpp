@@ -288,6 +288,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXMeshAppearance::EmitOne(const ParticleSpawn* spawn, float age,
                                                   float duration)
     {
+        // A pool of size 0 (FxMeshAppearance.poolSize = 0 in the Alchemy INI) has no particle
+        // to evict or allocate; nothing is emitted.
+        if (g_PoolMesh.Capacity == 0)
+            return GR_OK;
         // A full mesh pool first gives up its oldest particle through its owner (the mesh
         // cleanup is ReleaseAppearancePoolItem's mesh branch).
         if (g_PoolMesh.FreeCount == 0)
@@ -323,12 +327,16 @@ namespace AlchemyImpl
                              spawn->Vel);
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
-        // construction). The only implementation, in freelancer.exe, reads neither argument.
+        // construction). The only implementation, in freelancer.exe, reads the name only with
+        // FL_FIX_FX_MESH_NAME.
         CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void* const meshNameArg = set->MeshName.Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
-        if (factory->CreateMesh(meshIDArg, meshNameArg, &worldSpawn.Pos, &mesh) != 0)
+        // The factory returns success without a mesh when the mesh file does not load; such a
+        // particle emits nothing, as a failed creation does.
+        if (factory->CreateMesh(meshIDArg, meshNameArg, &worldSpawn.Pos, &mesh) != 0 ||
+            mesh == nullptr)
         {
             if (mesh != nullptr)
                 mesh->Release();
@@ -365,6 +373,7 @@ namespace AlchemyImpl
         if (localMesh != nullptr)
             localMesh->AddRef();
 
+        // A failed allocation emits nothing; the mesh references are released below.
         PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
         if (particle != nullptr)
         {
@@ -378,12 +387,11 @@ namespace AlchemyImpl
             PooledMeshParticle* const meshParticle = static_cast<PooledMeshParticle*>(particle);
             AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), localMesh);
             particle->InvDuration = 1.0f / particle->Duration;
-        }
 
-        // The item is appended to the list -- a null item included, which faults on its
-        // first store, as in the original. The original keeps no m_LiveInstanceCount here.
-        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
-        ++m_LiveInstanceCount;
+            // The original keeps no m_LiveInstanceCount here.
+            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+            ++m_LiveInstanceCount;
+        }
 
         if (localMesh != nullptr)
             localMesh->Release();

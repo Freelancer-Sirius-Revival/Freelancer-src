@@ -37,12 +37,11 @@ public:
     CFontImp();
     // The member-wise copy (the three strings, the scalars, both GDI records, the handles and a
     // deep copy of the cache tree) -- the implicit copy constructor. The list insert in LoadFonts
-    // copies its stack temporary into the node.
+    // copies its stack temporary into the node, before any handle exists.
     CFontImp(CFontImp const& other) = default;
     CFontImp& operator=(CFontImp const& other) = delete;
-    // The HFONT and DC are only forgotten, never deleted (the original leaks both), the
-    // generation is zeroed and the cache tree is freed. Not virtual: IFont has no virtual
-    // destructor, and the list destroys CFontImp by value.
+    // The DC and the HFONT are deleted, the generation is zeroed and the cache tree is freed.
+    // Not virtual: IFont has no virtual destructor, and the list destroys CFontImp by value.
     ~CFontImp();
 
     // The id takes the nickname only while it is still empty, the name

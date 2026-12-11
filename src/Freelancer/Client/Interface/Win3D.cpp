@@ -24,6 +24,7 @@
 #include "WinControl.h"
 
 #include "Common/Csys.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/IRenderPipeline.h"
@@ -93,6 +94,23 @@ namespace
     // Read by Win3DDrawAll (positive skips the whole draw). Nothing writes it, so it stays
     // zero.
     int g_DrawSuppressCount = 0;
+
+    // Mouse buttons other than the left one go past the windows under the cursor to the key
+    // bindings ([Hud] other_buttons_through_windows).
+    bool s_OtherButtonsThroughWindows = false;
+
+    const PortExtended::CKey WIN3D_KEYS[] = {
+        PortExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
+                           false, PortExtended::SIDE_CLIENT,
+                           "Mouse buttons other than the left one are not taken by the HUD or "
+                           "menu window under the cursor and reach their key bindings, so the "
+                           "fire button fires over the HUD. A window that holds the mouse (a "
+                           "dragged slider, an open list) still gets them. "
+                           "In multiplayer this gives the player fire while the mouse is over a "
+                           "HUD window; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_Win3DKeysRegistration(WIN3D_KEYS);
 
     // A null allocation still runs the tail with node 0, as in the original.
     // Retail: 0x0059e810
@@ -1512,6 +1530,8 @@ namespace
         }
 
         // Nothing in the capture chain took it; the global pick gets it.
+        if (s_OtherButtonsThroughWindows && event.Button != WIN3D_MOUSE_LEFT)
+            return handled;
         CWin3D* const picked = Win3DPick(&g_MouseRay);
         if (picked == nullptr)
             return handled;

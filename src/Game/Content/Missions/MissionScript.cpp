@@ -32,6 +32,7 @@
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
 #include "DACOM/DACOM.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstddef>
@@ -61,6 +62,18 @@ namespace
     constexpr unsigned int ATTACKED_NEUTRAL_STRID = 0x5463;          // "You have attacked a neutral object."
     constexpr unsigned int REP_CHANGE_TITLE_STRID = 0x54c4;          // "Change reputation?"
     constexpr unsigned int REP_CHANGE_TEXT_STRID = 0x54c5;           // "Your reputation will need to be changed ..."
+
+    // CheckFriendlyFire fails the mission when the player attacks a friendly or neutral object.
+    bool s_FailOnFriendlyFire = true;
+
+    const PortExtended::CKey MISSION_SCRIPT_KEYS[] = {
+        PortExtended::Bool("Missions", "fail_on_friendly_fire", &s_FailOnFriendlyFire, true,
+                           PortExtended::SIDE_SERVER,
+                           "A story mission fails when the player attacks a friendly or neutral "
+                           "object the mission does not exempt."),
+    };
+
+    PortExtended::CRegistration s_MissionScriptKeysRegistration(MISSION_SCRIPT_KEYS);
 } // namespace
 
 // =======================================================================================
@@ -1526,6 +1539,8 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
 // Retail: 0x06eb99a0
 void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation)
 {
+    if (!s_FailOnFriendlyFire)
+        return;
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     CContentPlayerShip* const ship = PlayerState->GetShipObject();

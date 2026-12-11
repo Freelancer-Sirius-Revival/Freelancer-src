@@ -437,6 +437,12 @@ public:
     // True when an m_DockQueue node carries this ship id. Only caller:
     // IServerImpl::SPRequestInvincibility.
     bool IsShipQueued(unsigned int shipID) const;
+    // True when the ship has a node in m_DockQueue whose port is a landing (no mooring point)
+    // and its mount point lies inside that port's docking sphere: the state in which
+    // ProcessDockQueue lands it on the next tick.
+    bool IsShipReadyToLand(unsigned int shipID) const;
+    // ProcessDockQueue's range test: the ship's hpmount lies inside the docking sphere of port.
+    bool InDockingSphere(CSrvGameObject const* shipObj, int port) const;
     // Ceqobj() -- the null it can yield is dereferenced -- then the CEqObj's activate.
     // Only caller: CStarSystem::ActivateObject.
     ObjActivateResult Activate(bool on, unsigned int dockIndex);
@@ -447,6 +453,10 @@ public:
     // port < 0), then CStarSystem::RemoveDockingSolar; false when no node matched. Only
     // caller: pub::SpaceObj::Dock.
     bool DequeueDockRequest(int port, unsigned int shipID);
+    // DamageHull's body: a positive amount takes the difficulty scale of a player's current
+    // ship and, with armorReduces, is divided by the armour's HitPtsScale. DamageHull passes
+    // true; CSrvShip::ApplyDamageRatio passes [Damage] armor_reduces_zone_damage.
+    bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
 private:
     // -- CSrvEqObj's own members -----------------------------------------------

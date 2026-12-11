@@ -18,18 +18,31 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
+#include "Common/PortExtended.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
 
-// Constants local to this file.
+// Variables local to this file.
 namespace
 {
-    // The filter title per mode (SetFilterMode).
-    unsigned const g_NavMapFilterTitleIDs[8] = {0x53a, 0x53b, 0x53c, 0x53d,
-                                               0x550, 0x551, 0x1,   0x3c8};
+    // The filter title per mode (SetFilterMode), indexed by NavMapFilterMode ([NavMap]
+    // filter_title_ids).
+    int s_NavMapFilterTitleIds[8] = {0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, 0x1, 0x3c8};
+
+    const PortExtended::CKey NAV_MAP_PANEL_KEYS[] = {
+        PortExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,
+                              "1338, 1339, 1340, 1341, 1360, 1361, 1, 968",
+                              PortExtended::SIDE_CLIENT, "string id",
+                              "Title of the nav map per filter, 8 values: physical, political, "
+                              "patrol paths, missions, legend, mineable zones, info card, known "
+                              "bases.")
+            .Range(0.0, 1048575.0),
+    };
+
+    PortExtended::CRegistration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
 } // namespace
 
 // ----------------------------------------------------------------------------------------
@@ -507,8 +520,8 @@ void CNNNavMap::SetFilterMode(int mode)
         m_LabelButton->HideAndDeactivate();
     }
 
-    // The title (the mode indexes g_NavMapFilterTitleIDs unchecked, as in retail).
-    m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, g_NavMapFilterTitleIDs[g_NavMapFilterMode], 0);
+    // The title (the mode indexes s_NavMapFilterTitleIds unchecked, as in retail).
+    m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, (unsigned)s_NavMapFilterTitleIds[g_NavMapFilterMode], 0);
 }
 
 // Retail: 0x004a0580

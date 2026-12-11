@@ -1370,6 +1370,10 @@ unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
     // here it is nullptr.
     if (destEnt == nullptr || sourceEnt == nullptr)
         return 0;
+    // An event that names one entity as both camera and monitor (modded or damaged .thn)
+    // does nothing: a link from an entity to itself breaks the link walks.
+    if (destEnt == sourceEnt)
+        return 0;
 
     if (sourceEnt->AddMonitorLink(destEnt) != 0)
     {

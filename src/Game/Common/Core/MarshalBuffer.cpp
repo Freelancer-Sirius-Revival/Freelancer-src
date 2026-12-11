@@ -601,8 +601,8 @@ Costume MarshalBuffer::GetCostume()
     // AccessoryIDs writes the ninth id over the count and runs on past the costume. Here at most
     // eight ids are read and the stored count is at most eight; a negative count reads none, as
     // in the original.
-    if ((int)c.AccessoryCount > 8)
-        c.AccessoryCount = 8;
+    if ((int)c.AccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        c.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
     scratch = 0;
     for (int index = 0; index < (int)c.AccessoryCount; ++index)
     {

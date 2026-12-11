@@ -20,6 +20,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
+#include "Common/PortExtended.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,6 +54,18 @@ namespace
 
     // The interval of a category without its own; SetGcsDefaultInterval sets it.
     double g_GcsDefaultInterval = 12.0;
+
+    // IsGcsCommAllowed lets GCS conversations through (else it refuses every one).
+    bool s_NpcChatter = true;
+
+    const PortExtended::CKey GCS_KEYS[] = {
+        PortExtended::Bool("Comm", "npc_chatter", &s_NpcChatter, true, PortExtended::SIDE_SERVER,
+                           "NPCs talk to each other and to players in space (combat calls, "
+                           "traffic, dock chatter); false silences every such line, also where a "
+                           "mission opens it."),
+    };
+
+    PortExtended::CRegistration s_GcsKeysRegistration(GCS_KEYS);
 } // namespace
 
 CGcsConversationManager g_GcsConversations;
@@ -1051,8 +1064,8 @@ void __cdecl EnableGcsListenerCategory(int category)
 bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener)
 {
-    // gcs_clamp on refuses everything.
-    if (ContentIsGcsClampEnabled())
+    // [Comm] npc_chatter false or gcs_clamp on refuses everything.
+    if (!s_NpcChatter || ContentIsGcsClampEnabled())
         return false;
 
     // A speaker / listener that is not a SpacePop ship needs its category opened by

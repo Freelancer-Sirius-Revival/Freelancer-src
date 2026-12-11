@@ -23,6 +23,7 @@
 #include "Common/PubStateGraph.h"
 #include "Common/PubAI.h"
 #include "Common/PathfindManager.h"
+#include "Common/PlayerStartStates.h"
 #include "Server/IServerTypes.h" // SetManeuverInfo, OnEvent's EVENT_SET_MANEUVER payload
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
@@ -142,13 +143,12 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_AttackOverrideTimer = (float)std::rand() * (1.0f / 32768.0f) * 1.0f;
     m_AttackOverridePeriod = 1.0f;
 
-    // IsPlayer on the owner.
-    if (owner != nullptr && owner->IsPlayer())
-        m_DefaultBehaviorIndex = BEHAVIOR_FREE_FLIGHT;
-    else
-        m_DefaultBehaviorIndex = BEHAVIOR_IDLE;
+    // IsPlayer on the owner. The player's ship starts with the level camera as [Player]
+    // level_camera says, every other ship with it on.
+    bool const isPlayer = owner != nullptr && owner->IsPlayer();
+    m_DefaultBehaviorIndex = isPlayer ? BEHAVIOR_FREE_FLIGHT : BEHAVIOR_IDLE;
 
-    m_LevelCameraFlag = 1;
+    m_LevelCameraFlag = (!isPlayer || PlayerStart::g_LevelCamera) ? 1 : 0;
     m_LastCommandedDirection.x = 0.0f;
     m_LastCommandedDirection.y = 0.0f;
     m_LastCommandedDirection.z = 0.0f;
@@ -393,10 +393,10 @@ void IBehaviorManager::RefreshStateGraph()
 void IBehaviorManager::ResetCurrentBehaviorDirection()
 {
     m_BehaviorDirty = 1;
-    // No BEHAVIOR_NONE test here, unlike every sibling: with no current behavior the original
-    // reads m_TickSuppressedFlag and its padding as the entry. Only the loaded pointer is
-    // null-tested.
-    CBehavior* const behaviorObj = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    // With no current behavior (BEHAVIOR_NONE) there is no entry to reset.
+    CBehavior* const behaviorObj = (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
+                                       ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex]
+                                       : nullptr;
     if (behaviorObj != nullptr)
     {
         Vector zeroDir = {0.0f, 0.0f, 0.0f};

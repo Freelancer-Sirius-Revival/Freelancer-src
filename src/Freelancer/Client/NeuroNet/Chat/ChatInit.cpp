@@ -41,20 +41,74 @@ const ChatID CHAT_ID_GROUP_INVITE(0x00010004);
 
 ChatID g_ChatInputTarget;
 
+// The chat input line's size; CChatTextInputDisplay::Create reads them, and the line is centred
+// on half its width.
+float g_ChatInputWidth = 0.46f;
+float g_ChatInputHeight = 0.065f;
+
 // Helpers local to this file.
 namespace
 {
     // The number of chat messages the store keeps, preloaded into its pool at ChatInit
     // ([Chat] history_lines of port_extended.ini).
     int s_ChatHistoryLines = 0x20;
+    // The recent chat on screen: the most messages it shows and how long a message stays.
+    int s_ChatRecentLines = 0x20 + 1;
+    int s_ChatDisplayTimeMs = 10000;
+    // The notices posted when a player joins or leaves the server.
+    bool s_ShowNewPlayerMessages = true;
+    bool s_ShowDepartingPlayerMessages = true;
+    // The chat input line's height on screen and its character limit.
+    float s_ChatInputY = -0.265f;
+    int s_ChatInputMaxChars = 0x50;
+    // The text style of the notices (TEXT_STYLE_NOTICE): flags byte 1 and the colour above it
+    // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
+    TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
 
     const PortExtended::CKey CHAT_KEYS[] = {
+        PortExtended::Colour("Chat", "notice_colour", &g_ChatStyleAttrsNotice.Packed,
+                             PortExtended::Rgb(191, 29, 29), PortExtended::COLOUR_XRGB,
+                             PortExtended::SIDE_CLIENT,
+                             "Colour of the chat notices, such as the joining and departing "
+                             "player messages."),
         PortExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 32,
                           PortExtended::SIDE_CLIENT, "messages",
                           "Number of chat messages the chat history keeps; a new message "
                           "replaces the oldest. Every entry is allocated at start-up, and the "
                           "store needs at least one.")
             .Range(1.0, 1024.0),
+        PortExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
+                          PortExtended::SIDE_CLIENT, "messages",
+                          "Most messages the recent chat on screen shows; 0 shows none. It "
+                          "cannot show more than history_lines.")
+            .Range(0.0, 1024.0),
+        PortExtended::Int("Chat", "display_time", &s_ChatDisplayTimeMs, 10000,
+                          PortExtended::SIDE_CLIENT, "ms",
+                          "Time a message stays in the recent chat on screen; message times "
+                          "count in whole seconds.")
+            .Range(0.0, 86400000.0),
+        PortExtended::Bool("Chat", "show_new_player_messages", &s_ShowNewPlayerMessages, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A chat notice names each player who joins the server."),
+        PortExtended::Bool("Chat", "show_departing_player_messages",
+                           &s_ShowDepartingPlayerMessages, true, PortExtended::SIDE_CLIENT,
+                           "A chat notice names each player who leaves the server."),
+        PortExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Vertical position of the chat input line on the screen."),
+        PortExtended::Float("Chat", "input_width", &g_ChatInputWidth, 0.46f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Width of the chat input line; the line stays centred.")
+            .AtLeast(0.0),
+        PortExtended::Float("Chat", "input_height", &g_ChatInputHeight, 0.065f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Height of the chat input line.")
+            .AtLeast(0.0),
+        PortExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 80,
+                          PortExtended::SIDE_CLIENT, "characters",
+                          "Most characters a chat message takes. The server joins the sender's "
+                          "name and the message in a 1024-byte buffer, which sets the limit.")
+            .Range(1.0, 400.0),
     };
 
     PortExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
@@ -69,7 +123,6 @@ namespace
     TextRenderAttributes g_ChatStyleAttrsLocal = {0x1dbf3b00u};
     TextRenderAttributes g_ChatStyleAttrsPlayer = {0x1dbf3b02u};
     TextRenderAttributes g_ChatStyleAttrs_e784 = {0xffffff01};
-    TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
     TextRenderAttributes g_ChatStyleAttrsGroup = {0xfd7eff00};
     TextRenderAttributes g_ChatStyleAttrs_66b7 = {0x52eaf501u};
     TextRenderAttributes g_ChatStyleAttrs_2b34 = {0x52eaf506u};
@@ -180,9 +233,6 @@ namespace
 
     RenderDisplayList g_ChatServerMotd;
     int g_ChatServerMotdVersion = 0;
-
-    // The input line's X: half its width (0.46), negated.
-    float const CHAT_INPUT_X = 0.46f * -0.5f;
 
     // The clock()/1000*1000 stamp every chat path computes (signed division by 1000).
     int ChatNowMsRounded()
@@ -520,9 +570,9 @@ void ChatInit()
     g_ChatShipArchNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatBaseNameCache = new std::map<unsigned, RenderDisplayList*>();
 
-    g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines,
-                                               CHAT_MESSAGE_STORE_MAX_COUNT,
-                                               CHAT_MESSAGE_STORE_MAX_AGE_MS);
+    // The store's count limit is one below the number of lines it shows (see RebuildRecent).
+    g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines, s_ChatRecentLines - 1,
+                                               s_ChatDisplayTimeMs);
     g_ChatAllMessages = &g_ChatMessageStore->All;
     g_ChatRecentMessages = &g_ChatMessageStore->Recent;
     g_ChatInputTarget = CHAT_ID_CHANNEL1;
@@ -631,7 +681,7 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
         RdlAppendNode(label, text.Clone());
         g_ChatChannelTable->AddChannel(ChatIDForPlayer(playerID), label);
     }
-    if (!notify)
+    if (!notify || !s_ShowNewPlayerMessages)
         return;
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
@@ -653,7 +703,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     if (name == nullptr)
         return;
 
-    if (notify)
+    if (notify && s_ShowDepartingPlayerMessages)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(g_ChatPrefixDepartingPlayer);
@@ -748,14 +798,15 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            Vector const position = {CHAT_INPUT_X, -0.265f, -1.0f};
+            // Centred: the left edge at half the width, negated.
+            Vector const position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
         line->SetCloseAfterSend(1);
         line->SetTarget(g_ChatInputTarget);
         line->Activate();
-        line->SetMaxLength(0x50);
+        line->SetMaxLength(s_ChatInputMaxChars);
         line->SetLayoutFlag(true);
         line->SetKeepScrolledToEnd(true);
         return;

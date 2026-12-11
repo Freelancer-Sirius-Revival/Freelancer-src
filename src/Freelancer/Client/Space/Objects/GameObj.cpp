@@ -38,6 +38,7 @@
 #include "EngBase/EngBase.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Common/Graphics/EngineLight.h"
+#include "Common/Graphics/GameLight.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/PerfOptions.h"
@@ -234,7 +235,12 @@ CClientGameobj::~CClientGameobj()
         ExplosionArchRelease(m_ExplosionArch);
     Advise(false);
     if (m_Object != nullptr)
+    {
+        // A game light still attached to the object's instance (an effect light whose
+        // animation outlasts the object) ends before the instance goes.
+        CGameLight::DetachInstance(m_Object->GetIndex());
         m_Object->Release();
+    }
 
     ::operator delete(m_SoundsBegin);
     m_SoundsBegin = nullptr;

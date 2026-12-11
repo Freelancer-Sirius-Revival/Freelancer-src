@@ -8,6 +8,8 @@
 // Retail: SoundManager.dll, Src\WavLib\wavlib.cpp.
 
 #include "SoundManagerInternal.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cstdlib>
@@ -21,6 +23,9 @@
 // Types and helpers local to this file.
 namespace
 {
+    // WavLibLoad loads files (SoundManagerSetLoadWaves).
+    bool s_LoadWaves = true;
+
     // FDUMP sites inside the statically linked WavLib report wavlib.cpp.
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
@@ -179,6 +184,11 @@ namespace
     }
 } // namespace
 
+void __cdecl SoundManagerSetLoadWaves(bool load)
+{
+    s_LoadWaves = load;
+}
+
 // Maps the file through the caller's IFileSystem (CreateMapping, MapFileView, GetSize), walks
 // RIFF/WAVE, and hands fmt/data to the sink while the mapping is open. PCM goes to the sink as
 // is; anything else through WavLibAcmDecode. Returns the sink's result, 0 on any failure. No
@@ -192,7 +202,7 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     map.View = nullptr;
     map.Size = 0;
     map.Cursor = 0;
-    if (fileSystem == nullptr)
+    if (fileSystem == nullptr || !s_LoadWaves)
         return 0;
     map.Handle = fileSystem->CreateMapping(0, 0, 2, 0, 0, 0);
     if (map.Handle == -1)

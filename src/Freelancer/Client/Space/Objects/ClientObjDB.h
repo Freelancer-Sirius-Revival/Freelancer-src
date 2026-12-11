@@ -31,8 +31,13 @@ namespace Universe
 
 IObjDB* GetClientObjDB();
 
+// A solar whose CObject radius is above it (200) is a large solar: updated every frame and
+// listed by the contact list at any range. [ContactList] large_solar_radius of
+// port_extended.ini; defined in ClientObjDB.cpp.
+extern float g_LargeSolarRadius;
+
 // Link go into its m_ManagerKind bucket; a solar game object also goes into
-// the large-solar vector (radius > 200, not OBJ_TRADELANE_RING) and the spatial partition;
+// the large-solar vector (radius > g_LargeSolarRadius, not OBJ_TRADELANE_RING) and the spatial partition;
 // remotePhysics appends a CRemotePhysicsSimulation block for its CShip.
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics = false);
 

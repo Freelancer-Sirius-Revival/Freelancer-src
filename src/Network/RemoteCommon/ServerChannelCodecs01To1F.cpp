@@ -353,29 +353,38 @@ CDAPCharacterInfo::~CDAPCharacterInfo() {
     }
 }
 
-// CHARACTERINFO id block from an inline Costume (for ComCostume and BaseCostume). The new-expression test only skips the zero stores (a null block is
-// written through, reproduced on purpose); part ids in the order [1],[0],[2],[3]; the accessory
-// copy is not bounded by the eight slots.
+// CHARACTERINFO id block from an inline Costume (for ComCostume and BaseCostume); part ids in
+// the order [1],[0],[2],[3]. With the address space exhausted there is no block.
 RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source) {
     RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
         ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block != nullptr) {
-        block->IDs = nullptr;
-        block->Count = 0;
-        block->RightHand = 0;
-        block->LeftHand = 0;
-        block->Body = 0;
-        block->Head = 0;
-    }
+    if (block == nullptr)
+        return nullptr;
+    block->IDs = nullptr;
+    block->Count = 0;
+    block->RightHand = 0;
+    block->LeftHand = 0;
+    block->Body = 0;
+    block->Head = 0;
     block->Body = source.PartIDs[1];
     block->Head = source.PartIDs[0];
     block->LeftHand = source.PartIDs[2];
     block->RightHand = source.PartIDs[3];
+    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative count
+    // gives none; with the address space exhausted the block carries no accessories.
     block->Count = (int)source.AccessoryCount;
+    if (block->Count < 0)
+        block->Count = 0;
+    else if (block->Count > (int)COSTUME_ACCESSORY_CAPACITY)
+        block->Count = (int)COSTUME_ACCESSORY_CAPACITY;
     if ((unsigned int)block->Count == 0)
         return block;
     block->IDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)block->Count << 2, std::nothrow));
+    if (block->IDs == nullptr) {
+        block->Count = 0;
+        return block;
+    }
     const unsigned int* sourceIDs = &source.AccessoryIDs[0];
     for (unsigned int index = 0; index < (unsigned int)block->Count; ++index) {
         block->IDs[index] = sourceIDs[index];
@@ -383,22 +392,21 @@ RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source)
     return block;
 }
 
-// The new-expression test only skips the zero stores (a null block is written through,
-// reproduced on purpose); the copy is bounded by the destination's count; the decoder admits
-// at most eight ids.
+// The copy is bounded by the destination's count; the decoder admits at most eight ids. With
+// the address space exhausted *out is not written.
 void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
     const RPCServerCostumeBlock* source) {
     if (source == nullptr) return;
     RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
         ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block != nullptr) {
-        block->IDs = nullptr;
-        block->Count = 0;
-        block->RightHand = 0;
-        block->LeftHand = 0;
-        block->Body = 0;
-        block->Head = 0;
-    }
+    if (block == nullptr)
+        return;
+    block->IDs = nullptr;
+    block->Count = 0;
+    block->RightHand = 0;
+    block->LeftHand = 0;
+    block->Body = 0;
+    block->Head = 0;
     *out = block;
     block->Body = source->Body;
     block->Head = source->Head;
@@ -409,6 +417,11 @@ void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
         return;
     block->IDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)block->Count << 2, std::nothrow));
+    // With the address space exhausted the block carries no accessories.
+    if (block->IDs == nullptr) {
+        block->Count = 0;
+        return;
+    }
     for (unsigned int index = 0; index < (unsigned int)block->Count; ++index) {
         block->IDs[index] = source->IDs[index];
     }
@@ -443,20 +456,18 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     // One record per EquipDesc, no filter.
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
          it != source->Equipment.end(); ++it) {
-        // The new-expression test only skips the zero stores; a null record is written
-        // through, reproduced on purpose.
+        // With the address space exhausted the record is left out.
         RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (e != nullptr) {
-            e->ArchID = 0;
-            e->Count = 0;
-            e->Health = 0.0f;
-            e->ID = 0;
-            e->HardpointSize = 0;
-            e->Hardpoint = nullptr;
-            e->Equipped = 0;
-            e->Mission = 0;
-        }
+        if (e == nullptr) continue;
+        e->ArchID = 0;
+        e->Count = 0;
+        e->Health = 0.0f;
+        e->ID = 0;
+        e->HardpointSize = 0;
+        e->Hardpoint = nullptr;
+        e->Equipped = 0;
+        e->Mission = 0;
         e->ArchID = it->ArchID;
         e->Count = it->Count;
         e->Health = it->Health;
@@ -467,6 +478,11 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
         // Bare new(strlen + 1); the size is stored truncated to a word.
         const unsigned int length = (unsigned int)std::strlen(it->Hardpoint.Value) + 1;
         e->Hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
+        // A mounted item without its hardpoint would read as internal: it is left out.
+        if (e->Hardpoint == nullptr) {
+            ::operator delete(e);
+            continue;
+        }
         const char* text = it->Hardpoint.Value;
         char* out = e->Hardpoint;
         char value;
@@ -557,6 +573,8 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
         const RPCServerCharacterRecord* from = *it;
         if (from == nullptr) continue;
         RPCServerCharacterRecord* to = new (std::nothrow) RPCServerCharacterRecord();
+        // With the address space exhausted the record is left out.
+        if (to == nullptr) continue;
         to->Name = from->Name;
         to->IsRestart = from->IsRestart;
         to->IsAutoSave = from->IsAutoSave;
@@ -709,10 +727,10 @@ namespace
         return true;
     }
 
-    // For ComCostume and BaseCostume. The new-expression test only skips the zero stores; a
-    // null block is written through, reproduced on purpose. RemoteClient's original checks the
-    // array run without moving the cursor before the allocation, and a null array returns
-    // PACKET_NO_MEMORY (RemoteServer's has no null test there).
+    // For ComCostume and BaseCostume. A failed block allocation returns PACKET_NO_MEMORY.
+    // RemoteClient's original checks the array run without moving the cursor before the
+    // allocation, and a null array returns PACKET_NO_MEMORY (RemoteServer's has no null test
+    // there).
     unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
         RPCServerCostumeBlock*& out) {
         unsigned char present = 0;
@@ -720,14 +738,13 @@ namespace
         if (present == 0) return 0;
         RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
             ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-        if (block != nullptr) {
-            block->IDs = nullptr;
-            block->Count = 0;
-            block->RightHand = 0;
-            block->LeftHand = 0;
-            block->Body = 0;
-            block->Head = 0;
-        }
+        if (block == nullptr) return PACKET_NO_MEMORY;
+        block->IDs = nullptr;
+        block->Count = 0;
+        block->RightHand = 0;
+        block->LeftHand = 0;
+        block->Body = 0;
+        block->Head = 0;
         out = block;
         if (!stream.Get(&block->Body, 4)) return packet.MarshalError;
         if (!stream.Get(&block->Head, 4)) return packet.MarshalError;
@@ -737,7 +754,7 @@ namespace
         // The receivers copy count ids into a block of count << 2 bytes and into
         // Costume::AccessoryIDs[8], bounded by the count alone. Here a count above the eight
         // slots fails, which also keeps count << 2 from wrapping.
-        if ((unsigned int)block->Count > RPC_COSTUME_ACCESSORY_SLOTS) {
+        if ((unsigned int)block->Count > COSTUME_ACCESSORY_CAPACITY) {
             packet.MarshalError = PACKET_DECODE_OVERRUN;
             return packet.MarshalError;
         }

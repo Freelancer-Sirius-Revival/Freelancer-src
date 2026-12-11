@@ -23,6 +23,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "X86Math/X86Math.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -37,8 +38,42 @@
 namespace
 {
 
-    // Game units per range unit.
-    float const RM_RANGE_SCALE = 300.0f;
+    // Metres per unit of the zone search range.
+    float s_RmZoneRangeScale = 300.0f;
+    // The groups never picked as a random mission's enemies, nicknames separated by commas
+    // ([RandomMission] excluded_enemy_groups).
+    char s_RmExcludedEnemyGroups[0x200] = "fc_n_grp";
+
+    const PortExtended::CKey RANDOM_MISSION_ZONE_KEYS[] = {
+        PortExtended::Float("RandomMission", "zone_range_scale", &s_RmZoneRangeScale, 300.0f,
+                            PortExtended::SIDE_SERVER, "m per range unit",
+                            "Metres per unit of the range (90, plus 30 per other player in "
+                            "multiplayer, at most 300) within which a random mission looks for "
+                            "objective zones near the base, along trade lanes and through jumps.")
+            .AtLeast(1.0),
+        PortExtended::Text("RandomMission", "excluded_enemy_groups", s_RmExcludedEnemyGroups,
+                           "fc_n_grp", PortExtended::SIDE_SERVER,
+                           "Groups, by nickname, that a random mission never picks as the enemy "
+                           "from the zone populations.")
+            .List(),
+    };
+
+    PortExtended::CRegistration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
+
+    // Whether groupID is one of s_RmExcludedEnemyGroups.
+    bool IsExcludedEnemyGroup(unsigned int groupID)
+    {
+        char name[0x40];
+        char const* cursor = s_RmExcludedEnemyGroups;
+        while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
+        {
+            unsigned int excludedID = 0xffffffff;
+            pub::Reputation::GetReputationGroup(excludedID, name);
+            if (excludedID == groupID)
+                return true;
+        }
+        return false;
+    }
 
     // The source name of the error lines.
     char const RANDOM_MISSION_SOURCE[] = "RandomMission.cpp";
@@ -75,9 +110,9 @@ namespace
         }
     }
 
-    // The population filter run twice by PickEnemyGroup: every populating group except
-    // 0x62e8 that offerGroup feels at or below -0.2 (greater and unordered skip) is appended
-    // once. pub::Zone::GetPopulation's result is not tested.
+    // The population filter run twice by PickEnemyGroup: every populating group outside
+    // [RandomMission] excluded_enemy_groups that offerGroup feels at or below -0.2 (greater and
+    // unordered skip) is appended once. pub::Zone::GetPopulation's result is not tested.
     void CollectHostileGroups(unsigned int zoneID, int offerGroup,
                               std::vector<unsigned int>* outGroups)
     {
@@ -88,8 +123,7 @@ namespace
                  population->Items.begin();
              it != population->Items.end(); ++it)
         {
-            // Which reputation group 0x62e8 is is not known.
-            if (it->first == 0x62e8)
+            if (IsExcludedEnemyGroup(it->first))
                 continue;
             // The original leaves the value unset when GetReputation fails (-4, unknown
             // group); here it starts at 0.
@@ -222,7 +256,8 @@ int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
     return result;
 }
 
-// The new mission is not null-tested; *outMission gets it without an AddRef.
+// *outMission gets the new mission without an AddRef; a failed allocation gives null and
+// false.
 // Retail: 0x06ef0b00
 bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMission,
                                 unsigned int playerID)
@@ -238,6 +273,12 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
         m_Mission = nullptr;
     }
     CRandomMissionData::Create(&m_Mission);
+    if (m_Mission == nullptr)
+    {
+        reader->SetState(savedState);
+        *outMission = nullptr;
+        return false;
+    }
     m_Mission->PlayerID = playerID;
 
     while (reader->ReadHeader())
@@ -343,12 +384,12 @@ void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/,CSystem
 {
     if (!(range > 0.0f))
         return;
-    CollectMissionZones(system, *position, range * RM_RANGE_SCALE, outZones);
+    CollectMissionZones(system, *position, range * s_RmZoneRangeScale, outZones);
 }
 
-// Needs range > 10. For every trade lane within range * 300 the nearer end is the entry and
-// the other the exit; the exit is searched again with the range left (the recursion also runs
-// when it is <= 0 and returns at once).
+// Needs range > 10. For every trade lane within range * s_RmZoneRangeScale the nearer end is
+// the entry and the other the exit; the exit is searched again with the range left (the
+// recursion also runs when it is <= 0 and returns at once).
 // Retail: 0x06ef0f20
 void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
                                                        CSystemInfo* system,
@@ -359,7 +400,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         return;
 
     std::vector<TradeLane*> lanes;
-    system->FindTradeLanesNear(position, range * RM_RANGE_SCALE, &lanes);
+    system->FindTradeLanesNear(position, range * s_RmZoneRangeScale, &lanes);
     for (std::vector<TradeLane*>::iterator laneIt = lanes.begin(); laneIt != lanes.end();
          ++laneIt)
     {
@@ -401,7 +442,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         if (!(distance > 0.0f))
             continue;
         double const remaining = (double)range -
-                                 (double)distance / RM_RANGE_SCALE - 10.0;
+                                 (double)distance / s_RmZoneRangeScale - 10.0;
         if (!(remaining > 0.0))
             continue;
 
@@ -409,7 +450,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         double const exitRangeExact = remaining - 10.0;
         float const exitRange = (float)exitRangeExact;
         if (exitRangeExact > 0.0)
-            CollectMissionZones(system, exit, exitRange * RM_RANGE_SCALE, outZones);
+            CollectMissionZones(system, exit, exitRange * s_RmZoneRangeScale, outZones);
 
         CollectZonesAlongTradeLanes(playerID, system, &exit, exitRange, outZones);
         CollectZonesThroughJumps(playerID, system, &exit, exitRange, outZones);
@@ -452,7 +493,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
             continue;
 
         double const remainingExact = (double)range -
-                                      (double)distance / RM_RANGE_SCALE - 45.0;
+                                      (double)distance / s_RmZoneRangeScale - 45.0;
         float const remaining = (float)remainingExact;
         if (!(remainingExact > 0.0))
             continue;
@@ -497,7 +538,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         double const arrivalRangeExact = (double)remaining - 10.0;
         float const arrivalRange = (float)arrivalRangeExact;
         if (arrivalRangeExact > 0.0)
-            CollectMissionZones(target, arrival, arrivalRange * RM_RANGE_SCALE, outZones);
+            CollectMissionZones(target, arrival, arrivalRange * s_RmZoneRangeScale, outZones);
 
         CollectZonesAlongTradeLanes(playerID, target, &arrival, arrivalRange, outZones);
         CollectZonesThroughJumps(playerID, target, &arrival, arrivalRange, outZones);
@@ -600,11 +641,12 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
     return PickRandomID(groups);
 }
 
-// The new mission is not null-tested. The search starts at the base's dock object (no null
-// test) in the player's system with range 90, in multiplayer 90 + 30 per other player there,
-// at most 300 (<= and unordered keep it). No zone gives RM_CREATE_NO_OBJECTIVE, no enemy group
-// RM_CREATE_NO_ENEMY_GROUP, else FinalizeMission's result. *outMission is the mission in every
-// case (no AddRef).
+// A failed allocation of the mission gives RM_CREATE_NO_OFFER and a null *outMission. The
+// search starts at the dock object of the offering base (the caller's base, so it exists) in
+// the player's system with range 90, in multiplayer 90 + 30 per other player there, at most
+// 300 (<= and unordered keep it). No zone, or a player without a system record, gives
+// RM_CREATE_NO_OBJECTIVE, no enemy group RM_CREATE_NO_ENEMY_GROUP, else FinalizeMission's
+// result. *outMission is the mission in every other case (no AddRef).
 // Retail: 0x06ef1c70
 int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
                                         CRandomMissionData** outMission)
@@ -616,6 +658,11 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         m_Mission = nullptr;
     }
     CRandomMissionData::Create(&m_Mission);
+    if (m_Mission == nullptr)
+    {
+        *outMission = nullptr;
+        return RM_CREATE_NO_OFFER;
+    }
     m_Mission->RandomSeed = (unsigned int)std::rand();
     std::srand(m_Mission->RandomSeed);
     m_Mission->PlayerID = request->PlayerID;
@@ -630,7 +677,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     Vector dockPosition = {};
     FindContentBaseInfo(&m_Mission->OfferBase)->FindDockObject(&dockPosition);
 
+    // The requesting player has a state (the caller's); between two systems it has no system
+    // record and no zone to search.
     CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
+    if (system == nullptr)
+    {
+        *outMission = m_Mission;
+        return noObjective;
+    }
     RegisterRmDestSystem(system->GetSystemID());
 
     float range = 90.0f;

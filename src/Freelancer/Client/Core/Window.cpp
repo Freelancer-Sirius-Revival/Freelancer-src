@@ -17,6 +17,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Render/IRenderPipeline.h"
 
 #include <windows.h>
@@ -43,9 +44,24 @@ namespace
     // "Application is active", latched by OnActivateApp.
     bool g_AppActive = true;
     // Port-only, for [Developer] run_when_inactive: frames are drawn while the application is
-    // inactive. Set by OnActivateApp for a windowed single-player game with the switch on;
-    // false otherwise, and always false without the switch.
+    // inactive. Set by OnActivateApp for a windowed single-player game with the switch on and
+    // for every windowed game with [Display] draw_when_inactive; false otherwise.
     bool g_DrawWhenInactive = false;
+    // [Display] draw_when_inactive of port_extended.ini: run_when_inactive for every windowed
+    // game, single player and multiplayer.
+    bool s_DrawWhenInactive = false;
+
+    const PortExtended::CKey WINDOW_KEYS[] = {
+        PortExtended::Bool("Display", "draw_when_inactive", &s_DrawWhenInactive, false,
+                           PortExtended::SIDE_CLIENT,
+                           "A game in a window keeps drawing while the window is inactive, in "
+                           "single player and multiplayer; single player keeps its simulation "
+                           "running as well. A full-screen game stops as before. freelancer.ini "
+                           "[Developer] run_when_inactive does the same for single player only; "
+                           "a multiplayer picture stops with it."),
+    };
+
+    PortExtended::CRegistration s_WindowKeysRegistration(WINDOW_KEYS);
     // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
     // arrives before that.
     bool g_QuitDialogReady = false;
@@ -65,15 +81,17 @@ namespace
         // freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches). In the original
         // that branch keeps the frame loop running, but TryBeginFrame still draws no frame while
         // g_AppActive is clear.
+        // [Display] draw_when_inactive acts like the switch for every windowed game.
         const bool fullscreen = g_Display.Fullscreen != 0;
-        if (!IsSinglePlayerSession() || (g_Display.PresentWhenInactive != 0 && !fullscreen))
+        const bool keepRunning =
+            !fullscreen && (g_Display.PresentWhenInactive != 0 || s_DrawWhenInactive);
+        if (!IsSinglePlayerSession() || keepRunning)
             g_PresentAllowed = true;
         else
             g_PresentAllowed = active;
         // Port-only: under the same single-player condition the frames are drawn as well
-        // (ClientAppDrawsFrames).
-        g_DrawWhenInactive = g_Display.PresentWhenInactive != 0 && !fullscreen &&
-                              IsSinglePlayerSession();
+        // (ClientAppDrawsFrames); with draw_when_inactive in multiplayer too.
+        g_DrawWhenInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
         // A fullscreen surface re-activated after it was inactive clears g_RenderPostCreate;
         // then g_AppActive latches the new state and MouseSetEnabled(active, w, h, fullscreen)

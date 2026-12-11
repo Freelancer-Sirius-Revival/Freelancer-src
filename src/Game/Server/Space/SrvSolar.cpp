@@ -19,6 +19,34 @@
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
+#include "Common/PortExtended.h"
+
+// The keys of port_extended.ini this file reads.
+namespace
+{
+    // ChooseSystemArrivalLocation places a ship arriving through a jump gate or hole this
+    // far behind it ([JumpGate] arrival_distance_behind) ...
+    float s_ArrivalDistanceBehind = 350.0f;
+    // ... on a ring of this radius round the gate's axis ([JumpGate] arrival_ring_radius).
+    double s_ArrivalRingRadius = 500.0;
+
+    const PortExtended::CKey SOLAR_KEYS[] = {
+        PortExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
+                            350.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance behind a jump gate or jump hole at which a ship arriving "
+                            "through it appears. Too small a value places ships inside the "
+                            "gate's hull.")
+            .AtLeast(0.0),
+        PortExtended::Double("JumpGate", "arrival_ring_radius", &s_ArrivalRingRadius, 500.0,
+                             PortExtended::SIDE_SERVER, "m",
+                             "Radius of the ring round a jump gate's or jump hole's axis on "
+                             "which an arriving ship appears at a random point. 0 puts every "
+                             "arrival on the same point.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
+} // namespace
 
 CSrvSolar::~CSrvSolar()
 {
@@ -187,9 +215,9 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
 }
 
 // The type bits pick the branch:
-//   OBJ_JUMP_GATE or OBJ_JUMP_HOLE -- somewhere on a 500-unit ring 350 units
-//     behind the solar. The solar's transform is copied whole. 2pi is the float
-//     value widened to double.
+//   OBJ_JUMP_GATE or OBJ_JUMP_HOLE -- somewhere on a ring of s_ArrivalRingRadius,
+//     s_ArrivalDistanceBehind behind the solar. The solar's transform is copied
+//     whole. 2pi is the float value widened to double.
 //   OBJ_AIRLOCK_GATE -- in place, turned round: a half turn about the local Y
 //     axis with cos/sin(pi) on the x87 (pi is the float value widened to
 //     double), both rows from the old values.
@@ -207,7 +235,8 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
         double const angle = (double)((float)random * 3.0517578125e-05f)
                            * 6.2831854820251465;
         Vector local;
-        local = {(float)(cos(angle) * 500.0), (float)(sin(angle) * 500.0), -350.0f};
+        local = {(float)(cos(angle) * s_ArrivalRingRadius),
+                 (float)(sin(angle) * s_ArrivalRingRadius), -s_ArrivalDistanceBehind};
         Vector out;
         Server_MathEngine()->TransformXform(out, xform, local);
         outPos = out;

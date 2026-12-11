@@ -67,19 +67,99 @@ unsigned char g_HUDContactListRefreshRequested = 0;
 
 float g_DefaultRadarRange = 2500.0f;
 
+double g_PlayerNameDrop = 0.004;
+
 // Helpers local to this file.
 namespace
 {
-    const PortExtended::CKey RADAR_KEYS[] = {
+    // The keys of [ContactList] (and the HUD keys this file defines).
+    float s_RebuildSeconds = 3.0f;
+    float s_SolarQueryRadius = 14000.0f;
+    int s_RangeMetresLimit = 2000;
+    int s_RangeDecimalLimit = 10000;
+    int s_RangeFarLimit = 99999;
+    bool s_ImportantShowsShips = true;
+    bool s_ImportantShowsSolars = true;
+    bool s_ImportantShowsHostileFreighters = true;
+    bool s_ImportantShowsHostileFighters = true;
+    bool s_ShipsFilterShowsPlayers = false;
+    bool s_AllPlayersShowFaction = false;
+    int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
+
+    const PortExtended::CEnumName CONTACT_FILTER_NAMES[] = {
+        {"important", CONTACT_FILTER_IMPORTANT},
+        {"ships", CONTACT_FILTER_SHIPS},
+        {"solars", CONTACT_FILTER_SOLARS},
+        {"loot", CONTACT_FILTER_LOOT},
+        {"all", CONTACT_FILTER_ALL},
+    };
+
+    const PortExtended::CKey CONTACT_LIST_KEYS[] = {
         PortExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
                             PortExtended::SIDE_CLIENT, "m",
                             "Radar range of a ship without a scanner. A scanner whose range is "
                             "below it limits the contact list, the cursor and the pick to its "
                             "range; a scanner at or above it does not.")
             .AtLeast(0.0),
+        PortExtended::Double("Hud", "player_name_drop", &g_PlayerNameDrop, 0.004,
+                             PortExtended::SIDE_CLIENT, "interface units",
+                             "How far a player's name sits lower than other names, in the contact "
+                             "list rows and in the target window's name lines."),
+        PortExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 3.0f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Time between two rebuilds of the contact list (which objects it "
+                            "lists, their order and range); 0 rebuilds every frame.")
+            .AtLeast(0.0),
+        PortExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Range within which the list shows stations, planets, jump gates and "
+                            "the other solars that are not large solars; lane rings, platforms, "
+                            "depots and nomads keep a 14000 m limit. "
+                            "In multiplayer this gives the player solars in the contact list at a "
+                            "longer range; servers that forbid it need their own check.")
+            .AtLeast(0.0),
+        PortExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
+                          PortExtended::SIDE_CLIENT, "m",
+                          "A range below this shows in whole metres; from it on in kilometres.")
+            .AtLeast(0.0),
+        PortExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
+                          PortExtended::SIDE_CLIENT, "m",
+                          "A kilometre range below this shows one decimal (5.2K); from it on "
+                          "whole kilometres (12K).")
+            .AtLeast(0.0),
+        PortExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 99999,
+                          PortExtended::SIDE_CLIENT, "m",
+                          "A range from this on shows as the far text instead of a number.")
+            .AtLeast(0.0),
+        PortExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The Important filter lists hostile ships and other players."),
+        PortExtended::Bool("ContactList", "important_shows_solars", &s_ImportantShowsSolars,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The Important filter lists near hostile solars and nomads."),
+        PortExtended::Bool("ContactList", "important_shows_hostile_freighters",
+                           &s_ImportantShowsHostileFreighters, true, PortExtended::SIDE_CLIENT,
+                           "The Important filter lists hostile freighters and miners."),
+        PortExtended::Bool("ContactList", "important_shows_hostile_fighters",
+                           &s_ImportantShowsHostileFighters, true, PortExtended::SIDE_CLIENT,
+                           "The Important filter lists hostile fighters (ships that are not "
+                           "freighters, miners, transports, capital ships or nomads)."),
+        PortExtended::Bool("ContactList", "ships_filter_shows_players", &s_ShipsFilterShowsPlayers,
+                           false, PortExtended::SIDE_CLIENT,
+                           "The Ships filter lists other players too (Important and All always "
+                           "do)."),
+        PortExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
+                           false, PortExtended::SIDE_CLIENT,
+                           "Every player's row starts with the faction short name; otherwise "
+                           "only a player on the watch list gets it."),
+        PortExtended::Enum("ContactList", "initial_filter", &s_InitialFilter,
+                           CONTACT_FILTER_IMPORTANT, CONTACT_FILTER_NAMES,
+                           PortExtended::SIDE_CLIENT,
+                           "Filter the contact list starts on whenever it is created: important, "
+                           "ships, solars, loot or all."),
     };
 
-    PortExtended::CRegistration s_RadarKeysRegistration(RADAR_KEYS);
+    PortExtended::CRegistration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
     // Set while building the list once an entry for the player's target (g_ContactTargetID)
     // has been pushed; RebuildContacts() adds the target itself when it is not.
@@ -121,14 +201,11 @@ namespace
     };
 
     float const UNLIMITED_RANGE = 1.0e30f;
-    float const SPATIAL_QUERY_RADIUS = 14000.0f;
     float const NEAR_RANGE_SQ = 196000000.0f;        // 14000^2
-    float const REBUILD_SECONDS = 3.0f;
     float const NAME_REFRESH_SECONDS = 30.0f;
     float const LABEL_WIDTH_SCALE = 125.0f;
     float const LABEL_WIDTH_FACTOR = 0.00125f;
     float const LABEL_SCALE = 0.16f;
-    double const GROUP_NAME_DROP = 0.004;
     float const ROW_STEP = 0.018f;
     float const ROW_TOP = -0.00199999847f;
     float const RANGE_ROW_OFFSET = 0.0075f;
@@ -279,12 +356,12 @@ namespace
         return byObject && object != nullptr && object->GetID() == targetID;
     }
 
-    // A client object that belongs in the large-solar vector: CObject radius above 200 (NaN is
-    // false) and OBJ_TRADELANE_RING clear.
+    // A client object that belongs in the large-solar vector: CObject radius above
+    // g_LargeSolarRadius (200; NaN is false) and OBJ_TRADELANE_RING clear.
     // Retail: 0x00540990
     bool IsLargeSolarCandidate(CClientGameobj* gameobj)
     {
-        if (!(gameobj->Cobject()->GetRadius() > 200.0f))
+        if (!(gameobj->Cobject()->GetRadius() > g_LargeSolarRadius))
         {
             return false;
         }
@@ -503,8 +580,8 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
     ClassName = "HUD_ContactList";
 
     m_ScrollPos = 0;
-    m_RebuildTimer = REBUILD_SECONDS;
-    m_FilterMode = CONTACT_FILTER_IMPORTANT;
+    m_RebuildTimer = s_RebuildSeconds;
+    m_FilterMode = s_InitialFilter;
     m_Dirty = 0;
     m_LastPanelMode = -1;
     m_Scanner = nullptr;
@@ -744,7 +821,8 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_NOTIFY_DOUBLE_CLICK)
     {
-        // A double click on a row -- select it and open the target view. No pick test here.
+        // A double click on a row -- select it and open the target view (with [TargetPanel]
+        // always_show_wireframe the contact list stays). No pick test here.
         for (int row = 0; row < 8; ++row)
         {
             if (a != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
@@ -753,7 +831,8 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 continue;
 
             SelectEntry((int)m_ScrollPos + row);
-            g_HUDTargetPanel->SetMode(TARGET_PANEL_TARGET);
+            g_HUDTargetPanel->SetMode(g_TargetPanelAlwaysWireframe ? TARGET_PANEL_CONTACT_LIST
+                                                                   : TARGET_PANEL_TARGET);
             PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
             return 1;
         }
@@ -1180,8 +1259,8 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
 void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, float rangeSq, unsigned excludeID)
 {
     // Ships (filters important, ships, all).
-    if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_SHIPS ||
-        m_FilterMode == CONTACT_FILTER_ALL)
+    if ((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsShips) ||
+        m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
     {
         int const shipKind = (int)ClientGameobjKind::SHIP;
         for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&shipKind); gameobj != nullptr;
@@ -1234,8 +1313,12 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             unsigned const typeBits = ship->GetType();
             if (ship->IsPlayer())
             {
-                // Other players, with "important" / "all" only.
-                if (m_FilterMode != CONTACT_FILTER_IMPORTANT && m_FilterMode != CONTACT_FILTER_ALL)
+                // Other players, with "important" / "all" only, and "ships" with
+                // s_ShipsFilterShowsPlayers.
+                bool const playersShown =
+                    m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL ||
+                    (m_FilterMode == CONTACT_FILTER_SHIPS && s_ShipsFilterShowsPlayers);
+                if (!playersShown)
                 {
                     continue;
                 }
@@ -1259,8 +1342,18 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             {
                 kind = CONTACT_NOMAD;
             }
-            // A hostile always, any other attitude with the "ships" or "all" filter.
-            if (attitude == -1 || m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
+            // A hostile always (a freighter or a fighter only while its key allows it), any
+            // other attitude with the "ships" or "all" filter.
+            bool hostileShown = attitude == -1;
+            if (kind == CONTACT_FREIGHTER && !s_ImportantShowsHostileFreighters)
+            {
+                hostileShown = false;
+            }
+            if (kind == CONTACT_SHIP && !s_ImportantShowsHostileFighters)
+            {
+                hostileShown = false;
+            }
+            if (hostileShown || m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
             {
                 m_Contacts.push_back(HUDContactEntry(kind, gameobjRw, 0.0f, 0, 0));
             }
@@ -1317,8 +1410,9 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
 void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
 {
     // Solars and everything else near (every filter but "ships").
-    if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_SOLARS ||
-        m_FilterMode == CONTACT_FILTER_ALL || m_FilterMode == CONTACT_FILTER_LOOT)
+    if ((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsSolars) ||
+        m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL ||
+        m_FilterMode == CONTACT_FILTER_LOOT)
     {
         bool const solarsShown = m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL;
 
@@ -1447,14 +1541,14 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             }
         }
 
-        // Everything within 14000 of the player in the object DB's spatial bucket
-        // (OBJ_SOLAR_NO_WAYPOINT_MASK), large solars left out. A system with no solar has no
-        // bucket and adds nothing here.
+        // Everything within s_SolarQueryRadius (14000) of the player in the object DB's spatial
+        // bucket (OBJ_SOLAR_NO_WAYPOINT_MASK), large solars left out. A system with no solar
+        // has no bucket and adds nothing here.
         ISpatialPartition* const spatial =
             GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
         Geometry::Sphere query;
         query.center = playerPos;
-        query.radius = SPATIAL_QUERY_RADIUS;
+        query.radius = s_SolarQueryRadius;
         SpatialQueryResult result;
         result.Capacity = 0x800;
         result.Count = 0;
@@ -1728,14 +1822,14 @@ void CHUD_ContactList::Draw()
     m_AllButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_ALL ? 1 : 0, 0);
     m_LootButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_LOOT ? 1 : 0, 0);
 
-    // Rebuild every 3 s, or when dirty. The sum stays unrounded for the compare and the
-    // subtraction; a NaN falls to the dirty test.
+    // Rebuild every s_RebuildSeconds (3 s), or when dirty. The sum stays unrounded for the
+    // compare and the subtraction; a NaN falls to the dirty test.
     bool rebuilt = false;
     double const timer = GetClientFrameTimeCapped() + m_RebuildTimer;
     m_RebuildTimer = (float)timer;
-    if (timer >= REBUILD_SECONDS || m_Dirty != 0)
+    if (timer >= s_RebuildSeconds || m_Dirty != 0)
     {
-        double const left = timer - REBUILD_SECONDS;
+        double const left = timer - s_RebuildSeconds;
         m_RebuildTimer = (float)left;
         if (left < 0.0)
         {
@@ -1978,7 +2072,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
             nameText->SetFont(m_PlayerNameFont);
         }
         nameText->RestoreHomeOffset();
-        nameText->Offset.y = (float)((double)nameText->Offset.y - GROUP_NAME_DROP);
+        nameText->Offset.y = (float)((double)nameText->Offset.y - g_PlayerNameDrop);
     }
     else
     {
@@ -2048,22 +2142,22 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
 
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
-    // The range text -- metres under 2000, "N.NK" under 10000, "NK" under 99999, else
-    // IDS_RANGE_FAR.
+    // The range text -- metres under s_RangeMetresLimit (2000), "N.NK" under
+    // s_RangeDecimalLimit (10000), "NK" under s_RangeFarLimit (99999), else IDS_RANGE_FAR.
     int const metres = (int)entry.Distance;
     char rangeText[0x2000];
     CNNTextControl* const rangeControl = m_RangeTexts[row];
-    if (metres < 2000)
+    if (metres < s_RangeMetresLimit)
     {
         _snprintf(rangeText, 0x2000, "%d", metres);
         rangeControl->SetNumberText(rangeText);
     }
-    else if (metres < 10000)
+    else if (metres < s_RangeDecimalLimit)
     {
         _snprintf(rangeText, 0x2000, "%d.%dK", metres / 1000, (metres % 1000) / 100);
         rangeControl->SetNumberText(rangeText);
     }
-    else if (metres < 99999)
+    else if (metres < s_RangeFarLimit)
     {
         _snprintf(rangeText, 0x2000, "%dK", metres / 1000);
         rangeControl->SetNumberText(rangeText);
@@ -2186,8 +2280,9 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
             }
             else
             {
-                // A player (or a watched NPC).
-                if (entry.WatchListed != 0)
+                // A player (or a watched NPC); the faction short name only for one on the
+                // watch list, or for every player with s_AllPlayersShowFaction.
+                if (entry.WatchListed != 0 || s_AllPlayersShowFaction)
                 {
                     unsigned group = 0;
                     if (Reputation::Vibe::GetAffiliation(vibe, group, false) == 0)

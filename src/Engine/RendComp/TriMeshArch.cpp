@@ -357,10 +357,16 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigne
     return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
 }
 
-// The first group's index count (the vector is not checked).
+// The first group's index count.
 // Retail: 0x06c23e80
 int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
 {
+    // A mesh without face groups (modded or damaged model) has no indices.
+    if (m_Owner->m_Groups.empty())
+    {
+        *out = 0;
+        return 0;
+    }
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
     *out = (int)first->IndexCount;
     return 0;
@@ -369,6 +375,9 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
 // Retail: 0x06c23e40
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest, int count)
 {
+    // A mesh without face groups has no indices to copy.
+    if (m_Owner->m_Groups.empty())
+        return -1;
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
     if ((unsigned long)count != first->IndexCount)
         return -1;

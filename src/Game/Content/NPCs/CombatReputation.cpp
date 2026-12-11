@@ -14,6 +14,7 @@
 #include "SpaceSupport/SpacePaths.h"           // FastLength
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
@@ -60,6 +61,49 @@ namespace
 
     // The attitude UpdateNpcReputations sets.
     float g_NpcAllyHostileAttitude = -0.6f;
+
+    // The reach of the ally hostility scan around each player ship and between its objects.
+    float s_AllyHostilityRange = 5000.0f;
+    // The scan's attitude at or above which A likes B (and C).
+    float s_AllyAttitude = 0.6f;
+    // The scan's attitude at or above which A does not turn hostile.
+    float s_AllyHostilityImmuneAttitude = 1.0f;
+    // The victim's attitude at or above which damage does not provoke it.
+    float s_FriendlyFireAttitude = 1.0f;
+    // The reputation change of destroying a destroyable depot's cargo pod.
+    float s_DepotDestroyedChange = -0.1f;
+
+    const PortExtended::CKey COMBAT_REPUTATION_KEYS[] = {
+        PortExtended::Float("NpcReputation", "ally_hostility_range", &s_AllyHostilityRange,
+                            5000.0f, PortExtended::SIDE_SERVER, "m",
+                            "Reach of the scan that turns NPCs hostile to whoever is hostile to "
+                            "their friends: objects within this of a player ship (at most 32), "
+                            "and friends and foes within this of each other.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcReputation", "ally_attitude", &s_AllyAttitude, 0.6f,
+                            PortExtended::SIDE_SERVER, "attitude",
+                            "Attitude at or above which that scan counts an NPC as the friend "
+                            "of another.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("NpcReputation", "ally_hostility_immune_attitude",
+                            &s_AllyHostilityImmuneAttitude, 1.0f, PortExtended::SIDE_SERVER,
+                            "attitude",
+                            "Attitude at or above which that scan never turns an NPC hostile "
+                            "to a party; above 1 no attitude protects.")
+            .Range(-1.0, 2.0),
+        PortExtended::Float("NpcReputation", "friendly_fire_attitude", &s_FriendlyFireAttitude,
+                            1.0f, PortExtended::SIDE_SERVER, "attitude",
+                            "Attitude of a damaged ship or base towards the attacker at or above "
+                            "which the damage does not provoke it; above 1 every hit provokes.")
+            .Range(-1.0, 2.0),
+        PortExtended::Float("Reputation", "depot_destroyed_change", &s_DepotDestroyedChange,
+                            -0.1f, PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation change with the owner (and its friends) when a player "
+                            "destroys a cargo pod of a destroyable depot.")
+            .Range(-2.0, 2.0),
+    };
+
+    PortExtended::CRegistration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
 
     void SendDamageReputation(unsigned int provoked, ObjectDamagedMessage const& event,
                               CSystemInfo const* system)
@@ -132,9 +176,10 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     unsigned int victimAffiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(victimRep, victimAffiliation);
 
-    // A destroyable depot's cargo pod at no health: -0.1 with empathy (x87: unordered skips).
+    // A destroyable depot's cargo pod at no health: s_DepotDestroyedChange with empathy (x87:
+    // unordered skips).
     if (victimType == OBJ_DESTROYABLE_DEPOT && event.RelativeHealth <= 0.0f && event.DamagedEquipType == EQUIP_TYPE_CARGO_POD)
-        ApplyFactionReputationChange(attackerRep, -0.1f, victimAffiliation, true);
+        ApplyFactionReputationChange(attackerRep, s_DepotDestroyedChange, victimAffiliation, true);
 
     if (attackerRep == -1)
         return;
@@ -143,8 +188,8 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     if (attackerAffiliation == NO_AFFILIATION && victimAffiliation == NO_AFFILIATION)
         return;
 
-    // Both attitudes above -0.6, the victim's below 1.0 (x87: unordered goes on at the 1.0
-    // test).
+    // Both attitudes above -0.6, the victim's below s_FriendlyFireAttitude (x87: unordered goes
+    // on at that test).
     float attackerAttitude = 0.0f;
     pub::Reputation::GetAttitude(attackerRep, victimRep, attackerAttitude);
     float victimAttitude = 0.0f;
@@ -153,7 +198,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
         return;
     if (victimAttitude <= -0.6f)
         return;
-    if (victimAttitude >= 1.0f)
+    if (victimAttitude >= s_FriendlyFireAttitude)
         return;
 
     // The system is not null-tested (as retail).
@@ -293,11 +338,11 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             if (playerShip == nullptr)
                 continue;
 
-            // Up to 32 objects within 5000.
+            // Up to 32 objects within s_AllyHostilityRange.
             Vector position;
             playerShip->GetPosition(&position);
             unsigned int const systemID = system->GetSystemID();
-            pub::System::ScanObjects(systemID, found, 0x20, position, 5000.0f,
+            pub::System::ScanObjects(systemID, found, 0x20, position, s_AllyHostilityRange,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |
                                      OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);
             std::vector<unsigned int>* missionObjects = system->GetMissionObjects();
@@ -395,8 +440,8 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 }
             }
 
-            // A, liking B within 5000, turns hostile when B (or C) is hostile to C (or B) within
-            // 5000 of B. The attitude tests below keep x87 unordered behaviour.
+            // A, liking B within s_AllyHostilityRange, turns hostile when B (or C) is hostile to C
+            // (or B) within s_AllyHostilityRange of B. The attitude tests below keep x87 unordered behaviour.
             for (unsigned int a = 0; a < count; ++a)
             {
                 NpcReputationScanEntry& entryA = g_NpcReputationScan[a];
@@ -412,10 +457,10 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                     NpcReputationScanEntry& entryB = g_NpcReputationScan[b];
                     if (entryB.Valid == 0 || entryB.SpaceObjID == 0)
                         continue;
-                    if (ScanDistance(entryA.Position, entryB.Position) > 5000.0)
+                    if (ScanDistance(entryA.Position, entryB.Position) > (double)s_AllyHostilityRange)
                         continue;
                     float const attitudeAB = entryA.Attitudes[b];
-                    if (attitudeAB < 0.6f)
+                    if (attitudeAB < s_AllyAttitude)
                         continue;
                     for (unsigned int c = 0; c < count; ++c)
                     {
@@ -435,7 +480,8 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             if ((entryC.Type & OBJ_TRADELANE_RING) != 0)
                                 continue;
                         }
-                        if (ScanDistance(entryB.Position, entryC.Position) > 5000.0)
+                        if (ScanDistance(entryB.Position, entryC.Position) >
+                            (double)s_AllyHostilityRange)
                             continue;
                         float const attitudeAC = entryA.Attitudes[c];
                         if (attitudeAC < -0.6f)
@@ -453,8 +499,8 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                         {
                             continue;
                         }
-                        bool const likesB = attitudeAB >= 0.6f;
-                        bool const likesC = attitudeAC >= 0.6f;
+                        bool const likesB = attitudeAB >= s_AllyAttitude;
+                        bool const likesC = attitudeAC >= s_AllyAttitude;
 
                         pub::Controller::ObjectPairMessage msg;
                         if (entryB.Affiliation == NO_AFFILIATION)
@@ -470,7 +516,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             bool const matches = 0.01 + 0.01 > gap;
                             if (matches)
                             {
-                                if (attitudeAC >= 1.0f)
+                                if (attitudeAC >= s_AllyHostilityImmuneAttitude)
                                     continue;
                                 pub::Reputation::SetAttitude(entryA.Reputation, entryC.Reputation,
                                                              g_NpcAllyHostileAttitude);
@@ -479,7 +525,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             }
                             else
                             {
-                                if (attitudeAB >= 1.0f)
+                                if (attitudeAB >= s_AllyHostilityImmuneAttitude)
                                     continue;
                                 pub::Reputation::SetAttitude(entryA.Reputation, entryB.Reputation,
                                                              g_NpcAllyHostileAttitude);
@@ -491,7 +537,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                         {
                             if (likesC)
                                 continue;
-                            if (attitudeAC >= 1.0f)
+                            if (attitudeAC >= s_AllyHostilityImmuneAttitude)
                                 continue;
                             if (!(attitudeAC <= -0.6f))
                                 continue;
@@ -502,7 +548,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                         }
                         else
                         {
-                            if (attitudeAB >= 1.0f)
+                            if (attitudeAB >= s_AllyHostilityImmuneAttitude)
                                 continue;
                             if (!(attitudeAB <= -0.6f))
                                 continue;

@@ -241,21 +241,30 @@ int FmtStr::Val::InitFromVoid(const void* src)
     if (tag == FmtStr::TAG_FMT_STR)
     {
         // A nested subtree: the bytes Unflatten consumed plus this node's 3-byte header.
-        // A failed allocation is not tested: Unflatten runs on the null subtree and faults, as
-        // in the original.
         FmtStr* sub = new (std::nothrow) FmtStr();
         Subtree = sub;
+        if (sub == nullptr)
+        {
+            // With the address space exhausted the node keeps a null subtree, as in
+            // AppendFmtStr; a scratch subtree measures the bytes to skip.
+            FmtStr scratch;
+            return scratch.Unflatten((void*)&rec->Subtree, 0) + 3;
+        }
         int const consumed = sub->Unflatten((void*)&rec->Subtree, 0);
         return consumed + 3;
     }
     if (tag == FmtStr::TAG_NAV_MARKER)
     {
-        // Data block: 5 dwords, filled with no null test.
+        // Data block: 5 dwords. With the address space exhausted the node keeps a null
+        // block, as in AppendNavMarker.
         NavMarker* block = new (std::nothrow) NavMarker;
-        const unsigned int* srcBlock = rec->Marker.Data;
-        for (int i = 0; i < 5; i++)
+        if (block != nullptr)
         {
-            block->Data[i] = srcBlock[i];
+            const unsigned int* srcBlock = rec->Marker.Data;
+            for (int i = 0; i < 5; i++)
+            {
+                block->Data[i] = srcBlock[i];
+            }
         }
         Marker = block;
         return 0x17;
@@ -362,10 +371,10 @@ void FmtStr::AppendValueNode(unsigned short tag, unsigned int value, ValueKind k
 }
 
 // Shared by operator= and the (id, list) constructor: free this chain, then copy src node by
-// node. TAG_NAV_MARKER gets a fresh block filled without a null test, TAG_FMT_STR a new FmtStr
-// (null on failure, else operator=); the source payload is not null-tested either. As in the
-// original, a failed node malloc stores 0 into the current link, and the next node's link is
-// then taken from that null node.
+// node. TAG_NAV_MARKER gets a fresh copy of the block, TAG_FMT_STR a new FmtStr (null on
+// failure, else operator=). A payload whose allocation failed stays null, and a null
+// source payload is not copied. A failed node malloc ends the chain at the nodes copied so
+// far.
 // Retail: 0x0630de20
 void FmtStr::CopyChain(Val const* src)
 {
@@ -374,30 +383,32 @@ void FmtStr::CopyChain(Val const* src)
     for (FmtStr::Val const* cur = src; cur != nullptr; cur = cur->Next)
     {
         FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-        if (node != nullptr)
-        {
-            node->Next = cur->Next;
-            node->Value = cur->Value; // the raw payload slot, whatever the tag
-            node->TypeTag = cur->TypeTag;
-            node->Flags = cur->Flags;
-            if (node->TypeTag == FmtStr::TAG_FMT_STR)
-            {
-                // A null subtree (VC6 new, hence nothrow) skips the copy.
-                FmtStr* const sub = new (std::nothrow) FmtStr();
-                if (sub != nullptr)
-                    *sub = *cur->Subtree;
-                node->Subtree = sub;
-            }
-            else if (node->TypeTag == FmtStr::TAG_NAV_MARKER)
-            {
-                // Filled without a null test.
-                FmtStr::NavMarker* const block = new (std::nothrow) FmtStr::NavMarker;
-                *block = *cur->Marker;
-                node->Marker = block;
-            }
-        }
         *link = node;
-        link = (node != nullptr) ? &node->Next : nullptr; // null after a failed malloc
+        // With the address space exhausted the copy ends here; the link stored above is null.
+        if (node == nullptr)
+            return;
+        node->Next = cur->Next;
+        node->Value = cur->Value; // the raw payload slot, whatever the tag
+        node->TypeTag = cur->TypeTag;
+        node->Flags = cur->Flags;
+        if (node->TypeTag == FmtStr::TAG_FMT_STR)
+        {
+            // A null subtree (VC6 new, hence nothrow) skips the copy.
+            FmtStr* const sub = new (std::nothrow) FmtStr();
+            if (sub != nullptr && cur->Subtree != nullptr)
+                *sub = *cur->Subtree;
+            node->Subtree = sub;
+        }
+        else if (node->TypeTag == FmtStr::TAG_NAV_MARKER)
+        {
+            FmtStr::NavMarker* block = nullptr;
+            if (cur->Marker != nullptr)
+                block = new (std::nothrow) FmtStr::NavMarker;
+            if (block != nullptr)
+                *block = *cur->Marker;
+            node->Marker = block;
+        }
+        link = &node->Next;
     }
 }
 
@@ -697,22 +708,18 @@ int FmtStr::Unflatten(void* src, unsigned int size)
     m_MadLibID = header->MadLibID;
     unsigned short const nodeCount = header->NodeCount;
 
-    // As in the original, a failed malloc stores 0 and advances the cursor by the previous step
-    // (initially the src pointer itself); the next node's link store then goes through null.
     unsigned char const* cursor = base + 6;
     Val** link = &m_Head;
-    std::uintptr_t step = (std::uintptr_t)src;
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
         Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
-        if (node != nullptr)
-        {
-            node->Next = nullptr;
-            step = (std::uintptr_t)node->InitFromVoid(cursor);
-        }
-        cursor += step;
+        // With the address space exhausted the chain ends at the nodes read so far.
+        if (node == nullptr)
+            break;
+        node->Next = nullptr;
+        cursor += node->InitFromVoid(cursor);
         *link = node;
-        link = (node != nullptr) ? &node->Next : nullptr; // null after a failed malloc
+        link = &node->Next;
     }
     return (int)(cursor - base);
 }

@@ -49,6 +49,7 @@
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IFont.h"
 #include "Render/IRenderPipeline.h"
+#include "Common/PortExtended.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -76,10 +77,27 @@ namespace
     float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4000000059604645f;
     // The flat map's depth in the info-card / legend / base-list modes.
     float const NAV_MAP_FLAT_DEPTH = -0.7099999785423279f;
-    // The legend mesh's stretch (doubles).
-    double const NAV_MAP_LEGEND_SCALE_X = 1.175;
-    double const NAV_MAP_LEGEND_SCALE_Y = 1.5;
-    // The band half-widths.
+    // The colour of a plain jump link band at its centre line and at its edges, bytes R, G, B, A
+    // ([NavMap] jump_link_colour, jump_link_edge_colour).
+    unsigned char s_JumpLinkColour[4] = {0x00, 0x40, 0x80, 0xff};
+    unsigned char s_JumpLinkEdgeColour[4] = {0x00, 0x10, 0x20, 0x00};
+
+    const PortExtended::CKey NAV_MAP_DRAW_KEYS[] = {
+        PortExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
+                             PortExtended::Rgba(0, 64, 128, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Colour of a jump connection on the universe map along its centre "
+                             "line; the band fades to jump_link_edge_colour at its sides."),
+        PortExtended::Colour("NavMap", "jump_link_edge_colour", &s_JumpLinkEdgeColour,
+                             PortExtended::Rgba(0, 16, 32, 0), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Colour of a jump connection on the universe map at the sides of "
+                             "its band."),
+    };
+
+    PortExtended::CRegistration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
+
+    // The route bands' half-width (a plain jump link's is g_NavMapJumpLinkWidth).
     float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;
     float const NAV_MAP_ROUTE_WIDTH = 0.003500000108033419f;
     // 255 in double.
@@ -104,8 +122,6 @@ namespace
     // The label frame's bounds.
     float const NAV_MAP_LABEL_MAX_RIGHT = 0.20999999344348907f;
     float const NAV_MAP_LABEL_MIN_LEFT = -0.20999999344348907f;
-    float const NAV_MAP_LABEL_MAX_DROP = 0.19200000166893005f;
-    float const NAV_MAP_LABEL_MIN_TOP = -0.1979999989271164f;
 
     // Win3DColor4Ub with the four bytes of an RGBA quad (every colour call of the band drawers
     // loads them from memory as R, G, B, A).
@@ -539,9 +555,9 @@ void CNNNavMap::Draw()
                 Transform legend;
                 legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
                 legend.rotation.e[0][0] = (float)(
-                    (double)legend.rotation.e[0][0] * NAV_MAP_LEGEND_SCALE_X);
+                    (double)legend.rotation.e[0][0] * g_NavMapUniverseStretchX);
                 legend.rotation.e[1][1] = (float)(
-                    (double)legend.rotation.e[1][1] * NAV_MAP_LEGEND_SCALE_Y);
+                    (double)legend.rotation.e[1][1] * g_NavMapUniverseStretchY);
                 engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
                 engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, nullptr);
             }
@@ -712,10 +728,9 @@ void CNNNavMap::DrawJumpLinks()
         to = *link->To->Mesh.GetPosition();
         if (link->Kind == NAV_MAP_LINK_PLAIN)
         {
-            // A plain link, blue {00,40,80,ff} fading to {00,10,20,00}.
-            unsigned char const center[4] = {0x00, 0x40, 0x80, 0xff};
-            unsigned char const edge[4] = {0x00, 0x10, 0x20, 0x00};
-            NavMapDrawBand(&from.x, &to.x, center, edge, NAV_MAP_LINK_WIDTH);
+            // A plain link, s_JumpLinkColour fading to s_JumpLinkEdgeColour.
+            NavMapDrawBand(&from.x, &to.x, s_JumpLinkColour, s_JumpLinkEdgeColour,
+                           g_NavMapJumpLinkWidth);
         }
         else if (link->Kind == NAV_MAP_LINK_BEST_PATH || link->Kind == NAV_MAP_LINK_WAYPOINT)
         {
@@ -1169,9 +1184,9 @@ bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
         return false;
     if (left < NAV_MAP_LABEL_MIN_LEFT)
         return false;
-    if ((double)h - (double)y > (double)NAV_MAP_LABEL_MAX_DROP)
+    if ((double)h - (double)y > (double)g_NavMapLabelBottomLimit)
         return false;
-    if (-(double)y < (double)NAV_MAP_LABEL_MIN_TOP)
+    if (-(double)y < (double)g_NavMapLabelTopLimit)
         return false;
 
     // ...and clear of every recorded one. A rect left of it, right of

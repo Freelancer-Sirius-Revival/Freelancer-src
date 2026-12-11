@@ -60,8 +60,9 @@ namespace
     // The number of registered descriptors, and registry[id] = &descriptor, a fixed 21-entry
     // array. Static zero-initialisation clears both ahead of every dynamic initialiser in this
     // translation unit.
+    int const BEHAVIOR_REGISTRY_SIZE = 0x15;
     int g_BehaviorCount;
-    CBehaviorTypeDesc* g_BehaviorRegistry[0x15];
+    CBehaviorTypeDesc* g_BehaviorRegistry[BEHAVIOR_REGISTRY_SIZE];
 } // namespace
 
 class CBehaviorTypeDesc
@@ -140,9 +141,9 @@ namespace
     CBehaviorTypeDescImpl<CDelayBehavior>            g_DescDelay(BEHAVIOR_DELAY, "Delay");
 } // namespace
 
-// GetBehaviorName and CreateBehavior index the registry by id with no range test, as in the
-// original: every id that reaches them is 0..20 (IBehaviorManager's CreateBehavior loop) or
-// BEHAVIOR_NONE (handled by GetBehaviorName). An out-of-range id reads past the array.
+// The game passes GetBehaviorName and CreateBehavior ids 0..20 (IBehaviorManager's
+// CreateBehavior loop) or BEHAVIOR_NONE (handled by GetBehaviorName); both are exported, and
+// an id outside the registry from another module gets no descriptor.
 
 // Retail: 0x062d1680
 int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
@@ -162,6 +163,9 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 {
     if (id == BEHAVIOR_NONE)
         return "BEHAVIOR_ID_NONE";
+    // An id outside the registry names no behavior.
+    if (id < 0 || id >= BEHAVIOR_REGISTRY_SIZE)
+        return nullptr;
     CBehaviorTypeDesc* desc = g_BehaviorRegistry[id];
     if (desc == nullptr)
         return nullptr;
@@ -171,6 +175,9 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 // Retail: 0x062d1630
 CBehavior* __cdecl CreateBehavior(int typeID)
 {
+    // An id outside the registry creates no behavior.
+    if (typeID < 0 || typeID >= BEHAVIOR_REGISTRY_SIZE)
+        return nullptr;
     CBehaviorTypeDesc* desc = g_BehaviorRegistry[typeID];
     if (desc == nullptr)
         return nullptr;

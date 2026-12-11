@@ -19,6 +19,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 
 #include <cstddef>
 #include <cstdio>
@@ -42,6 +43,26 @@ namespace
     // The [PlayerToughnessScale] points, filled by LoadPlayerToughnessScale and read by
     // RecalculateRank.
     std::vector<PlayerToughPt> g_PlayerToughnessScale;
+
+    // The highest rank a ptough_graph_pt line gives.
+    int s_RankMaxLevel = 0x28;
+    // RecalculateRank sets the player's rank and the money to the next rank from the worth.
+    bool s_RankFromWorth = true;
+
+    const PortExtended::CKey RANK_KEYS[] = {
+        PortExtended::Int("Rank", "max_level", &s_RankMaxLevel, 40, PortExtended::SIDE_SERVER,
+                          "level",
+                          "Highest rank a ptough_graph_pt line of [PlayerToughnessScale] gives; "
+                          "higher levels are lowered to it.")
+            .AtLeast(1.0),
+        PortExtended::Bool("Rank", "from_worth", &s_RankFromWorth, true,
+                           PortExtended::SIDE_SERVER,
+                           "The player's rank and the money needed for the next rank follow the "
+                           "player's worth; false leaves both as they are once the worth reaches "
+                           "the first ptough_graph_pt point."),
+    };
+
+    PortExtended::CRegistration s_RankKeysRegistration(RANK_KEYS);
 } // namespace
 
 // Called by CContentPlayerState::Load for unhandled [mPlayer] keys.
@@ -128,8 +149,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
                         experience = maxExperience;
                     maxExperience = experience;
 
-                    if (toughness > 0x28)
-                        toughness = 0x28;
+                    if (toughness > s_RankMaxLevel)
+                        toughness = s_RankMaxLevel;
                     else if (toughness < 1)
                         toughness = 1;
 
@@ -194,6 +215,8 @@ void CContentPlayerState::RecalculateRank()
             ++cursor;
         }
 
+        if (!s_RankFromWorth && lastAtOrBelow != cursor)
+            return;
         if (lastAtOrBelow != cursor)
             tableRank = (unsigned int)lastAtOrBelow->Toughness;
         else

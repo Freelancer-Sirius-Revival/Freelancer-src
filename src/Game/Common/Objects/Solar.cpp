@@ -16,6 +16,7 @@
 #include "Common/AnimDB.h"
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -28,6 +29,25 @@
 #include <string.h>
 
 using CmnCobject::GetObjectDBSystemID;
+
+// Helpers local to this file.
+namespace
+{
+    // CSolar::Init gives trade lane rings, like suns, the visit value 1.
+    bool s_TradeLaneRingsStartKnown = true;
+
+    const PortExtended::CKey SOLAR_KEYS[] = {
+        PortExtended::Bool("NavMap", "tradelane_rings_start_known", &s_TradeLaneRingsStartKnown,
+                           true, PortExtended::SIDE_CLIENT,
+                           "On: trade lane rings, like suns, count as visited in space from the "
+                           "start, whatever their visit line says. Off: only suns do; a ring "
+                           "counts as visited once the player has come near it. "
+                           "In multiplayer this gives the player the names of trade lane rings not "
+                           "yet visited; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
+} // namespace
 
 // Retail: 0x0629ad10
 IDString const& CSolar::GetLoadout() const
@@ -147,7 +167,9 @@ void CSolar::Init(CreateParms const& parms)
               parms.NicknameSrc.GetString());
     }
 
-    if ((m_TypeBits & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
+    unsigned const knownTypes =
+        s_TradeLaneRingsStartKnown ? (OBJ_SUN | OBJ_TRADELANE_RING) : OBJ_SUN;
+    if ((m_TypeBits & knownTypes) != 0)
         m_VisitValue = 1;
 
     InitDockingPoints(dockWithBaseID);

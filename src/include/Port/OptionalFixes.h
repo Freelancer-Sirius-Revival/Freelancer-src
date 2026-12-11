@@ -6,8 +6,9 @@
 // compiler command line (MSVC also reads /D options from the CL environment variable) or all at
 // once with /DFL_OPTIONAL_FIXES_ALL (or =1; =0 leaves them off, as an unset macro does). The code
 // tests the macro with #if at the place of the fix and keeps retail's code in the #else branch.
+// FL_FIX_NEAR_SHIP_UPDATE_ONCE, the last entry, is the exception: it is 1 unless it is set to 0.
 //
-// Port-only: no retail counterpart; with every macro off the code is retail's.
+// Port-only: no retail counterpart; with every macro at 0 the code is retail's.
 
 #pragma once
 
@@ -118,6 +119,22 @@
 #define FL_FIX_FX_ANIMATED_TRANSFORM_KEYS FL_OPTIONAL_FIXES_DEFAULT
 #endif
 
+// Effect mesh name. The mesh appearance of the effects (FxMeshAppearance) asks the client's mesh
+// factory for one mesh per particle and passes its MeshApp_MeshName; retail's factory
+// (CFLFXMeshFactory::CreateMesh) never reads it and formats "fx\misc\%s.3db" with a null
+// pointer, so every load is "fx\misc\(null).3db", fails, and the appearance shows nothing. The
+// fix formats the name (at most 19 characters; a longer one fails as in retail). For the player:
+// nothing in the stock game. Of the two stock effect files with a mesh appearance, gf_tlr_tube.ale
+// (effect gf_TLR_tube, mesh TLRtube, fx\misc\tlrtube.3db: an animated energy tube 310 m across
+// and 1257 m long) is registered in misc_ale.ini but used by no [Effect], and the asteroid ring
+// of the main menu's volcano planet scene (intro_volcanoplanet.ale, meshes beryl_asteroid10, 30
+// and 90) names files under fx\misc that do not exist. Data that uses gf_TLR_tube, or puts a mesh
+// under fx\misc with the appearance's name, shows the mesh. Code:
+// src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp, CFLFXMeshFactory::CreateMesh.
+#ifndef FL_FIX_FX_MESH_NAME
+#define FL_FIX_FX_MESH_NAME FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
 // NPC attack candidate that slides into a removed slot. When an NPC picks its target among
 // several candidates (CTargetManager::SelectAttackCandidate), a player ship whose
 // targeted-enemy count is above the clamp maximum is dropped from the candidate array by
@@ -139,4 +156,61 @@
 // Code: src/Game/Common/AI/TargetManager.cpp, CTargetManager::SelectAttackCandidate.
 #ifndef FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 #define FL_FIX_NPC_ATTACK_CANDIDATE_SKIP FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Population exclusion sphere system. A random mission keeps random NPC population out of a
+// 10000 m sphere around its target ships and its main battle once a player comes within 10000 m
+// (CRmVignetteMachine). Retail stores only the sphere's centre and radius, so the sphere applies
+// at those coordinates in every system. The fix stores the mission's system with the sphere and
+// applies it only there; the spheres of story missions (Act_RandomPopSphere) keep applying in
+// every system. For the player: in multiplayer, players in other systems near the coordinates of
+// another player's running random mission get random NPC traffic again (retail: none within
+// 10000 m, and spawn points there are rejected). In single player the difference is limited to
+// the seconds between leaving the mission's system and the mission's failure. Code:
+// src/Game/Content/SpaceSupport/SpacePop.cpp, SpacePopSpheresOfSystem and SphereMatches.
+#ifndef FL_FIX_POP_SPHERE_SYSTEM
+#define FL_FIX_POP_SPHERE_SYSTEM FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Vignette exclusion zones as mission zones. Retail makes every zone whose nickname contains
+// "vignette" a lawful random mission zone (SystemZone::Parse), and so also the asteroid field
+// exclusion zones of the vignettes (stock: 72 zones named *_vignetteN_exclusion, size 600, each
+// on a destroy_vignette zone of vignette_type exclusion). The fix leaves out a zone that has an
+// exclusion property flag or "exclusion" in its nickname. For the player: lawful random
+// missions no longer pick these zones. 16 spots that the system files offer only for unlawful
+// missions get no lawful missions any more, and 56 spots are no longer picked a second time
+// with vignette type open, which put vignettes meant for open space into the asteroid field's
+// hole. Code: src/Game/Content/Universe/SystemZoneEnumerator.cpp, SystemZone::Parse.
+#ifndef FL_FIX_VIGNETTE_EXCLUSION_ZONES
+#define FL_FIX_VIGNETTE_EXCLUSION_ZONES FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Nebula exclusion shell tint. An [Exclusion Zones] section of a nebula file may name a
+// zone_shell mesh and an exclusion_tint for it. The original never gives the tint a value when
+// the exclusion_tint line is missing, so the shell is drawn with whatever the memory holds; in
+// practice that is black and the shell does not show. The port starts the tint at black. The
+// fix starts it at white, the untinted shell. For the player: inside the exclusion zones of five
+// stock nebulas (ku02_keiun, ku02_saiun, ku02_shiun in system Ku02; ku04_hiryo, ku04_hiyo in Ku04, Honshu)
+// the dark pocket gets whitish, mottled shell wisps over the whole view, brighter in Honshu.
+// Client only. Code: src/Freelancer/Client/Space/Environment/NebulaEffect.cpp, the zone shell
+// created for an [Exclusion Zones] section.
+#ifndef FL_FIX_NEBULA_SHELL_TINT
+#define FL_FIX_NEBULA_SHELL_TINT FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Near-ship update once per step; on by default. Each server step CStarSystem::UpdateNearShips
+// lists every object within 10 km of a player's ship (once per player whose ship is that near)
+// and every solar with queued dock requests (once per queued request), and updates each entry
+// left after a de-duplication. With the macro at 1 (the default) every later copy of an object
+// is removed, so each object is updated once per step. A build with
+// /DFL_FIX_NEAR_SHIP_UPDATE_ONCE=0 has the original's timing: only the first later copy is
+// removed, so an object listed three or four times is updated twice per step, five or six times
+// three times. What a server owner gets by switching it off: objects near three or more
+// players, and a docking solar with several queued dock requests near a player (in single
+// player too: a busy station or planet), run everything their update advances (equipment such
+// as the refire of guns, AI and other timers) two or more times as fast. Server only. Not
+// affected by FL_OPTIONAL_FIXES_ALL. Code: src/Game/Server/Space/StarSystem.cpp,
+// CStarSystem::UpdateNearShips.
+#ifndef FL_FIX_NEAR_SHIP_UPDATE_ONCE
+#define FL_FIX_NEAR_SHIP_UPDATE_ONCE 1
 #endif

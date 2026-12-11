@@ -260,8 +260,8 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     m_Background.TileHeight = 0.0533f;
     m_Background.Name.assign("ChatBackground");
 
-    m_NormWidth = 0.46f;
-    m_NormHeight = 0.065f;
+    m_NormWidth = g_ChatInputWidth;
+    m_NormHeight = g_ChatInputHeight;
 
     // The five target prefixes -- the IDS text with its last paragraph stripped, or
     // CJustifyNode(1) + the English debug text.

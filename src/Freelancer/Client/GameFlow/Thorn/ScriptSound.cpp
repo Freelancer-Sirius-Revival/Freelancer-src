@@ -143,8 +143,9 @@ bool CThornSound::IsHoldingScript() const
 // message is an FDUMP and m_Arch keeps its value.
 //
 // The receiver of ResolveBgcsContextToken is actor as it came back from the spawn table's
-// FindActor (only CThornDeformable answers with one: its CCharacterObject); with no actor it is
-// called on a null receiver, as in the original -- no guard.
+// FindActor (only CThornDeformable answers with one: its CCharacterObject). With no actor (no
+// spawned character carries the sound's speaker name) a context token leaves the voice
+// unresolved, m_Arch keeping its value.
 // Retail: 0x004570a0
 void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
 {
@@ -157,20 +158,27 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         _stricmp(m_Template, "$BGCS_My_Faction_ML") == 0 ||
         _stricmp(m_Template, "$BGCS_My_Faction_FM") == 0)
     {
+        if (talker == nullptr)
+            return;
         messageName = talker->ResolveBgcsContextToken(m_Template);
         m_HoldScript = 0;
     }
     if (_stricmp(m_Template, "$BGCS_Faction_Rebuff_ML") == 0 ||
         _stricmp(m_Template, "$BGCS_Faction_Rebuff_FM") == 0)
     {
+        if (talker == nullptr)
+            return;
         messageName = talker->ResolveBgcsContextToken(m_Template);
         m_HoldScript = 1;
     }
 
-    // The buffer is 0x100 bytes; the copy is unbounded, as in the original.
+    // The buffer is 0x100 bytes. A longer template (a modded script) leaves the voice
+    // unresolved.
     char scratch[0x100];
     if (_strnicmp(m_Template, "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
     {
+        if (strlen(m_Template) >= sizeof(scratch))
+            return;
         strcpy(scratch, m_Template);
         char* const underscore = strrchr(scratch, '_');
         int const count = MsvcrtAtoi(underscore + 1);

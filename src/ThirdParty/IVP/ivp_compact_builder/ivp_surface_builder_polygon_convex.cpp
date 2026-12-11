@@ -141,8 +141,8 @@ IVP_SurfaceBuilder_Polygon_Convex::~IVP_SurfaceBuilder_Polygon_Convex()
 }
 
 // tetras->edge_hash = new IVP_Hash(0x1f4, 8, 0) for the duration of
-// make_triangles, then destroyed and cleared. An error leaves tetras and
-// c_ledge null (the tetra object leaks, as in the original). Otherwise
+// make_triangles, then destroyed and cleared. An error frees the tetra object
+// and leaves tetras and c_ledge null. Otherwise
 // calc_hesse on every triangle, pair_pierce_triangles, the front triangles
 // into a vector, the generator compiles them into a 16-byte aligned block
 // (not zeroed on this path) and c_ledge = that block.
@@ -159,6 +159,8 @@ void IVP_SurfaceBuilder_Polygon_Convex::init_surface_manager_polygon()
     tetras->edge_hash = nullptr;
     if (Error != nullptr)
     {
+        // A polygon that cannot be triangulated builds no ledge; its tetra object is freed.
+        delete tetras;
         tetras = nullptr;
         c_ledge = nullptr;
         return;

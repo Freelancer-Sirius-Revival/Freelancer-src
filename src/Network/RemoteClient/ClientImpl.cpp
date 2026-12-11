@@ -308,7 +308,11 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, u
 }
 
 void CClientImpl::DumpPacketStats(const char* name) {
-    RPCGetRemotePacketFactory()->DumpStats(name);
+    // The factory is null when its first allocation failed.
+    CPacketFactory* const factory = RPCGetRemotePacketFactory();
+    if (factory == nullptr)
+        return;
+    factory->DumpStats(name);
 }
 
 void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) {

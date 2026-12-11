@@ -39,6 +39,7 @@
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
 
@@ -62,6 +63,35 @@ namespace
         "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
     char const g_FriendlyBarMesh[] =
         "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
+
+    // Outside single player the worth row is shown (the next-level row stays hidden).
+    bool s_ShowWorthInMultiplayer = false;
+
+    // The groups the constructor gives visit flags 0x41, separated by commas
+    // ([PlayerInfo] always_listed_factions).
+    char s_AlwaysListedFactions[0x100] = "li_p_grp";
+
+    const PortExtended::CKey PLAYER_INFO_KEYS[] = {
+        PortExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
+                           false, PortExtended::SIDE_CLIENT,
+                           "The player information page shows the player's worth in "
+                           "multiplayer too."),
+        PortExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
+                           "li_p_grp", PortExtended::SIDE_CLIENT,
+                           "Groups the reputation screen lists from the start, by nickname of "
+                           "at most 15 characters: the client marks them visited and tells the "
+                           "server, which keeps the mark in the save.")
+            .List(),
+    };
+
+    PortExtended::CRegistration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
+
+    // The statistics hidden outside single player: worth (1, unless the key shows it) and next
+    // level (2).
+    bool IsMultiplayerHiddenStat(unsigned stat)
+    {
+        return stat == 2 || (stat == 1 && !s_ShowWorthInMultiplayer);
+    }
 
     wchar_t const g_IntFormat[] = L"%d";
     wchar_t const g_TimeFormat[] = L"%.02d:%.02d:%.02d";
@@ -156,10 +186,16 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
         m_StatHeadings[stat] = nullptr;
     }
 
-    // The "li_p_grp" group gets visit flags 0x41, told to the server.
-    FixedString<16> groupName;
-    groupName = "li_p_grp";
-    SetPlayerVisitFlags(Reputation::GetID(groupName), 0x41, true);
+    // Each group of [PlayerInfo] always_listed_factions gets visit flags 0x41, told to the
+    // server.
+    char name[0x40];
+    char const* cursor = s_AlwaysListedFactions;
+    while ((cursor = PortExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
+    {
+        FixedString<16> groupName;
+        groupName = name;
+        SetPlayerVisitFlags(Reputation::GetID(groupName), 0x41, true);
+    }
 
     g_NNPlayerInfo = this;
 }
@@ -290,7 +326,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     }
 
     // The heading / value pairs, top down from 0.19. Outside single player the worth and
-    // next-level pairs (table entries 1 and 2) are hidden and take no room.
+    // next-level pairs (table entries 1 and 2, see IsMultiplayerHiddenStat) are hidden and take
+    // no room.
     float y = 0.0f;
     int pair = 0;
     unsigned tableIndex = 0;
@@ -319,7 +356,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             m_StatValues[pair] = CreateTextControl(controlName,"ItemName", &statPosition, nullptr, 0.188f,
                                                  0.04f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
 
-            if (!SinglePlayer() && (tableIndex == 1 || tableIndex == 2))
+            if (!SinglePlayer() && IsMultiplayerHiddenStat(tableIndex))
             {
                 heading->HideAndDeactivate();
                 m_StatValues[pair]->HideAndDeactivate();
@@ -363,14 +400,14 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (a == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
-        // Every statistic shown again (outside single player not the worth and next-level
-        // pairs).
+        // Every statistic shown again (outside single player not the ones
+        // IsMultiplayerHiddenStat names).
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
         m_CloseInfocardButton->HideAndDeactivate();
         m_CloseInfocardText->HideAndDeactivate();
         for (int stat = 0; stat < 13; ++stat)
         {
-            if (SinglePlayer() || (stat != 1 && stat != 2))
+            if (SinglePlayer() || !IsMultiplayerHiddenStat((unsigned)stat))
             {
                 m_StatValues[stat]->ShowAndActivate();
                 m_StatHeadings[stat]->ShowAndActivate();
@@ -647,9 +684,9 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
 // Retail: 0x004a8e80
 void CNNPlayerInfo::ShowFactionInfocard(int row)
 {
-    if (m_Factions.empty())
+    // The row lies past the list when a stats packet shortens it after Draw showed the row.
+    if (row < 0 || row >= m_FactionCount)
         return;
-    // row is not tested against the count.
     unsigned const groupID = m_Factions.data()[row].GroupID;
     unsigned const infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)

@@ -54,6 +54,8 @@
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DALib\MD5Hash.h" />
     <ClInclude Include="..\..\include\DALib\Net.h" />
+    <ClInclude Include="..\..\include\DALib\ConnectionSettings.h" />
+    <ClInclude Include="ConnectionTable.h" />
     <ClInclude Include="DPNetCodec.h" />
   </ItemGroup>
   <ItemGroup>
@@ -63,6 +65,7 @@
     <ClCompile Include="DPNetCodec.cpp" />
     <ClCompile Include="DPClient.cpp" />
     <ClCompile Include="DPClientProxy.cpp" />
+    <ClCompile Include="ConnectionTable.cpp" />
     <ClCompile Include="DPServer.cpp" />
     <ClCompile Include="GunWrapper.cpp" />
   </ItemGroup>

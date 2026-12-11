@@ -22,6 +22,9 @@
 // gundll.dll's interfaces, used by CGunWrapper.
 #include "GunDll/GunDll.h"
 
+// The limits on connections that have not logged in yet (CDPServer::SetConnectionSettings).
+#include "ConnectionSettings.h"
+
 #include <list>
 #include <cstddef>
 #include <string>
@@ -296,6 +299,13 @@ public:
 
     void DispatchMsgs();
 
+    // Port-only. The limits on connections that have not logged in yet and the session's
+    // signing; called before BeginHosting.
+    void SetConnectionSettings(const CConnectionSettings& settings);
+    // Port-only. The server has accepted the login of proxy's connection, which ends its login
+    // time.
+    void NoteLoginAccepted(CDPClientProxy* proxy);
+
     static unsigned long GetLastMsgTimestamp();
     static void CrashCleanup();
 
@@ -339,6 +349,9 @@ public:
     IGunConnection::ConnectStatus GetStatus();
     void Update();
     static void Shutdown();
+    // How long Shutdown waits for each worker thread, in milliseconds (INFINITE without
+    // end, the default). Port-only: freelancer.exe sets it from port_extended.ini.
+    static void SetShutdownWait(unsigned long milliseconds);
 
     // Inline: freelancer.exe exports its own copies of these four.
     IGunConnection* GetConnection()

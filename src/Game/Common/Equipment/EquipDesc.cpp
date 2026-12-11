@@ -15,6 +15,7 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
 #include "DACOM/DACOM.h"
+#include "Objects/ObjectInternal.h"
 
 #include <cstddef>
 #include <list>
@@ -171,13 +172,16 @@ void EquipDesc::SetOwner(int newOwner)
     Owner = (unsigned)newOwner;
 }
 
-// Only cargo-bay items with a nonzero ArchID occupy space. The product is returned unrounded
-// (hence double). An item whose equipment does not exist (from a save file or the network)
-// occupies no space; the silent lookup keeps the log to one line per id.
+// Only cargo-bay items (cargo and internal equipment) with a nonzero ArchID occupy space; with
+// [Cargo] external_equipment_uses_hold set, mounted external items do as well. The product is
+// returned unrounded (hence double). An item whose equipment does not exist (from a save file
+// or the network) occupies no space; the silent lookup keeps the log to one line per id.
 // Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
-    if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value || ArchID == 0)
+    if (ArchID == 0)
+        return 0.0;
+    if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value && !CmnCobject::g_ExternalEquipmentUsesHold)
         return 0.0;
     Archetype::CEquipmentArchetype* arch = Archetype::g_EquipmentDB.Find(ArchID);
     if (arch == nullptr)

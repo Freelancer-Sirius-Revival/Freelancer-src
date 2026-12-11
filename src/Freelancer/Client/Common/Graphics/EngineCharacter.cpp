@@ -28,6 +28,9 @@ namespace
 {
     char const g_EngineCharacterH[] = "cmn\\EngineCharacter.h";
 
+    // The accessory holders of a body (EngineCharacterBody::m_Accessories).
+    int const ACCESSORY_HOLDER_COUNT = 4;
+
     // The text of a string; empty when it holds none.
     char const* CStrOrEmpty(std::string const& text)
     {
@@ -390,13 +393,13 @@ bool EngineCharacterBody::Build(Costume const& key)
         m_Deformable = desc.CreateDeformable();
     }
 
-    // The accessories, as FindOrCreate's loop (the same off-by-one bound; the holder pointer
-    // advanced for every index).
+    // The accessories, as FindOrCreate's loop (the same bound; the holder pointer advanced for
+    // every index).
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
-        if ((unsigned)index > 4)
+        if (index >= ACCESSORY_HOLDER_COUNT)
             break;
         Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
@@ -539,14 +542,13 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         body->m_Deformable = desc.CreateDeformable();
     }
 
-    // As in the original, the bound is `index > 4`, so a costume with five or more accessories
-    // reaches index 4 -- one holder past the four the body has, over m_AnimNames[0]. Shipped
-    // costume tables never have that many.
+    // A costume with more accessories than the body has holders (five or more, from modded
+    // costume data or a packet's costume) gets the first four.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &body->m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
-        if ((unsigned)index > 4)
+        if (index >= ACCESSORY_HOLDER_COUNT)
             break;
         Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)

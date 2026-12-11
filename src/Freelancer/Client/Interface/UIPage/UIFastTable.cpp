@@ -554,10 +554,11 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
         return;
     }
     // As in the original, the first column edges are compared twice, the same way (unordered
-    // counts as unequal), and both are read without an emptiness test.
+    // counts as unequal). A table without columns (a page file table line with 0 columns) has
+    // no first edge to compare.
     float const* const inCols = in->Cols.data();
     float const* const ownCols = m_ColEdges.data();
-    if (inCols[0] != ownCols[0] || inCols[0] != ownCols[0])
+    if (!m_ColEdges.empty() && (inCols[0] != ownCols[0] || inCols[0] != ownCols[0]))
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_UIFastTableSource, 0x1d0,
               "Table state does not match table.\n");
@@ -932,10 +933,10 @@ void CUIFastTable::Update()
     if (!(local.y > bottom))
         return;
 
-    // The column under x. The first edge is read without an emptiness test; the count is taken
-    // once. Unordered moves on.
+    // The column under x; the count is taken once. Unordered moves on. A table without columns
+    // or rows (a page file table line with a count of 0) finds none.
     float const* const colData = m_ColEdges.data();
-    float colPrev = colData[0];
+    float colPrev = m_ColEdges.empty() ? 0.0f : colData[0];
     float colNext = 0.0f;
     unsigned const colCount = (unsigned)m_ColEdges.size();
     for (unsigned index = 0; index < colCount; ++index)
@@ -951,7 +952,7 @@ void CUIFastTable::Update()
 
     // The row under y, the same way (edges go down).
     float const* const rowData = m_RowEdges.data();
-    float rowPrev = rowData[0];
+    float rowPrev = m_RowEdges.empty() ? 0.0f : rowData[0];
     float rowNext = 0.0f;
     unsigned const rowCount = (unsigned)m_RowEdges.size();
     for (unsigned index = 0; index < rowCount; ++index)
@@ -1084,6 +1085,9 @@ void CUIFastTable::Update()
 
 void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
 {
+    // A table without columns (a page file table line with 0 columns) has no row to draw.
+    if (m_ColEdges.empty())
+        return;
     Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rgba));
     Win3DBegin(WIN3D_QUADS);
     Win3DVertex3f(m_ColEdges[0], m_RowEdges[row], 0.0f);
@@ -1171,6 +1175,9 @@ void CUIFastTable::Draw()
     Win3DEnd();
 
     if (m_RowHighlights != 0 || m_Hovered == 0)
+        return;
+    // A table without columns has no row to outline.
+    if (m_ColEdges.empty())
         return;
 
     // Without quads the hovered row is outlined -- together with the neighbouring rows of the
@@ -1261,9 +1268,10 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             m_Dragging = 1;
             return true;
         }
-        // The press lands on a cell that is not selected: (row << 16) | column to the parent,
-        // which is read without a null test.
-        m_Parent->ProcessMessage(WIN_MSG_PRESS, self, (m_HoverRow << 16) | m_HoverColumn);
+        // The press lands on a cell that is not selected: (row << 16) | column to the parent.
+        // A table without a parent (a root window) tells nobody, as for the messages above.
+        if (m_Parent != nullptr)
+            m_Parent->ProcessMessage(WIN_MSG_PRESS, self, (m_HoverRow << 16) | m_HoverColumn);
         return true;
     }
 

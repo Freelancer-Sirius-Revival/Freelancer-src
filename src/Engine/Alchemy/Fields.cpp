@@ -714,6 +714,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamField::CloneNode(IDAComponent** out)
     {
         CFLBeamField* const node = new (std::nothrow) CFLBeamField(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitNodeFromArchetype(this);
         *out = node;
         return GR_OK;

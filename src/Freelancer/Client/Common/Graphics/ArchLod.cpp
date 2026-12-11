@@ -7,6 +7,7 @@
 #include "ArchLod.h"
 
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -46,6 +47,22 @@ namespace Archetype
         float g_ArchLODScale = 1.0f;
         unsigned char g_ArchLODWarned = 0;
 
+        // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
+        // lod_range_scale of port_extended.ini).
+        float s_LODRangeScale = 1.0f;
+
+        const PortExtended::CKey ARCH_LOD_KEYS[] = {
+            PortExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 1.0f,
+                                PortExtended::SIDE_CLIENT, "factor",
+                                "Factor on every LODranges distance of the ship, solar and "
+                                "equipment archetypes as they are read: above 1 the detailed "
+                                "models stay longer and objects are drawn farther away. The "
+                                "level of detail option scales on top of it.")
+                .AtLeast(0.0),
+        };
+
+        PortExtended::CRegistration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
+
         // The range scale is a double constant.
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
         static double const ARCH_LOD_RANGE_SCALE = 0.700208;
@@ -53,8 +70,7 @@ namespace Archetype
         // The LOD ranges of one mesh onto the renderer; returns 1 on every path.
         // EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
         // ComputeLODPickThis directly with (-1, mesh, 0, context). Nothing is null-tested.
-        // When the renderer reports more than eight levels, the reads run past Ranges into the
-        // members that follow it, as in the original.
+        // The range walks stop at the -1 after the last range, which lies within Ranges.
         int __cdecl ApplyArchLODRanges(ArchetypeIndex parentOrNeg1, ArchetypeIndex meshHandle, int /*Zero*/,
                                        void* contextRaw)
         {
@@ -113,10 +129,12 @@ namespace Archetype
             if (cap > lodCount)
                 cap = lodCount;
 
-            // Both compares are false when unordered (x87).
+            // Both compares are false when unordered (x87). A mesh with more than eight levels (a
+            // modded model) is tested on the last range slot, Ranges[8].
+            int const farSlot = lodCount < 8 ? lodCount : 8;
             bool farClamp = false;
-            if ((double)raw[lodCount] < (double)ARCH_LOD_FAR_CUTOFF &&
-                (double)g_ArchLODScale * (double)raw[lodCount] >
+            if ((double)raw[farSlot] < (double)ARCH_LOD_FAR_CUTOFF &&
+                (double)g_ArchLODScale * (double)raw[farSlot] >
                     (double)ARCH_LOD_FAR_CUTOFF)
                 farClamp = true;
 
@@ -252,7 +270,7 @@ namespace Archetype
             unsigned index = 0;
             while (!reader->IsValueEmpty(index) && index < 8)
             {
-                node->Ranges[index] = reader->GetValueFloat(index);
+                node->Ranges[index] = reader->GetValueFloat(index) * s_LODRangeScale;
                 index += 1;
             }
             node->Ranges[index] = -1.0f;

@@ -11,6 +11,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
@@ -20,6 +21,9 @@
 #include "NeuroNet/NNModal.h"
 #include "Letterbox.h"
 #include "Interface/Win3D.h"
+
+// Whether mouse flight steers the ship in the turret view ([TurretView] mouse_flies_ship).
+bool g_TurretViewMouseFliesShip = false;
 
 // Helpers local to this file.
 namespace
@@ -93,6 +97,41 @@ namespace
         CEquip* const eq = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
         return CEEngine::Cast(eq);
     }
+
+    // IBehaviorManager::UpdateCurrentBehaviorDirection, unless the direction is not zero and the
+    // rear view is up, or the turret view is up and turretViewBlocks is set. NaN is not zero; the
+    // HUD status is read without a null test.
+    void SetDirectionUnlessViewBlocks(float x, float y, float z, bool turretViewBlocks)
+    {
+        bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
+        if (!dirIsZero && ((turretViewBlocks && HUDStatusIsTurretView()) || HUDStatusIsRearView()))
+            return;
+
+        IBehaviorManager* const manager = PlayerBehaviorManager();
+        if (manager == nullptr)
+            return;
+
+        Vector dir;
+        dir = {x, y, z};
+        manager->UpdateCurrentBehaviorDirection(dir);
+    }
+
+    // SetPlayerCruise(false) also sets the throttle to 0 ([Cruise] zero_throttle_on_exit).
+    bool s_ZeroThrottleOnCruiseExit = false;
+
+    const PortExtended::CKey PLAYER_BEHAVIOR_KEYS[] = {
+        PortExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
+                           PortExtended::SIDE_CLIENT,
+                           "In the turret view mouse flight steers the ship and the mouse no "
+                           "longer turns the turret camera; otherwise the mouse turns the "
+                           "camera."),
+        PortExtended::Bool("Cruise", "zero_throttle_on_exit", &s_ZeroThrottleOnCruiseExit, false,
+                           PortExtended::SIDE_CLIENT,
+                           "Leaving cruise sets the player's throttle to 0, so the ship slows "
+                           "down (by drag) instead of flying on at full throttle."),
+    };
+
+    PortExtended::CRegistration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
 } // namespace
 
 // Retail: 0x0054baf0
@@ -156,6 +195,8 @@ void SetPlayerCruise(bool on)
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorCruise(on);
+    if (!on && s_ZeroThrottleOnCruiseExit)
+        SetPlayerThrottle(0.0f);
 }
 
 // Retail: 0x004c7ac0
@@ -207,18 +248,7 @@ float GetLastPlayerThrottle()
 // Retail: 0x004c78d0
 void SetPlayerBehaviorDirectionGated(float x, float y, float z)
 {
-    // NaN is not zero; the HUD status is read without a null test.
-    bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
-    if (!dirIsZero && (HUDStatusIsTurretView() || HUDStatusIsRearView()))
-        return;
-
-    IBehaviorManager* const manager = PlayerBehaviorManager();
-    if (manager == nullptr)
-        return;
-
-    Vector dir;
-    dir = {x, y, z};
-    manager->UpdateCurrentBehaviorDirection(dir);
+    SetDirectionUnlessViewBlocks(x, y, z, g_TurretViewKeysTurnCamera);
 }
 
 // Retail: 0x004c7b90
@@ -357,7 +387,9 @@ void UpdateMouseFlightDirection()
             ((double)adjustedY - (double)halfH) /
             (double)halfH);
 
-        SetPlayerBehaviorDirectionGated(normX, normY, 0.0f);
+        // The mouse path's own copy of the gate; the turret view blocks it unless mouse flight
+        // flies the ship there.
+        SetDirectionUnlessViewBlocks(normX, normY, 0.0f, !g_TurretViewMouseFliesShip);
 
         g_MouseFlightEngaged = true;
         return;

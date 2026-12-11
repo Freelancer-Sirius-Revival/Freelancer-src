@@ -33,6 +33,7 @@
 #include "Common/BaseData.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -71,6 +72,35 @@ namespace
     float const CBB_SYSTEM_WIDTH = 0.2f;
     float const CBB_TEXT_HEIGHT = 0.03f;
     float const CBB_FONT_SCALE = 1.9f;
+
+    // BuildCommodityByBaseRows lists the visited bases ([Market] base_price_list).
+    bool s_BasePriceList = true;
+
+    // The ids_name of the bases the lists leave out besides nameless ones ([Market]
+    // hidden_base_name_ids), and how many the list holds.
+    constexpr unsigned int MAX_HIDDEN_BASE_NAMES = 64;
+    int s_HiddenBaseNameIds[MAX_HIDDEN_BASE_NAMES] = {261159, 261166, 261160, 60225,  60223,
+                                                       196842, 196690, 196764, 196765, 196799};
+    unsigned int s_HiddenBaseNameCount = 10;
+
+    const PortExtended::CKey COMMODITY_BY_BASE_KEYS[] = {
+        PortExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A commodity's info card and trade route window list every visited "
+                           "base with a market for it, with its price and whether it sells the "
+                           "commodity; false leaves both lists empty."),
+        PortExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIds,
+                              &s_HiddenBaseNameCount,
+                              "261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, "
+                              "196765, 196799",
+                              PortExtended::SIDE_CLIENT, "string id",
+                              "Bases, by the string id of their name, that a commodity's info "
+                              "card and trade route window leave out; bases without a name are "
+                              "always left out. Up to 64 values.")
+            .Range(0.0, 1048575.0),
+    };
+
+    PortExtended::CRegistration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
 
     // True when the window may not stay open: docked with a base-service window
     // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",
@@ -133,11 +163,13 @@ namespace
 // Retail: 0x004a2310
 bool IsCommodityByBaseListedName(int ids)
 {
-    // Compares in the original's order.
-    if (ids == 0x3fc27 || ids == 0x3fc2e || ids == 0x3fc28 || ids == 0xeb41 || ids == 0 ||
-        ids == 0xeb3f || ids == 0x300ea || ids == 0x30052 || ids == 0x3009c ||
-        ids == 0x3009d || ids == 0x300bf)
+    if (ids == 0)
         return false;
+    for (unsigned int index = 0; index < s_HiddenBaseNameCount; ++index)
+    {
+        if (ids == s_HiddenBaseNameIds[index])
+            return false;
+    }
     return true;
 }
 
@@ -147,6 +179,8 @@ void BuildCommodityByBaseRows(unsigned archID)
     g_CommodityByBaseRows.clear();
     g_CommodityByBaseBaseNames.clear();
     g_CommodityByBaseSystemNames.clear();
+    if (!s_BasePriceList)
+        return;
 
     for (Universe::IBase* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())

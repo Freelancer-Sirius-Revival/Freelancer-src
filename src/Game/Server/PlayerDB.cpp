@@ -9,6 +9,7 @@
 
 #include "Server/Pub.h"
 #include "Server/PlayerDB.h"
+#include "Common/AccountLimits.h"
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -239,13 +240,13 @@ namespace {
     // The chat target of the cheat message; the original sets it once at startup.
     const unsigned int CHEAT_CHAT_TARGET_ID = 0x00010000;
 
-    // The narrow-copy loop: `append(1, (char)wideChar)` per character, no null test.
+    // The narrow-copy loop: `append(1, (char)wideChar)` per character of the name as
+    // Server_LogName passes it, so the copy holds no control character.
     std::string NarrowCopy(const wchar_t* text) {
+        std::wstring const safe = Server_LogName(text);
         std::string out;
-        while (*text != L'\0') {
-            out.append(1, (char)(*text));
-            ++text;
-        }
+        for (wchar_t const ch : safe)
+            out.append(1, (char)ch);
         return out;
     }
 
@@ -253,11 +254,24 @@ namespace {
 
 } // namespace
 
+std::wstring Server_LogName(wchar_t const* name) {
+    std::wstring out;
+    for (; name != nullptr && *name != L'\0'; ++name) {
+        wchar_t const ch = *name;
+        unsigned int const narrowed = (unsigned int)ch & 0xffu;
+        bool const control = narrowed < 0x20u || (narrowed >= 0x7fu && narrowed <= 0x9fu) ||
+                             ch == L'\x2028' || ch == L'\x2029';
+        out.append(1, control ? L'?' : ch);
+    }
+    return out;
+}
+
 // PlayerData::ReportCheat -- its only caller is the gate PlayerData::CheckForCheats
 // (CheatReported latch, gated on the current base).
 //  (1) FDUMP "LOG: Possible cheating detected (%s) by %s (%s)!" with the reason, the
 //      character name (from the vibe, fallback L">>>BAD   NAME<<<", three spaces) and the
-//      slot's AccountName, both as NARROW copies built with a truncating (char) cast.
+//      slot's AccountName, both as NARROW copies built with a truncating (char) cast, with
+//      control characters written as '?' (Server_LogName).
 //  (2) CStyleNode(0xd681) + CTextNode(g_CheatMessage) + CTextNode(characterName).
 //  (3) On a successful encode, IServerImpl::SubmitChat(ChatID(0), size, buffer,
 //      CHEAT_CHAT_TARGET_ID, -1); the `unsigned long` is the BYTE COUNT.
@@ -855,7 +869,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
     _rmdir(accountDir);
 
     if (!SinglePlayer()) {
-        g_Fdump(FDUMP_NOTICE, "LOG: Delete account %S \"%s\"\n", namePtr, accountDir);
+        g_Fdump(FDUMP_NOTICE, "LOG: Delete account %S \"%s\"\n", Server_LogName(namePtr).c_str(), accountDir);
     }
 
     if (account == nullptr)
@@ -935,7 +949,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     fclose(nameFile);
 
     if (!SinglePlayer()) {
-        g_Fdump(FDUMP_NOTICE, "LOG: Create account %S \"%s\"\n", namePtr, accountDir);
+        g_Fdump(FDUMP_NOTICE, "LOG: Create account %S \"%s\"\n", Server_LogName(namePtr).c_str(), accountDir);
     }
 
     // InitFromFolder fills the name from the "name" file just written.
@@ -1308,8 +1322,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
 // PlayerDB::CreateRestartFile builds <accountDir>\Restart.fl through the ini writer
 // (CSaveGameWriter) from <exe dir>\NewPlayer.fl (FLS1-encoded or plain; FLSG fails)
 // followed by the initial_world file, copied in 0x200-byte blocks; then the FLS1 rewrite.
-// The template text is passed to fprintf AS THE FORMAT, as in the original. A missing
-// world file still rewrites, then removes Restart.fl and fails.
+// A missing world file still rewrites, then removes Restart.fl and fails.
 
 // Helpers local to this file.
 namespace
@@ -1328,7 +1341,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
     static char const* const sourceFile = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
     bool result = false;
     char restartPath[0x104];
-    _makepath(restartPath, nullptr, accountDir, "Restart", "fl");
+    _makepath(restartPath, nullptr, accountDir, g_RestartFileName, "fl");
 
     CSaveGameWriter save;
     if (!save.Open(restartPath)) {
@@ -1369,7 +1382,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         goto TemplateFailed;
 
     {
-        fprintf(save.File, templateObject.Contents.c_str());
+        // The template text is written as text; a '%' in an edited template stays a '%'.
+        fputs(templateObject.Contents.c_str(), save.File);
         if (templateObject.File != nullptr) {
             fclose(templateObject.File);
             templateObject.File = nullptr;
@@ -1481,11 +1495,17 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
         return false;
     }
 
-    // The slot is indexed directly; no null test on the account.
+    // The slot is indexed directly; the caller (IServerImpl::CreateNewCharacter) has tested
+    // the session with IsValid.
     PlayerData* player = &m_PlayerArray[sessionID - 1];
     CAccount* account = player->Account;
+    // A slot whose login found no account (LoginAccount sets ClientID before the outcome is
+    // known) has nowhere to put the character; the request fails.
+    if (account == nullptr) {
+        return false;
+    }
 
-    if (account->Characters.size() >= 5) {
+    if (account->Characters.size() >= (size_t)Accounts::g_MaxCharacters) {
         return true;
     }
 
@@ -1583,7 +1603,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",
-              slot.AccountName, account->DirectoryPath.c_str());
+              Server_LogName(slot.AccountName).c_str(), account->DirectoryPath.c_str());
     }
 
     // (10) The slot teardown; clearing ClientID is what frees the slot for reuse.

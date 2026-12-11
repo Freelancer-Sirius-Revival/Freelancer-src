@@ -90,6 +90,11 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 // Sole caller ThrustManager::SetNudgeDirection.
 Transform const* Behavior_GetTransform(IObjInspect const* node);
 
+// The attitude at or below which CFormationBehavior::Evaluate and CLargeShipBehavior::Update
+// count a ship as hostile ([NPC] hostile_attitude of port_extended.ini). Defined in
+// FormationBehavior.cpp.
+extern float g_BehaviorHostileAttitude;
+
 struct SystemManagerTimerTable;
 
 // ============================================================================

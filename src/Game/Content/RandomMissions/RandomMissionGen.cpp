@@ -30,6 +30,7 @@
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
+#include "Common/PortExtended.h"
 #include "Port/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
 
@@ -487,13 +488,16 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
 }
 
 // The equal-window search of an empty list is the original's (it never matches). The
-// recursion goes into the child's NodeID, not the child id. Children created by Link's
-// operator[] carry NodeID -1; the original then searches -1 (and reads the map head node
-// when no key -1 exists).
+// recursion goes into the child's NodeID, not the child id. A child that VignetteParams.ini
+// does not define is created by Link's operator[] with NodeID -1; the recursion finds no
+// node for it and ends there.
 // Retail: 0x06f9dad0
 void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 {
-    CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
+    std::map<unsigned int, CRmVignetteNode>::iterator nodeIt = m_Nodes.find(nodeID);
+    if (nodeIt == m_Nodes.end())
+        return;
+    CRmVignetteNode& node = nodeIt->second;
     if (node.Windows.Windows.empty())
     {
         bool found = false;
@@ -1070,7 +1074,8 @@ RmOfferQuery::RmOfferQuery()
     ObjectivePos = {0.0f, 0.0f, 0.0f};
 }
 
-// No length check on the 0x400-byte buffer, as in the original.
+// A path of more than 0x3ff decisions (a modded tree that deep) is cut to 0x3ff, the length
+// Load reads back.
 // Retail: 0x06f99ea0
 void CRmTreePath::Save(FILE* file)
 {
@@ -1078,6 +1083,8 @@ void CRmTreePath::Save(FILE* file)
     unsigned int length = 0;
     for (std::vector<char>::const_iterator it = Bits.begin(); it != Bits.end(); ++it)
     {
+        if (length == sizeof(text) - 1)
+            break;
         text[length] = (*it == 0) ? 'F' : 'T';
         ++length;
     }
@@ -1572,12 +1579,9 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
          it != weighted.end(); ++it)
         sum += it->Weight;
     float const total = (float)sum;
+    // Paths whose weights are all 0 (every one passes a branch of chance 0) give null.
     if (sum == 0.0)
-    {
-        // The original returns the value past the end of weighted (heap garbage), which
-        // ChooseTreePath then dereferences; here the result is null, which faults there.
         return nullptr;
-    }
 
     float const target = (float)(
         (double)rand() * (double)(3.0517578e-05f) * total);
@@ -1589,11 +1593,10 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         if ((double)target <= accum)
             return it->Path;
     }
-    // The original returns the value after the last entry (undefined).
     return nullptr;
 }
 
-// True as soon as at least one path exists.
+// True when a path is picked; no path, or only paths of weight 0, give false.
 // Retail: 0x06f9d2b0
 bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID,
                                              float difficulty, int offerGroup)
@@ -1605,8 +1608,10 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
     if (paths.empty())
         return chosen;
 
-    chosen = true;
     CRmTreePath* picked = PickTreePath(&paths);
+    if (picked == nullptr)
+        return chosen;
+    chosen = true;
     if (&outPath->Bits != &picked->Bits)
         outPath->Bits = picked->Bits;
     return chosen;
@@ -1627,12 +1632,52 @@ std::vector<VoiceProperties> g_VoiceProperties;
 // Types and helpers local to this file.
 namespace
 {
-    // Single player, then multiplayer, indexed by the formation size: nine floats each,
-    // stored back to back.
-    float const g_RmFormationSizeWeights[18] = {
-        0.0f, 0.0f, 3.0f, 9.0f, 6.0f, 2.0f, 1.0f, 1.0f, 1.0f,
-        0.0f, 0.0f, 2.0f, 3.0f, 9.0f, 6.0f, 4.0f, 2.0f, 1.0f,
+    // The most formation size weights a list holds.
+    constexpr int RM_FORMATION_SIZE_WEIGHTS = 32;
+
+    // The weight of each formation size in single player and in multiplayer, indexed by the
+    // ship count, and the number of weights the list gives; a count past the list weighs 0.
+    int s_RmFormationSizeWeightsSp[RM_FORMATION_SIZE_WEIGHTS] = {0, 0, 3, 9, 6, 2, 1, 1, 1};
+    unsigned int s_RmFormationSizeWeightCountSp = 9;
+    int s_RmFormationSizeWeightsMp[RM_FORMATION_SIZE_WEIGHTS] = {0, 0, 2, 3, 9, 6, 4, 2, 1};
+    unsigned int s_RmFormationSizeWeightCountMp = 9;
+
+    // The outer radius of the ring around the objective where an assassination target's ships
+    // are placed; the inner radius is 500 less.
+    float s_RmAssassinateTargetDistance = 6000.0f;
+
+    // The NPC ship class whose ships random missions use ([RandomMission] npc_ship_class).
+    char s_RmNpcShipClass[0x40] = "class_fighter";
+
+    const PortExtended::CKey RANDOM_MISSION_GEN_KEYS[] = {
+        PortExtended::IntList("RandomMission", "formation_size_weights_sp",
+                              s_RmFormationSizeWeightsSp, &s_RmFormationSizeWeightCountSp,
+                              "0, 0, 3, 9, 6, 2, 1, 1, 1", PortExtended::SIDE_SERVER,
+                              "weight per ship count",
+                              "Single player: the chance weight of a random mission ship group "
+                              "of each size, from 0 ships on; sizes past the list are not picked. "
+                              "npcranktodiff.ini gives the sizes a rank can have.")
+            .Range(0.0, 1000000.0),
+        PortExtended::IntList("RandomMission", "formation_size_weights_mp",
+                              s_RmFormationSizeWeightsMp, &s_RmFormationSizeWeightCountMp,
+                              "0, 0, 2, 3, 9, 6, 4, 2, 1", PortExtended::SIDE_SERVER,
+                              "weight per ship count",
+                              "Multiplayer: the chance weight of a random mission ship group of "
+                              "each size, from 0 ships on; sizes past the list are not picked.")
+            .Range(0.0, 1000000.0),
+        PortExtended::Float("RandomMission", "assassinate_target_distance",
+                            &s_RmAssassinateTargetDistance, 6000.0f, PortExtended::SIDE_SERVER,
+                            "m",
+                            "Greatest distance from the objective at which an assassination "
+                            "mission's target ships are placed; the least is 500 m less.")
+            .AtLeast(500.0),
+        PortExtended::Text("RandomMission", "npc_ship_class", s_RmNpcShipClass, "class_fighter",
+                           PortExtended::SIDE_SERVER,
+                           "NPC ship class (npcships.ini) of the ships random missions spawn; its "
+                           "ships need levels in npcranktodiff.ini."),
     };
+
+    PortExtended::CRegistration s_RandomMissionGenKeysRegistration(RANDOM_MISSION_GEN_KEYS);
 
     // A candidate of PickRmShipFormationSize.
     struct RmFormationSizeChoice
@@ -1682,15 +1727,15 @@ namespace
     }
 } // namespace
 
-// The level flags and the weight index (the count; at most 8 with the eight values per rank
-// of npcranktodiff.ini) have no bound check, as in the original. The class-id local is a bare
+// The level flags have no bound check, as in the original; a count past the weight list
+// (npcranktodiff.ini gives up to eight values per rank) weighs 0. The class-id local is a bare
 // vector<uint> in the original; GetFactionShipLineArchs reads only that vector, which is
 // EncounterShip::ShipClasses here. The weighted pick follows WeightedVector::Pick.
 // Retail: 0x06f98780
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction)
 {
     EncounterShip line;
-    line.ShipClasses.push_back(CreateID("class_fighter"));
+    line.ShipClasses.push_back(CreateID(s_RmNpcShipClass));
     std::list<NpcShipArch*> archs;
     GetFactionShipLineArchs(faction, &line, &archs);
 
@@ -1726,8 +1771,11 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     }
 
     std::vector<RmFormationSizeChoice> choices;
-    float const* const weights =
-        pub::SinglePlayer() ? &g_RmFormationSizeWeights[0] : &g_RmFormationSizeWeights[9];
+    bool const singlePlayer = pub::SinglePlayer();
+    int const* const weights =
+        singlePlayer ? s_RmFormationSizeWeightsSp : s_RmFormationSizeWeightsMp;
+    unsigned int const weightCount =
+        singlePlayer ? s_RmFormationSizeWeightCountSp : s_RmFormationSizeWeightCountMp;
     for (int level = 1; level <= 0x19; ++level)
     {
         int const count = counts[level];
@@ -1737,7 +1785,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         choice.Size.Difficulty = g_RmNpcRankToDifficulty[level][count - 1];
         choice.Size.Level = level;
         choice.Size.Count = count;
-        choice.Weight = weights[count];
+        choice.Weight = (unsigned int)count < weightCount ? (float)weights[count] : 0.0f;
         choices.insert(choices.end(), 1, choice);
     }
 
@@ -1823,7 +1871,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 
     EncounterShip classes;
     std::vector<unsigned int>& classIDs = classes.ShipClasses;
-    unsigned int classID = CreateID("class_fighter");
+    unsigned int classID = CreateID(s_RmNpcShipClass);
     AppendUnique(&classIDs, classID);
 
     char levelClass[8];
@@ -2467,8 +2515,8 @@ namespace
     }
 } // namespace
 
-// Ring radii 6000.0 / 5500.0. The end trigger (EndTriggerMode / EndTriggerParam) is stored
-// last.
+// The ring: s_RmAssassinateTargetDistance outside, 500 less inside. The end trigger
+// (EndTriggerMode / EndTriggerParam) is stored last.
 // Retail: 0x06f9c100
 bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                                            CRmTargetShipComponent* targetShips, float share,
@@ -2478,7 +2526,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     int endTriggerParam = -1;
     bool success = true;
 
-    Vector const offset = RandomInsideRing(6000.0f, 6000.0f - 500.0f, 300.0f);
+    Vector const offset = RandomInsideRing(s_RmAssassinateTargetDistance,
+                                           s_RmAssassinateTargetDistance - 500.0f, 300.0f);
     Vector position;
     position.x = query->ObjectivePos.x + offset.x;
     position.y = query->ObjectivePos.y + offset.y;
@@ -2762,6 +2811,12 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
         return false;
     if (query->EnemyGroup == 0xffffffff)
         return false;
+    // The costume and the offer texts read both factions' [FactionProps]; a faction without
+    // them (a zone faction faction_prop.ini leaves out, or a saved mission whose factions
+    // changed) gets no offer.
+    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    if (GetFactionProps(&offerGroup) == nullptr || GetFactionProps(&query->EnemyGroup) == nullptr)
+        return false;
     if (query->Reward <= 0)
         return false;
     if (!(query->RepReward > 0.0f))
@@ -2772,7 +2827,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
         return false;
     if (query->Difficulty < 0.0f || std::isnan(query->Difficulty))
         return false;
-    if (query->Difficulty > 100.0f)
+    if (query->Difficulty > g_RmMaxDifficulty)
         return false;
     if (query->ObjectiveZone == 0)
         return false;
@@ -2856,8 +2911,9 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
     return builtFlag;
 }
 
-// GetFactionProps and the node finds are unchecked, and the path iterator has no end check,
-// as in the original. For objective texts a later node wins. A "replace" offer text resets
+// BuildOffer has tested both factions' props. The path from ChooseTreePath ends at a leaf,
+// so the walk ends on a node without children when the bits run out; every child id is a
+// node key after Link. For objective texts a later node wins. A "replace" offer text resets
 // Text to an empty mad-lib first.
 // Retail: 0x06f9e1f0
 void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
@@ -2920,8 +2976,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 
 // Objectives: the three RM_OBJ_GUIDE_TO_* keys get a CRmObjectiveNavMarker, the rest a
 // CRmObjectiveTargets. A key outside the switch is dropped (the original's insert reads
-// through a null map). As in the original, an objective whose key is already present is
-// leaked.
+// through a null map). An objective whose key is already present is deleted.
 // Retail: 0x06f9dee0
 void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffer** outOffer,
                                               CRmObjectiveText const* texts,
@@ -3007,7 +3062,8 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             delete objective;
             continue;
         }
-        map->Objectives.insert(std::make_pair(key, objective));
+        if (!map->Objectives.insert(std::make_pair(key, objective)).second)
+            delete objective;
     }
 }
 

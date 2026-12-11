@@ -312,8 +312,17 @@ private:
     int m_Kind;                                       // CRmShipRecord::Kind
 };
 
+// The combat area radius of a random mission up to its main battle ([RandomMission]
+// combat_area_radius of port_extended.ini).
+extern float g_RmCombatAreaRadius;
+
+// The radius of the stay-in-range directive of random mission NPCs around their group or the
+// main battle; twice it is the range of their attack preferences ([RandomMission]
+// npc_leash_range).
+extern float g_RmNpcLeashRange;
+
 // =======================================================================================
-// The runtime machine base: the machine group of one offer, with its three sub-machines, its
+// The runtime machine base:the machine group of one offer, with its three sub-machines, its
 // objectives and the text parameters of its offer. Only CRmVignetteMachine derives from it.
 // =======================================================================================
 class CRmRuntimeMachine : public CRmMachineGroup, public IRmTextParamSource
@@ -410,10 +419,10 @@ protected:
     // The offer, one reference.
     RmRef<CRmOffer> m_Offer;
     Vector m_Position = {};                           // the centre of the mission area
-    // The combat area radius: 3500.0 from the ctor, RM_STATE_START and RM_STATE_MAIN_BATTLE,
-    // g_RmVignetteOuterRadius (9500.0) from the exit of RM_STATE_TARGET_BATTLE. The area
-    // triggers use it +- 250.
-    float m_AreaRadius = 3500.0f;
+    // The combat area radius: g_RmCombatAreaRadius from the ctor, RM_STATE_START and
+    // RM_STATE_MAIN_BATTLE, g_RmVignetteOuterRadius from the exit of RM_STATE_TARGET_BATTLE.
+    // The area triggers use it +- [RandomMission] combat_area_margin.
+    float m_AreaRadius = g_RmCombatAreaRadius;
     // The comm sequences RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, RM_COMM_FIRST_BIG_SHIP_SPAWN and
     // RM_COMM_FIRST_FRIENDLY_SPAWN were sent (SpawnGroupWithTriggers).
     unsigned char m_DefensiveShipSpawnSent = 0;
@@ -519,7 +528,7 @@ private:
     RmRef<CRmVignetteOffer> m_VignetteOffer;         // one reference
 };
 
-// 3500.0 + 6000.0: the combat area radius from the main battle on.
+// g_RmCombatAreaRadius + 6000.0: the combat area radius from the main battle on.
 extern float g_RmVignetteOuterRadius;
 
 // A runtime machine for offer when its machine type is an RmMachineType (always a vignette

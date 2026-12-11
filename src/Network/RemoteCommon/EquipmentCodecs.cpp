@@ -40,21 +40,26 @@ void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
     Records->push_back(record);
 }
 
-// A record whose allocation fails is skipped. Fields are integer copies (health included); the
-// hardpoint is re-allocated with the record's size and copied up to its terminator, not by size.
+// A record whose allocation or hardpoint copy fails is left out, and the result is then false
+// (address space exhausted). Fields are integer copies (health included); the hardpoint is
+// re-allocated with the record's size and copied up to its terminator, not by size.
 // Retail: 0x06bdc850 (RemoteServer), 0x06b3a510 (RemoteClient)
-void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
-    if (source.Records == nullptr) return;
+bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
+    if (source.Records == nullptr) return true;
     if (Records == nullptr) {
         Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
-        if (Records == nullptr) return;
+        if (Records == nullptr) return false;
     }
+    bool complete = true;
     for (std::list<RPCEquipWireRecord*>::const_iterator it = source.Records->begin();
         it != source.Records->end(); ++it) {
         const RPCEquipWireRecord* from = *it;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            complete = false;
+            continue;
+        }
         record->Hardpoint = nullptr;
         record->HardpointSize = from->HardpointSize;
         record->ArchID = from->ArchID;
@@ -66,6 +71,12 @@ void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
         if (record->HardpointSize > 0) {
             record->Hardpoint = static_cast<char*>(
                 ::operator new(record->HardpointSize, std::nothrow));
+            // A mounted item without its hardpoint would read as internal: it is left out.
+            if (record->Hardpoint == nullptr) {
+                ::operator delete(record);
+                complete = false;
+                continue;
+            }
             const char* text = from->Hardpoint;
             char* out = record->Hardpoint;
             char value;
@@ -76,10 +87,10 @@ void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
         }
         Records->push_back(record);
     }
+    return complete;
 }
 
-// End is read once; a record allocation is not checked, so a failure writes through null,
-// reproduced on purpose. Health moves through x87. The hardpoint size is strlen + 1 truncated
+// End is read once; a record whose allocation fails is left out. Health moves through x87. The hardpoint size is strlen + 1 truncated
 // to 16 bits for both the stored size and the allocation, while the copy runs to the
 // terminator.
 // Retail: 0x06b38210
@@ -90,18 +101,18 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         if (!all && desc->Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        // The original's record constructor zeroes every field; the copies below overwrite all
-        // but Mission and, for internal equipment, HardpointSize and Hardpoint.
-        if (record != nullptr) {
-            record->ArchID = 0;
-            record->Count = 0;
-            record->Health = 0.0f;
-            record->ID = 0;
-            record->Equipped = 0;
-            record->Mission = 0;
-            record->HardpointSize = 0;
-            record->Hardpoint = nullptr;
-        }
+        // With the address space exhausted the record is left out. The original's record
+        // constructor zeroes every field; the copies below overwrite all but Mission and, for
+        // internal equipment, HardpointSize and Hardpoint.
+        if (record == nullptr) continue;
+        record->ArchID = 0;
+        record->Count = 0;
+        record->Health = 0.0f;
+        record->ID = 0;
+        record->Equipped = 0;
+        record->Mission = 0;
+        record->HardpointSize = 0;
+        record->Hardpoint = nullptr;
         record->ArchID = desc->ArchID;
         record->Count = desc->Count;
         record->Health = desc->Health;
@@ -112,6 +123,11 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
             record->HardpointSize = (unsigned short)length;
             record->Hardpoint = static_cast<char*>(
                 ::operator new((unsigned short)length, std::nothrow));
+            // A mounted item without its hardpoint would read as internal: it is left out.
+            if (record->Hardpoint == nullptr) {
+                ::operator delete(record);
+                continue;
+            }
             const char* text = desc->Hardpoint.Value;
             char* out = record->Hardpoint;
             char value;
@@ -175,15 +191,15 @@ CServerEquipListPacketBase::~CServerEquipListPacketBase() {
 }
 
 // The original has the same body for SETEQUIPMENT and SETCARGO. A failed handle allocation
-// leaves the packet without one.
+// leaves the packet without one. False when the copy is incomplete (address space exhausted).
 // Retail: 0x06b3c510
-void CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& source) {
+bool CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& source) {
     if (Equipment == nullptr) {
         Equipment = new (std::nothrow) RPCServerEquipHandle();
     }
-    if (Equipment != nullptr) {
-        Equipment->AppendCopy(source);
-    }
+    if (Equipment == nullptr)
+        return false;
+    return Equipment->AppendCopy(source);
 }
 
 // The original has the same body for SETEQUIPMENT and SETCARGO.
@@ -259,6 +275,7 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
     if (count == 0) return 0;
     if (Equipment == nullptr) {
         Equipment = new (std::nothrow) RPCServerEquipHandle();
+        if (Equipment == nullptr) return PACKET_NO_MEMORY;
     }
     for (unsigned short index = 0; index < count; ++index) {
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(

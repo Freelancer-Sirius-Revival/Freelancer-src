@@ -45,6 +45,10 @@ public:
 // the IClient trade handlers (ClientExports.cpp). Defined in HUDTarget.cpp.
 extern unsigned char g_TradeRequested;
 
+// The target panel draws the target's wireframe in every mode and stays in the contact list
+// ([TargetPanel] always_show_wireframe). Defined in HUDTarget.cpp.
+extern bool g_TargetPanelAlwaysWireframe;
+
 // CHUDTarget::m_Mode -- the view the expanded panel shows, one per switch button;
 // GetMode(false) answers TARGET_PANEL_NOT_SHOWN while the panel is collapsed or animating.
 enum TargetPanelMode : int

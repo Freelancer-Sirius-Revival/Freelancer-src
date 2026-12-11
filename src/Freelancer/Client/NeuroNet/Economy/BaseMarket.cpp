@@ -9,10 +9,47 @@
 #include "Space/PlayerSpawn.h"
 
 #include "Common/GoodList.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 
 #include <stdlib.h>
+
+// Helpers local to this file.
+namespace
+{
+    // The highest price ClientMarketGetPrice gives ([Market] max_good_price).
+    float s_MaxGoodPrice = 9999999.0f;
+    // The client stock of a good the base's market limits ([Market] default_stock).
+    int s_DefaultStock = 0x7f000000;
+    // Such a good's client stock is the market file's maximum stock ([Market]
+    // stock_from_market_file).
+    bool s_StockFromMarketFile = false;
+
+    const PortExtended::CKey MARKET_KEYS[] = {
+        PortExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
+                            PortExtended::SIDE_CLIENT, "credits",
+                            "Highest unit price of a good at a base; a higher price (base price "
+                            "times the base's price variance) is cut to it. The server prices "
+                            "the player's worth without this limit. A multiplayer server "
+                            "computes purchase prices with the default value; client and server "
+                            "are expected to use the same value.")
+            .AtLeast(0.0),
+        PortExtended::Int("Market", "default_stock", &s_DefaultStock, 2130706432,
+                          PortExtended::SIDE_CLIENT, "units",
+                          "Stock the client gives a good whose market entry has a minimum stock "
+                          "other than 0 and a maximum stock above 0; buying lowers it until the "
+                          "next docking. 0 hides such goods.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Market", "stock_from_market_file", &s_StockFromMarketFile, false,
+                           PortExtended::SIDE_CLIENT,
+                           "Such a good's stock is the maximum stock of its market entry in "
+                           "place of default_stock. The client refills it at every docking; "
+                           "the server does not count stock."),
+    };
+
+    PortExtended::CRegistration s_MarketKeysRegistration(MARKET_KEYS);
+} // namespace
 
 // Retail: 0x00437de0
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base)
@@ -55,7 +92,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         }
 
         if (entry.Info.MinInventory != 0 && entry.Info.MaxInventory > 0)
-            entry.Stock = 0x7f000000;
+            entry.Stock = s_StockFromMarketFile ? entry.Info.MaxInventory : s_DefaultStock;
 
         // The sum is kept in double until the final store.
         int const roll = rand();
@@ -102,8 +139,8 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
         (int)((double)entry.Info.Price * (double)entry.PriceScale);
     float price = (float)truncated;
 
-    if ((double)truncated > 9999999.0)
-        price = 9999999.0f;
+    if ((double)truncated > (double)s_MaxGoodPrice)
+        price = s_MaxGoodPrice;
     // Below 0 becomes 1.0.
     if (price < 0.0f)
         price = 1.0f;

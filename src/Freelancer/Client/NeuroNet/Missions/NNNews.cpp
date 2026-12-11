@@ -158,8 +158,10 @@ CWinControl* CNNNews::RowControl(CWinControl* const (&column)[5], int row)
 
 void CNNNews::RevealSelected()
 {
-    // m_Selected is not tested first (a click below the last item reveals past the array), as
-    // in the original.
+    // The selection lies past the list when the base has no news left: the server can remove
+    // news after the NavBar showed the news button.
+    if (m_Selected < 0 || m_Selected >= m_NewsCount)
+        return;
     NewsBroadcastProperties const& item = m_News[m_Selected];
     KnowledgeMapRevealFmtStr(&item.Headline);
     KnowledgeMapRevealFmtStr(&item.Text);
@@ -440,7 +442,8 @@ void CNNNews::RefreshRows()
 // Retail: 0x004a5580
 void CNNNews::ShowSelected()
 {
-    if (m_Selected == -1)
+    // The selection lies past the list when the base has no news left (see RevealSelected).
+    if (m_Selected == -1 || m_Selected >= m_NewsCount)
         return;
 
     wchar_t buffer[0x1000];

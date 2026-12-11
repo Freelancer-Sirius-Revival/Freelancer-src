@@ -346,10 +346,18 @@ namespace
         }
         else if (msg->Kind == pub::Controller::MISSION_OFFER_BAR_CHARACTER)
         {
-            // A bar character's offer. Base and room are not null-tested here.
+            // A bar character's offer. A client can send the answer when its player has no
+            // state, is not on a base or is in a room without characters; the answer is then
+            // ignored, as for a vendor offer.
+            if (state == nullptr)
+                return;
             CContentBase* base = state->GetBaseRecord();
+            if (base == nullptr)
+                return;
             unsigned int roomID = state->GetLocationID();
             BaseRoomState* room = base->FindRoomState(&roomID);
+            if (room == nullptr)
+                return;
             for (BarCharacterList::iterator it = room->Characters.begin();
                  it != room->Characters.end(); ++it)
             {

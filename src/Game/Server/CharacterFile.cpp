@@ -21,6 +21,7 @@
 #include "Common/Csys.h"
 #include "Common/Reputation.h"
 #include "Common/NewCharDB.h"
+#include "Common/PortExtended.h"
 #include "Server/IServerTypes.h"
 #include "DACOM/DACOM.h"
 #include "RPC/IClient.h"
@@ -65,10 +66,6 @@ char const* const g_PlayerDBSource = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.
 
 // The fields of one value of a `log` line: data, type tag, flags.
 unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
-
-// The accessory slots of a Costume.
-unsigned int const COSTUME_ACCESSORY_CAPACITY =
-    sizeof(Costume::AccessoryIDs) / sizeof(Costume::AccessoryIDs[0]);
 
 // ---------------------------------------------------------------------------
 // Every caller stores the result as a TString length.
@@ -795,10 +792,26 @@ namespace GlobalReputation = ::Reputation;
 // Helpers local to this file.
 namespace
 {
+    // Server_WriteCostume also writes the costume's accessories ([Saves]
+    // save_costume_accessories).
+    bool s_SaveCostumeAccessories = false;
+
+    const PortExtended::CKey CHARACTER_FILE_KEYS[] = {
+        PortExtended::Bool("Saves", "save_costume_accessories", &s_SaveCostumeAccessories, false,
+                           PortExtended::SIDE_SERVER,
+                           "Saved characters keep the accessories of their costume and comm "
+                           "costume as accessory and com_accessory lines; otherwise they are "
+                           "lost at the next save. Older builds and the original game read "
+                           "these lines too."),
+    };
+
+    PortExtended::CRegistration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
+
     // Writes one "<prefix><part>" key per body part via GetPartName; a zero part id, a
     // missed part or a null name skips the line. Note the body/head slot swap below. The
     // prefix is "" for the worn costume and "com_" for the comm costume; Server.dll has no
-    // literal "com_body". The writer is a CSaveGameWriter.
+    // literal "com_body". The writer is a CSaveGameWriter. With [Saves]
+    // save_costume_accessories one "<prefix>accessory" key per known accessory follows.
     // Retail: 0x06d46930
     void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost) {
         CostumeDescriptions const* descriptions = GetCostumeDescriptions();
@@ -827,6 +840,18 @@ namespace
             char key[128];
             sprintf_s(key, parts[i].Format, prefix);
             save.WriteString(key, partName);
+        }
+
+        if (!s_SaveCostumeAccessories)
+            return;
+        for (unsigned int index = 0;
+             index < cost.AccessoryCount && index < COSTUME_ACCESSORY_CAPACITY; ++index) {
+            Accessory const* accessory = descriptions->FindAccessory(cost.AccessoryIDs[index]);
+            if (accessory == nullptr)
+                continue;
+            char key[128];
+            sprintf_s(key, "%saccessory", prefix);
+            save.WriteString(key, accessory->GetName());
         }
     }
 
@@ -865,17 +890,10 @@ namespace
     }
 
     // The Costume copy the MP record refresh in SerializeToFile does twice: only `count`
-    // accessory ids, under a signed loop. Slots past the count keep what the destination
-    // held.
+    // accessory ids, the count cut to the slots. Slots past the count keep what the
+    // destination held.
     void Server_CopyCostumeCounted(Costume& dst, Costume const& src) {
-        dst.PartIDs[0] = src.PartIDs[0];
-        dst.PartIDs[1] = src.PartIDs[1];
-        dst.PartIDs[2] = src.PartIDs[2];
-        dst.PartIDs[3] = src.PartIDs[3];
-        dst.AccessoryCount = src.AccessoryCount;
-        int const count = (int)src.AccessoryCount;
-        for (int i = 0; i < count; ++i)
-            dst.AccessoryIDs[i] = src.AccessoryIDs[i];
+        dst.CopyFrom(&src);
     }
 } // namespace
 
@@ -999,13 +1017,12 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         GlobalReputation::Vibe::Get(RepVibe, affiliation, rank, relationCount,
                                     relations, name1, name2, displayName);
 
-        // `name`, unconditionally. Vibe::Get writes its out-parameters only on a hit, so
-        // on a miss the original hands an uninitialised local to WideToHex; here nullptr
-        // goes in, which faults the same way. The original also leaves affiliation, rank
-        // and the count uninitialised on a miss; here they start at NO_AFFILIATION, 0, 0.
+        // `name`, unconditionally. Vibe::Get writes its out-parameters only on a hit; on a
+        // miss (no vibe for RepVibe) the name is written empty and affiliation, rank and the
+        // count keep NO_AFFILIATION, 0, 0.
         {
             char hexBuf[2048];
-            WideToHex(displayName, hexBuf);
+            WideToHex((displayName != nullptr) ? displayName : L"", hexBuf);
             fprintf(out, "%s = %s\n", "name", hexBuf);
         }
 
@@ -1099,9 +1116,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                 // Position source: SP -> GetPosition. MP -> the CShip's
                 // CRemotePhysicsController (a dynamic_cast of its controller): latest
                 // sample when the sample count is non-zero, else GetPosition; a cast miss
-                // leaves the zeros.
-                // As in the original, a null or non-CShip Cobject() faults when the
-                // controller is read.
+                // leaves the zeros, and so does an object that is no CShip (ShipObjectID
+                // names another object once the id is reused).
                 if (SinglePlayer()) {
                     Vector const& livePos = liveObj->GetPosition();
                     savedPos = livePos;
@@ -1111,8 +1127,9 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                         (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
                             ? cobj
                             : nullptr;
-                    IVP_Controller* const rc =
-                        static_cast<IVP_Controller*>(ship->GolemController);
+                    IVP_Controller* const rc = (ship != nullptr)
+                        ? static_cast<IVP_Controller*>(ship->GolemController)
+                        : nullptr;
                     CRemotePhysicsController* const remote =
                         dynamic_cast<CRemotePhysicsController*>(rc);
                     if (remote != nullptr) {
@@ -1359,8 +1376,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     if (writeFailed) {
         _unlink(writePath);
-        // As in the original, the relation array leaks on this path (only the success
-        // path frees it).
+        operator delete(relations);
         return false;
     }
 
@@ -1456,21 +1472,14 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                             record.Relations.empty() ? nullptr : &record.Relations[0],
                             emptyName, emptyName, record.Name.c_str());
 
-    // The com_ costume: four parts, the count, then only `count` accessory ids.
-    for (int part = 0; part < 4; ++part)
-        ComCostume.PartIDs[part] = record.ComCostume.PartIDs[part];
-    ComCostume.AccessoryCount = record.ComCostume.AccessoryCount;
-    for (int i = 0; i < (int)ComCostume.AccessoryCount; ++i)
-        ComCostume.AccessoryIDs[i] = record.ComCostume.AccessoryIDs[i];
+    // The com_ costume: four parts, the count (cut to the slots), then only `count`
+    // accessory ids.
+    ComCostume.CopyFrom(&record.ComCostume);
 
     VoiceLength = CopyBoundedString(Voice, 0x20, record.Voice.Data);
 
     // The base costume, same shape.
-    for (int part = 0; part < 4; ++part)
-        BaseCostume.PartIDs[part] = record.BaseCostume.PartIDs[part];
-    BaseCostume.AccessoryCount = record.BaseCostume.AccessoryCount;
-    for (int i = 0; i < (int)BaseCostume.AccessoryCount; ++i)
-        BaseCostume.AccessoryIDs[i] = record.BaseCostume.AccessoryIDs[i];
+    BaseCostume.CopyFrom(&record.BaseCostume);
 
     InitialPos = record.Position;
     InitialOrnt = record.Orientation;
@@ -1848,7 +1857,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
             ReloadSavedCharacter(fileName.c_str());
             if (!SinglePlayer()) {
                 g_Fdump(FDUMP_NOTICE, "LOG: Create character on account %S (\"%s\")\n",
-                      AccountName, path);
+                      Server_LogName(AccountName).c_str(), path);
             }
         }
         // The writer's destructor finds its FILE* already null.

@@ -44,12 +44,30 @@
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
+#include "Common/PortExtended.h"
+#include "Port/OptionalFixes.h" // FL_FIX_NEAR_SHIP_UPDATE_ONCE
 
 // Helpers local to this file.
 namespace
 {
     // The source file name this file's FDUMP lines carry.
     char const* const STAR_SYSTEM_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
+
+    // The radius round each player ship within which UpdateNearShips updates the system's
+    // objects ([Server] object_update_radius of port_extended.ini).
+    float s_ObjectUpdateRadius = 10000.0f;
+
+    const PortExtended::CKey STAR_SYSTEM_KEYS[] = {
+        PortExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, 10000.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance from a player ship within which the server runs objects "
+                            "(AI, solar guns, fuses, timers); objects further from every player, "
+                            "docking solars excepted, are not updated. One scan holds at most 2048 objects, so a larger radius "
+                            "in a crowded system drops objects from the update.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
@@ -492,9 +510,6 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
 void CStarSystem::RemovePlayer(unsigned int sessionID)
 {
     // (a) Remove this session's view (one match only).
-    // Known crash, kept as in the original: a fault on a garbage list coming from
-    // PlayerDB_LeaveSystem means `this` is g_SysMap's unconstructed head node -- a g_SysMap
-    // miss (bad universe.ini system id). See PlayerDB_LeaveSystem.
     for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view) {
         if (view->GetPlayerID() != sessionID)
             continue;
@@ -694,9 +709,11 @@ void CStarSystem::SendChangedAffiliations()
 }
 
 // Update's ship-proximity pass, run once per step between the m_GuidedMunitions and m_Loot
-// ticks: every object within 10000 of a player's ship, plus every object of
-// m_DockingSolars, gets Update(step) once. The de-duplication zeroes only the first later
-// duplicate of each item, as in the original.
+// ticks: every object within s_ObjectUpdateRadius of a player's ship, plus every object of
+// m_DockingSolars (listed once per queued dock request), gets Update(step). With
+// FL_FIX_NEAR_SHIP_UPDATE_ONCE (on by default) the de-duplication removes every later copy of an
+// item, so each object is updated once; at 0 it removes only the first later copy, and an object
+// listed n times is updated (n + 1) / 2 times.
 void CStarSystem::UpdateNearShips(float step)
 {
     ISpatialPartition* const bucket = GetBucket(0xfdff);
@@ -716,7 +733,7 @@ void CStarSystem::UpdateNearShips(float step)
         if (ship == nullptr)
             continue;
         Geometry::Sphere sphere;
-        sphere.radius = 10000.0f;
+        sphere.radius = s_ObjectUpdateRadius;
         sphere.center = ship->GetPosition();
         partition->QuerySphere(&sphere, &scan);
     }
@@ -742,6 +759,15 @@ void CStarSystem::UpdateNearShips(float step)
             IObjRW* const item = static_cast<IObjRW*>(scan.Items[index]);
             if (item == nullptr)
                 continue;
+#if FL_FIX_NEAR_SHIP_UPDATE_ONCE
+            // Every later copy of the item goes.
+            for (int later = index + 1; later < count; ++later)
+            {
+                if (scan.Items[later] == item)
+                    scan.Items[later] = nullptr;
+            }
+#else
+            // Only the first later copy of the item goes.
             for (int later = index + 1; later < count; ++later)
             {
                 if (scan.Items[later] == item)
@@ -750,6 +776,7 @@ void CStarSystem::UpdateNearShips(float step)
                     break;
                 }
             }
+#endif
             scan.Items[kept] = scan.Items[index];
             ++kept;
         }

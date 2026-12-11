@@ -1105,7 +1105,12 @@ namespace
             m_Linked = this;
 
         CClientSoundArch* target = this;
-        // Any lod above 0, with no upper bound, picks the id at m_LOD[lod - 1] (lod1, lod2).
+        // A level above the last link (a negative sound_level_of_detail default in a modded
+        // optlist.ini) uses the last one.
+        int const lastLevel = (int)(sizeof(m_LOD) / sizeof(m_LOD[0]));
+        if (lod > lastLevel)
+            lod = lastLevel;
+        // Any lod above 0 picks the id at m_LOD[lod - 1] (lod1, lod2).
         if (lod > 0)
         {
             unsigned const lodID = this->m_LOD[lod - 1];
@@ -2275,8 +2280,8 @@ namespace
         // Exterior prefers the exterior archetype, interior the interior one; either falls back
         // on the other.
         Archetype::ISound* CurrentArch() const;
-        // To interior -- the interior archetype is looked up and acquired on first use, with no
-        // null test of the lookup, then the sound stopped so the next tick starts the other one.
+        // To interior -- the interior archetype is looked up and acquired on first use, then the
+        // sound stopped so the next tick starts the other one.
         void SwitchToInterior();
         // The body of CreateClientThrusterSound.
         static ISoundSource* Create(CClientEquippedObj* ship);
@@ -2312,7 +2317,10 @@ namespace
         if (interior == nullptr)
         {
             m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
-            m_InteriorArch->Acquire();
+            // The archetype is missing when no sound file defines the thrusters' interior sound;
+            // CurrentArch then keeps the exterior one.
+            if (m_InteriorArch != nullptr)
+                m_InteriorArch->Acquire();
         }
         Stop();
     }
@@ -2690,24 +2698,30 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     if (soundArch == nullptr)
         return 0;
 
-    // Each pool is Heap::Malloc'd directly with no failure path: a null block faults on the
-    // flag byte, as in the original. The key's flags are read as one byte.
+    // Each source comes from its Heap pool. A pool block is missing when memory is exhausted;
+    // the sound does not play then. The key's flags are read as one byte.
     unsigned char const* const keyFlags =
         playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->Flags) : nullptr;
     CSoundSource* source = nullptr;
     if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & 4) != 0))
     {
         void* const block = g_StreamedHeap.Malloc();
+        if (block == nullptr)
+            return 0;
         source = new (block) CStreamedSource(BlockFlagByte(block));
     }
     else if (keyFlags != nullptr && (*keyFlags & 2) != 0)
     {
         void* const block = g_Source3DHeap.Malloc();
+        if (block == nullptr)
+            return 0;
         source = new (block) CSpatialSource(BlockFlagByte(block));
     }
     else
     {
         void* const block = g_SourceHeap.Malloc();
+        if (block == nullptr)
+            return 0;
         source = new (block) CSoundSource(1, BlockFlagByte(block));
     }
 

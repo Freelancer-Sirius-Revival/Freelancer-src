@@ -432,7 +432,6 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     return compound;
 }
 
-// When no character resolves, the actor copy is not freed, as in the original.
 // Retail: 0x0044ded0
 CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* snap)
 {
@@ -447,9 +446,13 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
         _strlwr(actor);
     }
 
+    // When no character resolves, the actor copy is freed with nothing spawned.
     CCharacterObject* const character = ResolveCharacter(snap, actor);
     if (character == nullptr)
+    {
+        free(actor);
         return nullptr;
+    }
 
     CThornDeformable* const deformable = new CThornDeformable(m_Frame, this, snap);
     deformable->SetCharacter(character);
@@ -587,9 +590,13 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     if (*outCategory == 1 && _stricmp(snap->TemplateName, "PlayerShip") == 0)
     {
         CObjectShip* const ship = GFObjectShip();
+        // A missing ship (no player ship in the room) is reported, and the target stays
+        // without an object, as for a missing referenced prop.
         if (ship == nullptr)
+        {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptFile, 0x2d8, "No player ship");
-        // A missing ship is reported and then used anyway, as in the original.
+            return;
+        }
         *outObject = ship;
         *outInstance = ship->GetEngineInstance();
         *outAnimScript = reinterpret_cast<void*>((intptr_t)(-1));

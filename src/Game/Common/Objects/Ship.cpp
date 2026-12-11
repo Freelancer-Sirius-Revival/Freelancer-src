@@ -22,6 +22,7 @@
 #include "Common/AnimDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -37,6 +38,8 @@
 using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;
 
+bool CmnCobject::g_ExternalEquipmentUsesHold = false;
+
 // Helpers local to this file.
 namespace
 {
@@ -46,13 +49,59 @@ namespace
                                    EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
     static_assert(INTERNAL_EQUIP_MASK == 0x1ff0000, "the 0x1ff0000 traverser mask");
 
+    // INTERNAL_EQUIP_MASK and the external classes: every mounted item, the hold walk with
+    // g_ExternalEquipmentUsesHold set.
+    const int HOLD_ALL_EQUIP_MASK = INTERNAL_EQUIP_MASK | EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX |
+                                    EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
+                                    EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER |
+                                    EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
+    static_assert(HOLD_ALL_EQUIP_MASK == 0x1ff1fe3, "the widened hold traverser mask");
+
     // An attitude at or below this makes the other object an enemy.
-    const float HOSTILE_ATTITUDE = -0.6f;
+    float s_HostileAttitude = -0.6f;
 
     // A follower's place per formation ring: this far out from the leader's axis and this far
     // behind it, times the ring number.
-    const float FOLLOW_RING_RADIUS = 50.0f;
+    float s_FollowRingRadius = 50.0f;
     const float FOLLOW_RING_DEPTH = 20.0f;
+
+    // The cruise force compensates the zone's drag modifier (CShip::GetLinearDrag).
+    bool s_CruiseCompensatesZoneDrag = true;
+
+    const PortExtended::CKey SHIP_KEYS[] = {
+        PortExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
+                            PortExtended::SIDE_CLIENT, "attitude (-1 to 1)",
+                            "Attitude towards the player at or below which an object counts as "
+                            "an enemy for the closest, next and previous enemy target keys. "
+                            "In multiplayer this gives the player enemy target keys that also pick "
+                            "less hostile objects; servers that forbid it need their own check.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
+                            PortExtended::SIDE_BOTH, "m per ring",
+                            "Distance from the leader's axis of a following ship's place, per "
+                            "ring; four followers share a ring, ring n sits n times this far "
+                            "out.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Cruise", "compensates_zone_drag", &s_CruiseCompensatesZoneDrag, true,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: the cruise force grows with a zone's drag_modifier, so cruise "
+                           "speed is the same in every zone. Off: cruise is slower in zones of "
+                           "higher drag."),
+        PortExtended::Bool("Cargo", "external_equipment_uses_hold",
+                           &CmnCobject::g_ExternalEquipmentUsesHold, false,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: mounted external equipment (guns, shields, thrusters, lights, "
+                           "...) takes its volume from the cargo hold. Loadouts that already "
+                           "fill the hold can then exceed it."),
+    };
+
+    PortExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+
+    // The traverser mask of the hold sums.
+    int HoldWalkMask()
+    {
+        return CmnCobject::g_ExternalEquipmentUsesHold ? HOLD_ALL_EQUIP_MASK : INTERNAL_EQUIP_MASK;
+    }
 
     // The radius around the ship searched for a solar whose atmosphere holds it.
     const float ATMOSPHERE_QUERY_RADIUS = 14000.0f;
@@ -456,7 +505,7 @@ double CShip::GetCargoHoldRemaining() const
     // Cargo counts are widened as unsigned; one float rounding per add. HoldSize (no null
     // test); over-full or unordered gives 0, otherwise the remainder unrounded.
     float used = 0.0f;
-    EquipTraverser walk(INTERNAL_EQUIP_MASK);
+    EquipTraverser walk(HoldWalkMask());
     for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
          equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
     {
@@ -571,7 +620,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     {
         // Same sum as GetCargoHoldRemaining.
         float used = 0.0f;
-        EquipTraverser walk(INTERNAL_EQUIP_MASK);
+        EquipTraverser walk(HoldWalkMask());
         for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
              equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
         {
@@ -658,7 +707,7 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
         return false;
 
     // Unordered is not an enemy.
-    return attitude <= HOSTILE_ATTITUDE;
+    return attitude <= s_HostileAttitude;
 }
 
 // Retail: 0x062b2640
@@ -825,7 +874,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
     // Each product rounded once.
     Vector offset;
-    offset.x = (float)((double)FOLLOW_RING_RADIUS * ring);
+    offset.x = (float)((double)s_FollowRingRadius * ring);
     offset.y = (float)((double)(0.0f) * ring);
     offset.z = (float)(ring * (double)FOLLOW_RING_DEPTH);
 
@@ -1071,7 +1120,7 @@ double CShip::GetLinearDrag() const
             totalDrag = (float)((double)(engine->GetLinearDrag()) + totalDrag);
     }
 
-    if (GetCurrentZone() != nullptr)
+    if (s_CruiseCompensatesZoneDrag && GetCurrentZone() != nullptr)
         return (double)GetCurrentZone()->GetDragModifier() * totalDrag;
 
     return totalDrag;
@@ -1720,11 +1769,13 @@ int CShip::Update(float dt, unsigned flags)
             {
                 for (unsigned i = 0; i < found.Count; ++i)
                 {
-                    // No null test on the narrowed solar: the bucket holds solars only, and a
-                    // non-solar entry faults, as in the original.
                     IObjRW* const candidate = (IObjRW*)found.Items[i];
                     CObject const* const obj = candidate->Cobject();
                     CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
+                    // The bucket goes by type bits; an object of another class whose archetype
+                    // has a solar type has no atmosphere.
+                    if (solar == nullptr)
+                        continue;
                     if (solar->GetAtmosphereImmersion(m_WorldPosition) > 0.0f)
                     {
                         m_AtmosphereSolar = solar;
@@ -2068,7 +2119,7 @@ namespace
     }
 
     // The candidate test NextEnemy / PreviousEnemy inline: a CEqObj whose attitude towards the
-    // ship is <= HOSTILE_ATTITUDE (unordered fails).
+    // ship is <= s_HostileAttitude (unordered fails).
     bool IsHostileEqObj(IObjRW* object, int myVibe)
     {
         CObject const* const obj = object->Cobject();
@@ -2079,7 +2130,7 @@ namespace
         float attitude = 0.0f;
         if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != 0)
             return false;
-        return attitude <= HOSTILE_ATTITUDE;
+        return attitude <= s_HostileAttitude;
     }
 
     // Each difference rounded to float, then the root of (y, z, x) unrounded.
@@ -2116,7 +2167,6 @@ IObjRW* CShip::NextEnemy()
     if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_WorldPosition));
 
-    // A missing scanner skips the first pass only.
     CEScanner const* const scanner =
         static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
 
@@ -2138,7 +2188,9 @@ IObjRW* CShip::NextEnemy()
             return best;
     }
 
-    // As in the original, reached with a null scanner too, which then faults.
+    // A ship without a scanner has scanned nothing.
+    if (scanner == nullptr)
+        return nullptr;
     float nearest = 1.0e9f;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
@@ -2188,7 +2240,9 @@ IObjRW* CShip::PreviousEnemy()
             return best;
     }
 
-    // As in the original, reached with a null scanner too, which then faults.
+    // A ship without a scanner has scanned nothing.
+    if (scanner == nullptr)
+        return nullptr;
     float farthest = -1.0f;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
@@ -2247,9 +2301,12 @@ IObjRW* CShip::NextTarget(bool reverse)
         IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
-        // m_TypeBits is read with no null test: a non-CSimple object faults, as in the original.
+        // An object that is no CSimple (a dynamic asteroid or equipment object) has no type
+        // bits and is skipped.
         CObject const* const obj = candidate->Cobject();
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
+        if (simple == nullptr)
+            continue;
         if (simple->GetType() == 0 || simple->GetType() == OBJ_ASTEROID)
             continue;
         return ScanEntryOwner(scanner->Scans.GetEntries()[index]);

@@ -13,6 +13,10 @@
 
 #include "Common/StrafeDir.h"
 
+// Whether mouse flight steers the ship in the turret view, where the turret camera then no
+// longer follows the mouse ([TurretView] mouse_flies_ship of port_extended.ini, default false).
+extern bool g_TurretViewMouseFliesShip;
+
 // The player's IObjRW from the player ship watcher, or null.
 struct IObjRW;
 
@@ -52,7 +56,9 @@ float GetLastPlayerThrottle();
 // IBehaviorManager::UpdateCurrentBehaviorDirection, gated as in the original: only forwarded
 // when x and y are both zero, or when the HUD status turret view and rear view flags
 // (HUDStatusIsTurretView / HUDStatusIsRearView, HUD_Status.h) are both clear (read only when
-// the direction is not zero, with no null test).
+// the direction is not zero, with no null test). The turret view flag counts only while
+// g_TurretViewKeysTurnCamera (HUD_Status.h) is set. UpdateMouseFlightDirection has its own
+// copy of the gate, where the turret view flag counts unless g_TurretViewMouseFliesShip is set.
 // All three call sites pass a genuine third float. Two are CHUD_Maneuvers::OnEvent 0x81 /
 // 0x82 (HUD_Maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.
 void SetPlayerBehaviorDirectionGated(float x, float y, float z);

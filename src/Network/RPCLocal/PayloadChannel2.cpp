@@ -1466,21 +1466,22 @@ namespace
         // count handed on, yet the whole list is walked into the array with a byte index. A list
         // of 256 or more allocates short and writes past the end; reproduced.
         const unsigned int count = list->Size & 0xff;
-        // The array new-expression's null test only skips the element constructors; the loop
-        // below writes through the pointer anyway.
         ServerLootDesc* items = static_cast<ServerLootDesc*>(
             ::operator new(sizeof(ServerLootDesc) * count, std::nothrow));
-        if (items != nullptr) {
-            // Per element: zero, then Field_0x44 = 1, Temporary = MarkedBy = 0.
-            for (unsigned int i = 0; i < count; ++i) {
-                unsigned char* raw = reinterpret_cast<unsigned char*>(&items[i]);
-                for (unsigned int b = 0; b < (unsigned int)sizeof(ServerLootDesc); ++b) {
-                    raw[b] = 0;
-                }
-                items[i].Field_0x44 = 1;
-                items[i].Temporary = 0;
-                items[i].MarkedBy = 0;
+        // The array is null when memory is exhausted; the packet is then dropped, as an empty
+        // list is.
+        if (items == nullptr) {
+            return true;
+        }
+        // Per element: zero, then Field_0x44 = 1, Temporary = MarkedBy = 0.
+        for (unsigned int i = 0; i < count; ++i) {
+            unsigned char* raw = reinterpret_cast<unsigned char*>(&items[i]);
+            for (unsigned int b = 0; b < (unsigned int)sizeof(ServerLootDesc); ++b) {
+                raw[b] = 0;
             }
+            items[i].Field_0x44 = 1;
+            items[i].Temporary = 0;
+            items[i].MarkedBy = 0;
         }
         unsigned char index = 0;
         for (const RPCLootWireNode* node = list->Head->Next; node != list->Head;
@@ -2219,31 +2220,9 @@ bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
 // The sender takes 23 arguments. Layout and the per-field accessor list are on
 // PayloadServerSendComm.
 // ===========================================================================
-// The dword the sender's ids loop reads for index I. The original reads its own stack
-// frame, so
-//   I 0..8   a scratch copy of arguments 8..16
-//   I 9      the return address into the caller
-//   I 10..32 the arguments themselves again, 0..22
-//   I >= 33  the caller's frame, which cannot be known.
-// args carries the 23 arguments plus the return address at [23] (the proxy puts it there
-// with _ReturnAddress()). For I >= 33 the port reads past args into its own stack where the
-// original reads Server.dll's; both have already written past the end of the packet by then.
-unsigned int RPCSendCommFrameDword(const unsigned int* args, int index) {
-    if (index <= 8) {
-        return args[8 + index];
-    }
-    if (index == 9) {
-        return args[23];
-    }
-    return args[index - 10];
-}
-
 bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
                      unsigned int argCount) {
-    // Stores go straight into the constructed packet: the ids loop below can run past the
-    // array into the fields after it, and the old-buffer test reads whatever that left.
-    PayloadServerSendComm* wire =
-        &packet.Wire;
+    PayloadServerSendComm* wire = &packet.Wire;
     wire->SenderID = args[1];
     wire->ReceiverID = args[2];
     wire->VoiceID = args[3];
@@ -2252,14 +2231,17 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
     wire->CommCostume.Body = args[5];
     wire->CommCostume.LeftHand = args[6];
     wire->CommCostume.RightHand = args[7];
-    wire->CommCostume.Count = (int)args[16];
-    // Retail quirk: ids[i] = argument 8+i while i < count, the bound re-read from
-    // CommCostume.Count every pass and compared signed, with no clamp to the eight-entry array. ids[8] is count
-    // itself, ids[9..14] are the fields stored below, and beyond that the writes leave the
-    // payload. Reads past i = 8 come from the rest of the frame (RPCSendCommFrameDword).
-    unsigned int* const idSlots = wire->CommCostume.IDs;
-    for (int i = 0; i < wire->CommCostume.Count; ++i) {
-        idSlots[i] = RPCSendCommFrameDword(args, i);
+    // ids[i] = argument 8+i for each accessory, at most eight. A larger count (a space_costume
+    // from another module's pub::SpaceObj::SendComm) is stored as eight, as the multiplayer
+    // sender does (CClientImpl::SendServerSendComm); a negative (high-bit) count gives none.
+    unsigned int accessoryCount = args[16];
+    if ((int)accessoryCount < 0)
+        accessoryCount = 0;
+    else if (accessoryCount > COSTUME_ACCESSORY_CAPACITY)
+        accessoryCount = COSTUME_ACCESSORY_CAPACITY;
+    wire->CommCostume.Count = (int)accessoryCount;
+    for (unsigned int i = 0; i < accessoryCount; ++i) {
+        wire->CommCostume.IDs[i] = args[8 + i];
     }
 
     wire->CaptionIDs = args[17];
@@ -2268,10 +2250,14 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
         ::operator delete(wire->TextIDs);
     }
     // operator new(args[19] << 2) whatever its sign, then args[19] dwords copied out of
-    // args[18], untested, while args[19] > 0.
+    // args[18] while args[19] > 0.
     const int bufferCount = (int)args[19];
     wire->TextIDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)bufferCount << 2, std::nothrow));
+    // The block is null when memory is exhausted; a comm with texts is then not sent.
+    if (wire->TextIDs == nullptr && bufferCount > 0) {
+        return false;
+    }
     // Truncated to a byte here and sign-extended back by the receiver; both reproduced.
     wire->TextCount = (unsigned char)((unsigned int)bufferCount & 0xff);
     const unsigned int* source = reinterpret_cast<const unsigned int*>(args[18]);

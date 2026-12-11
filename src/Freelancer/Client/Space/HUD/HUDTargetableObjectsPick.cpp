@@ -14,6 +14,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 #include "Core/RenderMgr.h"
 #include "HUD_Waypoint.h"
 #include "Common/Mouse.h"
@@ -36,6 +37,21 @@
 // Helpers local to this file.
 namespace
 {
+    // The length of CameraRayPick's ray ([Targeting] mouse_pick_distance).
+    float s_PickRayLength = 1.0e7f;
+
+    const PortExtended::CKey PICK_KEYS[] = {
+        PortExtended::Float("Targeting", "mouse_pick_distance", &s_PickRayLength, 1.0e7f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Length of the ray under the mouse cursor that picks an object in "
+                            "space. "
+                            "In multiplayer this gives the player objects picked with the mouse at "
+                            "a longer range; servers that forbid it need their own check.")
+            .Range(1.0, 1.0e9),
+    };
+
+    PortExtended::CRegistration s_PickKeysRegistration(PICK_KEYS);
+
     // The bracket test of PickUnderCursor and FindPickableNearCursor: the edges are computed in
     // double, and each edge fails when unordered.
     bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY)
@@ -117,11 +133,11 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
-    // Stretched to 1e7; the length sums y, z, x.
+    // Stretched to s_PickRayLength; the length sums y, z, x.
     double const length = std::sqrt((double)direction.y * direction.y +
                                     (double)direction.z * direction.z +
                                     (double)direction.x * direction.x);
-    double const scale = 1.0e7 / length;
+    double const scale = (double)s_PickRayLength / length;
     direction.x = (float)((double)direction.x * scale);
     direction.y = (float)((double)direction.y * scale);
     direction.z = (float)((double)direction.z * scale);

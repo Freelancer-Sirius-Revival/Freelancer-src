@@ -20,6 +20,8 @@
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PlayerStartStates.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
@@ -72,6 +74,83 @@ namespace
     // The one CHUD_Status, set by its constructor and cleared by its destructor; others read
     // it through GetHUDStatus.
     CHUD_Status* g_HUDStatus = nullptr;
+} // namespace
+
+bool g_TurretViewKeysTurnCamera = true;
+
+// The keys of this file.
+namespace
+{
+    float s_RefreshSeconds = 1.0f;
+    float s_AnimationSeconds = 0.3f;
+    int s_NanobotCountMax = 999;
+    int s_BatteryCountMax = 999;
+    bool s_NanobotButtonClickable = true;
+    bool s_BatteryButtonClickable = true;
+    bool s_ShowNanobotCount = true;
+    bool s_ShowBatteryCount = true;
+    bool s_ShowNanobotIcon = true;
+    bool s_ShowBatteryIcon = true;
+    bool s_SpecialModeCaptions = true;
+    float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
+    bool s_AutoLevelToggle = true;
+
+    const PortExtended::CKey STATUS_KEYS[] = {
+        PortExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 1.0f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Time between two refreshes of the weapon list and the panel's "
+                            "states; 0 refreshes every frame.")
+            .AtLeast(0.0),
+        PortExtended::Float("StatusPanel", "animation_time", &s_AnimationSeconds, 0.3f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Duration of each stage of the panel's open and close animations.")
+            .AtLeast(0.0),
+        PortExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
+                          PortExtended::SIDE_CLIENT, "count",
+                          "Highest nanobot count the panel shows; a larger count shows as this.")
+            .AtLeast(0.0),
+        PortExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
+                          PortExtended::SIDE_CLIENT, "count",
+                          "Highest shield battery count the panel shows; a larger count shows "
+                          "as this.")
+            .AtLeast(0.0),
+        PortExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
+                           true, PortExtended::SIDE_CLIENT,
+                           "A click on the nanobot icon uses nanobots (the key always does)."),
+        PortExtended::Bool("StatusPanel", "battery_button_clickable", &s_BatteryButtonClickable,
+                           true, PortExtended::SIDE_CLIENT,
+                           "A click on the shield battery icon uses a battery (the key always "
+                           "does)."),
+        PortExtended::Bool("StatusPanel", "show_nanobot_count", &s_ShowNanobotCount, true,
+                           PortExtended::SIDE_CLIENT, "Shows the nanobot count."),
+        PortExtended::Bool("StatusPanel", "show_battery_count", &s_ShowBatteryCount, true,
+                           PortExtended::SIDE_CLIENT, "Shows the shield battery count."),
+        PortExtended::Bool("StatusPanel", "show_nanobot_icon", &s_ShowNanobotIcon, true,
+                           PortExtended::SIDE_CLIENT, "Shows the nanobot icon."),
+        PortExtended::Bool("StatusPanel", "show_battery_icon", &s_ShowBatteryIcon, true,
+                           PortExtended::SIDE_CLIENT, "Shows the shield battery icon."),
+        PortExtended::Bool("StatusPanel", "special_mode_captions", &s_SpecialModeCaptions, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Shows the mouse flight, turret view and rear view captions and the "
+                           "key hint under them (the docking and trade lane captions stay)."),
+        PortExtended::Float("Tractor", "collect_all_range", &s_TractorAllRangeSquared, 1000.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Loot within this distance makes the tractor-all button available "
+                            "and is pulled in by it; each item still needs to be within the "
+                            "tractor's own reach.")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Bool("Controls", "auto_level_toggle", &s_AutoLevelToggle, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The auto-level key switches auto-level on and off; otherwise it "
+                           "keeps the current state."),
+        PortExtended::Bool("TurretView", "steering_keys_turn_camera", &g_TurretViewKeysTurnCamera,
+                           true, PortExtended::SIDE_CLIENT,
+                           "In the turret view the steering keys turn the camera; otherwise "
+                           "they steer the ship."),
+    };
+
+    PortExtended::CRegistration s_StatusKeysRegistration(STATUS_KEYS);
 } // namespace
 
 
@@ -148,7 +227,7 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     , m_ThrustersOn(0)
     , m_HasThruster(0)
     , m_CruiseActive(0)
-    , m_RefreshTimer(1.0f)
+    , m_RefreshTimer(s_RefreshSeconds)
     , m_ShowWeaponList(1)
     , m_LastShowWeaponList(1)
     , m_UsingTradeLane(0)
@@ -268,6 +347,9 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     }
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
+    // A use button with no width cannot be clicked.
+    Vector const repairHalf = {s_NanobotButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
+    Vector const batteryHalf = {s_BatteryButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
 
     Vector const closePos = {0.383f, -0.307f, -0.5f};
     m_CloseButton = CreateButtonControl("StatusCloseButton", "interface\\NeuroNet\\Inventory\\x.3db",
@@ -275,23 +357,26 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
                                       &smallHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
 
     Vector const repairPos = {0.341f, -0.371f, 0.0f};
-    m_RepairButton = CreateButtonControl("HudRepairButton", "interface\\hud\\HUD_repairactivate.3db",
+    // An empty mesh path gives a button with no icon.
+    m_RepairButton = CreateButtonControl("HudRepairButton",
+                                       s_ShowNanobotIcon ? "interface\\hud\\HUD_repairactivate.3db" : "",
                                        nullptr, "ui_item_select", nullptr, &repairPos, nullptr,
-                                       &smallHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
+                                       &repairHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
     Vector const repairCountPos = {0.347f, -0.359f, 0.0f};
+    // A count text of no width shows nothing.
     m_RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &repairCountPos, nullptr,
-                                        0.034f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, 1);
+                                        s_ShowNanobotCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, 1);
     m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
                                  0x10);
 
     Vector const batteryPos = {0.397f, -0.371f, 0.0f};
     m_UseBatteryButton = CreateButtonControl("UseBatteryButton",
-                                           "interface\\hud\\HUD_shieldgaugeicon.3db", nullptr,
-                                           "ui_item_select", nullptr, &batteryPos, nullptr,
-                                           &smallHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
+                                           s_ShowBatteryIcon ? "interface\\hud\\HUD_shieldgaugeicon.3db" : "",
+                                           nullptr, "ui_item_select", nullptr, &batteryPos, nullptr,
+                                           &batteryHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
     Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
     m_BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
-                                         0.034f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
+                                         s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
     m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
                                   0x10);
 
@@ -622,9 +707,9 @@ void CHUD_Status::ToggleExpanded()
 
     if (m_Expanded == 0)
     {
-        // Opening, stage 1 -- the minimized controls slide down to -0.4 over 0.3 s;
+        // Opening, stage 1 -- the minimized controls slide down to -0.4 over s_AnimationSeconds (0.3 s);
         // OnMoveFinished continues.
-        CButtonMover::Start(0.3f);
+        CButtonMover::Start(s_AnimationSeconds);
         Vector const toggleEnd = {0.371f, -0.27f, 0.0f};
         CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &toggleEnd);
         Vector const frameStart = {0.4101f, -0.37f, -1.0f};
@@ -642,14 +727,14 @@ void CHUD_Status::ToggleExpanded()
         Vector const batteryCountStart = {0.404f, -0.359f, 0.0f};
         Vector const batteryCountEnd = {0.404f, -0.4f, 0.0f};
         CButtonMover::AddButton(m_BatteryCountText, &batteryCountStart, &batteryCountEnd);
-        m_RefreshTimer = 1.0f;
+        m_RefreshTimer = s_RefreshSeconds;
         return;
     }
 
-    // Closing, stage 1 -- the background shrinks 1.0 -> 0.1 over 0.3 s (OnScaleFinished
+    // Closing, stage 1 -- the background shrinks 1.0 -> 0.1 over s_AnimationSeconds (0.3 s) (OnScaleFinished
     // continues), and the weapon rows and the scroll bar are hidden.
     HideExpandedControls(true);
-    CButtonScaler::Start(0.3f);
+    CButtonScaler::Start(s_AnimationSeconds);
     CButtonScaler::AddButton(m_ViewPanel, 1.0f, 0.1f);
     for (int index = 0; index < 10; ++index)
     {
@@ -663,16 +748,16 @@ void CHUD_Status::ToggleExpanded()
 // Retail: 0x004dcf80
 void CHUD_Status::OnMoveFinished()
 {
-    m_RefreshTimer = 1.0f;
+    m_RefreshTimer = s_RefreshSeconds;
 
     if (m_Expanded == 0)
     {
         // Opening, stage 2 -- the toggle button and the minimized frame are hidden, and the
-        // background grows 0.1 -> 1.0 over 0.3 s.
+        // background grows 0.1 -> 1.0 over s_AnimationSeconds (0.3 s).
         HideExpandedControls(true);
         m_ToggleButton->HideAndDeactivate();
         m_MinimizedFrame->HideAndDeactivate();
-        CButtonScaler::Start(0.3f);
+        CButtonScaler::Start(s_AnimationSeconds);
         CButtonScaler::AddButton(m_ViewPanel, 0.1f, 1.0f);
         CButtonScaler::Update();
         return;
@@ -722,10 +807,10 @@ void CHUD_Status::OnScaleFinished()
     }
 
     // Closing, stage 2 -- the minimized frame shown, the repair / battery controls put at -0.4
-    // and, with the frame and the toggle button, slid back up over 0.3 s; OnMoveFinished
+    // and, with the frame and the toggle button, slid back up over s_AnimationSeconds (0.3 s); OnMoveFinished
     // finishes.
     m_MinimizedFrame->Show();
-    CButtonMover::Start(0.3f);
+    CButtonMover::Start(s_AnimationSeconds);
     Vector const toggleStart = {0.371f, -0.27f, 0.0f};
     CButtonMover::AddButton(m_ToggleButton, &toggleStart, &m_HomePosition);
     Vector const repairLow = {0.341f, -0.4f, 0.0f};
@@ -747,7 +832,7 @@ void CHUD_Status::OnScaleFinished()
     Vector const frameLow = {0.4101f, -0.4f, -1.0f};
     Vector const frameHome = {0.4101f, -0.37f, -1.0f};
     CButtonMover::AddButton(m_MinimizedFrame, &frameLow, &frameHome);
-    m_RefreshTimer = 1.0f;
+    m_RefreshTimer = s_RefreshSeconds;
 }
 
 // Retail: 0x004db930
@@ -837,7 +922,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (row < 10 && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
         {
             ToggleLauncher(m_Weapons[m_WeaponTopRow + row].SubID);
-            m_RefreshTimer = 1.0f;
+            m_RefreshTimer = s_RefreshSeconds;
         }
     }
     else if (msg == WIN_NOTIFY_SCROLL_VALUE)
@@ -845,7 +930,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (!HUDIsMousePickBlocked() && a == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
         {
             m_WeaponTopRow = (int)b;
-            m_RefreshTimer = 1.0f;
+            m_RefreshTimer = s_RefreshSeconds;
         }
     }
 
@@ -960,7 +1045,7 @@ void CHUD_Status::Update()
         if (m_ShowWeaponList != m_LastShowWeaponList)
         {
             m_LastShowWeaponList = m_ShowWeaponList;
-            m_RefreshTimer = 1.0f;
+            m_RefreshTimer = s_RefreshSeconds;
             if (m_ShowWeaponList == 0)
             {
                 for (int index = 0; index < 10; ++index)
@@ -970,7 +1055,7 @@ void CHUD_Status::Update()
                     m_AmmoText[index]->Hide();
                 }
                 m_WeaponListScroll->Hide();
-                m_RefreshTimer = 1.0f;
+                m_RefreshTimer = s_RefreshSeconds;
             }
             else
             {
@@ -996,20 +1081,23 @@ void CHUD_Status::Update()
             }
             else
             {
+                // Group 0 also becomes the current group, the one a weapon switched on or off
+                // and the next group selection store into.
+                g_WeaponGroups.SetCurrent(0);
                 g_WeaponGroups.Activate(0);
             }
         }
 
         // With a live CHUDItem target, the rest runs once m_RefreshTimer plus the frame time
-        // (kept in double) passes 1.0; <= 1.0 and NaN skip. The sum is stored before the test and
-        // 1.0 taken off after it.
+        // (kept in double) passes s_RefreshSeconds (1.0); <= and NaN skip. The sum is stored
+        // before the test and s_RefreshSeconds taken off after it.
         if (WatchedObject(m_Target) != nullptr)
         {
             double const sum = GetClientFrameTimeCapped() + (double)m_RefreshTimer;
             m_RefreshTimer = (float)sum;
-            if (sum > 1.0)
+            if (sum > (double)s_RefreshSeconds)
             {
-                m_RefreshTimer = (float)(sum - 1.0);
+                m_RefreshTimer = (float)(sum - (double)s_RefreshSeconds);
                 if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
                 {
                     m_ThrustersOn = 0;
@@ -1097,6 +1185,12 @@ void CHUD_Status::Update()
 // Retail: 0x004dca20
 void CHUD_Status::UpdateSpecialModeCaptions()
 {
+    // Without the captions both keep the state they have.
+    if (!s_SpecialModeCaptions)
+    {
+        return;
+    }
+
     // The player ship: in a tradelane, and whether the current behaviour is
     // BEHAVIOR_FORMATION.
     bool tradelane = false;
@@ -1203,16 +1297,17 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 // Retail: 0x004de2f0
 void CHUD_Status::UpdateRepairBatteryCounts()
 {
-    // The count of the first non-mission entry, 0 without one, capped at 999 (signed).
+    // The count of the first non-mission entry, 0 without one, capped at s_NanobotCountMax /
+    // s_BatteryCountMax (999, signed).
     wchar_t text[0x20];
     EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
     int repairCount = 0;
     if (repair != nullptr)
     {
         repairCount = repair->Count;
-        if (repairCount > 999)
+        if (repairCount > s_NanobotCountMax)
         {
-            repairCount = 999;
+            repairCount = s_NanobotCountMax;
         }
     }
     swprintf(text, 0x20, L"%d", repairCount);
@@ -1223,9 +1318,9 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     if (battery != nullptr)
     {
         batteryCount = battery->Count;
-        if (batteryCount > 999)
+        if (batteryCount > s_BatteryCountMax)
         {
-            batteryCount = 999;
+            batteryCount = s_BatteryCountMax;
         }
     }
     swprintf(text, 0x20, L"%d", batteryCount);
@@ -1269,14 +1364,14 @@ bool CHUD_Status::IsLootInReach()
     while (loot != nullptr)
     {
         // The player's position first, then the loot's; the distance squared is summed x, z, y
-        // in double. >= 1e6 and NaN skip.
+        // in double. >= s_TractorAllRangeSquared (1e6) and NaN skip.
         Vector const& playerPos = player->GetPosition();
         Vector const& lootPos = static_cast<IObjRW*>(loot)->GetPosition();
         double const dx = (double)lootPos.x - (double)playerPos.x;
         double const dy = (double)lootPos.y - (double)playerPos.y;
         double const dz = (double)lootPos.z - (double)playerPos.z;
         double const distanceSquared = dx * dx + dz * dz + dy * dy;
-        if (distanceSquared < 1000000.0)
+        if (distanceSquared < (double)s_TractorAllRangeSquared)
         {
             // The CLoot behind it -- no null test before ContentsArch is read -- and the ship's
             // room for its contents.
@@ -1373,9 +1468,9 @@ void CHUD_Status::ShowWeaponRows()
 // Helpers local to this file.
 namespace
 {
-    // The auto-level and auto-avoidance toggles that OnEvent USER_TOGGLE_AUTO_LEVEL /
-    // USER_TOGGLE_AUTO_AVOIDANCE flip. Nothing else touches them.
-    unsigned char g_StatusAutoLevel = 1;
+    // The auto-avoidance toggle that OnEvent USER_TOGGLE_AUTO_AVOIDANCE flips. Nothing else
+    // touches it. The auto-level toggle is freelancer.exe's PlayerStart::g_AutoLevel, which
+    // starts as [Player] auto_level of port_extended.ini says.
     unsigned char g_StatusAutoAvoidance = 0;
 
     // The ship's first tractor pulls in every object of targets (IObjAffect::TractorAll).
@@ -1539,8 +1634,9 @@ void CHUD_Status::TractorInAllLoot()
         return;
     }
 
-    // The loot within 1000 m. The offset is rounded to three floats (player position asked
-    // first); the square is summed y, z, x in double against 1e6, >= and NaN skipping.
+    // The loot within 1000 m (s_TractorAllRangeSquared). The offset is rounded to three floats
+    // (player position asked first); the square is summed y, z, x in double against it, >= and
+    // NaN skipping.
     std::vector<IObjRW*> loot;
     int kind = (int)ClientGameobjKind::LOOT;
     CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
@@ -1554,7 +1650,7 @@ void CHUD_Status::TractorInAllLoot()
         double distanceSquared = (double)offsetY * (double)offsetY +
                                  (double)offsetZ * (double)offsetZ;
         distanceSquared += (double)offsetX * (double)offsetX;
-        if (distanceSquared < 1000000.0)
+        if (distanceSquared < (double)s_TractorAllRangeSquared)
         {
             loot.insert(loot.end(), static_cast<IObjRW*>(item));
         }
@@ -1690,8 +1786,11 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_TOGGLE_AUTO_LEVEL:
-        g_StatusAutoLevel = (g_StatusAutoLevel == 0) ? 1 : 0;
-        SetPlayerAutoLevel(g_StatusAutoLevel != 0);
+        if (s_AutoLevelToggle)
+        {
+            PlayerStart::g_AutoLevel = !PlayerStart::g_AutoLevel;
+        }
+        SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
         return true;
 
     case USER_SWITCH_TO_PLAYER_SHIP:
@@ -1771,7 +1870,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         g_WeaponGroups.SetCurrent(group);
         g_WeaponGroups.Activate(group);
         m_ActiveWeaponGroup = group;
-        m_RefreshTimer = 1.0f;
+        m_RefreshTimer = s_RefreshSeconds;
         return true;
     }
 
@@ -1792,7 +1891,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         if (m_Weapons.size() > row)
         {
             ToggleLauncher(m_Weapons[row].SubID);
-            m_RefreshTimer = 1.0f;
+            m_RefreshTimer = s_RefreshSeconds;
         }
         return true;
     }
@@ -1877,7 +1976,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_REMAPPABLE_DOWN:
     {
         // Nothing in the rear view; else post (skipping modifiers) the camera look command in
-        // the turret view, or the ship rotation command.
+        // the turret view (while g_TurretViewKeysTurnCamera is set), or the ship rotation
+        // command.
         static unsigned const TURRET_COMMANDS[4] = {
             USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
             USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN};
@@ -1888,7 +1988,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
             return true;
         }
         unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
-        HUDPostCommand(TurretView != 0 ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
+        bool const turnCamera = TurretView != 0 && g_TurretViewKeysTurnCamera;
+        HUDPostCommand(turnCamera ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
         return true;
     }
 

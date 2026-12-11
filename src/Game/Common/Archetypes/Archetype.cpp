@@ -964,12 +964,13 @@ namespace Archetype
     {
         // The float HitPts is truncated to int.
         //
-        // Checks exactly three maps in this order: ship, solar, equipment, each through
-        // ArchDB::Get (which dumps an error on its own miss). A miss falls through to the next
-        // map; when all three miss the answer is 1.
-        CRootArchetype* record = g_ShipDB.Get(largeID);
+        // Checks exactly three maps in this order: ship, solar, equipment. A miss falls through
+        // to the next map; the ship and solar maps are searched without an error line, and the
+        // equipment map through ArchDB::Get, which writes the error line when all three miss.
+        // The answer is then 1.
+        CRootArchetype* record = g_ShipDB.Find(largeID);
         if (record == nullptr)
-            record = g_SolarDB.Get(largeID);
+            record = g_SolarDB.Find(largeID);
         if (record == nullptr)
             record = g_EquipmentDB.Get(largeID);
 

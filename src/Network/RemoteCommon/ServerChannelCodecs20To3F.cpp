@@ -291,6 +291,11 @@ void CServerSetAddItemPacket::SetHardpoint(const char* source, unsigned int leng
     if (length == 0 || source == nullptr) return;
     const unsigned int size = length + 1;
     Hardpoint = static_cast<char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no hardpoint.
+    if (Hardpoint == nullptr) {
+        HardpointSize = 0;
+        return;
+    }
     std::memcpy(Hardpoint, source, size);
     HardpointSize = size;
 }
@@ -383,6 +388,11 @@ void CServerRequestSpaceScriptPacket::SetName(const char* source, unsigned int l
     if (Name != nullptr) ::operator delete(Name);
     const unsigned int size = length + 1;
     Name = static_cast<char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no name.
+    if (Name == nullptr) {
+        NameSize = 0;
+        return;
+    }
     std::memcpy(Name, source, size);
     NameSize = size;
 }
@@ -400,9 +410,9 @@ unsigned int CServerRequestSpaceScriptPacket::Encode(unsigned char** bufferHolde
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RemoteServer's original copies the name into Name with no allocation at all; RemoteClient's
-// checks the name block without moving the cursor (PACKET_DECODE_OVERRUN), frees the previous Name
-// and allocates (null gives PACKET_NO_MEMORY). Here the name is skipped and Name stays null.
+// The name block is tested against the received block before anything is allocated, the
+// previous Name is freed and the name is copied into a block the packet owns (null gives
+// PACKET_NO_MEMORY), as RemoteClient's decoder does.
 // Retail: 0x06bf48f0
 unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -410,11 +420,20 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
     if (!stream.Get(&ObjectID, 4)) return MarshalError;
     if (!stream.Get(&NameSize, 4)) return MarshalError;
     if (NameSize != 0) {
-        // RemoteServer's original copies the name to the packet's Name, which nothing
-        // allocated, and faults. Here the read moves past the name's bytes when they lie inside
-        // the block and leaves Name null: the request is handled as one without a name.
-        if (!stream.Reserve(NameSize, PACKET_DECODE_OVERRUN)) return MarshalError;
-        stream.CommitReadPointer(NameSize);
+        // The name must lie inside the received block and fit the receiver's name record
+        // (REQUEST_SPACE_SCRIPT_NAME_SIZE bytes with the terminator); its last byte must be 0.
+        if (NameSize > REQUEST_SPACE_SCRIPT_NAME_SIZE || !RPCWireFits(*this, NameSize)) {
+            MarshalError = PACKET_DECODE_OVERRUN;
+            return MarshalError;
+        }
+        if (Name != nullptr) ::operator delete(Name);
+        Name = static_cast<char*>(::operator new(NameSize, std::nothrow));
+        if (Name == nullptr) return PACKET_NO_MEMORY;
+        if (!stream.Get(Name, NameSize)) return MarshalError;
+        if (Name[NameSize - 1] != '\0') {
+            MarshalError = PACKET_DECODE_OVERRUN;
+            return MarshalError;
+        }
     }
     return stream.Finish(outLength, false);
 }
@@ -543,7 +562,7 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
 
 // RemoteClient's original returns PACKET_DECODE_OVERRUN when either text block helper
 // fails; RemoteServer's ignores both results and stores 0 over MarshalError at the end. Here
-// both return the failure. A null record is written through; the original leaks a record
+// both return the failure. A failed record allocation returns PACKET_NO_MEMORY; the original leaks a record
 // whose block fails, here it is linked first so the packet frees it. Count is not touched.
 // Retail: 0x06bdafa0
 unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buffer,
@@ -557,10 +576,9 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     for (unsigned int index = 0; index < Count; ++index) {
         RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
             ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
-        if (record != nullptr) {
-            record->Size = 0;
-            record->Data = nullptr;
-        }
+        if (record == nullptr) return PACKET_NO_MEMORY;
+        record->Size = 0;
+        record->Data = nullptr;
         Objectives.push_back(record);
         if (!stream.Get(&record->State, 1)) return MarshalError;
         if (RPCWireDecodeOwnedBlock(*this, stream, record->Size, record->Data) != 0) return PACKET_DECODE_OVERRUN;
@@ -712,6 +730,8 @@ void RPCServerRelationListAppendCopy(std::list< Reputation::Relation*>& dest,
         if (from == nullptr) continue;
         Reputation::Relation* copy = static_cast< Reputation::Relation*>(
             ::operator new(sizeof(Reputation::Relation), std::nothrow));
+        // With the address space exhausted the relation is left out.
+        if (copy == nullptr) continue;
         std::memcpy(&copy->Feeling, &from->Feeling, sizeof(copy->Feeling));
         copy->GroupID = from->GroupID;
         dest.push_back(copy);
@@ -751,6 +771,8 @@ void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned 
     if (source == nullptr || length == 0) return;
     const unsigned int count = length + 1;
     DisplayName = static_cast<wchar_t*>(::operator new(count * 4, std::nothrow));
+    // With the address space exhausted the packet keeps no display name.
+    if (DisplayName == nullptr) return;
     std::memcpy(DisplayName, source, count * 2);
     DisplayNameLength = (int)count;
 }
@@ -926,6 +948,11 @@ CServerSetGroupFeelingsPacket::~CServerSetGroupFeelingsPacket() {
 void CServerSetGroupFeelingsPacket::SetName(const char* source, unsigned int size) {
     if (Name != nullptr) ::operator delete(Name);
     Name = static_cast<char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no name.
+    if (Name == nullptr) {
+        NameSize = 0;
+        return;
+    }
     std::strncpy(Name, source, size);
     NameSize = size;
 }
@@ -981,6 +1008,7 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     for (unsigned short index = 0; index < count; ++index) {
         Reputation::Relation* relation = static_cast< Reputation::Relation*>(
             ::operator new(sizeof(Reputation::Relation), std::nothrow));
+        if (relation == nullptr) return PACKET_NO_MEMORY;
         // Linked first (the original links it after both fields and leaks it on a failure).
         Relations.push_back(relation);
         if (!stream.Get(&relation->Feeling, 4)) return MarshalError;

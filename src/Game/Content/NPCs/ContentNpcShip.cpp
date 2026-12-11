@@ -218,7 +218,10 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.CostumeBody = params->CommCostume.PartIDs[1];
     info.CostumeLeftHand = params->CommCostume.PartIDs[2];
     info.CostumeRightHand = params->CommCostume.PartIDs[3];
+    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)params->CommCostume.AccessoryCount;
+    if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        info.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
     for (int index = 0; index < info.CostumeAccessoryCount; ++index)
         info.CostumeAccessory[index] = params->CommCostume.AccessoryIDs[index];
 

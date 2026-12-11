@@ -9,11 +9,26 @@
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Core/IDLists.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
+
+float g_PatrolPathObjectDistanceSq = 5000.0f * 5000.0f;
 
 // Helpers local to this file.
 namespace
 {
+    const PortExtended::CKey PATROL_PATH_KEYS[] = {
+        PortExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
+                            5000.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance from a patrol path point within which a ring, gate, "
+                            "station, jump hole or other dockable object becomes a dock target "
+                            "of the NPCs on that path.")
+            .AtLeast(0.0)
+            .Squared(),
+    };
+
+    PortExtended::CRegistration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
+
     // Returns a + b, each component stored as a float.
     // Retail: 0x06f0bb80
     Vector AddVectors(Vector const& a, Vector const& b)
@@ -75,18 +90,24 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         indexCount += (int)it->Indices.size();
 
     // The labels in path-index order; each gets its zone's two ends. A label listing several
-    // indices is taken once per index. As in the original, the scan does not stop at a
-    // missing index: it ends on *last and that record is used.
+    // indices is taken once per index. An index that no label of the range lists (a gap in
+    // the path_label numbers) is skipped.
     std::vector<ZonePathLabel*> steps;
     for (int index = 1; index <= indexCount; ++index)
     {
         ZonePathLabel* step = *first;
         while (step != *last && !Contains(step->Indices, index))
             ++step;
+        if (step == *last)
+            continue;
         SystemZone* zone = System->FindZone(step->ZoneID);
         zone->GetPathEnds(&step->Start, &step->End);
         steps.insert(steps.end(), step);
     }
+
+    // Without a step the path has no points and no zone refers to it.
+    if (steps.empty())
+        return;
 
     // One step -> its two ends.
     if (steps.begin() + 1 == steps.end())
@@ -198,7 +219,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
         // The offset is built from float differences; the squares are summed z, y, x.
-        // Only a squared distance below 25e6 passes.
+        // Only a squared distance below g_PatrolPathObjectDistanceSq passes.
         Vector offset;
         offset.x = Points[index].x - position->x;
         offset.y = Points[index].y - position->y;
@@ -206,7 +227,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
         double const distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;
-        if (!(distanceSquared < 25000000.0))
+        if (!(distanceSquared < (double)g_PatrolPathObjectDistanceSq))
             continue;
 
         PatrolPathObject entry;

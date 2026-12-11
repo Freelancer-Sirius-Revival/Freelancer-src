@@ -672,11 +672,12 @@ SERVER_API int __cdecl SendNNMessage(unsigned int playerID, unsigned int msgID) 
     return 0;
 }
 
-// IServerImpl::Dock(base, player). No player validation here; it lives inside Dock. The
-// server object is static, so there is nothing to null-test.
+// Lands the player at baseID as IServerImpl::Dock does in single player; the network slot's
+// multiplayer test of the dock queue does not apply to the server's own landings. No player
+// validation here.
 // Retail: 0x06d56780
 SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID) {
-    GetServerInterface()->Dock(baseID, playerID);
+    Server_LandPlayer(baseID, playerID);
     return 0;
 }
 

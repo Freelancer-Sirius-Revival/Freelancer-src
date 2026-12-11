@@ -1,7 +1,7 @@
 r"""Write the files that follow from the port_extended.ini key tables.
 
-The modules declare their keys in tables of PortExtended::Float / Double / Int / Bool calls next
-to the code that reads them (src/include/Common/PortExtended.h). This script reads those
+The modules declare their keys in tables of PortExtended::Float / Double / Int / Bool / Text /
+Colour / Enum / Flags / IntList calls next to the code that reads them (src/include/Common/PortExtended.h). This script reads those
 declarations from src/ and writes:
 
   docs/ini/port_extended.md                    the reference, one table per section
@@ -21,8 +21,10 @@ DOC_PATH = os.path.join(ROOT, "docs", "ini", "port_extended.md")
 TEMPLATE_PATH = os.path.join(ROOT, "bin", "port_extended.ini")
 NAMES_PATH = os.path.join(ROOT, "src", "Game", "Common", "Core", "PortExtendedNames.inc")
 
-CALL = re.compile(r"PortExtended::(Float|Double|Int|Bool)\s*\(")
-TYPE_NAMES = {"Float": "float", "Double": "double", "Int": "int", "Bool": "bool"}
+CALL = re.compile(r"PortExtended::(Float|Double|Int|Bool|Text|Colour|Enum|Flags|IntList)\s*\(")
+TYPE_NAMES = {"Float": "float", "Double": "double", "Int": "int", "Bool": "bool", "Text": "text",
+              "Colour": "colour", "Enum": "enum", "Flags": "flags", "IntList": "int list"}
+TEXT_FORMS = {"FileName": "file name", "DataFile": "data file", "List": "list"}
 SIDES = {
     "SIDE_CLIENT": "client",
     "SIDE_SERVER": "server",
@@ -121,6 +123,14 @@ def number_value(argument, text, path):
         return -LIMITS[argument[1:].strip()]
     if argument in ("true", "false"):
         return 1.0 if argument == "true" else 0.0
+    if argument.startswith("(") and argument.endswith(")"):
+        return number_value(argument[1:-1], text, path)
+    cast = re.fullmatch(r"\((?:double|float|int|unsigned int)\)\s*(.+)", argument)
+    if cast:
+        return number_value(cast.group(1), text, path)
+    hexadecimal = re.fullmatch(r"[-+]?0[xX][0-9a-fA-F]+[uUlL]*", argument)
+    if hexadecimal:
+        return float(int(argument.rstrip("uUlL"), 16))
     literal = re.fullmatch(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)[fF]?", argument)
     if literal:
         return float(literal.group(1))
@@ -137,6 +147,129 @@ def format_number(value, type_name):
     if type_name == "int" or value == int(value) and abs(value) < 1e15:
         return "%d" % value
     return "%.9g" % value
+
+
+def array_size(variable, text, path):
+    """The element count in the definition of the array variable in text; None when not found."""
+    name = variable.split("::")[-1].strip()
+    match = re.search(r"\b" + re.escape(name) + r"\s*\[\s*([^\]]+?)\s*\]", text)
+    if not match:
+        return None
+    try:
+        return int(number_value(match.group(1), text, path))
+    except ValueError:
+        return None
+
+
+def name_table(argument, text, path):
+    """The (name, value expression) pairs of a PortExtended::CEnumName array defined in text."""
+    match = re.search(r"\b" + re.escape(argument.strip()) + r"\s*\[[^\]]*\]\s*=\s*\{(.*?)\};",
+                      text, re.S)
+    if not match:
+        raise ValueError("%s: cannot find the names %s" % (path, argument))
+    return [(name, value.strip()) for name, value in
+            re.findall(r'\{\s*"([^"]*)"\s*,\s*([^}]*?)\s*\}', match.group(1))]
+
+
+def defined_expression(argument, text):
+    named = re.search(r"\b(?:constexpr|const)\s+[\w:\s]+?\b" + re.escape(argument) +
+                      r"\s*=\s*([^;]+);", text)
+    return named.group(1).strip() if named else None
+
+
+def enum_name(argument, table, text, path):
+    """The name of the table entry whose value the expression argument is."""
+    argument = argument.strip()
+    for name, value in table:
+        if value == argument:
+            return name
+    try:
+        number = number_value(argument, text, path)
+    except ValueError:
+        number = None
+    for name, value in table:
+        try:
+            if number is not None and number_value(value, text, path) == number:
+                return name
+        except ValueError:
+            pass
+    expression = defined_expression(argument, text)
+    if expression is not None:
+        return enum_name(expression, table, text, path)
+    raise ValueError("%s: %s is none of the names' values" % (path, argument))
+
+
+def flag_names(argument, table, text, path):
+    """The names whose values the expression argument combines with '|'."""
+    argument = argument.strip()
+    try:
+        if number_value(argument, text, path) == 0:
+            return []
+    except ValueError:
+        pass
+    names = []
+    for part in argument.split("|"):
+        part = part.strip().strip("()").strip()
+        try:
+            names.append(enum_name(part, table, text, path))
+        except ValueError:
+            expression = defined_expression(part, text)
+            if expression is None:
+                raise
+            names.extend(flag_names(expression, table, text, path))
+    return names
+
+
+def colour_value(argument, text, path):
+    """The components of a PortExtended::Rgb / Rgba argument."""
+    match = re.fullmatch(r"(?:PortExtended::)?(Rgba?)\s*\((.*)\)", argument.strip(), re.S)
+    if not match:
+        raise ValueError("%s: not an Rgb or Rgba colour: %s" % (path, argument))
+    components = [int(number_value(value, text, path)) for value in match.group(2).split(",")]
+    if len(components) != (4 if match.group(1) == "Rgba" else 3):
+        raise ValueError("%s: wrong number of components: %s" % (path, argument))
+    return components
+
+
+def read_arguments(key, arguments, text, path):
+    """Default, side, unit and description of a declaration, by its type."""
+    key.capacity = None
+    key.default_text = None
+    if key.type == "text":
+        # Text(section, name, variable, "default", side, description)
+        key.default_text = string_value(arguments[3])
+        key.capacity = array_size(key.variable, text, path)
+        side, unit, description = arguments[4], None, arguments[5]
+    elif key.type == "colour":
+        # Colour(section, name, &variable, Rgb(...) or Rgba(...), layout, side, description)
+        key.default_text = ", ".join(str(value) for value in colour_value(arguments[3], text, path))
+        key.alpha = key.default_text.count(",") == 3
+        side, unit, description = arguments[5], None, arguments[6]
+    elif key.type in ("enum", "flags"):
+        # Enum / Flags(section, name, &variable, default, NAMES, side, description)
+        key.names = [name for name, value in name_table(arguments[4], text, path)]
+        table = name_table(arguments[4], text, path)
+        if key.type == "enum":
+            key.default_text = enum_name(arguments[3], table, text, path)
+        else:
+            key.default_text = ", ".join(flag_names(arguments[3], table, text, path))
+        side, unit, description = arguments[5], None, arguments[6]
+    elif key.type == "int list":
+        # IntList(section, name, variable, count, "default", side, unit, description)
+        key.default_text = ", ".join(value.strip() for value in
+                                     string_value(arguments[4]).split(",") if value.strip())
+        key.capacity = array_size(key.variable, text, path)
+        key.counted = arguments[3].strip() not in ("nullptr", "NULL", "0")
+        side, unit, description = arguments[5], arguments[6], arguments[7]
+    elif key.type == "bool":
+        side, unit, description = arguments[4], None, arguments[5]
+    else:
+        side, unit, description = arguments[4], arguments[5], arguments[6]
+    if key.default_text is None:
+        key.default = number_value(arguments[3], text, path)
+    key.side = SIDES[side.split("::")[-1]]
+    key.unit = string_value(unit) if unit is not None else ""
+    key.description = string_value(description)
 
 
 def read_keys():
@@ -156,18 +289,13 @@ def read_keys():
             key.section = string_value(arguments[0])
             key.name = string_value(arguments[1])
             key.variable = arguments[2].lstrip("&").strip()
-            key.default = number_value(arguments[3], text, path)
-            key.side = SIDES[arguments[4].split("::")[-1]]
-            if key.type == "bool":
-                key.unit = ""
-                key.description = string_value(arguments[5])
-            else:
-                key.unit = string_value(arguments[5])
-                key.description = string_value(arguments[6])
+            read_arguments(key, arguments, text, path)
             key.min = key.max = None
             key.squared = False
+            key.form = None
             while True:
-                chained = re.match(r"\s*\.\s*(Range|AtLeast|Squared)\s*\(", text[after:])
+                chained = re.match(r"\s*\.\s*(Range|AtLeast|Squared|FileName|DataFile|List)\s*\(",
+                                   text[after:])
                 if not chained:
                     break
                 values, after = call_arguments(text, after + chained.end() - 1)
@@ -176,8 +304,10 @@ def read_keys():
                     key.max = number_value(values[1], text, path)
                 elif chained.group(1) == "AtLeast":
                     key.min = number_value(values[0], text, path)
-                else:
+                elif chained.group(1) == "Squared":
                     key.squared = True
+                else:
+                    key.form = TEXT_FORMS[chained.group(1)]
             keys.append(key)
     names = {}
     for key in keys:
@@ -191,9 +321,41 @@ def read_keys():
     return keys
 
 
+def default_display(key):
+    """The default as the file writes it."""
+    if key.default_text is not None:
+        return key.default_text
+    return format_number(key.default, key.type)
+
+
+def number_range(key):
+    if key.min is not None and key.max is not None:
+        return "%s to %s" % (format_number(key.min, "int"), format_number(key.max, "int"))
+    if key.min is not None:
+        return "at least %s" % format_number(key.min, "int")
+    return None
+
+
 def range_text(key):
     if key.type == "bool":
         return "true, false"
+    if key.type == "text":
+        size = "" if key.capacity is None else ", up to %d characters" % (key.capacity - 1)
+        kinds = {None: "any text", "file name": "a file or folder name, no path",
+                 "data file": "path of an existing file, relative to the data folder",
+                 "list": "names separated by commas"}
+        return kinds[key.form] + size
+    if key.type == "colour":
+        return "r, g, b, a or r, g, b, each 0 to 255" if key.alpha else "r, g, b, each 0 to 255"
+    if key.type == "enum":
+        return "one of " + ", ".join(key.names)
+    if key.type == "flags":
+        return "any of " + ", ".join(key.names) + ", separated by commas, or nothing"
+    if key.type == "int list":
+        count = "" if key.capacity is None else "%d " % key.capacity
+        values = ("up to %svalues" if key.counted else "%svalues") % count
+        each = number_range(key)
+        return values + (", each " + each if each else "")
     if key.min is not None and key.max is not None:
         return "%s to %s" % (format_number(key.min, key.type), format_number(key.max, key.type))
     if key.min is not None:
@@ -223,13 +385,24 @@ def doc_text(keys):
         "The template [bin/port_extended.ini](../../bin/port_extended.ini) lists every key at its "
         "default, commented out.",
         "",
-        "Values are plain numbers in the unit given below; `bool` takes `true` or `false`. A "
-        "value outside its range, of the wrong type, or under an unknown section or key is logged "
+        "Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; "
+        "`text` takes the text as it is, without quotes; `colour` takes `r, g, b` or "
+        "`r, g, b, a` with each component from 0 to 255, as the data files write colours (a "
+        "colour without alpha in its range keeps its alpha; `r, g, b` for a key with alpha keeps "
+        "the default's); `enum` takes one of the names in its range; `flags` takes any of the "
+        "names in its range separated by commas, or nothing; `int list` takes whole numbers "
+        "separated by commas. Names are not case-sensitive. A value outside its range, of the wrong type, or under an unknown section or key is logged "
         "once through FDUMP as an error (file, section, key, value and what is allowed) and the "
         "default stays. A key given twice takes the last line. *Read by* names the side that "
         "uses the value; *must match* means client and server each read their own file and have "
-        "to hold the same value for the game to stay in step. The client reads the file at "
-        "start-up; Server.dll and Content.dll take the values when they load.",
+        "to hold the same value for the game to stay in step.",
+        "",
+        "*When it is read:* once, at process start, wherever the line stands in `[Data]`. "
+        "`freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, "
+        "the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` "
+        "reads it once it has opened the data folder. A DLL that loads later takes the values "
+        "when it loads. Error lines reach the game's log once the log is set up "
+        "(`[Error]` in `freelancer.ini`; on the server, when the server starts).",
         "",
         "This page, the template and `src/Game/Common/Core/PortExtendedNames.inc` are written by "
         "`tools/port_extended/generate.py` from the key tables in the code "
@@ -243,7 +416,7 @@ def doc_text(keys):
         lines.append("|---|---|---|---|---|---|---|---|")
         for key in section_keys:
             lines.append("| `%s` | %s | %s | %s | %s | %s | %s | [%s](../../%s) |" % (
-                key.name, key.type, format_number(key.default, key.type), key.unit or "-",
+                key.name, key.type, default_display(key), key.unit or "-",
                 range_text(key), key.side, key.description.replace("|", "\\|"),
                 os.path.basename(key.path), key.path))
         lines.append("")
@@ -267,7 +440,7 @@ def template_text(keys):
             if key.side.endswith("must match"):
                 notes.append("client and server must match")
             lines.append("; " + key.description)
-            lines.append(";%s = %s\t\t; %s" % (key.name, format_number(key.default, key.type),
+            lines.append(";%s = %s\t\t; %s" % (key.name, default_display(key),
                                                  ", ".join(notes)))
     return "\n".join(lines) + "\n"
 

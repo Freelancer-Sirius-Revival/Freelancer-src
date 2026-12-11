@@ -25,6 +25,7 @@
 #include "EngBase/EngBase.h"
 #include "Math/X87Trig.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <list>
@@ -42,6 +43,32 @@ namespace
                                       EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
                                       EQUIP_TYPE_CLOAK;
     static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
+
+    // The GetTotal* walks count the cloaking device.
+    bool s_CloakCountsInTotalHitPoints = true;
+    // AddEquippedItem warns about internal equipment given a hardpoint.
+    bool s_WarnInternalOnHardpoint = true;
+
+    const PortExtended::CKey EQOBJ_KEYS[] = {
+        PortExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
+                           &s_CloakCountsInTotalHitPoints, true, PortExtended::SIDE_SERVER,
+                           "On: a cloaking device's hit points count in a ship's total hit "
+                           "points, against which the server scales the damage of hazard "
+                           "zones."),
+        PortExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, true,
+                           PortExtended::SIDE_BOTH,
+                           "On: a loadout item of internal equipment that names a hardpoint "
+                           "writes a warning to the log."),
+    };
+
+    PortExtended::CRegistration s_EqObjKeysRegistration(EQOBJ_KEYS);
+
+    // The walk mask of the GetTotal* family.
+    int TotalHitPointsMask()
+    {
+        return s_CloakCountsInTotalHitPoints ? ATTACHED_NO_SHIELD_MASK
+                                             : ATTACHED_NO_SHIELD_MASK & ~EQUIP_TYPE_CLOAK;
+    }
 
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
@@ -178,7 +205,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
         {
             ext->Connect(desc.Hardpoint.Value);
         }
-        else
+        else if (s_WarnInternalOnHardpoint)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Object(%s) tried to connect internal type(%s) to "
@@ -518,7 +545,8 @@ void CEqObj::Init(CreateParms const& parms)
     // 8-entry array.
     m_SpaceCostume.AccessoryCount = parms.SpaceCostume.AccessoryCount;
     int const accessoryCount = (int)m_SpaceCostume.AccessoryCount;
-    for (int accessoryIndex = 0; accessoryIndex < accessoryCount && accessoryIndex < 8; ++accessoryIndex)
+    for (int accessoryIndex = 0; accessoryIndex < accessoryCount &&
+         accessoryIndex < (int)COSTUME_ACCESSORY_CAPACITY; ++accessoryIndex)
         m_SpaceCostume.AccessoryIDs[accessoryIndex] = parms.SpaceCostume.AccessoryIDs[accessoryIndex];
 
     VoiceID = parms.VoiceID;
@@ -1180,7 +1208,7 @@ float CEqObj::GetTotalHitPts() const
     float total = GetHitPts();
 
     EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
-    EquipTraverser trav(ATTACHED_NO_SHIELD_MASK);
+    EquipTraverser trav(TotalHitPointsMask());
     for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
         total += eq->GetHitPoints();
 
@@ -1200,7 +1228,7 @@ float CEqObj::GetTotalMaxHitPts() const
     float total = GetMaxHitPts();
 
     EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
-    EquipTraverser trav(ATTACHED_NO_SHIELD_MASK);
+    EquipTraverser trav(TotalHitPointsMask());
     for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
         total += eq->GetMaxHitPoints();
 
@@ -1222,7 +1250,7 @@ float CEqObj::GetTotalRelativeHealth() const
     float maximum = GetMaxHitPts();
 
     EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
-    EquipTraverser trav(ATTACHED_NO_SHIELD_MASK);
+    EquipTraverser trav(TotalHitPointsMask());
     for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
     {
         hit += eq->GetHitPoints();

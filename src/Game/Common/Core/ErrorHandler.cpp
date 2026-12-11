@@ -348,6 +348,49 @@ namespace ErrorHandler
                 fflush(e->LogFile.GetHandle());
             }
         }
+
+        // The [Error] log lines of iniPath, one log per line.
+        void ReadErrorLogs(char const* iniPath)
+        {
+            INIReader reader;
+            if (!reader.Open(iniPath, false) || !reader.ReadHeader())
+                return;
+            do
+            {
+                if (!reader.IsHeader("Error") || !reader.ReadValue())
+                    continue;
+
+                do
+                {
+                    if (!reader.IsValue("log"))
+                        continue;
+
+                    // GetValueString(0) returns a shared static buffer that the GetValueFloat
+                    // calls below overwrite, so the name is copied into a local 128-byte buffer
+                    // first.
+                    char name[0x80];
+                    name[0] = '\0';
+                    char const* nameSource = reader.GetValueString(0);
+                    if (nameSource != nullptr)
+                    {
+                        size_t nameLen = strlen(nameSource);
+                        if (nameLen >= 0x80)
+                            nameLen = 0x7f;
+                        memcpy(name, nameSource, nameLen);
+                        name[nameLen] = '\0';
+                    }
+                    // The original builds the node inline with the same steps NewLog takes, so
+                    // NewLog is called here.
+                    int logID = -1;
+                    int severityLimit = 100;
+                    if (!reader.IsValueEmpty(1))
+                        logID = (int)(long long)reader.GetValueFloat(1);
+                    if (!reader.IsValueEmpty(2))
+                        severityLimit = (int)(long long)reader.GetValueFloat(2);
+                    NewLog(name, logID, severityLimit, false, false);
+                } while (reader.ReadValue());
+            } while (reader.ReadHeader());
+        }
     } // namespace
 
     // No null check of iniPath of its own.
@@ -362,44 +405,7 @@ namespace ErrorHandler
         g_FdumpWarningCount = 0;
         g_FdumpErrorCount = 0;
 
-        INIReader reader;
-        if (!reader.Open(iniPath, false) || !reader.ReadHeader())
-            return;
-        do
-        {
-            if (!reader.IsHeader("Error") || !reader.ReadValue())
-                continue;
-
-            do
-            {
-                if (!reader.IsValue("log"))
-                    continue;
-
-                // GetValueString(0) returns a shared static buffer that the GetValueFloat
-                // calls below overwrite, so the name is copied into a local 128-byte buffer
-                // first.
-                char name[0x80];
-                name[0] = '\0';
-                char const* nameSource = reader.GetValueString(0);
-                if (nameSource != nullptr)
-                {
-                    size_t nameLen = strlen(nameSource);
-                    if (nameLen >= 0x80)
-                        nameLen = 0x7f;
-                    memcpy(name, nameSource, nameLen);
-                    name[nameLen] = '\0';
-                }
-                // The original builds the node inline with the same steps NewLog takes, so
-                // NewLog is called here.
-                int logID = -1;
-                int severityLimit = 100;
-                if (!reader.IsValueEmpty(1))
-                    logID = (int)(long long)reader.GetValueFloat(1);
-                if (!reader.IsValueEmpty(2))
-                    severityLimit = (int)(long long)reader.GetValueFloat(2);
-                NewLog(name, logID, severityLimit, false, false);
-            } while (reader.ReadValue());
-        } while (reader.ReadHeader());
+        ReadErrorLogs(iniPath);
     }
 
     // format is the caller's; source / line / msgBuf are its substitutions.

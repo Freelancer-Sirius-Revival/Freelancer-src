@@ -41,6 +41,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
@@ -59,9 +60,20 @@ namespace
     // MakeScaledBackground's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_NavBarMath = nullptr;
 
-    // The duration of every slide and scale, and the layout delay.
-    float const ANIM_SECONDS = 0.3f;
+    // The duration of every slide and scale ([Interface] base_bar_animation_time), and the
+    // layout delay.
+    float s_AnimSeconds = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
+
+    const PortExtended::CKey NAV_BAR_KEYS[] = {
+        PortExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Time the navigation bar on a base takes to slide and scale its "
+                            "buttons and service tabs in and out.")
+            .Range(0.001, 60.0),
+    };
+
+    PortExtended::CRegistration s_NavBarKeysRegistration(NAV_BAR_KEYS);
 
     // The original also holds three floats here (-0.6, -0.6, 0.6) that nothing reads.
 
@@ -506,7 +518,7 @@ void CNavBar::LayoutTabs(bool animate)
     m_ManeuverTab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&tabPosition), 0);
 
     float const* offset = g_TabOffsets[tabIndex];
-    CButtonMover::Start(ANIM_SECONDS);
+    CButtonMover::Start(s_AnimSeconds);
     m_LayoutDelay = LAYOUT_DELAY;
 
     // Every enabled tab laid out 0.065 below the selected button at
@@ -809,7 +821,7 @@ void CNavBar::Update()
         PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
         MakeServiceBackground(button->Type, 1.0f);
         float const scale = ServiceScale(button->Type);
-        CButtonScaler::Start(ANIM_SECONDS);
+        CButtonScaler::Start(s_AnimSeconds);
         CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
         m_QueuedClose = nullptr;
         return;
@@ -1034,16 +1046,20 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
         roomSwitch = 1;
 
     // Room buttons take the next "ButtonControlN", tabs the next
-    // "RoomControlN" (the queue's front, popped). The queue is assumed not empty, as in the
-    // original.
+    // "RoomControlN" (the queue's front, popped). A room with more than nine of either (modded
+    // room data) gets no button for the rest, as for a missing child.
     std::string controlName;
     if (roomSwitch != 0)
     {
+        if (m_ButtonControlNames.empty())
+            return nullptr;
         controlName = m_ButtonControlNames.front();
         m_ButtonControlNames.pop_front();
     }
     else
     {
+        if (m_RoomControlNames.empty())
+            return nullptr;
         controlName = m_RoomControlNames.front();
         m_RoomControlNames.pop_front();
     }
@@ -1104,9 +1120,14 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
 // Retail: 0x0043fd30
 void CNavBar::SelectRoomButton(NavBarButton* button)
 {
-    // The room already entered -> nothing (the
-    // hotspot is not null-tested here).
-    char const* const switchObject = button->Hotspot->RoomSwitch;
+    // Current is null when the bar is rebuilt for a new location during the fade and no button
+    // reads state 1; nothing is selected then.
+    if (button == nullptr)
+        return;
+
+    // The room already entered -> nothing. The launch tab has no hotspot.
+    char const* const switchObject =
+        button->Hotspot != nullptr ? button->Hotspot->RoomSwitch : nullptr;
     if (switchObject != nullptr && strcmp(m_VirtualRoom.c_str(), switchObject) == 0)
         return;
 
@@ -1142,10 +1163,11 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
 // Retail: 0x0043ffa0
 void CNavBar::CameraToDesk()
 {
-    // Current is not null-tested.
+    // Current is null when the bar is rebuilt for a new location during the fade and no button
+    // reads state 1; the room's default camera is used then.
     NavBarButton* const button = Current;
     CRoomRuntime* const room = CurrentRoomRuntime();
-    RoomButtonInfo const* const hotspot = button->Hotspot;
+    RoomButtonInfo const* const hotspot = button != nullptr ? button->Hotspot : nullptr;
     bool defaultCamera = true;
     if (hotspot != nullptr && hotspot->RoomSwitch != nullptr)
     {
@@ -1219,7 +1241,7 @@ void CNavBar::OpenService(NavBarButton* button)
     button->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&button->Position), 0);
     if (button->Type == HOTSPOT_REPAIR)
         m_ReturnToDesk = 1;
-    CButtonMover::Start(ANIM_SECONDS);
+    CButtonMover::Start(s_AnimSeconds);
     CButtonMover::AddButton(button->Control, &button->Position, target);
 }
 
@@ -1237,7 +1259,7 @@ void CNavBar::CloseService(NavBarButton* button)
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     MakeServiceBackground(button->Type, 1.0f);
     float const scale = ServiceScale(button->Type);
-    CButtonScaler::Start(ANIM_SECONDS);
+    CButtonScaler::Start(s_AnimSeconds);
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 }
 
@@ -1306,7 +1328,7 @@ void CNavBar::OnScaleFinished()
         switch (m_ClosingButton->Type)
         {
         case HOTSPOT_REPAIR:
-            CButtonMover::Start(ANIM_SECONDS);
+            CButtonMover::Start(s_AnimSeconds);
             CButtonMover::AddButton(m_ClosingButton->Control, &NAV_BAR_REPAIR_TARGET,
                                    &m_ClosingButton->Position);
             m_ClosingButton->Disabled = 0;
@@ -1321,7 +1343,7 @@ void CNavBar::OnScaleFinished()
                                             ? &NAV_BAR_SHIP_TARGET
                                             : (m_ClosingButton->Type == HOTSPOT_NEWS_VENDOR ? &NAV_BAR_NEWS_TARGET
                                                                         : &NAV_BAR_MISSION_TARGET);
-            CButtonMover::Start(ANIM_SECONDS);
+            CButtonMover::Start(s_AnimSeconds);
             m_ClosingButton->Open = 0;
             CButtonMover::AddButton(m_ClosingButton->Control, target, &m_ClosingButton->Position);
             m_ClosingButton->Disabled = 0;
@@ -1422,7 +1444,7 @@ void CNavBar::OnMoveFinished()
             continue;
         float const scale = ServiceScale(button.Type);
         MakeServiceBackground(button.Type, scale);
-        CButtonScaler::Start(ANIM_SECONDS);
+        CButtonScaler::Start(s_AnimSeconds);
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
         button.Disabled = 1;
         button.Control->Disable();

@@ -139,11 +139,9 @@ namespace AlchemyImpl
         return result;
     }
 
-    // SetMode picks from two seven-entry tables, x87 and SSE, and stores table[mode] with
-    // no bound on mode. The original's tables are adjacent in memory, so they are one array
-    // here: x87 entries 0..6, SSE entries 7..13. A mode above 6 therefore reads on into the
-    // next table as in the original (x87 mode 7 lands on the SSE step entry); there is no
-    // check.
+    // SetMode picks from two seven-entry tables, x87 and SSE, and stores table[mode]. The
+    // original's tables are adjacent in memory, so they are one array here: x87 entries
+    // 0..6, SSE entries 7..13. SetMode refuses a mode above 6.
     typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
     static const RampSingleInterpolatorFn g_RampSingleInterpolators[14] = {
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
@@ -262,8 +260,7 @@ namespace AlchemyImpl
         return result;
     }
 
-    // CRampColor::SetMode's two adjacent seven-entry tables, picked unchecked like the
-    // single ramp's.
+    // CRampColor::SetMode's two adjacent seven-entry tables, picked like the single ramp's.
     typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
     static const RampColorInterpolatorFn g_RampColorInterpolators[14] = {
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
@@ -489,6 +486,10 @@ namespace AlchemyImpl
     // Retail: 0x06242880
     Genresult DACOM_API CRampSingle::SetMode(unsigned long mode)
     {
+        // A mode byte above 6 from a modded or damaged .ale names no interpolator; the ramp
+        // keeps its current mode.
+        if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
+            return GR_GENERIC;
         m_Mode = mode;
         const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
         m_Interpolator = g_RampSingleInterpolators[tableBase + mode];
@@ -718,6 +719,9 @@ namespace AlchemyImpl
     // Retail: 0x06241b50
     Genresult DACOM_API CRampColor::SetMode(unsigned long mode)
     {
+        // As CRampSingle::SetMode: a mode above 6 keeps the current mode.
+        if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
+            return GR_GENERIC;
         m_Mode = mode;
         const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
         m_Interpolator = g_RampColorInterpolators[tableBase + mode];
@@ -1702,6 +1706,10 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return m_Weight;
+        // Reset, RemoveKey or a keyless .ale block can leave the track without keys; it then
+        // evaluates as no track.
+        if (m_Track->m_Keys.empty())
+            return m_Weight;
         return m_Track->Eval(time);
     }
 
@@ -1943,9 +1951,8 @@ namespace AlchemyImpl
     // LOOP_BEFORE_OSCILLATE / LOOP_AFTER_OSCILLATE ping-pong, LOOP_BEFORE_LINEAR /
     // LOOP_AFTER_LINEAR extrapolate along the end slope.
     //   One key: only LOOP_BEFORE_LINEAR (before) or LOOP_AFTER_LINEAR (after) goes on to
-    //   the general path. The general path is also taken with no key at all and then reads
-    //   begin[0] and begin[-1], as the original does. rel = time - t0 is kept on the x87
-    //   stack for fmod but rounded to float for q. The lookup guesses
+    //   the general path. The caller never passes a track without keys. rel = time - t0 is
+    //   kept on the x87 stack for fmod but rounded to float for q. The lookup guesses
     //   ftol((time - t0) / span * last) and steps from there.
     // Retail: 0x062469f0
     double CFXAnimatedSingle::Track::Eval(float time)

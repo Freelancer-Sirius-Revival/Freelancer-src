@@ -16,9 +16,25 @@
 #include <cmath>
 #include <cstdint>
 #include "AI/AISteerInternal.h"
+#include "Common/PortExtended.h"
 
-// The clearance above which a goto wants cruise (ChooseCruise).
-constexpr float GOTO_CRUISE_MIN_CLEARANCE = 1750.0f;
+// Variables local to this file.
+namespace
+{
+    // The clearance above which a goto wants cruise (ChooseCruise).
+    float s_GotoCruiseMinClearance = 1750.0f;
+
+    const PortExtended::CKey GOTO_KEYS[] = {
+        PortExtended::Float("Goto", "cruise_min_distance", &s_GotoCruiseMinClearance, 1750.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Clearance to the destination above which a goto, a dock approach "
+                            "or the player's autopilot engages cruise.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_GotoKeysRegistration(GOTO_KEYS);
+} // namespace
+
 // How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.
 constexpr float GOTO_LOOK_AHEAD_DISTANCE = 1750.0f;
 
@@ -460,14 +476,14 @@ int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
 }
 
 // The cruise wish. Once per goto (m_CruiseRangePending) a clearance above
-// GOTO_CRUISE_MIN_CLEARANCE marks the destination far enough to cruise; unordered gives 0. For the player that counts only while
+// s_GotoCruiseMinClearance marks the destination far enough to cruise; unordered gives 0. For the player that counts only while
 // m_UserCruise is set; a non-zero wish is then confirmed by the pathfinder when there is one.
 // m_GotoCruise forces it on, m_GotoNoCruise forces it off.
 unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 {
     if (m_CruiseRangePending != 0)
     {
-        m_FarEnoughToCruise = (clearance > GOTO_CRUISE_MIN_CLEARANCE) ? 1 : 0;
+        m_FarEnoughToCruise = (clearance > s_GotoCruiseMinClearance) ? 1 : 0;
         m_CruiseRangePending = 0;
     }
 

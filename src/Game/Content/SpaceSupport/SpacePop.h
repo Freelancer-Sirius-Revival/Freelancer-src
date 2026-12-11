@@ -24,10 +24,17 @@ struct SpacePopExclusionSphere
     float y;
     float z;
     float Radius;
+    // The system the sphere applies in; 0 = every system (the story missions' spheres and the
+    // spawner's own spheres). Read only with FL_FIX_POP_SPHERE_SYSTEM.
+    unsigned int SystemID;
 };
 
 // SpacePop's exclusion spheres.
 extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
+
+// The exclusion spheres that apply in systemID: with FL_FIX_POP_SPHERE_SYSTEM those of that
+// system and those of no system, otherwise every sphere.
+std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID);
 
 // SpawnRequest::ZoneList, the zone list of CollectSpacePopZones a heartbeat request serves.
 enum SpawnZoneList
@@ -94,9 +101,12 @@ unsigned char __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte);
 unsigned char __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte);
-bool __cdecl SpacePopPositionIsExcluded(Vector const* position);
-void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius);
-void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radius);
+bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position);
+// systemID: the system the sphere applies in, 0 for every system.
+void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
+                                        float radius);
+void __cdecl SpacePopRemoveExclusionSphere(unsigned int systemID, float x, float y, float z,
+                                           float radius);
 void __cdecl SpacePopClearExclusionSpheres();
 
 // Called by the encounter spawner once per created block: with g_SpacePopAttackClamp off

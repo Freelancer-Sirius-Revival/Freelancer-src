@@ -136,13 +136,8 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
 
         params->Voice = npc->Voice;
-        params->CommCostume.PartIDs[0] = npc->Appearance.PartIDs[0];
-        params->CommCostume.PartIDs[1] = npc->Appearance.PartIDs[1];
-        params->CommCostume.PartIDs[2] = npc->Appearance.PartIDs[2];
-        params->CommCostume.PartIDs[3] = npc->Appearance.PartIDs[3];
-        params->CommCostume.AccessoryCount = npc->Appearance.AccessoryCount;
-        for (int index = 0; index < (int)params->CommCostume.AccessoryCount; ++index)
-            params->CommCostume.AccessoryIDs[index] = npc->Appearance.AccessoryIDs[index];
+        // The count is cut to the accessory slots.
+        params->CommCostume.CopyFrom(&npc->Appearance);
 
         // No head or no voice: the faction's picks with the name's gender.
         if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
@@ -381,7 +376,10 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.CostumeBody = solar->SpaceCostume.PartIDs[1];
     info.CostumeLeftHand = solar->SpaceCostume.PartIDs[2];
     info.CostumeRightHand = solar->SpaceCostume.PartIDs[3];
+    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)solar->SpaceCostume.AccessoryCount;
+    if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        info.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
     for (int index = 0; index < info.CostumeAccessoryCount; ++index)
         info.CostumeAccessory[index] = solar->SpaceCostume.AccessoryIDs[index];
     info.VoiceID = solar->VoiceID;

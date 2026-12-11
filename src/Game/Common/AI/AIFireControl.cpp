@@ -22,6 +22,7 @@
 #include "AITargetList.h"
 #include "Math/X87Trig.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -30,6 +31,42 @@
 using namespace CmnAiSteer;
 
 typedef pub::AI::Personality::JobStruct JobStruct;
+
+// Variables local to this file.
+namespace
+{
+    // The default of the [NPC] gun_fire_cone_angle key below.
+    constexpr float GUN_FIRE_CONE_DEGREES = 3.0f;
+
+    // Whether a gun waits through the rest phase of its burst before it fires again.
+    bool s_GunBurstPauses = true;
+    // The half-angle of the cone in which an NPC gun counts as pointing at its target, in
+    // degrees as the file gives it and in radians as IsPointingAt takes it (pi/60).
+    float s_GunFireConeDegrees = GUN_FIRE_CONE_DEGREES;
+    float s_GunFireConeRadians = 0.05235988f;
+
+    // Derives s_GunFireConeRadians again after port_extended.ini has set a key.
+    void UpdateGunFireCone()
+    {
+        s_GunFireConeRadians = (float)(s_GunFireConeDegrees * (3.14159265358979323846 / 180.0));
+    }
+
+    const PortExtended::CKey FIRE_CONTROL_KEYS[] = {
+        PortExtended::Bool("NPC", "gun_burst_pauses", &s_GunBurstPauses, true,
+                           PortExtended::SIDE_SERVER,
+                           "NPC guns rest between bursts for the pilot's "
+                           "gun_fire_no_burst_interval_time; false lets them fire on every "
+                           "refire tick."),
+        PortExtended::Float("NPC", "gun_fire_cone_angle", &s_GunFireConeDegrees,
+                            GUN_FIRE_CONE_DEGREES, PortExtended::SIDE_SERVER, "degrees",
+                            "Half-angle of the cone around a gun's direction in which an NPC "
+                            "gun or auto turret counts as pointing at its target and fires.")
+            .Range(0.001, 180.0),
+    };
+
+    PortExtended::CRegistration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
+                                                              UpdateGunFireCone);
+} // namespace
 
 // Both compares need strictly-greater (unordered fails).
 // Retail: 0x062e6a20
@@ -105,9 +142,9 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (CanFireLauncherAtTarget(slot.HardpointID, target, m_GunRange) != LAUNCHER_CAN_FIRE)
             continue;
 
-        // pi/60.
+        // The fire cone, pi/60 by default.
         bool pointing = false;
-        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, 0.05235988f);
+        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, s_GunFireConeRadians);
         if (!pointing)
             continue;
 
@@ -472,8 +509,9 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     {
         GunGroupSlot& slot = m_Guns[index];
 
-        // Phase less than 0 or unordered is not ready.
-        bool const ready = slot.Phase >= 0.0f && slot.FireTick != 0;
+        // Phase less than 0 or unordered (the rest between bursts) is not ready while
+        // s_GunBurstPauses is set.
+        bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick != 0;
         if (!ready && override == 0 && forceAll == 0)
             continue;
 
@@ -486,9 +524,9 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
-        // pi/60. No bound check on fireIDs, as in the original.
+        // No bound check on fireIDs, as in the original.
         bool pointing = false;
-        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, 0.05235988f);
+        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, s_GunFireConeRadians);
         if (pointing || forceAll != 0)
         {
             fireIDs[count] = slot.HardpointID;

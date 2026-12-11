@@ -60,6 +60,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::CloneNode(IDAComponent** out)
     {
         CFXPerpAppearance* const node = new (std::nothrow) CFXPerpAppearance(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
         node->m_Descriptor = m_Descriptor;
         *out = node;
@@ -162,7 +166,9 @@ namespace AlchemyImpl
     // Retail: 0x06235db0
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        SpawnListParticle(&g_PoolPerp, spawn, age, duration);
+        // No particle is spawned from a pool of size 0; the tail is then not the new one.
+        if (SpawnListParticle(&g_PoolPerp, spawn, age, duration) == nullptr)
+            return GR_OK;
         const float epsilon = PERP_AXIS_PARALLEL_EPSILON;
         const double deltaX = (double)spawn->Vel.x - 1.0f;
         const bool parallel = deltaX * deltaX <= epsilon &&

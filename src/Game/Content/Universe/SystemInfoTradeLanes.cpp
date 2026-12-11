@@ -15,6 +15,7 @@
 #include "Encounters/RandomEncounters.h"
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
 
@@ -299,6 +300,21 @@ namespace
                 "%s; the attack is not spawned\n",
                 TRADE_LANES_SOURCE, line, encounterID, ringID, problem);
     }
+
+    // The distance along the disrupted ring's axis of the lane attackers' encounter position
+    // (SpawnTradeLaneAttack).
+    int s_LaneAttackerDistance = 1400;
+
+    const PortExtended::CKey TRADE_LANE_ATTACK_KEYS[] = {
+        PortExtended::Int("TradeLaneAttack", "attacker_distance", &s_LaneAttackerDistance, 1400,
+                          PortExtended::SIDE_SERVER, "m",
+                          "Distance from the disrupted trade lane ring along its axis (the side "
+                          "follows the player's travel direction) at which the lane attackers "
+                          "appear.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
 } // namespace
 
 // Retail: 0x06f782e0
@@ -444,7 +460,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     attack->System = this;
     attack->FormationsToSpawn = 1;
     RandEncPosition position;
-    position.Position = {0.0f, 0.0f, (float)(*direction * 1400)};
+    position.Position = {0.0f, 0.0f, (float)(*direction * s_LaneAttackerDistance)};
     position.Weight = 80.0f;
     attack->Positions.push_back(position);
     attack->FormationsToSpawn = 1;

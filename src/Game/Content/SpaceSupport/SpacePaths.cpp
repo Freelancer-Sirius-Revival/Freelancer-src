@@ -15,6 +15,7 @@
 #include "SpacePop.h"
 #include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
@@ -68,6 +69,28 @@ namespace
     // first call.
     Vector g_RingDirections[16];
     bool g_RingDirectionsBuilt = false;
+
+    // PickPointsAround sends each point in a random direction in place of the fixed ring
+    // ([Wander] random_directions).
+    bool s_WanderRandomDirections = false;
+
+    const PortExtended::CKey SPACE_PATHS_KEYS[] = {
+        PortExtended::Bool("Wander", "random_directions", &s_WanderRandomDirections, false,
+                           PortExtended::SIDE_SERVER,
+                           "The candidate points a ship with behavior = wander picks from lie "
+                           "in random directions of the level plane at its wander height, each "
+                           "at the usual random distance; off: in 16 fixed directions 22.5 "
+                           "degrees apart."),
+    };
+
+    PortExtended::CRegistration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);
+
+    // A random unit vector in the x-z plane (one rand() call).
+    Vector RandomLevelDirection()
+    {
+        double const angle = (double)rand() * (6.283185307179586 / (RAND_MAX + 1.0));
+        return {(float)std::cos(angle), 0.0f, (float)std::sin(angle)};
+    }
 
     // *out = the rings of the first lane of system that has a ring with
     // ringID; out is untouched when no lane has it. Each lane's ring vector is copied into a
@@ -574,9 +597,12 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
         float const low = *minRange;
         double const range = (double)rand() * 3.0517578125e-05 *
                              ((double)maxRange - low) + low;
-        float const offsetY = (float)(range * g_RingDirections[index].y);
-        float const offsetZ = (float)(range * g_RingDirections[index].z);
-        outPoints[index].x = (float)(range * g_RingDirections[index].x + center->x);
+        Vector direction = g_RingDirections[index];
+        if (s_WanderRandomDirections)
+            direction = RandomLevelDirection();
+        float const offsetY = (float)(range * direction.y);
+        float const offsetZ = (float)(range * direction.z);
+        outPoints[index].x = (float)(range * direction.x + center->x);
         outPoints[index].y = offsetY + center->y;
         outPoints[index].z = offsetZ + center->z;
     }

@@ -20,6 +20,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdlib>
@@ -36,6 +37,21 @@ namespace
     char const GENERIC_SCRIPTS_SOURCE[] = "GenericScripts.cpp";
     // The slot count of g_GenericScripts.
     int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
+
+    // The reputation with a bar character's faction from which it offers missions and
+    // rumours.
+    float s_BarOfferMinReputation = 0.0f;
+
+    const PortExtended::CKey GENERIC_SCRIPT_KEYS[] = {
+        PortExtended::Float("Bar", "offer_min_reputation", &s_BarOfferMinReputation, 0.0f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation with a bar character's faction from which it offers "
+                            "missions and rumours; -1 makes every bar character offer them. "
+                            "Bartenders and shop keepers offer regardless.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_GenericScriptKeysRegistration(GENERIC_SCRIPT_KEYS);
 
     struct GenericScriptSegment
     {
@@ -624,12 +640,12 @@ namespace
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
         // Status ignored; the original leaves the attitude unset when it fails. An unordered
-        // attitude counts as friendly.
+        // attitude does not count as friendly.
         int const reputation = state->GetReputation();
         unsigned int const affiliation = character->Affiliation;
         float attitude = 0.0f;
         pub::Reputation::GetReputation(reputation, affiliation, attitude);
-        bool const friendly = attitude >= 0.0f;
+        bool const friendly = attitude >= s_BarOfferMinReputation;
         int const offerKind = character->Offer.Kind;
 
         if (vnpcTalkCount == 0)

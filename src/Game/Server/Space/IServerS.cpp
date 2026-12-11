@@ -27,6 +27,7 @@
 #include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"
 #include "../ServerInternal.h"
+#include "../AntiCheat.h"
 #include "Common/Solar.h"
 #include "Common/RichText.h"
 #include "Port/BitCast.h"
@@ -196,6 +197,7 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) 
     // field of its controller message). No controller message of its own.
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
+    AntiCheat::ObserveCompletion("launch_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     if (obj == nullptr)
@@ -209,6 +211,7 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
     // systemID in its controller message).
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
+    AntiCheat::ObserveCompletion("jump_in_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     if (obj == nullptr)
@@ -293,13 +296,16 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     req.OwnerPlayer = sessionID;
     req.AngularVelocity = {0.0f, 0.0f, 0.0f};
 
-    // The com_ costume; the accessory loop count is signed, no clamp.
+    // The com_ costume; the accessory loop count is signed. A count above the accessory
+    // slots is cut to COSTUME_ACCESSORY_CAPACITY.
     req.VibeGroupID = p->RepVibe;
     req.CostumeHead = p->ComCostume.PartIDs[0];
     req.CostumeBody = p->ComCostume.PartIDs[1];
     req.CostumeLeftHand = p->ComCostume.PartIDs[2];
     req.CostumeRightHand = p->ComCostume.PartIDs[3];
     req.CostumeAccessoryCount = (int)p->ComCostume.AccessoryCount;
+    if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
     for (int index = 0; index < req.CostumeAccessoryCount; ++index)
         req.CostumeAccessory[index] = p->ComCostume.AccessoryIDs[index];
 
@@ -339,6 +345,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     }
 
     p->ShipObjectID = req.ObjID;
+    AntiCheat::OnLaunch(sessionID, newShip);
 
     pub::Controller::SpaceEnterMessage msg36;
     msg36.SystemID = sys->GetSystemInfo()->NicknameID;
@@ -348,8 +355,9 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &msg36);
 }
 
-// An invalid session skips ONLY the bound check; the update still goes to
-// CStarSystem::SPObjUpdate.
+// An update from a session without a player, of an object other than the sender's ship, with
+// values that are not valid (AntiCheat::AcceptObjUpdate) or outside the position bound is
+// dropped; the rest goes to CStarSystem::SPObjUpdate.
 // Retail: 0x06cf0620
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) {
     if (SinglePlayer()) return;
@@ -357,6 +365,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     CStarSystem* system = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, system)) return;
     if (system == nullptr) return;
+    if (!AntiCheat::AcceptObjUpdate(info, obj, sessionID)) return;
     if (g_Players.IsValid(sessionID)) {
         // The bound check reads only the position (PlayerData.h).
         if (!g_Players[sessionID].CheckPositionBound(&info.Position))
@@ -379,19 +388,23 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
         return;
     if (sys == nullptr)
         return;
+    if (!AntiCheat::AcceptMunitionCollision(info, obj, sessionID))
+        return;
     sys->MunitionCollision(info);
 }
 
-// No session test (sessionID is not read). Looks up the target and hands the collision on
-// as the CollisionDamageInfo record CSrvGameObject::OnCollision builds on the server side.
+// Looks up the target and hands the collision on as the CollisionDamageInfo record
+// CSrvGameObject::OnCollision builds on the server side. In multiplayer the target must be
+// the sender's own object.
 // Retail: 0x06cf0750
 void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) {
-    (void)sessionID;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(info.TargetID, obj, sys))
         return;
     if (sys == nullptr)
+        return;
+    if (!AntiCheat::AcceptObjCollision(info, obj, sessionID))
         return;
     CollisionDamageInfo record;
     record.SourceID = info.SourceID;
@@ -402,35 +415,39 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     sys->CollisionDamage(record, obj);
 }
 
-// No session test (sessionID is not read).
+// In multiplayer the destroyed object must be the sender's own.
 // Retail: 0x06cf0790
 void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) {
-    (void)sessionID;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, sys))
         return;
     if (sys == nullptr)
         return;
+    if (!AntiCheat::AcceptBadLandsCollision(info, obj, sessionID))
+        return;
     sys->BadlandsCollision(info);
 }
 
-// sessionID is never read; no controller message.
+// No controller message. In multiplayer the report must fit the sender's place and a
+// lootable zone (AntiCheat::AcceptMineAsteroid).
 // Retail: 0x06cf07d0
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
                       unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) {
-    (void)sessionID;
     CStarSystem* const system = SysDB_LookupSystem(systemID);
     // The original calls SpawnMinedLoot on the lookup's result without a test; here a
     // system id that names no system of the universe is ignored.
     if (system == nullptr) return;
+    if (!AntiCheat::AcceptMineAsteroid(systemID, position, lootID, secondaryLoot, quantity, sessionID))
+        return;
     system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
 // Only the found flag is tested. All three arguments are serialized by rpclocal -- no
-// session id.
+// session id; in multiplayer the sender is recorded when the ship is not its own.
 // Retail: 0x06cf0800
 void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) {
+    AntiCheat::ObserveHail(shipID);
     if (Server_LookupGameObject(shipID) == nullptr)
         return;
     pub::Controller::HailMessage msgData = { shipID, targetID, systemID };
@@ -442,6 +459,7 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
 // Retail: 0x06cf0850
 void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                                CommResult result) {
+    AntiCheat::ObserveCommComplete(speakerID, listenerID);
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     unsigned int systemRef = 0;
@@ -523,6 +541,7 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
         return;
     if (sys == nullptr)
         return;
+    AntiCheat::OnTradeLane(playerID, true);
     sys->NotifyGoTradelane(info.ObjectID, info.TradelaneRing1, info.TradelaneRing2,
                              info.MidLane, 0.0f);
 }
@@ -537,6 +556,7 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
         return;
     if (sys == nullptr)
         return;
+    AntiCheat::OnTradeLane(sessionID, false);
     sys->NotifyStopTradelane(shipID, tradelaneRing1, tradelaneRing2);
 }
 
@@ -1015,11 +1035,23 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
 }
 
-// rpclocal serializes baseID only, so the session is the second argument.
-// pub::Player::ForceLand is the other caller. The base is entered later, by the
-// client's own BaseEnter after FLPACKET_SERVER_LAND.
+// rpclocal serializes baseID only, so the session is the second argument. In single player
+// the ship lands at baseID. In multiplayer, where the stock client never sends this, it lands
+// at the base of the dock queue that holds it once the ship is inside that port's docking
+// sphere (CSrvEqObj::IsShipReadyToLand); before that the request is ignored and logged.
 // Retail: 0x06cf15f0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID) {
+    if (SinglePlayer()) {
+        Server_LandPlayer(baseID, sessionID);
+        return;
+    }
+    unsigned int const queuedBaseID = AntiCheat::QueuedDockBase(baseID, sessionID);
+    if (queuedBaseID == 0) return;
+    Server_LandPlayer(queuedBaseID, sessionID);
+}
+
+// The base is entered later, by the client's own BaseEnter after FLPACKET_SERVER_LAND.
+void Server_LandPlayer(unsigned int baseID, unsigned int sessionID) {
     // No validation of sessionID. The system out-parameter is used below without a null
     // test (an in-transit ship leaves it 0, as in the original).
     PlayerData& slot = g_Players[sessionID];
@@ -1170,6 +1202,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
         ownObj = nullptr;
     if (!Server_FindObject(partner.ShipObjectID, partnerObj, lookupSystem))
         partnerObj = nullptr;
+    AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
     CShip* ownShip = nullptr;
     CBase* const ownBase = ownObj;

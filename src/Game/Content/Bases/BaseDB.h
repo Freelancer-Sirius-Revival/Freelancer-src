@@ -46,7 +46,8 @@ struct BaseNpcBribe
 
     // False when the group is unknown or the cost is 0.
     bool Parse(INIReader* reader);
-    // The player's feeling towards Group (0 when the query fails) is below 0.6.
+    // The player's feeling towards Group (0 when the query fails) is below
+    // g_BarBribeTargetReputation.
     bool IsOffered(CContentPlayerStateBase const* player) const;
 };
 
@@ -87,14 +88,19 @@ struct BaseNpcRumor
     int GetWeight(CContentPlayerState const* player, float feeling) const;
 };
 
-// The feeling thresholds indexed by the know / rumor level.
-extern float const g_BaseNpcRepThresholds[4];
+// The feeling thresholds indexed by the know / rumor level ([Bar] rumor_reputation_level_0
+// to _3 of port_extended.ini).
+extern float g_BaseNpcRepThresholds[4];
+
+// The feeling a bar bribe raises the player's reputation with its group to; a bribe is offered
+// only below it ([Bar] bribe_target_reputation).
+extern float g_BarBribeTargetReputation;
 
 // "misn = type, min, max" of a [GF_NPC].
 struct BaseNpcMission
 {
-    float MinDifficulty;        // value 1, clamped to [0, 100]
-    float MaxDifficulty;        // value 2, clamped to [0, 100]
+    float MinDifficulty;        // value 1, clamped to [0, g_RmMaxDifficulty]
+    float MaxDifficulty;        // value 2, clamped to [0, g_RmMaxDifficulty]
     FixedString<24> Type;           // value 0
 };
 

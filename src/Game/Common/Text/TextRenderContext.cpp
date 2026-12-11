@@ -7,6 +7,8 @@
 
 #include "TextInternal.h"
 #include "Common/CmnMisc.h"
+#include "Common/FontQuality.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdint>
@@ -341,30 +343,50 @@ namespace
 {
     StandardFontStyle g_StandardFonts[MAX_FONT_INDICES];
 
-    // A static initializer that gives all 32 styles the original's built-in plain defaults in
-    // a repeating 4-style cycle starting at pattern 2.
+    // The face of the styles of patterns 0 and 1 before fonts.ini ([Fonts] default_face).
+    char s_DefaultFontFace[0x20] = "Vibrocentric";
+
+    // Gives all 32 styles the built-in plain defaults in a repeating 4-style cycle starting at
+    // pattern 2.
+    void ApplyDefaultStandardFonts()
+    {
+        const char* const names[4] = {
+            s_DefaultFontFace, s_DefaultFontFace, "Arial Unicode MS", "Arial Unicode MS"
+        };
+        static const unsigned long sizes[4] = { 16, 18, 22, 26 };
+        for (int i = 0; i < MAX_FONT_INDICES; ++i)
+        {
+            const int pattern = (i + 2) % 4;
+            StandardFontStyle& style = g_StandardFonts[i];
+            style.Name = style.NameBuffer;
+            SafeStrcpy(style.NameBuffer, 0x80, names[pattern]);
+            style.Size = sizes[pattern];
+            style.Bold = 0;
+            style.Italic = 0;
+            style.Underline = 0;
+        }
+    }
+
+    // The static initializer of the defaults.
     struct DefaultStandardFontsInit
     {
         // Retail: 0x06325f20
         DefaultStandardFontsInit()
         {
-            static const char* const names[4] = {
-                "Vibrocentric", "Vibrocentric", "Arial Unicode MS", "Arial Unicode MS"
-            };
-            static const unsigned long sizes[4] = { 16, 18, 22, 26 };
-            for (int i = 0; i < MAX_FONT_INDICES; ++i)
-            {
-                const int pattern = (i + 2) % 4;
-                StandardFontStyle& style = g_StandardFonts[i];
-                style.Name = style.NameBuffer;
-                SafeStrcpy(style.NameBuffer, 0x80, names[pattern]);
-                style.Size = sizes[pattern];
-                style.Bold = 0;
-                style.Italic = 0;
-                style.Underline = 0;
-            }
+            ApplyDefaultStandardFonts();
         }
     } g_DefaultStandardFontsInit;
+
+    // The file is read after the static initializer and before fonts.ini, so the changed
+    // callback applies the defaults again.
+    const PortExtended::CKey FONT_KEYS[] = {
+        PortExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
+                           PortExtended::SIDE_CLIENT,
+                           "Font face of the text styles that fonts.ini does not set, in the "
+                           "two of every four styles that do not use Arial Unicode MS."),
+    };
+
+    PortExtended::CRegistration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
 } // namespace
 
 // Eight rows of {bold, italic, underline} flags, indexed bold | italic<<1 | underline<<2.
@@ -428,7 +450,7 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     LogFont.lfCharSet = 1;
     LogFont.lfOutPrecision = 4;
     LogFont.lfClipPrecision = 0;
-    LogFont.lfQuality = 4;
+    LogFont.lfQuality = (BYTE)FontQuality::g_Quality;
     LogFont.lfPitchAndFamily = 0;
     LogFont.lfWeight = desc.Bold != 0 ? 700 : 400;
     strncpy(LogFont.lfFaceName, desc.Name, 0x1f);
@@ -599,13 +621,15 @@ namespace
 // Retail: 0x06327e60
 void __cdecl CDeviceTRC::SetImageRoot(const char* path)
 {
-    // No null check of path. An empty path leaves VC6's string with a null buffer, so the
-    // last-character test reads address -1 and faults; that read is reproduced through a
-    // volatile pointer.
+    // A null or empty path (an empty "data path" in freelancer.ini) leaves the root empty, so
+    // image names stay relative to the working directory.
+    if (path == nullptr || path[0] == '\0')
+    {
+        g_ImageRoot.clear();
+        return;
+    }
     g_ImageRoot = path;
-    const uintptr_t buffer = g_ImageRoot.empty() ? 0 : (uintptr_t)g_ImageRoot.data();
-    const volatile char* const last = reinterpret_cast<const volatile char*>((buffer + g_ImageRoot.size() - 1));
-    if (*last != '\\')
+    if (g_ImageRoot[g_ImageRoot.size() - 1] != '\\')
     {
         g_ImageRoot += '\\';
     }

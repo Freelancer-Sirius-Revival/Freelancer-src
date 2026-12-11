@@ -46,8 +46,10 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
 
 // ===== SERVER 0x01..0x1f =====
 // Every sender allocates its packet with m_PacketFactory->AllocateAs, fills the payload on
-// success and hands the packet to PushToClient. An allocation failure sends nothing. The client
-// id is never in the payload.
+// success and hands the packet to PushToClient. An allocation failure sends nothing; so does a
+// failed allocation of a record or block the sender allocates itself (memory exhausted), which
+// releases the packet. A block a RemoteCommon setter or copy cannot allocate is left out of the
+// packet, which is then sent without it. The client id is never in the payload.
 
 // Walks the null-terminated MetaList and converts and appends every record. A null entry
 // appends the previous entry's record again, so that record ships twice, as in the original. A
@@ -66,9 +68,11 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
             info = previous;
             if (info == nullptr) continue;
         }
-        // As in the original, a failed allocation only skips the constructor; the conversion
-        // runs on the result either way.
         RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
+        if (record == nullptr) {
+            packet->Release();
+            return;
+        }
         record->FillFromInfo(info);
         packet->Records.push_back(record);
         previous = info;
@@ -288,19 +292,21 @@ void CClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int clientID, u
     }
 }
 
-// Copies name into a new block; as in the original, the allocation is not tested.
+// Copies name into a new block. DisplayName stays null when the block cannot be allocated
+// (memory exhausted); SendServerCreateShip then sends nothing.
 // Retail: 0x06b3f970
 void CServerCreateShipPacket::SetDisplayName(const wchar_t* name) {
     if (name == nullptr) return;
     DisplayNameLength = (int)std::wcslen(name);
     DisplayName = static_cast<wchar_t*>(::operator new(
         (unsigned int)DisplayNameLength * 2 + 2u, std::nothrow));
+    if (DisplayName == nullptr) return;
     std::wcscpy(DisplayName, name);
 }
 
 // Floats are copied bit for bit. Outside single player the vibe's display name ships when it is
-// non-empty, else its two FmtStr names flattened (allocations not tested, the result of Flatten
-// ignored); then the vibe's affiliation and its attitude towards info.VibeOtherGroupID.
+// non-empty, else its two FmtStr names flattened (the result of Flatten ignored); then the vibe's
+// affiliation and its attitude towards info.VibeOtherGroupID.
 // Retail: 0x06b34ed0
 void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) {
     CServerCreateShipPacket* packet = nullptr;
@@ -322,14 +328,26 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
         Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
         if (displayName != nullptr && std::wcslen(displayName) != 0) {
             packet->SetDisplayName(displayName);
+            if (packet->DisplayName == nullptr) {
+                packet->Release();
+                return;
+            }
         } else {
             packet->NameASize = RPCGetFlattenedFmtStrSize(nameA);
             packet->NameA = static_cast<unsigned char*>(
                 ::operator new(packet->NameASize, std::nothrow));
+            if (packet->NameA == nullptr) {
+                packet->Release();
+                return;
+            }
             nameA.Flatten(packet->NameA, packet->NameASize);
             packet->NameBSize = RPCGetFlattenedFmtStrSize(nameB);
             packet->NameB = static_cast<unsigned char*>(
                 ::operator new(packet->NameBSize, std::nothrow));
+            if (packet->NameB == nullptr) {
+                packet->Release();
+                return;
+            }
             nameB.Flatten(packet->NameB, packet->NameBSize);
         }
         Reputation::Vibe::GetAffiliation(packet->Object.VibeGroupID, packet->Affiliation,
@@ -418,7 +436,6 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
     PushToClient(clientID, packet);
 }
 
-// The text allocation is not tested, as in the original.
 // Retail: 0x06b36850
 void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID,
                                                     const ServerReplaceMissionObjectiveInfo& info) {
@@ -429,12 +446,16 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     packet->ObjectiveIndex = info.ObjectiveIndex;
     packet->TextSize = RPCGetFlattenedFmtStrSize(info.Text);
     packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    if (packet->TextData == nullptr) {
+        packet->Release();
+        return;
+    }
     info.Text.Flatten(packet->TextData, packet->TextSize);
     PushToClient(clientID, packet);
 }
 
-// One record per entry. As in the original, the null test on a record only skips its zeroing,
-// and the text allocations are not tested.
+// One record per entry; a record whose text block cannot be allocated is freed before the
+// packet is released.
 // Retail: 0x06b36ae0
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
                                                  const ServerSetMissionObjectivesInfo& info) {
@@ -445,21 +466,36 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
     packet->MissionType = info.MissionType;
     packet->Title.Size = RPCGetFlattenedFmtStrSize(info.Title);
     packet->Title.Data = static_cast<unsigned char*>(::operator new(packet->Title.Size, std::nothrow));
+    if (packet->Title.Data == nullptr) {
+        packet->Release();
+        return;
+    }
     info.Title.Flatten(packet->Title.Data, packet->Title.Size);
     packet->Description.Size = RPCGetFlattenedFmtStrSize(info.Description);
     packet->Description.Data = static_cast<unsigned char*>(::operator new(packet->Description.Size, std::nothrow));
+    if (packet->Description.Data == nullptr) {
+        packet->Release();
+        return;
+    }
     info.Description.Flatten(packet->Description.Data, packet->Description.Size);
     for (unsigned int index = 0; index < info.Count; ++index) {
         RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
             ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
-        if (record != nullptr) {
-            record->Size = 0;
-            record->Data = nullptr;
+        if (record == nullptr) {
+            packet->Release();
+            return;
         }
+        record->Size = 0;
+        record->Data = nullptr;
         const ServerMissionObjectiveEntry& entry = info.Entries[index];
         record->State = (unsigned char)entry.State;
         record->Size = RPCGetFlattenedFmtStrSize(entry.Text);
         record->Data = static_cast<unsigned char*>(::operator new(record->Size, std::nothrow));
+        if (record->Data == nullptr) {
+            ::operator delete(record);
+            packet->Release();
+            return;
+        }
         entry.Text.Flatten(record->Data, record->Size);
         packet->PushObjective(record);
     }
@@ -717,8 +753,9 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreate
     PushToClient(clientID, packet);
 }
 
-// The name and relation allocations are not tested, as in the original. The relations are
-// gathered in a local list, deep-copied into the packet and freed after the send.
+// The relations are gathered in a local list, deep-copied into the packet and freed after the
+// send; a relation whose copy cannot be allocated (memory exhausted) is left out, and a
+// display name that cannot be allocated is left out of the packet.
 // Retail: 0x06b34830
 void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) {
     CServerSetReputationPacket* packet = nullptr;
@@ -728,9 +765,17 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     packet->Affiliation = info.Affiliation;
     packet->NameA.Size = RPCGetFlattenedFmtStrSize(info.NameA);
     packet->NameA.Data = static_cast<unsigned char*>(::operator new(packet->NameA.Size, std::nothrow));
+    if (packet->NameA.Data == nullptr) {
+        packet->Release();
+        return;
+    }
     info.NameA.Flatten(packet->NameA.Data, packet->NameA.Size);
     packet->NameB.Size = RPCGetFlattenedFmtStrSize(info.NameB);
     packet->NameB.Data = static_cast<unsigned char*>(::operator new(packet->NameB.Size, std::nothrow));
+    if (packet->NameB.Data == nullptr) {
+        packet->Release();
+        return;
+    }
     info.NameB.Flatten(packet->NameB.Data, packet->NameB.Size);
     packet->SetDisplayName(info.DisplayName,
         (unsigned int)std::wcslen(info.DisplayName));
@@ -738,6 +783,8 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     for (unsigned short index = 0; index < info.RelationCount; ++index) {
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        if (copy == nullptr)
+            continue;
         copy->GroupID = info.Relations[index].GroupID;
         std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
@@ -762,6 +809,8 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
     for (unsigned short index = 0; index < info.RelationCount; ++index) {
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        if (copy == nullptr)
+            continue;
         copy->GroupID = info.Relations[index].GroupID;
         std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
@@ -844,7 +893,6 @@ void CClientImpl::SendServerSendNNMessage(unsigned int clientID, unsigned int me
     }
 }
 
-// The text allocation is not tested, as in the original.
 // Retail: 0x06b36a20
 void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) {
     CServerSetMissionMessagePacket* packet = nullptr;
@@ -852,6 +900,10 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
         return;
     packet->TextSize = RPCGetFlattenedFmtStrSize(message.Text);
     packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    if (packet->TextData == nullptr) {
+        packet->Release();
+        return;
+    }
     message.Text.Flatten(packet->TextData, packet->TextSize);
     packet->Type = message.Type;
     PushToClient(clientID, packet);
@@ -1093,8 +1145,9 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
 
 // The accessory ids are copied from the costume, at most as many as the costume holds, and the
 // packet carries that bounded count. The original copies as many as the costume's count says,
-// unbounded, so a count above RPC_COSTUME_ACCESSORY_SLOTS reads past the costume and writes past
-// the accessory array of the packet. As in the original, the TextIDs allocation is not tested.
+// unbounded, so a count above COSTUME_ACCESSORY_CAPACITY reads past the costume and writes past
+// the accessory array of the packet. A comm with texts whose TextIDs block cannot be allocated
+// (memory exhausted) is not sent.
 // Retail: 0x06b34a80
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
@@ -1111,8 +1164,8 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->Body.PartIDs[2] = commCostume.PartIDs[2];
     packet->Body.PartIDs[3] = commCostume.PartIDs[3];
     // The costume and the packet have the same number of accessory slots.
-    unsigned int const accessoryCount = (commCostume.AccessoryCount < RPC_COSTUME_ACCESSORY_SLOTS)
-        ? commCostume.AccessoryCount : RPC_COSTUME_ACCESSORY_SLOTS;
+    unsigned int const accessoryCount = (commCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
+        ? commCostume.AccessoryCount : COSTUME_ACCESSORY_CAPACITY;
     packet->Body.AccessoryCount = accessoryCount;
     for (unsigned int index = 0; index < accessoryCount; ++index) {
         packet->Body.AccessoryIDs[index] = commCostume.AccessoryIDs[index];
@@ -1121,6 +1174,10 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     if (packet->TextIDs != nullptr) ::operator delete(packet->TextIDs);
     packet->TextIDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)textCount * 4, std::nothrow));
+    if (packet->TextIDs == nullptr && textCount > 0) {
+        packet->Release();
+        return;
+    }
     packet->TextCount = (signed char)textCount;
     for (int index = 0; index < textCount; ++index) {
         packet->TextIDs[index] = textIDs[index];
@@ -1215,7 +1272,7 @@ void CClientImpl::SendServerMiscObjUpdateFormation(unsigned int clientID, const 
 }
 
 // Outside single player the vibe's affiliation, its attitude and its two flattened names are
-// added; as in the original, the name allocations are not tested.
+// added.
 // Retail: 0x06b34c50
 void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) {
     CServerCreateSolarPacket* packet = nullptr;
@@ -1234,9 +1291,17 @@ void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreat
         Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
         packet->NameASize = RPCGetFlattenedFmtStrSize(nameA);
         packet->NameA = static_cast<unsigned char*>(::operator new(packet->NameASize, std::nothrow));
+        if (packet->NameA == nullptr) {
+            packet->Release();
+            return;
+        }
         nameA.Flatten(packet->NameA, packet->NameASize);
         packet->NameBSize = RPCGetFlattenedFmtStrSize(nameB);
         packet->NameB = static_cast<unsigned char*>(::operator new(packet->NameBSize, std::nothrow));
+        if (packet->NameB == nullptr) {
+            packet->Release();
+            return;
+        }
         nameB.Flatten(packet->NameB, packet->NameBSize);
     }
     PushToClient(clientID, packet);

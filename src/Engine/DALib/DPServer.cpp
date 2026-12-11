@@ -5,11 +5,23 @@
 // callbacks (player created or destroyed, data received) and queues them; DispatchMsgs hands
 // them to the server. The per-client state is a CDPClientProxy (DPClientProxy.cpp).
 //
+// Not in the original: the limits on connections that have not logged in yet
+// (CConnectionSettings, CConnectionTable). The connect handler refuses a connect the limits do
+// not allow; DispatchMsgs closes the connections that run out of login time or make room, and
+// logs these events.
+//
 // Retail: DALib.dll, class CDPServer.
 
 #include "DALib/Net.h"
+#include "DACOM/DACOM.h"
+#include "ConnectionTable.h"
 
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
 #include <list>
+#include <string>
+#include <vector>
 
 CDPServer* CDPServer::s_Server = nullptr;
 // Seeded with timeGetTime() at DLL load.
@@ -37,6 +49,189 @@ namespace
         ClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
         ~ClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
     } g_ClientProxyRegistryInit;
+
+    // DPN_APPLICATION_DESC::dwFlags bit of DirectPlay 9's fast-signed session
+    // (DPNSESSION_FAST_SIGNED).
+    const unsigned long FLAG_FAST_SIGNED = 0x200;
+
+    // The address the limits count a connect under (ConnectionAddressKey: an IPv6 address by
+    // its /64 prefix), from the remote address of the connect (the "hostname" component, an IP
+    // address as text), or "(unknown)" when DirectPlay gives none that reads as one. DirectPlay
+    // fills the component from the source address of the connecting link; the port is left out.
+    std::string ConnectAddress(IDirectPlay8Address* address)
+    {
+        wchar_t buffer[64] = {};
+        DWORD size = sizeof(buffer) - sizeof(wchar_t);
+        DWORD type = 0;
+        if (address == nullptr || FAILED(address->GetComponentByName(L"hostname", buffer, &size, &type)) ||
+            type != DPNA_DATATYPE_STRING)
+            return "(unknown)";
+
+        std::string text;
+        for (const wchar_t* cursor = buffer; *cursor != L'\0'; ++cursor)
+        {
+            const wchar_t character = *cursor;
+            const bool allowed = (character >= L'0' && character <= L'9') || (character >= L'a' && character <= L'f') ||
+                                 (character >= L'A' && character <= L'F') || character == L'.' || character == L':' ||
+                                 character == L'%';
+            if (!allowed)
+                return "(unknown)";
+            text += (char)character;
+        }
+        return text.empty() ? "(unknown)" : ConnectionAddressKey(text);
+    }
+
+    const char* RefusalName(CConnectionTable::Verdict verdict)
+    {
+        switch (verdict)
+        {
+        case CConnectionTable::REFUSE_BLOCKED:
+            return "blocked";
+        case CConnectionTable::REFUSE_PENDING_PER_ADDRESS:
+            return "max_pending_per_address";
+        case CConnectionTable::REFUSE_CONNECTIONS_PER_ADDRESS:
+            return "max_connections_per_address";
+        default:
+            return "accepted";
+        }
+    }
+
+    // The limits on connections that have not logged in yet and their log lines. DirectPlay
+    // calls the connect handler on its own threads; everything else runs on the thread of
+    // DispatchMsgs. Every call takes the lock and reads the clock inside it, so the table sees
+    // the times in order. The log lines wait for DispatchMsgs, which writes them through FDUMP
+    // outside the lock.
+    class CConnectionGate
+    {
+    public:
+        CConnectionGate() { InitializeCriticalSection(&m_Lock); }
+        ~CConnectionGate() { DeleteCriticalSection(&m_Lock); }
+
+        void SetSettings(const CConnectionSettings& settings)
+        {
+            EnterCriticalSection(&m_Lock);
+            m_Settings = settings;
+            m_Table.SetSettings(settings);
+            char line[0x200];
+            _snprintf_s(line, _TRUNCATE,
+                        "Connections: login_seconds %d, max_pending_per_address %d, max_connections_per_address %d, "
+                        "max_pending %d, block_after_timeouts %d, block_seconds %d, signed_session %s",
+                        settings.m_LoginSeconds, settings.m_MaxPendingPerAddress, settings.m_MaxConnectionsPerAddress,
+                        settings.m_MaxPending, settings.m_BlockAfterTimeouts, settings.m_BlockSeconds,
+                        settings.m_SignedSession ? "true" : "false");
+            m_Lines.push_back(line);
+            LeaveCriticalSection(&m_Lock);
+        }
+
+        // Forgets every connection, block and waiting log line.
+        void Clear()
+        {
+            EnterCriticalSection(&m_Lock);
+            m_Table.Clear();
+            m_Budget.Clear();
+            m_Lines.clear();
+            LeaveCriticalSection(&m_Lock);
+        }
+
+        // A connect from address; false when it is refused.
+        bool Admit(CDPClientProxy* proxy, const std::string& address)
+        {
+            EnterCriticalSection(&m_Lock);
+            const unsigned long now = timeGetTime();
+            const CConnectionTable::Verdict verdict = m_Table.Connect(proxy, address, now);
+            if (verdict != CConnectionTable::ACCEPT)
+                AddLine(now, "connect from %s refused: %s", address.c_str(), RefusalName(verdict));
+            LeaveCriticalSection(&m_Lock);
+            return verdict == CConnectionTable::ACCEPT;
+        }
+
+        void Created(CDPClientProxy* proxy)
+        {
+            EnterCriticalSection(&m_Lock);
+            m_Table.Created(proxy, timeGetTime());
+            LeaveCriticalSection(&m_Lock);
+        }
+
+        void LoggedIn(CDPClientProxy* proxy)
+        {
+            EnterCriticalSection(&m_Lock);
+            m_Table.LoggedIn(proxy);
+            LeaveCriticalSection(&m_Lock);
+        }
+
+        void Closed(CDPClientProxy* proxy)
+        {
+            EnterCriticalSection(&m_Lock);
+            m_Table.Closed(proxy);
+            LeaveCriticalSection(&m_Lock);
+        }
+
+        // Runs the rules of time. Appends the connections to close to closes and the log lines
+        // to lines.
+        void Tick(std::vector<CDPClientProxy*>& closes, std::vector<std::string>& lines)
+        {
+            EnterCriticalSection(&m_Lock);
+            const unsigned long now = timeGetTime();
+            m_Table.Tick(now);
+            std::vector<CConnectionTable::CEvent> events;
+            m_Table.TakeEvents(events);
+            for (const CConnectionTable::CEvent& event : events)
+            {
+                const char* const address = event.m_Address.c_str();
+                switch (event.m_Kind)
+                {
+                case CConnectionTable::EVENT_CLOSE_LOGIN_TIME:
+                    closes.push_back(static_cast<CDPClientProxy*>(event.m_Connection));
+                    AddLine(now, "connection from %s closed: no login within %d s", address, m_Settings.m_LoginSeconds);
+                    break;
+                case CConnectionTable::EVENT_CLOSE_PENDING_LIMIT:
+                    closes.push_back(static_cast<CDPClientProxy*>(event.m_Connection));
+                    AddLine(now, "connection from %s closed: pending limit, oldest of the address with the most", address);
+                    break;
+                case CConnectionTable::EVENT_BLOCKED:
+                    AddLine(now, "address %s blocked for %d s after %d connections without login", address,
+                            m_Settings.m_BlockSeconds, event.m_Count);
+                    break;
+                case CConnectionTable::EVENT_UNBLOCKED:
+                    AddLine(now, "address %s unblocked", address);
+                    break;
+                }
+            }
+
+            const unsigned long refused = m_Budget.TakeRefused(now);
+            if (refused != 0)
+            {
+                char line[0x80];
+                _snprintf_s(line, _TRUNCATE, "Connections: %lu more lines over the log budget of %u a second", refused,
+                            CLogBudget::LINES_PER_SECOND);
+                m_Lines.push_back(line);
+            }
+            lines.insert(lines.end(), m_Lines.begin(), m_Lines.end());
+            m_Lines.clear();
+            LeaveCriticalSection(&m_Lock);
+        }
+
+    private:
+        // Keeps a log line within the budget; the caller holds the lock.
+        void AddLine(unsigned long now, const char* format, ...)
+        {
+            if (!m_Budget.Take(now))
+                return;
+            char line[0x200] = "Connections: ";
+            const size_t prefix = strlen(line);
+            va_list arguments;
+            va_start(arguments, format);
+            _vsnprintf_s(line + prefix, sizeof(line) - prefix, _TRUNCATE, format, arguments);
+            va_end(arguments);
+            m_Lines.push_back(line);
+        }
+
+        CRITICAL_SECTION m_Lock;
+        CConnectionSettings m_Settings;
+        CConnectionTable m_Table;
+        CLogBudget m_Budget;
+        std::vector<std::string> m_Lines;
+    } g_ConnectionGate;
 } // namespace
 
 // Retail: 0x065c4bf0
@@ -93,6 +288,8 @@ CDPServer::~CDPServer()
         m_Server->Release();
         m_Server = nullptr;
     }
+    // The connections of the closed session are forgotten.
+    g_ConnectionGate.Clear();
     s_Server = nullptr;
 }
 
@@ -143,6 +340,22 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
         m_AppDesc.dwFlags |= FLAG_REQUIRE_PASSWORD;
     }
     UpdateDescription();
+}
+
+// The signing flag goes into the description that BeginHosting hosts with; every later
+// SetApplicationDesc carries it unchanged.
+void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
+{
+    g_ConnectionGate.SetSettings(settings);
+    if (settings.m_SignedSession)
+        m_AppDesc.dwFlags |= FLAG_FAST_SIGNED;
+    else
+        m_AppDesc.dwFlags &= ~FLAG_FAST_SIGNED;
+}
+
+void CDPServer::NoteLoginAccepted(CDPClientProxy* proxy)
+{
+    g_ConnectionGate.LoggedIn(proxy);
 }
 
 // Caches the GetLocalHostAddresses results and logs each URL to the debugger.
@@ -386,6 +599,14 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     {
         DPNMSG_INDICATE_CONNECT* const msg = static_cast<DPNMSG_INDICATE_CONNECT*>(msgData);
         CDPClientProxy* proxy = self->CreateClientProxy();
+        // A connect the limits on connections that have not logged in refuse gets a failure:
+        // DirectPlay creates no player, and the client's connect fails.
+        if (proxy == nullptr || !g_ConnectionGate.Admit(proxy, ConnectAddress(msg->pAddressPlayer)))
+        {
+            delete proxy;
+            result = E_FAIL;
+            break;
+        }
         proxy->m_Owner = self;
         msg->pvPlayerContext = proxy;
 
@@ -481,10 +702,15 @@ void CDPServer::DispatchMsgs()
         }
         case MSG_PLAYER_CREATED:
             if (proxy != nullptr)
+            {
                 proxy->OnConnect(0);
+                // The connection's login time starts.
+                g_ConnectionGate.Created(proxy);
+            }
             break;
         case MSG_CONNECT_ABORTED:
         {
+            g_ConnectionGate.Closed(proxy);
             EnterCriticalSection(&g_ClientProxiesCs);
             g_ClientProxies.remove(proxy);
             LeaveCriticalSection(&g_ClientProxiesCs);
@@ -495,6 +721,7 @@ void CDPServer::DispatchMsgs()
         {
             if (proxy != nullptr)
                 proxy->OnDisconnect();
+            g_ConnectionGate.Closed(proxy);
             EnterCriticalSection(&g_ClientProxiesCs);
             g_ClientProxies.remove(proxy);
             LeaveCriticalSection(&g_ClientProxiesCs);
@@ -507,6 +734,17 @@ void CDPServer::DispatchMsgs()
         delete msg;
     }
     working.Unlock();
+
+    // The limits on connections that have not logged in: the connections that ran out of login
+    // time or make room are closed through the usual disconnect path, after the messages above,
+    // so that a login that has arrived counts first.
+    std::vector<CDPClientProxy*> closes;
+    std::vector<std::string> lines;
+    g_ConnectionGate.Tick(closes, lines);
+    for (CDPClientProxy* const proxy : closes)
+        proxy->Disconnect();
+    for (const std::string& line : lines)
+        g_Fdump(FDUMP_NOTICE, "%s", line.c_str());
 
     EnterCriticalSection(&g_ClientProxiesCs);
     for (std::list<CDPClientProxy*>::iterator it = g_ClientProxies.begin(); it != g_ClientProxies.end(); ++it)

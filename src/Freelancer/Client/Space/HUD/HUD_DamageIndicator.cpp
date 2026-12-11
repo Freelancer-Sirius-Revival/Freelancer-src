@@ -10,6 +10,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Common/Mouse.h"
@@ -48,10 +49,27 @@ namespace
         "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_DamageIndicator.cpp";
     char const g_DamageBottomMesh[] = "interface\\hud\\HUD_damagebottom.3db";
 
-    float const FLASH_SECONDS = 0.7f;   // the hit amount and Draw()'s divisor
+    // The keys of [DamageIndicator]. s_FlashSeconds is both the flash a hit adds and Draw()'s
+    // divisor.
+    float s_FlashSeconds = 0.7f;
+    float s_MaxAlpha = 0.8f;
+
+    const PortExtended::CKey DAMAGE_INDICATOR_KEYS[] = {
+        PortExtended::Float("DamageIndicator", "fade_time", &s_FlashSeconds, 0.7f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Time a hit arrow takes to fade out. A hit adds this much flash, up "
+                            "to 1 s in all.")
+            .Range(0.01, 1000.0),
+        PortExtended::Float("DamageIndicator", "max_alpha", &s_MaxAlpha, 0.8f,
+                            PortExtended::SIDE_CLIENT, "fraction",
+                            "Highest opacity of a hit arrow.")
+            .Range(0.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
+
     float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;
-    float const ALPHA_MAX = 0.8f;
     double const QUADRANT_TURN = 0.39269909262657166; // pi/8
     double const INV255 = 0.00392156862745098;
     double const BYTE_SCALE = 255.0;
@@ -112,16 +130,16 @@ namespace
         return m;
     }
 
-    // Draw's alpha for one arrow: Flash / 0.7 when above zero, capped at 0.8. False when the
-    // arrow is not drawn (zero, negative or NaN).
+    // Draw's alpha for one arrow: Flash / s_FlashSeconds (0.7) when above zero, capped at
+    // s_MaxAlpha (0.8). False when the arrow is not drawn (zero, negative or NaN).
     bool FlashAlpha(float flash, float* outAlpha)
     {
-        double const ratio = (double)flash / (double)FLASH_SECONDS;
+        double const ratio = (double)flash / (double)s_FlashSeconds;
         if (!(ratio > 0.0))
         {
             return false;
         }
-        *outAlpha = ratio < (double)ALPHA_MAX ? (float)ratio : ALPHA_MAX;
+        *outAlpha = ratio < (double)s_MaxAlpha ? (float)ratio : s_MaxAlpha;
         return true;
     }
 
@@ -383,22 +401,22 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg180.Flash, s_FlashSeconds);
         }
         else
         {
-            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDegMinus90.Flash, s_FlashSeconds);
         }
     }
     else
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg90.Flash, s_FlashSeconds);
         }
         else
         {
-            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg0.Flash, s_FlashSeconds);
         }
     }
 }
@@ -478,22 +496,22 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg180.Flash, s_FlashSeconds);
         }
         else
         {
-            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDegMinus90.Flash, s_FlashSeconds);
         }
     }
     else
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg90.Flash, s_FlashSeconds);
         }
         else
         {
-            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg0.Flash, s_FlashSeconds);
         }
     }
 }

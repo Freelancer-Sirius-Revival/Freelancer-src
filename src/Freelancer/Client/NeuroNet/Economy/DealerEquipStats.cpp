@@ -13,6 +13,7 @@
 #include "Common/Constants.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/Explosion.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <cstdio>
@@ -29,6 +30,19 @@ namespace
     // Thruster speed estimate: (max thrust + bias) * scale.
     const float THRUSTER_SPEED_BIAS = 48000.0f;
     const float THRUSTER_SPEED_SCALE = 0.0016666667f; // 1/600
+
+    // BuildDealerEquipmentStatText writes its lines ([Inventory] equipment_stats).
+    bool s_EquipmentStats = true;
+
+    const PortExtended::CKey EQUIPMENT_STAT_KEYS[] = {
+        PortExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
+                           PortExtended::SIDE_CLIENT,
+                           "An item's info card in the inventory and dealer windows lists the "
+                           "values of its archetype (damage, range, capacity, ...); false leaves "
+                           "them out."),
+    };
+
+    PortExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
 
     int FtolTrunc(float value)
     {
@@ -408,6 +422,8 @@ namespace
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)
 {
+    if (!s_EquipmentStats)
+        return;
     Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return;

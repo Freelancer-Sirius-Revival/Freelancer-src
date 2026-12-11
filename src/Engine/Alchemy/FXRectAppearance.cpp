@@ -51,6 +51,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRectAppearance::CloneNode(IDAComponent** out)
     {
         CFXRectAppearance* const node = new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
         node->m_Descriptor = m_Descriptor;
         *out = node;

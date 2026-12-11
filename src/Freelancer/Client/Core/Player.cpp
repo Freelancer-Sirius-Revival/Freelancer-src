@@ -112,23 +112,12 @@ namespace
     // destroys it at exit; a namespace-scope std::map has the same lifetime.
     std::map<unsigned, unsigned char> g_PlayerVisitMap;
 
-    // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids,
-    // AccessoryCount stored as it is, then that many AccessoryIDs, the signed loop bound re-read
-    // from the stored count on every pass. No null test, and the accessories past the count keep
-    // their old values. The original has no clamp to the eight accessory slots; a ninth copies
-    // the count over itself and later ones run on past the costume (from the comm costume into
-    // the base one).
+    // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids, the
+    // count cut to the accessory slots, then that many AccessoryIDs. No null test, and the
+    // accessories past the count keep their old values.
     void CopyCostume(Costume& out, Costume const& source)
     {
-        out.PartIDs[0] = source.PartIDs[0];
-        out.PartIDs[1] = source.PartIDs[1];
-        out.PartIDs[2] = source.PartIDs[2];
-        out.PartIDs[3] = source.PartIDs[3];
-        out.AccessoryCount = source.AccessoryCount;
-        unsigned* const outWords = out.AccessoryIDs;
-        unsigned const* const sourceWords = source.AccessoryIDs;
-        for (int index = 0; index < (int)out.AccessoryCount; ++index)
-            outWords[index] = sourceWords[index];
+        out.CopyFrom(&source);
     }
 
     // The three members CharacterSelectReceiveCharacterInfo writes live on the login manager

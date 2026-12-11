@@ -50,6 +50,9 @@ namespace
 {
     // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
     CI3DMathEngine* g_SolarMath = nullptr;
+
+    // The source file the log lines of this file report.
+    char const g_SolarCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\solar.cpp";
 } // namespace
 
 // Retail: 0x005475b0
@@ -328,6 +331,15 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             zone = reader.GetValueString(0);
             FixedString<0x104> file;
             file = reader.GetValueString(1);
+            // A ring lives in its zone; one whose zone the system does not have is left out.
+            if (Universe::GetZone(StarSysGetActiveSystemID(), zone.Data) == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: ring %s names zone %s, which the system does not "
+                        "have; the ring is left out\n",
+                        g_SolarCppPath, __LINE__, reader.GetFileName(), file.Data, zone.Data);
+                continue;
+            }
             TexturePanelsCreate()->Load(file.Data, zone.Data);
         }
         else if (reader.IsValue("burn_color"))

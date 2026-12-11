@@ -222,8 +222,11 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
 
     if (!IsMPServer())
     {
-        // One fopen/fprintf/fclose per call; no null test, as in retail.
+        // One fopen/fprintf/fclose per call. The root of c: is often not writable; then the
+        // line is dropped.
         FILE* file = fopen("c:\\client.updates", "a+");
+        if (file == nullptr)
+            return;
         fprintf(file, "%s", buffer);
         fclose(file);
         return;
@@ -232,6 +235,9 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     // MP server: the handle is opened once and never closed.
     if (g_RemotePhysTraceFile == nullptr)
         g_RemotePhysTraceFile = fopen("c:\\flservertrace.txt", "wt");
+    // Without the file the line is dropped; the next call tries to open it again.
+    if (g_RemotePhysTraceFile == nullptr)
+        return;
     fputs(buffer, g_RemotePhysTraceFile);
     fflush(g_RemotePhysTraceFile);
 }

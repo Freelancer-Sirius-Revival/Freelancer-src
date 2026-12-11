@@ -21,9 +21,11 @@
 #include "Common/INIReader.h"
 #include "Common/Async.h"
 #include "Common/DataConfig.h"
+#include "Common/RTCSlider.h"
 #include "Common/Timing.h"
 #include "DACOM/DACOM.h"
 #include "DataConfigProgress.h"
+#include "EngineSettings.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontString.h"
 #include "GameFlow/GF.h"
@@ -216,14 +218,14 @@ namespace
             LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
-        // The pipeline's ability 0xf selects {none, 0xcd, 0xce, 0xcf} (a local table, indexed
-        // unchecked, as in retail).
+        // The pipeline's ability 0xf selects {none, 0xcd, 0xce, 0xcf}. A level above 3 (an
+        // ability override in the renderer's settings) gives no warning.
         if (GetSkipMachineWarnings())
             goto Done;
         {
             unsigned long level = 0;
             DALib::g_Pipeline->QueryDeviceAbility(0xf, &level);
-            if (level != 0)
+            if (level != 0 && level < 4)
             {
                 unsigned const levelIDs[4] = {0, 0xcd, 0xce, 0xcf};
                 LowMachineWarningAppendIDs(text, levelIDs[level]);
@@ -310,6 +312,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 {
     if (!DALib::Startup(g_ClientGlobals.Window, nullptr))
         return false;
+    // Port-only: the engine DLLs are loaded now; port_extended.ini was read before them.
+    SendEngineSettings();
     DALib::OpenData(g_Display.DataPath.CStr());
     if (!PumpInitMessages())
         return false;
@@ -516,6 +520,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
               "Config::startup() failed.\n");
         return false;
     }
+    // The frame-rate cap starts at RtcSlider's default, which [Graphics] max_fps of
+    // port_extended.ini may have set during the startup.
+    SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
 
     RefreshLoadingProgress();
     if (!PumpInitMessages())

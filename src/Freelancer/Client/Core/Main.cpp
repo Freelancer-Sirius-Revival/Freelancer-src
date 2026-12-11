@@ -22,6 +22,8 @@
 #include "Common/DataConfig.h"
 #include "Common/ErrorHandler.h"
 #include "Common/CmnMisc.h"
+#include "Common/CrashReportKeys.h"
+#include "Common/PortExtended.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Space/Objects/Debris.h"
@@ -81,11 +83,53 @@ namespace
     // here, AppendDxDiagReport appends the dxdiag report. 0x410 wchar.
     wchar_t g_CrashReportFiles[0x410];
 
+    // How long ClientAtExitTeardown waits for each list-server thread to end
+    // (CGunWrapper::Shutdown); -1 waits without end.
+    int s_ListServerExitWait = -1;
+
+    void ApplyListServerExitWait()
+    {
+        CGunWrapper::SetShutdownWait((unsigned long)s_ListServerExitWait);
+    }
+
+    const PortExtended::CKey LIST_SERVER_KEYS[] = {
+        PortExtended::Int("Network", "list_server_exit_wait", &s_ListServerExitWait, -1,
+                          PortExtended::SIDE_CLIENT, "ms",
+                          "At exit, how long the game waits for each list-server thread to end; "
+                          "-1 waits without end. With a limit a hung thread no longer blocks the "
+                          "exit, but it may still run while the game unloads.")
+            .AtLeast(-1.0),
+    };
+
+    PortExtended::CRegistration s_ListServerKeysRegistration(LIST_SERVER_KEYS,
+                                                             ApplyListServerExitWait);
+
+    // Whether OpenSpewLog opens the spew log ([Log] spew_log), and its file name in the user's
+    // local data folder ([Log] spew_file).
+    bool s_WriteSpewLog = true;
+    char s_SpewFileName[0x40] = "FLSpew.txt";
+
+    const PortExtended::CKey SPEW_LOG_KEYS[] = {
+        PortExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, PortExtended::SIDE_CLIENT,
+                           "The game writes its log FLSpew.txt into the user's local data folder; "
+                           "false writes none, and crash reports then carry no log."),
+        PortExtended::Text("Log", "spew_file", s_SpewFileName, "FLSpew.txt",
+                           PortExtended::SIDE_CLIENT,
+                           "File name of the game's log in the user's local data folder.")
+            .FileName(),
+    };
+
+    PortExtended::CRegistration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
+
     // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
-    // and, unless it timed out, append the report path to g_CrashReportFiles.
+    // and, unless it timed out, append the report path to g_CrashReportFiles. Nothing without
+    // [Crash] run_dxdiag.
     // Retail: 0x005a5390
     void AppendDxDiagReport()
     {
+        if (!CrashReport::g_RunDxDiag)
+            return;
+
         STARTUPINFOA startupInfo;
         memset(&startupInfo, 0, sizeof(startupInfo));
         PROCESS_INFORMATION processInfo;
@@ -599,7 +643,9 @@ void ClientCommandLine::Parse(const char* commandLine)
     static const char DELIMITERS[] = " \t";
 
     Count = 0;
-    strcpy(Buffer, commandLine);
+    // A command line longer than the buffer is cut at its end.
+    strncpy(Buffer, commandLine, sizeof(Buffer) - 1);
+    Buffer[sizeof(Buffer) - 1] = '\0';
 
     char* cursor = Buffer;
     for (;;)
@@ -645,6 +691,9 @@ void ClientCommandLine::Parse(const char* commandLine)
 
         token[length] = '\0';
         if (token[0] == '\0')
+            return;
+        // Words past the sixteenth are ignored.
+        if (Count >= sizeof(Argv) / sizeof(Argv[0]))
             return;
         Argv[Count] = token;
         ++Count;
@@ -701,9 +750,13 @@ namespace
 void OpenSpewLog()
 {
     char path[0x104];
-    if (!GetUserLocalDataPath(path))
+    if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
         return;
-    strcat(path, "\\FLSpew.txt");
+    // A path that does not fit gets no log.
+    if (strlen(path) + 1 + strlen(s_SpewFileName) >= sizeof(path))
+        return;
+    strcat(path, "\\");
+    strcat(path, s_SpewFileName);
     if (ErrorHandler::NewLog(path, -1, 7, false, false) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, g_CrashReportFiles, 0x104);
 }
@@ -796,8 +849,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         commandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&commandLine);
         g_Display.LoadStartupConfig(&commandLine);
+        // Port-only: port_extended.ini ([Data] port_extended), relative to the data path just
+        // read; its keys hold their values from here on. Its error lines are kept until the
+        // ReportCollected below.
+        PortExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
         ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
         OpenSpewLog();
+        // Port-only: the port_extended error lines kept so far go to the [Error] logs and the
+        // spew log, which OpenSpewLog has just created; later ones go out at once.
+        PortExtended::ReportCollected();
         // Port-only: freelancer.ini [Developer] (DeveloperSwitches.h). After the option scatter
         // of LoadStartupConfig and with the spew log open; before the first option reader and
         // before the window (its WM_ACTIVATEAPP reads PresentWhenInactive).

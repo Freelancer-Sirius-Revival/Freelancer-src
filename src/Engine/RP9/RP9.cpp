@@ -16,6 +16,8 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Port/MsvcrtCompat.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 
 #include <cmath>
 #include <cstdint>
@@ -418,7 +420,46 @@ namespace
     // D3D8 swap effect D3DSWAPEFFECT_COPY_VSYNC (d3d8types.h line 1345); D3D9 has no value 4
     // (it is D3DSWAPEFFECT_OVERLAY there).
     const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
+
+    // Texture stage defaults that replace g_StageStateProperties' (Rp9SetTextureStageDefault),
+    // by D3D8 stage state number.
+    std::map<unsigned long, unsigned long> s_StageDefaultOverrides;
+    // The pipeline that applied the texture stage defaults to its device last.
+    CDirectX9* s_StageDefaultsOwner = nullptr;
+    // A failed SetStreamSource in the vertex shader flush is logged
+    // (Rp9SetLogStreamSourceErrors).
+    bool s_LogStreamSourceErrors = true;
+    // The adapter Startup selects (Rp9SetAdapterIndex).
+    unsigned long s_AdapterIndex = 0;
+
+    // The default of a texture stage state: the override when one is set.
+    unsigned long StageStateDefault(const Rp9Property& state)
+    {
+        const std::map<unsigned long, unsigned long>::const_iterator found =
+            s_StageDefaultOverrides.find((unsigned long)state.ID);
+        return found != s_StageDefaultOverrides.end() ? found->second : state.DefaultValue;
+    }
 } // namespace
+
+void __cdecl Rp9SetTextureStageDefault(unsigned long d3d8Type, unsigned long value)
+{
+    s_StageDefaultOverrides[d3d8Type] = value;
+    if (s_StageDefaultsOwner == nullptr)
+        return;
+    const unsigned long stages = s_StageDefaultsOwner->StageCount();
+    for (unsigned long stage = 0; stage <= stages; ++stage)
+        s_StageDefaultsOwner->SetTextureStageState((int)stage, (int)d3d8Type, (int)value);
+}
+
+void __cdecl Rp9SetLogStreamSourceErrors(bool log)
+{
+    s_LogStreamSourceErrors = log;
+}
+
+void __cdecl Rp9SetAdapterIndex(unsigned long index)
+{
+    s_AdapterIndex = index;
+}
 
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
 {
@@ -711,6 +752,8 @@ CDirectX9::CDirectX9()
 
 CDirectX9::~CDirectX9()
 {
+    if (s_StageDefaultsOwner == this)
+        s_StageDefaultsOwner = nullptr;
     ShutdownPipeline();
     // The destructor frees the pool nodes that DestroyGPUResources and VBMgrReleaseAll only
     // strip of their buffers.
@@ -1530,7 +1573,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
             // D3D9 adds the byte offset into the buffer: 0, the D3D8 behaviour.
             const HRESULT streamHr =
                 device->SetStreamSource(0, vbGPU, 0, FvfStride(shader));
-            if (streamHr < 0)
+            if (streamHr < 0 && s_LogStreamSourceErrors)
                 FdumpHr("flush_stream_source: %s", streamHr, 0x54, g_SrcDx8ShaderInl);
         }
     }
@@ -1770,13 +1813,14 @@ void CDirectX9::ApplyDefaultTextureStages()
                 continue;
             Rp9TextureStageState& tss = m_DeviceStates.TextureStates[stage][state.ID];
             tss.Valid = 0;
-            const HRESULT hr = Rp9SetStageState(m_Device, stage, (unsigned long)state.ID,
-                                                state.DefaultValue);
+            const unsigned long value = StageStateDefault(state);
+            const HRESULT hr = Rp9SetStageState(m_Device, stage, (unsigned long)state.ID, value);
             tss.Valid = hr >= 0 ? 1 : 0;
             if (tss.Valid != 0)
-                tss.Value = state.DefaultValue;
+                tss.Value = value;
         }
     }
+    s_StageDefaultsOwner = this;
 }
 
 // The tail of CreateBuffers, in the original order.
@@ -1932,7 +1976,9 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 
     EnumAdapters();
 
-    m_AdapterIndex = 0;
+    // The adapter [Graphics] adapter of port_extended.ini names, adapter 0 when there is none
+    // of that number.
+    m_AdapterIndex = s_AdapterIndex < m_Adapters.size() ? s_AdapterIndex : 0;
     m_DeviceType = D3DDEVTYPE_HAL;
     m_CreateFlags = 0;
     // Each key defaults to 0. The D3DCREATE_* bits are the same

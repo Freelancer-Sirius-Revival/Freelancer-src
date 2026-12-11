@@ -77,7 +77,23 @@ namespace
     // speed option ([Mouse] cursor_speed of port_extended.ini).
     double s_MouseAxisScale = 0.00125;
 
+    // The mouse speed multiplier with the mouse speed option at 0, and how much it rises up to
+    // the option at 1 ([Mouse] speed_min, speed_span).
+    float s_MouseSpeedMin = 0.25f;
+    float s_MouseSpeedSpan = 1.75f;
+
     const PortExtended::CKey MOUSE_KEYS[] = {
+        PortExtended::Float("Mouse", "speed_min", &s_MouseSpeedMin, 0.25f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Mouse speed multiplier with the mouse speed slider of the options at "
+                            "its lowest setting.")
+            .AtLeast(0.0),
+        PortExtended::Float("Mouse", "speed_span", &s_MouseSpeedSpan, 1.75f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "How much the mouse speed multiplier rises from the lowest to the "
+                            "highest setting of the mouse speed slider (speed_min + speed_span at "
+                            "the top).")
+            .AtLeast(0.0),
         PortExtended::Double("Mouse", "cursor_speed", &s_MouseAxisScale, 0.00125,
                              PortExtended::SIDE_CLIENT, "surface widths per count",
                              "Cursor movement per mouse count as a fraction of the screen width, "
@@ -1266,9 +1282,9 @@ unsigned GetClientMouseButtons()
     return g_MouseButtons;
 }
 
-// Apply of the perf option "mouse_speed": clamp to [0.0, 1.0], then * 1.75 + 0.25 into
-// g_MouseSpeed, rounded once to float (x87). A NaN fails both compares and passes through, as
-// in the original.
+// Apply of the perf option "mouse_speed": clamp to [0.0, 1.0], then * s_MouseSpeedSpan +
+// s_MouseSpeedMin (1.75 and 0.25) into g_MouseSpeed, rounded once to float (x87). A NaN fails
+// both compares and passes through, as in the original.
 // Retail: 0x0041d970
 void ApplyMouseSpeedOption(float value)
 {
@@ -1277,7 +1293,7 @@ void ApplyMouseSpeedOption(float value)
         clamped = 0.0f;
     else if (value > 1.0f)
         clamped = 1.0f;
-    g_MouseSpeed = (float)((double)clamped * 1.75 + 0.25);
+    g_MouseSpeed = (float)((double)clamped * (double)s_MouseSpeedSpan + (double)s_MouseSpeedMin);
 }
 
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)

@@ -22,6 +22,11 @@ struct TextureRef;
 // HUD_ContactList.cpp.
 extern float g_DefaultRadarRange;
 
+// How far a player's name text sits lower than other names (subtracted from the y offset in
+// double): the contact list rows and the target window's name lines. [Hud] player_name_drop of
+// port_extended.ini; defined in HUD_ContactList.cpp.
+extern double g_PlayerNameDrop;
+
 // -------------------------------------------------------------------------------------------
 // CHUDItem: the base of every HUD element. The registry keeps the live elements in a list
 // linked through Next and broadcasts the virtuals below to them: SetViewport() with the view

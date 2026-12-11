@@ -130,11 +130,13 @@ namespace
     char const* const g_InvalidCameraReference =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
-    // The pool slot is indexed without a range check by every body below. A slot of -1 --
-    // Allocate found the 256 slots full -- would reach the slot-sized memory before the pool,
-    // as in the original.
+    // The pool slot of a camera. A camera has slot -1 when Allocate found the 256 slots full;
+    // its getters then read a spare slot of zeros and its setters change nothing.
     GFCameraSlot& PoolSlotAt(int slot)
     {
+        static GFCameraSlot s_NoSlot = {};
+        if (slot < 0)
+            return s_NoSlot;
         return g_GFCameraPool.Slots[slot];
     }
 
@@ -142,6 +144,8 @@ namespace
     // slot, RoomCameraSetPosition when this slot is the active one.
     void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
     {
+        if (slot < 0)
+            return;
         Vector const world = frame.TransFromFrame(*local3);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Pos = world;
@@ -152,6 +156,8 @@ namespace
     // SetOrientation and the tail of SetTransform: the same for the orientation.
     void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
     {
+        if (slot < 0)
+            return;
         Matrix const world = frame.TransFromFrame(*local);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Orient = world;
@@ -243,10 +249,13 @@ Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// The room camera is updated only when the slot is the active one.
+// The room camera is updated only when the slot is the active one. A camera without a slot
+// changes nothing.
 // Retail: 0x00450b40
 Genresult DACOM_API CThornCamera::SetFov(const float* fov)
 {
+    if (m_PoolSlot < 0)
+        return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *fov;
@@ -259,6 +268,8 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
 // Retail: 0x00450b80
 Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
 {
+    if (m_PoolSlot < 0)
+        return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *nearObject;
@@ -271,6 +282,8 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
 // Retail: 0x00450bc0
 Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
 {
+    if (m_PoolSlot < 0)
+        return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *farObject;
@@ -301,10 +314,12 @@ Genresult DACOM_API CThornCamera::GetFar(float* outFar)
     return GR_OK;
 }
 
-// m_PoolSlot keeps its value.
+// m_PoolSlot keeps its value. A camera without a slot has none to free.
 // Retail: 0x00450860
 void CThornCamera::Stop()
 {
+    if (m_PoolSlot < 0)
+        return;
     g_GFCameraPool.Free(m_PoolSlot);
 }
 

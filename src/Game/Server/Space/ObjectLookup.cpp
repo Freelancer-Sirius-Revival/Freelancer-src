@@ -61,14 +61,11 @@ void Server_CleanupPhysics() {
 // SystemID was set, and in single player the last player out unloads the system
 // (SYSTEM_UNLOADED, CStarSystem::Unload).
 //
-// THE MISS ARM: on a g_SysMap miss the original runs this body on the head node's value
-// slot, which the map's constructor never constructs, so it reads stale heap bytes
-// (player-list head, system pointer, loaded byte) and normally faults. A miss needs a
-// system id with no g_SysMap entry: the player's SystemID can come from IBase::SystemID, a
-// bare CreateID of the base's `system` key that Common never checks against the system
-// list. MSVC's std::map head is equally unconstructed (_Buyheadnode), so here that storage
-// is addressed through the iterator's node pointer (MSVC-STL specific: _Ptr, _Myval) and
-// the same body runs on it.
+// A system id with no g_SysMap entry is possible: the player's SystemID can come from
+// IBase::SystemID, a bare CreateID of the base's `system` key that Common never checks
+// against the system list. Then the player leaves the system without a system object: the
+// visits are flushed and SYSTEM_EXIT names the id itself; the steps on the system object are
+// skipped and the miss is logged.
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     unsigned int const systemID = slot.SystemID;
@@ -81,33 +78,35 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     if (it == SysDB::g_SysMap.end() || systemID < it->first) {
         it = SysDB::g_SysMap.end();
     }
-    // KNOWN CRASH (kept on purpose, as in the original): on a miss system is the
-    // unconstructed storage of g_SysMap's head node -- the player's system id has no
-    // g_SysMap entry; check universe.ini. See THE MISS ARM above.
-    CStarSystem& system = it._Ptr->_Myval.second; // KNOWN CRASH on g_SysMap miss, see above
-
-    system.RemovePlayer(sessionID);
+    CStarSystem* const system = (it != SysDB::g_SysMap.end()) ? &it->second : nullptr;
+    if (system != nullptr) {
+        system->RemovePlayer(sessionID);
+    } else {
+        // The player's system id names no system of universe.ini (see above).
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Player %u leaves system 0x%08x, which does not exist; check the "
+              "base's system key in universe.ini\n",
+              SERVER_SPACE_SOURCE, __LINE__, sessionID, systemID);
+    }
 
     slot.FlushPendingVisits();
 
     if (slot.SystemID != 0) {
         slot.SystemID = 0;
         pub::Controller::SystemExitMessage payload;
-        // KNOWN CRASH site on g_SysMap miss (garbage m_SystemInfo) -- see system above.
-        payload.SystemID = system.GetSystemInfo()->NicknameID;
+        payload.SystemID = (system != nullptr) ? system->GetSystemInfo()->NicknameID : systemID;
         payload.ToSystemID = 0;
         payload.PlayerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // Single player: the last player out turns the system off.
-    if (!SinglePlayer() || system.Loaded == 0)
+    if (!SinglePlayer() || system == nullptr || system->Loaded == 0)
         return;
-    system.Loaded = 0;
-    // KNOWN CRASH site on g_SysMap miss (garbage m_SystemInfo) -- see system above.
-    unsigned int systemNickname = system.GetSystemInfo()->NicknameID;
+    system->Loaded = 0;
+    unsigned int systemNickname = system->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
-    system.Unload();
+    system->Unload();
 }
 
 // ---------------------------------------------------------------------------

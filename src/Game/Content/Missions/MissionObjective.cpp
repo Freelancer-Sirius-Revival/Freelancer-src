@@ -539,8 +539,7 @@ bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
     return true;
 }
 
-// The factory result of "type" is not tested: a type outside 1..8 before any
-// valid one calls Parse through null, as in the original.
+// A "type" outside 1..8 before any valid one creates no objective; its values are skipped.
 // Retail: 0x06f1a630
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list)
 {
@@ -583,7 +582,8 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
                 type = NNOBJ_REP_INST;
             else
                 continue;
-            CreateMissionObjective(type, mission, &objective);
+            if (!CreateMissionObjective(type, mission, &objective))
+                continue;
             objective->Parse(reader);
         }
         else if (reader->IsValue("state"))

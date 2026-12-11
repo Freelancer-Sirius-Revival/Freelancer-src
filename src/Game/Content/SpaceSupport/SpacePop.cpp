@@ -17,10 +17,12 @@
 #include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
+#include "Port/OptionalFixes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -42,6 +44,34 @@ namespace
     unsigned char g_SpacePopEncounterEnabled = 1;
     unsigned char g_SpacePopHostileClamp = 1;
     unsigned char g_SpacePopSolarDetection = 1;
+
+    // The heartbeat interval of the SpacePop controller.
+    float s_SpacePopHeartbeatInterval = 3.0f;
+    // The reach from the population point within which population_additive zones are near
+    // zones (CollectSpacePopZones).
+    float s_NearZoneDistance = 2000.0f;
+    // How far past a lane's end ring PopulateAtLaneEnd populates.
+    float s_LaneEndPopulateDistance = 1200.0f;
+
+    const PortExtended::CKey SPACE_POP_KEYS[] = {
+        PortExtended::Float("SpacePop", "heartbeat_interval", &s_SpacePopHeartbeatInterval, 3.0f,
+                            PortExtended::SIDE_SERVER, "s",
+                            "Interval of the ambient population pass; the spawn chance per pass "
+                            "stays the same, so a shorter interval spawns more often.")
+            .AtLeast(0.1),
+        PortExtended::Float("SpacePop", "near_zone_distance", &s_NearZoneDistance, 2000.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance from a player (or from the point past a lane end) within "
+                            "which population_additive zones spawn their encounters; at most 20 "
+                            "such zones count.")
+            .AtLeast(0.0),
+        PortExtended::Float("SpacePop", "lane_end_populate_distance", &s_LaneEndPopulateDistance,
+                            1200.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance past a trade lane's end ring of the point that is "
+                            "populated when a player enters the lane."),
+    };
+
+    PortExtended::CRegistration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;
@@ -181,7 +211,7 @@ namespace
 
         // The arrival population around position.
         void PopulateAround(CSystemInfo* system, CContentPlayerShip* ship, Vector const* position);
-        // PopulateAround 1200 beyond the lane ring *ringIndex (away
+        // PopulateAround s_LaneEndPopulateDistance beyond the lane ring *ringIndex (away
         // from its neighbour ring).
         void PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int const* ringIndex,
                                CContentPlayerShip* ship);
@@ -207,14 +237,14 @@ namespace
     CSpacePop::CSpacePop(unsigned int const* controllerID)
     {
         g_SpacePopControllerID = *controllerID;
-        pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, 3.0f);
+        pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, s_SpacePopHeartbeatInterval);
     }
 
     // Retail: 0x06f5ac10
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const* position)
     {
-        if (SpacePopPositionIsExcluded(position))
+        if (SpacePopPositionIsExcluded(system->GetSystemID(), position))
             return;
 
         std::vector<SystemZone*> atShip;
@@ -243,7 +273,7 @@ namespace
         Matrix otherOrientation;
         pub::SpaceObj::GetLocation(otherID, otherPosition, otherOrientation);
 
-        // ringPosition + (ringPosition - otherPosition) / |.| * 1200. dz is
+        // ringPosition + (ringPosition - otherPosition) / |.| * s_LaneEndPopulateDistance. dz is
         // stored as a float and squared as dz * float(dz); the x and y components are stored
         // after scaling, z is added unrounded.
         double const deltaX = (double)ringPosition.x - (double)otherPosition.x;
@@ -254,12 +284,12 @@ namespace
                                 deltaX * deltaX;
         float const invLength = (float)(1.0 / std::sqrt(lengthSq));
         float const scaledX = (float)(
-            (double)(float)(deltaX * invLength) * 1200.0);
-        float const scaledY = (float)(deltaY * invLength * 1200.0);
+            (double)(float)(deltaX * invLength) * (double)s_LaneEndPopulateDistance);
+        float const scaledY = (float)(deltaY * invLength * (double)s_LaneEndPopulateDistance);
         Vector target;
         target.x = (float)((double)scaledX + (double)ringPosition.x);
         target.y = (float)((double)scaledY + (double)ringPosition.y);
-        target.z = (float)((double)deltaZStored * invLength * 1200.0 +
+        target.z = (float)((double)deltaZStored * invLength * (double)s_LaneEndPopulateDistance +
                                       (double)ringPosition.z);
         PopulateAround(system, ship, &target);
     }
@@ -321,11 +351,12 @@ namespace
         }
         float const time = (float)GetContentGameTime();
 
-        // The position must be outside every exclusion sphere.
+        // The position must be outside every exclusion sphere of the system.
+        std::vector<SpacePopExclusionSphere> const spheres =
+            SpacePopSpheresOfSystem(system->GetSystemID());
         bool const all = true;
         bool const inside = false;
-        if (!TestExclusionSpheres(&placement->Position, &g_SpacePopExclusionSpheres, &all,
-                                  &inside))
+        if (!TestExclusionSpheres(&placement->Position, &spheres, &all, &inside))
             return;
 
         int spawned = 0;
@@ -334,7 +365,7 @@ namespace
              it != atShip->end() && spawned == 0; ++it)
         {
             SpawnRequest request(false, SPAWN_ZONES_AT_SHIP, g_SpacePopControllerID, ship, *placement, *velocity,
-                                  &g_SpacePopExclusionSpheres);
+                                  &spheres);
             float const scale = 1.0f;
             unsigned int const limit = maxDensity;
             spawned = (*it)->Population.Populate(&request, &time, &scale, &limit);
@@ -344,7 +375,7 @@ namespace
              it != nearObject->end() && spawned == 0; ++it)
         {
             SpawnRequest request(false, SPAWN_ZONES_ADDITIVE, g_SpacePopControllerID, ship, *placement, *velocity,
-                                  &g_SpacePopExclusionSpheres);
+                                  &spheres);
             float const scale = 1.0f;
             unsigned int const limit = maxDensity;
             spawned = (*it)->Population.Populate(&request, &time, &scale, &limit);
@@ -362,7 +393,7 @@ namespace
             Vector noVelocity;
             noVelocity = {0.0f, 0.0f, 0.0f};
             SpawnRequest request(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship, aheadPlacement, noVelocity,
-                                  &g_SpacePopExclusionSpheres);
+                                  &spheres);
             unsigned int const limit = (unsigned int)(__int64)(
                 (double)(*it)->Population.GetDensity() * (double)0.33f);
             float const scale = 1.0f;
@@ -406,10 +437,11 @@ namespace
         ComputeZoneShares(atShip, nearObject, &atShipShares, &nearShares);
         float const time = (float)GetContentGameTime();
 
+        std::vector<SpacePopExclusionSphere> const spheres =
+            SpacePopSpheresOfSystem(system->GetSystemID());
         bool const all = true;
         bool const inside = false;
-        if (!TestExclusionSpheres(&placement->Position, &g_SpacePopExclusionSpheres, &all,
-                                  &inside))
+        if (!TestExclusionSpheres(&placement->Position, &spheres, &all, &inside))
             return;
 
         Vector noVelocity;
@@ -426,7 +458,7 @@ namespace
                  !zones->empty() && index < zones->size() && spawned < budget; ++index)
             {
                 SpawnRequest request(true, SPAWN_ZONES_AT_SHIP, g_SpacePopControllerID, ship, *placement, noVelocity,
-                                      &g_SpacePopExclusionSpheres);
+                                      &spheres);
                 float const share = (*shares)[index];
                 float target = (float)((double)budget *
                     (share == 0.0f ? -1.0 : (double)share));
@@ -672,10 +704,11 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         }
     }
 
-    // The population_additive zones within 2000 that were not seen above.
+    // The population_additive zones within s_NearZoneDistance that were not seen above.
     unsigned int nearIDs[0x14];
     unsigned int nearCount = 0;
-    pub::System::InZones(system->GetSystemID(), *position, 2000.0f, nearIDs, 0x14, nearCount);
+    pub::System::InZones(system->GetSystemID(), *position, s_NearZoneDistance, nearIDs, 0x14,
+                         nearCount);
     for (unsigned int index = 0; index < nearCount; ++index)
     {
         bool seen = false;
@@ -818,14 +851,15 @@ double __cdecl FastReciprocalSqrt(float value)
     return step * guess;
 }
 
-bool __cdecl SpacePopPositionIsExcluded(Vector const* position)
+bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position)
 {
     // Used by PopulateAround before any transform construction or encounter selection.
+    std::vector<SpacePopExclusionSphere> const spheres = SpacePopSpheresOfSystem(systemID);
     Vector point;
     point = *position;
-    for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
+    for (size_t index = 0; index < spheres.size(); ++index)
     {
-        SpacePopExclusionSphere const* sphere = &g_SpacePopExclusionSpheres[index];
+        SpacePopExclusionSphere const* sphere = &spheres[index];
         Vector center;
         center = {sphere->x, sphere->y, sphere->z};
         Vector const delta = SubtractVectors(center, point);
@@ -841,55 +875,79 @@ bool __cdecl SpacePopPositionIsExcluded(Vector const* position)
     return false;
 }
 
-// Retail: 0x06f5a840
-void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius)
+// Helpers local to this file.
+namespace
 {
-    // Retain the first matching sphere; compare each coordinate
-    // independently, then the absolute radius difference.
+    // The record test of SpacePopAddExclusionSphere and SpacePopRemoveExclusionSphere: each
+    // coordinate within 0.01, then the radius within 1. With FL_FIX_POP_SPHERE_SYSTEM the
+    // system has to match as well.
+    bool SphereMatches(SpacePopExclusionSphere const& sphere, unsigned int systemID, float x,
+                       float y, float z, float radius)
+    {
+#if FL_FIX_POP_SPHERE_SYSTEM
+        if (sphere.SystemID != systemID)
+            return false;
+#else
+        (void)systemID;
+#endif
+        double const deltaX = (double)sphere.x - (double)x;
+        if (!(deltaX * deltaX <= (double)0.0001f))
+            return false;
+        double const deltaY = (double)sphere.y - (double)y;
+        if (!(deltaY * deltaY <= (double)0.0001f))
+            return false;
+        double const deltaZ = (double)sphere.z - (double)z;
+        if (!(deltaZ * deltaZ <= (double)0.0001f))
+            return false;
+        double const deltaRadius = (double)sphere.Radius - (double)radius;
+        return deltaRadius < 1.0 && deltaRadius > -1.0;
+    }
+} // namespace
+
+std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID)
+{
+#if FL_FIX_POP_SPHERE_SYSTEM
+    std::vector<SpacePopExclusionSphere> spheres;
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
         SpacePopExclusionSphere const& sphere = g_SpacePopExclusionSpheres[index];
-        double deltaX = (double)sphere.x - (double)x;
-        if (!(deltaX * deltaX <= (double)0.0001f))
-            continue;
-        double deltaY = (double)sphere.y - (double)y;
-        if (!(deltaY * deltaY <= (double)0.0001f))
-            continue;
-        double deltaZ = (double)sphere.z - (double)z;
-        if (!(deltaZ * deltaZ <= (double)0.0001f))
-            continue;
-        double deltaRadius = (double)sphere.Radius - (double)radius;
-        if (deltaRadius < 1.0 && deltaRadius > -1.0)
+        if (sphere.SystemID == 0 || sphere.SystemID == systemID)
+            spheres.push_back(sphere);
+    }
+    return spheres;
+#else
+    (void)systemID;
+    return g_SpacePopExclusionSpheres;
+#endif
+}
+
+// Retail: 0x06f5a840
+void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
+                                        float radius)
+{
+    // A matching sphere is kept and no second one is added.
+    for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
+    {
+        if (SphereMatches(g_SpacePopExclusionSpheres[index], systemID, x, y, z, radius))
             return;
     }
 
-    SpacePopExclusionSphere sphere = { x, y, z, radius };
+    SpacePopExclusionSphere sphere = { x, y, z, radius, systemID };
     g_SpacePopExclusionSpheres.push_back(sphere);
 }
 
 // Retail: 0x06f5aaf0
-void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radius)
+void __cdecl SpacePopRemoveExclusionSphere(unsigned int systemID, float x, float y, float z,
+                                           float radius)
 {
     // Erase only the first matching record, shifting later
     // records one position left while keeping the allocation.
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
-        SpacePopExclusionSphere const& sphere = g_SpacePopExclusionSpheres[index];
-        double deltaX = (double)sphere.x - (double)x;
-        if (!(deltaX * deltaX <= (double)0.0001f))
+        if (!SphereMatches(g_SpacePopExclusionSpheres[index], systemID, x, y, z, radius))
             continue;
-        double deltaY = (double)sphere.y - (double)y;
-        if (!(deltaY * deltaY <= (double)0.0001f))
-            continue;
-        double deltaZ = (double)sphere.z - (double)z;
-        if (!(deltaZ * deltaZ <= (double)0.0001f))
-            continue;
-        double deltaRadius = (double)sphere.Radius - (double)radius;
-        if (deltaRadius < 1.0 && deltaRadius > -1.0)
-        {
-            g_SpacePopExclusionSpheres.erase(g_SpacePopExclusionSpheres.begin() + index);
-            return;
-        }
+        g_SpacePopExclusionSpheres.erase(g_SpacePopExclusionSpheres.begin() + index);
+        return;
     }
 }
 

@@ -8,6 +8,7 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "PhySysInternal.h"
+#include "Common/PortExtended.h"
 #include "Port/BitCast.h"
 
 using namespace CmnPhySys;
@@ -58,6 +59,35 @@ namespace
     // The multiplayer time accumulator Update keeps (one double for all
     // systems).
     double g_PhySysSimAccumulator = 0.0;
+
+    // The collision tolerance IVP_Mindist_Settings derives its distances from; the settings
+    // object is built at DLL load, so a changed value is handed to it again.
+    float s_CollisionTolerance = 0.01f;
+
+    void ApplyCollisionTolerance()
+    {
+        G_IVP_MindistSettings.SetCollisionTolerance(s_CollisionTolerance);
+    }
+
+    // The Ipion tuning globals; the client predicts its own ship, so both sides need the same.
+    const PortExtended::CKey PHYSICS_KEYS[] = {
+        PortExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
+                            PortExtended::SIDE_MUST_MATCH, "m",
+                            "Collision tolerance of the physics; the contact, friction and impact "
+                            "distances follow from it. Changes how contacts feel everywhere.")
+            .Range(0.0001, 1.0),
+        PortExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
+                           true, PortExtended::SIDE_MUST_MATCH,
+                           "Objects moving slowly get 0.1 extra linear and angular damping, so "
+                           "they come to rest (ships, loot, planets alike)."),
+        PortExtended::Bool("Physics", "freeze_resting_objects", &g_IvpFreezeRestingCores, true,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "Objects that have not moved for a while leave the simulation until "
+                           "something touches them; false keeps every object simulated (costs "
+                           "time)."),
+    };
+
+    PortExtended::CRegistration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
 
     // The IVP_Compact_Edge part id: the fourth dword of the edge's start point.
     unsigned PhySys_PartIDOfEdge(IVP_Compact_Edge const* edge)
@@ -291,7 +321,10 @@ void CPhysicalSystem::Update(float dt)
 
     if (SinglePlayer())
     {
-        // Clamped only when strictly greater (NaN passes).
+        // A step that is not a number becomes 0, the step of a frame without elapsed time;
+        // the rest is clamped when strictly greater.
+        if (std::isnan(dt))
+            dt = 0.0f;
         if ((double)(dt) > 0.0999)
             dt = (float)(0.0999);
         SimulateStep(dt);

@@ -22,6 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -52,6 +53,21 @@ namespace
     constexpr unsigned SCAN_TYPES = OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_GUIDED |
                                     OBJ_MINE | OBJ_LOOT | OBJ_ASTEROID;
     constexpr unsigned STATIC_SOLAR_SCAN_TYPES = OBJ_SHIP_MASK | OBJ_GUIDED | OBJ_MINE | OBJ_LOOT;
+
+    // Every scanner refreshes its list each tick, also when its owner is updated with
+    // CObject::NO_SCANNER set (NPC ships on the server, the reduced update of other players'
+    // ships).
+    bool s_AlwaysScan = false;
+
+    const PortExtended::CKey SCANNER_KEYS[] = {
+        PortExtended::Bool("Scanner", "always_scan", &s_AlwaysScan, false, PortExtended::SIDE_BOTH,
+                           "On: every ship's scanner refreshes its contact list each tick, also "
+                           "on NPC ships in the server and on the ships a process updates in "
+                           "reduced form; NPC countermeasure droppers then see incoming "
+                           "missiles. Costs one range query per ship per tick."),
+    };
+
+    PortExtended::CRegistration s_ScannerKeysRegistration(SCANNER_KEYS);
 
     // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)
@@ -302,10 +318,10 @@ void CEScanner::ClearCache()
     CachedTypeMask = 0;
 }
 
-// The scan is redone every tick; flags & CObject::NO_SCANNER skips it. As in the original, the
-// bit is loaded from the exported constant; the volatile read keeps the load, which link-time
-// optimisation would otherwise replace by the constant's value. IsFunctioning is tested twice,
-// as in the original.
+// The scan is redone every tick; flags & CObject::NO_SCANNER skips it unless s_AlwaysScan is
+// set. As in the original, the bit is loaded from the exported constant; the volatile read
+// keeps the load, which link-time optimisation would otherwise replace by the constant's value.
+// IsFunctioning is tested twice, as in the original.
 // Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {
@@ -315,7 +331,8 @@ bool CEScanner::Update(float dt, unsigned flags)
     if (!IsFunctioning())
         goto Done;
 
-    if ((flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
+    if (!s_AlwaysScan &&
+        (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
         goto Done;
 
     if (!IsFunctioning())

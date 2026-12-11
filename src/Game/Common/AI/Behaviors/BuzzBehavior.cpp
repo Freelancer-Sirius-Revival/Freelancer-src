@@ -12,9 +12,33 @@
 #include "Common/AISteer.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 
 #include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
+
+// Helpers local to this file.
+namespace
+{
+    // The ship types of a target the buzz runs are made at ([NPC] buzz_target_types).
+    unsigned int s_BuzzTargetTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
+
+    const PortExtended::CEnumName SHIP_TYPE_NAMES[] = {
+        {"fighter", OBJ_FIGHTER},     {"freighter", OBJ_FREIGHTER}, {"gunboat", OBJ_GUNBOAT},
+        {"cruiser", OBJ_CRUISER},     {"transport", OBJ_TRANSPORT}, {"capital", OBJ_CAPITAL},
+        {"mining", OBJ_MINING},
+    };
+
+    const PortExtended::CKey BUZZ_KEYS[] = {
+        PortExtended::Flags("NPC", "buzz_target_types", &s_BuzzTargetTypes,
+                            OBJ_FIGHTER | OBJ_FREIGHTER, SHIP_TYPE_NAMES,
+                            PortExtended::SIDE_SERVER,
+                            "Ship types of a target NPCs make head-on and pass-by runs at (the "
+                            "buzz behaviour); nothing turns the runs off."),
+    };
+
+    PortExtended::CRegistration s_BuzzKeysRegistration(BUZZ_KEYS);
+} // namespace
 
 // The five ideas are constructed in declaration order.
 // Retail: 0x062c5af0
@@ -201,7 +225,7 @@ int CBuzzBehavior::EvaluateReadiness()
         if (!m_SysMgr->FormationLeaders.FollowerDirectiveGateA())
         {
             IObjRW* const target = m_SysMgr->Targeting.GetTarget();
-            if (target != nullptr && (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
+            if (target != nullptr && (GetObjectTypeOrZero(target) & s_BuzzTargetTypes) != 0)
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
     }

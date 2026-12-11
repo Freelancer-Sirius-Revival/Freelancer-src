@@ -365,11 +365,12 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
     GunAttributeTable* const copy =
         new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
-    if (copy != nullptr)
-    {
-        item->ForEach(GunAttributeTable::CopyAttribute, copy);
-        copy->ID = item->ID;
-    }
+    // The copy is null when memory is exhausted; the walk stops there, and the callers that
+    // test their ForEach report the failure.
+    if (copy == nullptr)
+        return false;
+    item->ForEach(GunAttributeTable::CopyAttribute, copy);
+    copy->ID = item->ID;
     GunAttributeTable* const old = destination->Remove(item->ID);
     if (old != nullptr)
         delete old;

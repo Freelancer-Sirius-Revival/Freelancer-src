@@ -23,6 +23,7 @@
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Port/BitCast.h"
@@ -786,7 +787,50 @@ void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
         static_cast<CContentNpcShip*>(*it)->SetCommMuted(value);
 }
 
-// One radius variable is rewritten before each call.
+// Helpers local to this file.
+namespace
+{
+    // The distance from a player ship within which an NPC ship keeps its lifetime, in single
+    // player and in multiplayer; beyond it the lifetime runs out faster with the distance.
+    float s_NpcPersistDistanceSp = 2500.0f;
+    float s_NpcPersistDistanceMp = 2500.0f;
+    // The distance from the end ring of a lane a player travels within which an NPC ship keeps
+    // its lifetime, in single player and in multiplayer.
+    float s_NpcLaneEndPersistDistanceSp = 4000.0f;
+    float s_NpcLaneEndPersistDistanceMp = 4000.0f;
+
+    const PortExtended::CKey NPC_LIFE_KEYS[] = {
+        PortExtended::Float("NpcLife", "persist_distance_sp", &s_NpcPersistDistanceSp, 2500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Single player: distance from the player within which an NPC ship "
+                            "never runs out of lifetime; beyond it the lifetime runs out faster "
+                            "the farther the ship is.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcLife", "persist_distance_mp", &s_NpcPersistDistanceMp, 2500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Multiplayer: distance from any player within which an NPC ship "
+                            "never runs out of lifetime; beyond it the lifetime runs out faster "
+                            "the farther the ship is.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcLife", "lane_end_persist_distance_sp",
+                            &s_NpcLaneEndPersistDistanceSp, 4000.0f, PortExtended::SIDE_SERVER,
+                            "m",
+                            "Single player: distance from the end ring of a trade lane the "
+                            "player travels within which an NPC ship never runs out of lifetime.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcLife", "lane_end_persist_distance_mp",
+                            &s_NpcLaneEndPersistDistanceMp, 4000.0f, PortExtended::SIDE_SERVER,
+                            "m",
+                            "Multiplayer: distance from the end ring of a trade lane a player "
+                            "travels within which an NPC ship never runs out of lifetime.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
+} // namespace
+
+// One radius variable is rewritten before each call. The decay rate grows from 1 at the
+// persist distance by 0.01 per m, up to 15.
 // Retail: 0x06f73bf0
 double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 {
@@ -796,10 +840,12 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 
     float distanceSq;
     float radius;
+    float persistDistance;
     Vector position;
     if (pub::SinglePlayer())
     {
-        radius = 2500.0f;
+        persistDistance = s_NpcPersistDistanceSp;
+        radius = persistDistance;
         ship->GetPosition(&position);
         if (IsPlayerShipNear(&position, &radius, &distanceSq))
             return playerNear;
@@ -819,18 +865,19 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
                 return playerNear;
         }
 
-        radius = 4000.0f;
+        radius = s_NpcLaneEndPersistDistanceSp;
         ship->GetPosition(&position);
         if (IsNearPlayerTradeLaneEndRing(&position, &radius))
             return playerNear;
     }
     else
     {
-        radius = 2500.0f;
+        persistDistance = s_NpcPersistDistanceMp;
+        radius = persistDistance;
         ship->GetPosition(&position);
         if (IsPlayerShipNear(&position, &radius, &distanceSq))
             return playerNear;
-        radius = 4000.0f;
+        radius = s_NpcLaneEndPersistDistanceMp;
         ship->GetPosition(&position);
         if (IsNearPlayerTradeLaneEndRing(&position, &radius))
             return playerNear;
@@ -841,10 +888,11 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
     if (IsNearPlayerTradeLaneSegment(&position, &radius))
         return playerNear;
 
-    // 6250000 is 2500 squared; unordered gives 15.
-    if (!(distanceSq > 6250000.0f))
+    // No player ship (distance -1), within the persist distance or unordered gives 15.
+    if (!(distanceSq > persistDistance * persistDistance))
         return 15.0f;
-    double const rate = (std::sqrt(static_cast<double>(distanceSq)) - 2500.0) * 0.01 + 1.0;
+    double const rate =
+        (std::sqrt(static_cast<double>(distanceSq)) - (double)persistDistance) * 0.01 + 1.0;
     if (!(rate > 15.0f))
         return rate;
     return 15.0f;
@@ -1118,8 +1166,8 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);
 
-    // sqrt of 25000000 (5000), stored as float.
-    float const radius = (float)std::sqrt((double)25000000.0f);
+    // The root of the path object distance, stored as float.
+    float const radius = (float)std::sqrt((double)g_PatrolPathObjectDistanceSq);
 
     for (unsigned int objectIndex = 0; objectIndex < objectCount; ++objectIndex)
     {

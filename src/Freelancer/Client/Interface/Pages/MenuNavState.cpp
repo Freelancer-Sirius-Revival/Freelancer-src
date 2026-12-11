@@ -57,6 +57,7 @@
 
 #include "Common/PlayerAccount.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
@@ -72,6 +73,8 @@
 
 #include <list>
 
+int g_VersionFormatIds = IDS_VERSION_FORMAT;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -84,7 +87,9 @@ namespace
     float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
     float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
     float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
-    float const FONT_LINE_SCALE = 0.002f;
+    // The caption box height of the main menu entries and the version line, the same at every
+    // screen height: that of a 15-pixel line.
+    float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
     // The "Version" TextControl position.
     float const VERSION_POS_X = 0.319999993f;
@@ -115,6 +120,39 @@ namespace
         {0x4f8u, MENU_STATE_OPTIONS},
         {0x4f9u, MENU_STATE_EXIT},
     };
+
+    // Whether the main menu shows NEW GAME and LOAD GAME ([MainMenu]
+    // show_single_player_buttons) and MULTIPLAYER ([MainMenu] show_multiplayer_button).
+    bool s_ShowSinglePlayerButtons = true;
+    bool s_ShowMultiplayerButton = true;
+
+    const PortExtended::CKey MAIN_MENU_KEYS[] = {
+        PortExtended::Bool("MainMenu", "show_single_player_buttons",
+                           &s_ShowSinglePlayerButtons, true, PortExtended::SIDE_CLIENT,
+                           "The main menu shows NEW GAME and LOAD GAME; false leaves their "
+                           "places in the column empty."),
+        PortExtended::Bool("MainMenu", "show_multiplayer_button", &s_ShowMultiplayerButton,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The main menu shows MULTIPLAYER; false leaves its place in the "
+                           "column empty."),
+        PortExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, 0x4f7,
+                          PortExtended::SIDE_CLIENT, "string id",
+                          "Format of the version line of the main menu and the server list; "
+                          "the string has to hold two %d (major and minor version).")
+            .Range(0.0, 1048575.0),
+    };
+
+    PortExtended::CRegistration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
+
+    // Whether the main column shows the entry of command.
+    bool MainColumnSlotShown(int command)
+    {
+        if (command == MENU_STATE_NEW_GAME || command == MENU_STATE_LOAD_GAME)
+            return s_ShowSinglePlayerButtons;
+        if (command == MENU_STATE_MULTIPLAYER)
+            return s_ShowMultiplayerButton;
+        return true;
+    }
 
     IntroMode g_IntroModeRequest = INTRO_MODE_NONE;
     IntroMode g_IntroModeLatch = INTRO_MODE_NONE;
@@ -419,11 +457,9 @@ void MenuNavState::EnterMainMenu()
     column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
 
-    // The caption box height is the "Normal" font's line height (unsigned) times 0.002.
-    IFont* const normalFont = FindMenuFontImp("Normal");
-    float const boxHeight =
-        (float)(unsigned)normalFont->GetLineHeight() *
-        FONT_LINE_SCALE;
+    // The caption box height (the hover and click strip of each entry, and the version line's
+    // box) is the same at every screen height.
+    float const boxHeight = MAIN_COLUMN_BOX_HEIGHT;
 
     for (int index = 0; index < 5; ++index)
     {
@@ -439,6 +475,8 @@ void MenuNavState::EnterMainMenu()
         static_cast<CNNStaticControl*>(created)->Init(g_FrontButtonMesh, &offset, nullptr,
                                                      &zeroVector, 0, 0, 0, 1, 1, 0, 1, 0, 0,
                                                      0, &zeroVector);
+        if (!MainColumnSlotShown(g_MainColumnSlots[index].Command))
+            created->HideAndDeactivate();
     }
 
     for (int index = 0; index < 5; ++index)
@@ -447,6 +485,9 @@ void MenuNavState::EnterMainMenu()
         GetIDsStringWWithRawFallback(g_MainColumnSlots[index].LabelIDs, caption, 0x40);
         column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
                                    g_MainColumnSlots[index].Command);
+        // A hidden entry keeps its place; nothing draws it or takes its clicks.
+        if (!MainColumnSlotShown(g_MainColumnSlots[index].Command))
+            column.GetButtons()[index].HideAndDeactivate();
     }
     for (int index = 0; index < 5; ++index)
     {
@@ -465,7 +506,7 @@ void MenuNavState::EnterMainMenu()
                           0, 1, 0, 0);
 
         wchar_t format[0x100];
-        GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
+        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
         // The version word is the high half of g_ClientGlobals.PackedVersion.
         unsigned const versionWord =
             ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;

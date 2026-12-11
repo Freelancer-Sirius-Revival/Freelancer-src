@@ -18,6 +18,7 @@
 #include "Common/IObjDB.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "Port/OptionalFixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 
 #include <cstdlib>
@@ -154,13 +155,69 @@ void CTargetManager::SetAttackState(int newState)
     }
 }
 
-// CTargetManager's two enemy-count clamp bounds. Written only by SetPlayerEnemyClamp; read
-// only by SelectAttackCandidate below.
+// CTargetManager's two enemy-count clamp bounds, the target scan range and the candidate
+// switches, with their [NPC] keys of port_extended.ini. SetPlayerEnemyClamp also writes the
+// clamp bounds; SelectAttackCandidate reads them.
 // Variables local to this file.
 namespace
 {
+    // The default of the [NPC] target_scan_range key below.
+    constexpr float TARGET_SCAN_RANGE = 5000.0f;
+
     int g_TargetManagerEnemyClampMin = 2;
     int g_TargetManagerEnemyClampMax = 2;
+    // Whether SelectAttackCandidate applies the two clamp bounds to a player candidate.
+    bool s_PlayerEnemyClamp = true;
+    // Whether a player candidate matches an attack preference tier as FIGHTER | FREIGHTER
+    // whatever ship he flies.
+    bool s_PlayerMatchesAsFighterFreighter = true;
+
+    // The radius of UpdateAttackTargetOverride's neighbour scans, and its two-thirds and
+    // one-third parts that JobParams.RangeThreshold selects.
+    float s_TargetScanRange = TARGET_SCAN_RANGE;
+    double s_TargetScanRangeTwoThirds = (double)TARGET_SCAN_RANGE * 0.66666666666666663;
+    double s_TargetScanRangeOneThird = (double)TARGET_SCAN_RANGE * 0.33333333333333331;
+
+    // Derives the two parts of the scan range again after port_extended.ini has set a key.
+    void UpdateTargetScanRangeParts()
+    {
+        s_TargetScanRangeTwoThirds = (double)s_TargetScanRange * 0.66666666666666663;
+        s_TargetScanRangeOneThird = (double)s_TargetScanRange * 0.33333333333333331;
+    }
+
+    const PortExtended::CKey NPC_TARGET_KEYS[] = {
+        PortExtended::Float("NPC", "target_scan_range", &s_TargetScanRange, TARGET_SCAN_RANGE,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Radius within which an NPC looks for hostile ships to attack; "
+                            "attack_preference ranges apply only to ships inside it. A pilot's "
+                            "range threshold uses two thirds or one third of it.")
+            .AtLeast(0.0),
+        PortExtended::Int("NPC", "player_enemy_clamp_min", &g_TargetManagerEnemyClampMin, 2,
+                          PortExtended::SIDE_SERVER, "ships",
+                          "An NPC attacks a player outright when fewer than this many enemies "
+                          "target him. Act_PlayerEnemyClamp of a mission replaces the value for "
+                          "the rest of the session.")
+            .AtLeast(0.0),
+        PortExtended::Int("NPC", "player_enemy_clamp_max", &g_TargetManagerEnemyClampMax, 2,
+                          PortExtended::SIDE_SERVER, "ships",
+                          "An NPC passes over a player that more than this many enemies target "
+                          "while it has other candidates. Act_PlayerEnemyClamp of a mission "
+                          "replaces the value for the rest of the session.")
+            .AtLeast(0.0),
+        PortExtended::Bool("NPC", "player_enemy_clamp", &s_PlayerEnemyClamp, true,
+                           PortExtended::SIDE_SERVER,
+                           "NPCs apply player_enemy_clamp_min and player_enemy_clamp_max when "
+                           "they choose a player to attack; false picks among the candidates "
+                           "at random."),
+        PortExtended::Bool("NPC", "player_matches_as_fighter_freighter",
+                           &s_PlayerMatchesAsFighterFreighter, true, PortExtended::SIDE_SERVER,
+                           "A player's ship matches an NPC's attack_preference entries as a "
+                           "fighter or freighter whatever it is; false matches it by its own "
+                           "ship type."),
+    };
+
+    PortExtended::CRegistration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
+                                                            UpdateTargetScanRangeParts);
 } // namespace
 
 // Retail: 0x062ee5e0
@@ -528,7 +585,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             unsigned typeFlags = classMask & cand->GetFlags();
 
-            if (cand->Iface->IsPlayer() != 0)
+            if (cand->Iface->IsPlayer() != 0 && s_PlayerMatchesAsFighterFreighter)
             {
                 typeFlags = classMask & (OBJ_FIGHTER | OBJ_FREIGHTER);
             }
@@ -587,6 +644,11 @@ AITarget* CTargetManager::SelectAttackCandidate(
             }
 
             int const enemyCount = ship->GetTargetedEnemyCount();
+            if (!s_PlayerEnemyClamp)
+            {
+                continue;
+            }
+
             if (enemyCount > ENEMY_CLAMP_MAX)
             {
                 if (matchCount < 2)
@@ -676,15 +738,15 @@ namespace
     int const RANGE_THRESHOLD_TWO_THIRDS = 1;
     int const RANGE_THRESHOLD_ONE_THIRD = 2;
 
-    // JobParams.RangeThreshold picks a fraction of 5000.0f: the doubles 2/3 and 1/3, else all
-    // of it. The callers compare in double.
+    // JobParams.RangeThreshold picks a part of s_TargetScanRange: two thirds, one third, else
+    // all of it. The callers compare in double.
     double TargetingRangeLimit(int rangeThreshold)
     {
         if (rangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
-            return 5000.0 * 0.66666666666666663;
+            return s_TargetScanRangeTwoThirds;
         if (rangeThreshold == RANGE_THRESHOLD_ONE_THIRD)
-            return 5000.0 * 0.33333333333333331;
-        return 5000.0;
+            return s_TargetScanRangeOneThird;
+        return (double)s_TargetScanRange;
     }
 } // namespace
 
@@ -1008,7 +1070,7 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         return false;
     }
 
-    // Proximity to the owner against the same scaled 5000.0f limit, all unrounded with
+    // Proximity to the owner against the same part of s_TargetScanRange, all unrounded with
     // CmnAiSteer::InlineFastLength; only strictly closer passes.
     Vector const& candPos = cand->Iface->GetTransform().translation;
     double const cdx = (double)candPos.x - scan.SelfPos.x;

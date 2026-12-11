@@ -13,6 +13,7 @@
 #include "Core/ContentPlayerState.h"
 #include "GenericScripts.h"
 #include "Core/ContentRef.h"
+#include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -31,13 +32,14 @@ namespace
     // The base table, keyed by base id.
     std::map<unsigned int, CContentBase> g_ContentBases;
 
-    // Clamp of a "misn" difficulty (values 1 and 2) to [0, 100] in the original's x87
-    // compare order: an unordered value passes the low test and becomes 100 at the high one.
+    // Clamp of a "misn" difficulty (values 1 and 2) to [0, g_RmMaxDifficulty] in the x87
+    // compare order: an unordered value passes the low test and becomes the maximum at the
+    // high one.
     float ClampMissionDifficulty(float value)
     {
         float low = (value < 0.0f) ? 0.0f : value;
-        if (!(low < 100.0f))
-            return 100.0f;
+        if (!(low < g_RmMaxDifficulty))
+            return g_RmMaxDifficulty;
         return (value < 0.0f) ? 0.0f : value;
     }
 } // namespace
@@ -560,12 +562,14 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     finder.OutPosition = outPosition;
     finder.OutNickname = &nickname;
 
-    // A failed lookup gives a null CSystemInfo that is read anyway (as in the original,
-    // which does not test it).
+    // A base that no system lists has no system record; it then has no dock object, as when
+    // the enumeration finds none.
     unsigned int systemID;
     CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
         system = FindSystemInfo(&systemID);
+    if (system == nullptr)
+        return nickname;
     pub::System::EnumerateObjects(system->GetSystemID(), finder);
     return nickname;
 }
@@ -682,16 +686,8 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             desc.PlayerID = playerID;
             desc.Affiliation = npc->Desc.Affiliation;
             desc.IndividualName = npc->Desc.IndividualName;
-            desc.Appearance.PartIDs[0] = npc->Desc.Appearance.PartIDs[0];
-            desc.Appearance.PartIDs[1] = npc->Desc.Appearance.PartIDs[1];
-            desc.Appearance.PartIDs[2] = npc->Desc.Appearance.PartIDs[2];
-            desc.Appearance.PartIDs[3] = npc->Desc.Appearance.PartIDs[3];
-            desc.Appearance.AccessoryCount = npc->Desc.Appearance.AccessoryCount;
-            for (int index = 0; index < (int)desc.Appearance.AccessoryCount;
-                 ++index)
-            {
-                desc.Appearance.AccessoryIDs[index] = npc->Desc.Appearance.AccessoryIDs[index];
-            }
+            // The count is cut to the accessory slots.
+            desc.Appearance.CopyFrom(&npc->Desc.Appearance);
             desc.Voice = npc->Desc.Voice;
             desc.RoomID = room->RoomID;
             desc.Placement = fixture->Placement;

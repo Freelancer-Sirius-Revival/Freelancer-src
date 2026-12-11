@@ -41,6 +41,7 @@
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/FixedString.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
@@ -53,6 +54,126 @@
 
 // The window factory that makes "NN_Dealer".
 CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
+
+bool g_DealerRankRequirement = true;
+bool g_DealerRankRequirementInMultiplayer = false;
+int g_ReputationTooLowIds = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
+unsigned int g_ClassesLeftOnOldShip =
+    DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
+
+// Helpers local to this file.
+namespace
+{
+    const PortExtended::CEnumName DEALER_CLASS_NAMES[] = {
+        {"commodity", DEALER_CLASS_COMMODITY},
+        {"power", DEALER_CLASS_POWER},
+        {"engine", DEALER_CLASS_ENGINE},
+        {"shield_generator", DEALER_CLASS_SHIELD_GENERATOR},
+        {"thruster", DEALER_CLASS_THRUSTER},
+        {"gun", DEALER_CLASS_GUN},
+        {"mine_dropper", DEALER_CLASS_MINE_DROPPER},
+        {"countermeasure_dropper", DEALER_CLASS_COUNTER_MEASURE_DROPPER},
+        {"scanner", DEALER_CLASS_SCANNER},
+        {"light", DEALER_CLASS_LIGHT},
+        {"tractor", DEALER_CLASS_TRACTOR},
+        {"attached_fx", DEALER_CLASS_ATTACHED_FX},
+        {"internal_fx", DEALER_CLASS_INTERNAL_FX},
+        {"repair_droid", DEALER_CLASS_REPAIR_DROID},
+        {"repair_kit", DEALER_CLASS_REPAIR_KIT},
+        {"shield_battery", DEALER_CLASS_SHIELD_BATTERY},
+        {"cloaking_device", DEALER_CLASS_CLOAKING_DEVICE},
+        {"munition", DEALER_CLASS_MUNITION},
+        {"mine", DEALER_CLASS_MINE},
+        {"countermeasure", DEALER_CLASS_COUNTER_MEASURE},
+        {"armor", DEALER_CLASS_ARMOR},
+    };
+
+    // The classes the dealers refuse to buy ([Dealer] unsellable_classes) and the ship dealer
+    // refuses to move between the ships ([Dealer] untransferable_classes).
+    unsigned int s_UnsellableClasses = DEALER_CLASS_ENGINE;
+    unsigned int s_UntransferableClasses = DEALER_CLASS_ENGINE;
+    // The equipment dealer's hardpoint refusals ([EquipmentDealer] require_capable_hardpoint,
+    // require_free_hardpoint).
+    bool s_RequireCapableHardpoint = true;
+    bool s_RequireFreeHardpoint = true;
+    // A good bought onto a free hardpoint skips the hold-space cap ([EquipmentDealer]
+    // mount_ignores_hold_space).
+    bool s_MountIgnoresHoldSpace = true;
+
+    const PortExtended::CKey DEALER_KEYS[] = {
+        PortExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Equipment and ships whose market entry asks for a higher rank than "
+                           "the player's cannot be bought (single player; multiplayer with "
+                           "rank_requirement_in_multiplayer). The server does not check rank."),
+        PortExtended::Bool("Dealer", "rank_requirement_in_multiplayer",
+                           &g_DealerRankRequirementInMultiplayer, false,
+                           PortExtended::SIDE_CLIENT,
+                           "rank_requirement applies in multiplayer too; the client keeps the "
+                           "rank the server reports for the player."),
+        PortExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
+                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+                            "Equipment classes the commodity and equipment dealers refuse to "
+                            "buy from the player. The refusal shows the engine message for "
+                            "every class. Without engine, an engine can be sold and the ship is "
+                            "then without one; the server has no engine rule."),
+        PortExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
+                            DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+                            "Equipment classes the ship dealer refuses to move between the old "
+                            "and the new ship. The refusal shows the engine message for every "
+                            "class."),
+        PortExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
+                            DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
+                                DEALER_CLASS_POWER,
+                            DEALER_CLASS_NAMES, PortExtended::SIDE_CLIENT,
+                            "Equipment classes of the old ship that do not move over to a new "
+                            "ship the player buys; the rest moves to a free hardpoint of the new "
+                            "ship, else into its hold."),
+        PortExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIds, 0x61c,
+                          PortExtended::SIDE_CLIENT, "string id",
+                          "Message the equipment and ship dealers show for a good or ship "
+                          "whose required reputation the base does not meet.")
+            .Range(0.0, 1048575.0),
+        PortExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
+                           &s_RequireCapableHardpoint, true, PortExtended::SIDE_CLIENT,
+                           "Under the weapons and equipment filters a good no hardpoint of the "
+                           "ship can take is greyed and refused; false leaves the refusal to "
+                           "require_free_hardpoint, and with both false it goes into the cargo "
+                           "hold."),
+        PortExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
+                           true, PortExtended::SIDE_CLIENT,
+                           "Under the weapons and equipment filters a good whose hardpoints are "
+                           "all taken (or that none takes) is refused; false sells it into the "
+                           "cargo hold."),
+        PortExtended::Bool("EquipmentDealer", "mount_ignores_hold_space",
+                           &s_MountIgnoresHoldSpace, true, PortExtended::SIDE_CLIENT,
+                           "A good bought onto a free hardpoint needs no room in the cargo "
+                           "hold; false applies the hold-space limit to it too."),
+    };
+
+    PortExtended::CRegistration s_DealerKeysRegistration(DEALER_KEYS);
+
+    // Whether the dealer refuses an item of classType: its class is in classes.
+    bool DealerRefusesClass(unsigned int classes, int classType)
+    {
+        return (classes & DealerClassBitOf(classType)) != 0;
+    }
+} // namespace
+
+unsigned int DealerClassBitOf(int classType)
+{
+    int const shift = classType - Archetype::A_CLASS_COMMODITY;
+    if (shift < 0 || classType > Archetype::A_CLASS_ARMOR)
+        return 0;
+    return 1u << shift;
+}
+
+bool DealerRankRequirementApplies()
+{
+    if (!g_DealerRankRequirement)
+        return false;
+    return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
+}
 
 // Retail: 0x0047fbe0
 CNNDealer::CNNDealer()
@@ -734,11 +855,11 @@ void CNNDealer::Update()
                         int const rank = GetPlayerRankLevel();
                         float const feelingRequired = ClientMarketGetMinRep(market, goodID);
 
-                        // In single player, a rank in 0..0x3e6 below the requirement (x87:
-                        // only "less" is taken) --
+                        // Where the rank requirement applies (single player by default), a
+                        // rank in 0..0x3e6 below the requirement (x87: only "less" is taken) --
                         // BUY_REASON_RANK_TOO_LOW; otherwise m_BaseFeeling below the good's --
                         // BUY_REASON_FEELING_TOO_LOW. Either leaves nothing to buy.
-                        if (SinglePlayer() && rank >= 0 && rank < 0x3e7 &&
+                        if (DealerRankRequirementApplies() && rank >= 0 && rank < 0x3e7 &&
                             (double)rank < (double)rankRequired)
                         {
                             reason = BUY_REASON_RANK_TOO_LOW;
@@ -759,12 +880,13 @@ void CNNDealer::Update()
                         if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
                         {
                             CShipViewControl* const view = Inventory->GetShip().ShipView;
-                            if (view->FindHardpointForGood(goodID, true) == nullptr)
+                            if (s_RequireCapableHardpoint &&
+                                view->FindHardpointForGood(goodID, true) == nullptr)
                             {
                                 maxCount = 0;
                                 reason = BUY_REASON_NO_HARDPOINT;
                             }
-                            else if (maxCount > 0 &&
+                            else if (s_RequireFreeHardpoint && maxCount > 0 &&
                                      view->FindHardpointForGood(goodID, false) == nullptr)
                             {
                                 maxCount = 0;
@@ -851,7 +973,7 @@ void CNNDealer::Update()
                 case BUY_REASON_NO_SHIP: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
                 case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
                 case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break; // ftol
-                case BUY_REASON_FEELING_TOO_LOW: ShowErrorText(IDS_ERR_REPUTATION_TOO_LOW_TO_BUY, 0); break;
+                case BUY_REASON_FEELING_TOO_LOW: ShowErrorText((unsigned)g_ReputationTooLowIds, 0); break;
                 case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
                 case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
                 case BUY_REASON_NANOBOT_LIMIT: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
@@ -876,7 +998,8 @@ void CNNDealer::Update()
                 m_QuantityPrompt->Hide();
             }
             Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
-            if (shown != nullptr && shown->GetClassType() == Archetype::A_CLASS_ENGINE &&
+            if (shown != nullptr &&
+                DealerRefusesClass(s_UntransferableClasses, (int)shown->GetClassType()) &&
                 TradeMode == TRADE_MODE_SHIP)
                 ShowErrorText(IDS_ERR_ENGINES_NOT_TRANSFERABLE, 0);
         }
@@ -891,8 +1014,13 @@ void CNNDealer::Update()
                     ShowErrorText(IDS_ERR_MISSION_CARGO_NOT_SELLABLE, 0);
             }
             Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
-            if (shown != nullptr && shown->GetClassType() == Archetype::A_CLASS_ENGINE)
-                ShowErrorText(TradeMode == TRADE_MODE_SHIP ? 0x52d : 0x52c, 0);
+            // A refused class: at the ship dealer as not transferable, elsewhere as not
+            // sellable.
+            bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
+            unsigned int const refusedClasses =
+                shipDealer ? s_UntransferableClasses : s_UnsellableClasses;
+            if (shown != nullptr && DealerRefusesClass(refusedClasses, (int)shown->GetClassType()))
+                ShowErrorText(shipDealer ? 0x52d : 0x52c, 0);
             swprintf(m_TextScratch, 0xff, L"%d", m_TransferItemMaxCount);
             m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (m_TransferItemMaxCount > 1)
@@ -1473,16 +1601,16 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     if ((double)feelingRequired > (double)m_BaseFeeling)
         return false;
 
-    // A rank in 0..0x3e6 below the requirement (x87: only "less"), in single player (tested
-    // last) -- false.
+    // A rank in 0..0x3e6 below the requirement (x87: only "less"), where the rank requirement
+    // applies (tested last) -- false.
     if (rank >= 0 && rank < 0x3e7 &&
-        (double)rank < (double)rankRequired && SinglePlayer())
+        (double)rank < (double)rankRequired && DealerRankRequirementApplies())
         return false;
 
     // The partner's weapons / equipment filters: no hardpoint for the good at all -- false. The
     // original reads the partner untested; here a missing partner counts as one with no filter.
     int const filter = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
-    if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
+    if (s_RequireCapableHardpoint && (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT))
     {
         if (Inventory->GetShip().ShipView->FindHardpointForGood(goodID, true) == nullptr)
             return false;
@@ -1735,7 +1863,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
 
     // With a partner, refresh its pending mount hardpoint when it is empty: clear it, then for
     // this window's weapons / equipment filters the free hardpoint FindHardpointForGood finds
-    // for the selected good. A named hardpoint means one at a time: min(n, min(stock, 1)).
+    // for the selected good. A named hardpoint means one at a time: min(n, min(stock, 1)); with
+    // mount_ignores_hold_space false the hold cap below applies as well.
     if (Inventory != nullptr)
     {
         if (Inventory->GetPendingMountHardpoint().Value[0] == '\0')
@@ -1750,7 +1879,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                     Inventory->SetPendingMountHardpointValue(StringAlloc(hardpoint, false));
             }
         }
-        if (Inventory->GetPendingMountHardpoint().Value[0] != '\0')
+        if (s_MountIgnoresHoldSpace && Inventory->GetPendingMountHardpoint().Value[0] != '\0')
         {
             int cap = entry->Stock;
             if (cap > 1)

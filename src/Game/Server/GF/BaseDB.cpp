@@ -318,15 +318,9 @@ void RoomEntry::Enter(unsigned int sessionID)
     MallocWstrcpy(&record->GetProps().NameWide, slot.GetCharacterName());
 
     // A local copy of the player's BaseCostume, then the four part ids, the accessory count
-    // and the first AccessoryCount accessories, not the whole struct.
+    // and the first AccessoryCount accessories (cut to the slots), not the whole struct.
     Costume const source = slot.BaseCostume;
-    record->GetProps().Cost.PartIDs[0] = source.PartIDs[0];
-    record->GetProps().Cost.PartIDs[1] = source.PartIDs[1];
-    record->GetProps().Cost.PartIDs[2] = source.PartIDs[2];
-    record->GetProps().Cost.PartIDs[3] = source.PartIDs[3];
-    record->GetProps().Cost.AccessoryCount = source.AccessoryCount;
-    for (int index = 0; index < (int)record->GetProps().Cost.AccessoryCount; ++index)
-        record->GetProps().Cost.AccessoryIDs[index] = source.AccessoryIDs[index];
+    record->GetProps().Cost.CopyFrom(&source);
 
     MallocStrcpy(&record->GetProps().Script, "scripts\\extras\\player_fidget.thn");
     record->GetProps().BehaviorID = 0xffffffff;
@@ -347,14 +341,13 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     record->GetProps().Key = (unsigned int)handle;
 
     // The placement the properties name (NameAnsi) is looked up by name in the room's
-    // character placements; its Posture goes to the record's Posture. A miss leaves the
-    // index at -1 and placements[-1] is read regardless, as in the original; no name at all
-    // keeps the posture at -1.
+    // character placements; its Posture goes to the record's Posture. No name at all, or a
+    // name the room has no placement for, keeps the posture at -1.
     unsigned int posture = 0xffffffff;
     char const* const placementName = props.NameAnsi;
+    int found = -1;
     if (placementName != nullptr)
     {
-        int found = -1;
         int index = 0;
         for (;;)
         {
@@ -370,6 +363,11 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
             }
             ++index;
         }
+    }
+    // A placement name the room's data does not have (modded or mission data) gives no
+    // posture.
+    if (found >= 0)
+    {
         CharPlaceInfo const* const placement = Data->CharacterPlacements.data()[found];
         char const* const foundName = placement->Name;
         posture = (unsigned int)placement->Posture;
@@ -935,8 +933,8 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
     room->SendAmbientScripts(sessionID);
 }
 
-// A missing room FDUMPs and goes on with a null room, which is then called
-// through, as in the original.
+// A missing room FDUMPs and creates nothing: the handle is -1, as when the handle pool is
+// full.
 // Retail: 0x06d14870
 int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
@@ -945,7 +943,10 @@ int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recor
     if (it != m_LocationMap.end())
         room = it->second;
     else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.RoomID);
+        return -1;
+    }
     int const handle = room->CreateCharacter(props, recordFilter);
     m_CharacterMap.insert(std::map<unsigned int, RoomEntry*>::value_type((unsigned int)handle, room));
     return handle;
@@ -975,7 +976,6 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     m_CharacterMap.erase(it);
 }
 
-// The record lookup may yield null; it is written through regardless, as in the original.
 // Retail: 0x06d14ac0
 void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 {
@@ -998,11 +998,15 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
             break;
         }
     }
+    // With the handle pool full every creation gets the handle -1, and the map keeps only the
+    // first room; the room it names can then lack the record, and nothing is updated.
+    if (record == nullptr)
+        return;
     record->GetProps().BehaviorID = (unsigned int)behavior;
     record->Dirty = true;
 }
 
-// CreateCharacter for behaviours.
+// CreateCharacter for behaviours; a missing room gives the handle 0xffffffff.
 // Retail: 0x06d14b70
 unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
@@ -1011,7 +1015,10 @@ unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int re
     if (it != m_LocationMap.end())
         room = it->second;
     else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.LocationID);
+        return 0xffffffff;
+    }
     unsigned int const handle = room->CreateBehavior(props, recordFilter);
     m_BehaviorMap.insert(std::map<unsigned int, RoomEntry*>::value_type(handle, room));
     return handle;
@@ -1041,7 +1048,8 @@ void BaseDB::DestroyBehavior(unsigned long handle)
     m_BehaviorMap.erase(it);
 }
 
-// A missing base is passed on as null.
+// A missing base FDUMPs and creates nothing: the handle is 0xffffffff, as when the handle
+// pool is full.
 // Retail: 0x06d14dc0
 unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
 {
@@ -1050,7 +1058,10 @@ unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, u
     if (it != m_BaseMap.end())
         base = it->second;
     else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.BaseID);
+        return 0xffffffff;
+    }
     unsigned int const handle = base->CreateMissionVendor(props, recordFilter);
     m_MissionVendorMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
     return handle;
@@ -1080,8 +1091,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     m_MissionVendorMap.erase(it);
 }
 
-// A missing base FDUMPs and goes on with a null base, whose list is then
-// read, as in the original.
+// A missing base FDUMPs and counts no vendors.
 // Retail: 0x06d15010
 int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
 {
@@ -1090,7 +1100,10 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
     if (it != m_BaseMap.end())
         base = it->second;
     else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+        return 0;
+    }
     int count = 0;
     MetaNode<CMissionComputerRecord>* node = nullptr;
     while (base->MissionVendors.GetRecords().Traverse(node, true))
@@ -1126,7 +1139,10 @@ unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, u
     if (it != m_BaseMap.end())
         base = it->second;
     else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.BaseID);
+        return 0xffffffff;
+    }
     unsigned int const handle = base->CreateNewsBroadcast(props, recordFilter);
     m_NewsMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
     return handle;

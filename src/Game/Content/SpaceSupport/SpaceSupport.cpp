@@ -29,6 +29,7 @@
 #include "TradelaneRequests.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
@@ -58,6 +59,28 @@ namespace
 {
     // The heartbeat period; nothing changes it.
     float g_SpaceSupportHeartbeat = 1.0f;
+
+    // The reputation group of the Nomads, MakeID("fc_n_grp").
+    unsigned int const NOMAD_GROUP_ID = 0x62e8;
+    // PrepareLoot gives no phantom loot to the ships of NOMAD_GROUP_ID.
+    bool s_PhantomLootExcludesNomads = true;
+    // TestExclusionSpheres counts a point within a sphere as inside it (else every point is
+    // outside every sphere).
+    bool s_ExclusionSpheresActive = true;
+
+    const PortExtended::CKey SPACE_SUPPORT_KEYS[] = {
+        PortExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
+                           true, PortExtended::SIDE_SERVER,
+                           "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
+                           "them phantom loot like every other NPC ship."),
+        PortExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
+                           PortExtended::SIDE_SERVER,
+                           "NPC spawns keep out of the exclusion spheres around players, "
+                           "spawn points, missions and random-mission vignettes; false lets "
+                           "them appear inside every such sphere."),
+    };
+
+    PortExtended::CRegistration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
 
     // A module-wide unique id taken at static initialisation. Only read by the timer case:
     // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so
@@ -453,8 +476,11 @@ namespace
             }
         }
 
-        // Phantom loot only when asked for, for an NPC ship whose affiliation is not 0x62e8.
-        if (!addPhantomLoot || !ship->IsNpcShip() || ship->GetAffiliation() == 0x62e8)
+        // Phantom loot only when asked for, for an NPC ship (not a Nomad while
+        // s_PhantomLootExcludesNomads).
+        if (!addPhantomLoot || !ship->IsNpcShip())
+            return;
+        if (s_PhantomLootExcludesNomads && ship->GetAffiliation() == NOMAD_GROUP_ID)
             return;
 
         std::vector<PhantomLoot const*> phantoms;
@@ -1089,7 +1115,7 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
         float const guess = BitCast<float>(bits);
         double distance =
             (1.5f - (double)guess * guess * square * 0.5f) * guess * square;
-        if (distance < it->Radius)
+        if (s_ExclusionSpheresActive && distance < it->Radius)
             ++inside;
         else
             ++outside;

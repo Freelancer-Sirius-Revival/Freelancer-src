@@ -45,6 +45,21 @@ void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
     Server_MathEngine()->QuaternionToMatrix(out, in);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // A costume's accessory count, cut to the COSTUME_ACCESSORY_CAPACITY slots of the costume
+    // and of the create record; a negative (high-bit) count gives 0.
+    int ClampAccessoryCount(unsigned count)
+    {
+        if ((int)count < 0)
+            return 0;
+        if (count > COSTUME_ACCESSORY_CAPACITY)
+            return (int)COSTUME_ACCESSORY_CAPACITY;
+        return (int)count;
+    }
+} // namespace
+
 // CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and Clear() are INLINE
 // in CreateInfo.h: the original compiles them from a shared header into both Server.dll
 // and rpclocal.dll.
@@ -84,8 +99,9 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->CostumeBody = ship->GetSpaceCostume().PartIDs[1];
     info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[2];
     info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[3];
-    info->CostumeAccessoryCount = ship->GetSpaceCostume().AccessoryCount;
-    // Unbounded, as in the original: a count <= 0 copies nothing, and the bound is re-read each pass.
+    // A count above the accessory slots (a costume with more accessories in the data) is cut
+    // to COSTUME_ACCESSORY_CAPACITY; a negative count gives no accessories.
+    info->CostumeAccessoryCount = ClampAccessoryCount(ship->GetSpaceCostume().AccessoryCount);
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = ship->GetSpaceCostume().AccessoryIDs[index];
 
@@ -143,13 +159,13 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     solar->GetCollisionGroupDescription(info->CollisionGroups);
 
-    // As in the ship fill; the accessory loop is not clamped.
+    // As in the ship fill.
     info->VibeGroupID = (int)solar->GetVibe();
     info->CostumeHead = solar->GetSpaceCostume().PartIDs[0];
     info->CostumeBody = solar->GetSpaceCostume().PartIDs[1];
     info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[2];
     info->CostumeRightHand = solar->GetSpaceCostume().PartIDs[3];
-    info->CostumeAccessoryCount = solar->GetSpaceCostume().AccessoryCount;
+    info->CostumeAccessoryCount = ClampAccessoryCount(solar->GetSpaceCostume().AccessoryCount);
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = solar->GetSpaceCostume().AccessoryIDs[index];
 

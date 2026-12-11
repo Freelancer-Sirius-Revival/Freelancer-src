@@ -22,6 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
@@ -54,6 +55,36 @@ namespace
     constexpr float LAUNCH_SPEED = 80.0f;
     // How far ahead of the launch point the interpolated path starts.
     constexpr float LAUNCH_PUSH_DISTANCE = 150.0f;
+
+    // The throttle a ship leaves a docking ring with (ship and behaviour manager).
+    float s_RingExitThrottle = 1.0f;
+    // Per second of jump-in time, how far behind the arrival point the jump-in glide starts.
+    float s_ArrivalGlidePerSecond = 2000.0f;
+    // A launch from a station or capital ship hands the ship to its pilot at once
+    // ([Launch] manual_launch).
+    bool s_ManualLaunch = false;
+
+    const PortExtended::CKey LAUNCH_KEYS[] = {
+        PortExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
+                           PortExtended::SIDE_BOTH,
+                           "A ship launching from a station or capital ship is controlled by "
+                           "its pilot at once, inside the bay, instead of being flown out by "
+                           "the launch autopilot. The launch counts as complete at that moment "
+                           "(missions waiting for it go on, the bay is free again). "
+                           "In multiplayer this gives the player control of the ship inside the "
+                           "bay at once; servers that forbid it need their own check."),
+        PortExtended::Float("Launch", "ring_exit_throttle", &s_RingExitThrottle, 1.0f,
+                            PortExtended::SIDE_BOTH, "fraction of full throttle",
+                            "Throttle a ship has when its launch from a docking ring ends.")
+            .Range(0.0, 1.0),
+        PortExtended::Float("JumpGate", "arrival_glide_per_second", &s_ArrivalGlidePerSecond,
+                            2000.0f, PortExtended::SIDE_BOTH, "m per s of jump-in time",
+                            "Distance behind the arrival point, per second of the jump-in, from "
+                            "which an arriving ship glides in, slowing to rest at the point.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
 
     // The `obj is a CEqObj ? obj : null` receiver the original builds before every
     // CEqObj::SetControlExclusion call in this file; the call itself is made through the
@@ -163,6 +194,13 @@ void CLaunchAction::Start()
         if (bm == nullptr)
             return;
 
+        if (s_ManualLaunch)
+        {
+            // No launch directive: the launch completes where the ship stands.
+            OnDirectiveComplete(BEHAVIOR_LAUNCH, 0);
+            return;
+        }
+
         bm->SetDirectiveCallback(this);
 
         EqObjOrNull(docked)->SetControlExclusion(6);
@@ -241,7 +279,7 @@ bool CLaunchAction::Update(float /*Dt*/)
         {
             // Throttle first, then a LAUNCH_SPEED push along the docked object's current
             // forward axis (not m_LaunchOrient); no null test on Cobject().
-            ObjAffectOf(dock)->SetThrottle(1.0f);
+            ObjAffectOf(dock)->SetThrottle(s_RingExitThrottle);
 
             CObject* docked0 = (CObject*)dock->Cobject();
 
@@ -317,13 +355,13 @@ bool CLaunchAction::Update(float /*Dt*/)
 
     {
         // As in the original, the throttle is set a second time on this path.
-        ObjAffectOf(dock)->SetThrottle(1.0f);
+        ObjAffectOf(dock)->SetThrottle(s_RingExitThrottle);
     }
 
     IBehaviorManager* bm = GetBehaviorManager(dock);
     if (bm != nullptr)
     {
-        bm->UpdateCurrentBehaviorThrottle(1.0f);
+        bm->UpdateCurrentBehaviorThrottle(s_RingExitThrottle);
     }
 
     return !m_UpdateComplete;
@@ -412,7 +450,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     m_JumpPos = pos;
     m_JumpOrient = orient;
     m_JumpDuration = duration;
-    m_JumpApproachBudget = duration * 2000.0f;
+    m_JumpApproachBudget = duration * s_ArrivalGlidePerSecond;
 
     // As in the original, target is dereferenced with no null test (a non-ship crashes).
     CShip* targetShip = static_cast<CShip*>(target);

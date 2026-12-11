@@ -44,6 +44,9 @@ namespace
     // Worker handles have module lifetime and are joined by Shutdown.
     std::list<HANDLE> g_GunThreads;
 
+    // How long Shutdown waits for each worker thread (SetShutdownWait).
+    unsigned long s_ShutdownWait = INFINITE;
+
     // The release sequence of the destructor's CreateThread-failed path and of the worker
     // thread. Nothing is released when the module no longer exports DllGetClassObject; the block
     // is emptied either way.
@@ -233,8 +236,13 @@ void CGunWrapper::Shutdown()
     for (std::list<HANDLE>::iterator it = g_GunThreads.begin(); it != g_GunThreads.end(); ++it)
     {
         const HANDLE thread = *it;
-        WaitForSingleObject(thread, INFINITE);
+        WaitForSingleObject(thread, s_ShutdownWait);
         CloseHandle(thread);
     }
     g_GunThreads.clear();
+}
+
+void CGunWrapper::SetShutdownWait(unsigned long milliseconds)
+{
+    s_ShutdownWait = milliseconds;
 }

@@ -8,6 +8,7 @@
 
 #include "FrameTimer.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Timing.h"
 #include "DALib/Net.h"
 #include "Common/Audio/ClientSoundArch.h"
@@ -37,13 +38,27 @@ namespace
     int g_ServerTickPauseDepth = 0; // ShouldSkipLocalServerTick skips IServer::Update
     double g_AccumulatedClientTime = 0.0; // UpdateClientTiming's own clock
 
-    // Busy-wait fps cap; starts at 200.0f and both writers take it from COMMON.DLL's RtcSlider.
+    // Busy-wait fps cap; starts at 200.0f; its writers take it from COMMON.DLL's RtcSlider.
     float g_FpsCap = 200.0f;
     // The minimum frame rate: dt is clamped to 1 / it. It is 1.0f and nothing writes it, so
     // the capped and raw dt only diverge on frames longer than a whole second.
     const float MIN_FPS = 1.0f;
     // The fps window length.
     const double FPS_WINDOW_SECONDS = 2.0;
+
+    // The frame cap's wait sleeps 1 ms per check ([Graphics] frame_cap_sleep of
+    // port_extended.ini).
+    bool s_FrameCapSleep = true;
+
+    const PortExtended::CKey FRAME_TIMER_KEYS[] = {
+        PortExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
+                           PortExtended::SIDE_CLIENT,
+                           "While the frame-rate cap holds the next frame back, the game sleeps "
+                           "1 ms between its checks of the time; false checks without sleeping, "
+                           "which keeps one processor core fully busy."),
+    };
+
+    PortExtended::CRegistration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
 
     // Retail: 0x0042d770
     void TickFrameTimer()
@@ -56,7 +71,8 @@ namespace
             dt = g_FrameDelta.CalcDt();
             if (dt >= minFrameSeconds)
                 break;
-            Sleep(1);
+            if (s_FrameCapSleep)
+                Sleep(1);
         }
         g_FrameDelta.swap();
 
@@ -204,7 +220,7 @@ bool ShouldSkipLocalServerTick()
 
 void SetClientFpsCap(float fps)
 {
-    // The callers store RtcSlider::GetFpsCap entering a base and RtcSlider::GetDefaultFpsCap
-    // leaving it; no test.
+    // The callers store RtcSlider::GetDefaultFpsCap after the data startup and leaving a base,
+    // and RtcSlider::GetFpsCap entering a base; no test.
     g_FpsCap = fps;
 }

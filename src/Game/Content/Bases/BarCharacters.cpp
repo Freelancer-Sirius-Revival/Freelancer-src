@@ -201,13 +201,8 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
     // The original leaves the accessory slots past the count unset; here they are zero.
     CharacterDescription character = {};
     character.RoomID = desc->RoomID;
-    character.Cost.PartIDs[0] = desc->Appearance.PartIDs[0];
-    character.Cost.PartIDs[1] = desc->Appearance.PartIDs[1];
-    character.Cost.PartIDs[2] = desc->Appearance.PartIDs[2];
-    character.Cost.PartIDs[3] = desc->Appearance.PartIDs[3];
-    character.Cost.AccessoryCount = desc->Appearance.AccessoryCount;
-    for (int index = 0; index < (int)desc->Appearance.AccessoryCount; ++index)
-        character.Cost.AccessoryIDs[index] = desc->Appearance.AccessoryIDs[index];
+    // The count is cut to the accessory slots.
+    character.Cost.CopyFrom(&desc->Appearance);
     character.FactionID = 0xffffffff;
     character.BehaviorID = 0xffffffff;
 
@@ -441,10 +436,10 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
 void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 {
     bool keepFirst = false;
-    if (keepRoles != nullptr && keepRoles->begin() != keepRoles->end())
+    // A scene whose script has no roles has no characters. The compare is case-sensitive.
+    if (keepRoles != nullptr && keepRoles->begin() != keepRoles->end() &&
+        Characters.begin() != Characters.end())
     {
-        // Retail dereferences Characters' begin without an empty test; the compare is a
-        // case-sensitive inline strcmp.
         BarCharacterList::iterator first = *Characters.begin();
         for (std::vector<RTCScriptRole>::const_iterator keep = keepRoles->begin();
              keep != keepRoles->end(); ++keep)
@@ -472,9 +467,14 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         Base->RemoveBarCharacter(SceneID, *it, keepRoles);
     Characters.clear();
 
-    // A missing room gives null, which the lock loop below dereferences without a test
-    // (as retail).
+    // The room state is missing when the base has been unloaded before the scene ends; the
+    // scene then has no locks to release.
     BaseRoomState* state = Base->FindRoomState(&RoomID);
+    if (state == nullptr)
+    {
+        Placements.clear();
+        return;
+    }
 
     for (std::vector<int>::iterator placement = Placements.begin();
          placement != Placements.end(); ++placement)
@@ -569,16 +569,8 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             desc.PlayerID = playerID;
             desc.IndividualName = npc->IndividualName;
             desc.Affiliation = npc->Affiliation;
-            desc.Appearance.PartIDs[0] = npc->Appearance.PartIDs[0];
-            desc.Appearance.PartIDs[1] = npc->Appearance.PartIDs[1];
-            desc.Appearance.PartIDs[2] = npc->Appearance.PartIDs[2];
-            desc.Appearance.PartIDs[3] = npc->Appearance.PartIDs[3];
-            desc.Appearance.AccessoryCount = npc->Appearance.AccessoryCount;
-            for (int accessory = 0;
-                 accessory < (int)desc.Appearance.AccessoryCount; ++accessory)
-            {
-                desc.Appearance.AccessoryIDs[accessory] = npc->Appearance.AccessoryIDs[accessory];
-            }
+            // The count is cut to the accessory slots.
+            desc.Appearance.CopyFrom(&npc->Appearance);
             desc.RoomID = script->LocationID;
             desc.Voice = npc->Voice;
             desc.Placement = role->Spot;
@@ -769,7 +761,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 
         CBarBribeOffer* bribe = new CBarBribeOffer;
         out->Object = bribe;
-        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick->Group, 0.6f);
+        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick->Group,
+                                              g_BarBribeTargetReputation);
         double const cost = (double)(unsigned int)pick->Cost;
         bribe->Price = (int)(cost * bribe->Discount * 10.0);
         bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price);

@@ -31,6 +31,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
@@ -52,6 +53,53 @@ namespace
     // The class captions of Archetype::CShipArchetype::ShipClass 0..3; only this window reads
     // them.
     int g_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
+
+    // The "Select Ship" button opens the dealer ([ShipDealer] select_ship_button).
+    bool s_SelectShipButton = true;
+    // The 3D view's spin, about the vertical, the side and the long axis ([ShipDealer]
+    // preview_spin_yaw / _pitch / _roll).
+    float s_PreviewSpinYaw = 0.0f;
+    float s_PreviewSpinPitch = 0.0f;
+    float s_PreviewSpinRoll = 0.0f;
+    // The selected ship's orientation in the 3D view ([ShipDealer] preview_yaw / _pitch /
+    // _roll).
+    float s_PreviewYaw = 162.581f;
+    float s_PreviewPitch = -71.6442f;
+    float s_PreviewRoll = 0.0f;
+
+    const PortExtended::CKey SHIP_DEALER_KEYS[] = {
+        PortExtended::Bool("ShipDealer", "select_ship_button", &s_SelectShipButton, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The ship dealer's \"Select Ship\" button opens the dealer with the "
+                           "selected ship; false makes the button do nothing (a double click on "
+                           "a buyable row still does)."),
+        PortExtended::Float("ShipDealer", "preview_spin_yaw", &s_PreviewSpinYaw, 0.0f,
+                            PortExtended::SIDE_CLIENT, "degrees per second",
+                            "Turn rate of the ship in the ship dealer's view about its vertical "
+                            "axis."),
+        PortExtended::Float("ShipDealer", "preview_spin_pitch", &s_PreviewSpinPitch, 0.0f,
+                            PortExtended::SIDE_CLIENT, "degrees per second",
+                            "Turn rate of the ship in the ship dealer's view about its side "
+                            "axis."),
+        PortExtended::Float("ShipDealer", "preview_spin_roll", &s_PreviewSpinRoll, 0.0f,
+                            PortExtended::SIDE_CLIENT, "degrees per second",
+                            "Turn rate of the ship in the ship dealer's view about its long "
+                            "axis."),
+        PortExtended::Float("ShipDealer", "preview_yaw", &s_PreviewYaw, 162.581f,
+                            PortExtended::SIDE_CLIENT, "degrees",
+                            "Turn about the vertical axis of a ship selected in the ship "
+                            "dealer's view."),
+        PortExtended::Float("ShipDealer", "preview_pitch", &s_PreviewPitch, -71.6442f,
+                            PortExtended::SIDE_CLIENT, "degrees",
+                            "Turn about the side axis of a ship selected in the ship dealer's "
+                            "view."),
+        PortExtended::Float("ShipDealer", "preview_roll", &s_PreviewRoll, 0.0f,
+                            PortExtended::SIDE_CLIENT, "degrees",
+                            "Turn about the long axis of a ship selected in the ship dealer's "
+                            "view."),
+    };
+
+    PortExtended::CRegistration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
 
     uintptr_t PointerArg(void const* pointer)
     {
@@ -234,7 +282,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     // The 3D view.
     {
-        Vector const rotSpeed = {0.0f, 0.0f, 0.0f};
+        Vector const rotSpeed = {s_PreviewSpinYaw, s_PreviewSpinPitch, s_PreviewSpinRoll};
         Vector const viewOffset = {0.005f, 0.078f, -1.288f};
         Vector const ypr = {0.0f, 0.0f, 0.0f};
         Vector const viewSize = {0.18f, -0.162f, 0.0f};
@@ -466,11 +514,13 @@ void CNNShipTrader::RefreshRows()
         float const minRep = ClientMarketGetMinRep(market, goodID);
         m_RowRequiredLevels[row] = (int)minLevel;
 
-        // A known level (0..0x3e6) below the requirement (unordered counts as below): in single
-        // player the row is locked by rank and the reputation test is skipped.
-        if (level >= 0 && level < 0x3e7 && (double)level < (double)minLevel)
+        // A known level (0..0x3e6) below the requirement (unordered counts as below): where the
+        // rank requirement applies the row is locked by rank; either way the reputation test is
+        // skipped. Without the rank requirement the reputation test decides.
+        if (g_DealerRankRequirement && level >= 0 && level < 0x3e7 &&
+            (double)level < (double)minLevel)
         {
-            if (SinglePlayer())
+            if (DealerRankRequirementApplies())
                 m_RowStatus[row] = SHIP_ROW_RANK_TOO_LOW;
             continue;
         }
@@ -625,7 +675,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
             CWin3D::DeleteTree(this);
             return 1;
         }
-        if (sender == m_BuyButton)
+        if (s_SelectShipButton && sender == m_BuyButton)
         {
             // The window closes and the NavBar opens the dealer with the selected row's order.
             int const index = m_RowIndices[m_Selected];
@@ -819,7 +869,7 @@ void CNNShipTrader::SelectRow(int row)
     }
 
     {
-        Vector const ypr = {162.581f, -71.6442f, 0.0f};
+        Vector const ypr = {s_PreviewYaw, s_PreviewPitch, s_PreviewRoll};
         m_ShipView->SetObjectYpr(&ypr);
         m_ShipView->SetDragYpr(&ypr);
     }
@@ -847,7 +897,7 @@ void CNNShipTrader::SelectRow(int row)
     }
     else if (status == SHIP_ROW_REPUTATION_TOO_LOW)
     {
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_REPUTATION_TOO_LOW_TO_BUY, 0);
+        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIds, 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

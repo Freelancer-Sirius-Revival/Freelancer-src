@@ -13,6 +13,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Core/Widescreen.h"
 
+#include "Common/PortExtended.h"
 #include "Common/RichText.h"
 
 #include <math.h>
@@ -32,7 +33,17 @@ namespace
     void const* g_LetterboxLastCamera = nullptr;
 
     // The cinema aspect the bars converge on.
-    const float CINEMA_ASPECT = 1.85f;
+    float s_CinemaAspect = 1.85f;
+
+    const PortExtended::CKey LETTERBOX_KEYS[] = {
+        PortExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
+                            PortExtended::SIDE_CLIENT, "width / height",
+                            "Aspect ratio of the picture between the letterbox bars of a "
+                            "cutscene; a screen at least this wide gets no bars.")
+            .AtLeast(0.1),
+    };
+
+    PortExtended::CRegistration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
 
     // pi/360 (float) and 180/pi (double), the two constants the room camera update turns the
     // half-angle into a tangent and back with.
@@ -137,14 +148,14 @@ int GetLetterboxBarHeight(float amount)
     // Every intermediate stays on the x87 stack, so nothing is rounded to float on the way.
     const double surfaceAspect = (double)width / (double)height;
     const double divisor =
-        ((double)CINEMA_ASPECT - surfaceAspect) * amount + surfaceAspect;
+        ((double)s_CinemaAspect - surfaceAspect) * amount + surfaceAspect;
     const double bars =
         ((double)height - (double)width / divisor) * 0.5 + 0.5;
 
     // floor then conversion to int, so the +0.5 above makes it round-half-up rather than a
-    // truncation. On a surface wider than 1.85 the formula goes negative and the "bars" would
-    // grow the viewport past the surface; such a surface gets no bars (the original never sees
-    // one and returns floor(bars) as it is).
+    // truncation. On a surface wider than s_CinemaAspect the formula goes negative and the
+    // "bars" would grow the viewport past the surface; such a surface gets no bars (the
+    // original never sees one and returns floor(bars) as it is).
     const int barHeight = (int)floor(bars);
     return barHeight > 0 ? barHeight : 0;
 }

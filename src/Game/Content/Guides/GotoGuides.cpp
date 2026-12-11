@@ -94,8 +94,8 @@ CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
 
 // m_TargetName = the description's (clamped to 0x30), m_Path = its legs, m_Restart /
 // m_NodeEndSent false, m_State GOTO_START. With a ship: m_TargetID = FindObjectIDByName on the
-// ship's system (the first call does not test the system), again on a non-null system, whose
-// path is then built (range 1000, GUIDE_PATH_FLAGS) when m_Path is empty; m_Timer /
+// ship's system when it has one, whose path is then built (range 1000, GUIDE_PATH_FLAGS)
+// when m_Path is empty; m_Timer /
 // m_NagCount 0 and the ship joins the guided ships (RegisterGuidedShip).
 // Retail: 0x06f07ef0
 CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
@@ -112,7 +112,7 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     m_TargetName = desc->TargetName.Data;
     if (m_Ship == nullptr)
         return;
-    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+    // A ship without a system record keeps m_TargetID 0 and gets no path.
     CSystemInfo* system = m_Ship->GetSystem();
     if (system != nullptr)
     {
@@ -234,13 +234,18 @@ void CGotoGuide::RefreshTarget()
 {
     if (m_Ship == nullptr)
         return;
-    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+    // A ship without a system record keeps its target id.
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system == nullptr)
+        return;
+    m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
 }
 
 // The first leg is copied once; the loop runs on m_PrevState while m_Path is not empty and
 // nothing was found (states other than GOTO_APPROACH, GOTO_WAIT_FOR_TARGET,
 // GOTO_LEAD_TO_WAYPOINT, GOTO_LEAD_TO_LEG_END and GOTO_LEG_DONE fall through with nothing
-// found; a state that does not change repeats, as in the original).
+// found). A pass that changes neither m_PrevState nor m_Path would repeat unchanged; the
+// loop ends there with nothing found.
 // Retail: 0x06f084d0
 bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
@@ -255,6 +260,8 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
     {
         if (found)
             break;
+        int const passState = m_PrevState;
+        size_t const passLegCount = m_Path.size();
         switch (m_PrevState)
         {
         case GOTO_APPROACH:
@@ -308,6 +315,10 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
             found = false;
             break;
         }
+        // m_PrevState 0 or GOTO_START, or a SetState to the current state, leaves the next
+        // pass the same as this one.
+        if (!found && m_PrevState == passState && m_Path.size() == passLegCount)
+            break;
     } while (!m_Path.empty());
     return found;
 }
@@ -845,7 +856,9 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
     : CGotoGuide(desc)
     , m_DockTargetID(desc->DockTargetID)
 {
-    if (m_Ship != nullptr)
+    // Here and in the copy and RefreshTarget, a ship without a system record keeps the
+    // target id.
+    if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
         m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
@@ -868,7 +881,7 @@ CDockGuide::CDockGuide(CDockGuide const& other)
     , m_DockRestart(other.m_DockRestart)
     , m_Docking(false)
 {
-    if (m_Ship != nullptr)
+    if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
         m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
@@ -883,7 +896,7 @@ CContentGuide* CDockGuide::Clone()
 // Retail: 0x06f0a5d0
 void CDockGuide::RefreshTarget()
 {
-    if (m_Ship != nullptr)
+    if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
         m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);

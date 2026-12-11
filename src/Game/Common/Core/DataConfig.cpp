@@ -21,7 +21,7 @@
 #include "Common/RTCSlider.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
-#include "PortExtendedInternal.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
@@ -166,11 +166,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             RtcSlider::Load(fullPath);
         }
-        else if (reader.IsValue("port_extended"))
-        {
-            // The port's own settings (docs/ini/port_extended.md), relative to the data folder.
-            PortExtended::Load(reader.GetValueString());
-        }
+        // port_extended: read before every other entry (PortExtended::LoadAtStart).
     }
 } // namespace
 
@@ -187,6 +183,12 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
 
     // Incremented before the open (a failed open still counts).
     g_DataConfigRefCount = 1;
+
+    // Port-only: the game's FDUMP handler is in place by now, so the port_extended error lines
+    // kept so far go out. The port's own settings (docs/ini/port_extended.md) are read before
+    // every other [Data] entry, unless the host read them at process start.
+    PortExtended::ReportCollected();
+    PortExtended::LoadAtStart(iniPath, nullptr);
 
     INIReader reader;
     bool abort = false;

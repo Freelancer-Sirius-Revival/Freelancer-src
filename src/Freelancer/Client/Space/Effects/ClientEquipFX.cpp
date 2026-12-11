@@ -31,6 +31,7 @@
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
+#include "Common/PortExtended.h"
 #include "Common/Csys.h"
 #include "ClientFuse.h"
 #include "Common/Constants.h"
@@ -85,9 +86,9 @@ namespace
         float m_BlinkRate;
         float m_BlinkPhase;
         float m_BlinkBrightness;
-        unsigned char m_PlayerOwned;         // the constructor's argument
+        unsigned char m_PlayerOwned;         // the constructor's argument: a light source
         unsigned long m_TexFrame[5];          // the texture frame of "shine"
-        CCliEquipGameLight* m_EngineLight;    // the real light (player-owned only)
+        CCliEquipGameLight* m_EngineLight;    // the real light (light sources only)
 
     public:
         // Blink parameters from the CliEQLight, the "shine" frame, and for a
@@ -220,6 +221,28 @@ namespace
     constexpr char const g_FlashLightCpp[] =
         "E:\\FL\\Scratch\\Source\\Client\\space\\FlashLight.cpp";
 
+    // The glow factor of a light equipment's flare outside its flare cone's fade.
+    float s_FlareGlowScale = 1.0f;
+    // Whether the light equipment of every ship lights its surroundings, not only the player's.
+    bool s_LightSourcesOnEveryShip = false;
+
+    const PortExtended::CKey EQUIPMENT_LIGHT_KEYS[] = {
+        PortExtended::Float("EquipmentLights", "flare_glow_scale", &s_FlareGlowScale, 1.0f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Factor on the glow colour of a light equipment's flare (running "
+                            "lights) where its flare cone does not fade it. A glow colour "
+                            "component above 1 after it overflows.")
+            .AtLeast(0.0),
+        PortExtended::Bool("EquipmentLights", "light_sources_on_every_ship",
+                           &s_LightSourcesOnEveryShip, false, PortExtended::SIDE_CLIENT,
+                           "The light equipment of every ship is a light source that lights "
+                           "what is near it (a spot light with lightsource_cone, else a point "
+                           "light; the light source does not blink); otherwise only the "
+                           "player's ship has such lights."),
+    };
+
+    PortExtended::CRegistration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
+
     // Init's colour byte: floor(c * 255.0 + 0.5) in double, truncated, low byte kept.
     unsigned char LightColorByte(float component)
     {
@@ -347,7 +370,7 @@ namespace
 
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
-        float fade = 1.0f;
+        float fade = s_FlareGlowScale;
         // Only FlareConeCos[0] strictly above FlareConeCos[1] fades.
         if (view->FlareConeCos[0] > view->FlareConeCos[1])
         {
@@ -594,14 +617,17 @@ namespace
     // Retail: 0x00531cf0
     unsigned char CCliLightEquipFX::Activate()
     {
-        // "The host is the player" is a raw pointer compare.
+        // The light becomes a light source on the player's ship (a raw pointer compare), with
+        // s_LightSourcesOnEveryShip on every ship.
         void* const mem = EffectAlloc(sizeof(CCliEquipLight));
         CCliEquipLight* light = nullptr;
         if (mem != nullptr)
         {
-            unsigned char const player = (unsigned char)(
-                static_cast<IObjRW*>(m_Host) == GetPlayerObjRW() ? 1 : 0);
-            light = ::new (mem) CCliEquipLight(player);
+            unsigned char const lightSource = (unsigned char)(
+                s_LightSourcesOnEveryShip || static_cast<IObjRW*>(m_Host) == GetPlayerObjRW()
+                    ? 1
+                    : 0);
+            light = ::new (mem) CCliEquipLight(lightSource);
         }
 
         // Called on the CEquip without a cast check.

@@ -13,6 +13,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "Math/X87Trig.h"        // x87 sine and cosine for Load
 
 #include <cmath>
@@ -32,6 +33,21 @@ namespace
     // look-ahead candidates. g_AsteroidObserverScan is in AsteroidSystem.cpp.
     bool g_AsteroidGridSearch = true;
     bool g_AsteroidAheadSearch = true;
+
+    // NearField widens the zone's radius by (cube size + fill distance) times this.
+    float s_NearFieldMarginScale = 1.74f;
+
+    const PortExtended::CKey ASTEROID_FIELD_KEYS[] = {
+        PortExtended::Float("AsteroidField", "near_field_margin_scale", &s_NearFieldMarginScale,
+                            1.74f, PortExtended::SIDE_MUST_MATCH, "factor",
+                            "A point is near an asteroid field, so that the field fills its "
+                            "asteroid cubes round it, within the zone's radius plus (cube_size + "
+                            "fill_dist) times this. Larger values fill cubes farther out (more "
+                            "work per frame).")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 
     // The __FILE__ of the original's FDUMP sites in this file.
     const char g_AsteroidSystemSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";
@@ -334,23 +350,22 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
         else if (reader.IsHeader("LootableZone"))
         {
             // The entry is allocated before the value loop and handed to the zone below, whose
-            // SetLootableInfo frees the previous one with free(), hence malloc. As in the
-            // original, an entry no zone takes leaks, and a failed allocation crashes on the
-            // later stores.
+            // SetLootableInfo frees the previous one with free(), hence malloc. An entry no zone
+            // takes is freed here.
             LootableZoneEntry* const entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
-            if (entry != nullptr)
-            {
-                entry->AsteroidLootContainerID.ID = 0;
-                entry->DynamicLootContainerID.ID = 0;
-                entry->AsteroidLootCommodityID.ID = 0;
-                entry->DynamicLootCommodityID.ID = 0;
-                entry->AsteroidLootCountMin = 1;
-                entry->AsteroidLootCountMax = 1;
-                entry->DynamicLootCountMin = 1;
-                entry->DynamicLootCountMax = 1;
-                entry->AsteroidLootDifficulty = 100;
-                entry->DynamicLootDifficulty = 1;
-            }
+            // With the address space exhausted the section is left out.
+            if (entry == nullptr)
+                continue;
+            entry->AsteroidLootContainerID.ID = 0;
+            entry->DynamicLootContainerID.ID = 0;
+            entry->AsteroidLootCommodityID.ID = 0;
+            entry->DynamicLootCommodityID.ID = 0;
+            entry->AsteroidLootCountMin = 1;
+            entry->AsteroidLootCountMax = 1;
+            entry->DynamicLootCountMin = 1;
+            entry->DynamicLootCountMax = 1;
+            entry->AsteroidLootDifficulty = 100;
+            entry->DynamicLootDifficulty = 1;
 
             bool hasDynamicLoot = false;
             Universe::IZone* namedZone = nullptr;
@@ -401,7 +416,10 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 } while (reader.ReadValue());
 
                 if (!hasDynamicLoot)
+                {
+                    std::free(entry);
                     continue;
+                }
 
                 if (namedZone != nullptr)
                 {
@@ -419,7 +437,13 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                           "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
                           g_AsteroidSystemSource, 0x246,
                           reader.GetFileName());
+                    std::free(entry);
                 }
+            }
+            else
+            {
+                // A section with no values has no loot to install.
+                std::free(entry);
             }
         }
     } while (reader.ReadHeader());
@@ -493,7 +517,8 @@ bool AsteroidField::NearField(Vector const& pos)
     if (m_Zone == nullptr)
         return true;
 
-    float const margin = (float)((double)(m_CubeSize + m_FillDist) * (double)1.74f);
+    float const margin =
+        (float)((double)(m_CubeSize + m_FillDist) * (double)s_NearFieldMarginScale);
 
     Vector const& center = m_Zone->GetPos();
     Vector delta;

@@ -105,13 +105,18 @@ enum RmSolarType
 // The RmSolarType names, shared by the solar formation and killable solar loaders.
 extern RmNamedValue const g_RmSolarTypes[4];
 
+// The highest random mission difficulty ([RandomMission] max_difficulty of port_extended.ini):
+// the difficulties of rank_diff lines, of mbases.ini misn lines and of a picked job are
+// clamped to it, offers and bonus loot entries above it are dropped.
+extern float g_RmMaxDifficulty;
+
 // ---------------------------------------------------------------------------------------
 // Rank -> difficulty, sorted by stage.
 // ---------------------------------------------------------------------------------------
 struct RmRankDifficulty
 {
     int Stage;          // story stage number (g_ContentStageNames value)
-    float Difficulty;   // clamped to [0, 100]
+    float Difficulty;   // clamped to [0, g_RmMaxDifficulty]
 };
 
 extern std::vector<RmRankDifficulty> g_RmRankDifficulties;
@@ -122,9 +127,10 @@ void __cdecl ClearRankDifficulties();
 struct CContentPlayerState;
 
 // A random difficulty in [minDifficulty, maxDifficulty] for player's mission vendor offer.
-// Multiplayer: the top may grow by 1.3689^(2|4|6) and is clamped to [0, 100]. Single player:
-// narrowed to the window around the difficulty of the player's stage (m_MissionNumber in
-// g_RmRankDifficulties); 0.0 when the window lies at or below minDifficulty.
+// Multiplayer: the top may grow by 1.3689^(2|4|6) and is clamped to [0, g_RmMaxDifficulty].
+// Single player: narrowed to the window around the difficulty of the player's stage
+// (m_MissionNumber in g_RmRankDifficulties); 0.0 when the window lies at or below
+// minDifficulty.
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty);
 

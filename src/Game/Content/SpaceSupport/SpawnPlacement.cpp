@@ -28,6 +28,7 @@
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
@@ -53,7 +54,109 @@ namespace
     unsigned int const ANY_OBJECT_TYPE = 0xffffffff;
     // How far from the spawn point a trade lane ring must be to become the entry ring
     // (FindLaneEntryRings).
-    unsigned int g_TradeLaneEntryDistance = 5000;
+    int s_TradeLaneEntryDistance = 5000;
+    // The radius of the sphere an arriving cruise formation is placed on: the minimum plus a
+    // random part of the span (max - min); the minimum is also the request's exclusion sphere.
+    double s_ArrivalRadiusMin = 100.0;
+    double s_ArrivalRadiusMax = 1875.0;
+    double s_ArrivalRadiusSpan = 1775.0;
+    // The base radius of the sphere a non-arriving cruise or buzz formation is placed on, and
+    // the request's exclusion sphere of those placements.
+    double s_SpawnRadius = 2500.0;
+    // The exclusion sphere around every other player's ship (AddOtherPlayerSpheres).
+    float s_OtherPlayerExclusionRadius = 2500.0f;
+    // The step of the walk along a patrol path segment (FindSegmentSpawnPoint).
+    float s_PatrolPathStep = 200.0f;
+    // The exclusion sphere around the request of a non-arriving patrol path leader.
+    float s_PatrolPathMinDistance = 2500.0f;
+    // The distance past the entry ring at which a trade lane arrival leaves the lane.
+    float s_TradeLaneArrivalOffset = 3750.0f;
+    // The cylinder of FindSphereSpawnPoint for cruise placements: its height is the height
+    // band of the spawn points, its radius the reach of the destination.
+    float s_CruiseBandHeight = 500.0f;
+    float s_CruiseDestinationRadius = 2000.0f;
+    // FindSphereSpawnPoint keeps only points within the cylinder's height band.
+    bool s_SpawnHeightBand = true;
+    // FindSphereSpawnPoint draws the destination around lookFrom (else around the spawn point).
+    bool s_DestinationAroundLookFrom = true;
+
+    // Derives s_ArrivalRadiusSpan after port_extended.ini has set a key of NPC_SPAWN_KEYS.
+    void UpdateArrivalRadiusSpan()
+    {
+        s_ArrivalRadiusSpan = s_ArrivalRadiusMax - s_ArrivalRadiusMin;
+        if (s_ArrivalRadiusSpan < 0.0)
+            s_ArrivalRadiusSpan = 0.0;
+    }
+
+    const PortExtended::CKey NPC_SPAWN_KEYS[] = {
+        PortExtended::Double("NpcSpawn", "arrival_radius_min", &s_ArrivalRadiusMin, 100.0,
+                             PortExtended::SIDE_SERVER, "m",
+                             "Nearest distance from the player at which an arriving cruise "
+                             "formation appears; also the sphere around the player that no "
+                             "arrival may enter.")
+            .AtLeast(0.0),
+        PortExtended::Double("NpcSpawn", "arrival_radius_max", &s_ArrivalRadiusMax, 1875.0,
+                             PortExtended::SIDE_SERVER, "m",
+                             "Farthest distance from the player at which an arriving cruise "
+                             "formation appears; below arrival_radius_min it counts as equal.")
+            .AtLeast(0.0),
+        PortExtended::Double("NpcSpawn", "spawn_radius", &s_SpawnRadius, 2500.0,
+                             PortExtended::SIDE_SERVER, "m",
+                             "Distance from the player (plus up to 50 m) at which cruising and "
+                             "buzzing formations appear; also the sphere around the player they "
+                             "may not appear in.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "other_player_exclusion_radius",
+                            &s_OtherPlayerExclusionRadius, 2500.0f, PortExtended::SIDE_SERVER,
+                            "m",
+                            "Distance from every other player's ship within which cruising, "
+                            "buzzing and launching formations do not appear.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "patrol_path_step", &s_PatrolPathStep, 200.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Step of the 15-step walk along a patrol path that looks for the "
+                            "spawn point of a patrol_path leader.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "patrol_path_min_distance", &s_PatrolPathMinDistance,
+                            2500.0f, PortExtended::SIDE_SERVER, "m",
+                            "Nearest distance from the player at which a patrol_path leader that "
+                            "is not arriving appears on its path; keep it below 14 times "
+                            "patrol_path_step.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "tradelane_arrival_offset", &s_TradeLaneArrivalOffset,
+                            3750.0f, PortExtended::SIDE_SERVER, "m",
+                            "Distance past the entry ring at which a formation arriving by trade "
+                            "lane leaves the lane (formations for the zones ahead of the player "
+                            "use 0)."),
+        PortExtended::Int("NpcSpawn", "tradelane_entry_min_distance", &s_TradeLaneEntryDistance,
+                          5000, PortExtended::SIDE_SERVER, "m",
+                          "Nearest distance from the spawn point of a trade lane ring that "
+                          "becomes the entry ring of a formation arriving by trade lane; nearer "
+                          "rings are passed over.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "cruise_band_height", &s_CruiseBandHeight, 500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Height of the band around the player's height in which cruising "
+                            "formations appear, and of the cylinder their destination lies in.")
+            .AtLeast(0.0),
+        PortExtended::Float("NpcSpawn", "cruise_destination_radius", &s_CruiseDestinationRadius,
+                            2000.0f, PortExtended::SIDE_SERVER, "m",
+                            "Horizontal reach around the player of the point a cruising "
+                            "formation flies to after it appears.")
+            .AtLeast(0.0),
+        PortExtended::Bool("NpcSpawn", "spawn_height_band", &s_SpawnHeightBand, true,
+                           PortExtended::SIDE_SERVER,
+                           "Cruising and buzzing formations appear only within a height band "
+                           "around the player; false lets them appear anywhere on their "
+                           "sphere."),
+        PortExtended::Bool("NpcSpawn", "destination_near_player", &s_DestinationAroundLookFrom,
+                           true, PortExtended::SIDE_SERVER,
+                           "Cruising and buzzing formations fly to a point near the player; "
+                           "false makes them fly to a point near where they appear."),
+    };
+
+    PortExtended::CRegistration s_NpcSpawnKeysRegistration(NPC_SPAWN_KEYS,
+                                                           UpdateArrivalRadiusSpan);
     // The clearance added to an object's squared radius (IsClearOfObjects).
     float const OBJECT_CLEARANCE_SQ = 90000.0f;
     // The per-axis squared tolerance of "the walk reached a segment end".
@@ -117,8 +220,8 @@ namespace
         return out;
     }
 
-    // The exclusion spheres of the other players' ships (2500 around each ship that is not
-    // the request's), appended in player order. Used by PlaceCruising, PlaceBuzzing and
+    // The exclusion spheres of the other players' ships (s_OtherPlayerExclusionRadius around
+    // each ship that is not the request's), appended in player order. Used by PlaceCruising, PlaceBuzzing and
     // PlaceAtDock.
     void AddOtherPlayerSpheres(CSystemInfo* system, SpawnRequest const* request,
                                std::vector<SpacePopExclusionSphere>* spheres)
@@ -132,7 +235,8 @@ namespace
                 continue;
             Vector position;
             ship->GetPosition(&position);
-            SpacePopExclusionSphere const sphere = {position.x, position.y, position.z, 2500.0f};
+            SpacePopExclusionSphere const sphere = {position.x, position.y, position.z,
+                                                    s_OtherPlayerExclusionRadius};
             spheres->push_back(sphere);
         }
     }
@@ -225,7 +329,7 @@ namespace
 
     // A spawn point on the segment
     // segmentStart-segmentEnd. The walk starts at the segment point nearest to position and
-    // steps 200 towards one end chosen at random (up to 15 points); the second and third pass
+    // steps s_PatrolPathStep towards one end chosen at random (up to 15 points); the second and third pass
     // walk the other way. A point must be inside every insideSpheres sphere, outside every
     // outsideSpheres sphere, within maxZoneDistance of every nearZones zone (unless it is -1),
     // outside every avoidZones zone, have no object within 200 (solar detection only) and be
@@ -254,14 +358,14 @@ namespace
         Vector farObject;
         if (RandomIndex(2) != 0)
         {
-            step = Scale(step, 200.0f);
+            step = Scale(step, s_PatrolPathStep);
             *outDirection = -1;
             *outTarget = *segmentStart;
             farObject = *segmentEnd;
         }
         else
         {
-            step = Scale(step, -200.0f);
+            step = Scale(step, -s_PatrolPathStep);
             *outDirection = 1;
             *outTarget = *segmentEnd;
             farObject = *segmentStart;
@@ -349,13 +453,13 @@ namespace
         return found;
     }
 
-    // A spawn point on the sphere of
-    // radius around center (GetSpherePoints) whose height is within cylinderHeight / 2 of
-    // lookFrom's, inside every insideSpheres sphere and outside every outsideSpheres sphere;
-    // the candidates are drawn at random. Each draw must be within maxZoneDistance of every
-    // nearZones zone (unless -1); then two attempts look for *outFrom = lookFrom + a random
-    // point of the cylinder (cylinderRadius, cylinderHeight) at the candidate's height with no
-    // object within 200 of it (solar detection only; up to four draws), a clear segment to the
+    // A spawn point on the sphere of radius around center (GetSpherePoints) whose height is
+    // within cylinderHeight / 2 of lookFrom's (when s_SpawnHeightBand), inside every
+    // insideSpheres sphere and outside every outsideSpheres sphere; the candidates are drawn at
+    // random. Each draw must be within maxZoneDistance of every nearZones zone (unless -1);
+    // then two attempts look for *outFrom = lookFrom (the candidate when
+    // s_DestinationAroundLookFrom is false) + a random point of the cylinder (cylinderRadius,
+    // cylinderHeight) at the candidate's height with no object within 200 of it (solar detection only; up to four draws), a clear segment to the
     // candidate and a candidate clear of objects. avoidZones is queried (ClassifyPoint up to the
     // first zone the point is in) but its result is not used.
     // Retail: 0x06f61cb0
@@ -379,10 +483,13 @@ namespace
             {
                 *outPosition = points[polar * 16 + azimuth];
                 bool fits = true;
-                if (outPosition->y > maxHeight)
-                    fits = false;
-                else if (lookFrom.y - halfHeight > outPosition->y)
-                    fits = false;
+                if (s_SpawnHeightBand)
+                {
+                    if (outPosition->y > maxHeight)
+                        fits = false;
+                    else if (lookFrom.y - halfHeight > outPosition->y)
+                        fits = false;
+                }
                 if (!TestExclusionSpheres(outPosition, insideSpheres, &TRUE_VALUE, &TRUE_VALUE))
                     fits = false;
                 if (TestExclusionSpheres(outPosition, outsideSpheres, &TRUE_VALUE, &FALSE_VALUE) && fits)
@@ -437,9 +544,10 @@ namespace
                 do
                 {
                     Vector const offset = RandomInsideCylinder(cylinderRadius, cylinderHeight);
-                    outFrom->x = lookFrom.x + offset.x;
-                    outFrom->y = lookFrom.y + offset.y;
-                    outFrom->z = lookFrom.z + offset.z;
+                    Vector const around = s_DestinationAroundLookFrom ? lookFrom : *outPosition;
+                    outFrom->x = around.x + offset.x;
+                    outFrom->y = around.y + offset.y;
+                    outFrom->z = around.z + offset.z;
                     outFrom->y = outPosition->y;
                     ++tries;
                     scanClear = true;
@@ -466,7 +574,7 @@ namespace
     }
 
     // Recursive: from ring *index along *direction, the first ring that has a ring behind it
-    // (index - direction) and lies farther than 5000 from *position (distance by the
+    // (index - direction) and lies farther than s_TradeLaneEntryDistance from *position (distance by the
     // reciprocal square root estimate); -1 / -1 and false when the walk leaves the lane.
     // Retail: 0x06f62950
     bool FindLaneEntryRings(std::vector<TradeLaneRing> const* rings, int const* index,
@@ -498,8 +606,8 @@ namespace
             float const guess = BitCast<float>(bits);
             double const length =
                 ((1.5f - (double)guess * guess * lengthSq * 0.5f) * guess) * lengthSq;
-            // Found when g_TradeLaneEntryDistance is below it.
-            if ((double)g_TradeLaneEntryDistance < length)
+            // Found when s_TradeLaneEntryDistance is below it.
+            if ((double)s_TradeLaneEntryDistance < length)
             {
                 *outRing = current;
                 *outPrevRing = current - *direction;
@@ -828,7 +936,8 @@ namespace
     bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                           SpawnPlan* plan, std::list<CContentNpcShipParams>* blocks)
     {
-        float const offset = request->ZoneList == SPAWN_ZONES_AHEAD ? 0.0f : 3750.0f;
+        float const offset =
+            request->ZoneList == SPAWN_ZONES_AHEAD ? 0.0f : s_TradeLaneArrivalOffset;
         unsigned int ringID;
         unsigned int nextRingID;
         Vector position;
@@ -868,8 +977,7 @@ namespace
     // ships look within 2700 (g_EncounterPlacementRange) and must be within it -- ships without
     // berths only when the type mask has a jump gate, airlock or jump hole; arrivals of ships
     // without moorings never launch. Three picks (PickDockTarget, excluding the previous pick);
-    // each launcher must be outside the request's spheres and 2500 around the other players'
-    // ships. Plan kind SPAWN_PLAN_DOCK with the launcher in DockTarget.
+    // each launcher must be outside the request's spheres and the other players' spheres. Plan kind SPAWN_PLAN_DOCK with the launcher in DockTarget.
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                      std::vector<unsigned char> const* methods, SpawnPlan* plan,
@@ -981,13 +1089,15 @@ namespace
     }
 
     // Arrival method 7, cruising in. Exclusion
-    // spheres: 2500 around the other players' ships, the request's, and one around the
+    // spheres: around the other players' ships, the request's, and one around the
     // request's position. A patrol-path leader (GUIDE_TYPE_PATROL_PATH; the description is not
     // null-tested) spawns on a random segment of the zone's path (FindSegmentSpawnPoint, sphere
-    // 200 for arrivals, 2500 else; plan Path / PathTargetPoint / PathDirection); every other
-    // formation on a sphere around the request (arrival: radius 100 + rand * 1775, sphere 100;
-    // else around the position in 5 s, radius 2500 + rand * 50, looking from the position in
-    // 7 s, sphere 2500) through FindSphereSpawnPoint (cylinder 2000 x 500). Plan kind
+    // 200 for arrivals, s_PatrolPathMinDistance else; plan Path / PathTargetPoint /
+    // PathDirection); every other formation on a sphere around the request (arrival: radius
+    // s_ArrivalRadiusMin + rand * s_ArrivalRadiusSpan, sphere s_ArrivalRadiusMin; else around
+    // the position in 5 s, radius s_SpawnRadius + rand * 50, looking from the position in 7 s,
+    // sphere s_SpawnRadius) through FindSphereSpawnPoint (cylinder s_CruiseDestinationRadius x
+    // s_CruiseBandHeight). Plan kind
     // SPAWN_PLAN_CRUISE; every block faces the destination; the leader gets a GotoVec (500 on
     // a path, else 100).
     // Retail: 0x06f64800
@@ -1026,7 +1136,7 @@ namespace
             }
             SpacePopExclusionSphere const around = {
                 requestPosition.x, requestPosition.y, requestPosition.z,
-                request->Arrival ? 200.0f : 2500.0f};
+                request->Arrival ? 200.0f : s_PatrolPathMinDistance};
             spheres.push_back(around);
             std::vector<PatrolPathSegment> segments;
             path->GetZoneSegments(zone->ZoneID, &segments);
@@ -1058,16 +1168,18 @@ namespace
             float radius;
             if (request->Arrival)
             {
-                radius = (float)((double)rand() * RAND_SCALE * 1775.0 + 100.0);
+                radius = (float)((double)rand() * RAND_SCALE * s_ArrivalRadiusSpan +
+                                 s_ArrivalRadiusMin);
                 center = requestPosition;
                 lookFrom = requestPosition;
                 SpacePopExclusionSphere const around = {
-                    requestPosition.x, requestPosition.y, requestPosition.z, 100.0f};
+                    requestPosition.x, requestPosition.y, requestPosition.z,
+                    (float)s_ArrivalRadiusMin};
                 spheres.push_back(around);
             }
             else
             {
-                radius = (float)((double)rand() * RAND_SCALE * 50.0 + 2500.0);
+                radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
                 center = Add(requestPosition, Scale(request->Velocity, 5.0f));
                 Vector ahead;
                 ahead.x = request->Velocity.x * 7.0f;
@@ -1075,12 +1187,14 @@ namespace
                 ahead.z = request->Velocity.z * 7.0f;
                 lookFrom = Add(requestPosition, ahead);
                 SpacePopExclusionSphere const around = {
-                    requestPosition.x, requestPosition.y, requestPosition.z, 2500.0f};
+                    requestPosition.x, requestPosition.y, requestPosition.z,
+                    (float)s_SpawnRadius};
                 spheres.push_back(around);
             }
             found = FindSphereSpawnPoint(&spheres, nullptr, nullptr, &zones,
                                           (float)(*zoneCreationDistance), center, radius,
-                                          lookFrom, 2000.0f, 500.0f, &spawnPosition, &destination,
+                                          lookFrom, s_CruiseDestinationRadius, s_CruiseBandHeight,
+                                          &spawnPosition, &destination,
                                           system);
         }
         if (!found)
@@ -1129,10 +1243,10 @@ namespace
     }
 
     // Arrival method 8, buzzing the player. Exclusion
-    // spheres: the request's, then 2500 around the other players' ships, and (not arrivals)
-    // 2500 around the request's position. A ship slower than 5 gets a point on a sphere of
-    // radius 2500 + rand * 50 around it; a moving one a point on a 45 sphere 150 above its
-    // path (2500 + speed * 2.5 ahead), looking from 5000 behind it -- or, when that direction
+    // spheres: the request's, then around the other players' ships, and (not arrivals)
+    // s_SpawnRadius around the request's position. A ship slower than 5 gets a point on a
+    // sphere of radius s_SpawnRadius + rand * 50 around it; a moving one a point on a 45
+    // sphere 150 above its path (s_SpawnRadius + speed * 2.5 ahead), looking from 5000 behind it -- or, when that direction
     // is straight up / down, the stationary case around the ship looking from 5000 behind.
     // FindSphereSpawnPoint (cylinder 50 x 50). Plan kind SPAWN_PLAN_BUZZ; every block faces the
     // destination,
@@ -1169,7 +1283,7 @@ namespace
         {
             center = requestPosition;
             lookFrom = requestPosition;
-            radius = (float)((double)rand() * RAND_SCALE * 50.0 + 2500.0);
+            radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
         }
         else
         {
@@ -1179,13 +1293,13 @@ namespace
             direction.x = (float)(velocity.x * invSpeed);
             direction.y = (float)(velocity.y * invSpeed);
             direction.z = (float)(velocity.z * invSpeed);
-            // 2500 + speed * 2.5 ahead.
+            // s_SpawnRadius + speed * 2.5 ahead.
             float const speedSq2 = (float)(
                 ((double)request->Velocity.x * request->Velocity.x +
                  (double)request->Velocity.y * request->Velocity.y) +
                 (double)request->Velocity.z * request->Velocity.z);
             float const aheadDistance = (float)(
-                FastReciprocalSqrt(speedSq2) * speedSq2 * 2.5 + 2500.0);
+                FastReciprocalSqrt(speedSq2) * speedSq2 * 2.5 + s_SpawnRadius);
             Vector const ahead = Add(requestPosition, Scale(direction, aheadDistance));
             center = ahead;
             Vector const behind =
@@ -1208,7 +1322,7 @@ namespace
             if (right.x == 0.0 && right.y == 0.0 && right.z == 0.0)
             {
                 center = requestPosition;
-                radius = (float)((double)rand() * RAND_SCALE * 50.0 + 2500.0);
+                radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
             }
             else
             {
@@ -1237,7 +1351,7 @@ namespace
         if (!request->Arrival)
         {
             SpacePopExclusionSphere const around = {
-                requestPosition.x, requestPosition.y, requestPosition.z, 2500.0f};
+                requestPosition.x, requestPosition.y, requestPosition.z, (float)s_SpawnRadius};
             spheres.push_back(around);
         }
 

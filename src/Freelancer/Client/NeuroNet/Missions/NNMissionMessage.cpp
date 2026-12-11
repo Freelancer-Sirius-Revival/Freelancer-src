@@ -34,6 +34,7 @@
 #include "Common/Object.h"
 #include "Common/GoodList.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Resources/StringIDs.h"
@@ -68,6 +69,29 @@ namespace
     char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     char const g_SelectSound[] = "ui_select_item";
     char const g_ButtonTextStyle[] = "ButtonText";
+
+    // The time the scan notice stays up; a gone or hostile scanner sets its elapsed time to it.
+    float s_ScanNoticeSeconds = 20.0f;
+    // A pop-up dialog in space pauses the game; a pop-up locks the flight controls.
+    bool s_PopUpPausesInSpace = true;
+    bool s_PopUpLocksControls = true;
+
+    const PortExtended::CKey MISSION_MESSAGE_KEYS[] = {
+        PortExtended::Float("CargoScan", "drop_cargo_notice_time", &s_ScanNoticeSeconds, 20.0f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Time the notice of a cargo scan (drop the cargo) stays on screen; "
+                            "it closes at once when the scanner is gone or hostile.")
+            .AtLeast(0.0),
+        PortExtended::Bool("PopUpDialog", "pause_in_space", &s_PopUpPausesInSpace, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A mission pop-up dialog in space pauses the game until it closes."),
+        PortExtended::Bool("PopUpDialog", "lock_controls", &s_PopUpLocksControls, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A mission pop-up dialog takes the flight controls until a button "
+                           "closes it."),
+    };
+
+    PortExtended::CRegistration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
 } // namespace
 
 CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");
@@ -173,12 +197,13 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
     if (m_Kind == KIND_POP_UP)
     {
-        if (!IsPlayerDocked())
+        if (s_PopUpPausesInSpace && !IsPlayerDocked())
         {
             m_SavedCursorDrawFlag = NNModalPauseGame();
             m_PausedGame = 1;
         }
-        g_NNScreenUp = true;
+        if (s_PopUpLocksControls)
+            g_NNScreenUp = true;
         SetClientMouseCursorDrawFlag(1);
         MouseSetCursor("Arrow", false);
     }
@@ -356,8 +381,9 @@ void CNNMissionMessage::Update()
         return;
     }
 
-    // The scan notice counts its 20 seconds. A scanner that is gone, not ship-class, or hostile
-    // (GetAttitudeClass == -1) sets the count to 20 at once, so any running frame time closes it.
+    // The scan notice counts its s_ScanNoticeSeconds. A scanner that is gone, not ship-class, or
+    // hostile (GetAttitudeClass == -1) sets the count to that time at once, so any running frame
+    // time closes it.
     if (m_Kind != KIND_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
@@ -374,12 +400,12 @@ void CNNMissionMessage::Update()
         }
     }
     if (!scannerOk)
-        m_Elapsed = 20.0f;
+        m_Elapsed = s_ScanNoticeSeconds;
 
     // The sum is compared in double, before it is rounded to float, as in the original.
     double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
     m_Elapsed = (float)sum;
-    if (sum > 20.0)
+    if (sum > (double)s_ScanNoticeSeconds)
         CWin3D::DeleteTree(this);
 }
 

@@ -1144,14 +1144,16 @@ float CZone::GetEdgeFraction() const
     return m_EdgeFraction;
 }
 
-// m_PhysicalEffect is computed once and cached.
+// m_PhysicalEffect is computed once and cached. A zone has a physical effect when its drag
+// modifier is not 1 (the loader keeps it at 1 or above unless [Zones]
+// allow_drag_modifier_below_one is set), or when it has interference or damage.
 // Retail: 0x0633ad10
 bool CZone::HasPhysicalEffect() const
 {
     if (m_PhysicalEffect >= 0)
         return m_PhysicalEffect != 0;
 
-    if (m_DragModifier < 1.0f || m_Interference > 0.0f || m_Damage > 0.0f)
+    if (m_DragModifier != 1.0f || m_Interference > 0.0f || m_Damage > 0.0f)
         m_PhysicalEffect = 1;
     else
     {

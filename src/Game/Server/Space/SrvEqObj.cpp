@@ -122,12 +122,23 @@ namespace
     // port_extended.ini).
     double s_WeaponsOfflineRecoveryTime = 60.0;
 
+    // UseRepairKits and UseShieldBatteries use one more item when the part of an item
+    // left over is above this fraction of it ([Equipment] heal_item_round_up_fraction).
+    float s_HealItemRoundUpFraction = 0.05f;
+
     const PortExtended::CKey DAMAGE_KEYS[] = {
         PortExtended::Double("Damage", "weapons_offline_recovery_time",
                              &s_WeaponsOfflineRecoveryTime, 60.0, PortExtended::SIDE_SERVER, "s",
                              "Time after its last damage that a hull at zero health or a disabled "
                              "launcher of an object with its weapons offline is repaired to full.")
             .AtLeast(0.0),
+        PortExtended::Float("Equipment", "heal_item_round_up_fraction",
+                            &s_HealItemRoundUpFraction, 0.05f, PortExtended::SIDE_SERVER,
+                            "fraction of one item",
+                            "Nanobots and shield batteries: the missing hit points are divided by "
+                            "one item's, and one more item is used when the rest is above this "
+                            "fraction of an item. 0 uses an item for any rest.")
+            .Range(0.0, 1.0),
     };
 
     PortExtended::CRegistration s_DamageKeysRegistration(DAMAGE_KEYS);
@@ -578,10 +589,10 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
     }
 
     // Kits needed = (max - hp) / kit->HitPts in double on the x87 stack,
-    // truncated, rounded up when the remainder is above 0.05f.
+    // truncated, rounded up when the remainder is above s_HealItemRoundUpFraction.
     double const needed = ((double)maxHitPts - hitPts) / kit->HitPts;
     taken = (int)needed;
-    if (needed - (double)taken > 0.05f)
+    if (needed - (double)taken > s_HealItemRoundUpFraction)
         ++taken;
 
     // No more than asked (signed).
@@ -649,7 +660,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     // The same count as the repair kits'.
     double const needed = ((double)maxHitPts - hitPts) / battery->HitPts;
     int taken = (int)needed;
-    if (needed - (double)taken > 0.05f)
+    if (needed - (double)taken > s_HealItemRoundUpFraction)
         ++taken;
 
     if (count < taken)
@@ -734,36 +745,7 @@ void CSrvEqObj::ProcessDockQueue(float dt)
 
         int const port = it->Port;
         Archetype::CEqObjArchetype::DockingSphere const& sphere = ce->Eqobjarch()->DockingSpheres[port];
-
-        Vector launchPos;
-        Matrix launchOrient;
-        ce->LaunchPos(launchPos, launchOrient, port);
-
-        // The ship's "hpmount" hardpoint in object space, on its engine index.
-        long hpHandle = 0;
-        HardpointInfo hp;
-        FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp);
-        Transform hpXform;
-        hpXform.rotation = hp.Orient;
-        hpXform.translation = hp.Position;
-
-        Transform const* const shipXform = DALib::g_Engine->GetInstanceTransform(shipObj->GetIndex());
-
-        Transform mounted;
-        Server_MathEngine()->MulTransform(mounted, *shipXform, hpXform);
-        // A plain copy of the transform.
-        Transform const copy = mounted;
-
-        // The mount point relative to the launch position.
-        Vector const delta = { copy.translation.x - launchPos.x,
-                               copy.translation.y - launchPos.y,
-                               copy.translation.z - launchPos.z };
-
-        // Both sides stay on the x87 stack, so both are doubles here; <= and
-        // unordered keep the ship queued.
-        double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
-                              (double)delta.x * delta.x;
-        if (!((double)sphere.Radius * sphere.Radius > distSq))
+        if (!InDockingSphere(shipObj, port))
         {
             ++it;
             continue;
@@ -793,6 +775,63 @@ void CSrvEqObj::ProcessDockQueue(float dt)
         it = m_DockQueue.erase(it);
         GetOwnerSystem()->RemoveDockingSolar(this);
     }
+}
+
+bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
+{
+    CEqObj* const ce = Ceqobj();
+    Archetype::CEqObjArchetype::DockingSphere const& sphere = ce->Eqobjarch()->DockingSpheres[port];
+
+    Vector launchPos;
+    Matrix launchOrient;
+    ce->LaunchPos(launchPos, launchOrient, port);
+
+    // The ship's "hpmount" hardpoint in object space, on its engine index.
+    long hpHandle = 0;
+    HardpointInfo hp;
+    FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp);
+    Transform hpXform;
+    hpXform.rotation = hp.Orient;
+    hpXform.translation = hp.Position;
+
+    Transform const* const shipXform = DALib::g_Engine->GetInstanceTransform(shipObj->GetIndex());
+
+    Transform mounted;
+    Server_MathEngine()->MulTransform(mounted, *shipXform, hpXform);
+    // A plain copy of the transform.
+    Transform const copy = mounted;
+
+    // The mount point relative to the launch position.
+    Vector const delta = { copy.translation.x - launchPos.x,
+                           copy.translation.y - launchPos.y,
+                           copy.translation.z - launchPos.z };
+
+    // Both sides stay on the x87 stack, so both are doubles here; <= and unordered are
+    // outside.
+    double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
+                          (double)delta.x * delta.x;
+    return (double)sphere.Radius * sphere.Radius > distSq;
+}
+
+bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
+{
+    CEqObj* const ce = Ceqobj();
+    if (ce == nullptr)
+        return false;
+    CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
+    if (shipObj == nullptr)
+        return false;
+    for (std::list<DockRequest>::const_iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
+    {
+        if (it->ShipID != shipID)
+            continue;
+        int const type = ce->Eqobjarch()->DockingSpheres[it->Port].Type;
+        if (type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE)
+            continue;
+        if (InDockingSphere(shipObj, it->Port))
+            return true;
+    }
+    return false;
 }
 
 // Retail: 0x06ce7c50

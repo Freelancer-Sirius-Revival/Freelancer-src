@@ -46,8 +46,7 @@ namespace
     // (Field_0x8, IServerImpl.h), which the copy constructor and operator= copy. The player
     // table is the exported global g_Players.
 
-// The module handle is stored even when LoadLibraryA fails, and on success BOTH
-// GetProcAddress results are called with no null test. Startup ignores the return value.
+// The module handle is stored even when LoadLibraryA fails. Startup ignores the return value.
 // Retail: 0x06d43340
 IClient* Server_LoadClientDll(const char* modulePath) {
     g_ClientDll = LoadLibraryA(modulePath);
@@ -55,10 +54,14 @@ IClient* Server_LoadClientDll(const char* modulePath) {
         return g_LoadedClientInterface;
     typedef IClient* (__cdecl *GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
+    // A DLL without one of the exports (a wrong path in the data) leaves that interface null,
+    // as a DLL that does not load leaves both.
     GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(g_ClientDll, "GetClientInterface");
-    g_LoadedClientInterface = pfn();
+    if (pfn != nullptr)
+        g_LoadedClientInterface = pfn();
     GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(g_ClientDll, "GetChatClientInterface");
-    g_LoadedChatClientInterface = pfn2();
+    if (pfn2 != nullptr)
+        g_LoadedChatClientInterface = pfn2();
     return g_LoadedClientInterface;
 }
 

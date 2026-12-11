@@ -144,7 +144,8 @@ private:
     unsigned char m_HoldTime;       // 1: HoldGameflowTime at each script start
     int m_Priority;                  // -> GFScript::m_Priority
     unsigned char m_PropsToRoom;    // -> GFScript::m_PropsToRoom
-    // 1: OnEvent(USER_CANCEL) sets m_Skip only when set; CanSkipAll is false for a letterboxed 0.
+    // 1: OnEvent(USER_CANCEL) sets m_Skip only when set, unless [Cinematics] escape_skips_all is
+    // on; CanSkipAll is false for a letterboxed 0.
     unsigned char m_Skippable;
     // Set for room-entry, launch and dealer scripts; with the skip_transition_scripts option
     // (GFScriptSequenceSkipLatch) StartEntry starts such a skippable sequence skipped.

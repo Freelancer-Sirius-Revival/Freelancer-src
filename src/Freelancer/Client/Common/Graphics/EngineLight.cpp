@@ -12,6 +12,7 @@
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Core/GameOptions.h"
 #include "Render/Slots.h"
 #include "DALib/DALib.h"
@@ -1074,6 +1075,43 @@ namespace
             return 0xff;
         return value;
     }
+
+    // [Lighting] room_ambient_scale of port_extended.ini, and the byte scale
+    // EngineLightApplyList converts the ambient with: 255 times the factor.
+    double s_RoomAmbientScale = 1.0;
+    double s_AmbientByteScale = 255.0;
+
+    void UpdateAmbientByteScale()
+    {
+        s_AmbientByteScale = 255.0 * s_RoomAmbientScale;
+    }
+
+    // [Lighting] ambient_tint: EngineLightSetAmbientRGBBytes scales each channel of the
+    // ambient it sets by the tint's channel / 255. Bytes R, G, B, A.
+    unsigned char s_AmbientTint[4] = {0xff, 0xff, 0xff, 0xff};
+
+    // value * tint / 255, truncated; a tint of 255 keeps the value.
+    unsigned TintChannel(unsigned char value, unsigned char tint)
+    {
+        return (unsigned)value * (unsigned)tint / 0xff;
+    }
+
+    const PortExtended::CKey LIGHTING_KEYS[] = {
+        PortExtended::Colour("Lighting", "ambient_tint", &s_AmbientTint,
+                             PortExtended::Rgb(255, 255, 255), PortExtended::COLOUR_RGBA,
+                             PortExtended::SIDE_CLIENT,
+                             "Tint of the ambient light the game sets for cutscenes, the ship "
+                             "views of the dealers, the jump tunnel, asteroid fields and the "
+                             "comm window: each channel is scaled by the tint's value / 255."),
+        PortExtended::Double("Lighting", "room_ambient_scale", &s_RoomAmbientScale, 1.0,
+                             PortExtended::SIDE_CLIENT, "factor",
+                             "Brightness factor of the ambient light of lit objects in base "
+                             "rooms: the room's ambient plus the ambient parts of the nearest "
+                             "lights; each colour channel stays at most 255.")
+            .Range(0.0, 100.0),
+    };
+
+    PortExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
 } // namespace
 
 // Retail: 0x004102c0
@@ -1101,10 +1139,10 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     for (index = 0; index < count; ++index)
         lights[index]->ApplyNearby(camera, pos3, &ambient);
 
-    // Each float * 255.0 in double, truncated and clamped.
-    int const r = ClampColorByte((int)((double)ambient.r * 255.0));
-    int const g = ClampColorByte((int)((double)ambient.g * 255.0));
-    int const b = ClampColorByte((int)((double)ambient.b * 255.0));
+    // Each float * 255.0 (times [Lighting] room_ambient_scale) in double, truncated and clamped.
+    int const r = ClampColorByte((int)((double)ambient.r * s_AmbientByteScale));
+    int const g = ClampColorByte((int)((double)ambient.g * s_AmbientByteScale));
+    int const b = ClampColorByte((int)((double)ambient.b * s_AmbientByteScale));
     unsigned out = (unsigned)r | 0xffffff00;
     out = (out << 8) | (unsigned)g;
     out = (out << 8) | (unsigned)b;
@@ -1115,9 +1153,9 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 {
     // rgb and DALib::g_Pipeline are not tested for null.
-    unsigned packed = (unsigned)rgb[0] | 0xffffff00;
-    packed = (packed << 8) | (unsigned)rgb[1];
-    packed = (packed << 8) | (unsigned)rgb[2];
+    unsigned packed = TintChannel(rgb[0], s_AmbientTint[0]) | 0xffffff00;
+    packed = (packed << 8) | TintChannel(rgb[1], s_AmbientTint[1]);
+    packed = (packed << 8) | TintChannel(rgb[2], s_AmbientTint[2]);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)packed);
 }
 

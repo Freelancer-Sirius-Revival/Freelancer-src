@@ -36,6 +36,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Fonts/FontImp.h"
 #include "Core/RenderMgr.h"
@@ -81,12 +82,148 @@ namespace
 {
     // ProjectContact's constants.
     constexpr float PROJECT_SCALE_MUL = 10.0f;
-    constexpr float PROJECT_NUMER_FAR = 3000.0f;
     constexpr float PROJECT_SCALE_GATE = 100.0f;
     constexpr double PROJECT_NUMER_NEAR_MUL = 10.0;
     constexpr double PROJECT_NUMER_NEAR_ADD = 2000.0;
-    constexpr float PROJECT_RADIUS_MIN = 10.0f;
     constexpr float PROJECT_RADIUS_MAX = 100.0f;
+
+    // ProjectContact's numerator for a contact beyond ten of its radii ([ContactMarkers]
+    // far_size_factor).
+    float s_ProjectNumerFar = 3000.0f;
+
+    // The smallest screen radius of a contact bracket, also where the bracket arms start to
+    // shorten ([ContactMarkers] min_screen_radius).
+    float s_BracketRadiusMin = 10.0f;
+
+    // The alpha fade of an idle contact marker: alpha = intercept - distance * slope
+    // ([ContactMarkers] alpha_at_zero_distance, alpha_loss_per_metre).
+    float s_MarkerFadeIntercept = 1.25f;
+    float s_MarkerFadeSlope = 0.0004f;
+
+    // The switches of DrawContactMarkers and RebuildContacts ([ContactMarkers]
+    // show_unhovered, draw_markers, mark_objects).
+    bool s_ShowUnhoveredMarkers = true;
+    bool s_DrawContactMarkers = true;
+    bool s_MarkObjects = true;
+
+    // The distance within which a player ship's name label is drawn ([ContactMarkers]
+    // player_name_distance).
+    float s_PlayerNameDistance = 3000.0f;
+
+    // The target bracket: the select pulse's length, the reticle's metres-to-kilometres limit and
+    // the four corners ([TargetBracket]).
+    float s_SelectPulseSeconds = 0.3f;
+    int s_RangeMetresLimit = 2000;
+    bool s_ShowTopRightCorner = true;
+    bool s_ShowBottomLeftCorner = true;
+    bool s_ShowTopLeftCorner = true;
+    bool s_ShowBottomRightCorner = true;
+
+    // Which selected targets get a lead mark ([LeadMarks] selected_target).
+    const int TARGET_LEAD_MARK_ALWAYS = 0;
+    const int TARGET_LEAD_MARK_NOT_SOLARS = 1;
+    const int TARGET_LEAD_MARK_NEVER = 2;
+    int s_TargetLeadMark = TARGET_LEAD_MARK_NOT_SOLARS;
+
+    const PortExtended::CEnumName TARGET_LEAD_MARK_NAMES[] = {
+        {"always", TARGET_LEAD_MARK_ALWAYS},
+        {"not_solars", TARGET_LEAD_MARK_NOT_SOLARS},
+        {"never", TARGET_LEAD_MARK_NEVER},
+    };
+
+    // Which on-screen contacts besides the target get a lead mark ([LeadMarks] other_contacts).
+    // Every setting marks a missile that homes in on the player.
+    const int CONTACT_LEAD_MARKS_ALL = 0;
+    const int CONTACT_LEAD_MARKS_HOSTILE = 1;
+    const int CONTACT_LEAD_MARKS_MISSILES_ONLY = 2;
+    int s_ContactLeadMarks = CONTACT_LEAD_MARKS_HOSTILE;
+
+    const PortExtended::CEnumName CONTACT_LEAD_MARK_NAMES[] = {
+        {"all", CONTACT_LEAD_MARKS_ALL},
+        {"hostile", CONTACT_LEAD_MARKS_HOSTILE},
+        {"missiles_only", CONTACT_LEAD_MARKS_MISSILES_ONLY},
+    };
+
+    const PortExtended::CKey TARGETABLE_OBJECTS_KEYS[] = {
+        PortExtended::Enum("LeadMarks", "selected_target", &s_TargetLeadMark,
+                           TARGET_LEAD_MARK_NOT_SOLARS, TARGET_LEAD_MARK_NAMES,
+                           PortExtended::SIDE_CLIENT,
+                           "Lead mark of the selected target: always (solars too), not_solars "
+                           "(ships, loot, missiles, mines and other objects that are no solar), "
+                           "never."),
+        PortExtended::Enum("LeadMarks", "other_contacts", &s_ContactLeadMarks,
+                           CONTACT_LEAD_MARKS_HOSTILE, CONTACT_LEAD_MARK_NAMES,
+                           PortExtended::SIDE_CLIENT,
+                           "Lead marks of on-screen contacts: hostile (hostile ships and mines), "
+                           "all (every ship and every object that is not a missile), "
+                           "missiles_only. Each setting marks a missile that homes in on the "
+                           "player. "
+                           "In multiplayer this gives the player lead marks on every ship (all); "
+                           "servers that forbid it need their own check."),
+        PortExtended::Float("ContactMarkers", "far_size_factor", &s_ProjectNumerFar, 3000.0f,
+                            PortExtended::SIDE_CLIENT, "pixels x 100",
+                            "Bracket size of a contact farther than ten of its own radii: the "
+                            "screen radius is this x radius / (10 x distance), clamped to "
+                            "[min_screen_radius, 100]; 3000 joins the near formula without a step.")
+            .AtLeast(0.0),
+        PortExtended::Float("ContactMarkers", "min_screen_radius", &s_BracketRadiusMin, 10.0f,
+                            PortExtended::SIDE_CLIENT, "pixels",
+                            "Smallest screen radius of a contact bracket; from this radius up to "
+                            "100 the bracket's corner arms shorten.")
+            .Range(0.0, 99.0),
+        PortExtended::Float("ContactMarkers", "alpha_at_zero_distance", &s_MarkerFadeIntercept,
+                            1.25f, PortExtended::SIDE_CLIENT, "alpha",
+                            "Alpha of an idle contact's bracket at distance 0 before the clamp to "
+                            "1 (halved for loot); at the defaults the bracket is opaque up to "
+                            "625 m and gone at 3125 m."),
+        PortExtended::Float("ContactMarkers", "alpha_loss_per_metre", &s_MarkerFadeSlope,
+                            0.0004f, PortExtended::SIDE_CLIENT, "alpha per m",
+                            "Alpha an idle contact's bracket loses per metre of distance; 0 keeps "
+                            "it from fading."),
+        PortExtended::Bool("ContactMarkers", "show_unhovered", &s_ShowUnhoveredMarkers, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Contacts other than the target and the one under the mouse show "
+                           "their bracket; false draws it fully transparent."),
+        PortExtended::Bool("ContactMarkers", "draw_markers", &s_DrawContactMarkers, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Contacts other than the target get brackets and lead marks; false "
+                           "draws none."),
+        PortExtended::Bool("ContactMarkers", "mark_objects", &s_MarkObjects, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Objects in space get contact records; false leaves every object "
+                           "without one, so none gets a bracket, lead mark or name label."),
+        PortExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
+                            3000.0f, PortExtended::SIDE_CLIENT, "m",
+                            "Distance within which another player's ship shows its name above "
+                            "its bracket. "
+                            "In multiplayer this gives the player other players' names at a longer "
+                            "range; servers that forbid it need their own check.")
+            .AtLeast(0.0),
+        PortExtended::Float("TargetBracket", "select_pulse_time", &s_SelectPulseSeconds, 0.3f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Length of the target bracket's expansion after a target change; 0 "
+                            "shows the bracket at once, without the lock sound.")
+            .Range(0.0, 10.0),
+        PortExtended::Int("TargetBracket", "range_metres_limit", &s_RangeMetresLimit, 2000,
+                          PortExtended::SIDE_CLIENT, "m",
+                          "The range under the target bracket is shown in metres up to this "
+                          "distance and in kilometres above it.")
+            .AtLeast(0.0),
+        PortExtended::Bool("TargetBracket", "show_top_right_corner", &s_ShowTopRightCorner, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The target bracket draws its top right corner."),
+        PortExtended::Bool("TargetBracket", "show_bottom_left_corner", &s_ShowBottomLeftCorner,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The target bracket draws its bottom left corner."),
+        PortExtended::Bool("TargetBracket", "show_top_left_corner", &s_ShowTopLeftCorner, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The target bracket draws its top left corner."),
+        PortExtended::Bool("TargetBracket", "show_bottom_right_corner", &s_ShowBottomRightCorner,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The target bracket draws its bottom right corner."),
+    };
+
+    PortExtended::CRegistration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
 
     // The constructor's IDS fetch into a 0x80-wchar buffer; a zero result leaves the buffer as
     // the empty string.
@@ -516,16 +653,16 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     if (!onScreen)
         return false;
 
-    // A NaN scale takes the 3000 branch; the radius is stored rounded.
+    // A NaN scale takes the far branch; the radius is stored rounded.
     double const scale = distance / (double)radius * (double)PROJECT_SCALE_MUL;
-    double numer = (double)PROJECT_NUMER_FAR;
+    double numer = (double)s_ProjectNumerFar;
     if (scale < (double)PROJECT_SCALE_GATE)
         numer = PROJECT_NUMER_NEAR_MUL * scale + PROJECT_NUMER_NEAR_ADD;
     double const screenRadius = numer / scale;
     *outScreenRadius = (float)screenRadius;
-    // The unrounded double is what gets compared for the [10, 100] clamp.
-    if (screenRadius < (double)PROJECT_RADIUS_MIN)
-        *outScreenRadius = PROJECT_RADIUS_MIN;
+    // The unrounded double is what gets compared for the [s_BracketRadiusMin, 100] clamp.
+    if (screenRadius < (double)s_BracketRadiusMin)
+        *outScreenRadius = s_BracketRadiusMin;
     else if (screenRadius > (double)PROJECT_RADIUS_MAX)
         *outScreenRadius = PROJECT_RADIUS_MAX;
     return true;
@@ -668,7 +805,7 @@ void CHUDTargetableObjects::RebuildContacts()
         {
             record.PlayerShip = 1;
         }
-        if ((type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
+        if (!s_MarkObjects || (type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
             continue;
 
         // The client gameobj's watch-listed byte, looked up in the bucket of the type (ships,
@@ -1264,10 +1401,10 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     Vector const cornerPN = MakeVector(screen.x + radius, screen.y + negRadius, screen.z + 0.0f);
     Vector const cornerNN = MakeVector(screen.x + negRadius, screen.y + negRadius, screen.z + 0.0f);
 
-    // The arm fraction, 0.2 at a 10-pixel radius falling by 0.15 over the next 90.
-    double const falloff = ((double)radius - (double)10.0f) *
+    // The arm fraction, 0.2 at the smallest radius falling by 0.15 up to 100.
+    double const falloff = ((double)radius - (double)s_BracketRadiusMin) *
                            (double)0.15f /
-                           ((double)100.0f - (double)10.0f);
+                           ((double)100.0f - (double)s_BracketRadiusMin);
     float scale = (float)((double)0.2f - falloff);
 
     // The RGBA bytes as A:R:G:B and the same with alpha 0.
@@ -1414,8 +1551,9 @@ void CHUDTargetableObjects::DrawContactMarkers()
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 
-    // Every scanner entry with a record (the count re-read each pass).
-    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
+    // Every scanner entry with a record (the count re-read each pass), unless contact markers
+    // are switched off.
+    for (int index = 0; s_DrawContactMarkers && index < m_ScanEntries->GetCount(); ++index)
     {
         // A watched object, a record with type bits, not the ship's target and not the best-path
         // waypoint's object.
@@ -1470,12 +1608,13 @@ void CHUDTargetableObjects::DrawContactMarkers()
                 color = g_NNPaletteAmber;
 
             // The alpha fades with distance (1.25 - 0.0004 * distance), halved for loot, clamped
-            // to [0, 1] with NaN left as is, and the alpha byte scaled by it (truncated).
-            double fade = (double)1.25f -
-                          (double)record.Distance * (double)0.0004f;
+            // to [0, 1] with NaN left as is, and the alpha byte scaled by it (truncated). Without
+            // s_ShowUnhoveredMarkers the fade is 0.
+            double fade = (double)s_MarkerFadeIntercept -
+                          (double)record.Distance * (double)s_MarkerFadeSlope;
             if (whiteTypeBit != 0)
                 fade *= (double)0.5f;
-            if (fade < 0.0)
+            if (fade < 0.0 || !s_ShowUnhoveredMarkers)
                 fade = 0.0;
             else if (fade > 1.0)
                 fade = 1.0;
@@ -1489,12 +1628,15 @@ void CHUDTargetableObjects::DrawContactMarkers()
 
         // An on-screen contact the ship may lead: a ship only when hostile; a guided munition
         // only when its own target is the player; a mine always; and only when
-        // CShip::GetTgtLeadFirePos finds a position.
+        // CShip::GetTgtLeadFirePos finds a position. CONTACT_LEAD_MARKS_ALL also takes the other
+        // ships and every other object, CONTACT_LEAD_MARKS_MISSILES_ONLY no ship and no mine.
         if (record.OnScreen == 0)
             continue;
         if ((typeFlags & OBJ_SHIP_MASK) != 0)
         {
-            if (!hostile)
+            if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
+                continue;
+            if (!hostile && s_ContactLeadMarks != CONTACT_LEAD_MARKS_ALL)
                 continue;
         }
         else if ((typeFlags & OBJ_GUIDED) != 0)
@@ -1506,7 +1648,11 @@ void CHUDTargetableObjects::DrawContactMarkers()
             if (contactTarget->GetID() != player->GetID())
                 continue;
         }
-        else if ((typeFlags & OBJ_MINE) == 0)
+        else if (s_ContactLeadMarks == CONTACT_LEAD_MARKS_MISSILES_ONLY)
+        {
+            continue;
+        }
+        else if ((typeFlags & OBJ_MINE) == 0 && s_ContactLeadMarks != CONTACT_LEAD_MARKS_ALL)
         {
             continue;
         }
@@ -1719,11 +1865,11 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         }
 
-        // A player ship nearer than 3000 (ordered "below" only) gets its name label
-        // 2 pixels above its bracket.
+        // A player ship nearer than s_PlayerNameDistance (ordered "below" only) gets its name
+        // label 2 pixels above its bracket.
         if (record.PlayerShip == 0)
             continue;
-        if (!(record.Distance < 3000.0f))
+        if (!(record.Distance < s_PlayerNameDistance))
             continue;
         double const labelY = (double)record.Screen.y -
                               (double)record.ScreenRadius -
@@ -2012,9 +2158,9 @@ void CHUDTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float radius
             range = 0;
     }
 
-    // Metres up to 2000, else kilometres with one decimal (signed divisions).
+    // Metres up to s_RangeMetresLimit, else kilometres with one decimal (signed divisions).
     char text[0x100];
-    if (range <= 2000)
+    if (range <= s_RangeMetresLimit)
         sprintf(text, "%d M", range);
     else
         sprintf(text, "%d.%d K", range / 1000, (range % 1000) / 100);
@@ -2065,17 +2211,17 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     float hatY = 0.0f;
     float hatZ = 0.0f;
 
-    // For 0.3 s after a target change (ordered "below") the select pulse: the lock sound on its
-    // first frame, the pulse advanced by the frame time; while the unrounded fraction is below 1
-    // the scale eases in from 0.25 (only when above it) and both offsets grow with the fraction
-    // (the zero components become 0 * fraction).
-    if (m_SelectPulse < 0.3f)
+    // For s_SelectPulseSeconds after a target change (ordered "below") the select pulse: the lock
+    // sound on its first frame, the pulse advanced by the frame time; while the unrounded fraction
+    // is below 1 the scale eases in from 0.25 (only when above it) and both offsets grow with the
+    // fraction (the zero components become 0 * fraction).
+    if (m_SelectPulse < s_SelectPulseSeconds)
     {
         if (m_SelectPulse == 0.0f)
             PlayOrRewindUISoundSlot(UI_SOUND_TARGET_EXPAND_BRACKETS);
         double const pulse = GetClientFrameTimeCapped() + (double)m_SelectPulse;
         m_SelectPulse = (float)pulse;
-        double const fraction = pulse / (double)0.3f;
+        double const fraction = pulse / (double)s_SelectPulseSeconds;
         if (fraction < 1.0)
         {
             if (scale > 0.25f)
@@ -2134,13 +2280,17 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             float const size = (float)((double)scale * (double)0.04f);
             float const negCornerX = -cornerX;
             Vector const topRight = MakeVector(cornerX + p.x, cornerY + p.y, cornerZ + p.z);
-            NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight.x, colorRGBA, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+            if (s_ShowTopRightCorner)
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight.x, colorRGBA, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
             Vector const bottomLeft = MakeVector(p.x - cornerX, p.y - cornerY, p.z - cornerZ);
-            NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft.x, colorRGBA, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
+            if (s_ShowBottomLeftCorner)
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft.x, colorRGBA, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
             Vector const topLeft = MakeVector(p.x + negCornerX, p.y + cornerY, p.z + cornerZ);
-            NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft.x, colorRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
+            if (s_ShowTopLeftCorner)
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft.x, colorRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
             Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - cornerY, p.z - cornerZ);
-            NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight.x, colorRGBA, size, MONTAGE_MIRROR_BOTH, 0.0f);
+            if (s_ShowBottomRightCorner)
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight.x, colorRGBA, size, MONTAGE_MIRROR_BOTH, 0.0f);
         }
     }
     else if (m_WaypointTarget != nullptr)
@@ -2285,10 +2435,13 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         DrawShipToughness(object, p, scale, reticleHeight, reticleWidth);
     }
 
-    // With none of the OBJ_SOLAR_NO_WAYPOINT_MASK bits, the lead-fire marker. No null test on the
-    // player's ship, as in the original. The original projects into an uninitialised vector;
-    // here it starts at zero.
-    if ((recordType & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
+    // The lead-fire marker: by default with none of the OBJ_SOLAR_NO_WAYPOINT_MASK bits
+    // ([LeadMarks] selected_target). No null test on the player's ship, as in the original. The
+    // original projects into an uninitialised vector; here it starts at zero.
+    bool const leadMark = s_TargetLeadMark == TARGET_LEAD_MARK_ALWAYS ||
+                          (s_TargetLeadMark == TARGET_LEAD_MARK_NOT_SOLARS &&
+                           (recordType & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0);
+    if (leadMark)
     {
         AddLeadMarker(object, player);
     }

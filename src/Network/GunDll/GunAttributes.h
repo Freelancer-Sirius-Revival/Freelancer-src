@@ -115,7 +115,7 @@ public:
     bool Insert(GunAttributeTable* item);
 
     // A ForEach visitor of an item list that copies item, all its attributes included, into
-    // the list destination, replacing the item of the same id. Always true. When the copy
-    // cannot be allocated, the id is read through a null pointer, as in the original.
+    // the list destination, replacing the item of the same id. False when the copy cannot be
+    // allocated, which ends the walk; true otherwise.
     static bool __stdcall CopyItem(GunAttributeTable* item, Node* node, void* destination);
 };

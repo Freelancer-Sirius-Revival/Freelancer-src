@@ -139,6 +139,8 @@ struct CCliCmDropperFX : CCliLauncherFX
 // The gun, with its turret-motion voice.
 struct CCliGunFX : CCliLauncherFX
 {
+    // Stops and releases the turret-motion voice, then ~CCliLauncherFX.
+    ~CCliGunFX() override;
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
     // CCliLauncherFX::TryFire (non-virtual), then an unguided munition (Seeker == 0)
@@ -149,8 +151,7 @@ struct CCliGunFX : CCliLauncherFX
     void FireDirect(Vector const* target) override;
 
 
-    // The looping turret-motion voice. No destructor of the gun releases it: the gun's
-    // destructor runs only ~CCliLauncherFX.
+    // The looping turret-motion voice; the gun's destructor releases it.
     ISoundSource* TurretVoice;
 };
 

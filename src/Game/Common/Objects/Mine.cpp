@@ -7,6 +7,7 @@
 #include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,6 +15,22 @@
 
 using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;
+
+// Helpers local to this file.
+namespace
+{
+    // CMine::InitPhysics gives the mine the dropping ship's angular velocity.
+    bool s_MineInheritsAngularVelocity = true;
+
+    const PortExtended::CKey MINE_KEYS[] = {
+        PortExtended::Bool("Mine", "inherit_angular_velocity", &s_MineInheritsAngularVelocity,
+                           true, PortExtended::SIDE_MUST_MATCH,
+                           "On: a dropped mine spins with the angular velocity of the ship that "
+                           "dropped it. Off: it leaves without spin."),
+    };
+
+    PortExtended::CRegistration s_MineKeysRegistration(MINE_KEYS);
+} // namespace
 
 // ============================================================================
 // CMine implementation
@@ -43,7 +60,8 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     // World-space angularVelocity rotated into object space.
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
+    if (s_MineInheritsAngularVelocity)
+        PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
 // Retail: 0x062aca00

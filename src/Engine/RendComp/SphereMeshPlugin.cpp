@@ -8,6 +8,8 @@
 
 #include "RendCompInternal.h"
 #include "Port/BitCast.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -25,6 +27,13 @@
 #include <new>
 #include <string>
 #include <vector>
+
+bool g_SphereDetailByDistance = true;
+
+void __cdecl RendCompSetSphereDetailByDistance(bool byDistance)
+{
+    g_SphereDetailByDistance = byDistance;
+}
 
 // ---------------------------------------------------------------------------------------
 // g_SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
@@ -894,7 +903,7 @@ public:
         int level = (int)(log2 + log2 + 0.5);
         if (level < m_LevelMin)
             level = m_LevelMin;
-        if (m_LevelMax < level)
+        if (!g_SphereDetailByDistance || m_LevelMax < level)
             level = m_LevelMax;
         if (m_CachedLevel == level && (m_Flags & 2) == 0)
             return;
@@ -1365,11 +1374,14 @@ public:
         if (0.0f <= sphere->Radius)
             extent = sphere->Scale * sphere->Radius;
         g_Engine->SetInstanceExtent(instID, 1, extent, &center);
-        // A non-multi insert. An instID already mapped keeps its old node and the new instance
-        // leaks; the returned iterator is never end(), so the original's == end branch (Reset on
-        // the instance, return 0) cannot run.
+        // A non-multi insert; the returned iterator is never end(), so the original's == end
+        // branch (Reset on the instance, return 0) cannot run. An instID already mapped (a
+        // model whose LOD levels name the sphere plugin twice) keeps its old node, and the new
+        // instance is freed.
         std::pair<std::map<void*, CSphereAnim*>::iterator, bool> inserted =
             m_SphereMap.insert(std::map<void*, CSphereAnim*>::value_type((void*)instID, anim));
+        if (!inserted.second)
+            delete anim;
         m_LastHitKey = inserted.first->first;
         m_LastHitSphere = inserted.first->second;
         m_LastHit = 1;

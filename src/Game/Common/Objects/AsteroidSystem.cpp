@@ -17,6 +17,7 @@
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
 #include "Common/Csys.h"
+#include "Common/PortExtended.h"
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"        // x87 sine and cosine for ComputeCubeOrientation
 
@@ -54,6 +55,30 @@ namespace
         double const nudged = (v > 0.0f) ? (double)v + (double)0.1f : (double)v - (double)0.1f;
         return (int)(long long)nudged;
     }
+
+    // ComputeCubeID's cell size per axis (x, y, z) as a power of two: 2^shift metres.
+    int s_CubeIdCellShift[3] = {7, 7, 7};
+    // ComputeCubeID gives 0 (no cube) to a point outside the id's bit fields.
+    bool s_CubeIdRangeCheck = true;
+
+    const PortExtended::CKey CUBE_ID_KEYS[] = {
+        PortExtended::IntList("AsteroidField", "cube_id_cell_shift", s_CubeIdCellShift, nullptr,
+                              "7, 7, 7", PortExtended::SIDE_MUST_MATCH, "log2 of metres",
+                              "Cell size of the asteroid cube id along x, y and z, as a power of "
+                              "two (7: 128 m). The id reaches 1024 cells along x and z and 512 "
+                              "along y each way from the system's centre (7: 131 km and 65 km). "
+                              "Cubes in one cell share an id and only one of them is filled: "
+                              "keep the cell at or below the fields' cube_size.")
+            .Range(0.0, 31.0),
+        PortExtended::Bool("AsteroidField", "cube_id_range_check", &s_CubeIdRangeCheck, true,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: asteroid cubes beyond the reach of the cube id (see "
+                           "cube_id_cell_shift) get no id and no asteroids. Off: they get an id "
+                           "whose high bits overflow into the neighbouring fields, so far cubes "
+                           "repeat the layouts of other cubes."),
+    };
+
+    PortExtended::CRegistration s_CubeIdKeysRegistration(CUBE_ID_KEYS);
 } // namespace
 
 // Retail: 0x062a6010
@@ -63,11 +88,11 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     long y = NudgeTruncate(pos.y);
     long z = NudgeTruncate(pos.z);
 
-    unsigned gridX = (unsigned)std::abs(x) >> 7;
-    unsigned gridY = (unsigned)std::abs(y) >> 7;
-    unsigned gridZ = (unsigned)std::abs(z) >> 7;
+    unsigned gridX = (unsigned)std::abs(x) >> s_CubeIdCellShift[0];
+    unsigned gridY = (unsigned)std::abs(y) >> s_CubeIdCellShift[1];
+    unsigned gridZ = (unsigned)std::abs(z) >> s_CubeIdCellShift[2];
 
-    if (gridX >= 0x400 || gridY >= 0x200 || gridZ >= 0x400)
+    if (s_CubeIdRangeCheck && (gridX >= 0x400 || gridY >= 0x200 || gridZ >= 0x400))
         return 0;
 
     if (x < 0)

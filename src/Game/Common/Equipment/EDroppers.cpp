@@ -20,6 +20,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -35,6 +36,28 @@
 #include "EquipInternal.h"
 
 using namespace CmnCequip;
+
+// Helpers local to this file.
+namespace
+{
+    // CEMineDropper::CanFire refuses while the owning ship cruises.
+    bool s_MinesDropInCruise = false;
+    // CECounterMeasureDropper::Update watches for missiles also while the dropper is inactive.
+    bool s_CountermeasureWatchWhenInactive = false;
+
+    const PortExtended::CKey DROPPER_KEYS[] = {
+        PortExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: mine droppers drop mines while the ship cruises."),
+        PortExtended::Bool("Countermeasure", "watch_when_inactive",
+                           &s_CountermeasureWatchWhenInactive, false, PortExtended::SIDE_BOTH,
+                           "On: a countermeasure dropper that is switched off still drops a "
+                           "countermeasure by itself when a missile comes at its ship within "
+                           "the dropper's AI range; a disabled or destroyed dropper does not."),
+    };
+
+    PortExtended::CRegistration s_DropperKeysRegistration(DROPPER_KEYS);
+} // namespace
 
 CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
                              Archetype::CMineDropperArchetype const* archObj, bool missionFlag)
@@ -58,7 +81,7 @@ FireResult CEMineDropper::CanFire(Vector const& target) const
 {
     // No mine drops while the owning ship cruises.
     FireResult result = CELauncher::CanFire(target);
-    if (result == FIRE_OK && m_Owner != nullptr &&
+    if (result == FIRE_OK && !s_MinesDropInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
         CShip* ship = static_cast<CShip*>(m_Owner);
@@ -105,7 +128,10 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
     // As in the original, the bit is loaded from the exported constant
     // CObject::NO_COUNTERMEASURE_AI; the volatile read keeps the load, which link-time
     // optimisation would otherwise replace by the constant's value.
-    if (IsFunctioning() &&
+    // With s_CountermeasureWatchWhenInactive the dropper's active state is not tested.
+    bool const watching =
+        s_CountermeasureWatchWhenInactive ? !IsDisabled() && !IsDestroyed() : IsFunctioning();
+    if (watching &&
         (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
     {
         Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);

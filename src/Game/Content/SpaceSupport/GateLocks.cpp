@@ -11,6 +11,7 @@
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 
 #include <cstdio>
@@ -27,6 +28,23 @@ namespace
 
     // The player gate locks: one {gate, players} entry per gate, in insertion order.
     std::vector<GateLock> g_ContentGateLocks;
+
+    // The player id of a lock for every player.
+    unsigned int const EVERY_PLAYER = 0;
+
+    // IsGateLockedForShip counts the locks for one player (else only the locks for every
+    // player).
+    bool s_PlayerGateLocks = true;
+
+    const PortExtended::CKey GATE_KEYS[] = {
+        PortExtended::Bool("Gates", "player_gate_locks", &s_PlayerGateLocks, true,
+                           PortExtended::SIDE_SERVER,
+                           "A gate locked for one player (by a mission or the player's saved "
+                           "game) refuses that player's ship; false lets the ship through (gates "
+                           "locked for every player stay locked)."),
+    };
+
+    PortExtended::CRegistration s_GateKeysRegistration(GATE_KEYS);
 } // namespace
 
 // Retail: 0x06f6d400
@@ -191,7 +209,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     CContentPlayerState* player = FindContentPlayerStateByShip(&shipID);
     if (player != nullptr)
     {
-        unsigned int const playerID = player->GetPlayerID();
+        unsigned int const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
         return IsContentGateLocked(&playerID, &gateID);
     }
 

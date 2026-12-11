@@ -15,6 +15,7 @@
 #include "ContentNpcShip.h"
 #include "NpcArchetypes.h"
 #include "RandomMissions/RandomMissionDB.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 
@@ -23,13 +24,35 @@
 // Helpers local to this file.
 namespace
 {
+    // The feeling at or above which a faction is friendly, and above which (below the friendly
+    // one) it is neutral.
+    float s_FriendlyFeeling = 0.2f;
+    float s_NeutralFeelingFloor = -0.2f;
+
+    const PortExtended::CKey FEELING_KEYS[] = {
+        PortExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation at or above which one faction counts as friendly to "
+                            "another: job board offers, encounter factions, random encounter "
+                            "and trade lane attack hostility.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.2f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation at or below which one faction counts as hostile to "
+                            "another for the same choices (between it and friendly_threshold: "
+                            "neutral); keep it below friendly_threshold.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_FeelingKeysRegistration(FEELING_KEYS);
+
     // The thresholds shared by GetFactionFeelingMask, GetVibeFeelingMask and
-    // GetHostileFactionShares: 0.2f and -0.2f; both are ordered compares, so NaN is hostile.
+    // GetHostileFactionShares; both are ordered compares, so NaN is hostile.
     unsigned int GetFeelingMask(float feeling)
     {
-        if (feeling >= 0.2f)
+        if (feeling >= s_FriendlyFeeling)
             return FEELING_FRIENDLY;
-        if (feeling > -0.2f)
+        if (feeling > s_NeutralFeelingFloor)
             return FEELING_NEUTRAL;
         return FEELING_HOSTILE;
     }

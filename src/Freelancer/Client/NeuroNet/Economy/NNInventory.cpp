@@ -42,6 +42,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
+#include "Common/PortExtended.h"
 #include "Common/ResaleFractions.h"
 
 #include "DALib/DALib.h"
@@ -81,6 +82,69 @@ namespace
     constexpr unsigned IDS_TIP_GOOD_SELL_PRICE = 0x41a;      // "This is rated a good sell price on this base."
     constexpr unsigned IDS_TIP_BAD_SELL_PRICE = 0x41b;       // "This is rated a bad sell price on this base."
     constexpr unsigned IDS_TIP_AVERAGE_SELL_PRICE = 0x41c;   // "This is rated an average sell price on this base."
+
+    // Weapon and equipment rows add " (Class n)" to the name ([Inventory] class_in_item_name),
+    // with the number ([Inventory] class_number_in_item_name).
+    bool s_ClassInItemName = true;
+    bool s_ClassNumberInItemName = true;
+    // The rows' mount / unmount toggle ([Inventory] mount_toggle).
+    bool s_MountToggle = true;
+    // A mounted gun joins the first weapon group also when its munition needs ammo
+    // ([WeaponGroups] ammo_guns_join_on_mount).
+    bool s_AmmoGunsJoinOnMount = false;
+    // A single bought cargo-bay item with nothing of its class equipped is mounted
+    // ([EquipmentDealer] mount_internal_on_buy).
+    bool s_MountInternalOnBuy = true;
+    // The cargo bar's tool tip shows free and total space with decimals
+    // ([Inventory] cargo_space_decimals).
+    bool s_CargoSpaceDecimals = false;
+
+    // Turns each "%d" of format into "%g" in place (same length), for double arguments.
+    void IntegerConversionsToDecimal(wchar_t* format)
+    {
+        for (wchar_t* cursor = format; cursor[0] != L'\0'; ++cursor)
+        {
+            if (cursor[0] == L'%' && cursor[1] == L'%')
+            {
+                ++cursor;
+                continue;
+            }
+            if (cursor[0] == L'%' && cursor[1] == L'd')
+                cursor[1] = L'g';
+        }
+    }
+
+    const PortExtended::CKey INVENTORY_KEYS[] = {
+        PortExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
+                           PortExtended::SIDE_CLIENT,
+                           "The cargo bar's tool tip shows free and total cargo space with "
+                           "decimals (as 12.5) instead of cut to whole units; the text of "
+                           "string 1179 stays, its %d are shown as decimals."),
+        PortExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Weapon and equipment rows of the inventory and dealer lists add "
+                           "\" (Class n)\" to the item's name, n from its hardpoint type."),
+        PortExtended::Bool("Inventory", "class_number_in_item_name", &s_ClassNumberInItemName,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The class text of class_in_item_name holds the number; false "
+                           "leaves \" (Class )\"."),
+        PortExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Rows of the inventory list have a toggle that mounts or unmounts the "
+                           "item; false hides it."),
+        PortExtended::Bool("WeaponGroups", "ammo_guns_join_on_mount", &s_AmmoGunsJoinOnMount,
+                           false, PortExtended::SIDE_CLIENT,
+                           "A gun mounted at a dealer or from the cargo hold joins the first "
+                           "weapon group also when its munition needs ammo (missile and torpedo "
+                           "launchers); guns whose munition needs none always join."),
+        PortExtended::Bool("EquipmentDealer", "mount_internal_on_buy", &s_MountInternalOnBuy,
+                           true, PortExtended::SIDE_CLIENT,
+                           "A single bought internal item (cargo-bay equipment other than "
+                           "nanobots and shield batteries) is mounted when nothing of its class "
+                           "is; false puts it into the cargo hold."),
+    };
+
+    PortExtended::CRegistration s_InventoryKeysRegistration(INVENTORY_KEYS);
 } // namespace
 
 // The filter mode the player's own inventory last showed. SetMode writes it when the window is
@@ -543,8 +607,9 @@ void CNNInventory::TransferEquipmentFromDealer()
     if (baseID != 0)
         market = GetClientLocationBaseMarket(baseID);
 
-    // Engines, scanners, tractors and power plants are skipped (GetEquipment is not
-    // null-tested). A price of exactly 0.0 becomes 1e8; any other, unordered included, is kept.
+    // The classes of [ShipDealer] classes_left_on_old_ship (engines, scanners, tractors and
+    // power plants) are skipped (GetEquipment is not null-tested). A price of exactly 0.0
+    // becomes 1e8; any other, unordered included, is kept.
     std::list<EquipDesc>::const_iterator sourceIt = source.begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
@@ -558,8 +623,7 @@ void CNNInventory::TransferEquipmentFromDealer()
         unsigned const goodID = Arch2Good(sourceIt->ArchID);
         int const classValue =
             (int)Archetype::GetEquipment(sourceIt->ArchID)->GetClassType();
-        if (goodID == 0 || classValue == Archetype::A_CLASS_ENGINE || classValue == Archetype::A_CLASS_SCANNER ||
-            classValue == Archetype::A_CLASS_TRACTOR || classValue == Archetype::A_CLASS_POWER)
+        if (goodID == 0 || (g_ClassesLeftOnOldShip & DealerClassBitOf(classValue)) != 0)
         {
             record.ID = 0;
             record.Price = 0.0f;
@@ -720,7 +784,7 @@ void CNNInventory::BuyFromDealer(int count)
             if (m_PendingMountHardpoint.Value[0] != '\0')
             {
                 // Onto the pending hardpoint, one, at full health. A gun whose projectile does not
-                // require ammo joins weapon group 0.
+                // require ammo (with ammo_guns_join_on_mount any gun) joins weapon group 0.
                 ReqAddPlayerItemOnHardpoint(good->ArchID, &m_PendingMountHardpoint, 1.0f);
                 char const* const hardpoint = m_PendingMountHardpoint.Value;
                 inHold = false;
@@ -734,14 +798,15 @@ void CNNInventory::BuyFromDealer(int count)
                         Archetype::CEquipmentArchetype const* const projectile =
                             Archetype::GetEquipmentByName(projectileName);
                         if (projectile != nullptr &&
-                            !static_cast<Archetype::CProjectileArchetype const*>(projectile)->RequiresAmmo)
+                            (s_AmmoGunsJoinOnMount ||
+                             !static_cast<Archetype::CProjectileArchetype const*>(projectile)->RequiresAmmo))
                             g_WeaponGroups.AddHardpoint(0, hardpoint);
                     }
                 }
                 NNVoiceEnqueue(g_NNVoiceMountedID, 0);
                 InventoryShipModel::PlayMountSound(good->ArchID);
             }
-            else if (NNItemFilterMode(good->ArchID) == NN_FILTER_CARGO_BAY && count == 1 &&
+            else if (s_MountInternalOnBuy && NNItemFilterMode(good->ArchID) == NN_FILTER_CARGO_BAY && count == 1 &&
                      good->ArchID != g_NanobotArchID && good->ArchID != g_ShieldBatteryArchID &&
                      !HasEquippedOfClass(good->ArchID))
             {
@@ -1572,9 +1637,18 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
             float used = 0.0f;
             m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
             GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat, 0xff);
-            int const free = (int)((double)capacity - used);
-            int const total = (int)capacity;
-            swprintf(m_TextScratch, 0xff, m_ToolTipFormat, free, total);
+            if (s_CargoSpaceDecimals)
+            {
+                IntegerConversionsToDecimal(m_ToolTipFormat);
+                swprintf(m_TextScratch, 0xff, m_ToolTipFormat, (double)capacity - used,
+                         (double)capacity);
+            }
+            else
+            {
+                int const free = (int)((double)capacity - used);
+                int const total = (int)capacity;
+                swprintf(m_TextScratch, 0xff, m_ToolTipFormat, free, total);
+            }
 
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
@@ -1868,13 +1942,14 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (control == m_QuantityControl[6])
         {
-            // Jettison the chosen quantity. The item is not null-tested.
+            // Jettison the chosen quantity. The selected row has no item when it is an empty
+            // hardpoint row or the list changed under it; nothing is jettisoned then.
             ShowQuantityControls(false);
             if (m_SelectedIndex == -1)
                 return 1;
 
             EquipDesc* const item = GetSelectedItem();
-            if (item->Equipped)
+            if (item == nullptr || item->Equipped)
                 return 1;
 
             IObjRW* const player = GetPlayerObjRW();
@@ -2050,11 +2125,12 @@ void CNNInventory::SelectHardpoint(char const* name)
 // Retail: 0x0047e650
 void CNNInventory::JettisonSelected()
 {
-    // The selected item is not null-tested.
+    // The selected row has no item when it is an empty hardpoint row; nothing is jettisoned
+    // then.
     if (m_SelectedIndex == -1)
         return;
     EquipDesc* item = GetSelectedItem();
-    if (item->Equipped)
+    if (item == nullptr || item->Equipped)
         return;
     m_JettisonQuantity = 1;
     m_JettisonMaxQuantity = item->Count;
@@ -2073,7 +2149,7 @@ void CNNInventory::JettisonSelected()
     if (m_SelectedIndex == -1)
         return;
     item = GetSelectedItem();
-    if (item->Equipped)
+    if (item == nullptr || item->Equipped)
         return;
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -2217,7 +2293,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         // As in the original, PlayMountSound is handed the good id rather than the archetype id.
         InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));
 
-        // A gun whose projectile needs no ammo joins weapon group 0.
+        // A gun whose projectile needs no ammo (with ammo_guns_join_on_mount any gun) joins
+        // weapon group 0.
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
         if (arch != nullptr && arch->GetClassType() == Archetype::A_CLASS_GUN)
         {
@@ -2226,7 +2303,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
             {
                 Archetype::CEquipmentArchetype* const ammoArch = Archetype::GetEquipmentByName(projectileName);
                 if (ammoArch != nullptr &&
-                    !static_cast<Archetype::CProjectileArchetype*>(ammoArch)->RequiresAmmo)
+                    (s_AmmoGunsJoinOnMount ||
+                     !static_cast<Archetype::CProjectileArchetype*>(ammoArch)->RequiresAmmo))
                     g_WeaponGroups.AddHardpoint(0, hardpoint);
             }
         }
@@ -2361,7 +2439,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                 else
                 {
                     int classNumber = 0;
-                    if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
+                    if (s_ClassInItemName && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
                     {
                         int hpType = (int)arch->GetHPType();
                         if (arch->GetClassType() == Archetype::A_CLASS_GUN)
@@ -2382,8 +2460,11 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                                                      g_NNTextScratchCapacity);
                         GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
-                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+                        if (s_ClassNumberInItemName)
+                        {
+                            swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
+                            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+                        }
                         GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
                         nameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -2521,7 +2602,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
         if (m_EquipToggle[row] != nullptr)
         {
             unsigned char toggle = showToggle;
-            if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
+            if (!s_MountToggle || archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
             {
                 toggle = 0;
             }
@@ -2852,6 +2933,11 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         }
         LoadIDsIntoRdl(m_ShownInfoIDs, text);
 
+        // Without a card (neither the window nor a partner dealer has an InfoCard_Info) the
+        // text is not shown, as on the item path below.
+        if (m_InfoCardInfo == nullptr)
+            return;
+
         // The dealer panes give way to the single card; a window without them relabels its
         // title (m_InfoCardTitle).
         if (m_InfoCardFacts != nullptr)
@@ -2866,7 +2952,6 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
             m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_ITEM_INFOCARD, 0);
         }
 
-        // The card is not null-tested here.
         m_InfoCardInfo->SetScrollOrigin(0, 0);
         m_InfoCardInfo->ClearContent();
         m_InfoCardInfo->AppendContent(text);
@@ -2913,11 +2998,12 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
                 }
                 LoadIDsIntoRdl((unsigned)shipArch->IDsInfo1, facts);
 
-                // The single card is not null-tested.
+                // The single card is hidden when the window has one.
                 m_InfoCardFacts->ShowAndActivate();
                 m_InfoCardStats->ShowAndActivate();
                 m_InfoCardValues->ShowAndActivate();
-                m_InfoCardInfo->HideAndDeactivate();
+                if (m_InfoCardInfo != nullptr)
+                    m_InfoCardInfo->HideAndDeactivate();
 
                 m_InfoCardFacts->SetScrollOrigin(0, 0);
                 m_InfoCardFacts->ClearContent();
@@ -3057,8 +3143,8 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         }
     }
 
-    // The single card; a window without panes relabels its title (m_InfoCardTitle, not
-    // null-tested).
+    // The single card; a window without panes relabels its title (m_InfoCardTitle). A window
+    // built while the player had no ship has no title and relabels nothing.
     if (m_InfoCardFacts != nullptr)
     {
         m_InfoCardFacts->HideAndDeactivate();
@@ -3066,13 +3152,10 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         m_InfoCardValues->HideAndDeactivate();
         m_InfoCardInfo->ShowAndActivate();
     }
-    else if (m_ShowShipInfoCard != 0)
+    else if (m_InfoCardTitle != nullptr)
     {
-        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_SHIP_INFOCARD, 0);
-    }
-    else
-    {
-        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_ITEM_INFOCARD, 0);
+        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS,
+                                     m_ShowShipInfoCard != 0 ? IDS_SHIP_INFOCARD : IDS_ITEM_INFOCARD, 0);
     }
 
     if (tradeText && (m_DealerMode != 0 || Dealer != nullptr))
@@ -3545,9 +3628,10 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
         }
     }
 
-    // firstGood is not null-tested.
+    // An item whose archetype no good names (equipment outside the goods list) is not
+    // sellable.
     m_SelectedSellable = 0;
-    if (firstSelected != nullptr && !firstSelected->Equipped && market != nullptr)
+    if (firstSelected != nullptr && firstGood != nullptr && !firstSelected->Equipped && market != nullptr)
     {
         int const type = ClientMarketGetTransactionType(market, firstGood->ID);
         if (type == TRANSACTION_BUY_AND_SELL || type == TRANSACTION_DEMAND_ONLY)

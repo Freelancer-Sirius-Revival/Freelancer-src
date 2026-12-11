@@ -108,6 +108,10 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     {
         do
         {
+            // A model with more .3db parts than MAX_BONE_COUNT (modded data) keeps the first
+            // MAX_BONE_COUNT of them as bones.
+            if (BoneCount >= MAX_BONE_COUNT)
+                break;
             FileSystemDesc childDesc;
             childDesc.Init(findData.cFileName, g_FileSystemName);
             childDesc.FindHandle = (unsigned long)finder;

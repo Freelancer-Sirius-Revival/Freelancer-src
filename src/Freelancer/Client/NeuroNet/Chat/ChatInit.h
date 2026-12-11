@@ -96,6 +96,11 @@ extern std::string g_ChatImageRoot;
 // CHAT_ID_CHANNEL1; CChatTextInputDisplay reads and writes it.
 extern ChatID g_ChatInputTarget;
 
+// The chat input line's width and height ([Chat] input_width and input_height of
+// port_extended.ini); CChatTextInputDisplay::Create sizes the line from them.
+extern float g_ChatInputWidth;
+extern float g_ChatInputHeight;
+
 // The player's chat id: the low word of playerID, byte 2 clear.
 inline ChatID ChatIDForPlayer(unsigned playerID)
 {
@@ -165,12 +170,6 @@ struct ChatDisplaySnapshot
 {
     int Generation = 0;
     RenderDisplayList Display;
-};
-
-enum
-{
-    CHAT_MESSAGE_STORE_MAX_COUNT = 0x20,   // MaxCount
-    CHAT_MESSAGE_STORE_MAX_AGE_MS = 10000   // MaxAgeMs
 };
 
 struct ChatMessageStore

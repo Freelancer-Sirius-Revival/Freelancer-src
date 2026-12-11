@@ -366,7 +366,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
         if (!(entry.DifficultyMin <= entry.DifficultyMax))
             continue;
-        if (!(entry.DifficultyMax <= 100.0f))
+        if (!(entry.DifficultyMax <= g_RmMaxDifficulty))
             continue;
 
         // Clamp both hit point bounds to the archetype maximum when the upper bound exceeds it.

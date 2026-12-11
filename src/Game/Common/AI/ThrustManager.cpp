@@ -18,6 +18,8 @@
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"
 #include "DACOM/DACOM.h"
+#include "Common/PlayerStartStates.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstring>
@@ -29,6 +31,23 @@
 // The squared per-axis change below which SetAxisThrottle and the nudge commit leave the ship
 // alone; the float just above 1e-6.
 constexpr float THRUST_CHANGE_EPSILON = 1.00000011e-06f;
+
+// Variables local to this file.
+namespace
+{
+    // The highest cruise throttle SetThrottle passes on.
+    float s_MaxCruiseThrottle = 1.2f;
+
+    const PortExtended::CKey THRUST_KEYS[] = {
+        PortExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
+                            PortExtended::SIDE_BOTH, "fraction of cruise speed",
+                            "Highest cruise throttle an NPC or the player's autopilot flies at; "
+                            "every higher request is cut to it.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_ThrustKeysRegistration(THRUST_KEYS);
+} // namespace
 
 // The ThrustManager part of SystemManager's setup.
 void ThrustManager::Init(SystemManager* owner)
@@ -44,11 +63,15 @@ void ThrustManager::Init(SystemManager* owner)
     AutoLevel = 1;
     AutoAvoidance = 1;
 
-    // A player ship gets no auto-avoidance.
+    // A player ship gets no auto-avoidance and starts with auto-level as [Player] auto_level
+    // says.
     IObjRW* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
+    {
         AutoAvoidance = 0;
+        AutoLevel = PlayerStart::g_AutoLevel ? 1 : 0;
+    }
 }
 
 // A disengage always runs the body, an engage only while CruiseUnobstructed.
@@ -219,7 +242,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
     if (effectiveMode == THROTTLE_MODE_CRUISE)
     {
-        if (clamped > 1.2f) clamped = 1.2f;
+        if (clamped > s_MaxCruiseThrottle) clamped = s_MaxCruiseThrottle;
         if (clamped < 0.0f) clamped = 0.0f;
 
         bool cruise = false;

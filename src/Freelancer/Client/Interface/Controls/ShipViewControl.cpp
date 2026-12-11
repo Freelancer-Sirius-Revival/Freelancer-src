@@ -20,6 +20,7 @@
 #include "Common/Csys.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -39,6 +40,27 @@ namespace
     // The source path the viewport calls are tagged with.
     char const* const g_ShipViewControlCpp =
         "E:\\FL\\Scratch\\Source\\Client\\Interface\\ShipViewControl.cpp";
+
+    // Whether a preview loaded with a fixed distance places its camera at s_FixedCameraDistance
+    // ([ShipPreview] fixed_camera_distance).
+    bool s_UseFixedCameraDistance = true;
+    // The radius such a preview frames ([ShipPreview] camera_distance).
+    float s_FixedCameraDistance = 14.0f;
+
+    const PortExtended::CKey SHIP_PREVIEW_KEYS[] = {
+        PortExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The ship previews of the ship dealer, the ship trader and the "
+                           "inventory frame every ship at camera_distance; false frames each "
+                           "ship to its own size."),
+        PortExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "Radius those ship previews frame while fixed_camera_distance is "
+                            "on; a larger value moves the camera further out.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
     // Degrees to radians as a float.
     float const DEG_TO_RAD = 0.01745329238474369f;
@@ -879,15 +901,15 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     float const spanZ = bounds.Max.z - bounds.Min.z;
     m_Distance = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
 
-    // Plus the length of the extent centre; 14 when fixed.
+    // Plus the length of the extent centre; s_FixedCameraDistance when fixed.
     float extentRadius = m_Distance;
     Vector extentCentre;
     DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &extentRadius, &extentCentre);
     m_Distance = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
                      extentCentre.x * extentCentre.x) +
                m_Distance;
-    if (fixedDistance)
-        m_Distance = 14.0f;
+    if (fixedDistance && s_UseFixedCameraDistance)
+        m_Distance = s_FixedCameraDistance;
 
     PlaceCamera(1);
     m_ScreenRect[3] = 0;

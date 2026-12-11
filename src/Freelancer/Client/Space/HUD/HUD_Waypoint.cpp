@@ -24,6 +24,7 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
@@ -46,12 +47,30 @@ namespace
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
     float const SCALE_PER_METER = 0.01f;
-    float const REACHED_DISTANCE = 150.0f;
     float const BEST_PATH_MATCH_SQ = 16.0f;
-    float const USER_PICK_DISTANCE = 300.0f;
     float const SPIN_DEG_PER_SECOND = 250.0f;
     float const DEG_TO_RAD = 0.0174532924f;
     double const SAME_SPOT_AXIS = 2.0;
+
+    // The keys of [Waypoint].
+    float s_ReachedDistance = 150.0f;
+    float s_InactiveReachedDistance = 300.0f;
+
+    const PortExtended::CKey WAYPOINT_KEYS[] = {
+        PortExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
+                            PortExtended::SIDE_CLIENT, "m",
+                            "The waypoint the player flies to counts as reached within this "
+                            "distance: the voice plays and the next waypoint follows.")
+            .AtLeast(0.0),
+        PortExtended::Float("Waypoint", "inactive_reached_distance", &s_InactiveReachedDistance,
+                            300.0f, PortExtended::SIDE_CLIENT, "m",
+                            "While no waypoint object is shown, the first player waypoint "
+                            "within this distance counts as reached and is removed with every "
+                            "waypoint before it.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_WaypointKeysRegistration(WAYPOINT_KEYS);
 
     // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)
@@ -255,8 +274,8 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 m_Scale = static_cast<float>(static_cast<double>(SCALE_PER_METER) * dist);
             }
 
-            // First time within 150 m -- reached.
-            if (m_Reached == 0 && dist < REACHED_DISTANCE)
+            // First time within s_ReachedDistance (150 m) -- reached.
+            if (m_Reached == 0 && dist < s_ReachedDistance)
             {
                 m_Reached = 1;
                 QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
@@ -279,15 +298,15 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     }
     else
     {
-        // No live waypoint -- the first player waypoint within 300 m counts as reached, and it
-        // and every entry before it are removed.
+        // No live waypoint -- the first player waypoint within s_InactiveReachedDistance
+        // (300 m) counts as reached, and it and every entry before it are removed.
         int const count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
             PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
             if (record == nullptr)
                 continue;
-            if (!(Distance(player->GetPosition(), record->Pos) < USER_PICK_DISTANCE))
+            if (!(Distance(player->GetPosition(), record->Pos) < s_InactiveReachedDistance))
                 continue;
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);

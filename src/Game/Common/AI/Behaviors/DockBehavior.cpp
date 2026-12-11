@@ -29,6 +29,14 @@ namespace
     // The squared distance to the dock object within which a player's dock request goes on
     // ([Docking] max_request_distance of port_extended.ini).
     float s_DockRequestRangeSq = 10000.0f * 10000.0f;
+    // The distance at which the dock goto ends; the approach goes on within 1.05 times it.
+    float s_DockApproachRange = 1000.0f;
+    // The speed cap of the last legs into a station or ship bay.
+    float s_DockBayApproachSpeed = 18.0f;
+    // Whether CheckClearanceProgress (the Dock maneuver's evaluation) passes over a freighter
+    // or a capital ship as target.
+    bool s_DockIgnoresFreighters = true;
+    bool s_DockIgnoresCapitalShips = true;
 
     const PortExtended::CKey DOCK_KEYS[] = {
         PortExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
@@ -37,6 +45,25 @@ namespace
                             "fails at once with the 'dock too far' voice.")
             .AtLeast(0.0)
             .Squared(),
+        PortExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Distance from the dock object at which a docking ship ends its "
+                            "flight there and starts the approach; the approach goes on while "
+                            "the ship stays within 1.05 times it.")
+            .AtLeast(1.0),
+        PortExtended::Float("Docking", "bay_approach_speed", &s_DockBayApproachSpeed, 18.0f,
+                            PortExtended::SIDE_BOTH, "m/s",
+                            "Speed limit of a docking ship on the last legs into the bay of a "
+                            "station, base or ship.")
+            .AtLeast(1.0),
+        PortExtended::Bool("Docking", "ignore_freighters", &s_DockIgnoresFreighters, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The Dock maneuver is not offered with a freighter targeted; false "
+                           "offers it for a freighter that has dock hardpoints."),
+        PortExtended::Bool("Docking", "ignore_capital_ships", &s_DockIgnoresCapitalShips, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The Dock maneuver is not offered with a capital ship targeted; "
+                           "false offers it for a capital ship that has dock hardpoints."),
     };
 
     PortExtended::CRegistration s_DockKeysRegistration(DOCK_KEYS);
@@ -509,11 +536,26 @@ EvaluateResult CDockBehavior::CheckClearanceProgress()
 
     unsigned int type = 0;   // the original leaves this unset; GetType always writes it
     candidate->GetType(type);
-    if ((type & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
+
+    // The types docked at, and those of them that need dock hardpoints. A freighter or capital
+    // ship counts with the latter when its ignore key is off.
+    unsigned int dockTypes = OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING;
+    unsigned int hardpointTypes = OBJ_DOCKING_RING | OBJ_STATION;
+    if (!s_DockIgnoresFreighters)
+    {
+        dockTypes |= OBJ_FREIGHTER;
+        hardpointTypes |= OBJ_FREIGHTER;
+    }
+    if (!s_DockIgnoresCapitalShips)
+    {
+        hardpointTypes |= OBJ_CAPITAL;
+    }
+
+    if ((type & dockTypes) != 0)
     {
         if ((type & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) == 0)
         {
-            if ((type & (OBJ_DOCKING_RING | OBJ_STATION)) == 0)
+            if ((type & hardpointTypes) == 0)
                 return EVAL_SKIP;
             if (!candidate->HasDockHardpoints())
                 return EVAL_SKIP;
@@ -566,7 +608,7 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
 
     // A zero direction: send the pilot a goto directive instead.
     pub::AI::CDirectiveGotoOp op;
-    op.ArrivalRange = 1000.0f;
+    op.ArrivalRange = s_DockApproachRange;
     op.FlyThrough = 1;
     IObjRW const* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (proxObj != nullptr)
@@ -635,7 +677,7 @@ void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
 // The dock state machine's state-entry function. Called from RecomputeApproach(),
 // OnWatchedObjectDestroyed(), OnResult() and UpdateApproachTail().
 // Radii set per state: 64.0f / 10.0f / 15.0f / 25.0f and m_DockPointRadius * 0.6; approach
-// speed caps 10.0f and 18.0f, otherwise 1000.0f.
+// speed caps 10.0f and s_DockBayApproachSpeed, otherwise 1000.0f.
 // Retail: 0x062c3d10
 void CDockBehavior::EnterState(DockState newState)
 {
@@ -660,7 +702,7 @@ void CDockBehavior::EnterState(DockState newState)
         m_GotoDirective.NavPilotPtr = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
 
         pub::AI::CDirectiveGotoOp op;
-        op.ArrivalRange = 1000.0f;
+        op.ArrivalRange = s_DockApproachRange;
         op.FlyThrough = 1;
 
         IObjRW* proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
@@ -820,7 +862,7 @@ void CDockBehavior::EnterState(DockState newState)
         m_Move.SetPosition(m_InterceptPoint);
         m_Move.SetArrivalRange(10.0f);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = 18.0f;
+        m_MaxApproachSpeed = s_DockBayApproachSpeed;
         m_Move.SetOffset(m_HPMountOffset);
         return;
     case DOCK_STATE_MIDDLE_POINT:
@@ -839,7 +881,7 @@ void CDockBehavior::EnterState(DockState newState)
         m_Move.SetPosition(m_DestPoint);
         m_Move.SetArrivalRange(15.0f);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = 18.0f;
+        m_MaxApproachSpeed = s_DockBayApproachSpeed;
         return;
     case DOCK_STATE_SPLINE:
         BuildFinalApproachSpline();
@@ -881,7 +923,7 @@ void CDockBehavior::EnterState(DockState newState)
         }
         m_Face.SetBasis(m_DockOrient);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = 18.0f;
+        m_MaxApproachSpeed = s_DockBayApproachSpeed;
         if ((m_TargetType & OBJ_DOCKING_RING) != 0)
             break;
         m_SysMgr->GunGroups.SetShieldActive(0);
@@ -1264,7 +1306,7 @@ int CDockBehavior::UpdateApproachTail()
 //   SPLINE                -> range test only when m_RequestPending or m_ApproachCleared
 //   anything else         -> true
 // The range test is IsWithinInterceptRangeOfIface on the own ship's target record and the
-// watched object with float(1000.0f * 1.05).
+// watched object with float(s_DockApproachRange * 1.05).
 // Retail: 0x062c4530
 bool CDockBehavior::CheckCanProceed()
 {
@@ -1303,7 +1345,7 @@ bool CDockBehavior::CheckCanProceed()
     }
 
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
-    float const range = (float)(1000.0 * 1.05);           // float times double
+    float const range = (float)((double)s_DockApproachRange * 1.05);   // float times double
     return IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, range);
 }
 

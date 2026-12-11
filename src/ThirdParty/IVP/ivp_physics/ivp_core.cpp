@@ -22,6 +22,9 @@
 #include <cstring>
 #include <new>
 
+bool g_IvpSlowMotionExtraDamping = true;
+bool g_IvpFreezeRestingCores = true;
+
 // The Robin-Hood key -> value store behind IVP_Core::ObjectHashMap in
 // hashmap mode is IVP_VHash_Store: IVP_Core::remove_object below destroys it, and
 // find_object_hash_entry() / register_object_hash_entry() /
@@ -1124,7 +1127,7 @@ void IVP_Core::apply_velocity_damping(float DeltaTime, const Vector* RotDampVec,
 // Retail: 0x06346980
 void IVP_Core::damp_velocities(float DeltaTime)
 {
-    if (!(static_cast<int8_t>(MovementState & 0xFFu) < IVP_MT_SLOW))
+    if (g_IvpSlowMotionExtraDamping && !(static_cast<int8_t>(MovementState & 0xFFu) < IVP_MT_SLOW))
     {
         Vector FudgedRotDamp;
         FudgedRotDamp.x = RotSpeedDamp.x + 0.1f;
@@ -1276,10 +1279,11 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
     if (!bShortMoved)
     {
         // ((t.base - last.base) + t.offset) - last.offset
-        // against Environment->freeze_check_dtime; not greater (or unordered) -> 2, else 3.
+        // against Environment->freeze_check_dtime; not greater (or unordered) -> 2, else 3
+        // (2 always when g_IvpFreezeRestingCores is off).
         const double Elapsed = (((double)(CurrentTimeBase) - TimeOfLastMotion.time_base) + CurrentTimeOffset) -
                                TimeOfLastMotion.time_offset;
-        return !(Elapsed > Environment->freeze_check_dtime) ? 2 : 3;
+        return !(Elapsed > Environment->freeze_check_dtime) || !g_IvpFreezeRestingCores ? 2 : 3;
     }
 
     // Short-term checkpoint. Sum = offset + base stays on

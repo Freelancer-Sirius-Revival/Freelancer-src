@@ -47,10 +47,6 @@ namespace
     // The map plane's depth in front of the camera, in double (the same constant
     // MapPointUnderCursor uses; NNNavMapUpdate.cpp).
     double const NAV_MAP_PLANE_DEPTH = -0.55;
-    // A view switch's transition time.
-    float const NAV_MAP_VIEW_SWITCH_SECONDS = 0.4f;
-    // A zoom-out's transition time.
-    float const NAV_MAP_ZOOM_OUT_SECONDS = 1.5f;
     // The object tools' spacing around the cursor (ShowObjectTools).
     float const NAV_MAP_TOOL_SPACING = 0.038f;
     // ShowObjectTools opens no tools right of U 0.81 and below V -0.0133 in the political and
@@ -177,7 +173,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Transition = 1;
         m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
         m_TransitionTime = 0.0f;
-        m_TransitionDuration = NAV_MAP_VIEW_SWITCH_SECONDS;
+        m_TransitionDuration = g_NavMapViewSwitchSeconds;
         PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
         return 0;
     }
@@ -482,7 +478,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_Transition = 1;
             m_TransitionView = NAV_MAP_VIEW_SYSTEM;
             m_TransitionTime = 0.0f;
-            m_TransitionDuration = NAV_MAP_VIEW_SWITCH_SECONDS;
+            m_TransitionDuration = g_NavMapViewSwitchSeconds;
             PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
             return 1;
         }
@@ -494,7 +490,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED || m_Dragging != 0)
             return 1;
 
-        // Zoomed in -- back out to the whole system over 1.5 s. Retail first stores
+        // Zoomed in -- back out to the whole system (over 1.5 s by default). Retail first stores
         // m_TransitionDelta z as -m_PanOffset z and then overwrites it.
         HideObjectTools();
         double const distance = (double)m_MapExtentX / (double)m_ZoomScale;
@@ -507,7 +503,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_TransitionDelta.z = (float)((double)m_MapExtentX - distance);
         m_TransitionView = NAV_MAP_VIEW_SYSTEM;
         m_TransitionTime = 0.0f;
-        m_TransitionDuration = NAV_MAP_ZOOM_OUT_SECONDS;
+        m_TransitionDuration = g_NavMapZoomOutSeconds;
         NNToolTipHideGlobal();
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_OUT);
         return 1;
@@ -998,12 +994,15 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         {
             if (baseID != 0)
             {
-                unsigned char const section1 =
-                    ((visit & VISIT_COMMODITIES) != 0 && entry->ShowCommodities != 0) ? 1 : 0;
-                unsigned char const section2 =
-                    ((visit & VISIT_EQUIPMENT) != 0 && entry->ShowEquipment != 0) ? 1 : 0;
-                unsigned char const section3 =
-                    ((visit & VISIT_SHIPS) != 0 && entry->ShowShips != 0) ? 1 : 0;
+                unsigned char const section1 = (g_InfoCardBaseCommodities &&
+                                                 (visit & VISIT_COMMODITIES) != 0 &&
+                                                 entry->ShowCommodities != 0) ? 1 : 0;
+                unsigned char const section2 = (g_InfoCardBaseEquipment &&
+                                                 (visit & VISIT_EQUIPMENT) != 0 &&
+                                                 entry->ShowEquipment != 0) ? 1 : 0;
+                unsigned char const section3 = (g_InfoCardBaseShips &&
+                                                 (visit & VISIT_SHIPS) != 0 &&
+                                                 entry->ShowShips != 0) ? 1 : 0;
                 NNHelpAppendBaseGoods(&card, baseID, section1, section2, section3);
             }
             if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)

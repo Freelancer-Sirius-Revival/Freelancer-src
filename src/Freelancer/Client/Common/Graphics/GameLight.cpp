@@ -11,6 +11,7 @@
 
 #include "Common/Csys.h"
 #include "Common/Heap.h"
+#include "Common/Hierarchy.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -581,6 +582,28 @@ void CGameLight::ReleaseAll()
         int const remaining = --light->m_RefCount;
         if (remaining <= 0)
             GameLightCallDestroy(light);
+        light = next;
+    }
+}
+
+void CGameLight::DetachInstance(long instance)
+{
+    // Each light's next is read first: AnimDetach and Disable unlink the light and may delete
+    // it, never another one.
+    CGameLight* light = g_GameLightHead;
+    while (light != nullptr)
+    {
+        CGameLight* const next = light->m_ListNext;
+        long const attached = (long)light->m_EngineIndex;
+        if (attached != -1 && (attached == instance || IsDescendant(instance, attached)))
+        {
+            light->m_EngineIndex = 0xffffffff;
+            // AnimDetach disables the light as well.
+            if (light->m_Anim.Keys != nullptr)
+                light->AnimDetach();
+            else
+                light->Disable();
+        }
         light = next;
     }
 }

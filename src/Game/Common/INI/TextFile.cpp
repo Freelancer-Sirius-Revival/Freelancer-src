@@ -435,8 +435,8 @@ LineParser32& LineParser32::operator=(LineParser32 const& other)
 
 // Retail: 0x06263040
 TextFile32::TextFile32()
+    : LineNum(0)
 {
-    // The same body as the FileMap constructor: LineNum is not written.
 }
 
 // Retail: 0x06263070

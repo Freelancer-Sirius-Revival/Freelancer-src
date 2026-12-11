@@ -56,8 +56,8 @@ namespace
     // The "any state" passed to CRandomMissionObject::OnStateEvent.
     int const DM_ANY_STATE = -1;
 
-    // The router lookup of a runtime machine id; a missing id gives null, which the callers
-    // then call through, as in the original.
+    // The router lookup of a runtime machine id; a missing id gives null. The callers take a
+    // running machine the router no longer holds as no running machine.
     CRmRuntimeMachine* DmLookupMachine(unsigned int id)
     {
         CMessageHandler* const handler = g_MessageRouter->LookupHandlerByID(id);
@@ -104,7 +104,11 @@ CDestroyMission::~CDestroyMission()
 int CDestroyMission::GetTargetSystemID()
 {
     if (!m_RunningMachines.empty())
-        return (int)DmLookupMachine(m_RunningMachines[0])->GetSystemID();
+    {
+        CRmRuntimeMachine* const machine = DmLookupMachine(m_RunningMachines[0]);
+        if (machine != nullptr)
+            return (int)machine->GetSystemID();
+    }
     return (int)m_DestSystem->GetSystemID();
 }
 
@@ -124,7 +128,11 @@ bool CDestroyMission::FailOnPlayerDeath()
 void CDestroyMission::EndMission()
 {
     for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
-        DmLookupMachine(m_RunningMachines[index])->Shutdown();
+    {
+        CRmRuntimeMachine* const machine = DmLookupMachine(m_RunningMachines[index]);
+        if (machine != nullptr)
+            machine->Shutdown();
+    }
     CMissionObject::EndMission();
 }
 
@@ -197,8 +205,8 @@ void CDestroyMission::CreateRuntimeMachines()
         CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;
         CreateRmRuntimeMachine(offer, &machine);
-        // No null test, as in the original: an offer type outside 1..3 leaves machine null
-        // and GetID is called through it.
+        // Every offer comes from the destroy-solars or the assassinate filter, whose machine
+        // types (1..3) all build a machine.
         unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
         AddStateMachine(machine);
         AppendUnique(&m_PendingMachines, id);
@@ -259,7 +267,9 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                     static_cast<pub::Controller::PlayerSaveMessage const*>(controller->DataPtr);
                 if (pub::SinglePlayer() && save->PlayerID == PlayerState->GetPlayerID())
                 {
-                    if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())
+                    CRmRuntimeMachine* const first =
+                        m_RunningMachines.empty() ? nullptr : DmLookupMachine(m_RunningMachines[0]);
+                    if (first == nullptr || first->CanSave())
                     {
                         FILE* file = save->File;
                         fprintf(file, "[RandomMission]\n");

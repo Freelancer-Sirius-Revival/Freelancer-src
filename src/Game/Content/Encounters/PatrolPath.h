@@ -40,6 +40,10 @@ enum PathUsage
     PATH_USAGE_TRADE = 0x10     // "trade"
 };
 
+// The squared distance from a path point within which a dockable object is registered with
+// the point (RegisterObject; CSystemInfo looks for paths in the zones within its root).
+extern float g_PatrolPathObjectDistanceSq;
+
 // One zone path of a system: the polyline through the zones sharing a path_label, the
 // objects near its points and the steps of each zone.
 struct PatrolPath
@@ -60,8 +64,8 @@ struct PatrolPath
     PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                 CSystemInfo* inSystem);
 
-    // Records objectID against every point closer than 5000 to
-    // position; true when at least one point was.
+    // Records objectID against every point closer than the root of
+    // g_PatrolPathObjectDistanceSq to position; true when at least one point was.
     bool RegisterObject(unsigned int objectID, Vector const* position);
     // out = copies of the objects (each once) of type typeMask near
     // a point with index in [first, last] (-1 = the path's first / last point); when

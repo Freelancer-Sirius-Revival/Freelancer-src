@@ -108,6 +108,12 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	}
 
 	serviceProvider = new (std::nothrow) CServiceProvider;
+	// The provider cannot be allocated when memory is exhausted; the graph is not built.
+	if (serviceProvider == nullptr)
+	{
+		hr = E_OUTOFMEMORY;
+		goto Epilogue;
+	}
 	g_ServiceProvider = (IUnknown*)serviceProvider;
 	serviceProvider->AddRef();
 

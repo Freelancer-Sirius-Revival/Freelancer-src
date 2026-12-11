@@ -31,6 +31,7 @@
 #include "../ServerInternal.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
+#include "Common/PortExtended.h"
 #include <windows.h>
 #include <cmath>
 #include <cstring>
@@ -58,6 +59,20 @@ namespace
     std::set<unsigned int> g_SpaceObjCreatedShips;
 
     std::map<unsigned int, unsigned int> g_SpaceObjShipControllers;
+
+    // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
+    bool s_PlaySpaceScripts = true;
+
+    const PortExtended::CKey PUB_SPACE_KEYS[] = {
+        PortExtended::Bool("Missions", "play_space_scripts", &s_PlaySpaceScripts, true,
+                           PortExtended::SIDE_SERVER,
+                           "Missions play their in-space cutscenes (scripted camera, effects "
+                           "and sounds). Off: the server sends none; the mission's own steps "
+                           "round each cutscene (an invincible player ship, silent NPCs) still "
+                           "run."),
+    };
+
+    PortExtended::CRegistration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
 } // namespace
 
 namespace pub {
@@ -87,7 +102,11 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     request.CostumeHead = info.CostumeHead;
     request.CostumeRightHand = info.CostumeRightHand;
     request.CostumeLeftHand = info.CostumeLeftHand;
+    // A count above the accessory slots (a caller's costume with more accessories) is cut to
+    // COSTUME_ACCESSORY_CAPACITY; a count <= 0 copies nothing.
     request.CostumeAccessoryCount = info.CostumeAccessoryCount;
+    if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
     for (int index = 0; index < request.CostumeAccessoryCount; ++index)
         request.CostumeAccessory[index] = info.CostumeAccessory[index];
     request.ReputationRank = info.ReputationRank;
@@ -180,7 +199,10 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         request.CostumeHead = solarInfo.CostumeHead;
         request.CostumeRightHand = solarInfo.CostumeRightHand;
         request.CostumeLeftHand = solarInfo.CostumeLeftHand;
+        // As in Create: the count is cut to the accessory slots.
         request.CostumeAccessoryCount = solarInfo.CostumeAccessoryCount;
+        if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+            request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
         for (int index = 0; index < request.CostumeAccessoryCount; ++index)
             request.CostumeAccessory[index] = solarInfo.CostumeAccessory[index];
         request.VoiceID = solarInfo.VoiceID;
@@ -923,6 +945,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 // Retail: 0x06cf9b40
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
                                           const int& cameraMode, unsigned int clientID, const char* scriptName) {
+    if (!s_PlaySpaceScripts) return -4;
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     ServerRequestSpaceScriptInfo payload;
     payload.ObjectID = objIDRef;

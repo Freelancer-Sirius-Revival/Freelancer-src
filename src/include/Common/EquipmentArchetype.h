@@ -146,6 +146,8 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
+        // [Equipment] armor_is_attached of port_extended.ini, false by default.
+        virtual bool IsAttached() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
         // CRepairDroidArchetype, CRepairKitArchetype and CShieldBatteryArchetype (the same
@@ -322,6 +324,8 @@ namespace Archetype
         explicit CLightArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
+        // [Equipment] light_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        virtual HPAttachmentType GetHPType() const;
 
         bool AlwaysOn;       // always_on, default true
         bool DockingLight;   // docking_light, default false
@@ -363,6 +367,8 @@ namespace Archetype
     public:
         explicit CAttachedFXEquipArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
+        // [Equipment] attached_fx_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        virtual HPAttachmentType GetHPType() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
         // CLootCrateArchetype (the same bare equipment shape).
@@ -411,6 +417,8 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
+        // [Equipment] cloaking_device_hp_type of port_extended.ini, HP_TYPE_NONE by default.
+        virtual HPAttachmentType GetHPType() const;
 
         // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CCloakingDeviceArchetype& operator=(CCloakingDeviceArchetype const& other);

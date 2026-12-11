@@ -27,6 +27,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Resources/StringIDs.h"
+#include "Common/PortExtended.h"
 
 #include <algorithm>
 #include <cmath>
@@ -43,6 +44,33 @@
 // =======================================================================================
 
 std::vector<RmRankDifficulty> g_RmRankDifficulties;
+float g_RmMaxDifficulty = 100.0f;
+
+// Keys local to this file.
+namespace
+{
+    // PickRmMissionDifficulty draws a multiplayer difficulty evenly between the base's minimum
+    // and maximum ([RandomMission] mp_even_difficulty).
+    bool s_MpEvenDifficulty = false;
+
+    const PortExtended::CKey RANDOM_MISSION_DB_KEYS[] = {
+        PortExtended::Bool("RandomMission", "mp_even_difficulty", &s_MpEvenDifficulty, false,
+                           PortExtended::SIDE_SERVER,
+                           "In multiplayer a job's difficulty is drawn evenly between the "
+                           "base's minimum and maximum difficulty (mbases.ini). Off: two jobs in "
+                           "three get a raised maximum, and the draw leans towards the "
+                           "minimum."),
+        PortExtended::Float("RandomMission", "max_difficulty", &g_RmMaxDifficulty, 100.0f,
+                            PortExtended::SIDE_SERVER, "difficulty",
+                            "Highest random mission difficulty: rank_diff lines, mbases.ini misn "
+                            "lines and picked jobs are clamped to it, offers and bonus loot "
+                            "entries above it are dropped. Difficulties above the last Diff2Money.ini "
+                            "line pay nothing, so such offers are dropped too.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
+} // namespace
 
 // [RankDiffDB] rank_diff = <stage name>, <difficulty>.
 // Retail: 0x06f4a9f0
@@ -70,12 +98,12 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
             lastStage = FindContentStageValue(reader->GetValueString(0), lastStage);
             record.Stage = lastStage;
 
-            // x87 compare order: 100.0 when the floored value is not below 100 (NaN
+            // x87 compare order: g_RmMaxDifficulty when the floored value is not below it (NaN
             // included); else 0.0 when v < 0, else v.
             float const value = reader->GetValueFloat(1);
             float const floor = (value < 0.0f) ? 0.0f : value;
-            if (!(floor < 100.0f))
-                record.Difficulty = 100.0f;
+            if (!(floor < g_RmMaxDifficulty))
+                record.Difficulty = g_RmMaxDifficulty;
             else if (value < 0.0f)
                 record.Difficulty = 0.0f;
             else
@@ -104,12 +132,12 @@ void __cdecl ClearRankDifficulties()
 // Helpers local to this file.
 namespace
 {
-    // The clamp used three times by PickRmMissionDifficulty; !(low < 100) includes unordered.
+    // The clamp used three times by PickRmMissionDifficulty; !(low < max) includes unordered.
     float ClampRmDifficulty(double value)
     {
         double const low = (0.0 > value) ? 0.0 : value;
-        if (!(low < 100.0))
-            return 100.0f;
+        if (!(low < (double)g_RmMaxDifficulty))
+            return g_RmMaxDifficulty;
         if (0.0 > value)
             return 0.0f;
         return (float)value;
@@ -133,6 +161,14 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     double const rankStep = (double)1.3689f;
     if (!pub::SinglePlayer())
     {
+        if (s_MpEvenDifficulty)
+        {
+            // min + (max - min) * rand() * 2^-15, unclamped.
+            double const fraction = (double)rand() * (double)(1.0f / 32768.0f);
+            return (float)(((double)maxDifficulty - (double)minDifficulty) * fraction +
+                           (double)minDifficulty);
+        }
+
         // Two times out of three the top grows by rankStep^(2, 4 or 6).
         if (rand() % 3 != 0)
         {

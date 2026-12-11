@@ -25,6 +25,7 @@
 #include "ClientObjDB.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "EngBase/EngBase.h"
 #include "Space/PlayerSpawn.h"
 #include "Network/ServerConnect.h"
@@ -46,6 +47,20 @@ namespace
     // SpawnPartDebris's FDUMP file argument.
     char const g_EquippedObjSourceFile[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
+
+    // FireWeapons without a list of ids (the fire command) also fires the countermeasure
+    // droppers ([Countermeasure] fire_with_weapons).
+    bool s_FireCountermeasuresWithWeapons = true;
+
+    const PortExtended::CKey EQUIPPED_OBJ_KEYS[] = {
+        PortExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The fire weapons command also drops countermeasures from every "
+                           "active countermeasure dropper; false leaves them to the "
+                           "countermeasure command."),
+    };
+
+    PortExtended::CRegistration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
 } // namespace
 
 // ===========================================================================
@@ -826,6 +841,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             {
                 CELauncher* const launch = CELauncher::Cast(node->Wrapper->GetEquip());
                 if (launch == nullptr || !launch->IsActive())
+                    continue;
+                if (!s_FireCountermeasuresWithWeapons &&
+                    launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
                 unsigned char firedFlag = 0;

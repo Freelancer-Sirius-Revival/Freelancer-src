@@ -366,7 +366,7 @@ public:
     // The first prop in m_Props named name, or null.
     CObjectProp* FindProp(char const* name);
 
-    // Append prop to m_Props (no bound check).
+    // Append prop to m_Props; with the table full the prop is left out.
     void AddProp(CObjectProp* prop);
 
     // m_CameraMoving: a room camera move is running. Callers: the NavBar and the gameflow

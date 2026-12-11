@@ -495,6 +495,9 @@ void CRoomRuntime::LoadProps()
         RoomPropInfo const* record = m_Room->Props[index];
         if (!RtcSlider::IsEnabled((unsigned long)record->PriorityID))
             continue;
+        // A room with more props than the table holds (modded room data) keeps the first 0x80.
+        if (m_PropCount >= (int)(sizeof(m_Props) / sizeof(m_Props[0])))
+            break;
 
         PropData data;
         data.TemplateObject = record->TemplateName;
@@ -539,7 +542,10 @@ CObjectProp* CRoomRuntime::FindProp(char const* name)
 // Retail: 0x0044a380
 void CRoomRuntime::AddProp(CObjectProp* prop)
 {
-    // No bound check.
+    // With the table full (a script spawning props into a room that has 0x80) the prop is
+    // left out of the room: it is neither drawn nor freed with the room.
+    if (m_PropCount >= (int)(sizeof(m_Props) / sizeof(m_Props[0])))
+        return;
     m_Props[m_PropCount] = prop;
     ++m_PropCount;
 }
@@ -1637,6 +1643,10 @@ void CRoomRuntime::LoadFlashlights()
         int lightIndex = 0;
         for (lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
         {
+            // A room with more flashlights than the table holds (modded room data) keeps the
+            // first 0x200.
+            if (m_FlashlightCount >= (int)(sizeof(m_Flashlights) / sizeof(m_Flashlights[0])))
+                return;
             float const phase =
                 (float)(-((double)lightIndex * (double)step));
             float const bulbSize = (float)((double)set->GetScale() * 0.25);
@@ -1673,16 +1683,21 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
         runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
-    // One light wrapper per RoomData light, no bound check.
+    // One light wrapper per RoomData light. A room with more lights than the table holds
+    // (modded room data) keeps the first 0x80.
+    int lightCount = (int)room->Lights.size();
+    int const lightCapacity = (int)(sizeof(runtime->m_RoomLights) / sizeof(runtime->m_RoomLights[0]));
+    if (lightCount > lightCapacity)
+        lightCount = lightCapacity;
     int lightIndex = 0;
-    for (lightIndex = 0; lightIndex < (int)room->Lights.size(); ++lightIndex)
+    for (lightIndex = 0; lightIndex < lightCount; ++lightIndex)
     {
         RoomLightInfo* light = room->Lights[lightIndex];
         runtime->m_RoomLights[lightIndex] = GFLightWrapperCreate(
             &light->Frame, &light->D3d,
             &light->Direction, light->Type);
     }
-    runtime->m_RoomLightCount = (int)room->Lights.size();
+    runtime->m_RoomLightCount = lightCount;
 
     CRoomCamera* cam = RoomCameraCreate();
     runtime->m_Camera = cam;

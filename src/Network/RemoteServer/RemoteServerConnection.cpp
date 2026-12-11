@@ -16,6 +16,7 @@
 #include "Common/CmnMisc.h"
 // CollisionGroupDesc's complete definition, for IClient::SendServerSetCollisionGroups.
 #include "Common/Archetype.h"
+#include "Common/PortExtended.h"
 #include "DALib/Net.h"
 #include "RPC/Packet.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
@@ -37,6 +38,19 @@ namespace
     // The stack buffer PushToServer encodes one packet into.
     constexpr unsigned int ENCODE_BUFFER_SIZE = 0x2800;
 
+    // The largest packet PushToServer sends; above ENCODE_BUFFER_SIZE a packet that does not fit
+    // the stack buffer is encoded into a heap buffer of this size.
+    int s_MaxClientPacketSize = 0x2800;
+
+    const PortExtended::CKey PACKET_KEYS[] = {
+        PortExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
+                          PortExtended::SIDE_CLIENT, "bytes",
+                          "Largest packet the game sends to the server; a larger one is not sent.")
+            .Range(10240.0, 16777216.0),
+    };
+
+    PortExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
@@ -47,10 +61,14 @@ namespace
         g_ClientModule = LoadLibraryA(modulePath);
         if (g_ClientModule == nullptr)
             return g_LoadedClient;
+        // freelancer.exe exports both getters. A module without one of them (another host
+        // program) leaves that interface null, as a module that does not load leaves both.
         GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetClientInterface"));
-        g_LoadedClient = clientGetter();
+        if (clientGetter != nullptr)
+            g_LoadedClient = clientGetter();
         GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetChatClientInterface"));
-        g_LoadedChatClient = chatGetter();
+        if (chatGetter != nullptr)
+            g_LoadedChatClient = chatGetter();
         return g_LoadedClient;
     }
 
@@ -125,8 +143,11 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
         if (result) {
             // Each registration returns 0 on success, and the first failure skips the rest.
             // result is already true here and nothing clears it, so a failed registration does
-            // not make Startup fail, as in the original.
+            // not make Startup fail, as in the original. A null factory (its first allocation
+            // failed) does: every sender allocates through it.
             m_PacketFactory = RPCGetRemotePacketFactory();
+            if (m_PacketFactory == nullptr)
+                result = false;
             if (m_PacketFactory != nullptr &&
                 RegisterClientPackets(m_PacketFactory) == 0 &&
                 RegisterCommonPackets(m_PacketFactory) == 0 &&
@@ -173,6 +194,21 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     unsigned int length;
     if (packet->Encode(&bufferStart, sizeof(buffer), &length) == 0) {
         m_Connection->Send(buffer, length);
+        packet->Release();
+        return;
+    }
+
+    if ((unsigned int)s_MaxClientPacketSize > sizeof(buffer))
+    {
+        unsigned char* const heapBuffer =
+            static_cast<unsigned char*>(malloc((size_t)s_MaxClientPacketSize));
+        if (heapBuffer != nullptr)
+        {
+            unsigned char* heapStart = heapBuffer;
+            if (packet->Encode(&heapStart, (unsigned int)s_MaxClientPacketSize, &length) == 0)
+                m_Connection->Send(heapBuffer, length);
+            free(heapBuffer);
+        }
     }
     packet->Release();
 }
@@ -266,20 +302,23 @@ void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
     g_StartupClient->DisconnectClient(0);
 }
 
-// Skips the seven-character URL prefix of serverName and queues one connect attempt per port,
-// right to left.
+// Skips the seven-character URL prefix of serverName ("tcpip, ", CLoginMgr::Connect) and queues
+// one connect attempt per port, right to left.
 // Retail: 0x06bd9b50
 void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password)
 {
+    const ptrdiff_t URL_PREFIX_LENGTH = 7;
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
     m_Connection->SetGUID(applicationGUID);
     char* copy = _strdup(serverName);
     char* host = copy;
     char* separator = std::strrchr(copy, ':');
-    if (separator != nullptr) {
+    // A name whose part before the last ':' is shorter than the prefix (passed by a host program
+    // other than freelancer.exe) queues no attempt, as a name without ':' does.
+    if (separator != nullptr && separator - copy >= URL_PREFIX_LENGTH) {
         char* ports = separator + 1;
         *separator = '\0';
-        host += 7;
+        host += URL_PREFIX_LENGTH;
         char* comma = std::strrchr(ports, ',');
         wchar_t address[1024];
         while (comma != nullptr) {

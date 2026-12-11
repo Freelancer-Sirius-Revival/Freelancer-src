@@ -10,6 +10,7 @@
 #pragma once
 
 #include "NNInventory.h"
+#include "Common/Archetype.h"
 
 #include <list>
 
@@ -34,6 +35,65 @@ enum BuyLimitReason
     BUY_REASON_SHIELD_BATTERY_LIMIT = 10, // the ship's shield battery cap
     BUY_REASON_AMMO_LIMIT = 11          // MAX_PLAYER_AMMO
 };
+
+// [Dealer] rank_requirement and rank_requirement_in_multiplayer of port_extended.ini (defined in
+// NNDealer.cpp): the dealers refuse goods and ships above the player's rank, in single player and,
+// with the second, in multiplayer.
+extern bool g_DealerRankRequirement;
+extern bool g_DealerRankRequirementInMultiplayer;
+
+// Whether the dealers test the player's rank in this game.
+bool DealerRankRequirementApplies();
+
+// The equipment classes of the class lists of port_extended.ini ([Dealer] unsellable_classes,
+// untransferable_classes, [ShipDealer] classes_left_on_old_ship), one bit each from
+// A_CLASS_COMMODITY on.
+enum DealerClassBit : unsigned int
+{
+    DEALER_CLASS_COMMODITY = 1u << (Archetype::A_CLASS_COMMODITY - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_POWER = 1u << (Archetype::A_CLASS_POWER - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_ENGINE = 1u << (Archetype::A_CLASS_ENGINE - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_SHIELD_GENERATOR =
+        1u << (Archetype::A_CLASS_SHIELD_GENERATOR - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_THRUSTER = 1u << (Archetype::A_CLASS_THRUSTER - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_GUN = 1u << (Archetype::A_CLASS_GUN - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_MINE_DROPPER =
+        1u << (Archetype::A_CLASS_MINE_DROPPER - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_COUNTER_MEASURE_DROPPER =
+        1u << (Archetype::A_CLASS_COUNTER_MEASURE_DROPPER - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_SCANNER = 1u << (Archetype::A_CLASS_SCANNER - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_LIGHT = 1u << (Archetype::A_CLASS_LIGHT - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_TRACTOR = 1u << (Archetype::A_CLASS_TRACTOR - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_ATTACHED_FX =
+        1u << (Archetype::A_CLASS_ATTACHED_FX - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_INTERNAL_FX =
+        1u << (Archetype::A_CLASS_INTERNAL_FX - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_REPAIR_DROID =
+        1u << (Archetype::A_CLASS_REPAIR_DROID - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_REPAIR_KIT =
+        1u << (Archetype::A_CLASS_REPAIR_KIT - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_SHIELD_BATTERY =
+        1u << (Archetype::A_CLASS_SHIELD_BATTERY - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_CLOAKING_DEVICE =
+        1u << (Archetype::A_CLASS_CLOAKING_DEVICE - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_MUNITION = 1u << (Archetype::A_CLASS_MUNITION - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_MINE = 1u << (Archetype::A_CLASS_MINE - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_COUNTER_MEASURE =
+        1u << (Archetype::A_CLASS_COUNTER_MEASURE - Archetype::A_CLASS_COMMODITY),
+    DEALER_CLASS_ARMOR = 1u << (Archetype::A_CLASS_ARMOR - Archetype::A_CLASS_COMMODITY),
+};
+
+// The bit of classType in DealerClassBit; 0 for a class outside A_CLASS_COMMODITY .. A_CLASS_ARMOR.
+unsigned int DealerClassBitOf(int classType);
+
+// [ShipDealer] classes_left_on_old_ship of port_extended.ini (defined in NNDealer.cpp): the
+// DealerClassBit classes CNNInventory::TransferEquipmentFromDealer leaves on the old ship.
+extern unsigned int g_ClassesLeftOnOldShip;
+
+// [Dealer] reputation_too_low_ids of port_extended.ini (defined in NNDealer.cpp): the message of
+// the equipment and ship dealers for a good or ship whose required reputation the base does not
+// meet.
+extern int g_ReputationTooLowIds;
 
 class CNNDealer : public CNNInventory
 {

@@ -42,6 +42,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "SoundManager/SoundManager.h"
@@ -71,6 +72,34 @@ namespace
 {
     CHUD_Receiver* g_HUDCommInstance = nullptr;
 
+    // Whether the comm window draws while the nav map is open ([Comm] show_window_on_nav_map)
+    // and whether the end of a comm line goes to a multiplayer server too ([Comm]
+    // report_complete_in_multiplayer).
+    bool s_ShowWindowOnNavMap = false;
+    bool s_ReportCompleteInMultiplayer = false;
+    // The texture step of the static noise's random offset ([Comm] static_noise_step).
+    float s_StaticUvStep = 0.00390625f;
+
+    const PortExtended::CKey COMM_WINDOW_KEYS[] = {
+        PortExtended::Bool("Comm", "show_window_on_nav_map", &s_ShowWindowOnNavMap, false,
+                           PortExtended::SIDE_CLIENT,
+                           "The comm window stays visible while the nav map is open; false hides "
+                           "it there."),
+        PortExtended::Bool("Comm", "report_complete_in_multiplayer",
+                           &s_ReportCompleteInMultiplayer, false, PortExtended::SIDE_CLIENT,
+                           "The client tells a multiplayer server when a comm line finishes or "
+                           "is cancelled, as it always does in single player; mission scripts "
+                           "that wait for Cnd_CommComplete need it in multiplayer."),
+        PortExtended::Float("Comm", "static_noise_step", &s_StaticUvStep, 0.00390625f,
+                            PortExtended::SIDE_CLIENT, "texture coordinates",
+                            "Step of the random offset of the static noise texture in the comm "
+                            "window; each frame shifts the texture by 0 to 255 steps "
+                            "horizontally and 0 to 252 vertically.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
+
     CHudfactory<CHUD_Receiver> g_HUDReceiverFactory("Receiver");
 
     char const g_HUDCommCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Comm.cpp";
@@ -96,7 +125,6 @@ namespace
     float const PORTRAIT_Z = -30.0f;
     float const PORTRAIT_HALF = 3.0f;      // +/-
     unsigned char const STATIC_BRIGHTNESS = 0xff;
-    float const STATIC_UV_STEP = 0.00390625f;
     float const PAN_PITCH_LIMIT = 0.1745329350233078f;
     double const PAN_MIN_DISTANCE = 0.1;
     double const PAN_RANGE_SCALE = 0.005555555555555556;
@@ -275,16 +303,9 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
     CommMessage record;
     record.Sender = sender;
     record.Receiver = receiver;
-    record.SenderCostume.PartIDs[0] = senderCostume.PartIDs[0];
-    record.SenderCostume.PartIDs[1] = senderCostume.PartIDs[1];
-    record.SenderCostume.PartIDs[2] = senderCostume.PartIDs[2];
-    record.SenderCostume.PartIDs[3] = senderCostume.PartIDs[3];
+    // The count is cut to the accessory slots.
+    record.SenderCostume.CopyFrom(&senderCostume);
     record.VoiceID = voiceID;
-    record.SenderCostume.AccessoryCount = senderCostume.AccessoryCount;
-    for (int index = 0; index < (int)record.SenderCostume.AccessoryCount; ++index)
-    {
-        record.SenderCostume.AccessoryIDs[index] = senderCostume.AccessoryIDs[index];
-    }
     record.CaptionIDs = captionIDs;
     if (textCount > 0)
     {
@@ -1256,7 +1277,7 @@ bool CommChannel::TickVoice(float dt)
         if (!busy)
         {
             m_WasBusy = 0;
-            if (SinglePlayer())
+            if (SinglePlayer() || s_ReportCompleteInMultiplayer)
             {
                 g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
                                        CommResult::SUCCESS);
@@ -1340,7 +1361,7 @@ void CommChannel::Cancel()
     {
         CloseWindow();
     }
-    if (SinglePlayer())
+    if (SinglePlayer() || s_ReportCompleteInMultiplayer)
     {
         g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
                                CommResult::CANCELLED);
@@ -1483,8 +1504,8 @@ void CommDrawStatic(int const* rect)
         return;
     }
     int const random = rand();
-    float const u = (float)((double)(random & 0xff) * STATIC_UV_STEP);
-    float const v = (float)((double)((random >> 4) & 0xfc) * STATIC_UV_STEP);
+    float const u = (float)((double)(random & 0xff) * s_StaticUvStep);
+    float const v = (float)((double)((random >> 4) & 0xfc) * s_StaticUvStep);
     Win3DBegin(WIN3D_QUADS);
     Win3DTexCoord2f(u, v);
     Win3DVertex3f((float)rect[0], (float)rect[1], 0.0f);
@@ -1709,7 +1730,7 @@ void CHUD_Receiver::Draw()
     {
         return;
     }
-    if (IsNNNavMapOpen())
+    if (IsNNNavMapOpen() && !s_ShowWindowOnNavMap)
     {
         return;
     }
@@ -1773,7 +1794,7 @@ int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
 // Retail: 0x004cdfc0
 void CHUD_Receiver::CommCancelled(CommMessage const* msg)
 {
-    if (SinglePlayer())
+    if (SinglePlayer() || s_ReportCompleteInMultiplayer)
     {
         g_Server->CommComplete(msg->Sender, msg->Receiver, LastTextID(msg), msg->Result);
     }

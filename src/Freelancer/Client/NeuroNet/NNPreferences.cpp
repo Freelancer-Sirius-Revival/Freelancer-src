@@ -42,6 +42,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
@@ -70,6 +71,50 @@ namespace
 
     char const g_KeyListPath[] = "../Data/interface/keylist.ini";
     char const g_PerfOptionsFile[] = "PerfOptions.ini";
+
+    // The sound effects slider also sets the interface volume, the music slider the ambience
+    // volume; the range of the total sound elements slider.
+    bool s_InterfaceVolumeFollowsSfx = true;
+    bool s_AmbienceVolumeFollowsMusic = true;
+    int s_SoundElementsMin = 8;
+    int s_SoundElementsMax = 0x20;
+
+    // The string ids the credits page shows one after another ([Credits] text_ids), and how many
+    // the list holds.
+    constexpr unsigned int MAX_CREDITS_TEXTS = 64;
+    int s_CreditsTextIds[MAX_CREDITS_TEXTS] = {0x6003f, 0x60040, 0x60041, 0x60042, 0x60043,
+                                               0x60044, 0x60045, 0x60046, 0x60047, 0x60048};
+    unsigned int s_CreditsTextCount = 10;
+
+    const PortExtended::CKey PREFERENCES_KEYS[] = {
+        PortExtended::IntList("Credits", "text_ids", s_CreditsTextIds, &s_CreditsTextCount,
+                              "393279, 393280, 393281, 393282, 393283, 393284, 393285, 393286, "
+                              "393287, 393288",
+                              PortExtended::SIDE_CLIENT, "string id",
+                              "Texts of the credits page in the options menu, shown one after "
+                              "another; up to 64.")
+            .Range(0.0, 1048575.0),
+        PortExtended::Bool("Sound", "interface_volume_follows_sfx", &s_InterfaceVolumeFollowsSfx,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The sound effects volume slider also sets the interface volume; "
+                           "off, the interface volume keeps its value from PerfOptions.ini."),
+        PortExtended::Bool("Sound", "ambience_volume_follows_music", &s_AmbienceVolumeFollowsMusic,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The music volume slider also sets the ambience volume; off, the "
+                           "ambience volume keeps its value from PerfOptions.ini."),
+        PortExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 8,
+                          PortExtended::SIDE_CLIENT, "sounds",
+                          "Lowest setting of the total sound elements slider. The mixer plays at "
+                          "least 8 and at most 128 sounds.")
+            .Range(8.0, 128.0),
+        PortExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 32,
+                          PortExtended::SIDE_CLIENT, "sounds",
+                          "Highest setting of the total sound elements slider. The mixer plays "
+                          "at least 8 and at most 128 sounds.")
+            .Range(8.0, 128.0),
+    };
+
+    PortExtended::CRegistration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
 
     // The ids text (0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)
@@ -2038,11 +2083,13 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         // 0x57d and 0x5ca.
         if (id == 0x538)
         {
-            SetPerfOptionValue(FindPerfOptionByIDs(IDS_INTERFACE_VOLUME), scaled);
+            if (s_InterfaceVolumeFollowsSfx)
+                SetPerfOptionValue(FindPerfOptionByIDs(IDS_INTERFACE_VOLUME), scaled);
         }
         else if (id == 0x539)
         {
-            SetPerfOptionValue(FindPerfOptionByIDs(IDS_AMBIANCE_VOLUME), scaled);
+            if (s_AmbienceVolumeFollowsMusic)
+                SetPerfOptionValue(FindPerfOptionByIDs(IDS_AMBIANCE_VOLUME), scaled);
         }
         else if (id == 0x57c)
         {
@@ -2759,10 +2806,11 @@ void CNNPreferences::RefreshRows(int id)
         }
         case 0x687:
         {
-            // max_submitted_sounds, 8..32.
+            // max_submitted_sounds, 8..32 unless the keys change it.
             if (option == nullptr)
                 break;
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 8, 0x20);
+            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,
+                                            (uintptr_t)s_SoundElementsMax);
             float const count = static_cast<float>(GetMaxSubmittedSounds());
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)static_cast<int>(count), 0);
             m_OptScroll[index]->ShowAndActivate();
@@ -3271,7 +3319,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     LeaveKeyMapPage();
 
     // The credits: 0.5 x 0.44 at {-0.113, 0.208, -1} (no null test), twenty blank paragraphs,
-    // then ids 0x6003f..0x60048 loaded into one local list.
+    // then the [Credits] text_ids (0x6003f..0x60048) loaded into one local list.
     RenderDisplayList credits;
     {
         Vector const creditsOffset = {-0.113f, 0.208f, -1.0f};
@@ -3284,8 +3332,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             CParagraphNode para;
             m_CreditsText->AppendNode(para);
         }
-        for (unsigned ids = 0x6003f; ids <= 0x60048; ++ids)
-            LoadIDsIntoRdl(ids, credits);
+        for (unsigned int index = 0; index < s_CreditsTextCount; ++index)
+            LoadIDsIntoRdl((unsigned)s_CreditsTextIds[index], credits);
         m_CreditsText->AppendContent(credits);
     }
 

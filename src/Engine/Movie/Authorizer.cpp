@@ -292,8 +292,10 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 	}
 
 	unsigned char* sharedResult = (unsigned char*)CoTaskMemAlloc(0x50);
+	// Both failure exits free the blocks this function allocated.
 	if (sharedResult == nullptr)
 	{
+		CoTaskMemFree(sharedScratch);
 		context.ReleaseFieldContext();
 		return E_OUTOFMEMORY;
 	}
@@ -301,6 +303,8 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 	long stepHr = context.MapFieldLimbsLocked((unsigned int*)(cert + 0x30), (unsigned int*)sharedScratch, (unsigned int*)sharedResult);
 	if (stepHr < 0)
 	{
+		CoTaskMemFree(sharedResult);
+		CoTaskMemFree(sharedScratch);
 		context.ReleaseFieldContext();
 		return E_UNEXPECTED;
 	}

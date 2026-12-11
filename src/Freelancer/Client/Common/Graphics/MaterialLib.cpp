@@ -8,6 +8,7 @@
 #include "MaterialLib.h"
 
 #include "Core/PerfOptions.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
@@ -70,6 +71,21 @@ namespace Archetype
         // At exit the nodes are only freed -- nothing is released through the libraries.
         std::map<unsigned long, CliMaterialEntry> g_MaterialCacheByCRC;
 
+        // The texture size limit while the high-detail-textures option is below 1.0
+        // ([Graphics] low_detail_texture_size of port_extended.ini).
+        int s_LowDetailTextureSize = 0x80;
+
+        const PortExtended::CKey MATERIAL_KEYS[] = {
+            PortExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
+                              PortExtended::SIDE_CLIENT, "pixels",
+                              "Largest width and height of a model texture while the high detail "
+                              "textures option is off; a larger texture loads halved until it "
+                              "fits. 0 loads every texture at full size.")
+                .AtLeast(0.0),
+        };
+
+        PortExtended::CRegistration s_MaterialKeysRegistration(MATERIAL_KEYS);
+
         // Returns whether the entry was inserted. Only when the key was ALREADY there does the
         // existing entry gain a reference -- after the lock has been released, as in the
         // original.
@@ -109,9 +125,9 @@ namespace Archetype
                     return false;
 
                 restoreGroup = true;
-                // A negative arg (the -1 every caller passes) becomes 0x80.
+                // A negative arg (the -1 every caller passes) becomes the low-detail size.
                 if (groupOverride < 0)
-                    groupOverride = 0x80;
+                    groupOverride = s_LowDetailTextureSize;
 
                 DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedGroup);
                 DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)groupOverride);

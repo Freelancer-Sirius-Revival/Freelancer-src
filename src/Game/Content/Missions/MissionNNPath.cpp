@@ -14,8 +14,26 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Common/PortExtended.h"
 
 #include <cstdio>
+
+// Keys local to this file.
+namespace
+{
+    // Added to the target radius: a trip shorter than the sum gets no path legs.
+    float s_NavPathTargetMargin = 200.0f;
+
+    const PortExtended::CKey NN_PATH_KEYS[] = {
+        PortExtended::Float("Missions", "nav_path_target_margin", &s_NavPathTargetMargin, 200.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance added to the target radius of a story mission's path "
+                            "objective; a player nearer the target than the sum gets no path.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_NnPathKeysRegistration(NN_PATH_KEYS);
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // MissionNNPath
@@ -233,7 +251,7 @@ void MissionNNPath::Rebuild()
 
     m_Objectives.Clear();
     m_Legs.clear();
-    float const radius = m_TargetRadius + 200.0f;
+    float const radius = m_TargetRadius + s_NavPathTargetMargin;
     // The BuildNNPath result is not read.
     Vector playerPosition;
     BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,

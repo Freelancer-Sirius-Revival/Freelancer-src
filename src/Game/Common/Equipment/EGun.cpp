@@ -22,6 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
@@ -50,6 +51,25 @@ namespace
     const float GUN_TWO_PI = 6.2831855f;
     const float SEE_TARGET_ANGLE = 0.05235988f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
+
+    // CanSeeTargetObject tests the lock target and the cone; off, every gun counts as pointing
+    // at its target.
+    bool s_NpcFireOnlyWhenAimed = true;
+    // CanFire refuses while the owning ship cruises.
+    bool s_GunsFireInCruise = false;
+
+    const PortExtended::CKey GUN_KEYS[] = {
+        PortExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
+                           PortExtended::SIDE_SERVER,
+                           "On: an NPC fires a gun or launches a missile only while the weapon "
+                           "has a lock target inside its fire cone (a turret: inside its joint "
+                           "limits). Off: every weapon counts as aimed at the NPC's target."),
+        PortExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: guns fire while the ship cruises."),
+    };
+
+    PortExtended::CRegistration s_GunKeysRegistration(GUN_KEYS);
 
     // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
     // recovered from it (null stays null) and the result is then tested for null as well.
@@ -361,7 +381,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     if (!(coneCos < dot))
         return FIRE_MUZZLE_CONE;
 
-    if (m_Owner != nullptr &&
+    if (!s_GunsFireInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
         CShip* ship = static_cast<CShip*>(m_Owner);
@@ -796,6 +816,9 @@ bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
 // Retail: 0x06298590
 bool CEGun::CanSeeTargetObject(float angle) const
 {
+    if (!s_NpcFireOnlyWhenAimed)
+        return true;
+
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
         return false;
 

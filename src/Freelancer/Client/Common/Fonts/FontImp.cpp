@@ -9,6 +9,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/FontQuality.h"
 #include "DACOM/DACOM.h"
 #include "FontAtlas.h"
 #include "FontString.h"
@@ -85,14 +86,17 @@ CFontImp::CFontImp()
 // Retail: 0x00416490
 CFontImp::~CFontImp()
 {
-    // The handles are only forgotten -- no DeleteObject / DeleteDC.
-    if (m_Font != nullptr)
-    {
-        m_Font = nullptr;
-    }
+    // The DC is deleted first, so that the font is no longer selected into it when it is
+    // deleted.
     if (m_Dc != nullptr)
     {
+        DeleteDC(m_Dc);
         m_Dc = nullptr;
+    }
+    if (m_Font != nullptr)
+    {
+        DeleteObject(m_Font);
+        m_Font = nullptr;
     }
     m_LayoutGeneration = 0;
 }
@@ -317,7 +321,7 @@ bool CFontImp::Init(FontDesc const& desc)
     m_LogFont.lfCharSet = 1;                     // DEFAULT_CHARSET
     m_LogFont.lfOutPrecision = 4;                // OUT_TT_PRECIS
     m_LogFont.lfClipPrecision = 0;
-    m_LogFont.lfQuality = 4;                     // ANTIALIASED_QUALITY
+    m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality
     m_LogFont.lfPitchAndFamily = 0;
     strncpy(m_LogFont.lfFaceName, m_Face.Data, 0x1f);
     m_LogFont.lfFaceName[0x1f] = '\0';

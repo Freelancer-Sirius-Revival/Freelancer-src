@@ -157,8 +157,7 @@ private:
     unsigned int m_Position;
 };
 
-// TextFile32 -- a FileMap read line by line, with a line counter. Its default constructor and
-// destructor have FileMap's own bodies, so the constructor leaves LineNum uninitialised.
+// TextFile32 -- a FileMap read line by line, with a line counter that starts at 0.
 struct COMMON_API TextFile32 : public FileMap
 {
     TextFile32();

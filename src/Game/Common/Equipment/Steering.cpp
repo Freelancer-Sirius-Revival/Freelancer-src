@@ -22,6 +22,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -255,7 +256,25 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
 // CNudgeEngine — lightweight controller that applies a nudge vector
 // ============================================================
 
+// Exported; SetNudgeVec reads s_NudgeChangeThreshold, which starts at the same value.
 float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
+
+// Helpers local to this file.
+namespace
+{
+    // The per-axis change below which SetNudgeVec keeps the current nudge vector.
+    float s_NudgeChangeThreshold = 0.0001f;
+
+    const PortExtended::CKey NUDGE_KEYS[] = {
+        PortExtended::Float("Steering", "nudge_change_threshold", &s_NudgeChangeThreshold,
+                            0.0001f, PortExtended::SIDE_BOTH, "fraction of the full nudge",
+                            "Change on every axis below which a ship's nudge engine keeps its "
+                            "current nudge vector.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_NudgeKeysRegistration(NUDGE_KEYS);
+} // namespace
 
 // Same shape as CSteering's ctor; m_OwnerShip is this class's own.
 // Retail: 0x062ad220
@@ -322,7 +341,7 @@ Vector CNudgeEngine::GetNudgeVec() const
 void CNudgeEngine::SetNudgeVec(Vector const& vec)
 {
     // Same change test as CSteering::SetAxisThrottle.
-    float const thresholdSq = NUDGE_CHANGE_THRESHOLD * NUDGE_CHANGE_THRESHOLD;
+    float const thresholdSq = s_NudgeChangeThreshold * s_NudgeChangeThreshold;
     double const diffX = (double)m_CurrentNudge.x - vec.x;
     double const diffY = (double)m_CurrentNudge.y - vec.y;
     double const diffZ = (double)m_CurrentNudge.z - vec.z;

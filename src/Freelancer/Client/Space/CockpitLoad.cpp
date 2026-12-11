@@ -40,21 +40,19 @@ namespace
 
 
     // The archetype of the ship behind the IObjRW. The object counts only when it is a
-    // CLASS_SHIP. A failed test leaves null and, as in the original, it is dereferenced anyway.
+    // CLASS_SHIP; with no ship the result is null.
     // Retail: 0x00543350
     Archetype::CRootArchetype* ShipArchetypeOf(IObjRW* objRW)
     {
-        CEqObj* eqObj = nullptr;
         if (objRW == nullptr)
-            return eqObj->GetArchetype();
+            return nullptr;
 
         CBase* const base = static_cast<IObjInspectImpl*>(objRW);
-        if (base != nullptr)
-        {
-            CEqObj* const candidate = static_cast<CEqObj*>(base->Cobject());
-            if (candidate != nullptr && IsObjectClass(candidate, CObject::CLASS_SHIP))
-                eqObj = candidate;
-        }
+        if (base == nullptr)
+            return nullptr;
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
+        if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
+            return nullptr;
         return eqObj->GetArchetype();
     }
 } // namespace
@@ -65,10 +63,12 @@ bool InitPlayerCockpitSlice()
     IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
 
     // As in the original, only the first character is tested; the path pointer itself is never
-    // null-tested.
+    // null-tested. The player's ship is missing when a packet the local server update hands
+    // over (just after the spawn) removes it; the default cockpit is then loaded.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
-        static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value;
+        arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value
+                        : "";
 
     char fullPath[MAX_PATH];
     if (cockpitPath[0] == '\0')

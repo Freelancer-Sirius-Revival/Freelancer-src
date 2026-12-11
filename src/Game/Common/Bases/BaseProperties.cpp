@@ -713,13 +713,8 @@ CCostumeHint& CCostumeHint::operator=(CCostumeHint const& other)
 
 void CCostumeHint::AssignCost(Costume const& source)
 {
-    m_Cost.PartIDs[0] = source.PartIDs[0];
-    m_Cost.PartIDs[1] = source.PartIDs[1];
-    m_Cost.PartIDs[2] = source.PartIDs[2];
-    m_Cost.PartIDs[3] = source.PartIDs[3];
-    m_Cost.AccessoryCount = source.AccessoryCount;
-    for (int index = 0; index < (int)source.AccessoryCount; ++index)
-        m_Cost.AccessoryIDs[index] = source.AccessoryIDs[index];
+    // The count is cut to the accessory slots.
+    m_Cost.CopyFrom(&source);
 }
 
 // Neither pointer is tested. CleanUp frees the block.

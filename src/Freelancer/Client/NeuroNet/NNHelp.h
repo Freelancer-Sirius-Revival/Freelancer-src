@@ -70,6 +70,12 @@ private:
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commodities,
                            unsigned char equipment, unsigned char ships);
 
+// The [InfoCard] keys of port_extended.ini (NNHelp.cpp): whether a card of a visited base lists
+// its commodities, its equipment and its ships (the callers' flags for NNHelpAppendBaseGoods).
+extern bool g_InfoCardBaseCommodities;
+extern bool g_InfoCardBaseEquipment;
+extern bool g_InfoCardBaseShips;
+
 // Orders goods by the equipment name of each good (_wcsicmp, bubble passes until one swaps
 // nothing); a good without equipment sorts as an empty name. The nodes are rebuilt in the new
 // order. Caller: NNHelpAppendBaseGoods (twice).

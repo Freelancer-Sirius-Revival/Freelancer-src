@@ -50,6 +50,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
     {
         CFLBeamAppearance* const node = new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
+        // The allocation fails when memory is exhausted; the caller reports the node as
+        // not created.
+        if (node == nullptr)
+            return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
         node->m_Descriptor = m_Descriptor;
         *out = node;

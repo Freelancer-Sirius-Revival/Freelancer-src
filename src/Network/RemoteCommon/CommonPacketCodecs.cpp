@@ -233,6 +233,11 @@ void CCommonBufferPacketBase::AdoptData(unsigned char* inData, unsigned int size
 
 void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size) {
     Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no data.
+    if (Data == nullptr) {
+        DataSize = 0;
+        return;
+    }
     std::memcpy(Data, inData, size);
     DataSize = size;
     OwnsData = true;
@@ -242,6 +247,11 @@ void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int si
     if (Data == nullptr) {
         Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         OwnsData = true;
+    }
+    // With the address space exhausted the packet keeps no data.
+    if (Data == nullptr) {
+        DataSize = 0;
+        return;
     }
     std::memcpy(Data, inData, size);
     DataSize = size;

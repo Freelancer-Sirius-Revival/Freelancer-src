@@ -785,13 +785,20 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->CostumeLeftHand = source.CostumeLeftHand;
     wire->CostumeRightHand = source.CostumeRightHand;
 
-    // An untested new(count << 2), made unconditionally (a count of 0 included), then a
-    // signed-guarded copy with no bound. A Costume holds at most eight accessories, so a
-    // CEqObjCreateInfo built from one never carries a larger count.
-    const int count = source.CostumeAccessoryCount;
-    wire->IDCount = count;
+    // A new(count << 2), made unconditionally (a count of 0 included), then a signed-guarded
+    // copy. A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative
+    // count gives none; with the address space exhausted the wire record carries no
+    // accessories.
+    int count = source.CostumeAccessoryCount;
+    if (count < 0)
+        count = 0;
+    else if (count > (int)COSTUME_ACCESSORY_CAPACITY)
+        count = (int)COSTUME_ACCESSORY_CAPACITY;
     unsigned int* block = static_cast<unsigned int*>(
         ::operator new((unsigned int)count << 2, std::nothrow));
+    if (block == nullptr)
+        count = 0;
+    wire->IDCount = count;
     wire->IDs = block;
     const unsigned int* accessory = &source.CostumeAccessory[0];
     for (int i = 0; i < count; ++i) {
@@ -869,30 +876,39 @@ namespace
     // Inlined twice in the sender, once per costume; RPCIDBlockFromWire goes back the other
     // way. The inline block is a Costume (CharacterSet.h).
     void RPCIDBlockToWire(RPCCostumeWire** out, const Costume& source) {
-        // new(0x18); the null test only skips the zero stores -- the pointer is stored and
-        // written through either way.
+        // new(0x18); with the address space exhausted *out is not written and the record
+        // carries no block for this costume.
         RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
             ::operator new(sizeof(RPCCostumeWire), std::nothrow));
-        if (block != nullptr) {
-            block->IDs = nullptr;
-            block->Count = 0;
-            block->RightHand = 0;
-            block->LeftHand = 0;
-            block->Body = 0;
-            block->Head = 0;
-        }
+        if (block == nullptr)
+            return;
+        block->IDs = nullptr;
+        block->Count = 0;
+        block->RightHand = 0;
+        block->LeftHand = 0;
+        block->Body = 0;
+        block->Head = 0;
         *out = block;
         block->Body = source.PartIDs[1];
         block->Head = source.PartIDs[0];
         block->LeftHand = source.PartIDs[2];
         block->RightHand = source.PartIDs[3];
+        // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative
+        // count gives none, and with the address space exhausted the block carries no
+        // accessories.
         block->Count = (int)source.AccessoryCount;
-        // The count is UNSIGNED and the copy is not bounded by the eight-slot array -- it walks
-        // on past AccessoryIDs.
+        if (block->Count < 0)
+            block->Count = 0;
+        else if (block->Count > (int)COSTUME_ACCESSORY_CAPACITY)
+            block->Count = (int)COSTUME_ACCESSORY_CAPACITY;
         if ((unsigned int)block->Count == 0)
             return;
         block->IDs = static_cast<unsigned int*>(
             ::operator new((unsigned int)block->Count << 2, std::nothrow));
+        if (block->IDs == nullptr) {
+            block->Count = 0;
+            return;
+        }
         const unsigned int* sourceIDs = &source.AccessoryIDs[0];
         for (unsigned int i = 0; i < (unsigned int)block->Count; ++i) {
             block->IDs[i] = sourceIDs[i];
@@ -1171,23 +1187,24 @@ void RPCCharacterInfoWireList::Release() {
 // Helpers local to this file.
 namespace
 {
-    // RPCCharacterInfoWireList::Copy's id-block copy, run for both costumes. The null test only
-    // skips the zero stores; for an UNSIGNED non-zero count an untested new(count * 4) and a copy
-    // whose bound re-reads the DESTINATION's count.
+    // RPCCharacterInfoWireList::Copy's id-block copy, run for both costumes: for an unsigned
+    // non-zero count a new(count * 4) and a copy whose bound re-reads the destination's count.
+    // With the address space exhausted *out is not written, or the block carries no
+    // accessories.
     void RPCIDBlockWireCopy(RPCCostumeWire** out, const RPCCostumeWire* source) {
         if (source == nullptr) {
             return;
         }
         RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
             ::operator new(sizeof(RPCCostumeWire), std::nothrow));
-        if (block != nullptr) {
-            block->IDs = nullptr;
-            block->Count = 0;
-            block->RightHand = 0;
-            block->LeftHand = 0;
-            block->Body = 0;
-            block->Head = 0;
-        }
+        if (block == nullptr)
+            return;
+        block->IDs = nullptr;
+        block->Count = 0;
+        block->RightHand = 0;
+        block->LeftHand = 0;
+        block->Body = 0;
+        block->Head = 0;
         *out = block;
         block->Body = source->Body;
         block->Head = source->Head;
@@ -1198,6 +1215,10 @@ namespace
             return;
         block->IDs = static_cast<unsigned int*>(
             ::operator new((unsigned int)block->Count << 2, std::nothrow));
+        if (block->IDs == nullptr) {
+            block->Count = 0;
+            return;
+        }
         for (unsigned int i = 0; i < (unsigned int)block->Count; ++i) {
             block->IDs[i] = source->IDs[i];
         }

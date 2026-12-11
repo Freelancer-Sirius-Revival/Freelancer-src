@@ -28,6 +28,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Object.h"
+#include "Common/PortExtended.h"
 #include "Common/Csys.h"
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
@@ -55,6 +56,20 @@ namespace
     constexpr float EFFECT_FLOAT_ONE = 1.0f;
 
     const char g_EffectCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
+
+    // The longest remaining run time Kill() leaves a particle effect for its live particles.
+    float s_KillRunTime = 1.0f;
+
+    const PortExtended::CKey PARTICLE_EFFECT_KEYS[] = {
+        PortExtended::Float("Effects", "max_time_after_stop", &s_KillRunTime, 1.0f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "A particle effect that is stopped emits no more particles and "
+                            "is removed after this time at most, with the particles it still "
+                            "draws; a shorter remaining run time is kept.")
+            .AtLeast(0.01),
+    };
+
+    PortExtended::CRegistration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
 } // namespace
 
 // Retail: 0x005033e0
@@ -315,9 +330,10 @@ void CParticleEffect::Kill()
         }
     }
 
-    // The remaining run time outside [0, 1] is pinned to 1.0; a NaN is left alone.
-    if (m_RunTime < 0.0f || m_RunTime > 1.0f)
-        m_RunTime = 1.0f;
+    // The remaining run time outside [0, s_KillRunTime] is pinned to s_KillRunTime; a NaN is
+    // left alone.
+    if (m_RunTime < 0.0f || m_RunTime > s_KillRunTime)
+        m_RunTime = s_KillRunTime;
 
     // Stop emitting, let the live particles finish.
     m_FXEffect->DestroyNodes(reinterpret_cast<void*>(1));

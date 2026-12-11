@@ -94,11 +94,20 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
         {
             m_EndPause = reader.GetValueFloat(0);
         }
+        else if ((reader.IsValue("hardpoint") || reader.IsValue("setpoint")) && m_NumLights >= LIGHT_SLOTS)
+        {
+            // A block with more hardpoint and setpoint lines than the LIGHT_SLOTS slots keeps
+            // the first ones; the rest are left out.
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: a flashlight block has more than %d hardpoint and "
+                  "setpoint lines; %s is left out\n",
+                  g_RoomDataSource, __LINE__, reader.GetFileName(), (int)LIGHT_SLOTS,
+                  reader.GetValueString());
+        }
         else if (reader.IsValue("hardpoint"))
         {
             // As in the original, "hardpoint" and "setpoint" share one counter, m_NumLights, so
-            // they advance the same slot index. The 64-slot arrays are not bound-checked: a 65th
-            // name runs on into the next bank.
+            // they advance the same slot index.
             MallocStrcpy(const_cast<char**>(&m_HardpointNames[m_NumLights]),
                           reader.GetValueString());
             m_NumLights += 1;
@@ -793,10 +802,19 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
                   "room mesh\n",
                   g_RoomDataSource, 0x3d7, reader->GetFileName());
         }
+        else if ((reader->IsValue("animation") || reader->IsValue("animation_oneshot")) &&
+                 AnimationCount >= ANIMATION_SLOTS)
+        {
+            // A room with more animation lines than the ANIMATION_SLOTS slots keeps the first
+            // ones; the rest are left out.
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Room] block has more than %d animation lines; %s is "
+                  "left out\n",
+                  g_RoomDataSource, __LINE__, reader->GetFileName(), (int)ANIMATION_SLOTS,
+                  reader->GetValueString());
+        }
         else if (reader->IsValue("animation"))
         {
-            // No bound check: a name past ANIMATION_SLOTS runs into the loop-flag array, as in
-            // the original.
             MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
             AnimationLoop[AnimationCount] = true;
             ++AnimationCount;
@@ -889,11 +907,19 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
 // Retail: 0x062752b0
 void RoomData::ReadAmbientScript(INIReader* reader)
 {
-    // Unbounded strcpy: a value over 0x100 bytes overruns the next slot, as in the original.
     char values[4][0x100];
     int valueCount = 0;
     while (valueCount < 4 && !reader->IsValueEmpty(valueCount))
     {
+        // A value that does not fit its slot makes the line invalid.
+        if (strlen(reader->GetValueString(valueCount)) >= sizeof(values[valueCount]))
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
+                  "A value is longer than %d characters\n",
+                  g_RoomDataSource, __LINE__, reader->GetFileName(), (int)sizeof(values[0]) - 1);
+            return;
+        }
         strcpy(values[valueCount], reader->GetValueString(valueCount));
         ++valueCount;
     }
@@ -1031,10 +1057,14 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
             reader->GetFileName(); // called, result unused
     }
 
-    // Reported, not a stop -- the lookup below still runs with the null name.
+    // A block without a name matches no placement; it is reported and left out.
     if (name == nullptr)
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: [CharacterPlacement] in file %s did not supply name\n",
               g_RoomDataSource, 0x647, reader->GetFileName());
+        MallocStrfree(&startScript);
+        return;
+    }
 
     // The last match wins.
     CharPlaceInfo* found = nullptr;

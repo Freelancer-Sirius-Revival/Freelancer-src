@@ -30,6 +30,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
 
@@ -54,6 +55,38 @@ namespace
 
     // The voice line the OK button plays.
     unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
+
+    // The part of the market price a fully damaged item costs to repair ([Repair]
+    // equipment_cost_fraction).
+    float s_EquipmentRepairFraction = 0.3f;
+    // Equipment whose archetype has no name is listed ([Repair] list_unnamed_equipment).
+    bool s_ListUnnamedEquipment = false;
+    // The hull repair cost is based on the price of the ship's hull good instead of the hull's
+    // hit points ([Repair] hull_cost_from_ship_price).
+    bool s_HullCostFromShipPrice = false;
+
+    const PortExtended::CKey REPAIR_KEYS[] = {
+        PortExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
+                           PortExtended::SIDE_CLIENT,
+                           "Hull repair costs the ship's price (the first good whose ship is the "
+                           "player's ship, normally the hull) times the damage times the base's "
+                           "ship_repair_cost, instead of the hull hit points times the damage "
+                           "times ship_repair_cost. A ship without such a good keeps the hit "
+                           "points. "
+                           "In multiplayer this gives the player another hull repair price, which "
+                           "the client computes; servers that forbid it need their own check."),
+        PortExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
+                            PortExtended::SIDE_CLIENT, "fraction of the price",
+                            "Repair cost of an item of equipment: its market price times this, "
+                            "times its damage (1 - health) and its count.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Repair", "list_unnamed_equipment", &s_ListUnnamedEquipment, false,
+                           PortExtended::SIDE_CLIENT,
+                           "The repair list also shows damaged equipment whose archetype has no "
+                           "ids_name, with an empty name."),
+    };
+
+    PortExtended::CRegistration s_RepairKeysRegistration(REPAIR_KEYS);
 
     // The original has three floats here (-0.6, -0.6, 0.6), this file's copies of a header
     // constant that nothing reads.
@@ -389,9 +422,18 @@ void CNNRepair::PopulateList()
     {
         ship = Archetype::GetShip(shipArchID);
         if (ship != nullptr)
+        {
+            float hullValue = ship->HitPts;
+            if (s_HullCostFromShipPrice)
+            {
+                CGoodInfo const* const good = GoodListGet()->FindByShipArch(shipArchID);
+                if (good != nullptr)
+                    hullValue = good->Price;
+            }
             hullCost = (int)((1.0 - (double)health) *
-                                        (double)ship->HitPts *
+                                        (double)hullValue *
                                         (double)repairScale);
+        }
     }
 
     // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
@@ -482,12 +524,12 @@ void CNNRepair::PopulateList()
         if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1)
             continue;
 
-        // 30% of the market price, scaled by the damage and the count. Both prices are widened
-        // as unsigned values; the cost is stored as float.
+        // A fraction of the market price, scaled by the damage and the count. Both prices are
+        // widened as unsigned values; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
         int const price1 = (int)ClientMarketGetPrice(market, goodID);
         int const price2 = (int)(
-            (double)(uint32_t)price1 * (double)0.3f);
+            (double)(uint32_t)price1 * (double)s_EquipmentRepairFraction);
         float const costF = (float)(
             (double)(uint32_t)price2 *
             (1.0 - (double)desc.Health) * (double)desc.Count);
@@ -497,7 +539,7 @@ void CNNRepair::PopulateList()
         if (arch == nullptr)
             continue;
         int const idsName = arch->IDsName;
-        if (idsName == 0)
+        if (idsName == 0 && !s_ListUnnamedEquipment)
             continue;
         if (desc.Health == 1.0f)
             continue;

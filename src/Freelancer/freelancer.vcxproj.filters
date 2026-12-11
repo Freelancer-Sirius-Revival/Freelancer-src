@@ -774,6 +774,9 @@
     <ClCompile Include="Client\Core\EngineInit.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Core\EngineSettings.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Interface\UISounds.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
@@ -861,6 +864,9 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\DeveloperSwitches.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\EngineSettings.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\GateTunnel.h">

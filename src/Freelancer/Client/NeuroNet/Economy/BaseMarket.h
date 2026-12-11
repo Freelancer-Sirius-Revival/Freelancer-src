@@ -21,7 +21,8 @@ class BaseData;
 struct ClientMarketGood
 {
     MarketGoodInfo Info; // BaseData's entry, or {good id, CGoodInfo price} when the base has none
-    int Stock;           // 0x7f000000 when Info.MinInventory != 0 and Info.MaxInventory > 0
+    int Stock;           // [Market] default_stock (0x7f000000) or Info.MaxInventory when
+                         // Info.MinInventory != 0 and Info.MaxInventory > 0, else 0
     float PriceScale;    // 1 - variance + rand() / 32768 * 2 * variance
     // Not read by the market functions. Its low byte is CNNDealer::CanBuyGood's result, stored by
     // the dealer's list sorts (SortMarketGoodsByName, SortEquipmentMarketGoods) and read by their
@@ -42,7 +43,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category);
 
-// ftol(Info.Price * PriceScale) clamped to 9999999, a negative
+// ftol(Info.Price * PriceScale) clamped to [Market] max_good_price (9999999), a negative
 // result 1.0; 0.0 for a good the market does not hold.
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
 

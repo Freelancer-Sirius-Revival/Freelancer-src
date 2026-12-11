@@ -973,12 +973,25 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 // =======================================================================================
 
 float g_RmReturnToBattleTime = 30.0f;
+float g_RmNpcLeashRange = 2000.0f;
 
 // Helpers local to this file.
 namespace
 {
     // The countdown a runtime machine built outside single player sets g_RmReturnToBattleTime to.
     float s_RmReturnToBattleTimeMp = 45.0f;
+    // The start radius of the empty-position search for every ship group after the first.
+    float s_RmWaveSpawnDistance = 2625.0f;
+    // The weapons random mission NPCs attack fighters with (the attack preference of ship
+    // class 0), JobStruct::ATTACK_WEAPON_* flags.
+    unsigned int s_RmNpcWeaponsVsFighters = pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS;
+
+    const PortExtended::CEnumName RM_NPC_WEAPON_NAMES[] = {
+        {"GUNS", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS},
+        {"GUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUIDED},
+        {"UNGUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_UNGUIDED},
+        {"TORPEDO", pub::AI::Personality::JobStruct::ATTACK_WEAPON_TORPEDO},
+    };
 
     // The countdown also fails the mission at one second left, so it needs more than one second.
     const PortExtended::CKey RANDOM_MISSION_KEYS[] = {
@@ -992,6 +1005,21 @@ namespace
                             "Time the players have in multiplayer to return to the combat area of "
                             "a random mission before it fails.")
             .AtLeast(2.0),
+        PortExtended::Float("RandomMission", "wave_spawn_distance", &s_RmWaveSpawnDistance,
+                            2625.0f, PortExtended::SIDE_SERVER, "m",
+                            "Start radius of the search for a free place for every ship group of "
+                            "a random mission after the first.")
+            .AtLeast(0.0),
+        PortExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance random mission NPCs stay within around their group's spawn "
+                            "point or the main battle; they attack ships within twice this.")
+            .AtLeast(0.0),
+        PortExtended::Flags("RandomMission", "npc_weapons_vs_fighters", &s_RmNpcWeaponsVsFighters,
+                            pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS,
+                            RM_NPC_WEAPON_NAMES, PortExtended::SIDE_SERVER,
+                            "Weapons random mission NPCs use against fighters; against weapons "
+                            "platforms, solars and anything else they use all four."),
     };
 
     PortExtended::CRegistration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
@@ -1648,7 +1676,7 @@ namespace
     // AttackPreferences gets four rows and the terminator class 12.
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
-        float const range = 2000.0f + 2000.0f;
+        float const range = g_RmNpcLeashRange + g_RmNpcLeashRange;
         int const kinds[4] = {8, 0xa, 0xb, 0xc};
         int const flags = 0xf;
         pub::AI::Personality::JobStruct::AttackPreference* const prefs = job->AttackPreferences;
@@ -1663,7 +1691,7 @@ namespace
         job->FleeWhenHullDamagedPercent = 0.0f;
         job->FleeWhenLeaderFleesStyle = 0;
         job->FleeNoWeaponsStyle = 0;
-        prefs[0].WeaponFlags = 1;
+        prefs[0].WeaponFlags = s_RmNpcWeaponsVsFighters;
         prefs[1].ShipClass = kinds[0];
         prefs[1].WeaponFlags = flags;
         prefs[2].ShipClass = kinds[1];
@@ -1693,7 +1721,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         RmFindSpawnPoint(group, 350.0f, 50.0f, 50.0f, 250.0f,
                          pub::SpaceObj::POS_SEL_3D_VOLUME, &spawnPoint);
     else
-        RmFindSpawnPoint(group, 2625.0f, 1000.0f, 250.0f, 150.0f,
+        RmFindSpawnPoint(group, s_RmWaveSpawnDistance, 1000.0f, 250.0f, 150.0f,
                          pub::SpaceObj::POS_SEL_XZ_PLANE, &spawnPoint);
 
     for (std::vector<CRmShipSpawn>::iterator ship = group->Ships.begin();
@@ -1771,7 +1799,8 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
 
         RefHandle<CObjListDirective> stayInRange;
         CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
-        static_cast<CObjListStayInRange*>(stayInRange.Pointer)->SetSphere(&group->Position, 2000.0f);
+        static_cast<CObjListStayInRange*>(stayInRange.Pointer)
+            ->SetSphere(&group->Position, g_RmNpcLeashRange);
         {
             CObjListDirective* const added = stayInRange.Pointer;
             block->Directives.Items.push_back(added);
@@ -2065,16 +2094,18 @@ bool CRmVignetteMachine::GetTextParam(int param, FmtStr* out)
 // Retail: 0x06f8a820
 void CRmVignetteMachine::Shutdown()
 {
-    // The population exclusion spheres (10000.0).
+    // The population exclusion spheres (10000.0) of the mission's system.
+    CSystemInfo const* const system = m_VignetteOffer->MissionSystem;
+    unsigned int const systemID = system != nullptr ? system->GetSystemID() : 0;
     if (m_VignetteOffer->TargetShips.Active)
     {
         Vector const& center = m_VignetteOffer->TargetShips.Position;
-        SpacePopRemoveExclusionSphere(center.x, center.y, center.z, 10000.0f);
+        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, 10000.0f);
     }
     {
         Vector const& center = m_VignetteOffer->Solars.Active ? m_VignetteOffer->Solars.Position
                                                               : m_VignetteOffer->Ships.Position;
-        SpacePopRemoveExclusionSphere(center.x, center.y, center.z, 10000.0f);
+        SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, 10000.0f);
     }
 
     // A ship that is not a formation wingman also gets a GUIDE_TYPE_WANDER guide.

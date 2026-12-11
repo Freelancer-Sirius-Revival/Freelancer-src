@@ -628,9 +628,11 @@ private:
     CSpaceCamera m_Camera;
     // BuildTradeLanes' trade lane mesh (8 vertices / 12 indices a segment, FVF 0x142
     // {pos, diffuse, uv}) and the view it was built for; DrawTradeLanes draws it through
-    // g_NavMapBufferHandles[2].
-    NavMapTexVertex* m_TradeLaneVertices;   // 0x400 vertices
-    unsigned short* m_TradeLaneIndices;     // 0xc00 indices
+    // g_NavMapBufferHandles[2]. The ctor allocates both for 128 segments (0x400 vertices, 0xc00
+    // indices); BuildTradeLanes reallocates them for a system with more.
+    NavMapTexVertex* m_TradeLaneVertices;
+    unsigned short* m_TradeLaneIndices;
+    int m_TradeLaneCapacity;                // the segments both buffers hold
     int m_TradeLaneVertexCount;             // ctor 0
     int m_TradeLaneIndexCount;              // ctor 0
     unsigned m_TradeLaneVBOffset;           // CopyVertices' out offset (DrawTradeLanes)
@@ -740,6 +742,62 @@ extern unsigned char g_NavMapRouteChanged;  // BestPath.cpp sets it, RefreshObje
 extern unsigned char g_NavMapShowLabels;    // 1 at start; m_LabelButton's toggle
 // The CI3DMathEngine every nav map function acquires on first use.
 extern CI3DMathEngine* g_NavMapMath;
+
+// The [NavMap] keys of port_extended.ini (NNNavMap.cpp), each holding the original value.
+// Transitions.
+extern float g_NavMapViewSwitchSeconds;     // view_switch_time: universe <-> system fade
+extern float g_NavMapZoomInSeconds;         // zoom_in_time: ZoomToClick
+extern float g_NavMapZoomOutSeconds;        // zoom_out_time: out of the zoomed system view
+// zoom_factor and the three forms the zoom code reads, derived from it: the zoomed scale
+// (8.6f), the zoomed distance per unit of m_MapExtentX (1 / 8.6 in double) and the zoomed
+// map mesh's scale per unit of zoom (1 / 8.6f rounded to float).
+extern double g_NavMapZoomFactor;
+extern float g_NavMapZoomedScale;
+extern double g_NavMapZoomedDistance;
+extern float g_NavMapZoomedMeshScale;
+extern float g_NavMapZoomedPanLimit;        // zoomed_pan_limit: fraction of m_MapSize
+// Grid labels (screen units).
+extern float g_NavMapGridLetterStartX;      // grid_letter_start_x: x of letter A
+extern float g_NavMapGridNumberStartY;      // grid_number_start_y: y of number 1
+extern float g_NavMapGridSpacing;           // grid_label_spacing
+extern float g_NavMapGridLetterY;           // grid_letter_y: the letter row
+extern float g_NavMapGridNumberX;           // grid_number_x: the number column
+extern float g_NavMapGridLetterMinX;        // grid_letter_min_x: hidden left of it
+extern float g_NavMapGridLetterMaxX;        // grid_letter_max_x: hidden right of it
+extern float g_NavMapGridNumberMinY;        // grid_number_min_y: hidden below it
+extern float g_NavMapGridNumberMaxY;        // grid_number_max_y: hidden above it
+// The window.
+extern float g_NavMapPickHalfWidth;         // pick_box_half_width
+extern float g_NavMapPickHalfHeight;        // pick_box_half_height
+extern float g_NavMapSystemNameX;           // system_name_x
+extern float g_NavMapSystemNameY;           // system_name_y
+extern float g_NavMapLabelTopLimit;         // label_top_limit: LabelRectFits
+extern float g_NavMapLabelBottomLimit;      // label_bottom_limit: LabelRectFits
+// The universe view.
+extern double g_NavMapUniverseStretchX;     // universe_map_stretch_x: pretty map and legend
+extern double g_NavMapUniverseStretchY;     // universe_map_stretch_y: pretty map and legend
+extern float g_NavMapUniversePosScale;      // universe_pos_scale: per [system] pos unit
+extern float g_NavMapUniverseSpan;          // universe_map_span
+// The player marker's scale per [system] pos unit: universe_pos_scale * universe_map_span,
+// 200000 / 15 rounded to float while both hold their defaults.
+extern float g_NavMapUniverseMarkerScale;
+extern float g_NavMapUniverseOffset;        // universe_map_offset
+extern float g_NavMapUniverseLift;          // universe_map_lift
+extern float g_NavMapUniverseExtent;        // universe_map_extent
+extern float g_NavMapUniverseScale;         // universe_map_scale
+extern float g_NavMapJumpLinkWidth;         // jump_link_width: plain jump links
+extern int g_NavMapStarSizeMin;             // universe_star_size_min
+extern int g_NavMapStarSizeRange;           // universe_star_size_range
+extern bool g_NavMapStarPulse;              // universe_star_pulse
+extern float g_NavMapStarPulseRate;         // universe_star_pulse_rate
+extern bool g_NavMapStarHighlightMoves;     // universe_star_highlight_moves
+// The system view.
+extern float g_NavMapSystemExtent;          // system_map_extent
+extern bool g_NavMapDrawTradeLanes;         // draw_trade_lanes
+extern float g_NavMapTradeLaneFrameSeconds; // trade_lane_frame_time
+extern bool g_NavMapClampItemsToMap;        // clamp_items_to_map
+extern float g_NavMapPlayerMarkerLimit;     // player_marker_limit
+extern float g_NavMapGroupPollSeconds;      // group_position_poll_interval
 
 // The sequence the nav map uses wherever it rescales a mesh instance (the tool buttons * 1.7,
 // the waypoint markers * 0.6) -- copy the instance transform, scale its rotation through

@@ -37,6 +37,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
 
@@ -53,6 +54,66 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The sector bands of NavMapSectorName: the offset added to the row coordinate, the first
+    // band boundary and the band width ([NavMap] sector_row_offset, sector_start, sector_size).
+    float s_SectorRowOffset = 2700.0f;
+    float s_SectorStart = -99999.0f;
+    float s_SectorSize = 33333.0f;
+
+    // Whether the expanded panel's box catches the mouse ([TargetPanel] catch_mouse).
+    bool s_PanelCatchesMouse = true;
+
+    // The colour of an equipment part at zero health in the target view ([TargetPanel]
+    // zero_health_part_colour).
+    enum ZeroHealthPartColour
+    {
+        // The damage colour, which flashes at full damage.
+        ZERO_HEALTH_PART_FLASHING,
+        // The undamaged part colour (palette blue; guns keep their amber / chrome).
+        ZERO_HEALTH_PART_BLUE,
+        ZERO_HEALTH_PART_AMBER,
+        ZERO_HEALTH_PART_CHROME,
+    };
+
+    const PortExtended::CEnumName ZERO_HEALTH_PART_COLOUR_NAMES[] = {
+        {"flashing", ZERO_HEALTH_PART_FLASHING},
+        {"blue", ZERO_HEALTH_PART_BLUE},
+        {"amber", ZERO_HEALTH_PART_AMBER},
+        {"chrome", ZERO_HEALTH_PART_CHROME},
+    };
+
+    int s_ZeroHealthPartColour = ZERO_HEALTH_PART_FLASHING;
+
+    const PortExtended::CKey TARGET_BASE_KEYS[] = {
+        PortExtended::Float("NavMap", "sector_row_offset", &s_SectorRowOffset, 2700.0f,
+                            PortExtended::SIDE_CLIENT, "nav map units",
+                            "Added to a position's scaled z before its sector row is looked up "
+                            "for the sector text (target info, nav map); the drawn grid stays.")
+            .Range(-1.0e7, 1.0e7),
+        PortExtended::Float("NavMap", "sector_start", &s_SectorStart, -99999.0f,
+                            PortExtended::SIDE_CLIENT, "nav map units",
+                            "Lower edge of the first sector row and column of the sector text.")
+            .Range(-1.0e7, 1.0e7),
+        PortExtended::Float("NavMap", "sector_size", &s_SectorSize, 33333.0f,
+                            PortExtended::SIDE_CLIENT, "nav map units",
+                            "Width of a sector row and column of the sector text; eight bands "
+                            "follow sector_start, positions past them name the last.")
+            .Range(1.0, 1.0e7),
+        PortExtended::Bool("TargetPanel", "catch_mouse", &s_PanelCatchesMouse, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The expanded target panel catches the mouse over its view; false "
+                           "lets clicks there through to the flight view and stops sub-target "
+                           "picking in the panel."),
+        PortExtended::Enum("TargetPanel", "zero_health_part_colour", &s_ZeroHealthPartColour,
+                           ZERO_HEALTH_PART_FLASHING, ZERO_HEALTH_PART_COLOUR_NAMES,
+                           PortExtended::SIDE_CLIENT,
+                           "Colour of a piece of equipment at zero health (destroyed or with "
+                           "hit_pts = 0) in the target view: flashing (the damage colour), blue "
+                           "(the undamaged colour), amber or chrome (the HUD colour)."),
+    };
+
+    PortExtended::CRegistration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
+
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.
     CI3DMathEngine* g_HUDTargetMath = nullptr;
@@ -793,32 +854,32 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     {
         scale = system->GetNavMapScale();
     }
-    float const rowCoord = scale * pos->z + 2700.0f;
+    float const rowCoord = scale * pos->z + s_SectorRowOffset;
     float const columnCoord = scale * pos->x;
     wchar_t format[0x40];
     GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, 0x40);
 
-    // The first band (from -99999, step 33333) the coordinate lies below, capped at 8; equal
-    // and NaN step on.
+    // The first band (from s_SectorStart, step s_SectorSize) the coordinate lies below, capped
+    // at 8; equal and NaN step on.
     int row = 0;
-    float bound = -99999.0f;
+    float bound = s_SectorStart;
     for (row = 0; row < 8; ++row)
     {
         if (rowCoord < bound)
         {
             break;
         }
-        bound += 33333.0f;
+        bound += s_SectorSize;
     }
     int column = 0;
-    bound = -99999.0f;
+    bound = s_SectorStart;
     for (column = 0; column < 8; ++column)
     {
         if (columnCoord < bound)
         {
             break;
         }
-        bound += 33333.0f;
+        bound += s_SectorSize;
     }
 
     // The legacy unbounded swprintf of msvcrt, as in the original (no bound on out).
@@ -1686,7 +1747,22 @@ void CHUDTargetBase::ColourEquipParts()
     {
         unsigned long colour = g_NNPaletteBlue;
         float const damage = 1.0f - equip->GetRelativeHealth();
-        if (damage > 0.0f)
+        // A part at zero health with a fixed amber or chrome colour skips the gun colours.
+        bool fixedColour = false;
+        if (s_ZeroHealthPartColour != ZERO_HEALTH_PART_FLASHING && damage == 1.0f)
+        {
+            if (s_ZeroHealthPartColour == ZERO_HEALTH_PART_AMBER)
+            {
+                colour = g_NNPaletteAmber;
+                fixedColour = true;
+            }
+            else if (s_ZeroHealthPartColour == ZERO_HEALTH_PART_CHROME)
+            {
+                colour = ChromeColourARGB();
+                fixedColour = true;
+            }
+        }
+        else if (damage > 0.0f)
         {
             unsigned long damaged = 0;
             colour = *HUDDamageColorARGB(&damaged, damage);
@@ -1694,7 +1770,7 @@ void CHUDTargetBase::ColourEquipParts()
 
         // A launcher that is a gun without auto_turret: amber while active, else the
         // chrome colour -- in place of the damage colour.
-        if (CELauncher::Cast(equip) != nullptr)
+        if (!fixedColour && CELauncher::Cast(equip) != nullptr)
         {
             CEGun* const gun = CEGun::Cast(equip);
             if (gun != nullptr)
@@ -1921,7 +1997,7 @@ bool CHUDTargetBase::HitTest(Vector const* ray)
         if (dx > 0.0f && dx < m_HitHalfWidth + m_HitHalfWidth && dy > 0.0f &&
             m_HitHalfHeight + m_HitHalfHeight > dy)
         {
-            return true;
+            return s_PanelCatchesMouse;
         }
     }
     return CWinControl::HitTest(ray);

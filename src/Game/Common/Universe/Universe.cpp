@@ -20,6 +20,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
+#include "Common/PortExtended.h"
 #include "Zone.h"
 
 #include "DALib/DALib.h"
@@ -52,6 +53,34 @@ namespace
 
     int g_UniverseRefCount = 0;
     IFileSystem* g_UniverseDirFs = nullptr;
+
+    // ReadSystemObject: a next_ring line sets the object's visit value to 1.
+    bool s_TradeLaneRingsVisited = false;
+    // ReadSystemObject: a star line sets the visit value to 1 after the whole section;
+    // otherwise at the star line, so that a later visit line wins.
+    bool s_StarForcesVisit = true;
+    // CZone::ReadZoneValues takes a drag_modifier above 0 and below 1.
+    bool s_AllowDragModifierBelowOne = false;
+
+    const PortExtended::CKey UNIVERSE_KEYS[] = {
+        PortExtended::Bool("NavMap", "tradelane_rings_visited", &s_TradeLaneRingsVisited, false,
+                           PortExtended::SIDE_CLIENT,
+                           "On: every trade lane ring that names a next ring starts as visited "
+                           "on the nav map (a later visit line of the object still counts). "
+                           "In multiplayer this gives the player the trade lane network on the nav "
+                           "map before flying it; servers that forbid it need their own check."),
+        PortExtended::Bool("NavMap", "star_forces_visit", &s_StarForcesVisit, true,
+                           PortExtended::SIDE_CLIENT,
+                           "On: an object with a star line is visited on the nav map whatever "
+                           "its visit line says. Off: a visit line after the star line wins."),
+        PortExtended::Bool("Zones", "allow_drag_modifier_below_one", &s_AllowDragModifierBelowOne,
+                           false, PortExtended::SIDE_MUST_MATCH,
+                           "On: a zone's drag_modifier may lie between 0 and 1 (less drag than "
+                           "open space) and any value other than 1 marks the zone as a drag "
+                           "zone. Values of 0 or less are still logged and taken as 1."),
+    };
+
+    PortExtended::CRegistration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
 
     // The universe tables: the system, base and zone maps and the gate map. As in the
@@ -404,7 +433,8 @@ void CZone::ReadZoneValues(INIReader& reader)
             // read the stored float.
             double const unrounded = reader.GetValueFloat(0);
             float const value = (float)unrounded;
-            if (unrounded < 1.0)
+            // With s_AllowDragModifierBelowOne the lower limit is 0 (excluded).
+            if (s_AllowDragModifierBelowOne ? !(unrounded > 0.0) : unrounded < 1.0)
             {
                 char const* const fileName = reader.GetFileName();
                 IDString zoneID;
@@ -413,12 +443,21 @@ void CZone::ReadZoneValues(INIReader& reader)
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
                       g_SystemsSource, 0x9cd, zoneID.GetString(), fileName);
             }
-            if (value < 1.0f)
-                m_DragModifier = 1.0f;
+            if (s_AllowDragModifierBelowOne)
+            {
+                m_DragModifier = value > 0.0f ? value : 1.0f;
+                if (m_DragModifier != 1.0f)
+                    m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
+            }
             else
-                m_DragModifier = value;
-            if (value > 1.0f)
-                m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
+            {
+                if (value < 1.0f)
+                    m_DragModifier = 1.0f;
+                else
+                    m_DragModifier = value;
+                if (value > 1.0f)
+                    m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
+            }
         }
         else if (reader.IsValue("damage"))
         {
@@ -545,6 +584,8 @@ namespace
             else if (reader.IsValue("next_ring"))
             {
                 record.NextRing = reader.GetValueString();
+                if (s_TradeLaneRingsVisited)
+                    record.Visit = 1;
             }
             else if (reader.IsValue("prev_ring"))
             {
@@ -597,7 +638,10 @@ namespace
             }
             else if (reader.IsValue("star"))
             {
-                star = true;
+                if (s_StarForcesVisit)
+                    star = true;
+                else
+                    record.Visit = 1;
             }
         } while (reader.ReadValue());
 

@@ -44,6 +44,7 @@
 #include <windows.h>
 
 #include "Core/DeveloperSwitches.h"
+#include "Common/PortExtended.h"
 
 // --- Globals ---
 int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
@@ -69,6 +70,52 @@ IRPDraw* g_NavMapDraw = nullptr;
 // index buffer's shared scratch (handle -1), which owns no handle here.
 void* g_NavMapBufferHandles[3] = {nullptr, nullptr, nullptr};
 
+// The [NavMap] keys of port_extended.ini (see NNNavMap.h), holding the original values.
+float g_NavMapViewSwitchSeconds = 0.4f;
+float g_NavMapZoomInSeconds = 1.5f;
+float g_NavMapZoomOutSeconds = 1.5f;
+double g_NavMapZoomFactor = 8.6;
+float g_NavMapZoomedScale = 8.6f;
+double g_NavMapZoomedDistance = 0.11627906976744186;
+float g_NavMapZoomedMeshScale = 0.11627906560897827f;
+float g_NavMapZoomedPanLimit = 0.5f;
+float g_NavMapGridLetterStartX = -0.279f;
+float g_NavMapGridNumberStartY = 0.252f;
+float g_NavMapGridSpacing = 0.07f;
+float g_NavMapGridLetterY = -0.294f;
+float g_NavMapGridNumberX = -0.309f;
+float g_NavMapGridLetterMinX = -0.31f;
+float g_NavMapGridLetterMaxX = 0.23f;
+float g_NavMapGridNumberMinY = -0.257f;
+float g_NavMapGridNumberMaxY = 0.274f;
+float g_NavMapPickHalfWidth = 0.35f;
+float g_NavMapPickHalfHeight = 0.33f;
+float g_NavMapSystemNameX = -0.274f;
+float g_NavMapSystemNameY = -0.252f;
+float g_NavMapLabelTopLimit = -0.198f;
+float g_NavMapLabelBottomLimit = 0.192f;
+double g_NavMapUniverseStretchX = 1.175;
+double g_NavMapUniverseStretchY = 1.5;
+float g_NavMapUniversePosScale = 0.06666667f;
+float g_NavMapUniverseSpan = 200000.0f;
+float g_NavMapUniverseMarkerScale = 13333.333f;
+float g_NavMapUniverseOffset = 100000.0f;
+float g_NavMapUniverseLift = 5000.0f;
+float g_NavMapUniverseExtent = 112000.0f;
+float g_NavMapUniverseScale = 1.0f;
+float g_NavMapJumpLinkWidth = 0.005f;
+int g_NavMapStarSizeMin = 3000;
+int g_NavMapStarSizeRange = 2000;
+bool g_NavMapStarPulse = true;
+float g_NavMapStarPulseRate = 0.01f;
+bool g_NavMapStarHighlightMoves = true;
+float g_NavMapSystemExtent = 112000.0f;
+bool g_NavMapDrawTradeLanes = true;
+float g_NavMapTradeLaneFrameSeconds = 0.06666667f;
+bool g_NavMapClampItemsToMap = true;
+float g_NavMapPlayerMarkerLimit = 112000.0f;
+float g_NavMapGroupPollSeconds = 30.0f;
+
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 {
     // No test of the instance handle.
@@ -86,6 +133,242 @@ namespace
 {
     // The window factory entry that creates the nav map by the name "NeuroNetNavMap".
     CWinfactory<CNNNavMap> g_NNNavMapFactory("NeuroNetNavMap");
+
+    // The defaults the derived values compare against.
+    constexpr float NAV_MAP_UNIVERSE_POS_SCALE = 0.06666667f;
+    constexpr float NAV_MAP_UNIVERSE_SPAN = 200000.0f;
+
+    // The pulse tint of every star on the universe map, or each star's own random one
+    // ([NavMap] universe_star_tint).
+    const int NAV_MAP_STAR_TINT_RANDOM = -1;
+    int s_UniverseStarTint = NAV_MAP_STAR_TINT_RANDOM;
+
+    // The filter row stays hidden over a system without a map ([NavMap]
+    // hide_filters_when_unavailable).
+    bool s_HideFiltersWhenUnavailable = false;
+
+    const PortExtended::CEnumName STAR_TINT_NAMES[] = {
+        {"random", NAV_MAP_STAR_TINT_RANDOM},
+        {"red", NAV_MAP_STAR_TINT_RED},
+        {"green", NAV_MAP_STAR_TINT_GREEN},
+        {"blue", NAV_MAP_STAR_TINT_BLUE},
+        {"cyan", NAV_MAP_STAR_TINT_CYAN},
+        {"magenta", NAV_MAP_STAR_TINT_MAGENTA},
+        {"yellow", NAV_MAP_STAR_TINT_YELLOW},
+        {"grey", NAV_MAP_STAR_TINT_GREY},
+    };
+
+    // The tool tips of the filter buttons: physical, political, patrol paths, legend, mineable
+    // zones, known bases ([NavMap] filter_tooltip_ids).
+    enum NavMapFilterTooltip
+    {
+        FILTER_TOOLTIP_PHYSICAL,
+        FILTER_TOOLTIP_POLITICAL,
+        FILTER_TOOLTIP_PATROL,
+        FILTER_TOOLTIP_LEGEND,
+        FILTER_TOOLTIP_MINEABLE,
+        FILTER_TOOLTIP_BASE_LIST,
+        FILTER_TOOLTIP_COUNT,
+    };
+    int s_FilterTooltipIds[FILTER_TOOLTIP_COUNT] = {
+        IDS_TIP_PHYSICAL_MAP, IDS_TIP_POLITICAL_MAP,       IDS_TIP_PATROL_PATH_MAP,
+        IDS_TIP_LEGEND,       IDS_TIP_MINEABLE_ZONES_MAP, IDS_TIP_BASE_LIST};
+
+    // Recomputes the values the zoom and the player marker derive from the keys.
+    void UpdateNavMapDerivedValues()
+    {
+        g_NavMapZoomedScale = (float)g_NavMapZoomFactor;
+        g_NavMapZoomedDistance = 1.0 / g_NavMapZoomFactor;
+        g_NavMapZoomedMeshScale = (float)(1.0 / (double)g_NavMapZoomedScale);
+        // The product rounds to a float one step above the original 200000 / 15, so the
+        // defaults keep the original.
+        if (g_NavMapUniversePosScale == NAV_MAP_UNIVERSE_POS_SCALE &&
+            g_NavMapUniverseSpan == NAV_MAP_UNIVERSE_SPAN)
+        {
+            g_NavMapUniverseMarkerScale = 13333.333f;
+            return;
+        }
+        g_NavMapUniverseMarkerScale =
+            (float)((double)g_NavMapUniversePosScale * (double)g_NavMapUniverseSpan);
+    }
+
+    const PortExtended::CKey NAV_MAP_KEYS[] = {
+        PortExtended::Float("NavMap", "view_switch_time", &g_NavMapViewSwitchSeconds, 0.4f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Length of the fade between the universe and a system view.")
+            .AtLeast(0.001),
+        PortExtended::Float("NavMap", "zoom_in_time", &g_NavMapZoomInSeconds, 1.5f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Length of the zoom into the system map on a click.")
+            .AtLeast(0.001),
+        PortExtended::Float("NavMap", "zoom_out_time", &g_NavMapZoomOutSeconds, 1.5f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "Length of the zoom back out to the whole system map.")
+            .AtLeast(0.001),
+        PortExtended::Double("NavMap", "zoom_factor", &g_NavMapZoomFactor, 8.6,
+                             PortExtended::SIDE_CLIENT, "times",
+                             "Magnification of the zoomed system map; the map mesh, the items "
+                             "and the grid labels follow it.")
+            .AtLeast(0.001),
+        PortExtended::Float("NavMap", "zoomed_pan_limit", &g_NavMapZoomedPanLimit, 0.5f,
+                            PortExtended::SIDE_CLIENT, "map sizes",
+                            "How far the zoomed system map can be dragged from its centre, as a "
+                            "fraction of the map's size.")
+            .AtLeast(0.0),
+        PortExtended::Float("NavMap", "grid_letter_start_x", &g_NavMapGridLetterStartX, -0.279f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "x of the grid letter A under the system map; the letters B to H "
+                            "follow at grid_label_spacing."),
+        PortExtended::Float("NavMap", "grid_number_start_y", &g_NavMapGridNumberStartY, 0.252f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "y of the grid number 1 left of the system map; the numbers 2 to 8 "
+                            "follow downwards at grid_label_spacing."),
+        PortExtended::Float("NavMap", "grid_label_spacing", &g_NavMapGridSpacing, 0.07f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Distance between neighbouring grid letters and grid numbers."),
+        PortExtended::Float("NavMap", "grid_letter_y", &g_NavMapGridLetterY, -0.294f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "y of the row of grid letters under the system map."),
+        PortExtended::Float("NavMap", "grid_number_x", &g_NavMapGridNumberX, -0.309f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "x of the column of grid numbers left of the system map."),
+        PortExtended::Float("NavMap", "grid_letter_min_x", &g_NavMapGridLetterMinX, -0.31f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "A grid letter moved left of this x by zoom or drag is hidden."),
+        PortExtended::Float("NavMap", "grid_letter_max_x", &g_NavMapGridLetterMaxX, 0.23f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "A grid letter moved right of this x by zoom or drag is hidden."),
+        PortExtended::Float("NavMap", "grid_number_min_y", &g_NavMapGridNumberMinY, -0.257f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "A grid number moved below this y by zoom or drag is hidden."),
+        PortExtended::Float("NavMap", "grid_number_max_y", &g_NavMapGridNumberMaxY, 0.274f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "A grid number moved above this y by zoom or drag is hidden."),
+        PortExtended::Float("NavMap", "pick_box_half_width", &g_NavMapPickHalfWidth, 0.35f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Half width of the nav map window's click area; clicks inside it do "
+                            "not reach the space view behind it.")
+            .AtLeast(0.0),
+        PortExtended::Float("NavMap", "pick_box_half_height", &g_NavMapPickHalfHeight, 0.33f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Half height of the nav map window's click area.")
+            .AtLeast(0.0),
+        PortExtended::Float("NavMap", "system_name_x", &g_NavMapSystemNameX, -0.274f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "x of the system or universe name under the map."),
+        PortExtended::Float("NavMap", "system_name_y", &g_NavMapSystemNameY, -0.252f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "y of the system or universe name under the map."),
+        PortExtended::Float("NavMap", "label_top_limit", &g_NavMapLabelTopLimit, -0.198f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Top bound for object name labels on the map: a label whose y is "
+                            "greater than minus this value is left out."),
+        PortExtended::Float("NavMap", "label_bottom_limit", &g_NavMapLabelBottomLimit, 0.192f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "An object name label is left out when its height less its y "
+                            "exceeds this value (it would stick out of the map's bottom)."),
+        PortExtended::Double("NavMap", "universe_map_stretch_x", &g_NavMapUniverseStretchX, 1.175,
+                             PortExtended::SIDE_CLIENT, "factor",
+                             "Horizontal stretch of the universe map's background mesh and of "
+                             "the legend mesh."),
+        PortExtended::Double("NavMap", "universe_map_stretch_y", &g_NavMapUniverseStretchY, 1.5,
+                             PortExtended::SIDE_CLIENT, "factor",
+                             "Vertical stretch of the universe map's background mesh and of the "
+                             "legend mesh."),
+        PortExtended::Float("NavMap", "universe_pos_scale", &g_NavMapUniversePosScale, 0.06666667f,
+                            PortExtended::SIDE_CLIENT, "per pos unit",
+                            "Scale from a universe.ini [system] pos to a fraction of "
+                            "universe_map_span on the universe map."),
+        PortExtended::Float("NavMap", "universe_map_span", &g_NavMapUniverseSpan, 200000.0f,
+                            PortExtended::SIDE_CLIENT, "map units",
+                            "Universe map width that the scaled [system] positions span."),
+        PortExtended::Float("NavMap", "universe_map_offset", &g_NavMapUniverseOffset, 100000.0f,
+                            PortExtended::SIDE_CLIENT, "map units",
+                            "Shift subtracted from a system's scaled x and y on the universe map, "
+                            "for the systems and the player marker."),
+        PortExtended::Float("NavMap", "universe_map_lift", &g_NavMapUniverseLift, 5000.0f,
+                            PortExtended::SIDE_CLIENT, "map units",
+                            "Extra shift added to a system's vertical place on the universe map, "
+                            "for the systems and the player marker."),
+        PortExtended::Float("NavMap", "universe_map_extent", &g_NavMapUniverseExtent, 112000.0f,
+                            PortExtended::SIDE_CLIENT, "map units",
+                            "Half width and half height of the universe map in map units; "
+                            "systems outside it are pinned to its edge.")
+            .AtLeast(1.0),
+        PortExtended::Float("NavMap", "universe_map_scale", &g_NavMapUniverseScale, 1.0f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Scale of the item positions on the universe map.")
+            .AtLeast(0.001),
+        PortExtended::Float("NavMap", "jump_link_width", &g_NavMapJumpLinkWidth, 0.005f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Half width of a jump connection band on the universe map (route "
+                            "bands keep their width).")
+            .AtLeast(0.0),
+        PortExtended::Int("NavMap", "universe_star_size_min", &g_NavMapStarSizeMin, 3000,
+                          PortExtended::SIDE_CLIENT, "map units",
+                          "Smallest rest size of a system's star on the universe map.")
+            .Range(0.0, 2000000000.0),
+        PortExtended::Int("NavMap", "universe_star_size_range", &g_NavMapStarSizeRange, 2000,
+                          PortExtended::SIDE_CLIENT, "map units",
+                          "Random spread added to universe_star_size_min per star.")
+            .Range(0.0, 65537.0),
+        PortExtended::Bool("NavMap", "universe_star_pulse", &g_NavMapStarPulse, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The stars on the universe map pulse in size, each at a random "
+                           "phase and rate; false keeps them still."),
+        PortExtended::Float("NavMap", "universe_star_pulse_rate", &g_NavMapStarPulseRate, 0.01f,
+                            PortExtended::SIDE_CLIENT, "cycles per second",
+                            "Pulse speed per step of a star's random rate (1 to 100 steps).")
+            .AtLeast(0.0),
+        PortExtended::Bool("NavMap", "universe_star_highlight_moves", &g_NavMapStarHighlightMoves,
+                           true, PortExtended::SIDE_CLIENT,
+                           "The flickering highlight moves to another random star of the "
+                           "universe map every 0.1 to 2.1 s; false keeps it where it starts."),
+        PortExtended::Float("NavMap", "system_map_extent", &g_NavMapSystemExtent, 112000.0f,
+                            PortExtended::SIDE_CLIENT, "map units",
+                            "Half width and half height of the system map in map units; objects "
+                            "outside it are pinned to its edge.")
+            .AtLeast(1.0),
+        PortExtended::Bool("NavMap", "draw_trade_lanes", &g_NavMapDrawTradeLanes, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The system map draws the trade lanes as animated bands."),
+        PortExtended::Float("NavMap", "trade_lane_frame_time", &g_NavMapTradeLaneFrameSeconds,
+                            0.06666667f, PortExtended::SIDE_CLIENT, "s",
+                            "Time per frame of the trade lane band animation on the system map.")
+            .AtLeast(0.0),
+        PortExtended::Bool("NavMap", "clamp_items_to_map", &g_NavMapClampItemsToMap, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Systems and objects beyond the map extent are pinned to the map's "
+                           "edge; false draws them where they are, outside the frame."),
+        PortExtended::Float("NavMap", "player_marker_limit", &g_NavMapPlayerMarkerLimit,
+                            112000.0f, PortExtended::SIDE_CLIENT, "map units",
+                            "Beyond this distance from the map centre on either axis the player "
+                            "marker is pinned to the edge and turns into an arrow.")
+            .AtLeast(0.0),
+        PortExtended::Float("NavMap", "group_position_poll_interval", &g_NavMapGroupPollSeconds,
+                            30.0f, PortExtended::SIDE_CLIENT, "s",
+                            "In multiplayer the open nav map asks the server for the group "
+                            "members' positions this often.")
+            .AtLeast(1.0),
+        PortExtended::Enum("NavMap", "universe_star_tint", &s_UniverseStarTint,
+                           NAV_MAP_STAR_TINT_RANDOM, STAR_TINT_NAMES, PortExtended::SIDE_CLIENT,
+                           "Colour the stars of the universe map pulse in: random (each star its "
+                           "own), or one of red, green, blue, cyan, magenta, yellow, grey for "
+                           "all."),
+        PortExtended::IntList("NavMap", "filter_tooltip_ids", s_FilterTooltipIds, nullptr,
+                              "1235, 1236, 1313, 1358, 1359, 967", PortExtended::SIDE_CLIENT,
+                              "string id",
+                              "Tool tips of the nav map's filter buttons, 6 values: physical, "
+                              "political, patrol paths, legend, mineable zones, known bases.")
+            .Range(0.0, 1048575.0),
+        PortExtended::Bool("NavMap", "hide_filters_when_unavailable", &s_HideFiltersWhenUnavailable,
+                           false, PortExtended::SIDE_CLIENT,
+                           "Opened over a system whose map is not available (\"NavMap not "
+                           "available\"), the nav map keeps its filter buttons hidden and shows "
+                           "only the universe button."),
+    };
+
+    PortExtended::CRegistration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
 
     // The two bases Create adds its right-panel offsets to.
     float const NAV_MAP_PANEL_BASE_A = -0.434f;
@@ -253,6 +536,7 @@ CNNNavMap::CNNNavMap()
 
     m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(0x400 * sizeof(NavMapTexVertex)));
     m_TradeLaneIndices = static_cast<unsigned short*>(operator new(0xc00 * sizeof(unsigned short)));
+    m_TradeLaneCapacity = 0x80;
     m_TradeLaneVertexCount = 0;
     m_TradeLaneIndexCount = 0;
     m_TerrainVertices = static_cast<NavMapTexVertex*>(operator new(0x600 * sizeof(NavMapTexVertex)));
@@ -434,7 +718,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     // The map's own pick box. Without it WinControl::HitTest never hits the map area, Win3DPick
     // never returns the map and the click falls through to the space pick.
-    HalfExtents = {0.35f, 0.33f, 0.0f};
+    HalfExtents = {g_NavMapPickHalfWidth, g_NavMapPickHalfHeight, 0.0f};
 
     // The frame buttons: 0.018 half extents on the top edge (y 0.295).
     Vector const smallHalf = {0.018f, 0.018f, 0.0f};
@@ -490,7 +774,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
             "ui_select_item", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_PLAYER_LOCATION, 0, 0);
     }
     {
-        Vector const position = {-0.274f, -0.252f, 0.0f};
+        Vector const position = {g_NavMapSystemNameX, g_NavMapSystemNameY, 0.0f};
         m_SystemNameText = CreateTextControl("NavMapSystemName", "SubHeader", &position, nullptr,
                                            0.549f, 0.06f, 2.2f, 0, FONT_ALIGN_CENTER, 0, 1);
     }
@@ -512,14 +796,14 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         Vector const position = {0.092f, 0.295f, 0.0f};
         m_LegendFilter = CreateButtonControl(
             "NavMapLegendFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legendtoggle.3db",
-            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_LEGEND,
+            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_LEGEND],
             0, 0);
     }
     {
         Vector const position = {0.138f, 0.295f, 0.0f};
         m_BaseListFilter = CreateButtonControl(
             "NavMapBaseListFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_knownbases.3db",
-            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_BASE_LIST,
+            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_BASE_LIST],
             0, 0);
     }
     {
@@ -527,7 +811,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         m_PhysicalFilter = CreateButtonControl(
             "NavMapPhysicalFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_PHYSICAL_MAP, 0, 0);
+            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0,
+            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PHYSICAL], 0, 0);
     }
     m_PhysicalFilter->SetProperty(WIN_PROP_LIT, 1, 0);
     {
@@ -535,13 +820,14 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         m_PoliticalFilter = CreateButtonControl(
             "NavMapPoliticalFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_POLITICAL_MAP, 0, 0);
+            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0,
+            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_POLITICAL], 0, 0);
     }
     {
         Vector const position = {0.0f, 0.295f, 0.0f};
         m_PatrolFilter = CreateButtonControl(
             "NavMapPatrolFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_patrol.3db",
-            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_PATROL_PATH_MAP,
+            nullptr, "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PATROL],
             0, 0);
     }
     {
@@ -549,7 +835,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         m_MineableFilter = CreateButtonControl(
             "NavMapmineableFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_minablezonefilter.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0, IDS_TIP_MINEABLE_ZONES_MAP, 0, 0);
+            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, 0, 0, 0, 0,
+            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_MINEABLE], 0, 0);
     }
     {
         Vector const position = {-0.018f, 0.295f, 0.0f};
@@ -773,23 +1060,25 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                         0.03f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 1);
     }
 
-    // The grid letters A..H (ids 0x506 + i), x = i * 0.07 - 0.279.
+    // The grid letters A..H (ids 0x506 + i), x = i * 0.07 - 0.279 by default.
     char name[0x40];
     for (int index = 0; index < 8; ++index)
     {
         sprintf(name, "NavMapGridLetter%c", 'A' + index);
         Vector const position = {
-            (float)((double)index * 0.07f - 0.279f), -0.294f, 0.0f};
+            (float)((double)index * g_NavMapGridSpacing + g_NavMapGridLetterStartX),
+            g_NavMapGridLetterY, 0.0f};
         m_GridLetters[index] =
             CreateTextControl(name, "Normal", &position, nullptr, 0.08f, 0.03f, 1.9f,
                               (unsigned)(index + 0x506), FONT_ALIGN_CENTER, 0, 1);
     }
-    // The grid numbers 1..8 (ids 0x515 + i), y = 0.252 - i * 0.07.
+    // The grid numbers 1..8 (ids 0x515 + i), y = 0.252 - i * 0.07 by default.
     for (int index = 0; index < 8; ++index)
     {
         sprintf(name, "NavMapGridNumber%d", index + 1);
         Vector const position = {
-            -0.309f, (float)(0.252f - (double)index * 0.07f), 0.0f};
+            g_NavMapGridNumberX,
+            (float)(g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing), 0.0f};
         m_GridNumbers[index] =
             CreateTextControl(name, "Normal", &position, nullptr, 0.032f, 0.03f, 1.9f,
                               (unsigned)(index + 0x515), FONT_ALIGN_CENTER, 0, 1);
@@ -907,35 +1196,41 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         // it takes freelancer.ini [Developer] nav_map_teleport (0 when absent).
         m_DebugTeleportMode = g_DevNavMapTeleport;
 
-        // The system view's filter row.
+        // The system view's filter row. Over a system whose map is not available it can stay
+        // hidden, leaving only the universe button ([NavMap] hide_filters_when_unavailable).
         if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
             m_UniverseButton->Show();
-            m_LabelButton->Show();
-            m_PhysicalFilter->Show();
-            m_PoliticalFilter->Show();
-            m_PatrolFilter->Show();
-            m_FilterTitle->Show();
-            m_LegendFilter->Show();
-            m_BaseListFilter->Show();
-            m_MineableFilter->Show();
-
-            unsigned char const noZones = m_MissionZoneIDs.empty() ? 1 : 0;
-            m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
-            if (noZones != 0 && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
-                SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
-
-            if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
+            bool const showFilters = !s_HideFiltersWhenUnavailable ||
+                                     (m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem));
+            if (showFilters)
             {
-                m_AllFilter->Show();
-                m_HostileFilter->Show();
-                m_FriendlyFilter->Show();
-            }
-            else
-            {
-                m_AllFilter->Hide();
-                m_HostileFilter->Hide();
-                m_FriendlyFilter->Hide();
+                m_LabelButton->Show();
+                m_PhysicalFilter->Show();
+                m_PoliticalFilter->Show();
+                m_PatrolFilter->Show();
+                m_FilterTitle->Show();
+                m_LegendFilter->Show();
+                m_BaseListFilter->Show();
+                m_MineableFilter->Show();
+
+                unsigned char const noZones = m_MissionZoneIDs.empty() ? 1 : 0;
+                m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
+                if (noZones != 0 && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+                    SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
+
+                if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
+                {
+                    m_AllFilter->Show();
+                    m_HostileFilter->Show();
+                    m_FriendlyFilter->Show();
+                }
+                else
+                {
+                    m_AllFilter->Hide();
+                    m_HostileFilter->Hide();
+                    m_FriendlyFilter->Hide();
+                }
             }
 
             for (int index = 0; index < 4; ++index)
@@ -1001,13 +1296,13 @@ void CNNNavMap::LoadMapResources()
     engine->SetInstancePosition(m_ZoomedViewMapMesh.EngineInstance, &m_MeshPosition);
     engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, nullptr);
 
-    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (products in double).
+    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 by default (products in double).
     engine->SetInstancePosition(m_PrettyMapMesh.EngineInstance, &m_MeshPosition);
     transform = *engine->GetInstanceTransform(m_PrettyMapMesh.EngineInstance);
     transform.rotation.e[0][0] =
-        (float)((double)transform.rotation.e[0][0] * 1.175);
+        (float)((double)transform.rotation.e[0][0] * g_NavMapUniverseStretchX);
     transform.rotation.e[1][1] =
-        (float)((double)transform.rotation.e[1][1] * 1.5);
+        (float)((double)transform.rotation.e[1][1] * g_NavMapUniverseStretchY);
     engine->SetInstanceMatrix(m_PrettyMapMesh.EngineInstance, &transform);
     engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, nullptr);
 
@@ -1122,28 +1417,28 @@ void CNNNavMap::InitialShow()
 // Retail: 0x004915b0
 void CNNNavMap::BuildUniverseItems()
 {
-    m_SystemScale = 1.0f;
-    m_MapExtentX = 112000.0f;
-    m_MapExtentZ = 112000.0f;
+    m_SystemScale = g_NavMapUniverseScale;
+    m_MapExtentX = g_NavMapUniverseExtent;
+    m_MapExtentZ = g_NavMapUniverseExtent;
 
     for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         // Kept as a float.
-        int const random = rand() * 0x7d0 / 0x8000 + 0xbb8;
+        int const random = rand() * g_NavMapStarSizeRange / 0x8000 + g_NavMapStarSizeMin;
         float const randomRadius = (float)random;
 
-        // The [system] pos scaled to the map (1/15 * 200000 - 100000; z
-        // is rounded to float after the first product and shifted by 5000).
+        // The [system] pos scaled to the map (by default 1/15 * 200000 - 100000; z is rounded
+        // to float after the first product and shifted by 5000).
         Vector const* const pos = system->GetPos();
         float const posX = pos->x;
         float const posY = pos->y;
-        float const scaleK = 0.06666667f;
-        float const scaledY = posY * scaleK;
+        float const scaledY = posY * g_NavMapUniversePosScale;
         float const x =
-            (float)((double)posX * scaleK * 200000.0f - 100000.0f);
+            (float)((double)posX * g_NavMapUniversePosScale * g_NavMapUniverseSpan -
+                    g_NavMapUniverseOffset);
         float const z = (float)(
-            (double)scaledY * 200000.0f - 100000.0f + 5000.0f);
+            (double)scaledY * g_NavMapUniverseSpan - g_NavMapUniverseOffset + g_NavMapUniverseLift);
 
         // Id, visit, ids_info and strid, in retail's call order.
         unsigned const id = system->GetID();
@@ -1155,12 +1450,21 @@ void CNNNavMap::BuildUniverseItems()
 
         // The item is used without a null test, as in retail.
         item->System = system;
-        item->Variant = rand() * 7 / 0x8000;
-        int const twinkle = rand() * 0x384 / 0x8000 + 0x64;
+        // The random tint is drawn in every case, so the rand() sequence stays the same.
+        int const randomTint = rand() * 7 / 0x8000;
+        item->Variant = s_UniverseStarTint == NAV_MAP_STAR_TINT_RANDOM ? randomTint
+                                                                       : s_UniverseStarTint;
+        int twinkle = rand() * 0x384 / 0x8000 + 0x64;
+        int pulse = rand() * 0x64 / 0x8000 + 1;
+        if (!g_NavMapStarPulse)
+        {
+            // Every star still at the phase 0.1.
+            twinkle = 0x64;
+            pulse = 0;
+        }
         item->PulsePhase = (float)((double)twinkle * 0.001f);
-        int const pulse = rand() * 0x64 / 0x8000 + 1;
         item->RestSize = randomRadius;
-        item->PulseRate = (float)((double)pulse * 0.01f);
+        item->PulseRate = (float)((double)pulse * g_NavMapStarPulseRate);
 
         // The visit map's flags for the system join the item's; bit 0
         // shows it (or m_DebugShowAll forces every one).

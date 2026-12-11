@@ -28,6 +28,7 @@
 #include "Server/GroupChat.h"
 #include "GF/BaseDB.h"
 #include "Common/RenderDisplayList.h"
+#include "Common/PortExtended.h"
 #include <cstdarg>
 #include <cstdlib>
 
@@ -64,8 +65,27 @@ namespace
     const unsigned int CHAT_ID_LOCAL    = 0x00010002;
     const unsigned int CHAT_ID_GROUP    = 0x00010003;
 
-    // The most members a group takes; invite and join refuse a full group.
-    const unsigned int MAX_GROUP_MEMBERS = 8;
+    // The most members a group takes ([Group] max_members); invite and join refuse a
+    // full group.
+    int s_MaxGroupMembers = 8;
+
+    // Invite and join refuse a player on a group mission ([Group]
+    // block_invites_on_mission).
+    bool s_BlockInvitesOnMission = true;
+
+    const PortExtended::CKey GROUP_KEYS[] = {
+        PortExtended::Int("Group", "max_members", &s_MaxGroupMembers, 8,
+                          PortExtended::SIDE_SERVER, "players",
+                          "Most players in one multiplayer group.")
+            .AtLeast(1.0),
+        PortExtended::Bool("Group", "block_invites_on_mission", &s_BlockInvitesOnMission,
+                           true, PortExtended::SIDE_SERVER,
+                           "A player on a group mission can neither be invited into a group "
+                           "nor accept an invitation. Off: both are allowed, and one group "
+                           "can hold members of different missions."),
+    };
+
+    PortExtended::CRegistration s_GroupKeysRegistration(GROUP_KEYS);
 } // namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
@@ -165,11 +185,11 @@ namespace
             ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.ClientID);  // inviting yourself
             return;
         }
-        if (inviteeSlot.GroupMissionID != 0) {
+        if (s_BlockInvitesOnMission && inviteeSlot.GroupMissionID != 0) {
             ChatGroup_Send(inviterSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= MAX_GROUP_MEMBERS) {
+        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers) {
             ChatGroup_Send(inviter, BaseGroupMessage::GROUP_FULL, inviterSlot.ClientID);  // group full
             return;
         }
@@ -214,11 +234,11 @@ namespace
             ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.ClientID);
             return;
         }
-        if (joinerSlot.GroupMissionID != 0) {
+        if (s_BlockInvitesOnMission && joinerSlot.GroupMissionID != 0) {
             ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= MAX_GROUP_MEMBERS) {
+        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers) {
             ChatGroup_Send(joiner, BaseGroupMessage::GROUP_NOW_FULL, inviterSlot.ClientID);
             return;
         }
@@ -363,7 +383,7 @@ bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
     return true;
 }
 
-// Only caller: CPlayerGroup::SendChat. The vswprintf is unbounded, as in the original.
+// Only caller: CPlayerGroup::SendChat. Text longer than the 0x400-wchar buffer is cut.
 // Sent from the console id only when encoding succeeds; no null test on the interface, no
 // notice on failure.
 // Retail: 0x06d18ea0
@@ -373,7 +393,7 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
     wchar_t text[0x400];
     va_list args;
     va_start(args, fmt);
-    _vswprintf(text, fmt, args);
+    _vsnwprintf_s(text, 0x400, _TRUNCATE, fmt, args);
     va_end(args);
 
     RenderDisplayList rdl;

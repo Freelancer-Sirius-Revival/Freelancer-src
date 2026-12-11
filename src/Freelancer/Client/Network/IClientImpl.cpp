@@ -26,6 +26,7 @@
 #include "LoginMgr.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
+#include "Common/PortExtended.h"
 #include "NeuroNet/Missions/NNMissionVendor.h"
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
@@ -44,6 +45,23 @@
 
 // The original also counts pending trade requests and keeps a player id -> name map of the
 // player list; nothing reads either.
+
+// Variables local to this file.
+namespace
+{
+    // Whether incoming chat messages reach the chat window ([Chat] show_incoming_chat).
+    bool s_ShowIncomingChat = true;
+
+    const PortExtended::CKey INCOMING_CHAT_KEYS[] = {
+        PortExtended::Bool("Chat", "show_incoming_chat", &s_ShowIncomingChat, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Chat messages from the server are shown; false drops every one of "
+                           "them, also the server's own messages and those of the console "
+                           "(group invitations still arrive)."),
+    };
+
+    PortExtended::CRegistration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);
+} // namespace
 
 // Run by the static initializer of g_Client.
 // Retail: 0x005b0840
@@ -517,10 +535,13 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
             CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), 1);
             if (found != nullptr)
             {
+                // The player's id names no ship when the packet comes while the player has none
+                // (a server can send it at any time); the cargo is not synchronised then.
                 CClientGameobj* const ship = (found->GetManagerKind() == ClientGameobjKind::SHIP) ? found : nullptr;
-                CObject* const obj = ship->GetObject();
+                CObject* const obj = ship != nullptr ? ship->GetObject() : nullptr;
                 CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
-                eq->SyncCargo(GetPlayerEquipDescList());
+                if (eq != nullptr)
+                    eq->SyncCargo(GetPlayerEquipDescList());
             }
         }
         g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
@@ -647,5 +668,8 @@ void IClientImpl::SendServerPlayerListRemove(unsigned int /*clientID*/, unsigned
 void IClientImpl::SendCommonChatMsg(ChatID /*targetID*/, ChatID senderID, unsigned long size,
                                     const void* data)
 {
+    // Group invites travel as chat on their own channel and always pass.
+    if (!s_ShowIncomingChat && senderID.ID != CHAT_ID_GROUP_INVITE.ID)
+        return;
     ChatDispatchIncoming(senderID, data, (unsigned)size);
 }

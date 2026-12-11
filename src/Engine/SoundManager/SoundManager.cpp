@@ -11,6 +11,8 @@
 #include "SoundManagerInternal.h"
 #include "Port/BitCast.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#define ENGINE_SETTINGS_EXPORTS
+#include "Port/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cctype>
@@ -674,6 +676,14 @@ namespace
     };
 } // namespace
 
+void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
+{
+    if (globalFocus)
+        g_Ds3DCreateFlags |= DSBCAPS_GLOBALFOCUS;
+    else
+        g_Ds3DCreateFlags &= ~(unsigned long)DSBCAPS_GLOBALFOCUS;
+}
+
 // Retail: 0x06ee5f00
 unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed)
 {
@@ -1221,8 +1231,7 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
 Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay, float damp)
 {
     // An out-of-range env becomes 0 (not clamped to 0x19). The values are stored before the
-    // SOUND_FLAG_EAX test. The probe buffer comes from DsBufferDescWrapper. The success path
-    // does not release the property set (a leak in the original, kept).
+    // SOUND_FLAG_EAX test. The probe buffer comes from DsBufferDescWrapper.
     if (m_DirectSound == nullptr)
         return GR_GENERIC;
 
@@ -1302,6 +1311,8 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     blob.Decay = m_EaxDecay;
     blob.Damp = m_EaxDamp;
     propertySet->Set(DS_PROP_SET_EAX20_BUFFER, 0, nullptr, 0, &blob, 0x10);
+    // The property set is released as on the failure paths.
+    propertySet->Release();
     wrapper.ReleaseBuffer();
     return GR_OK;
 }
@@ -2174,10 +2185,13 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     const unsigned long byteOffset = (unsigned long)archetype->GetNBlockAlign() * samples;
     const unsigned long maxBytes =
         archetype->GetNumFrames() * (unsigned long)archetype->GetNBlockAlign();
-    // Returns WITHOUT releasing the archetype the lookup AddRef'd: a retail reference leak,
-    // reproduced on purpose.
+    // A start offset past the end of the sound releases the looked-up archetype as the
+    // other exit does.
     if (maxBytes <= byteOffset)
+    {
+        archetype->Release();
         return 0;
+    }
     if (g_DisplayExtraDebug != 0 && playKey->IsLooping() == 0)
     {
         char line[0x2000];

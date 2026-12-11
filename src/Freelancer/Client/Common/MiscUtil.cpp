@@ -95,11 +95,12 @@ wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 // Retail: 0x0041c7e0
 int MiscUtilLoadTextureLibrary(char const* file)
 {
-    // As in the original, group is not initialised first, so a failing load hands back
-    // whatever LoadTextureGroup left there. The file system is not checked for null.
+    // The file system is not checked for null. A missing or damaged file leaves no file
+    // system, and LoadTextureGroup then does not write the group: it stays -1, the group id
+    // LoadTextureGroup itself gives a library it cannot open.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(file, &fileSystem, "UTF");
-    int group;
+    int group = -1;
     DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);
     DAEngineReleaseFilesystem(&fileSystem);
     return group;

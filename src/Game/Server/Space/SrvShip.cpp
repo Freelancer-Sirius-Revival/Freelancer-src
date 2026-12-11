@@ -22,6 +22,25 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
+#include "Common/PortExtended.h"
+
+// The keys of port_extended.ini this file reads.
+namespace
+{
+    // ApplyDamageRatio divides the zone damage to the hull by the armour's HitPtsScale
+    // ([Damage] armor_reduces_zone_damage).
+    bool s_ArmorReducesZoneDamage = true;
+
+    const PortExtended::CKey SHIP_KEYS[] = {
+        PortExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
+                           true, PortExtended::SIDE_SERVER,
+                           "Armour upgrades reduce the hull damage of damaging zones (radiation, "
+                           "nebula clouds) as they reduce every other hull damage. Off: zone "
+                           "damage ignores armour."),
+    };
+
+    PortExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+} // namespace
 
 // Retail: 0x06d00e80
 CSrvShip::CSrvShip()
@@ -143,7 +162,9 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 
     bool anyDestroyed = false;
 
-    if (DamageHull(static_cast<CSimple*>(raw)->GetMaxHitPts() * ratio, damage))
+    // The hull share skips the armour division without s_ArmorReducesZoneDamage.
+    if (DamageHullScaled(static_cast<CSimple*>(raw)->GetMaxHitPts() * ratio,
+                         s_ArmorReducesZoneDamage, damage))
         anyDestroyed = true;
 
     // Equipment pass only while the list does not say destroyed.

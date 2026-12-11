@@ -139,10 +139,22 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
     }
 }
 
-// One file of WriteSystemPathTables. The original prints the head node's value for a system
-// without a universe.ini nickname; the find() == end() dereference here is equally undefined
-// (every path system comes from universe.ini). writePathSystems false drops the ", %s" path
-// systems: the second file's stream mix-up (see WriteSystemPathTables).
+// True when every system of path has a name in names.
+bool HasSystemPathNames(std::list<unsigned int> const& path,
+                        std::map<unsigned int, FixedString<0x10>> const& names)
+{
+    for (std::list<unsigned int>::const_iterator it = path.begin(); it != path.end(); ++it)
+    {
+        if (names.find(*it) == names.end())
+            return false;
+    }
+    return true;
+}
+
+// One file of WriteSystemPathTables. A path with a system that names lacks (a jump object
+// whose goto system universe.ini does not define, or a system nickname longer than 15
+// characters, which names holds cut short) is not written. writePathSystems false drops the
+// ", %s" path systems: the second file's stream mix-up (see WriteSystemPathTables).
 void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable const& table,
                          std::map<unsigned int, FixedString<0x10>> const& names)
 {
@@ -151,6 +163,9 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
         fprintf(file, "[SystemConnections]\n\n");
         for (SystemPathsFrom::const_iterator to = from->second.begin(); to != from->second.end(); ++to)
         {
+            // The path runs from its source to its destination system.
+            if (!HasSystemPathNames(to->second, names))
+                continue;
             fprintf(file, "Path = %s, %s", names.find(from->first)->second.Data,
                     names.find(to->first)->second.Data);
             if (writePathSystems)

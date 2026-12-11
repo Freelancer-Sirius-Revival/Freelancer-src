@@ -20,6 +20,7 @@
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
@@ -83,6 +84,18 @@ namespace
     // Connect's hardpoint name ("HPFire0", capital P as in the original); the digit at index 7
     // is patched per barrel.
     char g_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
+
+    // CanFire refuses while the owning ship travels in a trade lane.
+    bool s_FireInTradeLane = false;
+
+    const PortExtended::CKey LAUNCHER_KEYS[] = {
+        PortExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
+                           PortExtended::SIDE_MUST_MATCH,
+                           "On: guns, missile launchers, mine and countermeasure droppers fire "
+                           "while the ship travels in a trade lane."),
+    };
+
+    PortExtended::CRegistration s_LauncherKeysRegistration(LAUNCHER_KEYS);
 } // namespace
 
 // Retail: 0x062992b0
@@ -309,7 +322,7 @@ FireResult CELauncher::CanFire(Vector const& target) const
         return FIRE_NO_AMMO;
     if (m_Owner->GetCloakPercentage() >= 1.0f)
         return FIRE_CLOAK_ACTIVE;
-    if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
+    if (!s_FireInTradeLane && m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
         CShip* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsUsingTradelane())

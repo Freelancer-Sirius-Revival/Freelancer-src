@@ -45,6 +45,10 @@ namespace
     // The speed the leaving ramp ends at when the traveller joined the lane at its first ring.
     constexpr float LANE_RING_EXIT_SPEED = 80.0f;
 
+    // The part of the ramp target the leaving ramp's fall subtracts: per second the ramp falls
+    // by (ramp at the exit - target * s_LaneExitRampFactor).
+    double s_LaneExitRampFactor = 0.4;
+
     // Derives s_LaneLastLegRampDrop again after port_extended.ini has set a lane key.
     void UpdateLaneRampDrop()
     {
@@ -65,6 +69,13 @@ namespace
                             LANE_LAST_LEG_END_SPEED, PortExtended::SIDE_BOTH, "m/s",
                             "Speed a ship slows to over the last leg before the exit ring.")
             .AtLeast(0.0),
+        PortExtended::Double("TradeLane", "exit_ramp_factor", &s_LaneExitRampFactor, 0.4,
+                             PortExtended::SIDE_BOTH, "factor",
+                             "Shapes the slow-down after the exit ring: per second the speed "
+                             "falls by the speed at the exit minus this times the end speed "
+                             "(parts of the travel speed). 1 or less keeps the fall positive, so "
+                             "the slow-down always ends.")
+            .Range(0.0, 1.0),
     };
 
     PortExtended::CRegistration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
@@ -198,7 +209,9 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
         return;
     }
 
-    // HpLeftLane supplies only the position; the right-lane orientation is turned by pi.
+    // HpLeftLane supplies only the position; the right-lane orientation is turned by pi about
+    // its own Y axis, so the travel direction is the exact reverse of the right lane's also on a
+    // ring that is pitched or rolled.
     Matrix hpLeftOrient;
     ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
     outXform.Pos = hpPos;
@@ -213,7 +226,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
 
     // No null test on the math engine.
     Matrix turned;
-    Acquire3DMathEngine()->MulMatrix(turned, rotY, hpRightOrient);
+    Acquire3DMathEngine()->MulMatrix(turned, hpRightOrient, rotY);
     outXform.Orient = turned;
 }
 
@@ -367,7 +380,8 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
         // The unrounded value is compared; greater or unordered goes on.
         double const newRamp =
-            (double)m_TransitRamp - ((double)m_ExitRampStart - (double)m_TransitRampTarget * 0.4) * dt;
+            (double)m_TransitRamp -
+            ((double)m_ExitRampStart - (double)m_TransitRampTarget * s_LaneExitRampFactor) * dt;
         m_TransitRamp = (float)newRamp;
 
         if (newRamp <= (double)m_TransitRampTarget)

@@ -16,6 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
+#include "Port/OptionalFixes.h" // FL_FIX_FX_MESH_NAME
 
 #include <cstdarg>
 #include <cstddef>
@@ -51,6 +52,12 @@ namespace
     };
 
     char const g_FXMeshPathFormat[] = "fx\\misc\\%s.3db";
+
+#if FL_FIX_FX_MESH_NAME
+    // The longest mesh name whose path, with its terminator, fits the 32 characters of
+    // FXMeshPathFormat's buffer: 19.
+    const size_t FX_MESH_NAME_MAX = sizeof(FXMeshPath::Text) - (sizeof(g_FXMeshPathFormat) - 2);
+#endif
 
     // vsprintf into a 0x20-byte local (unbounded).
     // Retail: 0x004f6ac0
@@ -215,7 +222,7 @@ namespace
         // Retail: 0x004f6bf0
         virtual ~CFLFXMeshFactory() {}
 
-        Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
+        Genresult DACOM_API CreateMesh(void* meshID, void* meshName, Vector const* position,
                                   IFxMesh** out) override;
     };
 
@@ -267,26 +274,55 @@ namespace
     }
 
     // Retail: 0x004f6810
-    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*ArgA*/, void* /*ArgB*/,
+    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void* meshName,
                                                Vector const* position, IFxMesh** out)
     {
-        // ArgA and ArgB (two fields of alchemy's appearance) are never read. A failed
-        // allocation leaves a null mesh that the success path below would dereference, as in
-        // the original.
+        // meshID and meshName are the appearance's MeshApp_MeshId and the text of its
+        // MeshApp_MeshName. meshID is never read; meshName only with FL_FIX_FX_MESH_NAME. The
+        // mesh is missing when memory is exhausted; that returns as a failed load does.
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
+        if (mesh == nullptr)
+            return GR_OK;
 
-        // As in the original, "fx\misc\%s.3db" is formatted with the empty path object itself
-        // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
-        // always "(null)".
         FXMeshPath path;
         path.Length = 0;
         path.Text[0] = '\0';
+#if FL_FIX_FX_MESH_NAME
+        // "fx\misc\%s.3db" is formatted with the appearance's mesh name: "TLRtube" gives
+        // "fx\misc\TLRtube.3db". A null name, or one longer than FX_MESH_NAME_MAX characters,
+        // formats as a null pointer, "(null)", and its load fails.
+        char const* name = static_cast<char const*>(meshName);
+        if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
+            name = nullptr;
+        FXMeshPathFormat(&path, g_FXMeshPathFormat, name);
+
+        // CMeshHolder::Load resolves the file's material library before it creates the mesh
+        // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
+        // up its face groups' materials once, while it loads. A file that does not open, or
+        // one that gives no instance, returns 0 with *out untouched; the new mesh is released.
+        if (!mesh->Load(path.Text, nullptr) || !mesh->HasInstance())
+        {
+            mesh->Release();
+            return GR_OK;
+        }
+
+        *out = mesh;
+        mesh->SetPosition(position);
+        return GR_OK;
+#else
+        // As in the original, "fx\misc\%s.3db" is formatted with the empty path object itself
+        // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
+        // always "(null)".
         FXMeshPathFormat(&path, g_FXMeshPathFormat, path);
 
-        // Failure returns 0 with *out untouched and the new mesh never released.
+        // The load fails on every call; it returns 0 with *out untouched, and the new mesh is
+        // released.
         long archHandle = 0;
         if (!Archetype::LoadMesh(path.Text, &archHandle, nullptr))
+        {
+            mesh->Release();
             return GR_OK;
+        }
 
         *out = mesh;
         const ArchetypeIndex loaded = archHandle;
@@ -295,6 +331,7 @@ namespace
         mesh->SetPosition(position);
         DALib::g_Engine->ReleaseHandle(loaded);
         return GR_OK;
+#endif
     }
 } // namespace
 

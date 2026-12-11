@@ -431,11 +431,11 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATELOOT):
             {
-                // An empty list sends nothing. count is the low byte of the list size. The copy
-                // loop does not test the array allocation (a failed allocation is written
-                // through, as in the original); each element first gets its defaults, and the
-                // records are copied at a byte index. The original leaves the request's pad
-                // bytes and each element's Pad47 uninitialised; here they start at zero.
+                // An empty list sends nothing, nor does a list whose array cannot be allocated
+                // (memory exhausted). count is the low byte of the list size (the decoder reads
+                // at most 255 records); each element first gets its defaults, and the records
+                // are copied at a byte index. The original leaves the request's pad bytes and
+                // each element's Pad47 uninitialised; here they start at zero.
                 const CServerCreateLootPacket* typed =
                     static_cast<const CServerCreateLootPacket*>(packet);
                 const std::list<RPCServerLootRecord>& loot = typed->Loot;
@@ -455,21 +455,20 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 request.Pad11[2] = 0;
                 ServerLootDesc* items = static_cast<ServerLootDesc*>(
                     ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
-                if (items != nullptr) {
-                    for (unsigned int index = 0; index < count; ++index) {
-                        ServerLootDesc& desc = items[index];
-                        desc.LootID = 0;
-                        desc.ContentsNickname = 0;
-                        desc.ContentsHitPts = 0.0f;
-                        desc.Units = 0;
-                        desc.ContainerNickname = 0;
-                        desc.HitPts = 0.0f;
-                        desc.NameOverride = 0;
-                        desc.Field_0x44 = 1;
-                        desc.Temporary = 0;
-                        desc.MarkedBy = 0;
-                        desc.Pad47 = 0;
-                    }
+                if (items == nullptr) break;
+                for (unsigned int index = 0; index < count; ++index) {
+                    ServerLootDesc& desc = items[index];
+                    desc.LootID = 0;
+                    desc.ContentsNickname = 0;
+                    desc.ContentsHitPts = 0.0f;
+                    desc.Units = 0;
+                    desc.ContainerNickname = 0;
+                    desc.HitPts = 0.0f;
+                    desc.NameOverride = 0;
+                    desc.Field_0x44 = 1;
+                    desc.Temporary = 0;
+                    desc.MarkedBy = 0;
+                    desc.Pad47 = 0;
                 }
                 request.Items = items;
                 unsigned char at = 0;
@@ -667,10 +666,11 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT):
             {
-                // The rest of the name buffer stays unwritten as in the original. On this
-                // receiver the packet's Name is always null (the decoder skips a request's name),
-                // and the original would hand the uninitialised buffer to the space-script
-                // camera; here the name starts empty, which the camera loads as a missing script.
+                // The rest of the name buffer stays unwritten as in the original. A named
+                // request's Name ends in 0 within REQUEST_SPACE_SCRIPT_NAME_SIZE bytes (the
+                // decoder fails any other). A request without a name leaves Name null, and the
+                // original would hand the uninitialised buffer to the space-script camera; here
+                // the name starts empty, which the camera loads as a missing script.
                 const CServerRequestSpaceScriptPacket* typed =
                     static_cast<const CServerRequestSpaceScriptPacket*>(packet);
                 ServerRequestSpaceScriptInfo info;
@@ -730,8 +730,11 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES):
             {
-                // The packet's i-th record is used with no null test. The original leaves
-                // Entries uninitialised when Count is 0; here it is null.
+                // The packet's i-th record is used with no null test: the decoder links one
+                // record per Count and fails the packet on a record it cannot read. The original
+                // leaves Entries uninitialised when Count is 0; here it is null. A Count whose
+                // entry array cannot be allocated (memory exhausted, or a count far beyond any
+                // mission's objectives) drops the packet.
                 const CServerSetMissionObjectivesPacket* typed =
                     static_cast<const CServerSetMissionObjectivesPacket*>(packet);
                 // FmtStr::Unflatten ignores the block size; a packet whose blocks do not hold
@@ -759,6 +762,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Count = typed->Count;
                 if (info.Count != 0) {
                     info.Entries = new (std::nothrow) ServerMissionObjectiveEntry[info.Count];
+                    if (info.Entries == nullptr) break;
                     for (unsigned int index = 0; index < info.Count; ++index) {
                         const RPCServerMissionObjectiveRecord* record = typed->ObjectiveAt(index);
                         info.Entries[index].State = record->State;
@@ -1008,16 +1012,19 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             case FLPacketOpcode(FLPACKET_SERVER_LOADHINT):
             {
                 // Only LOAD_HINT_KIND_COSTUME builds a hint, a CRPCLocalCostumeHint, then
-                // UnSerialize with no null test. The original passes a null hint for any other
-                // Kind, which the game reads through, and lets UnSerialize copy any Size into the
-                // Costume. Here those packets are dropped, as is a costume that names more than
-                // its RPC_COSTUME_ACCESSORY_SLOTS accessory slots.
+                // UnSerialize. The original passes a null hint for any other Kind, which the
+                // game reads through, and lets UnSerialize copy any Size into the Costume. Here
+                // those packets are dropped, as is a costume that names more than its
+                // COSTUME_ACCESSORY_CAPACITY accessory slots.
                 CServerLoadHintPacket* typed = static_cast<CServerLoadHintPacket*>(packet);
                 if (typed->Kind != LOAD_HINT_KIND_COSTUME || typed->Size > sizeof(Costume))
                     break;
                 CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
+                // With the address space exhausted the hint is dropped like a bad packet.
+                if (hint == nullptr)
+                    break;
                 hint->UnSerialize(typed->Data, typed->Size);
-                if (hint->GetCost().AccessoryCount > RPC_COSTUME_ACCESSORY_SLOTS) {
+                if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY) {
                     delete hint;
                     break;
                 }

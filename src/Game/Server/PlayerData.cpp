@@ -17,6 +17,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
+#include "AntiCheat.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -31,6 +32,61 @@
 #include "Common/PortExtended.h"
 #include "Common/ResaleFractions.h"
 #include <cstddef>
+
+char g_RestartFileName[0x40] = "Restart";
+
+// The keys of port_extended.ini this file reads.
+namespace
+{
+    // The squared distance from the system origin a player ship may reach in multiplayer
+    // ([Server] max_distance_from_origin).
+    double s_MaxDistanceFromOriginSq = 750000.0 * 750000.0;
+
+    // The cash ceiling ([Economy] max_cash): GetCash, SetCash and AdjustCash clamp to it,
+    // and every arithmetic path in TotalEquipmentValue saturates at it.
+    int s_MaxCash = 999999999;
+
+    // In single player, LoginAccount loads an existing Restart.fl ([Saves]
+    // reuse_restart_file); off, it skips the file and writes it anew.
+    bool s_ReuseRestartFile = true;
+
+    // ShouldQueueVisit counts the visit flags stored for a wreck ([Loot] wreck_loot_once);
+    // off, a stored visit counts as VISIT_SHIPS alone.
+    bool s_WreckLootOnce = true;
+
+    const PortExtended::CKey PLAYER_DATA_KEYS[] = {
+        PortExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
+                             750000.0, PortExtended::SIDE_SERVER, "m",
+                             "Distance from the system origin beyond which the server destroys a "
+                             "player ship in multiplayer.")
+            .AtLeast(0.0)
+            .Squared(),
+        PortExtended::Int("Economy", "max_cash", &s_MaxCash, 999999999,
+                          PortExtended::SIDE_SERVER, "credits",
+                          "Most credits a player can hold; also the cap of the net worth the "
+                          "multiplayer cheat check compares. At most 1073741823, so that two "
+                          "capped sums still fit a signed 32-bit number.")
+            .Range(0.0, 1073741823.0),
+        PortExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, true,
+                           PortExtended::SIDE_SERVER,
+                           "Single player loads the existing Restart.fl at login. Off: the old "
+                           "Restart.fl is skipped and written anew from the new-game template "
+                           "at every login."),
+        PortExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
+                           PortExtended::SIDE_SERVER,
+                           "Name, without .fl, of the save in each account folder that a new "
+                           "single player game starts from; it is never offered for deletion. "
+                           "A save of the old name counts as an ordinary save.")
+            .FileName(),
+        PortExtended::Bool("Loot", "wreck_loot_once", &s_WreckLootOnce, true,
+                           PortExtended::SIDE_SERVER,
+                           "A wreck a player has already looted drops no cargo for that player "
+                           "again. Off: only the wreck's own visit value decides, so story "
+                           "wrecks can be looted again in later sessions."),
+    };
+
+    PortExtended::CRegistration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
+} // namespace
 
 // Outside single player, IClient::PushToClient(ClientID, a null packet), with no null test
 // on the interface. Callers: BaseExit's two refusals and LocationExit's refusal. RemoteClient's
@@ -74,12 +130,16 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
         struct _finddata_t findData;
         intptr_t const findHandle = _findfirst(searchPattern, &findData);
         char restartName[260];
-        sprintf(restartName, "%s.fl", "Restart");
+        sprintf(restartName, "%s.fl", g_RestartFileName);
         bool foundRestart = false;
         if (findHandle != -1) {
             int findResult = 0;
             while (findResult == 0) {
-                if (LoadSavedCharacter(accountDir, findData.name)) {
+                // Without s_ReuseRestartFile, single player leaves the old Restart.fl for
+                // the new one written below.
+                bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
+                                  _stricmp(findData.name, restartName) == 0;
+                if (!skip && LoadSavedCharacter(accountDir, findData.name)) {
                     result = LOGIN_ACCEPTED;
                     if (!foundRestart && _stricmp(findData.name, restartName) == 0)
                         foundRestart = true;
@@ -98,7 +158,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
             result = LOGIN_ACCEPTED;
             if (!SinglePlayer()) {                                          // re-tested as in the original
                 g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
-                      info.AccountName, accountDir);
+                      Server_LogName(info.AccountName).c_str(), accountDir);
             }
             Account->SetDirectoryPath(accountDir);
         }
@@ -263,25 +323,6 @@ PlayerData::PlayerData()
         (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The squared distance from the system origin a player ship may reach in multiplayer
-    // ([Server] max_distance_from_origin of port_extended.ini).
-    double s_MaxDistanceFromOriginSq = 750000.0 * 750000.0;
-
-    const PortExtended::CKey POSITION_KEYS[] = {
-        PortExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
-                             750000.0, PortExtended::SIDE_SERVER, "m",
-                             "Distance from the system origin beyond which the server destroys a "
-                             "player ship in multiplayer.")
-            .AtLeast(0.0)
-            .Squared(),
-    };
-
-    PortExtended::CRegistration s_PositionKeysRegistration(POSITION_KEYS);
-} // namespace
-
 // PlayerData::CheckPositionBound -- outside single player, a live ship whose squared
 // distance from the origin is strictly greater than s_MaxDistanceFromOriginSq (equal or
 // unordered passes) is destroyed and false returned. The original sums in x87 extended
@@ -356,7 +397,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
 
     char restartName[0x104];
     char autoSaveName[0x104];
-    sprintf(restartName, "%s.fl", "Restart");
+    sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
     // Every record, in key order.
@@ -435,7 +476,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
 
     // Restart.fl is never deleted.
     char restartName[0x200];
-    sprintf(restartName, "%s.fl", "Restart");
+    sprintf(restartName, "%s.fl", g_RestartFileName);
     if (_stricmp(record.FileName, restartName) == 0)
         return false;
 
@@ -465,7 +506,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
 
     if (!SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Delete character on account %S (\"%s\")\n",
-              AccountName, path);
+              Server_LogName(AccountName).c_str(), path);
     }
     return true;
 }
@@ -501,7 +542,7 @@ const wchar_t* PlayerData::GetCharacterName() const
 // and collision groups from the selected character's record (operator[], so a missing
 // record is inserted default), keeps the record's mounted base equipment plus every
 // unmounted shield battery / repair kit / munition / mine / countermeasure currently
-// carried (no null test on the archetype), and writes that list back to the slot and to
+// carried, and writes that list back to the slot and to
 // both of the record's lists.
 // Retail: 0x06d4a200
 void PlayerData::ReloadShipData() {
@@ -529,8 +570,12 @@ void PlayerData::ReloadShipData() {
     for (cur = Equipment.begin(); cur != Equipment.end(); ++cur) {
         if (cur->Equipped)
             continue;
-        Archetype::AClassType const aClassType =
-            Archetype::GetEquipment(cur->ArchID)->GetClassType();
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(cur->ArchID);
+        // An item whose archetype does not exist (an id from a save file or a client report)
+        // is not kept.
+        if (arch == nullptr)
+            continue;
+        Archetype::AClassType const aClassType = arch->GetClassType();
         if (aClassType == Archetype::A_CLASS_SHIELD_BATTERY ||
             aClassType == Archetype::A_CLASS_REPAIR_KIT ||
             aClassType == Archetype::A_CLASS_MUNITION ||
@@ -709,8 +754,10 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
 // Retail: 0x06d4b200
 bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
     std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(key);
-    if (found != VisitMap.end())
-        flags = (unsigned char)(flags | found->second);
+    if (found != VisitMap.end()) {
+        unsigned char const stored = s_WreckLootOnce ? found->second : (unsigned char)VISIT_SHIPS;
+        flags = (unsigned char)(flags | stored);
+    }
     if ((flags & VISIT_SHIPS) != 0 && (flags & VISIT_EQUIPMENT) != 0)
         return false;
     return true;
@@ -774,10 +821,6 @@ void PlayerData::FlushPendingVisits() {
 
 // Helpers local to this file.
 namespace {
-
-    // The cash ceiling: GetCash, SetCash and AdjustCash clamp to it, and every arithmetic
-    // path in TotalEquipmentValue saturates at it.
-    int const CASH_CEILING = 999999999;
 
     HPAttachmentType const* GunSpecialChain(unsigned int& outCount) {
         // In store order.
@@ -861,7 +904,7 @@ bool PlayerData::HoldOverCapacity() const {
 // The player's whole NET WORTH: cash plus every equipment item priced at the current base
 // (combinable: Count * (int)price; otherwise
 // (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * Count), plus
-// Resale::g_ShipFraction of the hull's price, every add saturating at CASH_CEILING. Worth more
+// Resale::g_ShipFraction of the hull's price, every add saturating at s_MaxCash. Worth more
 // than TotalEarned is the cheat.
 // The original inlines the body of pub::Market::GetPrice, so calling GetPrice gives the
 // same data path: the base's stored price ((float)(int)(Price * price_mult), computed at
@@ -891,8 +934,8 @@ int PlayerData::TotalEquipmentValue() const {
         }
 
         // Either side over the ceiling pins the running total AT the ceiling.
-        if (value > CASH_CEILING || total > CASH_CEILING) {
-            total = CASH_CEILING;
+        if (value > s_MaxCash || total > s_MaxCash) {
+            total = s_MaxCash;
         } else {
             total += value;
         }
@@ -911,13 +954,13 @@ int PlayerData::TotalEquipmentValue() const {
             // `shiphull` good, which carries the price.
             pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
             hullValue = (int)(Resale::g_ShipFraction * hullPrice);
-            if (hullValue > CASH_CEILING)
-                return CASH_CEILING;
+            if (hullValue > s_MaxCash)
+                return s_MaxCash;
         }
     }
 
-    if (total > CASH_CEILING)
-        return CASH_CEILING;
+    if (total > s_MaxCash)
+        return s_MaxCash;
     return total + hullValue;
 }
 
@@ -1025,8 +1068,11 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
                 continue;
             if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
                 continue;
-            // The hull good is read off FindByID's result with no null test.
+            // A ship package without a hull line (modded goods data) names no hull good and
+            // sells no ship.
             CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
+            if (hull == nullptr)
+                continue;
             if (hull->ShipArchID == ShipArchetype) {
                 shipGood = good;
                 break;
@@ -1095,19 +1141,26 @@ bool PlayerData::CheckForCheats() {
         return false;
 
     CheatReason reason = CHEAT_REASON_NONE;
+    char const* reasonName = "";
     if (EquipmentExceedsShipSpecs()) {
         reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
+        reasonName = "exceeds_ship_specs";
     } else if (EquipmentNotSoldOnBase()) {
         reason = CHEAT_REASON_NOT_SOLD_ON_BASE;
+        reasonName = "not_sold_on_base";
     } else if (TotalEquipmentValue() > TotalEarned) {
         reason = CHEAT_REASON_SHIP_RELATED;
+        reasonName = "worth_over_earned";
     } else if (HoldOverCapacity()) {
         reason = CHEAT_REASON_SHIP_CAPACITY_EXCEEDED;
+        reasonName = "hold_over_capacity";
     } else {
         return false;
     }
 
     ReportCheat(reason);
+    // A second line with the worth over the earned cash and the items without a source.
+    AntiCheat::ReportDetector(*this, reasonName, (long long)TotalEquipmentValue() - (long long)TotalEarned);
     CheatReported = 1;
 
     // PushToClient(ClientID, NULL), with no null test on the interface.
@@ -1334,8 +1387,8 @@ int PlayerData::GetCash() const {
     int cash = Cash;
     if (cash < 0)
         return 0;
-    if (cash > CASH_CEILING)
-        cash = CASH_CEILING;
+    if (cash > s_MaxCash)
+        cash = s_MaxCash;
     return cash;
 }
 
@@ -1347,8 +1400,8 @@ void PlayerData::SetCash(int cash) {
         return;
     if (cash < 0)
         cash = 0;
-    else if (cash > CASH_CEILING)
-        cash = CASH_CEILING;
+    else if (cash > s_MaxCash)
+        cash = s_MaxCash;
     Cash = cash;
     g_ClientInterface->SendServerSetCash(ClientID, cash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
@@ -1365,8 +1418,8 @@ void PlayerData::AdjustCash(int amount, bool countEarned) {
         return;
     if (newCash < 0)
         newCash = 0;
-    else if (newCash > CASH_CEILING)
-        newCash = CASH_CEILING;
+    else if (newCash > s_MaxCash)
+        newCash = s_MaxCash;
     Cash = newCash;
     g_ClientInterface->SendServerSetCash(ClientID, newCash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);

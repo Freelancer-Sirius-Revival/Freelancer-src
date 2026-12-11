@@ -49,6 +49,7 @@
 #include "NeuroNet/Missions/NNMissionMessage.h"
 #include "NeuroNet/NavMap/NNNavMap.h"
 #include "NeuroNet/NNPlayerInfo.h"
+#include "NeuroNet/Economy/NNDealer.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "PlayerBehavior.h"
 #include "PlayerSpawn.h"
@@ -388,14 +389,16 @@ namespace
         IClientSMath()->QuaternionToMatrix(parms.Orient,
                                            info->Orientation);
 
-        // The accessory count is not clamped.
         parms.VibeID = (unsigned)info->VibeGroupID;
         parms.SpaceCostume.PartIDs[0] = info->CostumeHead;
         parms.VoiceID = info->VoiceID;
         parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
         parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
         parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
         parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
+        if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+            parms.SpaceCostume.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
         for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         {
             parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
@@ -559,7 +562,6 @@ namespace
         IClientSMath()->QuaternionToMatrix(parms.Orient,
                                            info->Orientation);
 
-        // The accessory count is not clamped.
         parms.Velocity = info->Velocity;
         parms.AngularVelocity = info->AngularVelocity;
         parms.VibeID = (unsigned)info->VibeGroupID;
@@ -569,7 +571,10 @@ namespace
         parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
         parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
         parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
         parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
+        if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+            parms.SpaceCostume.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
         for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         {
             parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
@@ -1488,11 +1493,14 @@ void IClientImpl::SendServerSendNNMessage(unsigned int /*clientID*/, unsigned in
     NNVoiceEnqueue(messageID, 0);
 }
 
-// A costume hint (LOAD_HINT_KIND_COSTUME) preloads its costume. The kind is read with no null
-// test, although the receivers pass null for any other wire kind -- kept as in the original.
+// A costume hint (LOAD_HINT_KIND_COSTUME) preloads its costume.
 // Retail: 0x0053de70
 void IClientImpl::SendServerLoadHint(const unsigned int& /*clientID*/, CBaseHint* hint)
 {
+    // The single-player receiver passes no hint for any kind but a costume (a server plugin
+    // can send one); nothing is preloaded then.
+    if (hint == nullptr)
+        return;
     if (hint->GetKind() == LOAD_HINT_KIND_COSTUME)
     {
         Costume copy;
@@ -1979,6 +1987,12 @@ void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
     if (SinglePlayer())
     {
         StoryStarSetRankUp(rank);
+        return;
+    }
+    // In multiplayer the dealers' rank test reads the player's own rank from here.
+    if (clientID == playerID && g_DealerRankRequirementInMultiplayer)
+    {
+        SetPlayerRankLevel(rank);
     }
 }
 

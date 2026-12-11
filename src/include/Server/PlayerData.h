@@ -162,7 +162,7 @@ struct PlayerData {
     // No MP gate.
     void SnapshotEquipment();
 
-    // TotalEarned = total equipment value; cash read with the [0, 999999999] clamp; cash
+    // TotalEarned = total equipment value; cash read with the [0, [Economy] max_cash] clamp; cash
     // set / adjusted with the MP gate, the clamp, FLPACKET_SERVER_SETCASH and
     // PLAYER_WORTH_CHANGED.
     void ResetTotalEarned();
@@ -222,7 +222,7 @@ struct PlayerData {
     // Ship or equipment the current base does not sell.
     bool EquipmentNotSoldOnBase() const;
     // Cash plus the equipment and 0.8 of the hull priced at the current base, saturating
-    // at 999999999; 0 when not on a base.
+    // at [Economy] max_cash; 0 when not on a base.
     int TotalEquipmentValue() const;
     // Cargo over the hull's hold size.
     bool HoldOverCapacity() const;
@@ -402,8 +402,8 @@ public:
 
     // Ship/character state.
     // Cash is an int: PlayerData::AdjustCash adds plain ints and clamps against
-    // 999999999.
-    int Cash;                          // cash, clamped [0, 999999999]
+    // [Economy] max_cash.
+    int Cash;                          // cash, clamped [0, max_cash]
     unsigned int SystemID;            // current system
     unsigned int ShipArchetype;       // ship archetype ID
 
@@ -489,7 +489,7 @@ public:
     unsigned int GroupMissionSetBy; // who set it
 
     // Running total of cash awarded. PlayerData::AdjustCash adds the delta here first when
-    // its bool argument is true, then clamps cash to [0, 999999999].
+    // its bool argument is true, then clamps cash to [0, [Economy] max_cash].
     int TotalEarned;
 
     // The slot-occupied gate: a client id (not an IClient*; the IClient is

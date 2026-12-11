@@ -20,6 +20,7 @@
 #include "Server/PlayerData.h"
 #include "Common/EShield.h"
 #include "Common/Solar.h"
+#include "Common/PortExtended.h"
 #include <list>
 #include <vector>
 
@@ -32,6 +33,39 @@ namespace
     // the ones above are repairs, decay, fuses and bookkeeping. A burning death fuse holds
     // off the world hits.
     const int WORLD_DAMAGE_CAUSE_END = 0x10;
+
+    // ExplosionHitHull scales the hull damage by the distance band ([Damage]
+    // explosion_hull_falloff); off, every object the blast reaches takes band 3.
+    bool s_ExplosionHullFalloff = true;
+
+    // DamagePower drains the target's power ([Damage] energy_damage_drains_power).
+    bool s_EnergyDamageDrainsPower = true;
+
+    // Every hit on attached equipment of a player-owned object deals this much before the
+    // equipment scale; 0 keeps the hit's own damage ([Damage] player_equipment_fixed_damage).
+    float s_PlayerEquipmentFixedDamage = 0.0f;
+
+    const PortExtended::CKey EQ_OBJ_DAMAGE_KEYS[] = {
+        PortExtended::Float("Damage", "player_equipment_fixed_damage",
+                            &s_PlayerEquipmentFixedDamage, 0.0f, PortExtended::SIDE_SERVER,
+                            "hit points",
+                            "Above 0: every hit on mounted equipment of a player's ship "
+                            "(weapons, zones, collisions alike) deals this fixed amount, "
+                            "divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by the "
+                            "difficulty, instead of the hit's own damage. 0: the hit's damage.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, true,
+                           PortExtended::SIDE_SERVER,
+                           "Explosion damage to the hull falls off with distance in three "
+                           "steps. Off: every object the blast reaches takes the full hull "
+                           "damage; shields, equipment and power keep the falloff."),
+        PortExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
+                           true, PortExtended::SIDE_SERVER,
+                           "Energy damage of munitions and explosions drains the target's "
+                           "power. Off: power takes no damage."),
+    };
+
+    PortExtended::CRegistration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
 } // namespace
 
 // The damage list of the hull, every equipment item and every arch group; ships
@@ -390,7 +424,10 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     double const dz = (double)blast.Position.z - center.z;
     double const distance = ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius;
 
-    int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
+    // Without s_ExplosionHullFalloff the full band at any distance.
+    int const band = s_ExplosionHullFalloff
+                         ? EqObj_ExplosionBand(distance, radiusSq, middle, inner)
+                         : 3;
     if (band == 0)
         return;
 
@@ -761,6 +798,11 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
 // Retail: 0x06cea3a0
 bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
 {
+    return DamageHullScaled(amount, true, damage);
+}
+
+bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& damage)
+{
     // Only a positive amount is scaled.
     if (amount > 0.0f)
     {
@@ -770,9 +812,12 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
             amount = player->DifficultyScale * amount;
 
         // Armour divides by its HitPtsScale.
-        CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
-        if (armor != nullptr)
-            amount = amount / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
+        if (armorReduces)
+        {
+            CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
+            if (armor != nullptr)
+                amount = amount / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
+        }
     }
 
     // Direct call to the base body.
@@ -802,6 +847,8 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         double applied = damage;
         if (CAttachedEquip::Cast(equip) != nullptr && Csimple()->GetOwnerPlayer() != 0)
         {
+            if (s_PlayerEquipmentFixedDamage > 0.0f)
+                damage = s_PlayerEquipmentFixedDamage;
             damage = damage / g_PlayerAttachedEquipHitPtsScale;
             applied = damage;
             PlayerData* const player = PlayerOfShip();
@@ -1114,6 +1161,8 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
 // Retail: 0x06ceafc0
 bool CSrvEqObj::DamagePower(float damage, DamageList& out)
 {
+    if (!s_EnergyDamageDrainsPower)
+        return false;
     if (damage == 0.0f)
         return false;
 

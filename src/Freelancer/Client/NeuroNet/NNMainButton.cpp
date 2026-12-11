@@ -32,6 +32,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -50,7 +51,17 @@ namespace
     CI3DMathEngine* g_NNMainButtonMath = nullptr;
 
     // The duration of every slide and scale.
-    float const ANIM_SECONDS = 0.3f;
+    float s_BarAnimationSeconds = 0.3f;
+
+    const PortExtended::CKey MAIN_BUTTON_KEYS[] = {
+        PortExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
+                            0.3f, PortExtended::SIDE_CLIENT, "s",
+                            "Time the NeuroNet button bar in space takes to slide and scale its "
+                            "buttons in and out.")
+            .Range(0.001, 60.0),
+    };
+
+    PortExtended::CRegistration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
 
     // The "ScaledBackground" mesh of each panel slot.
     char const* const g_ScaledBackgroundMeshes[7] = {
@@ -492,7 +503,7 @@ void CNNMainButton::OnMoveFinished()
         int const slot = NNPanelSlot(m_OpenPanelID);
         float scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
         MakeScaledBackground(scale);
-        CButtonScaler::Start(ANIM_SECONDS);
+        CButtonScaler::Start(s_BarAnimationSeconds);
         scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
         return;
@@ -525,7 +536,7 @@ void CNNMainButton::OnScaleFinished()
         }
         if (!CButtonMover::IsActive())
         {
-            CButtonMover::Start(ANIM_SECONDS);
+            CButtonMover::Start(s_BarAnimationSeconds);
         }
         Vector const zero = {0.0f, 0.0f, 0.0f};
         m_ClosingButton->SetPosition(&zero);
@@ -644,7 +655,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     // the info-card layout).
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     button->ShowAndActivate();
-    CButtonMover::Start(ANIM_SECONDS);
+    CButtonMover::Start(s_BarAnimationSeconds);
     int const slot = NNPanelSlot(panelID);
     Vector target;
     if (m_InfoCardLayout != 0)
@@ -718,7 +729,7 @@ void CNNMainButton::ClosePanel()
     // A full-size background shrinks to the slot's scale.
     MakeScaledBackground(1.0f);
     int const closingSlot = NNPanelSlot(m_ClosingPanelID);
-    CButtonScaler::Start(ANIM_SECONDS);
+    CButtonScaler::Start(s_BarAnimationSeconds);
     float const scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[closingSlot];
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 

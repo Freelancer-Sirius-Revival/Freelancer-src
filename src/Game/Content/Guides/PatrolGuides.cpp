@@ -19,6 +19,7 @@
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/SpaceSupport.h"
 #include "Universe/SystemInfo.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -32,6 +33,34 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The cargo scanner's range: a scanner whose cargo scan range is above it scans, at this
+    // range.
+    int s_CargoScanRange = 500;
+    // The radius around the scanner in which it picks a ship to scan.
+    float s_CargoScanSearchRange = 2500.0f;
+    // The time a scanned ship has to jettison the demanded cargo.
+    float s_CargoScanAnswerTime = 20.0f;
+
+    const PortExtended::CKey CARGO_SCAN_KEYS[] = {
+        PortExtended::Int("CargoScan", "scan_range", &s_CargoScanRange, 500,
+                          PortExtended::SIDE_SERVER, "m",
+                          "Range at which NPCs scan a ship's cargo; an NPC scans only when the "
+                          "cargo scan range of its scanner is above it.")
+            .AtLeast(0.0),
+        PortExtended::Float("CargoScan", "search_range", &s_CargoScanSearchRange, 2500.0f,
+                            PortExtended::SIDE_SERVER, "m",
+                            "Distance within which a cargo-scanning NPC picks a ship to scan "
+                            "(at most 16 ships count).")
+            .AtLeast(0.0),
+        PortExtended::Float("CargoScan", "jettison_time", &s_CargoScanAnswerTime, 20.0f,
+                            PortExtended::SIDE_SERVER, "s",
+                            "Time a scanned ship has to jettison the demanded cargo before the "
+                            "scanning NPC turns hostile (counted in whole seconds).")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
+
     // The ship of id in ship's system, as a CContentShipBase.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
     {
@@ -371,10 +400,10 @@ void CCargoScanRoute::Reset()
 // A null ship resets first and switches the scanner off.
 // Scanning needs a faction (the ship's reputation affiliation) with scan_for_cargo goods and a
 // working scanner whose cargo scan range (pub::SpaceObj::GetScannerRange, second value) is
-// above 500; the range is then clamped to 500, scan_announce taken from the faction and the
-// scan chance from the pilot's job (Personality::JobParams.ScanChance) unless that is
-// SCAN_CHANCE_DEFAULT, else from the faction. A scanner that
-// cannot scan is reset (when on) and switched off.
+// above s_CargoScanRange; the range is then set to s_CargoScanRange, scan_announce taken from
+// the faction and the scan chance from the pilot's job (Personality::JobParams.ScanChance)
+// unless that is SCAN_CHANCE_DEFAULT, else from the faction. A scanner that cannot scan is
+// reset (when on) and switched off.
 // Retail: 0x06f0c3f0
 void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
 {
@@ -399,14 +428,14 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
 
     int radarRange;
     if (pub::SpaceObj::GetScannerRange(m_Ship->SpaceObjID, radarRange, m_ScanRange) != 0 ||
-        m_ScanRange <= 500)
+        m_ScanRange <= s_CargoScanRange)
     {
         if (m_State != SCAN_OFF)
             Reset();
         m_State = SCAN_OFF;
         return;
     }
-    m_ScanRange = 500;
+    m_ScanRange = s_CargoScanRange;
     m_ScanAnnounce = props->ScanAnnounce;
     pub::AI::Personality* personality = inShip->GetPersonality();
     if (personality->JobParams.ScanChance != pub::AI::Personality::SCAN_CHANCE_DEFAULT)
@@ -463,11 +492,11 @@ int CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 }
 
 // Off while the mission clamps scans (g_MissionScanClamp). The candidates are the ships
-// within 2500 of the scanner (pub::System::ScanObjects, 16 at most, OBJ_SHIP_MASK) in scan
-// order: one already in m_ScannedIDs, the scanner itself or an unknown one is skipped. A
-// candidate's formation (the ship alone outside one) is judged by its first member: skipped
-// when that one is being scanned (IsScanTarget) or in a trade lane; else every member goes
-// into m_ScannedIDs. The first member is taken when its reputation is known, the scanner's
+// within s_CargoScanSearchRange of the scanner (pub::System::ScanObjects, 16 at most,
+// OBJ_SHIP_MASK) in scan order: one already in m_ScannedIDs, the scanner itself or an unknown
+// one is skipped. A candidate's formation (the ship alone outside one) is judged by its first
+// member: skipped when that one is being scanned (IsScanTarget) or in a trade lane; else every
+// member goes into m_ScannedIDs. The first member is taken when its reputation is known, the scanner's
 // attitude towards it lies in [-0.6, Max] (Max 0.2 for a player when the scanner's faction is
 // unlawful, 1.0 for another player, 0.6 for an NPC) and rand() / 32768 is below m_ScanChance:
 // it is marked (MarkScanTarget) and becomes m_TargetID.
@@ -483,7 +512,8 @@ bool CCargoScanRoute::FindScanTarget()
     unsigned int count = 0;
     unsigned int objects[16];
     Vector const position = GetShipPosition(m_Ship);
-    pub::System::ScanObjects(systemID, objects, 0x10, position, 2500.0f, OBJ_SHIP_MASK, count);
+    pub::System::ScanObjects(systemID, objects, 0x10, position, s_CargoScanSearchRange, OBJ_SHIP_MASK,
+                             count);
 
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -613,6 +643,12 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
                 break;
             unsigned int const occupied = m_Ship->GetCargoSpaceOccupied();
             unsigned int const hold = m_Ship->GetCargoHoldSize();
+            // A ship without a hold (hold_size 0) takes nothing more and counts as full.
+            if (hold == 0)
+            {
+                m_State = SCAN_COLLECTING;
+                break;
+            }
             // Retail divides as integers, so only a full hold passes 0.7f.
             unsigned int const ratio = occupied / hold;
             if ((double)ratio > 0.7f)
@@ -777,7 +813,8 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
 //   SCAN_IN_RANGE  scan_announce -> GCS_EVENT_SCAN_ANNOUNCE, -> SCAN_WAIT_STAND_BY (the
 //      line's end, COMM_COMPLETE, gives SCAN_CLOSING_IN_AGAIN); else -> SCAN_CLOSING_IN_AGAIN.
 //   SCAN_SCANNING  scan (see there).
-//   SCAN_WAIT_ANSWER  m_AnswerTimer += dt; its integer part at 20 or more -> SCAN_HOSTILE.
+///   SCAN_WAIT_ANSWER  m_AnswerTimer += dt; its integer part at s_CargoScanAnswerTime or more
+//                     -> SCAN_HOSTILE.
 //   SCAN_JETTISONED  target still there -> GCS_EVENT_SCAN_JETTISONED, -> SCAN_TRACTORING.
 //   SCAN_TRACTORING / SCAN_COLLECTING  the loot timer runs out -> a TractorBeam / GotoShip
 //      directive at the first loot.
@@ -891,9 +928,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             m_CargoCount = m_Cargo->Count;
             if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
             {
-                // An NPC answers through its AI. Mission cargo answers 3, which changes
-                // nothing: stop is cleared and SCAN_SCANNING runs again at once (it spins
-                // there, as in the original).
+                // An NPC answers through its AI; mission cargo answers 3.
                 int response = 3;
                 if (!m_Cargo->Mission)
                 {
@@ -911,6 +946,13 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 {
                     QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0, 0, (unsigned int)response);
                     m_State = SCAN_HOSTILE;
+                }
+                else
+                {
+                    // Mission cargo or an answer above 2 leaves nothing to demand; the scan
+                    // ends as when nothing is found, and the target stays scanned.
+                    Reset();
+                    stop = true;
                 }
             }
             else if (m_Cargo->Mission)
@@ -934,7 +976,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             double const sum = (double)m_AnswerTimer + *deltaSeconds;
             m_AnswerTimer = (float)sum;
             int const whole = (int)sum;
-            if ((double)whole < 20.0)
+            if ((double)whole < (double)s_CargoScanAnswerTime)
                 return;
             m_State = SCAN_HOSTILE;
             stop = false;
@@ -1057,9 +1099,9 @@ CContentGuide* CPatrolGuide::Clone()
 //      (IssueDelayDirective), -> PATROL_GUIDE_LAUNCH; else swap the targets ->
 //      PATROL_GUIDE_ROUTE.
 //   PATROL_GUIDE_LAUNCH  launch, swap the targets; the route's end point = a random path point
-//      of the new m_DestinationID (PatrolPath::GetObjectPointIndices, RandomIndex; the list
-//      not checked for emptiness), route PATROL_ROUTE_START, direction reversed on an open
-//      path; -> PATROL_GUIDE_ROUTE, m_Undocked true, scanning = m_ScanState.
+//      of the new m_DestinationID (PatrolPath::GetObjectPointIndices, RandomIndex; kept when
+//      the destination has no path point), route PATROL_ROUTE_START, direction reversed on
+//      an open path; -> PATROL_GUIDE_ROUTE, m_Undocked true, scanning = m_ScanState.
 //   PATROL_GUIDE_SCAN  the scanner's directives: busy -> the ship takes them when there are
 //      any; else -> PATROL_GUIDE_ROUTE.
 // Retail: 0x06f0af40
@@ -1111,7 +1153,10 @@ void CPatrolGuide::Start()
             std::vector<int> points;
             m_Route->m_Path->GetObjectPointIndices(&m_DestinationID, &points);
             int const count = (int)points.size();
-            m_Route->m_EndPoint = points[RandomIndex(count)];
+            // A destination that is no object of the path (none, or one far from it) has no
+            // point; the route keeps its end point.
+            if (count != 0)
+                m_Route->m_EndPoint = points[RandomIndex(count)];
             m_Route->m_State = PATROL_ROUTE_START;
             if (!m_Route->m_Path->Loop)
                 m_Route->m_Direction = -m_Route->m_Direction;

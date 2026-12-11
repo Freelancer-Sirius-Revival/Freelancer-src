@@ -168,6 +168,8 @@ struct FactionNames
 
     // False (and a random name) once every name is used.
     bool PickLargeShipName(int* outName, bool reserve);
+    // Whether the faction has large_ship_names (PickLargeShipName needs one).
+    bool HasLargeShipNames() const { return !m_LargeShipNames.IsEmpty(); }
 
     void AddFormationDesigUse(int desig, int number);
 

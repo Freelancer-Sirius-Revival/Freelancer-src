@@ -15,10 +15,9 @@
 
 class CBaseRichTextWin;
 
-// One element of CUITable::m_Rows. As in the original, the copy constructor copies Selectable
-// and the handle but not Hoverable, so an element built by copy (every element vector::resize
-// adds, and every element moved by a reallocation) keeps whatever Hoverable byte the allocator
-// returned.
+// One element of CUITable::m_Rows. The copy constructor copies all three members, so an element
+// built by copy (every element vector::resize adds, and every element moved by a reallocation)
+// has the Hoverable byte of its source.
 struct UITableRow
 {
     // Create's prototype row: {1, 1, null}.
@@ -29,7 +28,8 @@ struct UITableRow
     }
 
     UITableRow(UITableRow const& other)
-        : Selectable(other.Selectable)
+        : Hoverable(other.Hoverable)
+        , Selectable(other.Selectable)
         , Payload(other.Payload)
     {
         }

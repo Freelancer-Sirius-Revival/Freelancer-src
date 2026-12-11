@@ -163,6 +163,12 @@ void __cdecl StringCacheSetSource(unsigned int clientID)
     g_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
 }
 
+unsigned int __cdecl StringCacheGetSource()
+{
+    // Server.dll reads the sender of the packet it is handling here.
+    return g_StringCacheSource;
+}
+
 // Retail: 0x06333ca0
 char* __cdecl StringAlloc(char const* text, bool temporary)
 {

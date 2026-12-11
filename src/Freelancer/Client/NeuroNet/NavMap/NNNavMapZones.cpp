@@ -64,6 +64,9 @@ extern void* g_NavMapBufferHandles[3];
 // Types and helpers local to this file.
 namespace
 {
+    // The most trade lane segments BuildTradeLanes builds: their 8 vertices each fit the 16-bit
+    // indices.
+    int const NAV_MAP_MAX_TRADE_LANE_SEGMENTS = 0x2000;
     // The zone outlines' band half width (DrawZoneOutlines).
     float const NAV_MAP_OUTLINE_WIDTH = 0.0024999999441206455f;
     // DrawZoneOutlines draws its triangle list and begins a new one once this many outline
@@ -71,8 +74,6 @@ namespace
     int const NAV_MAP_OUTLINE_BATCH_POINTS = 0x100;
     // 0.5 in double.
     double const NAV_MAP_HALF_D = 0.5;
-    // A trade lane animation frame lasts 1/15 s.
-    float const NAV_MAP_TRADE_LANE_FRAME_TIME = 0.06666667014360428f;
     // The trade lane half width from the zoom.
     float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;
     float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f;
@@ -1036,12 +1037,15 @@ bool CNNNavMap::BuildTerrainPatches()
 // Retail: 0x004992b0
 void CNNNavMap::DrawTradeLanes()
 {
-    // The animation frame, one step per 1/15 s.
+    if (!g_NavMapDrawTradeLanes)
+        return;
+
+    // The animation frame, one step per g_NavMapTradeLaneFrameSeconds (1/15 s).
     double const sum = GetClientFrameTimeCapped() + (double)m_TradeLaneFrameTimer;
     m_TradeLaneFrameTimer = (float)sum;
-    if (sum > (double)NAV_MAP_TRADE_LANE_FRAME_TIME) // x87: on only when greater
+    if (sum > (double)g_NavMapTradeLaneFrameSeconds) // x87: on only when greater
     {
-        m_TradeLaneFrameTimer = (float)(sum - (double)NAV_MAP_TRADE_LANE_FRAME_TIME);
+        m_TradeLaneFrameTimer = (float)(sum - (double)g_NavMapTradeLaneFrameSeconds);
         int const frame = m_TradeLaneFrame + 1;
         m_TradeLaneFrame = frame;
         if (frame >= 0x10)
@@ -1089,8 +1093,11 @@ void CNNNavMap::DrawTradeLanes()
 // Retail: 0x00498bd0
 bool CNNNavMap::BuildTradeLanes()
 {
-    // Rebuilt only when the pan, zoom, system or segment count changed.
-    int const segmentCount = (int)m_LaneSegments.size();
+    // Rebuilt only when the pan, zoom, system or segment count changed. The 16-bit indices
+    // reach 8192 segments.
+    int segmentCount = (int)m_LaneSegments.size();
+    if (segmentCount > NAV_MAP_MAX_TRADE_LANE_SEGMENTS)
+        segmentCount = NAV_MAP_MAX_TRADE_LANE_SEGMENTS;
     if (m_PanOffset.x == m_TradeLaneCachePan.x && m_PanOffset.y == m_TradeLaneCachePan.y &&
         m_PanOffset.z == m_TradeLaneCachePan.z && m_TradeLaneCacheZoom == m_ZoomScale &&
         m_TradeLaneCacheSystem == m_CurrentSystem->GetID() && m_TradeLaneCacheSegments == segmentCount)
@@ -1113,6 +1120,18 @@ bool CNNNavMap::BuildTradeLanes()
                                                static_cast<double>(NAV_MAP_LANE_WIDTH_BASE));
     if (segmentCount <= 0)
         return true;
+
+    // Both buffers grown to the segment count.
+    if (segmentCount > m_TradeLaneCapacity)
+    {
+        operator delete(m_TradeLaneVertices);
+        operator delete(m_TradeLaneIndices);
+        m_TradeLaneVertices =
+            static_cast<NavMapTexVertex*>(operator new(segmentCount * 8 * sizeof(NavMapTexVertex)));
+        m_TradeLaneIndices =
+            static_cast<unsigned short*>(operator new(segmentCount * 12 * sizeof(unsigned short)));
+        m_TradeLaneCapacity = segmentCount;
+    }
 
     NavMapTexVertex* vertex = m_TradeLaneVertices;
     unsigned short* const index16 = m_TradeLaneIndices;

@@ -13,6 +13,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
@@ -28,6 +29,20 @@ using CmnGoods::PATH_CHARS;
 namespace
 {
     const char g_BaseDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
+
+    // The ship_repair_cost of a base whose section does not set it.
+    float s_DefaultShipRepairCost = 0.33f;
+
+    const PortExtended::CKey BASE_KEYS[] = {
+        PortExtended::Float("Bases", "default_ship_repair_cost", &s_DefaultShipRepairCost, 0.33f,
+                            PortExtended::SIDE_CLIENT, "credits per hit point",
+                            "ship_repair_cost of a base whose [BaseInfo] section does not give "
+                            "one: the price of one missing hit point of hull or ship part at the "
+                            "repair dealer.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_BaseKeysRegistration(BASE_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -55,7 +70,7 @@ BaseData::BaseData()
     : BaseID(0)
     , StartRoomID(0)
     , PriceVariance(0.0f)
-    , ShipRepairCost(0.33f)
+    , ShipRepairCost(s_DefaultShipRepairCost)
 {
 }
 

@@ -243,8 +243,13 @@ ObjectShipEngineSound::ObjectShipEngineSound()
 // Retail: 0x00446ec0
 ObjectShipEngineSound::~ObjectShipEngineSound()
 {
+    // The loop ends at its current pass; the handle's reference is released, the playing list
+    // keeps its own until the sound ends.
     if (Source != nullptr)
+    {
         Source->SetLooping(0);
+        Source->Release();
+    }
     Instance = ROOM_OBJECT_NO_INSTANCE;
     Source = nullptr;
 }
@@ -535,7 +540,7 @@ void CObjectShip::StopEngineEffects()
 void CObjectShip::StartEngineSound()
 {
     // Unlike StartEngineEffects, every engine of the player's list is walked; a later engine
-    // overwrites the sources of an earlier one without releasing them, as in the original.
+    // takes over the sources of an earlier one.
     EquipDescList& list = GetPlayerEquipDescList();
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
@@ -567,6 +572,13 @@ void CObjectShip::StartEngineSound()
             loopKey.Flags = 3;
             loopKey.Position = *loopAt;
             loopKey.AttenuationDB = 0.0f;
+            // A source the slot still holds (a repeated start, or an earlier engine) is
+            // released first; it plays on as before.
+            if (loop.Source != nullptr)
+            {
+                loop.Source->Release();
+                loop.Source = nullptr;
+            }
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(companion)),
                                 &loopKey, &loop.Source, 0);
 
@@ -578,6 +590,11 @@ void CObjectShip::StartEngineSound()
             rumbleKey.Flags = 3;
             rumbleKey.Position = *rumbleAt;
             rumbleKey.AttenuationDB = 0.0f;
+            if (rumble.Source != nullptr)
+            {
+                rumble.Source->Release();
+                rumble.Source = nullptr;
+            }
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(companion)),
                                 &rumbleKey, &rumble.Source, 0);
         }

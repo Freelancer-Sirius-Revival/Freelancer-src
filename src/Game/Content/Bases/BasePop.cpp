@@ -119,13 +119,8 @@ namespace
         desc.PlayerID = player->GetPlayerID();
         desc.Affiliation = npc->Desc.Affiliation;
         desc.IndividualName = npc->Desc.IndividualName;
-        desc.Appearance.PartIDs[0] = npc->Desc.Appearance.PartIDs[0];
-        desc.Appearance.PartIDs[1] = npc->Desc.Appearance.PartIDs[1];
-        desc.Appearance.PartIDs[2] = npc->Desc.Appearance.PartIDs[2];
-        desc.Appearance.PartIDs[3] = npc->Desc.Appearance.PartIDs[3];
-        desc.Appearance.AccessoryCount = npc->Desc.Appearance.AccessoryCount;
-        for (int index = 0; index < (int)desc.Appearance.AccessoryCount; ++index)
-            desc.Appearance.AccessoryIDs[index] = npc->Desc.Appearance.AccessoryIDs[index];
+        // The count is cut to the accessory slots.
+        desc.Appearance.CopyFrom(&npc->Desc.Appearance);
         desc.Voice = npc->Desc.Voice;
         desc.RoomID = roomID;
         desc.Placement = placement;

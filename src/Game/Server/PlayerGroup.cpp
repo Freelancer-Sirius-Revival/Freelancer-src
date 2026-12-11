@@ -298,14 +298,14 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
     }
 }
 
-// The vswprintf is unbounded, as in the original. The first int is the CStyleNode style
+// Text longer than the 0x400-wchar buffer is cut. The first int is the CStyleNode style
 // Server_SendStyledChat renders with, not a sender id.
 // Retail: 0x06d5be60
 void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...) {
     wchar_t formattedMsg[0x400];
     va_list args;
     va_start(args, msg);
-    _vswprintf(formattedMsg, msg, args);
+    _vsnwprintf_s(formattedMsg, 0x400, _TRUNCATE, msg, args);
     va_end(args);
 
     std::set<unsigned int>::const_iterator it = m_Members.begin();

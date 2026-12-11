@@ -887,9 +887,11 @@ bool MgsdbDatabase::ReadPropertySets()
                 delete set;
                 return false;
             }
-            // A second definition of the same name replaces the pointer; the old set is not
-            // freed, as in the original.
-            m_PropertySets[name] = set;
+            // A second definition of the same name replaces the earlier set, which is freed
+            // (nothing else holds it: "propertyset" uses copy its records).
+            MgsdbRecordSet*& slot = m_PropertySets[name];
+            delete slot;
+            slot = set;
         }
         else if (Match("vendor") || Match("applytoall"))
         {

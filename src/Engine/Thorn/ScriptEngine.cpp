@@ -489,20 +489,21 @@ namespace
         // Retail: 0x06f38590
         Genresult DACOM_API SaveToPath(const char* path) override
         {
-            // No null path test; Release follows on both result paths, even when the create
-            // failed.
+            // No null path test.
             m_ScriptPath = path;
             FileSystemDesc desc;
             desc.Init(m_ScriptPath.c_str(), "FileSystem");
             desc.Access = GENERIC_READ | GENERIC_WRITE;
             desc.Creation = CREATE_ALWAYS;
-            IFileSystem* fileSystem;
+            IFileSystem* fileSystem = nullptr;
             ICOManager* manager = DACOM_Acquire();
             Genresult result = manager->CreateInstance(&desc,
                                                        reinterpret_cast<void**>(&fileSystem));
             if (result >= 0)
                 result = Save(fileSystem);
-            fileSystem->Release();
+            // A path that cannot be created leaves no file system to release.
+            if (fileSystem != nullptr)
+                fileSystem->Release();
             return result;
         }
 

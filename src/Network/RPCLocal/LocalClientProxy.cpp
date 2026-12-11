@@ -19,7 +19,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <intrin.h>
 
 // The outgoing half of the server -> client direction. Server.dll loads the module named by
 // SStartupInfo's module path, calls its GetClientInterface and gets this object, because
@@ -675,17 +674,15 @@ public:
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE), args, 2);
     }
 
-    // MarshalSendComm reads the original's frame image (RPCSendCommFrameDword): the 23
-    // argument dwords exactly as they sit on the original's stack -- clientID,
-    // senderID, receiverID, voiceID, the thirteen dwords of the by-value Costume, captionIDs,
-    // textIDs, textCount, permutationIDs, duration's bits, the bool's slot -- plus the one other dword
-    // the original's Ids loop can reach in this frame: the return address into the caller.
+    // MarshalSendComm reads the 23 argument dwords as they sit on the original's stack:
+    // clientID, senderID, receiverID, voiceID, the thirteen dwords of the by-value Costume,
+    // captionIDs, textIDs, textCount, permutationIDs, duration's bits, the bool's slot.
     // Retail: 0x06d88fc0
     void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool receiverIsOwnShip) override {
-        unsigned int args[24];
+        unsigned int args[23];
         args[0] = clientID;
         args[1] = senderID;
         args[2] = receiverID;
@@ -698,8 +695,7 @@ public:
         args[21] = BitCast<unsigned int>(duration);
         // The sender keeps one byte of this slot; a bool argument is 0 or 1.
         args[22] = receiverIsOwnShip ? 1u : 0u;
-        args[23] = (unsigned int)(uintptr_t)_ReturnAddress();
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), args, 24);
+        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), args, 23);
     }
 
     // Retail: 0x06d89100

@@ -66,6 +66,8 @@
 #include "Render/IRenderPipeline.h"
 #include "Common/Object.h"
 #include "Common/INIReader.h"
+#include "Common/PlayerStartStates.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Network/ServerConnect.h"
@@ -78,6 +80,20 @@
 // Helpers local to this file.
 namespace
 {
+    // The turret view switches the ship's auto level off while it is up ([TurretView]
+    // suspend_auto_level).
+    bool s_TurretViewSuspendsAutoLevel = false;
+
+    const PortExtended::CKey SPACE_APP_KEYS[] = {
+        PortExtended::Bool("TurretView", "suspend_auto_level", &s_TurretViewSuspendsAutoLevel,
+                           false, PortExtended::SIDE_CLIENT,
+                           "Auto level is off while the turret view is up, so the ship does not "
+                           "roll back level under the turning camera; leaving the view restores "
+                           "the player's auto level setting."),
+    };
+
+    PortExtended::CRegistration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
+
     // The value the space frame returns -- the next client state, CLIENT_STATE_STAY to stay.
     // The frame zeroes it and raises CLIENT_STATE_MENU from m_LeaveRequested; the space init
     // zeroes it and EnterBaseFromDock stores CLIENT_STATE_DOCKED.
@@ -423,11 +439,15 @@ bool CSpaceApp::OnEvent(unsigned msgID)
                 GetBehaviorManager(GetPlayerObjRW());
             if (manager != nullptr)
                 manager->ResetCurrentBehaviorDirection();
+            if (s_TurretViewSuspendsAutoLevel)
+                SetPlayerAutoLevel(false);
             if (m_CameraReady != 0)
                 SwitchCameraMode("turret", nullptr);
         }
         else
         {
+            if (s_TurretViewSuspendsAutoLevel)
+                SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
             // The look-rotate camera reset, then "player".
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, 0);
             if (m_CameraReady != 0)

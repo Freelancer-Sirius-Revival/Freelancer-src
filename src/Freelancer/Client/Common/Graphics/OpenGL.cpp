@@ -14,6 +14,7 @@
 #include "Interface/Win3D.h"
 
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -1149,9 +1150,26 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
 namespace
 {
     // How far past the segment's half-length the straight and the curved drawer stretch each
-    // quad.
-    constexpr float FUZZY_LINE_QUAD_SCALE = 1.25f;
-    constexpr float FUZZY_ARC_QUAD_SCALE = 1.2f;
+    // quad ([Tractor] beam_quad_scale and spark_quad_scale of port_extended.ini).
+    float s_FuzzyLineQuadScale = 1.25f;
+    float s_FuzzyArcQuadScale = 1.2f;
+
+    const PortExtended::CKey FUZZY_LINE_KEYS[] = {
+        PortExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Length and width of each quad of the straight tractor beam, as a "
+                            "multiple of half its segment (the width also times the beam's "
+                            "width); above 1 the quads overlap.")
+            .AtLeast(0.0),
+        PortExtended::Float("Tractor", "spark_quad_scale", &s_FuzzyArcQuadScale, 1.2f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Length and width of each quad of the curved spark arcs the tractor "
+                            "beam draws round the loot it pulls, as a multiple of half its "
+                            "segment.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
 
     // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
     double FuzzyInlineLength(Vector const* v)
@@ -1308,10 +1326,10 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         // along = (cur - mid) * 1.25, side * 1.25 * SideScale.
         Vector back;
         Win3DVec3Sub(&back, &cur, &mid);
-        Vector const along = {back.x * FUZZY_LINE_QUAD_SCALE, back.y * FUZZY_LINE_QUAD_SCALE,
-                              back.z * FUZZY_LINE_QUAD_SCALE};
-        float const sideWide[3] = {side.x * FUZZY_LINE_QUAD_SCALE, side.y * FUZZY_LINE_QUAD_SCALE,
-                                   side.z * FUZZY_LINE_QUAD_SCALE};
+        Vector const along = {back.x * s_FuzzyLineQuadScale, back.y * s_FuzzyLineQuadScale,
+                              back.z * s_FuzzyLineQuadScale};
+        float const sideWide[3] = {side.x * s_FuzzyLineQuadScale, side.y * s_FuzzyLineQuadScale,
+                                   side.z * s_FuzzyLineQuadScale};
         Vector const sideQuad = {sideWide[0] * line->SideScale, sideWide[1] * line->SideScale,
                                  sideWide[2] * line->SideScale};
 
@@ -1475,10 +1493,10 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         // along = (cur - mid) * 1.2, side * 1.2 (no SideScale).
         Vector back;
         Win3DVec3Sub(&back, &cur, &mid);
-        Vector const along = {back.x * FUZZY_ARC_QUAD_SCALE, back.y * FUZZY_ARC_QUAD_SCALE,
-                              back.z * FUZZY_ARC_QUAD_SCALE};
-        Vector const sideQuad = {side.x * FUZZY_ARC_QUAD_SCALE, side.y * FUZZY_ARC_QUAD_SCALE,
-                                 side.z * FUZZY_ARC_QUAD_SCALE};
+        Vector const along = {back.x * s_FuzzyArcQuadScale, back.y * s_FuzzyArcQuadScale,
+                              back.z * s_FuzzyArcQuadScale};
+        Vector const sideQuad = {side.x * s_FuzzyArcQuadScale, side.y * s_FuzzyArcQuadScale,
+                                 side.z * s_FuzzyArcQuadScale};
 
         FuzzyEmitQuad(frame[0], &mid, &along, &sideQuad);
 

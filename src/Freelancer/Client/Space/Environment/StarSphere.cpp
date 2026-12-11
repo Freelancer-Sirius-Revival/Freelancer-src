@@ -17,6 +17,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Common/ClientMath.h"
@@ -54,9 +55,50 @@ constexpr int CORONA_OUTER_FAN_COUNT = 12;
 // Written by the SunEffect perf apply.
 float g_SunEffectQuality = 0.0f;
 
+// Whether a nebula between the camera and a sun, or the camera fully inside a nebula, hides the
+// sun.
+bool g_SunHiddenByNebula = true;
+
 // Helpers local to this file.
 namespace
 {
+    // The lens flare's size factor while nothing hides the sun (DrawFlare), the flare beads'
+    // alpha factor away from the screen centre (LensFlareDraw), and whether a trade lane or an
+    // asteroid field hides the sun (ZoneOcclusionFactor).
+    double s_FlareScale = 1.0;
+    float s_FlareAlpha = 1.0f;
+    bool s_SunHiddenInTradeLane = true;
+    bool s_SunHiddenByAsteroidField = true;
+
+    const PortExtended::CKey SUN_KEYS[] = {
+        PortExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
+                             PortExtended::SIDE_CLIENT, "factor",
+                             "Size factor of a sun's lens flare while nothing hides the sun; "
+                             "a nebula, an asteroid field or a trade lane that hides it takes "
+                             "up to 1 off it, so above 1 part of the flare stays.")
+            .AtLeast(0.0),
+        PortExtended::Float("Sun", "flare_alpha", &s_FlareAlpha, 1.0f,
+                            PortExtended::SIDE_CLIENT, "factor",
+                            "Alpha factor of the lens flare's beads while the sun is away from "
+                            "the screen centre; near the centre they fade out.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Sun", "hidden_in_tradelane", &s_SunHiddenInTradeLane, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A sun's glow, spines and lens flare fade out while the player "
+                           "travels in a trade lane."),
+        PortExtended::Bool("Sun", "hidden_by_nebula", &g_SunHiddenByNebula, true,
+                           PortExtended::SIDE_CLIENT,
+                           "A sun's glow, spines and lens flare fade out while a nebula lies "
+                           "between the camera and the sun, and go out while the camera is "
+                           "deep inside a nebula."),
+        PortExtended::Bool("Sun", "hidden_by_asteroid_field", &s_SunHiddenByAsteroidField,
+                           true, PortExtended::SIDE_CLIENT,
+                           "A sun's glow, spines and lens flare fade out while an asteroid "
+                           "field lies between the camera and the sun."),
+    };
+
+    PortExtended::CRegistration s_SunKeysRegistration(SUN_KEYS);
+
     // Enable gates, all on.
     unsigned char g_StarBillboardEnabled = 1;
     unsigned char g_StarSpinesEnabled = 1;
@@ -89,6 +131,8 @@ namespace
         end = *to3;
         Vector hit{};
 
+        if (!g_SunHiddenByNebula)
+            return false;
         std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
         for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
         {
@@ -306,9 +350,9 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
 // Retail: 0x00511b90
 float CStarSphere::ZoneOcclusionFactor(void* cam)
 {
-    // A player using a tradelane returns 1.0f.
+    // A player using a tradelane returns 1.0f (with s_SunHiddenInTradeLane).
     IObjRW* const playerRw = GetPlayerObjRW();
-    if (playerRw != nullptr)
+    if (s_SunHiddenInTradeLane && playerRw != nullptr)
     {
         bool usingTradelane = false;
         playerRw->IsUsingTradelane(&usingTradelane);
@@ -329,7 +373,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return 1.0f;
 
     // The asteroid field list; each field's zone Intersect(cam, sun, &hit), read unchecked. The
-    // walk stops at the first hit.
+    // walk stops at the first hit. Without s_SunHiddenByAsteroidField no field hides the sun.
+    if (!s_SunHiddenByAsteroidField)
+        return 0.0f;
     struct AsteroidHitCtx
     {
         float const* From;
@@ -952,15 +998,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const halfBase = (float)((double)scale * brightness *
                                                   (double)intensityMul);
 
-        // Fade 1; with the squared length of (mid - sun, -z) below ((r - l) * 0.1)^2 (0.1 a
-        // double, the limit through a float) it is length / limit; unordered keeps 1.
+        // Fade s_FlareAlpha; with the squared length of (mid - sun, -z) below ((r - l) * 0.1)^2
+        // (0.1 a double, the limit through a float) it is length / limit; unordered keeps
+        // s_FlareAlpha.
         double const dx = midX - (double)sunX;
         double const dy = (double)midY - (double)sunY;
         double const dz = -(double)sunZ;
         double const tenth = (double)(rect[2] - rect[0]) * 0.1;
         float const limit = (float)(tenth * tenth);
         double const distSq = (dz * dz + dy * dy) + dx * dx;
-        float fade = 1.0f;
+        float fade = s_FlareAlpha;
         if (distSq < (double)limit)
             fade = (float)(distSq / (double)limit);
 
@@ -1592,13 +1639,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_DEPTH_TEST);
         Win3DSetDepthWrite(0);
 
-        // The far plane pushed to 250000 and the camera applied.
+        // The far plane pushed to g_DistantFarPlane and the camera applied.
         CSpaceCamera* const spaceCam = cam;
         ICamera* const camera = AsCamera(spaceCam);
         float const savedNear = camera->GetZNear();
         float const savedFar = camera->GetZFar();
         spaceCam->ZNear = savedNear;
-        spaceCam->ZFar = 250000.0f;
+        spaceCam->ZFar = g_DistantFarPlane;
         Win3DApplyCamera(camera);
 
         // The owner's position.
@@ -1875,10 +1922,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // g_SunEffectQuality <= 0 returns (a NaN quality goes on).
         if (g_SunEffectQuality <= 0.0f)
             return;
-        // The dt argument becomes float((1.0 - m_ZoneOcclusion) * dt); only a product with
-        // m_Intensity strictly above 0 goes on. The rounded value (without m_Intensity) is what
+        // The dt argument becomes float((s_FlareScale - m_ZoneOcclusion) * dt); only a product
+        // with m_Intensity strictly above 0 goes on. The rounded value (without m_Intensity) is what
         // the flare receives.
-        double const fadedExt = (1.0 - m_ZoneOcclusion) * dt;
+        double const fadedExt = (s_FlareScale - m_ZoneOcclusion) * dt;
         float const faded = (float)fadedExt;
         if (!(fadedExt * m_Intensity > 0.0))
             return;
@@ -2508,16 +2555,17 @@ void ClearSolarStarArchShapes()
 CStarSphere::CStarSphere(IObjInspect* inOwner)
 {
     // No test of `this` (its callers construct only a non-null block). Only the fields below are
-    // written; m_Dt and m_WorldPos..m_PixelScale stay as operator new left them, as in the
-    // original. The readers: m_Dt is read by Draw and written only by UpdateIntensity (the
-    // solar's update), so it depends on the frame running an update first; m_WorldPos and
-    // m_ScreenDepth..m_ScreenY are written by Draw (m_WorldPos always, the screen values by the
-    // camera's Project) before DrawFlare reads m_WorldPos.z. One read precedes every write: when
-    // the very first Draw's Project fails with the star in front (m_WorldPos.z < 0), DrawFlare's
-    // LensFlareDraw reads m_ScreenZFlat / m_PixelScale that only a successful Project path
-    // writes.
+    // written; m_Dt and m_WorldPos..m_ScreenY stay as operator new left them. The readers: m_Dt
+    // is read by Draw and written only by UpdateIntensity (the solar's update), so it depends
+    // on the frame running an update first; m_WorldPos and m_ScreenDepth..m_ScreenY are written
+    // by Draw (m_WorldPos always, the screen values by the camera's Project) before DrawFlare
+    // reads m_WorldPos.z. m_ScreenZFlat and m_PixelScale start at 0: when the very first Draw's
+    // Project fails with the star in front (m_WorldPos.z < 0), DrawFlare's LensFlareDraw reads
+    // them before a successful Project path writes them.
     m_Owner = inOwner;
     m_Radius = 1000.0f;
+    m_ScreenZFlat = 0.0f;
+    m_PixelScale = 0.0f;
 
     SunEffectBody* body = static_cast<SunEffectBody*>(operator new(sizeof(SunEffectBody)));
     if (body != nullptr)

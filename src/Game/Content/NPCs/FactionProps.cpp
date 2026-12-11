@@ -14,6 +14,7 @@
 #include "Encounters/Formations.h"
 #include "Guides/Guides.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "DACOM/DACOM.h"
@@ -191,13 +192,27 @@ namespace
         }
     };
 
-    // The reputation clamp of ApplyFactionReputationChange (x87; the bounds 1.0 / -1.0 are
-    // float, the margin 0.1 is double). The original tests the upper bound twice, once on the
+    // The bound of ApplyFactionReputationChange: the float 1.0 less the double margin 0.1.
+    double s_ReputationChangeLimit = (double)1.0f - 0.1;
+
+    const PortExtended::CKey REPUTATION_LIMIT_KEYS[] = {
+        PortExtended::Double("Reputation", "max_reputation", &s_ReputationChangeLimit, 0.9,
+                             PortExtended::SIDE_SERVER, "reputation",
+                             "Highest reputation (and, negated, lowest) that kills, damage, "
+                             "bribes, mission rewards and empathy can take a faction standing "
+                             "to; a reputation that is set directly is not limited.")
+            .Range(0.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
+
+    // The reputation clamp of ApplyFactionReputationChange to -s_ReputationChangeLimit ..
+    // s_ReputationChangeLimit (x87). The original tests the upper bound twice, once on the
     // unrounded sum and once on the stored float.
     float ClampFactionReputation(double sum)
     {
-        double const upper = (double)1.0f - 0.1;
-        double const lower = (double)(-1.0f) + 0.1;
+        double const upper = s_ReputationChangeLimit;
+        double const lower = -s_ReputationChangeLimit;
         float const sumF = (float)sum;
 
         double const candidate = (upper < sum) ? upper : (double)sumF;
@@ -257,13 +272,8 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     int const matchCount = (int)matches.size();
     int const pick = RandomIndex(matchCount);
     Costume const& source = SpaceCostumes[matches[pick]];
-    out->PartIDs[0] = source.PartIDs[0];
-    out->PartIDs[1] = source.PartIDs[1];
-    out->PartIDs[2] = source.PartIDs[2];
-    out->PartIDs[3] = source.PartIDs[3];
-    out->AccessoryCount = source.AccessoryCount;
-    for (int accessory = 0; accessory < (int)out->AccessoryCount; ++accessory)
-        out->AccessoryIDs[accessory] = source.AccessoryIDs[accessory];
+    // The count is cut to the accessory slots.
+    out->CopyFrom(&source);
     return true;
 }
 

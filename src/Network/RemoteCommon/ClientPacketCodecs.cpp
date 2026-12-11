@@ -29,6 +29,8 @@ void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
     if (count == 0 || source == nullptr) return;
     const unsigned int byteCount = count * 2;
     Description = static_cast<wchar_t*>(::operator new(byteCount, std::nothrow));
+    // With the address space exhausted the packet keeps no description.
+    if (Description == nullptr) return;
     if (byteCount != 0) std::memcpy(Description, source, byteCount);
     DescriptionCount = count;
 }
@@ -88,6 +90,11 @@ CTradeResponsePacket::~CTradeResponsePacket() {
 
 void CTradeResponsePacket::CopyData(const unsigned char* source, unsigned int size) {
     Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no data.
+    if (Data == nullptr) {
+        DataSize = 0;
+        return;
+    }
     if (size != 0) std::memcpy(Data, source, size);
     DataSize = size;
 }
@@ -695,6 +702,11 @@ void CItemChangePacketBase::CopyHardpoint(const void* data, unsigned int size) {
         return;
     // As in the original, an existing pointer is replaced without being freed.
     Hardpoint = static_cast<char*>(::operator new(size, std::nothrow));
+    // With the address space exhausted the packet keeps no hardpoint.
+    if (Hardpoint == nullptr) {
+        HardpointSize = 0;
+        return;
+    }
     std::memcpy(Hardpoint, data, size);
     HardpointSize = size;
 }
@@ -851,7 +863,7 @@ namespace
         if (length == 0)
             return 0;
         *value = static_cast<wchar_t*>(::operator new(byteCount + 2, std::nothrow));
-        // As in the original, a failed allocation is not tested.
+        if (*value == nullptr) return PACKET_NO_MEMORY;
         std::memcpy(*value, source, byteCount);
         (*value)[length] = L'\0';
         packet.SetMarshalBuffer(source + byteCount);

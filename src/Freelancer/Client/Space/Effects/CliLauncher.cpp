@@ -40,6 +40,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/AnimDB.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
@@ -59,6 +60,21 @@ namespace
 {
     // The FDUMP file argument.
     char const g_CliLauncherCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp";
+
+    // PlayMuzzleFX makes the light_anim muzzle light in every camera, followed by the flash
+    // particle ([Effects] gun_light_every_camera).
+    bool s_MuzzleLightInEveryCamera = false;
+
+    const PortExtended::CKey LAUNCHER_FX_KEYS[] = {
+        PortExtended::Bool("Effects", "gun_light_every_camera", &s_MuzzleLightInEveryCamera, false,
+                           PortExtended::SIDE_CLIENT,
+                           "The muzzle light of a gun's light_anim on the player's own ship "
+                           "shows in every camera, together with the gun's flash particle. "
+                           "Off: the light only from the cockpit camera, in place of the "
+                           "particle."),
+    };
+
+    PortExtended::CRegistration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
 } // namespace
 
 // Retail: 0x0052dde0
@@ -316,6 +332,44 @@ namespace
             return nullptr;
         return static_cast<Archetype::CCliLauncherArchetype*>(root->Companion);
     }
+
+    // The launcher's light_anim as a white point light at the barrel with the flash radius,
+    // drifting with the host. Without a light_anim, or with one that is not defined, nothing.
+    void PlayMuzzleLight(Archetype::CCliLauncherArchetype* companion, CELauncher* launch,
+                         Vector const& barrelWs, CClientGameobj* host)
+    {
+        if (companion->LightAnimLength == 0)
+            return;
+
+        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim);
+        if (anim == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
+                  g_CliLauncherCpp, 0x140, companion->LightAnim);
+            return;
+        }
+
+        Vector pos3;
+        pos3 = barrelWs;
+        unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
+        CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->FlashRadius);
+        if (light == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
+                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->Nickname.GetString());
+            return;
+        }
+
+        Vector const hostVelocity = host->GetVelocity();
+        light->SetFreeMotionOffset(&hostVelocity.x);
+
+        // A failed attach disables the light; the creation reference is dropped either way.
+        if (!light->AttachAnim(anim, 1.0f, 1.0f, 0.0f))
+        {
+            light->Disable();
+        }
+        light->Release();
+    }
 } // namespace
 
 // Retail: 0x0052cfd0
@@ -341,42 +395,17 @@ void CCliLauncherFX::PlayMuzzleFX()
         AnimDB::Add(m_AnimJointIndex.Value);
     }
 
-    // From the cockpit camera, on the player's own ship: a muzzle light instead of a particle.
-    if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->GetOwner())
+    if (s_MuzzleLightInEveryCamera)
     {
-        if (companion->LightAnimLength == 0)
-            return;
-
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim);
-        if (anim == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  g_CliLauncherCpp, 0x140, companion->LightAnim);
-            return;
-        }
-
-        // A white point light at the barrel with the flash radius.
-        Vector pos3;
-        pos3 = barrelWs;
-        unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
-        CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->FlashRadius);
-        if (light == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
-                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->Nickname.GetString());
-            return;
-        }
-
-        // The light drifts with the host.
-        Vector const hostVelocity = m_Host->GetVelocity();
-        light->SetFreeMotionOffset(&hostVelocity.x);
-
-        // A failed attach disables the light; the creation reference is dropped either way.
-        if (!light->AttachAnim(anim, 1.0f, 1.0f, 0.0f))
-        {
-            light->Disable();
-        }
-        light->Release();
+        // On the player's own ship, in every camera: the muzzle light, then the particle.
+        if (ResolvePlayerShipObject() == launch->GetOwner())
+            PlayMuzzleLight(companion, launch, barrelWs, m_Host);
+    }
+    else if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->GetOwner())
+    {
+        // From the cockpit camera, on the player's own ship: a muzzle light instead of a
+        // particle.
+        PlayMuzzleLight(companion, launch, barrelWs, m_Host);
         return;
     }
 
@@ -658,6 +687,17 @@ void CCliCmDropperFX::Notify(Event code, void* param)
         }
     }
     CClientEquip::Notify(code, param);
+}
+
+CCliGunFX::~CCliGunFX()
+{
+    // The turret-motion voice would otherwise stay in its sound pool after the gun is gone.
+    if (TurretVoice != nullptr)
+    {
+        TurretVoice->Stop();
+        TurretVoice->Release();
+        TurretVoice = nullptr;
+    }
 }
 
 // Retail: 0x0052da00

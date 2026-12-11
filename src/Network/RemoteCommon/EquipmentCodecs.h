@@ -23,8 +23,9 @@ public:
     RPCServerEquipHandle& operator=(const RPCServerEquipHandle&) = delete;
     // Creates the list if absent (allocation failure drops the record), then appends.
     void PushBack(RPCEquipWireRecord* record);
-    // Appends a deep copy of every record of source.
-    void AppendCopy(const RPCServerEquipHandle& source);
+    // Appends a deep copy of every record of source; false when a record had to be left out
+    // (address space exhausted).
+    bool AppendCopy(const RPCServerEquipHandle& source);
     std::list<RPCEquipWireRecord*>* Records;
 };
 
@@ -39,8 +40,9 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // Allocates the handle if absent, then appends a deep copy of source.
-    void AssignEquipment(const RPCServerEquipHandle& source);
+    // Allocates the handle if absent, then appends a deep copy of source; false when the copy
+    // is incomplete (address space exhausted).
+    bool AssignEquipment(const RPCServerEquipHandle& source);
     // Deep-copies the handle, if any, into dest.
     void ExtractEquipment(RPCServerEquipHandle* dest) const;
     RPCServerEquipHandle* Equipment;

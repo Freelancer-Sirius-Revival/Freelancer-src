@@ -16,12 +16,10 @@
 struct DisplaySettings; // Core/Globals.h
 struct RenderMode;      // Render/RenderMode.h
 
-// The game window's style when it runs in a window: a title bar with the system menu and the
-// minimize box, children clipped.
-enum : DWORD
-{
-    GAME_WINDOWED_STYLE = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-};
+// The game window's style when it runs in a window ([Display] window_frame of
+// port_extended.ini): by default a title bar with the system menu and the minimize box, children
+// clipped.
+extern int g_GameWindowedStyle;
 
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
 // Record the surface size/mode and restyle + resize the window for it.
@@ -33,7 +31,7 @@ extern unsigned g_RenderSurfaceWidth;   // surface size last laid out (starts 64
 extern unsigned g_RenderSurfaceHeight;
 extern bool g_RenderSurfaceFullscreen;
 extern bool g_RenderMgrShuttingDown;   // ShutdownRenderMgr's re-entry latch
-extern float g_RenderGamma;             // starts 1.3f; "gamma_ramp" option + 1.0
+extern float g_RenderGamma;             // starts 1.3f; "gamma_ramp" option + [Graphics] gamma_min
 extern int g_RenderDither;             // starts 1; "DitherControl" option >= 0.3
 extern int g_RenderMipFilter;           // starts 1; "MipFilterControlCallback"
 // Starts true. Cleared by RenderMgrCreateBuffers on entry and by the activation latch when a

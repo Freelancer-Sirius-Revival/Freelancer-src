@@ -20,6 +20,8 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
+#include "Common/PlayerStartStates.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 #include "Math/VectorX87.h"
@@ -49,6 +51,24 @@ namespace
     const double LEVEL_AXIS_MAX_DOT = 0.9999;
     const double MIN_TURN_ANGLE = 0.0001;
     const float  DOWN_TURN_YAW_SCALE = 0.800000011920929f;
+
+    // Whether the level-camera key switches the level camera.
+    bool s_LevelCameraToggle = true;
+    // The chase camera's look-ahead: speed times this is the distance it looks ahead.
+    float s_ChaseLookAheadTime = 0.05f;
+
+    const PortExtended::CKey THIRD_PERSON_KEYS[] = {
+        PortExtended::Bool("Controls", "level_camera_toggle", &s_LevelCameraToggle, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The level-camera key switches the level camera on and off; "
+                           "otherwise it keeps the current state."),
+        PortExtended::Float("Camera", "chase_look_ahead_time", &s_ChaseLookAheadTime, 0.05f,
+                            PortExtended::SIDE_CLIENT, "s",
+                            "The chase camera looks ahead of the ship by the ship's speed "
+                            "times this (metres per m/s)."),
+    };
+
+    PortExtended::CRegistration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
     // The math engine the cockpit cameras share, acquired on first use; the original repeats
     // the test before every engine call in Solve().
@@ -183,12 +203,13 @@ bool CThirdPersonCamera::OnEvent(unsigned msgID)
     if (msgID != USER_TOGGLE_LEVEL_CAMERA)
         return false;
 
-    m_CameraLevelEnabled = (m_CameraLevelEnabled == 0) ? 1 : 0;
+    if (s_LevelCameraToggle)
+        PlayerStart::g_LevelCamera = !PlayerStart::g_LevelCamera;
 
     IObjRW* const target = WatchedObject(m_Watched);
     IBehaviorManager* const manager = GetBehaviorManager(target);
     if (manager != nullptr)
-        manager->UpdateLevelCamera(m_CameraLevelEnabled != 0);
+        manager->UpdateLevelCamera(PlayerStart::g_LevelCamera);
     return true;
 }
 
@@ -228,12 +249,10 @@ void CThirdPersonCamera::Construct()
     m_ExtraOffsetY = 0.0f;
     m_ExtraOffsetZ = 0.0f;
 
-    // The speed tracker, auto-level on.
+    // The speed tracker.
     m_SpeedSlack = 0.0f;
     m_SmoothedSpeed = 0.0f;
     m_PrevSpeed = 0.0f;
-    m_CameraLevelEnabled = 1;
-    m_LookAheadMultiplier = 0.05f;
     m_AccelerationLimit = 40.0f;
 
     // The orientation history, identity.
@@ -479,9 +498,9 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     Quaternion qSlerp;
     Quaternion qSlerpCopy;
 
-    // Auto-level only with m_CameraLevelEnabled set, a manager, and the manager's camera-level
-    // status.
-    if (m_CameraLevelEnabled != 0 && manager != nullptr && manager->GetCameraLevelStatus())
+    // Auto-level only with the level-camera toggle set, a manager, and the manager's
+    // camera-level status.
+    if (PlayerStart::g_LevelCamera && manager != nullptr && manager->GetCameraLevelStatus())
     {
         AutoLevel(m, shipRot, manager, deltaSeconds, qSlerp, qSlerpCopy);
     }
@@ -541,7 +560,7 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
 {
     // The speed tracker. Speed * look-ahead stays unrounded until the (updated) slack is added
     // at the end.
-    const double lookAheadBase = static_cast<double>(speed) * m_LookAheadMultiplier;
+    const double lookAheadBase = static_cast<double>(speed) * s_ChaseLookAheadTime;
     // dt not above 1e-5 (or NaN) gives 0.0.
     double accel = 0.0;
     if (deltaSeconds > MIN_DELTA_TIME)

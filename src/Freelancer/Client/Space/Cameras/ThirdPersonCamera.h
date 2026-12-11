@@ -35,7 +35,9 @@ private:
     // The placement Solve() produced; the output transform's translation is also copied from
     // it.
     Vector m_TranslationCache;
-    unsigned char m_CameraLevelEnabled;  // gates the auto-level branch; ctor sets 1
+    // The level-camera toggle that gates the auto-level branch is freelancer.exe's
+    // PlayerStart::g_LevelCamera (Common/PlayerStartStates.h): the camera lives in g_SpaceApp,
+    // which is built before port_extended.ini is read.
 
     // The look offset vector {0, camera_offset[0], camera_offset[1]} from the ship companion
     // (ctor default {0, 7, 60}).
@@ -65,7 +67,8 @@ private:
 
     // The speed tracker Solve() runs every frame. None of these come from the ini.
     float m_PrevSpeed;                    // last frame's speed, for the acceleration
-    float m_LookAheadMultiplier;          // ctor 0.05f
+    // The original keeps the look-ahead per m/s (0.05) here; the .cpp reads it from
+    // s_ChaseLookAheadTime, the [Camera] chase_look_ahead_time key.
     float m_AccelerationLimit;            // ctor 40.0f; scaled by the slack
     float m_SmoothedSpeed;                // what the camera actually follows
     float m_SpeedSlack;                   // integrated (speed - smoothed), never negative

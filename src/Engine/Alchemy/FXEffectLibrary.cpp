@@ -141,11 +141,10 @@ namespace AlchemyImpl
     }
 
     // The new effect comes FIRST, then FindByHash(key as a raw dword). A failure releases
-    // the archetype if one came back and returns GR_ALE_CREATE_FAIL; as in the original,
-    // the new effect is not released on this path (a leak). Otherwise the effect is
-    // initialised from {8, "FxEffect", archetype, rootParent}; if out is not null, *out =
-    // effect, whatever the result is; the archetype reference is released and the result
-    // returned.
+    // the archetype if one came back and the new effect, and returns GR_ALE_CREATE_FAIL.
+    // Otherwise the effect is initialised from {8, "FxEffect", archetype, rootParent}; if out
+    // is not null, *out = effect, whatever the result is; the archetype reference is released
+    // and the result returned.
     // Retail: 0x06220020
     Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
     {
@@ -156,6 +155,8 @@ namespace AlchemyImpl
         {
             if (archetype != nullptr)
                 archetype->Release();
+            // An effect name the loaded .ale files do not define leaves the new effect unused.
+            effect->Release();
             return GR_ALE_CREATE_FAIL;
         }
 

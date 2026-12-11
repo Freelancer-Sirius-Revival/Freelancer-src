@@ -12,6 +12,7 @@
 #include "GameFlow/CharacterInfoDB.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "DACOM/DACOM.h"
@@ -52,6 +53,19 @@ CGFScriptManager g_GFScriptManager;
 namespace
 {
     bool g_GFScriptSequenceSkipLatch = false;
+
+    // Whether Escape also skips a letterboxed sequence its script marks unskippable
+    // ([Cinematics] escape_skips_all).
+    bool s_EscapeSkipsAll = false;
+
+    const PortExtended::CKey CINEMATICS_KEYS[] = {
+        PortExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, false,
+                           PortExtended::SIDE_CLIENT,
+                           "Escape skips every playing letterboxed sequence, also those the "
+                           "story marks unskippable; false skips only the skippable ones."),
+    };
+
+    PortExtended::CRegistration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
 } // namespace
 
 // The skip_transition_scripts option callback. Set when value < 0.5; the compare treats a NaN
@@ -1051,7 +1065,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
         GFScriptSequence* const sequence = *it;
         if (sequence->m_Letterbox == 0)
             continue;
-        if (sequence->m_Playing != 0 && sequence->m_Skippable != 0)
+        if (sequence->m_Playing != 0 && (sequence->m_Skippable != 0 || s_EscapeSkipsAll))
             sequence->m_Skip = 1;
         any = true;
     }

@@ -10,6 +10,7 @@
 #include "DALib/DALib.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
@@ -31,6 +32,20 @@ namespace
     TexShape* g_ButtonShapeTargetingElement = nullptr;
     TexShape* g_ButtonShapeTalkElement = nullptr;
 
+    // How far each side of a tile's texture rectangle moves inwards ([Interface]
+    // icon_texture_inset).
+    float s_IconTextureInset = 0.00390625f;
+
+    const PortExtended::CKey MONTAGE_KEYS[] = {
+        PortExtended::Float("Interface", "icon_texture_inset", &s_IconTextureInset,
+                            0.00390625f, PortExtended::SIDE_CLIENT, "texture coordinates",
+                            "Amount cut from each side of a button icon's texture tile before "
+                            "it is drawn; at half the tile's size or more the icon turns "
+                            "mirrored.")
+            .AtLeast(0.0),
+    };
+
+    PortExtended::CRegistration s_MontageKeysRegistration(MONTAGE_KEYS);
 } // namespace
 
 // Retail: 0x00559db0
@@ -171,7 +186,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     unsigned long frame[5];
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, frame);
 
-    double const inset = (double)0.00390625f;
+    double const inset = (double)s_IconTextureInset;
     float const low0 = (float)((double)tile->u + inset);
     float const low1 = (float)((double)tile->v + inset);
     float const high0 = (float)(

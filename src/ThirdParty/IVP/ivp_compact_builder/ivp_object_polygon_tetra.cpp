@@ -975,8 +975,9 @@ void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_
 
 // Edge hash (point pair -> edge) of (n_points - 2) * 6 buckets. For every
 // template surface in order: a P_Sur_2D, its lines and its ear-clipped 2D
-// triangles (an error prints "make_triangles:...: %s\n" and returns with the
-// P_Sur_2D and the hash leaked, as in the original); every 2D triangle (p0, p1, p2)
+// triangles (an error prints "make_triangles:...: %s\n", frees the hash and returns
+// with the P_Sur_2D leaked: its destructor would free the points its remaining lines
+// share twice); every 2D triangle (p0, p1, p2)
 // becomes a front IVP_Triangle at the head of the list over the tetra points:
 // edges p2 -> s -> t -> p2 where (s, t) = (p1, p0), swapped when the normal
 // cross(p1 - p2, p0 - p2) points away from the surface normal (dot < 0 or
@@ -998,12 +999,15 @@ const char* IVP_Object_Polygon_Tetra::make_triangles()
         if (Error != nullptr)
         {
             printf("make_triangles:calc_line_representation: %s\n", Error);
+            // A polygon that cannot be triangulated frees the hash on both error exits.
+            delete Hash;
             return "No 2d representation";
         }
         Error = Sur2D->calc_triangle_representation();
         if (Error != nullptr)
         {
             printf("make_triangles:calc_triangle_representation: %s\n", Error);
+            delete Hash;
             return "no 3d representation";
         }
 

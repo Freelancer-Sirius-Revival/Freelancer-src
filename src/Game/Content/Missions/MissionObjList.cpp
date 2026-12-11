@@ -17,6 +17,7 @@
 #include "Core/ContentInternal.h"
 #include "Common/DirectiveOps.h"
 #include "Common/INIReader.h"
+#include "Common/PortExtended.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -34,6 +35,21 @@ namespace
     constexpr float GUIDE_TETHER_FAR_RANGE = 500.0f;
     // Follow distance of ObjList FollowPlayer.
     constexpr float FOLLOW_PLAYER_DISTANCE = 1000.0f;
+
+    // CObjListTrail submits a follow directive in place of the trail directive ([AI]
+    // trail_as_follow).
+    bool s_TrailAsFollow = false;
+
+    const PortExtended::CKey OBJ_LIST_KEYS[] = {
+        PortExtended::Bool("AI", "trail_as_follow", &s_TrailAsFollow, false,
+                           PortExtended::SIDE_SERVER,
+                           "Trail directives (mission ObjList Trail lines, the approach of a "
+                           "cargo scan) are flown as Follow directives with the same target and "
+                           "distance (offset 0): the ship follows the target as its leader "
+                           "instead of trailing it."),
+    };
+
+    PortExtended::CRegistration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // The objects in a system's space-object list are NPC ships.
     CContentNpcShip* AsNpcShip(CContentSpaceObj* object)
@@ -540,6 +556,14 @@ bool CObjListTrail::Execute(CContentShipBase* ship)
         }
     }
     DefaultPriority(&m_Op, ship);
+    if (s_TrailAsFollow)
+    {
+        pub::AI::CDirectiveFollowOp follow;
+        follow.Priority = m_Op.Priority;
+        follow.TargetID = m_Op.TargetID;
+        follow.FollowDistance = m_Op.TrailDistance;
+        return ship->SubmitDirective(&follow);
+    }
     return ship->SubmitDirective(&m_Op);
 }
 
@@ -1112,11 +1136,11 @@ int CObjListMakeNewFormation::GetType()
 }
 
 // As in the original, calls IsNpcShip() and drops the result, and builds a local list holding
-// only the ship that nothing reads. The leader slot is the last slot when IsPlayerSlot says it
-// is the player's (no range check: an empty formation reads slot -1), else -1. Neither
-// m_Formation nor the ship's system is null-checked. Each member follows the ship at
-// FOLLOW_PLAYER_DISTANCE with the offset slot(n) - slot(leader). Returns the last SubmitDirective result (true
-// without members).
+// only the ship that nothing reads. A formation that formations.ini does not define, or one
+// without slots, gives no member a directive. The leader slot is the last slot when
+// IsPlayerSlot says it is the player's, else -1. The ship's system is not null-checked. Each
+// member follows the ship at FOLLOW_PLAYER_DISTANCE with the offset slot(n) - slot(leader).
+// Returns the last SubmitDirective result (true without members).
 // Retail: 0x06f28840
 bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 {
@@ -1126,6 +1150,11 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     CSystemInfo* system = ship->GetSystem();
     unusedShips.push_back(ship);
 
+    if (m_Formation == nullptr || m_Formation->Slots.empty())
+    {
+        ship->AdvanceDirective();
+        return result;
+    }
     int slotCount = (int)m_Formation->Slots.size();
     int leaderSlot = -1;
     if (m_Formation->IsPlayerSlot(slotCount - 1))

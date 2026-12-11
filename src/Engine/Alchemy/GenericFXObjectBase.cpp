@@ -584,14 +584,17 @@ namespace AlchemyImpl
 
     // Shared body of the four billboard spawns (basic, rect, perp and oriented), the same
     // code against each one's own pool. A full pool evicts its oldest used item from that
-    // item's owner's list. 1.0 / duration has no zero check. As in the original, an
-    // allocation failure faults on the append; after the eviction that only happens with
-    // an unallocated pool.
+    // item's owner's list. 1.0 / duration has no zero check. Returns the new particle, or
+    // nullptr when none is spawned.
     // Retail: 0x06215f40
     PooledParticle* CGenericFXObjectBase::SpawnListParticle(AppearancePool* pool,
                                                              const ParticleSpawn* spawn, const float& age,
                                                              const float& duration)
     {
+        // A pool of size 0 (a poolSize of 0 in the Alchemy INI) has no particle to evict or
+        // allocate; the spawn is dropped.
+        if (pool->Capacity == 0)
+            return nullptr;
         if (pool->FreeCount == 0)
         {
             const unsigned long oldestIndex =
@@ -608,11 +611,10 @@ namespace AlchemyImpl
         }
 
         PooledParticle* particle = static_cast<PooledParticle*>(pool->AllocItem());
-        if (particle != nullptr)
-        {
-            InitializeListParticle(*particle, this, spawn, age, duration);
-            ++m_LiveInstanceCount;
-        }
+        if (particle == nullptr)
+            return nullptr;
+        InitializeListParticle(*particle, this, spawn, age, duration);
+        ++m_LiveInstanceCount;
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         return particle;
     }

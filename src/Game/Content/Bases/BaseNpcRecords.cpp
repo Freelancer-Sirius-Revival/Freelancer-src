@@ -14,12 +14,47 @@
 #include "Common/INIReader.h"
 #include "Content/Content.h"
 #include "Server/Pub.h"
+#include "Common/PortExtended.h"
 
 #include <cstdint>
 #include <cstring>
 
 // Read only by BaseNpcKnow::IsOffered and BaseNpcRumor::GetWeight.
-float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
+float g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
+
+float g_BarBribeTargetReputation = 0.6f;
+
+// Keys local to this file.
+namespace
+{
+    const PortExtended::CKey BAR_NPC_KEYS[] = {
+        PortExtended::Float("Bar", "rumor_reputation_level_0", &g_BaseNpcRepThresholds[0], 0.0f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation with a bar character's faction that its rumors and know "
+                            "lines of level 0 (mbases.ini) need.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Bar", "rumor_reputation_level_1", &g_BaseNpcRepThresholds[1], 0.2f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation that rumors and know lines of level 1 need.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Bar", "rumor_reputation_level_2", &g_BaseNpcRepThresholds[2], 0.4f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation that rumors and know lines of level 2 need.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Bar", "rumor_reputation_level_3", &g_BaseNpcRepThresholds[3], 0.6f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation that rumors and know lines of level 3 need.")
+            .Range(-1.0, 1.0),
+        PortExtended::Float("Bar", "bribe_target_reputation", &g_BarBribeTargetReputation, 0.6f,
+                            PortExtended::SIDE_SERVER, "reputation",
+                            "Reputation a bar bribe raises the player to with its faction; a "
+                            "bribe is offered only below it, and its price is the bribe's cost "
+                            "times ten times the raise.")
+            .Range(-1.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
+} // namespace
 
 // Weight of a rumor whose stage window lies inside the story (starts after the first stage
 // and ends before STORY_CHAPTER_COMPLETE).
@@ -44,7 +79,7 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
     float feeling = 0.0f;
     int reputation = player->GetReputation();
     pub::Reputation::GetReputation(reputation, Group, feeling);
-    return feeling < 0.6f;
+    return feeling < g_BarBribeTargetReputation;
 }
 
 // An unordered feeling is not offered.
@@ -79,10 +114,10 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     ToStage = stage;
     RepLevel = reader->GetValueInt(2);
 
-    // As in the original, no bound on the 8 slots; missions\mbases.ini never gives more
-    // than one id.
+    // The ids after the eighth have no slot and are ignored; missions\mbases.ini never
+    // gives more than one id.
     unsigned int index = 3;
-    while (!reader->IsValueEmpty(index))
+    while (index < 3 + sizeof(IDs) / sizeof(IDs[0]) && !reader->IsValueEmpty(index))
     {
         IDs[index - 3] = reader->GetValueInt(index);
         ++index;

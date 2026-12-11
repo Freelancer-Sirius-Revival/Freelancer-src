@@ -21,6 +21,7 @@
 #include "Universe/SystemInfo.h"
 #include "Voices.h"
 #include "Server/Pub.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -30,6 +31,41 @@
 // One below the string id of the first formation designation, so that a designation's id
 // minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
 constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
+
+// The keys of port_extended.ini this file reads.
+namespace
+{
+    // What MakeObjectLocationName appends to a base's and to a jump target system's voice
+    // prefix ([Comm] base_name_separator, jump_target_separator).
+    char s_BaseNameSeparator[0x10] = "-";
+    char s_JumpTargetSeparator[0x10] = "-";
+    // MakeShortFactionName's suffix and the name it takes for a faction without a voice prefix
+    // ([Comm] short_faction_suffix, short_faction_fallback).
+    char s_ShortFactionSuffix[0x20] = "_short";
+    char s_ShortFactionFallback[0x40] = "gcs_refer_faction_player";
+
+    const PortExtended::CKey GCS_LINE_KEYS[] = {
+        PortExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
+                           PortExtended::SIDE_SERVER,
+                           "Appended to a base's msg_id_prefix where NPC voice lines name the "
+                           "base as a place; the voice lines have to exist under the new names."),
+        PortExtended::Text("Comm", "jump_target_separator", s_JumpTargetSeparator, "-",
+                           PortExtended::SIDE_SERVER,
+                           "Appended to a jump gate's or jump hole's target system msg_id_prefix "
+                           "where NPC voice lines name it as a place."),
+        PortExtended::Text("Comm", "short_faction_suffix", s_ShortFactionSuffix, "_short",
+                           PortExtended::SIDE_SERVER,
+                           "Appended to a faction's msg_id_prefix (faction_prop.ini), or to "
+                           "short_faction_fallback, for the short faction name in NPC voice "
+                           "lines."),
+        PortExtended::Text("Comm", "short_faction_fallback", s_ShortFactionFallback,
+                           "gcs_refer_faction_player", PortExtended::SIDE_SERVER,
+                           "Voice line name for a faction without a msg_id_prefix, before "
+                           "short_faction_suffix."),
+    };
+
+    PortExtended::CRegistration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
+} // namespace
 
 // =======================================================================================
 // Voice line names
@@ -236,15 +272,15 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         unsigned int targetGate = 0;
         pub::SpaceObj::GetJumpTarget(spaceObjID, targetSystem, targetGate);
         pub::TranslateSystemToMsgIDPrefix(targetSystem, result);
+        result.Append(s_JumpTargetSeparator);
+        return result;
     }
-    else
-    {
-        // The GetBaseMsgIDPrefix step (no base -> empty).
-        CContentBase* const base = FindContentBaseInfo(&baseID);
-        if (base != nullptr)
-            result = base->GetMsgIDPrefix().Data;
-    }
-    result.Append("-");
+
+    // The GetBaseMsgIDPrefix step (no base -> empty).
+    CContentBase* const base = FindContentBaseInfo(&baseID);
+    if (base != nullptr)
+        result = base->GetMsgIDPrefix().Data;
+    result.Append(s_BaseNameSeparator);
     return result;
 }
 
@@ -567,15 +603,15 @@ CGcsCloneableLine* CGcsPlayerListLine::Clone()
 // Helpers local to this file.
 namespace
 {
-    // The faction step of the line ctors: the ship's faction prefix,
-    // "gcs_refer_faction_player" when the faction has no record, then "_short".
+    // The faction step of the line ctors: the ship's faction prefix, [Comm]
+    // short_faction_fallback when the faction has no record, then [Comm] short_faction_suffix.
     FixedString<0x40> MakeShortFactionName(CContentSpaceObj* ship)
     {
         FixedString<0x40> name;
         name.Clear();
         if (GetFactionMsgIDPrefix(ship->ReputationHandle->GetAffiliation(), &name) != 0)
-            name = "gcs_refer_faction_player";
-        name.Append("_short");
+            name = s_ShortFactionFallback;
+        name.Append(s_ShortFactionSuffix);
         return name;
     }
 
@@ -692,9 +728,8 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inS
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    // Retail repeats GCS_OBJECT_REFERENCE_NUMBER here where the other lines have
-    // GCS_OBJECT_REFERENCE_ROLLED_NUMBER.
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
+    // The member number after the dash is rolled, as in the other lines that name the ship.
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_to");
     PushText(MakeObjectLocationName(Listener).Data);
     PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", VoiceID).Data);

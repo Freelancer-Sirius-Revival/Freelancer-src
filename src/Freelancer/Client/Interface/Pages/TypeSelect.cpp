@@ -15,6 +15,7 @@
 #include "NeuroNet/Chat/ChatInit.h"
 
 #include "Common/ErrorHandler.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
@@ -25,6 +26,36 @@ namespace
 {
     // Set once the multiplayer notice has been accepted.
     unsigned char g_MultiplayerNoticeAccepted = 0;
+
+    // Whether MULTIPLAYER asks for the online-play notice first ([MainMenu]
+    // show_online_notice).
+    bool s_ShowOnlineNotice = true;
+
+    // The server list MULTIPLAYER opens ([MainMenu] multiplayer_server_list): the choice of the
+    // LAN / INTERNET prompt (0 LAN, 1 internet), or SERVER_LIST_ASK for the prompt.
+    const int SERVER_LIST_ASK = -1;
+    const int SERVER_LIST_LAN = 0;
+    const int SERVER_LIST_INTERNET = 1;
+    int s_ServerList = SERVER_LIST_ASK;
+
+    const PortExtended::CEnumName SERVER_LIST_NAMES[] = {
+        {"ask", SERVER_LIST_ASK},
+        {"lan", SERVER_LIST_LAN},
+        {"internet", SERVER_LIST_INTERNET},
+    };
+
+    const PortExtended::CKey TYPE_SELECT_KEYS[] = {
+        PortExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, true,
+                           PortExtended::SIDE_CLIENT,
+                           "MULTIPLAYER in the main menu shows the online-play notice until "
+                           "it has been accepted once per run; false goes on without it."),
+        PortExtended::Enum("MainMenu", "multiplayer_server_list", &s_ServerList, SERVER_LIST_ASK,
+                           SERVER_LIST_NAMES, PortExtended::SIDE_CLIENT,
+                           "Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan "
+                           "or internet (without the prompt)."),
+    };
+
+    PortExtended::CRegistration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
     // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
     // passes.
@@ -407,7 +438,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // Multiplayer. Until it has been accepted once, the online-play notice
         // (IDS_MP_ESRB_NOTICE);
         // declined -> true, nothing started, the latch left clear.
-        if (g_MultiplayerNoticeAccepted == 0)
+        if (s_ShowOnlineNotice && g_MultiplayerNoticeAccepted == 0)
         {
             if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, TEXT_STYLE_PAGE_PROMPT, false, 0, 0))
                 return true;
@@ -425,9 +456,12 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         if (LoadIDsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, question))
             RdlRemoveLastParagraph(question);
 
+        // Without the prompt the choice is [MainMenu] multiplayer_server_list.
         int choice = -1;
-        if (!CNNPrompt::RunChoice(&question, TEXT_STYLE_PAGE_PROMPT, &lanCaption, &internetCaption, &choice,
-                                  false))
+        if (s_ServerList != SERVER_LIST_ASK)
+            choice = s_ServerList;
+        else if (!CNNPrompt::RunChoice(&question, TEXT_STYLE_PAGE_PROMPT, &lanCaption,
+                                       &internetCaption, &choice, false))
             return true;
 
         g_EnumerateLanHosts = 1;

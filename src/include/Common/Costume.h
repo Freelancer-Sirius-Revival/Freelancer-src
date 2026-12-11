@@ -141,17 +141,22 @@ struct CostumeEntry  // retail: costume
     unsigned AccessoryCount;
 };
 
+// The accessory slots of a Costume, and of the costume fields of the create records.
+unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
+
 // Shared runtime costume: head/body/left hand/right hand IDs. Bodypart TypeIds are
 // body/head/left hand/right hand, so TypeIds 0/1 must be swapped when converting.
 struct Costume
 {
     unsigned PartIDs[4];
-    unsigned AccessoryIDs[8];
+    unsigned AccessoryIDs[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 
-    // No bound and no zero test: an id of 0 is appended too.
+    // No zero test: an id of 0 is appended too. An accessory past the slots is skipped.
     void AddAccessory(unsigned accessoryID)
     {
+        if (AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
+            return;
         AccessoryIDs[AccessoryCount] = accessoryID;
         ++AccessoryCount;
     }
@@ -164,9 +169,9 @@ struct Costume
             return false;
         if (AccessoryCount != other.AccessoryCount)
             return false;
-        // The count is signed.
+        // The count is signed; a count above the slots compares the slots only.
         int const count = (int)AccessoryCount;
-        for (int index = 0; index < count; ++index)
+        for (int index = 0; index < count && index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         {
             if (AccessoryIDs[index] != other.AccessoryIDs[index])
                 return false;
@@ -175,9 +180,10 @@ struct Costume
     }
 
     // The original's assignment operator; the comm inbox and every CharacterInfo copy use it.
-    // Copies the four parts, the count, and only the first AccessoryCount accessory ids, with
-    // a signed count test and no bound; the rest keeps what it had. A named member, so that a
-    // plain assignment still copies the whole record.
+    // Copies the four parts, the count, and only the first AccessoryCount accessory ids; the
+    // rest keeps what it had. A count above the slots (modded data, a damaged record or
+    // packet) is cut to COSTUME_ACCESSORY_CAPACITY; a negative (high-bit) count gives no
+    // accessories. A named member, so that a plain assignment still copies the whole record.
     void CopyFrom(Costume const* from)
     {
         PartIDs[0] = from->PartIDs[0];
@@ -185,6 +191,10 @@ struct Costume
         PartIDs[2] = from->PartIDs[2];
         PartIDs[3] = from->PartIDs[3];
         AccessoryCount = from->AccessoryCount;
+        if ((int)AccessoryCount < 0)
+            AccessoryCount = 0;
+        else if (AccessoryCount > COSTUME_ACCESSORY_CAPACITY)
+            AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
         for (int index = 0; index < (int)AccessoryCount; ++index)
         {
             AccessoryIDs[index] = from->AccessoryIDs[index];

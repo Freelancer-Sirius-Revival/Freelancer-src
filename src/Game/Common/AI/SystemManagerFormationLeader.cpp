@@ -14,8 +14,35 @@
 #include "Behavior.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
+
+// Variables local to this file.
+namespace
+{
+    // Whether a formation leader slows down and holds cruise for its escorts
+    // (ComputeFormationFollowerEnvelope).
+    bool s_LeaderWaitsForEscorts = true;
+    // The part of the slowest escort's speed and turn rate a waiting leader keeps at least.
+    double s_LeaderMinSpeedFraction = 0.5;
+
+    const PortExtended::CKey FORMATION_LEADER_KEYS[] = {
+        PortExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
+                           true, PortExtended::SIDE_BOTH,
+                           "A formation leader slows down for escorts that fall behind and "
+                           "outside cruise enters cruise only with its formation closed up; "
+                           "false keeps it at the slowest escort's full speed and lets it "
+                           "cruise at any time."),
+        PortExtended::Double("Formation", "leader_min_speed_fraction", &s_LeaderMinSpeedFraction,
+                             0.5, PortExtended::SIDE_BOTH, "fraction",
+                             "Part of the slowest escort's speed and turn rate a formation "
+                             "leader keeps at least while it waits for its escorts.")
+            .Range(0.0, 1.0),
+    };
+
+    PortExtended::CRegistration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
+} // namespace
 
 // Null while m_LeaderSuppressed is set. Otherwise the follow leader, or the formation leader
 // when m_FollowLeaderWatcher watches nothing live (an empty slot stays null).
@@ -350,19 +377,23 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     {
         // The blend stays on the x87 stack throughout.
         double blend = (double)maxProjection / projectionDivisor;
-        // Squared only below 20.0f; at or above it the linear ratio is used as-is.
-        if (maxProjection < 20.0f)
+        // Squared only below 20.0f; at or above it the linear ratio is used as-is. A leader
+        // that does not wait squares it always.
+        if (maxProjection < 20.0f || !s_LeaderWaitsForEscorts)
         {
             blend = blend * blend;
             if (blend < (double)0.01f)
                 blend = 0.0;
         }
 
-        // Speed - Blend*Speed, rounded, then floored at half the speed (rounded target
-        // against the unrounded floor).
+        // Speed - Blend*Speed, rounded, then floored at s_LeaderMinSpeedFraction of the speed,
+        // or the full speed for a leader that does not wait (rounded target against the
+        // unrounded floor).
         float targetSpeed = (float)((double)minFollowerSpeed -
                                                blend * minFollowerSpeed);
-        double const speedFloor = (double)minFollowerSpeed * 0.5;
+        double const speedFloor = s_LeaderWaitsForEscorts
+                                      ? (double)minFollowerSpeed * s_LeaderMinSpeedFraction
+                                      : (double)minFollowerSpeed;
         if ((double)targetSpeed < speedFloor)
             targetSpeed = (float)speedFloor;
         out->Speed = targetSpeed;
@@ -386,13 +417,13 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         }
         else if (angle < wideAngle)
         {
-            // Floored at half the minimum angular speed. With retail's 0.1/0.2 seeds the ramp
-            // peaks at exactly that half, so the whole band collapses to the floor; other
-            // seeds make the ramp live.
+            // Floored at s_LeaderMinSpeedFraction (half) of the minimum angular speed. With
+            // retail's 0.1/0.2 seeds the ramp peaks at exactly that half, so the whole band
+            // collapses to the floor; other seeds or fractions make the ramp live.
             angularTarget = (float)(
                 ((double)wideAngle - angle) *
                 ((double)minFollowerAngularSpeed / wideAngle));
-            double const angularFloor = (double)minFollowerAngularSpeed * 0.5;
+            double const angularFloor = (double)minFollowerAngularSpeed * s_LeaderMinSpeedFraction;
             if ((double)angularTarget < angularFloor)
                 angularTarget = (float)angularFloor;
         }
@@ -419,9 +450,9 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         out->AngularThrottle = 1.0f;
     }
 
-    // While cruising the flag keeps the 1 stored above. Otherwise it means "the formation
-    // is tight"; NaN in either test writes 0.
-    if (!cruise)
+    // While cruising, or for a leader that does not wait, the flag keeps the 1 stored above.
+    // Otherwise it means "the formation is tight"; NaN in either test writes 0.
+    if (!cruise && s_LeaderWaitsForEscorts)
         out->CruiseAllowed = (maxProjection < 20.0f && (double)minAlignCos > 0.995) ? 1 : 0;
 
     return true;

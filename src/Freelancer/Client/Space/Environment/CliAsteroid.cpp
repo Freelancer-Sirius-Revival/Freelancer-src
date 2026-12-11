@@ -20,6 +20,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "Common/Universe.h"
 #include "DACOM/IIDs.h"
 #include "Common/Graphics/EngineLight.h"
@@ -1093,12 +1094,12 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     // The original also fetches the camera orientation and position and the zone position;
     // they are const getters whose results nothing reads (the position is only the original
     // DrawPiece's unread argument), so the calls are left out.
-    // The near plane kept, the far plane pushed out to 250000.
+    // The near plane kept, the far plane pushed out to g_DistantFarPlane.
     ICamera* const camera = AsCamera(cam);
     float const savedNear = camera->GetZNear();
     float const savedFar = camera->GetZFar();
     cam->ZNear = savedNear;
-    cam->ZFar = 250000.0f;
+    cam->ZFar = g_DistantFarPlane;
 
     // 1, read here only, no writer.
     static unsigned long bandDrawEnable = 1;
@@ -1445,10 +1446,34 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 // Helpers local to this file.
 namespace
 {
-    // Initial 1, read only by the near-field draw and written nowhere: the per-cube plane test
-    // and the per-cube blend switch both always run.
-    unsigned char g_AsteroidPlaneTest = 1;
-    unsigned char g_AsteroidAlphaSwitch = 1;
+    // Read only by the near-field draw: the per-cube view test and the per-cube blend switch,
+    // and whether the near field is drawn at all.
+    bool s_AsteroidCubeViewTest = true;
+    bool s_AsteroidBlendSwitch = true;
+    bool s_DrawNearFieldAsteroids = true;
+
+    const PortExtended::CKey ASTEROID_KEYS[] = {
+        PortExtended::Bool("Asteroids", "cube_view_test", &s_AsteroidCubeViewTest, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Each asteroid cube of a field's near field is tested against the "
+                           "view and drawn only in it, and the cubes near the edge of the near "
+                           "field fade in; otherwise every cube in reach is drawn and none "
+                           "fades."),
+        PortExtended::Bool("Asteroids", "blend_switch", &s_AsteroidBlendSwitch, true,
+                           PortExtended::SIDE_CLIENT,
+                           "Each asteroid cube of a field's near field switches to blended "
+                           "render states while it fades in and to opaque ones otherwise; "
+                           "otherwise the cubes keep the render states the draw before left."),
+        PortExtended::Bool("Asteroids", "draw_near_field", &s_DrawNearFieldAsteroids, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The static asteroids around the camera in an asteroid field are "
+                           "drawn; otherwise only the field's dynamic asteroids, billboards "
+                           "and bands. "
+                           "In multiplayer this gives the player a clear view through asteroid "
+                           "fields when off; servers that forbid it need their own check."),
+    };
+
+    PortExtended::CRegistration s_AsteroidKeysRegistration(ASTEROID_KEYS);
     // Read only by the near-field draw and written nowhere: the orientation cache is filled
     // but never read back, and no draw is skipped.
     int g_AsteroidUseOrientCache = 0;
@@ -1588,7 +1613,7 @@ namespace
 void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (g_AsteroidAlphaSwitch != 0)
+    if (s_AsteroidBlendSwitch)
     {
         if (material->Diffuse.a < 1.0)
         {
@@ -1797,8 +1822,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     unsigned char playerCubeSeen = 0;
     unsigned char first = 1;
     VertexMemoryLock desc = {};
-    // The plane test's depth, read by the fade. g_AsteroidPlaneTest is never cleared, so the
-    // test always writes it first.
+    // The plane test's depth, read by the fade; without s_AsteroidCubeViewTest it stays 0 and
+    // no cube fades.
     double depth = 0.0;
 
     // Steps of m_CubeSize, re-read at every step; signed compares.
@@ -1813,7 +1838,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 Vector const delta = AsteroidSub(cubePos, nearPt);
                 ++visited;
 
-                if (g_AsteroidPlaneTest != 0)
+                if (s_AsteroidCubeViewTest)
                 {
                     // Kept unrounded; beyond the reach (strictly) -> next cube.
                     depth = fabs(AsteroidPlaneDot(negZ, delta));
@@ -1983,8 +2008,8 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
 
     // After the near-field draw the ambient byte is cleared again when max_alpha is strictly
     // below 1.0f (NaN does not clear).
-    if (GetGameOption(GAME_OPT_ASTEROIDS) != 0 && GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 &&
-        m_CmnField != nullptr &&
+    if (s_DrawNearFieldAsteroids && GetGameOption(GAME_OPT_ASTEROIDS) != 0 &&
+        GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && m_CmnField != nullptr &&
         m_CmnField->NearField(camPos))
     {
         if (ambientDone == 0)

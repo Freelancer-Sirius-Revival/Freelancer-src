@@ -576,9 +576,13 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         {
             if (info->AttachmentArchetype.Value[0] == '\0' && equip->DAArchetype.Value[0] != '\0')
                 info->AttachmentArchetype = equip->DAArchetype;
-            Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
-            if (info->HPChild.Value[0] == '\0' && attached->HPChild.Value[0] != '\0')
-                info->HPChild = attached->HPChild;
+            // Armour that counts as attached ([Equipment] armor_is_attached) has no HP_child.
+            if (equip->GetClassType() != Archetype::A_CLASS_ARMOR)
+            {
+                Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
+                if (info->HPChild.Value[0] == '\0' && attached->HPChild.Value[0] != '\0')
+                    info->HPChild = attached->HPChild;
+            }
         }
     }
     else

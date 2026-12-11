@@ -18,6 +18,7 @@
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <stdlib.h>
@@ -63,6 +64,17 @@ namespace
     float g_ChatPrivateX = -0.45f;
     float g_ChatPrivateY = (float)((double)0.215f - 0.075 -
                                               (double)0.03f);
+    // The history pane's height in the panel; its title sits 0.03 above it.
+    float s_ChatHistoryY = 0.215f;
+
+    const PortExtended::CKey CHAT_PANEL_KEYS[] = {
+        PortExtended::Float("Chat", "history_y", &s_ChatHistoryY, 0.215f,
+                            PortExtended::SIDE_CLIENT, "screen units",
+                            "Vertical position of the chat history pane in the Chat window; its "
+                            "title moves with it."),
+    };
+
+    PortExtended::CRegistration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
     unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
@@ -278,7 +290,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
     if (m_HistoryDisplay != nullptr)
     {
-        Vector const attachOffset = {-0.05f, 0.215f, 0.0f};
+        Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
         m_HistoryDisplay->SetNormSize(g_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
@@ -377,7 +389,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_BroadcastTitle->AppendNode(ref);
     }
     {
-        Vector const attachOffset = {-0.05f, 0.03f + 0.215f, 0.0f};
+        Vector const attachOffset = {-0.05f, 0.03f + s_ChatHistoryY, 0.0f};
         m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, 0.03f, &attachOffset, false);
         CRDLRefNode ref(m_HistoryTitleText);
         m_HistoryTitle->AppendNode(ref);

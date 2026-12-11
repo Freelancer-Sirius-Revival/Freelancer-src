@@ -21,8 +21,6 @@ namespace
 {
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
     float const NAV_MAP_FULL_TURN = 360.0f;
-    // The system view's map extents.
-    float const NAV_MAP_SYSTEM_EXTENT = 112000.0f;
     // A sun's alpha.
     float const NAV_MAP_SUN_ALPHA = 0.99f;
     // The waypoint markers' scale.
@@ -57,8 +55,8 @@ bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 // Retail: 0x004917c0
 void CNNNavMap::BuildSystemItems()
 {
-    m_MapExtentX = NAV_MAP_SYSTEM_EXTENT;
-    m_MapExtentZ = NAV_MAP_SYSTEM_EXTENT;
+    m_MapExtentX = g_NavMapSystemExtent;
+    m_MapExtentZ = g_NavMapSystemExtent;
     m_LaneSegments.clear();
     m_LaneRings.clear();
 
@@ -136,7 +134,10 @@ void CNNNavMap::BuildSystemItems()
             Archetype::CliSolarShapeName(companion), object.IDsName, object.IDsInfo, heading, id,
             object.Visit);
 
-        // The item is used without a null test, as in retail.
+        // The item is missing when the nav map has no mesh for the solar's shape (modded data);
+        // the object then shows no item.
+        if (item == nullptr)
+            continue;
         if ((type & OBJ_SUN) != 0)
             item->Mesh.SetUserFloat(4, NAV_MAP_SUN_ALPHA);
         if (object.GotoValue != 0)

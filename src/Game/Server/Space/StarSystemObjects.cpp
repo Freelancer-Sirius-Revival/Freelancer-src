@@ -186,10 +186,11 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     parms.ID = maker->AllocateObjectID();
     if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
-        // The mine wrapper built above is neither entered nor freed, as in the original.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x3c2,
               "Failed to allocate valid ID for new mine.\n");
+        // The wrapper built above never enters the system; it is freed with its object.
+        delete obj;
         return;
     }
 
@@ -271,10 +272,11 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     parms.ID = maker->AllocateObjectID();
     if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
-        // The wrapper built above is neither entered nor freed.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x419,
               "Failed to allocate valid ID for new mine.\n");
+        // The wrapper built above never enters the system; it is freed with its object.
+        delete obj;
         return;
     }
 
@@ -599,8 +601,12 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.SpaceCostume.PartIDs[1] = req.CostumeBody;
     parms.SpaceCostume.PartIDs[2] = req.CostumeLeftHand;
     parms.SpaceCostume.PartIDs[3] = req.CostumeRightHand;
+    // A request built from a costume with more accessories than the slots (modded data,
+    // another module) has its count cut to COSTUME_ACCESSORY_CAPACITY; the solar and the
+    // clients' create record follow the request. A count <= 0 copies nothing.
+    if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
     parms.SpaceCostume.AccessoryCount = req.CostumeAccessoryCount;
-    // Signed loop, no clamp to the 8 slots.
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = req.CostumeAccessory[index];
 
@@ -639,6 +645,15 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     cs->EnableCollisionsR(true);
 
+    // The CREATESOLAR wire carries the loadout id only in single player, so the request goes
+    // out with the solar's equipment as a list, as CSolarCreateInfoFill writes it for a player
+    // who enters the system later. Without it a multiplayer client builds the solar without
+    // its guns and shows none of their shots.
+    EquipDescVector equipment;
+    cs->GetEquipDescList(equipment);
+    req.Equipment = equipment;
+    req.LoadoutID = 0;
+
     // Every player of this system; the request is patched per player.
     for (CObserver& view : m_Players)
     {
@@ -657,6 +672,10 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ::CSrvShip* const wrapper = new ::CSrvShip();
 
     CShipCreateInfo copy(static_cast<CShipCreateInfo const&>(req));
+    // As in CreateSolar: the count is cut to COSTUME_ACCESSORY_CAPACITY; the ship and the
+    // clients' create record follow the copy.
+    if (copy.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+        copy.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
 
     CShip* cs = nullptr;
     if (copy.OwnerPlayer != 0 && SinglePlayer())
@@ -704,7 +723,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.SpaceCostume.PartIDs[2] = copy.CostumeLeftHand;
         parms.SpaceCostume.PartIDs[1] = copy.CostumeBody;
         parms.SpaceCostume.AccessoryCount = copy.CostumeAccessoryCount;
-        // Signed loop, no clamp to the 8 slots.
         for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
             parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];
 

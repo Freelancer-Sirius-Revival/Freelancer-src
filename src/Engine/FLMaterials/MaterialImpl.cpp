@@ -499,8 +499,12 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
             }
             const bool ok = FsRead(fs, handle, buffer, size);
             fs->CloseFile(handle);
+            // A short or failed read of the parameter (damaged material file) frees the buffer.
             if (!ok)
-                return false; // Returns before deleting buffer, as in the original.
+            {
+                delete[] buffer;
+                return false;
+            }
             FlmAssignString(value.Words, buffer);
             delete[] buffer;
         }

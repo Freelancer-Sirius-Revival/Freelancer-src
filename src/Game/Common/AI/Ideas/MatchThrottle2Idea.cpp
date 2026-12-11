@@ -16,6 +16,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/SystemManager.h"
 #include "X86Math/X86Math.h"
+#include "Common/PortExtended.h"
 
 #include <cmath>
 #include <cstring>
@@ -41,6 +42,41 @@ namespace
         PathfindManager* const pathfind = MatchPathfindOf(context);
         pathfind->CachedTargetPosition = WatchedObject(watcher)->GetPosition();
     }
+
+    // The distance beyond which a follower catches up, and the cruise throttle it does so at.
+    float s_CatchUpRange = 500.0f;
+    float s_CatchUpCruiseThrottle = 1.2f;
+    // The cruise throttle a follower keeps at least while its leader cruises above it.
+    float s_FollowerMinCruiseThrottle = 0.8f;
+    // Whether only an NPC follower switches its thrusters on to catch up.
+    bool s_CatchUpThrustersNpcOnly = true;
+
+    const PortExtended::CKey MATCH_THROTTLE_KEYS[] = {
+        PortExtended::Float("Formation", "catch_up_range", &s_CatchUpRange, 500.0f,
+                            PortExtended::SIDE_BOTH, "m",
+                            "Distance from its slot beyond which a formation member or follower "
+                            "catches up in cruise at catch_up_cruise_throttle instead of "
+                            "matching its leader's throttle. Trail orders use 1500.")
+            .AtLeast(0.0),
+        PortExtended::Float("Formation", "catch_up_cruise_throttle", &s_CatchUpCruiseThrottle,
+                            1.2f, PortExtended::SIDE_BOTH, "fraction of cruise speed",
+                            "Cruise throttle of a formation member or follower that catches up; "
+                            "[AI] max_cruise_throttle caps it.")
+            .AtLeast(0.0),
+        PortExtended::Float("Formation", "follower_min_cruise_throttle",
+                            &s_FollowerMinCruiseThrottle, 0.8f, PortExtended::SIDE_BOTH,
+                            "fraction of cruise speed",
+                            "Cruise throttle a formation member or follower keeps at least while "
+                            "its leader cruises at a matching throttle above 0.8.")
+            .AtLeast(0.0),
+        PortExtended::Bool("Formation", "catch_up_thrusters_npc_only", &s_CatchUpThrustersNpcOnly,
+                           true, PortExtended::SIDE_CLIENT,
+                           "Only NPC followers switch their thrusters on to catch up; false lets "
+                           "the formation and follow autopilot of the player's ship use them "
+                           "too."),
+    };
+
+    PortExtended::CRegistration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
 } // namespace
 
 // m_Distance, m_CruiseSpeed and m_EngineSpeed, which the original's constructor leaves unset
@@ -65,7 +101,7 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_CruiseSpeed(0.0f)
     , m_EngineSpeed(0.0f)
     , m_ClosingWindow(5.0f)
-    , m_CatchUpRange(500.0f)
+    , m_CatchUpRange(s_CatchUpRange)
 {
 }
 
@@ -343,8 +379,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (watchedCruise)
     {
         mode = THROTTLE_MODE_CRUISE;
-        if (matchThrottle > 0.8f && throttle < 0.8f)
-            throttle = 0.8f;
+        if (matchThrottle > 0.8f && throttle < s_FollowerMinCruiseThrottle)
+            throttle = s_FollowerMinCruiseThrottle;
     }
     else
     {
@@ -364,12 +400,14 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         if (m_AllowCatchUp != 0 && distance > m_CatchUpRange)
         {
             m_CatchingUp = 1;
-            throttle = 1.2f;
+            throttle = s_CatchUpCruiseThrottle;
             mode = THROTTLE_MODE_CRUISE;
         }
         if (m_AllowAfterburner != 0 || sys->Timers.IsTimer4Active())
         {
-            if (!sys->SelfTarget.Iface->IsPlayer() && mode == THROTTLE_MODE_ENGINE)
+            bool const thrustersAllowed =
+                !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
+            if (thrustersAllowed && mode == THROTTLE_MODE_ENGINE)
                 sys->Thrust.SetThrustersActive(throttle > 2.0f);
         }
         else

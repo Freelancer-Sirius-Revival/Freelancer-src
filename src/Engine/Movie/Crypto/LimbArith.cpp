@@ -366,8 +366,8 @@ void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCou
 
 // The workspace is 0x808 bytes: slots of 0x100 bytes hold the two operands and the two
 // coefficients, the quotient sits at byte 0x400, and the remainder at byte 0x608.
-// Status 0x27, 0x25, or 0x26. The two status-0x25 exits return the gcd length without
-// freeing the block.
+// Status 0x27, 0x25, or 0x26. The two status-0x25 exits free the block and return the gcd
+// length.
 // Retail: 0x06ac8e40
 unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigned int countA, unsigned int* operandB, unsigned int countB, unsigned int* coefficient, unsigned int* quotientOut, unsigned int* gcd, unsigned int* product)
 {
@@ -471,14 +471,18 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
     resultCount = lens[selector];
     CopyLimbs(gcd, Movie_BlockSlot(block, selector), resultCount);
     saved = Movie_BlockSlot(block, 3 - selector);
+    // A coefficient out of range (operands outside the expected field) ends with status 0x25;
+    // the workspace is freed as on the other exits.
     if (CompareLimbs((int)operandB, countB, (int)saved, (int)lens[3 - selector]) < 0)
     {
         g_MovieGraphCode = 0x25;
+        Movie_FreeBlock(block);
         return resultCount;
     }
     if (CompareLimbs((int)saved, lens[3 - selector], (int)Movie_BlockSlot(block, selector + 2), (int)lens[selector + 2]) < 0)
     {
         g_MovieGraphCode = 0x25;
+        Movie_FreeBlock(block);
         return resultCount;
     }
 

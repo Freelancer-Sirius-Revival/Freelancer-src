@@ -19,6 +19,7 @@
 #include "Interface/Win3D.h"
 #include "Space/Cameras/SpaceCamera.h"
 
+#include "Common/PortExtended.h"
 #include "Common/TextRenderContext.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -43,11 +44,42 @@ bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
 int g_RenderDither = 1;
 int g_RenderMipFilter = 1;
+int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
 // Helpers local to this file.
 namespace
 {
     const char g_RenderMgrCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp";
+
+    // The gamma with the gamma option at 0; the option adds 0 to 1 ([Graphics] gamma_min).
+    double s_GammaMin = 1.0;
+
+    // The window styles [Display] window_frame names.
+    const int WINDOW_FRAME_TITLE_BAR = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    const int WINDOW_FRAME_NONE = 0;
+    const int WINDOW_FRAME_NONE_WITH_MENU = WS_SYSMENU | WS_MINIMIZEBOX;
+
+    const PortExtended::CEnumName WINDOW_FRAME_NAMES[] = {
+        {"title_bar", WINDOW_FRAME_TITLE_BAR},
+        {"none", WINDOW_FRAME_NONE},
+        {"none_with_menu", WINDOW_FRAME_NONE_WITH_MENU},
+    };
+
+    const PortExtended::CKey RENDER_MGR_KEYS[] = {
+        PortExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, PortExtended::SIDE_CLIENT,
+                             "gamma",
+                             "Display gamma with the gamma slider of the options at its lowest "
+                             "setting; the slider adds 0 to 1. Takes effect in full screen.")
+            .AtLeast(0.1),
+        PortExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
+                           WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, PortExtended::SIDE_CLIENT,
+                           "Frame of the game window when it runs in a window: title_bar (a "
+                           "title bar with the window menu and the minimize button), none (no "
+                           "frame), none_with_menu (no frame; the window keeps its window menu "
+                           "and minimize styles)."),
+    };
+
+    PortExtended::CRegistration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
 
     IRenderPipeline* FramePipeline()
     {
@@ -179,7 +211,7 @@ void ApplyGammaRampOption(float value)
     // A value below 0 (or unordered) does nothing; the add is done in double.
     if (!(value >= 0.0f))
         return;
-    g_RenderGamma = (float)((double)value + 1.0);
+    g_RenderGamma = (float)((double)value + s_GammaMin);
     RenderMgrApplyGamma();
 }
 
@@ -356,14 +388,14 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
         RECT rc = {0, 0, width, height};
         x = CW_USEDEFAULT;
         y = CW_USEDEFAULT;
-        if (AdjustWindowRect(&rc, GAME_WINDOWED_STYLE, FALSE))
+        if (AdjustWindowRect(&rc, (DWORD)g_GameWindowedStyle, FALSE))
             width = rc.right - rc.left;
         // The height is taken from the rect whether or not the call succeeded.
         height = rc.bottom - rc.top;
     }
 
-    g_RenderMgrWindow = CreateWindowExA(0, className, title, GAME_WINDOWED_STYLE, x, y, width, height,
-                                        nullptr, nullptr, instance, nullptr);
+    g_RenderMgrWindow = CreateWindowExA(0, className, title, (DWORD)g_GameWindowedStyle, x, y, width,
+                                        height, nullptr, nullptr, instance, nullptr);
     return g_RenderMgrWindow;
 }
 
@@ -393,7 +425,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
         return;
     }
 
-    SetWindowLongA(hwnd, GWL_STYLE, (LONG)GAME_WINDOWED_STYLE);
+    SetWindowLongA(hwnd, GWL_STYLE, (LONG)g_GameWindowedStyle);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
     RECT frame;
     frame.left = 0;

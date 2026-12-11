@@ -108,10 +108,6 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest);
 
-// The accessory slots of a Costume; every receiver copies a costume into one of these.
-constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
-    sizeof(Costume::AccessoryIDs) / sizeof(Costume::AccessoryIDs[0]);
-
 // Owned byte block {size, data}: GFSCRIPTBEHAVIOR, GFUPDATEMISSIONCOMPUTER and
 // GFUPDATENEWSBROADCAST hold the size first, GFUPDATEAMBIENTSCRIPT holds the data first. The
 // constructor zeroes both; the destructor frees a non-null data. Wire: dword size, size bytes.

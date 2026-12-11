@@ -378,15 +378,20 @@ bool CScriptCamera::Activate(int const* viewRect4)
     desc.InnerOut = nullptr;
     desc.Value = 0;
 
-    // Neither the instance nor any result is tested.
+    // The engine is missing when memory is exhausted or the install lacks the script engine
+    // component; the camera then does not start, as on a failed load.
     void* instance = nullptr;
     manager->CreateInstance(&desc, &instance);
+    if (instance == nullptr)
+        return false;
 
     IDAComponent* const component = reinterpret_cast<IDAComponent*>(instance);
     component->QueryInterface(Iids::g_ScriptEngine, reinterpret_cast<void**>(&m_Script));
 
     // Only the queried interface is kept.
     component->Release();
+    if (m_Script == nullptr)
+        return false;
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.

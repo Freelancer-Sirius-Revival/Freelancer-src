@@ -39,6 +39,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
+#include "Common/PortExtended.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -50,6 +51,10 @@
 #include <windows.h>
 
 CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
+
+bool g_InfoCardBaseCommodities = true;
+bool g_InfoCardBaseEquipment = true;
+bool g_InfoCardBaseShips = true;
 
 // Types and helpers local to this file.
 namespace
@@ -63,6 +68,32 @@ namespace
     wchar_t const g_TitleTail[] = L"\n    ";
     wchar_t const g_ItemTail[] = L"\n     ";
     wchar_t const g_PriceLead[] = L" ";
+
+    // The label of a player waypoint's info text, before its number ([Waypoint]
+    // player_waypoint_label_ids).
+    int s_PlayerWaypointLabelIds = IDS_PLAYER_WAYPOINT;
+
+    const PortExtended::CKey INFO_CARD_KEYS[] = {
+        PortExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIds,
+                          0x465, PortExtended::SIDE_CLIENT, "string id",
+                          "Label of a player waypoint's information text, followed by the "
+                          "waypoint's number.")
+            .Range(0.0, 1048575.0),
+        PortExtended::Bool("InfoCard", "base_commodities", &g_InfoCardBaseCommodities, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The information window and the nav map's info card list the "
+                           "commodities a visited base sells and buys."),
+        PortExtended::Bool("InfoCard", "base_equipment", &g_InfoCardBaseEquipment, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The information window and the nav map's info card list the "
+                           "equipment a visited base sells."),
+        PortExtended::Bool("InfoCard", "base_ships", &g_InfoCardBaseShips, true,
+                           PortExtended::SIDE_CLIENT,
+                           "The information window and the nav map's info card list the ships "
+                           "a visited base sells."),
+    };
+
+    PortExtended::CRegistration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
 
     // The id of the ship's target, kept by Create between its head and its text; nothing else
     // reads or writes them.
@@ -464,13 +495,16 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     unsigned char ships = 0;
                     if (InfocardMapFind((unsigned)idsInfo, &entry))
                     {
-                        // A section only when the visit bit and the
+                        // A section only when its key is on and the visit bit and the
                         // entry's value for it are both set.
-                        if ((visitFlags & VISIT_COMMODITIES) != 0 && entry->ShowCommodities != 0)
+                        if (g_InfoCardBaseCommodities && (visitFlags & VISIT_COMMODITIES) != 0 &&
+                            entry->ShowCommodities != 0)
                             commodities = 1;
-                        if ((visitFlags & VISIT_EQUIPMENT) != 0 && entry->ShowEquipment != 0)
+                        if (g_InfoCardBaseEquipment && (visitFlags & VISIT_EQUIPMENT) != 0 &&
+                            entry->ShowEquipment != 0)
                             equipment = 1;
-                        if ((visitFlags & VISIT_SHIPS) != 0 && entry->ShowShips != 0)
+                        if (g_InfoCardBaseShips && (visitFlags & VISIT_SHIPS) != 0 &&
+                            entry->ShowShips != 0)
                             ships = 1;
                         NNHelpAppendBaseGoods(&card, baseID, commodities, equipment, ships);
 
@@ -702,7 +736,8 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             {
                 if (userWaypoint != 0)
                 {
-                    GetIDsStringWWithRawFallback(IDS_PLAYER_WAYPOINT, g_NNTextScratchA, capacity);
+                    GetIDsStringWWithRawFallback((unsigned)s_PlayerWaypointLabelIds, g_NNTextScratchA,
+                                                 capacity);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
                     FormatPercentLine(g_NNTextScratchA, waypointIndex + 1);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -764,10 +799,13 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                 InfocardMapEntry const* entry = nullptr;
                 if (InfocardMapFind(infocard, &entry) && dockBase != 0)
                 {
-                    // The visit bits alone pick the sections here.
-                    unsigned char const commodities = (visit & VISIT_COMMODITIES) != 0 ? 1 : 0;
-                    unsigned char const equipment = (visit & VISIT_EQUIPMENT) != 0 ? 1 : 0;
-                    unsigned char const ships = (visit & VISIT_SHIPS) != 0 ? 1 : 0;
+                    // The keys and the visit bits alone pick the sections here.
+                    unsigned char const commodities =
+                        (g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0) ? 1 : 0;
+                    unsigned char const equipment =
+                        (g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0) ? 1 : 0;
+                    unsigned char const ships =
+                        (g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0) ? 1 : 0;
                     NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
                     AppendText(card, g_LineBreak);
                     if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)

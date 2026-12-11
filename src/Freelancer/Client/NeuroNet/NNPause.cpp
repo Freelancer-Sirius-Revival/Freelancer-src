@@ -27,6 +27,7 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/CmnMisc.h"
+#include "Common/PortExtended.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
@@ -40,6 +41,18 @@ namespace
 {
     char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
     char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
+
+    // The pause menu (F1) opens in space in multiplayer.
+    bool s_PauseMenuInSpaceMultiplayer = true;
+
+    const PortExtended::CKey PAUSE_KEYS[] = {
+        PortExtended::Bool("Interface", "pause_menu_in_space_multiplayer",
+                           &s_PauseMenuInSpaceMultiplayer, true, PortExtended::SIDE_CLIENT,
+                           "The pause menu opens in space in multiplayer; off, it opens only "
+                           "while docked there. Single player is not affected."),
+    };
+
+    PortExtended::CRegistration s_PauseKeysRegistration(PAUSE_KEYS);
 } // namespace
 
 CNNPause::CNNPause()
@@ -363,6 +376,8 @@ void NNPauseOpen()
         if (!IsPlayerDocked() && GetPlayerObjRW() == nullptr)
             return;
     }
+    if (!s_PauseMenuInSpaceMultiplayer && !SinglePlayer() && GetClientLocationCurrentBase() == 0)
+        return;
     if (Win3DFindByClassName("NN_Pause") != nullptr)
         return;
     CWin3D* const created = WinFactoryCreate("NN_Pause", "NN_Pause", nullptr, nullptr);
