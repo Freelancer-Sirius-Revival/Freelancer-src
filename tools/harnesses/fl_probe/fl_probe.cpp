@@ -500,6 +500,18 @@ struct ProbeConfig {
     // solar_spawn = true: the server role (or single player) spawns a solar in front of the first
     // player's ship as a random mission does (SolarSpawnTick). projectile_count = true (implied by
     // solar_spawn): every role counts the beams it creates per owner (CBeam Init hook).
+    // mp_connect_loopback = true: the client's DirectPlay connect goes to 127.0.0.1 whatever host
+    // the server list gave (HookClientConnect); the server's answer to the enumeration names its
+    // own address.
+    bool mpConnectLoopback = false;
+    // log_present = true: `present_params` at every device creation and reset (D3D9 display).
+    bool logPresent = false;
+    // log_hover = true: `hover` at every change of the interface object under the cursor.
+    bool logHover = false;
+    // log_throttle = true: `ship_throttle` at every change; log_window = true: `window_state`
+    // and `fps` (ThrottleLogTick, WindowLogTick).
+    bool logThrottle = false;
+    bool logWindow = false;
     bool solarSpawn = false;
     bool projectileCount = false;
     std::string solarSpawnArch = "wplatform";
@@ -512,6 +524,15 @@ struct ProbeConfig {
     double solarSpawnSpeed = 5.0;           // the ship's speed below which the solar comes
     double solarSpawnWait = 20.0;           // real seconds after the launch at the latest
     double solarSpawnSeconds = 30.0;        // real seconds from the spawn to solar_test_done
+    double solarSpawnAttitude = -1.0;       // the solar's attitude towards the player
+    // watch_object = <label>, <object> (repeatable; server role and single player): the hull
+    // and position of an object, logged as `watch` at every change (WatchObjectsTick). <object>
+    // is `player` (the first player's ship), `id:<nickname>` or a number.
+    struct WatchObject {
+        std::string label;
+        std::string object;
+    };
+    std::vector<WatchObject> watchObjects;
     // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global read from the
     // module's PDB address every frame (ReadValuesTick).
     struct ReadValue {
@@ -658,6 +679,7 @@ int ParseSingleVirtualKey(const std::string& rawTok) {
     if (tok == "insert" || tok == "ins") return VK_INSERT;
     if (tok == "delete" || tok == "del") return VK_DELETE;
     if (tok == "pause") return VK_PAUSE;
+    if (tok == "printscreen" || tok == "snapshot" || tok == "prtsc") return VK_SNAPSHOT;
     if (tok == "apostrophe" || tok == "quote") return VK_OEM_7;
     if (tok[0] == 'f' && tok.size() <= 3) {
         const int fnum = std::atoi(tok.c_str() + 1);
@@ -901,6 +923,16 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.randomPopulationOff = !ParseBool(val, true);
     } else if (key == "player_invulnerable") {
         cfg.playerInvulnerable = ParseBool(val, false);
+    } else if (key == "log_throttle") {
+        cfg.logThrottle = ParseBool(val, false);
+    } else if (key == "log_window") {
+        cfg.logWindow = ParseBool(val, false);
+    } else if (key == "log_hover") {
+        cfg.logHover = ParseBool(val, false);
+    } else if (key == "log_present") {
+        cfg.logPresent = ParseBool(val, false);
+    } else if (key == "mp_connect_loopback") {
+        cfg.mpConnectLoopback = ParseBool(val, false);
     } else if (key == "solar_spawn") {
         cfg.solarSpawn = ParseBool(val, false);
     } else if (key == "projectile_count") {
@@ -925,6 +957,13 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.solarSpawnWait = std::atof(val.c_str());
     } else if (key == "solar_spawn_seconds") {
         cfg.solarSpawnSeconds = std::atof(val.c_str());
+    } else if (key == "solar_spawn_attitude") {
+        cfg.solarSpawnAttitude = std::atof(val.c_str());
+    } else if (key == "watch_object") {
+        const size_t comma = val.find(',');
+        if (comma != std::string::npos) {
+            cfg.watchObjects.push_back({Trim(val.substr(0, comma)), Trim(val.substr(comma + 1))});
+        }
     } else if (key == "read_value") {
         std::vector<std::string> parts;
         size_t start = 0;
@@ -1051,7 +1090,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
-                         act == "pair") {
+                         act == "pair" || act == "client_report" || act == "window") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -2678,6 +2717,10 @@ using FnDirectPlay8AddressGetUrlA = HRESULT(STDMETHODCALLTYPE*)(void* self, char
 constexpr size_t kDirectPlay8InitializeSlot = 3;
 constexpr size_t kDirectPlay8ClientConnectSlot = 7;
 constexpr size_t kDirectPlay8AddressGetUrlASlot = 10;
+// IDirectPlay8Address::AddComponent (name, data, size in bytes, DPNA_DATATYPE_*).
+using FnDirectPlay8AddressAddComponent = HRESULT(STDMETHODCALLTYPE*)(void* self, const wchar_t* name,
+                                                                     const void* data, DWORD size, DWORD type);
+constexpr size_t kDirectPlay8AddressAddComponentSlot = 18;
 constexpr DWORD kDpnMsgConnectComplete = 0xFFFF0005;
 constexpr DWORD kDpnMsgCreatePlayer = 0xFFFF0007;
 constexpr DWORD kDpnMsgDestroyPlayer = 0xFFFF0009;
@@ -2789,12 +2832,28 @@ HRESULT STDMETHODCALLTYPE HookClientInitialize(void* self, void* context, FnDpnM
     return DirectPlayInitialize(g_RealClientInitialize, self, context, handler, flags);
 }
 
+// The host address of the client's last IDirectPlay8Client::Connect (client_report refuses to
+// send unless it names 127.0.0.1).
+std::string g_LastConnectHost;
+
 HRESULT STDMETHODCALLTYPE HookClientConnect(void* self, const void* appDesc, void* host, void* device,
                                             const void* security, const void* credentials,
                                             const void* userData, DWORD userDataSize, void* asyncContext,
                                             DWORD* asyncHandle, DWORD flags) {
+    if (g_Config.mpConnectLoopback && host != nullptr) {
+        const std::string before = DirectPlayAddressUrl(host);
+        static const wchar_t kLoopback[] = L"127.0.0.1";
+        const auto addComponent = reinterpret_cast<FnDirectPlay8AddressAddComponent>(
+            (*static_cast<void***>(host))[kDirectPlay8AddressAddComponentSlot]);
+        const HRESULT set = addComponent(host, L"hostname", kLoopback, sizeof(kLoopback), 1);  // DPNA_DATATYPE_STRING
+        char setResult[16];
+        std::snprintf(setResult, sizeof(setResult), "0x%08lX", static_cast<unsigned long>(set));
+        WriteLogLine("\"event\":\"dplay_connect_loopback\",\"from\":\"" + JsonEscape(before) + "\",\"to\":\"" +
+                     JsonEscape(DirectPlayAddressUrl(host)) + "\",\"hr\":\"" + setResult + "\"");
+    }
     const HRESULT hr = g_RealClientConnect(self, appDesc, host, device, security, credentials, userData,
                                            userDataSize, asyncContext, asyncHandle, flags);
+    g_LastConnectHost = DirectPlayAddressUrl(host);
     char result[16];
     std::snprintf(result, sizeof(result), "0x%08lX", static_cast<unsigned long>(hr));
     WriteLogLine("\"event\":\"dplay_connect\",\"host\":\"" + JsonEscape(DirectPlayAddressUrl(host)) +
@@ -3239,6 +3298,104 @@ void PatchRunPermissionWait(HMODULE mod, const char* procName) {
                  (ok ? "true" : "false"));
 }
 
+// The client's own position reports (client role): the SPObjUpdate entry of RemoteServer.dll's
+// IServerImpl vtable (found by its exported address) is replaced; each call keeps a copy of the
+// report (SPObjUpdateInfo, src/include/Server/IServerTypes.h: object id, orientation w x y z,
+// position, the client's time as a double, throttle bits, state) with the server interface and
+// the session id it was sent with, for client_report.
+struct MtObjUpdateInfo {
+    unsigned int objectId;
+    float orientation[4];
+    float position[3];
+    double timestamp;
+    unsigned int throttleBits;
+    unsigned char state;
+    unsigned char pad[3];
+};
+static_assert(sizeof(MtObjUpdateInfo) == 48, "SPObjUpdateInfo size");
+
+using FnRemoteObjUpdate = void(__fastcall*)(void* self, void* edx, const MtObjUpdateInfo* info, unsigned int session);
+
+struct RemoteServerAccess {
+    int slot = -1;  // the SPObjUpdate slot of IServerImpl's vtable
+    uintptr_t imageBegin = 0;
+    uintptr_t imageEnd = 0;
+    FnRemoteObjUpdate realObjUpdate = nullptr;
+    void* server = nullptr;
+    unsigned int session = 0;
+    MtObjUpdateInfo lastUpdate = {};
+    LONG updates = 0;
+};
+RemoteServerAccess g_RemoteServer;
+
+void __fastcall HookRemoteObjUpdate(void* self, void* edx, const MtObjUpdateInfo* info, unsigned int session) {
+    if (info != nullptr) {
+        g_RemoteServer.server = self;
+        g_RemoteServer.session = session;
+        g_RemoteServer.lastUpdate = *info;
+        InterlockedIncrement(&g_RemoteServer.updates);
+    }
+    g_RemoteServer.realObjUpdate(self, edx, info, session);
+}
+
+void InstallRemoteObjUpdateHook(HMODULE remoteServer) {
+    if (g_ProbeRole != "client" || g_RemoteServer.slot >= 0) {
+        return;
+    }
+    void* const target = reinterpret_cast<void*>(
+        GetProcAddress(remoteServer, "?SPObjUpdate@IServerImpl@@UAEXABUSPObjUpdateInfo@@I@Z"));
+    void** const vtable = reinterpret_cast<void**>(GetProcAddress(remoteServer, "??_7IServerImpl@@6BIServer@@@"));
+    for (int i = 0; target != nullptr && vtable != nullptr && i < 128; ++i) {
+        if (vtable[i] == target) {
+            g_RemoteServer.slot = i;
+            break;
+        }
+    }
+    MODULEINFO info = {};
+    K32GetModuleInformation(GetCurrentProcess(), remoteServer, &info, sizeof(info));
+    g_RemoteServer.imageBegin = reinterpret_cast<uintptr_t>(remoteServer);
+    g_RemoteServer.imageEnd = g_RemoteServer.imageBegin + info.SizeOfImage;
+    WriteLogLine("\"event\":\"obj_update_slot\",\"slot\":" + std::to_string(g_RemoteServer.slot));
+}
+
+// Whether server is an object of RemoteServer.dll (its vtable lies in the module's image).
+bool IsRemoteServerObject(const void* server) {
+    if (server == nullptr || g_RemoteServer.imageBegin == 0) {
+        return false;
+    }
+    __try {
+        const uintptr_t vtable = reinterpret_cast<uintptr_t>(*static_cast<void* const*>(server));
+        return vtable >= g_RemoteServer.imageBegin && vtable < g_RemoteServer.imageEnd;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// Client role, every frame: the SPObjUpdate entry of the vtable of the client's server object
+// (g_Server, a class of RemoteServer.dll derived from IServerImpl) points at HookRemoteObjUpdate.
+void KeepRemoteObjUpdateHooked(void* server) {
+    if (g_RemoteServer.slot < 0 || !IsRemoteServerObject(server)) {
+        return;
+    }
+    void** const vtable = *static_cast<void***>(server);
+    void** const entry = &vtable[g_RemoteServer.slot];
+    if (*entry == reinterpret_cast<void*>(&HookRemoteObjUpdate)) {
+        return;
+    }
+    DWORD oldProtect = 0;
+    if (!VirtualProtect(entry, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+        return;
+    }
+    g_RemoteServer.realObjUpdate = reinterpret_cast<FnRemoteObjUpdate>(*entry);
+    *entry = reinterpret_cast<void*>(&HookRemoteObjUpdate);
+    DWORD ignored = 0;
+    VirtualProtect(entry, sizeof(void*), oldProtect, &ignored);
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"obj_update_hook\",\"ok\":true,\"slot\":%d,\"vtable\":\"%p\"",
+                  g_RemoteServer.slot, static_cast<void*>(vtable));
+    WriteLogLine(msg);
+}
+
 // The imports of a game module that multiplayer runs replace.
 void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
     if (!g_UserDirRoot.empty()) {
@@ -3255,6 +3412,7 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
         WriteLogLine(std::string("\"event\":\"packet_hook\",\"module\":\"remoteserver.dll\",\"ok\":") +
                      (ok ? "true" : "false"));
         PatchRunPermissionWait(mod, "?WaitForClientRunPermission@@YAXXZ");
+        InstallRemoteObjUpdateHook(mod);
     } else if (nameLower == "remoteclient.dll") {
         const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPAXK@Z",
                                        reinterpret_cast<void*>(&HookDpProxySend),
@@ -4594,6 +4752,8 @@ struct GameStateAccess {
     long inspectInObjRW = -1;
     // The vtable slot of IObjInspect::GetTarget (the ship's selected target).
     long getTargetSlot = -1;
+    // The vtable slot of IObjInspect::GetThrottle (the ship's own throttle, CShip::m_Throttle).
+    long getThrottleSlot = -1;
     // The multiplayer login (Network/LoginMgr.cpp): g_LoginMgr and its CDPClient base, whose
     // OnAddHost receives each answer to the host enumeration.
     uint8_t* loginMgr = nullptr;
@@ -4857,6 +5017,7 @@ void ResolveGameState() {
         sym->MaxNameLen = 255;
         if (SymGetTypeFromName(symHandle, base, "IObjInspect", sym)) {
             gs.getTargetSlot = PdbVirtualSlot(symHandle, base, sym->TypeIndex, L"GetTarget");
+            gs.getThrottleSlot = PdbVirtualSlot(symHandle, base, sym->TypeIndex, L"GetThrottle");
         }
         gs.commandFocus = reinterpret_cast<void* const*>(
             static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_HUDCmdMode1Filter")));
@@ -4969,6 +5130,31 @@ bool ReadClientShipPosition(float pos[3]) {
 
 // Whether the player's ship on a client has a target (IObjInspect::GetTarget); false without a
 // ship or without the slot.
+// The throttle of the player's ship on a client (IObjInspect::GetThrottle); false without a ship
+// or without the slot. g_PlayerThrottle is only the last value the throttle keys or the wheel set.
+bool ReadClientShipThrottle(float& throttle) {
+    const GameStateAccess& gs = g_GameState;
+    if (gs.playerShipWatched == nullptr || gs.watchableInObjRW < 0 || gs.inspectInObjRW < 0 ||
+        gs.getThrottleSlot < 0) {
+        return false;
+    }
+    using FnGetThrottle = int(__fastcall*)(const void* self, void* unused, float* out);
+    __try {
+        const uint8_t* watched = *gs.playerShipWatched;
+        if (watched == nullptr) {
+            return false;
+        }
+        const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
+        const auto getThrottle = (*reinterpret_cast<FnGetThrottle const* const*>(inspect))[gs.getThrottleSlot];
+        float value = 0.0f;
+        getThrottle(inspect, nullptr, &value);
+        throttle = value;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool ReadClientShipTarget(bool& hasTarget) {
     const GameStateAccess& gs = g_GameState;
     hasTarget = false;
@@ -5223,6 +5409,10 @@ bool g_ClientLaunched = false;
 bool g_ClientShipSeen = false;
 // The HUD's pick state of the current frame (ReadHudPick); a change is logged as `hud_pick`.
 HudPick g_HudPick = HudPick::Unknown;
+// The game drops a HUD command on the frame the HUD takes input again (CHUD_Maneuvers::OnEvent
+// while the pick is blocked, as after the launch cinematic): a key step waits until the pick has
+// been free for this many frames.
+constexpr int kHudSettleFrames = 8;
 const char* g_HudPickReason = "";
 int g_HudPickSinceFrame = 0;
 
@@ -6179,6 +6369,9 @@ void LogControlTarget(const ProbeStep& step) {
                  "\",\"lookups\":" + std::to_string(g_Lookup.attempt) + ",\"frame\":" +
                  std::to_string(g_TotalFrames));
 }
+
+// A raw key of a step (the last one given), or fallback.
+std::string StepValue(const ProbeStep& step, const char* key, const std::string& fallback = std::string());
 
 // Logs `control_not_found` for a step whose control did not appear within its time limit.
 void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts) {
@@ -7609,7 +7802,7 @@ void KeepPlayerInvulnerable() {
 // space and slower than solar_spawn_speed m/s, at the latest solar_spawn_wait real seconds after
 // the launch, the server spawns a solar with the calls of a random mission's solar
 // (CRmRuntimeMachine::SpawnSolar): pub::Reputation::Alloc, SetAffiliation with
-// solar_spawn_faction and SetAttitude -1 towards the player's reputation (pub::Player::GetRep);
+// solar_spawn_faction and SetAttitude solar_spawn_attitude (-1) towards the player's reputation (pub::Player::GetRep);
 // pub::SpaceObj::CreateSolar with solar_spawn_arch, solar_spawn_loadout, solar_spawn_hitpts and
 // the nickname solar_spawn_nickname, solar_spawn_distance metres ahead of the ship along its
 // flight (along its nose when it is at rest) and solar_spawn_side metres along its x axis;
@@ -7859,7 +8052,7 @@ bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int syste
     const int affiliationResult = groupResult == 0 ? repSetAffiliation(rep, group) : -1;
     int playerRep = 0;
     const int getRepResult = playerGetRep(playerId, playerRep);
-    const int attitudeResult = getRepResult == 0 ? repSetAttitude(rep, playerRep, -1.0f) : -1;
+    const int attitudeResult = getRepResult == 0 ? repSetAttitude(rep, playerRep, (float)g_Config.solarSpawnAttitude) : -1;
 
     // Ahead along the ship's flight (its nose when it is at rest), then sideways along its x axis.
     double forward[3] = {-rot[2], -rot[5], -rot[8]};
@@ -8001,6 +8194,160 @@ void SolarSpawnTick() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Server log lines and watched objects (server role and single player)
+// ---------------------------------------------------------------------------
+//
+// The server role's FDUMP lines: dacom.dll's g_Fdump (the function pointer every module's FDUMP
+// calls) is replaced by HookFdump, which formats the line, passes it on to the function it
+// replaced as one "%s" argument and logs the lines of the server's report checks:
+// "LOG: anticheat <check> by ... client <n>: <finding>, hit <h>: <detail>" as `anticheat` (kind
+// <check>, `finding`, `hit`, `text`; counted as `anticheat` and `anticheat.<check>`) and the
+// original detector's "Possible cheating detected" as `cheat_detected`. A module that sets
+// g_Fdump again is wrapped again on the next frame.
+// watch_object = <label>, <object>: the object's hull (pub::SpaceObj::GetHealth), shield and
+// position, logged as `watch` (kind <label>) at the first read, when the hull or the shield
+// changes by more than 0.01, when the object has moved more than 100 m since the last line, and
+// once when it is gone.
+
+using FnFdump = void(__cdecl*)(int flags, const char* format, ...);
+FnFdump* g_FdumpSlot = nullptr;
+FnFdump g_RealFdump = nullptr;
+
+void NoteServerLogLine(const char* text) {
+    static const char kAnticheat[] = "LOG: anticheat ";
+    const char* line = std::strstr(text, kAnticheat);
+    if (line != nullptr) {
+        const char* check = line + sizeof(kAnticheat) - 1;
+        const char* checkEnd = std::strchr(check, ' ');
+        const std::string checkName = checkEnd != nullptr ? std::string(check, checkEnd) : std::string(check);
+        std::string finding;
+        int hit = 0;
+        const char* colon = std::strstr(check, ": ");
+        if (colon != nullptr) {
+            const char* body = colon + 2;
+            const char* comma = std::strchr(body, ',');
+            finding = comma != nullptr ? std::string(body, comma) : std::string(body);
+            const char* hitText = std::strstr(body, "hit ");
+            if (hitText != nullptr) {
+                hit = std::atoi(hitText + 4);
+            }
+        }
+        std::string trimmed = Trim(text);
+        WriteGameEvent("\"event\":\"anticheat\",\"kind\":\"" + JsonEscape(checkName) + "\",\"finding\":\"" +
+                       JsonEscape(finding) + "\",\"hit\":" + std::to_string(hit) + ",\"text\":\"" +
+                       JsonEscape(trimmed) + "\",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("anticheat");
+        CountGameEvent("anticheat." + checkName);
+        return;
+    }
+    if (std::strstr(text, "Possible cheating detected") != nullptr) {
+        WriteGameEvent("\"event\":\"cheat_detected\",\"text\":\"" + JsonEscape(Trim(text)) + "\",\"frame\":" +
+                       std::to_string(g_TotalFrames));
+        CountGameEvent("cheat_detected");
+    }
+}
+
+void __cdecl HookFdump(int flags, const char* format, ...) {
+    char text[8192];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(text, sizeof(text), format != nullptr ? format : "", args);
+    va_end(args);
+    NoteServerLogLine(text);
+    if (g_RealFdump != nullptr) {
+        g_RealFdump(flags, "%s", text);
+    }
+}
+
+void KeepFdumpHooked() {
+    if (g_FdumpSlot == nullptr) {
+        HMODULE dacom = GetModuleHandleA("dacom.dll");
+        if (dacom == nullptr) {
+            return;
+        }
+        g_FdumpSlot = reinterpret_cast<FnFdump*>(GetProcAddress(dacom, "g_Fdump"));
+        WriteLogLine(std::string("\"event\":\"fdump_hook\",\"ok\":") + (g_FdumpSlot != nullptr ? "true" : "false"));
+        if (g_FdumpSlot == nullptr) {
+            g_FdumpSlot = reinterpret_cast<FnFdump*>(1);
+        }
+    }
+    if (g_FdumpSlot == reinterpret_cast<FnFdump*>(1) || *g_FdumpSlot == &HookFdump) {
+        return;
+    }
+    g_RealFdump = *g_FdumpSlot;
+    *g_FdumpSlot = &HookFdump;
+}
+
+struct WatchState {
+    bool logged = false;
+    bool gone = false;
+    unsigned int id = 0;
+    float hull = 0.0f;
+    float shield = 0.0f;
+    float pos[3] = {};
+};
+std::vector<WatchState> g_WatchStates;
+
+void WatchObjectsTick() {
+    if (g_Config.watchObjects.empty() || !ResolveTraceExports()) {
+        return;
+    }
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+    g_WatchStates.resize(g_Config.watchObjects.size());
+    for (size_t i = 0; i < g_Config.watchObjects.size(); ++i) {
+        const ProbeConfig::WatchObject& spec = g_Config.watchObjects[i];
+        WatchState& state = g_WatchStates[i];
+        unsigned int id = 0;
+        if (spec.object == "player") {
+            if (g_TraceFns.getShip(GamePlayerId(), id) != 0) {
+                id = 0;
+            }
+        } else if (spec.object.rfind("id:", 0) == 0) {
+            id = createId != nullptr ? createId(spec.object.substr(3).c_str()) : 0;
+        } else {
+            id = static_cast<unsigned int>(std::strtoul(spec.object.c_str(), nullptr, 0));
+        }
+        float hull = 0.0f;
+        float maximum = 0.0f;
+        float pos[3] = {};
+        float rot[9] = {};
+        const bool alive = id != 0 && g_TraceFns.getHealth(id, hull, maximum) == 0 &&
+                           g_TraceFns.getLocation(id, pos, rot) == 0;
+        float shield = -1.0f;
+        float shieldMax = 0.0f;
+        bool shieldUp = false;
+        if (alive && g_TraceFns.getShieldHealth(id, shield, shieldMax, shieldUp) != 0) {
+            shield = -1.0f;
+        }
+        if (!alive) {
+            if (state.logged && !state.gone) {
+                state.gone = true;
+                WriteGameEvent("\"event\":\"watch\",\"kind\":\"" + JsonEscape(spec.label) + "\",\"id\":" +
+                               std::to_string(state.id) + ",\"gone\":true,\"frame\":" + std::to_string(g_TotalFrames));
+            }
+            continue;
+        }
+        const double dx = pos[0] - state.pos[0];
+        const double dy = pos[1] - state.pos[1];
+        const double dz = pos[2] - state.pos[2];
+        const bool changed = !state.logged || state.gone || id != state.id || std::fabs(hull - state.hull) > 0.01f ||
+                             std::fabs(shield - state.shield) > 0.01f || dx * dx + dy * dy + dz * dz > 10000.0;
+        if (!changed) {
+            continue;
+        }
+        state = {true, false, id, hull, shield, {pos[0], pos[1], pos[2]}};
+        char msg[360];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"watch\",\"kind\":\"%s\",\"id\":%u,\"hull\":%.2f,\"max\":%.2f,\"shield\":%.2f,"
+                      "\"pos\":[%.1f,%.1f,%.1f],\"frame\":%d",
+                      JsonEscape(spec.label).c_str(), id, hull, maximum, shield, pos[0], pos[1], pos[2], g_TotalFrames);
+        WriteGameEvent(msg);
+        CountGameEvent("watch." + spec.label);
+    }
+}
+
 struct ReadValueState {
     HMODULE module = nullptr;
     const void* address = nullptr;
@@ -8069,12 +8416,174 @@ void ReadValuesTick() {
 // The server-side settings and the global reads of one frame. A multiplayer client runs no
 // server: random population and invulnerability apply in the server's process or in single
 // player only.
+void ClientReportTick();
+
+extern int g_VirtMouseX;
+extern int g_VirtMouseY;
+
+// log_hover = true: the interface object under the cursor (g_Hover), logged as `hover` with its
+// name, class and parent at every change (the client and single player).
+HWND ResolveMainWindow();
+
+// log_throttle = true: the client ship's throttle (IObjInspect::GetThrottle), logged as
+// `ship_throttle` when it changes by more than 0.01.
+void ThrottleLogTick() {
+    static float s_Last = -100.0f;
+    if (!g_Config.logThrottle || g_ProbeRole == "server") {
+        return;
+    }
+    float throttle = 0.0f;
+    if (!ReadClientShipThrottle(throttle) || std::fabs(throttle - s_Last) <= 0.01f) {
+        return;
+    }
+    s_Last = throttle;
+    char msg[120];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"ship_throttle\",\"value\":%.3f,\"frame\":%d", throttle,
+                  g_TotalFrames);
+    WriteLogLine(msg);
+}
+
+// log_window = true: the game window at every change (`window_state`: style, extended style, the
+// window and client rectangles in screen pixels, the rectangle and work area of its monitor, the
+// cursor clip, whether it is the foreground window and whether it is minimised) and the frames of
+// each real second (`fps`).
+void WindowLogTick() {
+    static std::string s_Last;
+    static ULONGLONG s_SecondStart = 0;
+    static int s_SecondFrames = 0;
+    if (!g_Config.logWindow || g_ProbeRole == "server") {
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    if (s_SecondStart == 0) {
+        s_SecondStart = now;
+    }
+    ++s_SecondFrames;
+    if (now - s_SecondStart >= 1000) {
+        WriteLogLine("\"event\":\"fps\",\"frames\":" + std::to_string(s_SecondFrames) + ",\"ms\":" +
+                     std::to_string(now - s_SecondStart) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        s_SecondStart = now;
+        s_SecondFrames = 0;
+    }
+    HWND hwnd = ResolveMainWindow();
+    if (hwnd == nullptr || !IsWindow(hwnd)) {
+        return;
+    }
+    RECT window = {};
+    RECT client = {};
+    GetWindowRect(hwnd, &window);
+    GetClientRect(hwnd, &client);
+    POINT origin = {0, 0};
+    ClientToScreen(hwnd, &origin);
+    MONITORINFO monitor = {};
+    monitor.cbSize = sizeof(monitor);
+    GetMonitorInfoA(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor);
+    RECT clip = {};
+    GetClipCursor(&clip);
+    const LONG style = GetWindowLongA(hwnd, GWL_STYLE);
+    const LONG exStyle = GetWindowLongA(hwnd, GWL_EXSTYLE);
+    char body[640];
+    std::snprintf(body, sizeof(body),
+                  "\"style\":\"0x%08lX\",\"ex_style\":\"0x%08lX\",\"window\":[%ld,%ld,%ld,%ld],\"client\":[%ld,%ld,%ld,%ld],"
+                  "\"monitor\":[%ld,%ld,%ld,%ld],\"work\":[%ld,%ld,%ld,%ld],\"clip\":[%ld,%ld,%ld,%ld],"
+                  "\"foreground\":%s,\"iconic\":%s,\"topmost\":%s,\"caption\":%s,\"popup\":%s",
+                  static_cast<unsigned long>(style), static_cast<unsigned long>(exStyle), window.left, window.top,
+                  window.right, window.bottom, origin.x, origin.y, origin.x + client.right, origin.y + client.bottom,
+                  monitor.rcMonitor.left, monitor.rcMonitor.top, monitor.rcMonitor.right, monitor.rcMonitor.bottom,
+                  monitor.rcWork.left, monitor.rcWork.top, monitor.rcWork.right, monitor.rcWork.bottom, clip.left,
+                  clip.top, clip.right, clip.bottom, GetForegroundWindow() == hwnd ? "true" : "false",
+                  IsIconic(hwnd) ? "true" : "false", (exStyle & WS_EX_TOPMOST) != 0 ? "true" : "false",
+                  (style & WS_CAPTION) == WS_CAPTION ? "true" : "false", (style & WS_POPUP) != 0 ? "true" : "false");
+    if (s_Last == body) {
+        return;
+    }
+    s_Last = body;
+    WriteLogLine(std::string("\"event\":\"window_state\",") + body + ",\"frame\":" + std::to_string(g_TotalFrames));
+    CountGameEvent("window_state");
+}
+
+// The step `window`: do = minimize (ShowWindow SW_MINIMIZE), restore (SW_RESTORE), activate_plain
+// (SetForegroundWindow alone), clear_clip (ClipCursor(NULL)), deactivate
+// (the taskbar window becomes the foreground window) or activate (the game's window again, with
+// the input of the foreground window's thread joined for the call).
+// Logged as `window_action` with the result and the foreground window afterwards.
+void RunWindowStep(const ProbeStep& step) {
+    const std::string what = ToLower(Trim(StepValue(step, "do")));
+    HWND hwnd = ResolveMainWindow();
+    BOOL ok = FALSE;
+    if (hwnd != nullptr) {
+        if (what == "minimize") {
+            ok = ShowWindow(hwnd, SW_MINIMIZE);
+        } else if (what == "restore") {
+            ok = ShowWindow(hwnd, SW_RESTORE);
+        } else if (what == "deactivate") {
+            HWND tray = FindWindowA("Shell_TrayWnd", nullptr);
+            ok = tray != nullptr && SetForegroundWindow(tray);
+        } else if (what == "activate_plain") {
+            // SetForegroundWindow alone, which Windows refuses to a process that is not in
+            // front (the window may still be activated without coming to the front).
+            ok = SetForegroundWindow(hwnd);
+        } else if (what == "clear_clip") {
+            ok = ClipCursor(nullptr);
+        } else if (what == "activate") {
+            // Windows refuses SetForegroundWindow to a process that is not in front; the input of
+            // the foreground window's thread is joined for the call.
+            const DWORD foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
+            const DWORD ownThread = GetCurrentThreadId();
+            const bool joined = foregroundThread != 0 && foregroundThread != ownThread &&
+                                AttachThreadInput(foregroundThread, ownThread, TRUE) != FALSE;
+            ok = SetForegroundWindow(hwnd);
+            if (joined) {
+                AttachThreadInput(foregroundThread, ownThread, FALSE);
+            }
+        }
+    }
+    WriteLogLine("\"event\":\"window_action\",\"do\":\"" + JsonEscape(what) + "\",\"ok\":" + (ok ? "true" : "false") +
+                 ",\"foreground_is_game\":" + (GetForegroundWindow() == hwnd ? "true" : "false") + ",\"step\":" +
+                 std::to_string(step.order) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    CountGameEvent("window_action");
+}
+
+void HoverLogTick() {
+    static const void* s_LastHover = reinterpret_cast<const void*>(1);
+    if (!g_Config.logHover || g_ProbeRole == "server") {
+        return;
+    }
+    ResolveWin3DAccess();
+    if (!g_Win3D.ok) {
+        return;
+    }
+    void* const hovered = *g_Win3D.hover;
+    if (hovered == s_LastHover) {
+        return;
+    }
+    s_LastHover = hovered;
+    ControlInfo info;
+    info.object = hovered;
+    if (hovered != nullptr) {
+        DescribeControl(info);
+    }
+    WriteLogLine("\"event\":\"hover\",\"name\":\"" + JsonEscape(info.name) + "\",\"class\":\"" +
+                 JsonEscape(info.className) + "\",\"parent\":\"" + JsonEscape(info.parentName) + "\",\"x\":" +
+                 std::to_string(g_VirtMouseX) + ",\"y\":" + std::to_string(g_VirtMouseY) + ",\"frame\":" +
+                 std::to_string(g_TotalFrames));
+    CountGameEvent(hovered != nullptr ? "hover" : "hover.none");
+}
+
 void ServerSideTick() {
     InstallProjectileCount();
+    ClientReportTick();
+    HoverLogTick();
+    ThrottleLogTick();
+    WindowLogTick();
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();
         SolarSpawnTick();
+        if (g_ProbeRole == "server") {
+            KeepFdumpHooked();
+        }
+        WatchObjectsTick();
     }
     ReadValuesTick();
 }
@@ -12645,6 +13154,9 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::KeyDown) {
+            if (g_HudPick == HudPick::Free && g_TotalFrames - g_HudPickSinceFrame < kHudSettleFrames) {
+                return;
+            }
             ApplyKeyComboList(step.keys, true);
             char msg[320];
             std::snprintf(msg, sizeof(msg),
@@ -12671,6 +13183,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::KeyTap) {
+            if (!g_StepTimerStarted && g_HudPick == HudPick::Free &&
+                g_TotalFrames - g_HudPickSinceFrame < kHudSettleFrames) {
+                return;
+            }
             if (!g_StepTimerStarted) {
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
@@ -12818,6 +13334,17 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     g_StepSubPhase = 11;
                     g_StepFrames = 0;
                     return;
+                }
+                // if_absent = skip: a control that may not come (a prompt a setting can switch
+                // off) is no failure; the step ends without a click.
+                if (ToLower(StepValue(step, "if_absent")) == "skip") {
+                    WriteLogLine("\"event\":\"control_absent_skipped\",\"step\":" + std::to_string(step.order) +
+                                 ",\"control\":\"" + JsonEscape(step.controlName) + "\",\"waited_s\":" +
+                                 std::to_string(waitedSec) + ",\"frame\":" + std::to_string(g_TotalFrames));
+                    CountGameEvent("control_absent_skipped");
+                    ++g_StepIndex;
+                    BeginCurrentStep();
+                    continue;
                 }
                 LogControlNotFound(step, waitedSec, g_Lookup.attempt);
                 if (g_Config.quitOnFailure) {
@@ -14786,7 +15313,7 @@ struct SceneAnnotations {
 SceneAnnotations g_SceneAnnotations;
 bool g_VideoAnnotate = false;
 
-std::string StepValue(const ProbeStep& step, const char* key, const std::string& fallback = std::string()) {
+std::string StepValue(const ProbeStep& step, const char* key, const std::string& fallback) {
     for (auto it = step.rawKeys.rbegin(); it != step.rawKeys.rend(); ++it) {
         if (it->first == key) {
             return it->second;
@@ -15073,7 +15600,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             ++shown;
             const double r = std::fabs(g_SceneView.xScale) * s.radius / depth;
             // A sphere recorded for another system is dashed and named; whether it applies here
-            // depends on the build (FL_FIX_POP_SPHERE_SYSTEM).
+            // depends on [Fixes] population_sphere_per_system.
             const bool otherSystem = s.system != 0 && s.system != system;
             const COLORREF color = m.color;
             p.Circle(x, y, r, color, 3, otherSystem ? PS_DASH : PS_SOLID);
@@ -15497,7 +16024,362 @@ void RunPairStep(const ProbeStep& step) {
 
 // ---- Steps ----
 
+// ---------------------------------------------------------------------------
+// Deliberately wrong client reports (client_report, multiplayer client only)
+// ---------------------------------------------------------------------------
+//
+// The step calls one method of the client's server interface (g_Server of freelancer.exe, in a
+// multiplayer client an object of RemoteServer.dll, derived from its IServerImpl) with the session id the client uses
+// (g_PlayerConnectionID), through RemoteServer.dll's exports, `count` times in one frame. It
+// sends only when the client's last DirectPlay connect named host 127.0.0.1 and the object's
+// vtable lies in RemoteServer.dll; otherwise it logs `client_report` with `ok` false and the reason and counts
+// `client_report_refused`. Values: an object id is a number, `own_ship` (the id of the client's
+// last position report) or `id:<nickname>` (CreateID); a float a number, `nan` or `bits:<hex>`; a
+// position `x, y, z`, `own` (the last position report's) or `own_ahead:<m>` (that far along the
+// ship's nose). Reports and keys (defaults in brackets):
+//   obj_collision: source [own_ship], source_sub [1], target, target_sub [1], damage
+//   badlands_collision: badlands [0], object, sub [1]
+//   munition: munition, attacker [own_ship], object, sub [1], hit_pos [own]
+//   obj_update: object [own_ship], orientation [own] (w, x, y, z), pos [own], time_add [0] (seconds
+//     after the last report's time), throttle [own], with step_ahead (metres along the nose) and
+//     step_time (seconds) added per repeat
+//   mine: system, pos [own], loot, secondary, quantity
+//   hail: ship, target [0], system [0]; launch_complete: base [0], object;
+//   jump_in_complete: system, object
+//   hull_status: value; add_item: arch, hardpoint [""], amount [1], health [1], mounted [0];
+//   remove_item: equip, amount [1]; set_cash: cash; change_cash: delta;
+//   good_buy / good_sell: base, good, amount; dock: base
+// Logged as `client_report` (report, count, the values sent) and counted as `client_report` and
+// `client_report.<report>`.
+
+struct ClientReportAccess {
+    bool resolved = false;
+    void* const* server = nullptr;            // &g_Server
+    const unsigned int* connection = nullptr;  // &g_PlayerConnectionID
+};
+ClientReportAccess g_ClientReport;
+
+unsigned int ReportId(const std::string& text) {
+    const std::string value = Trim(text);
+    if (value == "own_ship") {
+        return g_RemoteServer.lastUpdate.objectId;
+    }
+    if (value.rfind("id:", 0) == 0) {
+        const auto createId = reinterpret_cast<FnCreateIdProbe>(
+            GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+        return createId != nullptr ? createId(Trim(value.substr(3)).c_str()) : 0;
+    }
+    return static_cast<unsigned int>(std::strtoul(value.c_str(), nullptr, 0));
+}
+
+unsigned int ReportFloatBits(const std::string& text) {
+    const std::string value = ToLower(Trim(text));
+    if (value == "nan") {
+        return 0x7fc00000u;
+    }
+    if (value.rfind("bits:", 0) == 0) {
+        return static_cast<unsigned int>(std::strtoul(value.c_str() + 5, nullptr, 16));
+    }
+    const float number = static_cast<float>(std::atof(value.c_str()));
+    unsigned int bits = 0;
+    std::memcpy(&bits, &number, 4);
+    return bits;
+}
+
+float ReportFloat(const std::string& text) {
+    const unsigned int bits = ReportFloatBits(text);
+    float value = 0.0f;
+    std::memcpy(&value, &bits, 4);
+    return value;
+}
+
+// The nose of the last position report: the ship's -z axis turned by its orientation.
+void ReportNose(double out[3]) {
+    const float* q = g_RemoteServer.lastUpdate.orientation;
+    const double w = q[0], x = q[1], y = q[2], z = q[3];
+    out[0] = -(2.0 * (x * z + w * y));
+    out[1] = -(2.0 * (y * z - w * x));
+    out[2] = -(1.0 - 2.0 * (x * x + y * y));
+}
+
+bool ReportPosition(const std::string& text, float out[3]) {
+    const std::string value = Trim(text);
+    const float* own = g_RemoteServer.lastUpdate.position;
+    if (value == "own" || value.rfind("own_ahead:", 0) == 0) {
+        const double ahead = value == "own" ? 0.0 : std::atof(value.c_str() + 10);
+        double nose[3] = {};
+        ReportNose(nose);
+        for (int axis = 0; axis < 3; ++axis) {
+            out[axis] = static_cast<float>(own[axis] + ahead * nose[axis]);
+        }
+        return g_RemoteServer.updates > 0;
+    }
+    return std::sscanf(value.c_str(), "%f , %f , %f", &out[0], &out[1], &out[2]) == 3;
+}
+
+template <typename Fn>
+Fn RemoteServerExport(const char* name) {
+    return reinterpret_cast<Fn>(GetProcAddress(GetModuleHandleA("remoteserver.dll"), name));
+}
+
+void ResolveClientReportAccess() {
+    if (g_ClientReport.resolved || g_ProbeRole != "client") {
+        return;
+    }
+    g_ClientReport.resolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    g_ClientReport.server = reinterpret_cast<void* const*>(ResolvePdbGlobalAddress(exe, "g_Server"));
+    g_ClientReport.connection =
+        reinterpret_cast<const unsigned int*>(ResolvePdbGlobalAddress(exe, "g_PlayerConnectionID"));
+}
+
+// Client role, every frame: keeps the position-report hook on the client's server object.
+void ClientReportTick() {
+    if (g_ProbeRole != "client" || g_RemoteServer.slot < 0) {
+        return;
+    }
+    ResolveClientReportAccess();
+    if (g_ClientReport.server != nullptr) {
+        KeepRemoteObjUpdateHooked(*g_ClientReport.server);
+    }
+}
+
+void RunClientReport(const ProbeStep& step) {
+    const std::string report = ToLower(Trim(StepValue(step, "report")));
+    const int count = (std::max)(1, std::atoi(StepValue(step, "count", "1").c_str()));
+    ResolveClientReportAccess();
+    void* server = g_ClientReport.server != nullptr ? *g_ClientReport.server : nullptr;
+    const unsigned int session = g_ClientReport.connection != nullptr ? *g_ClientReport.connection : 0;
+    std::string refused;
+    if (g_ProbeRole != "client") {
+        refused = "not a multiplayer client";
+    } else if (g_LastConnectHost.find("hostname=127.0.0.1;") == std::string::npos) {
+        refused = "server address is not 127.0.0.1";
+    } else if (!IsRemoteServerObject(server)) {
+        refused = "no RemoteServer.dll server interface";
+    } else if (session == 0) {
+        refused = "no session id";
+    }
+    if (!refused.empty()) {
+        WriteLogLine("\"event\":\"client_report\",\"report\":\"" + JsonEscape(report) + "\",\"ok\":false,\"refused\":\"" +
+                     JsonEscape(refused) + "\",\"host\":\"" + JsonEscape(g_LastConnectHost) + "\",\"step\":" +
+                     std::to_string(step.order) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("client_report_refused");
+        return;
+    }
+
+    using FnInfoSession = void(__fastcall*)(void*, void*, const void*, unsigned int);
+    char detail[400] = {};
+    bool known = true;
+    if (report == "obj_collision") {
+        struct {
+            unsigned int sourceId;
+            unsigned short sourceSub, pad06;
+            unsigned int targetId;
+            unsigned short targetSub, pad0e;
+            unsigned int damageBits;
+        } info = {ReportId(StepValue(step, "source", "own_ship")),
+                  static_cast<unsigned short>(std::atoi(StepValue(step, "source_sub", "1").c_str())), 0,
+                  ReportId(StepValue(step, "target")),
+                  static_cast<unsigned short>(std::atoi(StepValue(step, "target_sub", "1").c_str())), 0,
+                  ReportFloatBits(StepValue(step, "damage", "0"))};
+        const auto fn = RemoteServerExport<FnInfoSession>("?SPObjCollision@IServerImpl@@UAEXABUSPObjCollisionInfo@@I@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, &info, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"source\":%u,\"target\":%u,\"damage_bits\":\"0x%08x\"", info.sourceId,
+                      info.targetId, info.damageBits);
+    } else if (report == "badlands_collision") {
+        struct {
+            unsigned int badlandsId;
+            unsigned int objectId;
+            unsigned short sub, pad;
+        } info = {ReportId(StepValue(step, "badlands", "0")), ReportId(StepValue(step, "object")),
+                  static_cast<unsigned short>(std::atoi(StepValue(step, "sub", "1").c_str())), 0};
+        const auto fn = RemoteServerExport<FnInfoSession>(
+            "?SPBadLandsObjCollision@IServerImpl@@UAEXABUSPBadLandsObjCollisionInfo@@I@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, &info, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"object\":%u", info.objectId);
+    } else if (report == "munition") {
+        float hit[3] = {};
+        ReportPosition(StepValue(step, "hit_pos", "own"), hit);
+        struct {
+            unsigned int munition;
+            unsigned int attacker;
+            unsigned int objectId;
+            unsigned short sub, pad;
+            float hitPos[3];
+        } info = {ReportId(StepValue(step, "munition")), ReportId(StepValue(step, "attacker", "own_ship")),
+                  ReportId(StepValue(step, "object")),
+                  static_cast<unsigned short>(std::atoi(StepValue(step, "sub", "1").c_str())), 0,
+                  {hit[0], hit[1], hit[2]}};
+        const auto fn = RemoteServerExport<FnInfoSession>(
+            "?SPMunitionCollision@IServerImpl@@UAEXABUSPMunitionCollisionInfo@@I@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, &info, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"munition\":%u,\"attacker\":%u,\"object\":%u,\"hit_pos\":[%.1f,%.1f,%.1f]",
+                      info.munition, info.attacker, info.objectId, hit[0], hit[1], hit[2]);
+    } else if (report == "obj_update") {
+        MtObjUpdateInfo info = g_RemoteServer.lastUpdate;
+        info.objectId = ReportId(StepValue(step, "object", "own_ship"));
+        const std::string orientation = Trim(StepValue(step, "orientation", "own"));
+        if (orientation != "own") {
+            std::sscanf(orientation.c_str(), "%f , %f , %f , %f", &info.orientation[0], &info.orientation[1],
+                        &info.orientation[2], &info.orientation[3]);
+        }
+        float pos[3] = {};
+        ReportPosition(StepValue(step, "pos", "own"), pos);
+        const std::string throttle = Trim(StepValue(step, "throttle", "own"));
+        if (throttle != "own") {
+            info.throttleBits = ReportFloatBits(throttle);
+        }
+        const double time = g_RemoteServer.lastUpdate.timestamp + std::atof(StepValue(step, "time_add", "0").c_str());
+        const double stepAhead = std::atof(StepValue(step, "step_ahead", "0").c_str());
+        const double stepTime = std::atof(StepValue(step, "step_time", "0").c_str());
+        double nose[3] = {};
+        ReportNose(nose);
+        const auto fn = RemoteServerExport<FnRemoteObjUpdate>("?SPObjUpdate@IServerImpl@@UAEXABUSPObjUpdateInfo@@I@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            for (int axis = 0; axis < 3; ++axis) {
+                info.position[axis] = static_cast<float>(pos[axis] + stepAhead * i * nose[axis]);
+            }
+            info.timestamp = time + stepTime * i;
+            fn(server, nullptr, &info, session);
+        }
+        std::snprintf(detail, sizeof(detail),
+                      "\"object\":%u,\"orientation\":[%.3f,%.3f,%.3f,%.3f],\"pos\":[%.1f,%.1f,%.1f],\"time\":%.3f,"
+                      "\"last_time\":%.3f,\"step_ahead\":%.1f,\"step_time\":%.3f",
+                      info.objectId, info.orientation[0], info.orientation[1], info.orientation[2], info.orientation[3],
+                      pos[0], pos[1], pos[2], time, g_RemoteServer.lastUpdate.timestamp, stepAhead, stepTime);
+    } else if (report == "mine") {
+        float pos[3] = {};
+        ReportPosition(StepValue(step, "pos", "own"), pos);
+        const unsigned int system = ReportId(StepValue(step, "system"));
+        const unsigned int loot = ReportId(StepValue(step, "loot", "0"));
+        const unsigned int secondary = ReportId(StepValue(step, "secondary", "0"));
+        const unsigned int quantity = ReportId(StepValue(step, "quantity", "1"));
+        using FnMine = void(__fastcall*)(void*, void*, unsigned int, const float*, unsigned int, unsigned int,
+                                         unsigned int, unsigned int);
+        const auto fn = RemoteServerExport<FnMine>("?MineAsteroid@IServerImpl@@UAEXIABVVector@@IIII@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, system, pos, loot, secondary, quantity, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"system\":%u,\"pos\":[%.1f,%.1f,%.1f],\"loot\":%u,\"secondary\":%u,\"quantity\":%u",
+                      system, pos[0], pos[1], pos[2], loot, secondary, quantity);
+    } else if (report == "hail" || report == "launch_complete" || report == "jump_in_complete") {
+        unsigned int a = 0;
+        unsigned int b = 0;
+        unsigned int c = 0;
+        if (report == "hail") {
+            a = ReportId(StepValue(step, "ship"));
+            b = ReportId(StepValue(step, "target", "0"));
+            c = ReportId(StepValue(step, "system", "0"));
+            using FnHail = void(__fastcall*)(void*, void*, unsigned int, unsigned int, unsigned int);
+            const auto fn = RemoteServerExport<FnHail>("?Hail@IServerImpl@@UAEXIII@Z");
+            for (int i = 0; fn != nullptr && i < count; ++i) {
+                fn(server, nullptr, a, b, c);
+            }
+        } else {
+            a = ReportId(StepValue(step, report == "launch_complete" ? "base" : "system", "0"));
+            b = ReportId(StepValue(step, "object"));
+            using FnTwo = void(__fastcall*)(void*, void*, unsigned int, unsigned int);
+            const auto fn = RemoteServerExport<FnTwo>(report == "launch_complete" ? "?LaunchComplete@IServerImpl@@UAEXII@Z"
+                                                                                : "?JumpInComplete@IServerImpl@@UAEXII@Z");
+            for (int i = 0; fn != nullptr && i < count; ++i) {
+                fn(server, nullptr, a, b);
+            }
+        }
+        std::snprintf(detail, sizeof(detail), "\"a\":%u,\"b\":%u,\"c\":%u", a, b, c);
+    } else if (report == "hull_status") {
+        const float value = ReportFloat(StepValue(step, "value", "1"));
+        using FnHull = void(__fastcall*)(void*, void*, float, unsigned int);
+        const auto fn = RemoteServerExport<FnHull>("?ReqHullStatus@IServerImpl@@UAEXMI@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, value, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"value\":%.3f", value);
+    } else if (report == "add_item") {
+        const unsigned int arch = ReportId(StepValue(step, "arch"));
+        const std::string hardpoint = Trim(StepValue(step, "hardpoint"));
+        const int amount = std::atoi(StepValue(step, "amount", "1").c_str());
+        const float health = ReportFloat(StepValue(step, "health", "1"));
+        const unsigned char mounted = static_cast<unsigned char>(std::atoi(StepValue(step, "mounted", "0").c_str()));
+        using FnAdd = void(__fastcall*)(void*, void*, unsigned int, const char*, int, float, unsigned char, unsigned int);
+        const auto fn = RemoteServerExport<FnAdd>("?ReqAddItem@IServerImpl@@UAEXIPBDHMEI@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, arch, hardpoint.c_str(), amount, health, mounted, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"arch\":%u,\"hardpoint\":\"%s\",\"amount\":%d", arch,
+                      JsonEscape(hardpoint).c_str(), amount);
+    } else if (report == "remove_item") {
+        const unsigned short equip = static_cast<unsigned short>(ReportId(StepValue(step, "equip")));
+        const int amount = std::atoi(StepValue(step, "amount", "1").c_str());
+        using FnRemove = void(__fastcall*)(void*, void*, unsigned short, int, unsigned int);
+        const auto fn = RemoteServerExport<FnRemove>("?ReqRemoveItem@IServerImpl@@UAEXGHI@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, equip, amount, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"equip\":%u,\"amount\":%d", equip, amount);
+    } else if (report == "set_cash" || report == "change_cash") {
+        const int value = std::atoi(StepValue(step, report == "set_cash" ? "cash" : "delta", "0").c_str());
+        using FnCash = void(__fastcall*)(void*, void*, int, unsigned int);
+        const auto fn = RemoteServerExport<FnCash>(report == "set_cash" ? "?ReqSetCash@IServerImpl@@UAEXHI@Z"
+                                                                       : "?ReqChangeCash@IServerImpl@@UAEXHI@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, value, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"value\":%d", value);
+    } else if (report == "good_buy" || report == "good_sell") {
+        const unsigned int base = ReportId(StepValue(step, "base"));
+        const unsigned int good = ReportId(StepValue(step, "good"));
+        const unsigned int amount = ReportId(StepValue(step, "amount", "1"));
+        if (report == "good_buy") {
+            const unsigned int info[4] = {base, 0, good, amount};
+            const auto fn = RemoteServerExport<FnInfoSession>("?GFGoodBuy@IServerImpl@@UAEXABUGFGoodBuyInfo@@I@Z");
+            for (int i = 0; fn != nullptr && i < count; ++i) {
+                fn(server, nullptr, info, session);
+            }
+        } else {
+            const unsigned int info[3] = {base, good, amount};
+            const auto fn = RemoteServerExport<FnInfoSession>("?GFGoodSell@IServerImpl@@UAEXABUGFGoodSellInfo@@I@Z");
+            for (int i = 0; fn != nullptr && i < count; ++i) {
+                fn(server, nullptr, info, session);
+            }
+        }
+        std::snprintf(detail, sizeof(detail), "\"base\":%u,\"good\":%u,\"amount\":%u", base, good, amount);
+    } else if (report == "dock") {
+        const unsigned int base = ReportId(StepValue(step, "base"));
+        using FnDock = void(__fastcall*)(void*, void*, const unsigned int*, const unsigned int*);
+        const auto fn = RemoteServerExport<FnDock>("?Dock@IServerImpl@@UAEXABI0@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, &base, &session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"base\":%u", base);
+    } else {
+        known = false;
+    }
+    WriteLogLine("\"event\":\"client_report\",\"report\":\"" + JsonEscape(report) + "\",\"ok\":" +
+                 (known ? "true" : "false") + ",\"count\":" + std::to_string(count) + ",\"session\":" +
+                 std::to_string(session) + (detail[0] != '\0' ? std::string(",") + detail : std::string()) +
+                 ",\"step\":" + std::to_string(step.order) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    if (known) {
+        CountGameEvent("client_report");
+        CountGameEvent("client_report." + report);
+    }
+}
+
 void RunSceneStep(const ProbeStep& step) {
+    if (step.sceneAction == "client_report") {
+        RunClientReport(step);
+        return;
+    }
+    if (step.sceneAction == "window") {
+        RunWindowStep(step);
+        return;
+    }
     const std::string action = step.sceneAction;
     if (action == "camera") {
         SceneCameraSpec c;
@@ -16705,21 +17587,45 @@ void ReplaceVtableSlot(void* object, size_t slot, void* replacement, void** orig
     }
 }
 
+// log_present = true: every CreateDevice and Reset is logged as `present_params` (call, result,
+// windowed, size, presentation interval as RP9 asked for it and as passed on).
+bool g_PresentForceImmediate = false;
+
+void LogPresentParams(const char* call, HRESULT hr, const D3DPRESENT_PARAMETERS* pp, UINT askedInterval) {
+    if (!g_Config.logPresent) {
+        return;
+    }
+    char msg[320];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"present_params\",\"call\":\"%s\",\"hr\":\"0x%08lX\",\"windowed\":%d,\"width\":%u,"
+                  "\"height\":%u,\"interval_asked\":\"0x%08X\",\"interval\":\"0x%08X\",\"refresh\":%u,\"frame\":%d",
+                  call, static_cast<unsigned long>(hr), pp ? pp->Windowed : -1, pp ? pp->BackBufferWidth : 0u,
+                  pp ? pp->BackBufferHeight : 0u, askedInterval, pp ? pp->PresentationInterval : 0u,
+                  pp ? pp->FullScreen_RefreshRateInHz : 0u, g_TotalFrames);
+    WriteLogLine(msg);
+    CountGameEvent(std::string("present_params.") + call);
+}
+
 HRESULT __stdcall HookD3d9ResetImmediate(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* pp) {
-    if (pp != nullptr) {
+    const UINT asked = pp != nullptr ? pp->PresentationInterval : 0u;
+    if (pp != nullptr && g_PresentForceImmediate) {
         pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
     }
-    return g_OrigImmediateReset(self, pp);
+    const HRESULT hr = g_OrigImmediateReset(self, pp);
+    LogPresentParams("reset", hr, pp, asked);
+    return hr;
 }
 
 HRESULT __stdcall HookD3d9CreateDeviceImmediate(IDirect3D9* self, UINT adapter, D3DDEVTYPE devType,
                                                 HWND focusWnd, DWORD behaviorFlags,
                                                 D3DPRESENT_PARAMETERS* pp, IDirect3DDevice9** outDev) {
-    if (pp != nullptr) {
+    const UINT asked = pp != nullptr ? pp->PresentationInterval : 0u;
+    if (pp != nullptr && g_PresentForceImmediate) {
         pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
     }
     const HRESULT hr =
         g_OrigImmediateCreateDevice(self, adapter, devType, focusWnd, behaviorFlags, pp, outDev);
+    LogPresentParams("create", hr, pp, asked);
     if (SUCCEEDED(hr) && outDev != nullptr && *outDev != nullptr) {
         ReplaceVtableSlot(*outDev, kD3d9DeviceResetSlot, reinterpret_cast<void*>(&HookD3d9ResetImmediate),
                           reinterpret_cast<void**>(&g_OrigImmediateReset));
@@ -16784,8 +17690,12 @@ void SelectRenderDevice() {
         }
     } else if (SUCCEEDED(capsHr) && g_VirtualClock && !g_Config.virtualClockPaced) {
         g_PfnDirect3DCreate9 = pfnCreate9;
+        g_PresentForceImmediate = true;
         presentImmediately = PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9",
                                             reinterpret_cast<void*>(&HookDirect3DCreate9Immediate));
+    } else if (SUCCEEDED(capsHr) && g_Config.logPresent) {
+        g_PfnDirect3DCreate9 = pfnCreate9;
+        PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9", reinterpret_cast<void*>(&HookDirect3DCreate9Immediate));
     }
     if (FAILED(capsHr) && !g_NullRenderDevice) {
         IDirect3D9Ex* ex = nullptr;

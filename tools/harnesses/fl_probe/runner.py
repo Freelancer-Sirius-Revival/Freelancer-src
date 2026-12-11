@@ -260,6 +260,8 @@ def run_net_guard_test(force_build: bool = False) -> int:
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
+    exe_files: list[str] = []
+    settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
     ini_lines: list[tuple[str, str]] = []
     expect_sets: dict[str, list[tuple[str, str]]] = {}
@@ -290,6 +292,10 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         if cur_section == "probe":
             if key_l == "stage_file":
                 stage_files.append(val)
+            elif key_l == "exe_file":
+                exe_files.append(val)
+            elif key_l == "decomp_extended":
+                settings_lines.append(val)
             elif key_l in ("data_file", "data_append", "data_prepend"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
@@ -310,6 +316,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     return {
         "probe": probe_meta,
         "stage_files": stage_files,
+        "exe_files": exe_files,
+        "settings_lines": settings_lines,
         "data_files": data_files,
         "ini_lines": ini_lines,
         "expect_sets": expect_sets,
@@ -423,6 +431,78 @@ def resolve_stage_files(scenario_path: Path, entries: list[str]) -> list[tuple[P
         dst.relative_to(staging_root)
         resolved.append((src, dst))
     return resolved
+
+
+# Names the staging writes into its bin folder itself; exe_file may not replace them.
+STAGED_EXE_NAMES = {"freelancer.ini", "dacom.ini", "dacomsrv.ini", SERVER_FREELANCER_INI}
+
+
+def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
+    """Resolve `exe_file = <src> -> <name>` entries: src relative to the scenario folder, name a
+    plain file name beside the staged executables, other than an executable, a library, a PDB or
+    a configuration file the staging writes."""
+    resolved: list[tuple[Path, Path]] = []
+    staging_bin = (STAGING_DIR / "bin").resolve()
+    for entry in entries:
+        if "->" not in entry:
+            raise ValueError(f"exe_file needs '<src> -> <name>': {entry!r}")
+        src_raw, name = (p.strip() for p in entry.split("->", 1))
+        src = Path(src_raw)
+        src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"exe_file source not found: {src}")
+        low = name.lower()
+        if not name or "/" in name or "\\" in name or name in (".", "..") or low in STAGED_EXE_NAMES or \
+                Path(low).suffix in (".exe", ".dll", ".pdb"):
+            raise ValueError(f"exe_file name must be a plain file name the staging does not write: {name!r}")
+        resolved.append((src, staging_bin / name))
+    return resolved
+
+
+def parse_settings_line(spec: str) -> tuple[str, str, str]:
+    """`[Section] key = value` of the decomp_extended key and of --setting."""
+    m = re.fullmatch(r"\s*\[([^\]]+)\]\s*([^=\s]+)\s*=\s*(.*?)\s*", spec)
+    if not m:
+        raise ValueError(f"decomp_extended / --setting needs '[Section] key = value': {spec!r}")
+    return m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
+
+
+def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
+    """The decomp_extended.ini name the game looks for: the [Data] decomp_extended value of the
+    scenario's freelancer_ini lines, else decomp_extended.ini."""
+    for _, spec in ini_lines:
+        m = re.fullmatch(r"\s*\[Data\]\s*decomp_extended\s*=\s*(\S+)\s*", spec, re.I)
+        if m:
+            return m.group(1)
+    return "decomp_extended.ini"
+
+
+def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_lines: list[tuple[str, str]],
+                          exe_files: list[tuple[Path, Path]]) -> list[tuple[Path, Path]]:
+    """`decomp_extended = [Section] key = value` lines of the scenario and --setting lines of the
+    command (which replace a scenario line of the same section and key): written into a
+    decomp_extended.ini beside the staged EXE under the name the game reads (the [Data] name, else
+    decomp_extended.ini). Its values take precedence over the data folder's file."""
+    if not scenario_lines and not cli_lines:
+        return []
+    merged: dict[tuple[str, str], tuple[str, str, str]] = {}
+    for spec in scenario_lines + cli_lines:
+        section, key, value = parse_settings_line(spec)
+        merged[(section.lower(), key.lower())] = (section, key, value)
+    name = settings_file_name(ini_lines)
+    dst = (STAGING_DIR / "bin" / name).resolve()
+    if any(existing == dst for _, existing in exe_files):
+        raise ValueError(f"decomp_extended lines and an exe_file both write {name} beside the EXE")
+    sections: dict[str, list[str]] = {}
+    for section, key, value in merged.values():
+        sections.setdefault(section, []).append(f"{key} = {value}")
+    text = "; Written by fl_probe for this run (scenario decomp_extended lines, --setting).\r\n"
+    for section, lines in sections.items():
+        text += f"[{section}]\r\n" + "".join(line + "\r\n" for line in lines)
+    src = STAGING_DIR / "fl_probe_exe_settings.ini"
+    STAGING_DIR.mkdir(parents=True, exist_ok=True)
+    src.write_text(text, encoding="latin1", newline="")
+    return [(src, dst)]
 
 
 def bini_to_text(data: bytes) -> str:
@@ -1920,6 +2000,8 @@ def run_scenario(
     run_label: str | None = None,
     probe_overrides: list[str] | None = None,
     disturb: bool = False,
+    settings: list[str] | None = None,
+    window_flag: bool = True,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
     other_processes = report_other_game_processes()
@@ -1955,6 +2037,7 @@ def run_scenario(
     if multiplayer and probe_meta.get("save_file", "").strip():
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
+    stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     data_files = resolve_data_files(scenario_path, parsed["data_files"])
     ini_lines: list[tuple[str, str]] = parsed["ini_lines"]
     # --set freelancer_ini=off: the run without the scenario's freelancer_ini lines.
@@ -1962,6 +2045,8 @@ def run_scenario(
         ini_lines = []
     for _, spec in ini_lines:
         parse_ini_line(spec)
+    exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
+    stage_files += resolve_settings_file(parsed["settings_lines"], list(settings or []), ini_lines, exe_staged)
     if not multiplayer and any(kind != "freelancer_ini" for kind, _ in ini_lines):
         raise ValueError("freelancer_ini_client and freelancer_ini_server need multiplayer = true; "
                          "a single-player run has one freelancer.ini (freelancer_ini)")
@@ -2069,7 +2154,8 @@ def run_scenario(
     env["FL_PROBE_TRACE"] = str(trace_path)
     env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
-    client_args = [str(freelancer_exe), "-w"]
+    # -w: the framed window (the harness's default); without it the game opens in its [Display] mode.
+    client_args = [str(freelancer_exe)] + (["-w"] if window_flag else [])
     server: MultiplayerServer | None = None
     idle: IdleConnections | None = None
     if int(probe_meta.get("idle_connections", "0") or "0") > 0 and not multiplayer:
@@ -3070,6 +3156,12 @@ def main(argv: list[str] | None = None) -> int:
                        help="Aim posted and sent mouse and keyboard messages at the game window during the "
                             "run (input isolation test).")
     p_run.add_argument("--label", default=None, help="Run label in the log file names.")
+    p_run.add_argument("--setting", action="append", default=[], metavar="'[SECTION] KEY = VALUE'",
+                       help="A decomp_extended.ini line for this run, written beside the staged EXE (replaces "
+                            "a scenario decomp_extended line of the same key; repeatable).")
+    p_run.add_argument("--no-w", dest="window_flag", action="store_false",
+                       help="Start freelancer.exe without -w: the game opens in its [Display] mode "
+                            "(default: with -w, the framed window).")
 
     tolerance_help = (
         "Compare within tolerances instead of exactly, e.g. frames=30,pos=50,vel=5,rot=5,hull=1."
@@ -3238,6 +3330,8 @@ def main(argv: list[str] | None = None) -> int:
             probe_overrides=args.set,
             disturb=args.disturb,
             run_label=args.label,
+            settings=args.setting,
+            window_flag=args.window_flag,
         )
         print(json.dumps(summary, indent=2))
         if summary.get("quit_forced"):
