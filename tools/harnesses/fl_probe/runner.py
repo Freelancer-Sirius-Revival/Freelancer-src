@@ -589,8 +589,8 @@ def check_expectations(
     """Evaluate `[expect]` entries against the probe events.
 
     A key is `<event>.<field>` or `<event>.<type>.<field>`; it selects the first event with
-    that `event` name (and that `type` or `kind` value), or with `<event>#<n>` the n-th (counted
-    from 1), with `<event>#last` the last.
+    that `event` name (and that `type` or `kind` value), or with `#<n>` after the name or the
+    type the n-th of them (counted from 1), with `#last` the last.
     The fields `min_count` and `max_count` compare the number of matching events instead.
     Numbers compare as numbers (hex allowed), other values as case-insensitive text; a value
     that starts with `>=`, `<=`, `>` or `<` compares the observed number with the number after it."""
@@ -601,16 +601,23 @@ def check_expectations(
             results.append({"key": key, "expected": expected, "observed": None, "ok": False,
                             "detail": "key needs <event>.<field>"})
             continue
-        name, field = parts[0], parts[-1]
+        # The ordinal may follow the event name or the type: `idle_connect#2.conn` and
+        # `idle_connect.refused#2.conn` both count among the events the key selects.
+        field = parts[-1]
+        selector = parts[:-1]
+        ordinal = None
+        for index, part in enumerate(selector):
+            if "#" in part:
+                selector[index], _, ordinal = part.partition("#")
         position: int | None = 1
-        if "#" in name:
-            name, _, ordinal = name.partition("#")
+        if ordinal is not None:
             position = None if ordinal.strip().lower() == "last" else _parse_number(ordinal)
             if position is not None and (not isinstance(position, int) or position < 1):
                 results.append({"key": key, "expected": expected, "observed": None, "ok": False,
                                 "detail": "the ordinal after # must be 1 or more, or last"})
                 continue
-        type_filter = ".".join(parts[1:-1]) or None
+        name = selector[0]
+        type_filter = ".".join(selector[1:]) or None
         matching = [
             ev for ev in events
             if ev.get("event") == name
@@ -2840,6 +2847,12 @@ def describe_failed_checks(summary: dict[str, Any]) -> str:
     for key in ("net_blocked_unexpected", "server_net_blocked_unexpected"):
         if summary.get(key):
             reasons.append(f"{key}: {'; '.join(summary[key])}")
+    idle = summary.get("idle_connections")
+    if idle and not idle["passed"]:
+        reasons += [f"idle {c['key']} = {c['observed']!r} (expected {c['expected']})"
+                    for c in idle["expect"] if not c["ok"]]
+        if idle["exit_code"] != 0 or idle["killed"]:
+            reasons.append(f"idle_connect exit code {idle['exit_code']}{' (killed)' if idle['killed'] else ''}")
     server = summary.get("server")
     if server and not server["passed"]:
         reasons += [f"server {c['key']} = {c['observed']!r} (expected {c['expected']})"
