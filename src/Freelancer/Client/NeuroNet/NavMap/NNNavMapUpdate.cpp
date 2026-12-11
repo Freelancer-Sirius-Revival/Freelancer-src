@@ -54,7 +54,7 @@ namespace
     float NavMapByteToUnit(unsigned char value)
     {
         // Times 1/255, rounded to float once.
-        return static_cast<float>(static_cast<double>(value) * NAV_MAP_INV255);
+        return static_cast<float>((double)value * NAV_MAP_INV255);
     }
 
     // Not the nearest float to 180/pi.
@@ -370,21 +370,21 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
 // Retail: 0x004a1710
 void CNNNavMap::AnimateItems()
 {
-    float const dt = static_cast<float>(GetClientFrameTimeCapped());
+    float const dt = (float)GetClientFrameTimeCapped();
 
     // The highlight timer. x87: the re-arm is skipped when the
     // timer is still greater than 0 (or unordered); <= 0 re-arms it.
-    double remaining = static_cast<double>(m_PulseTimer);
+    double remaining = (double)m_PulseTimer;
     if (g_NavMapStarHighlightMoves)
-        remaining -= static_cast<double>(dt);
-    m_PulseTimer = static_cast<float>(remaining);
+        remaining -= (double)dt;
+    m_PulseTimer = (float)remaining;
     if (remaining <= 0.0)
     {
         int const delay = rand() * 0x7d0 / 0x8000 + 0x64;
         int const itemCount = (int)m_Items.size();
-        m_PulseTimer = static_cast<float>(static_cast<double>((unsigned)delay) *
-                                            static_cast<double>(NAV_MAP_MILLI) +
-                                        static_cast<double>(m_PulseTimer));
+        m_PulseTimer = static_cast<float>((double)(unsigned)delay *
+                                            (double)NAV_MAP_MILLI +
+                                        (double)m_PulseTimer);
         m_PulseIndex = rand() * itemCount * 3 / 0x8000;
     }
 
@@ -397,38 +397,35 @@ void CNNNavMap::AnimateItems()
 
         // The phase advances and wraps while it is above 1 (the compare
         // runs on the unrounded sum; only the final value is stored).
-        double phase = static_cast<double>(dt) * static_cast<double>(item->PulseRate) +
-                       static_cast<double>(item->PulsePhase);
-        item->PulsePhase = static_cast<float>(phase);
+        double phase = (double)dt * (double)item->PulseRate + (double)item->PulsePhase;
+        item->PulsePhase = (float)phase;
         if (phase > 1.0)
         {
             do
             {
                 phase -= 1.0;
             } while (phase > 1.0);
-            item->PulsePhase = static_cast<float>(phase);
+            item->PulsePhase = (float)phase;
         }
 
         // A triangle wave, 0 -> 1 -> 0 over one phase (x87:
         // only "less than 0.5" keeps the phase itself).
         double tri;
         if (item->PulsePhase < 0.5f)
-            tri = static_cast<double>(item->PulsePhase);
+            tri = (double)item->PulsePhase;
         else
-            tri = 1.0 - static_cast<double>(item->PulsePhase);
+            tri = 1.0 - (double)item->PulsePhase;
         double const wave = tri + tri;
 
-        item->Size =
-            static_cast<float>(NAV_MAP_PULSE_SWING * wave + static_cast<double>(item->RestSize));
+        item->Size = static_cast<float>(NAV_MAP_PULSE_SWING * wave + (double)item->RestSize);
 
         // Alpha = min(level * 4, 255), 255 for the highlighted item;
         // the tint = level + 191 (truncated to a byte).
-        int const level = static_cast<int>(wave * static_cast<double>(NAV_MAP_PULSE_ALPHA_SCALE));
+        int const level = (int)(wave * (double)NAV_MAP_PULSE_ALPHA_SCALE);
         int alpha = level * 4;
         if (alpha > 0xff)
             alpha = 0xff;
-        int const tint =
-            static_cast<int>(static_cast<double>(level) + static_cast<double>(NAV_MAP_PULSE_BASE));
+        int const tint = (int)((double)level + (double)NAV_MAP_PULSE_BASE);
         if (m_PulseIndex != index)
             alpha = 0xff;
         unsigned char const tintByte = (unsigned char)tint;

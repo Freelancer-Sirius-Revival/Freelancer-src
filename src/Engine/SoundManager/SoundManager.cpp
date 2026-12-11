@@ -1429,7 +1429,7 @@ Genresult DACOM_API CSoundManager::SetRolloffFactor(float value)
 Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* pos, Vector* vel)
 {
     // Undoes SetOrientation's negation of Front.
-    const float scale = static_cast<float>(m_CoordScale);
+    const float scale = (float)m_CoordScale;
     pos->x = m_Front.x;
     pos->y = m_Front.y;
     pos->z = m_Front.z * scale;
@@ -1473,7 +1473,7 @@ Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
     out9->e[1][0] = right.y;
     out9->e[1][1] = spaceUp.y;
     out9->e[1][2] = spaceFront.y;
-    out9->e[2][0] = static_cast<float>(static_cast<double>(m_CoordScale) * right.z);
+    out9->e[2][0] = static_cast<float>((double)m_CoordScale * right.z);
     out9->e[2][1] = spaceUp.z;
     out9->e[2][2] = spaceFront.z;
     // Returns out9, as the original does.
@@ -1486,7 +1486,7 @@ Genresult DACOM_API CSoundManager::GetListenerPosition(Vector* out)
     // Returns out, as the original does (both getters).
     out->x = m_Position.x;
     out->y = m_Position.y;
-    out->z = m_Position.z * static_cast<float>(m_CoordScale);
+    out->z = m_Position.z * (float)m_CoordScale;
     return (Genresult)reinterpret_cast<uintptr_t>(out);
 }
 

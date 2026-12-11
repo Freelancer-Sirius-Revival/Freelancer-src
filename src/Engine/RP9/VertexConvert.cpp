@@ -630,7 +630,7 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         // Direct/interleaved source, matching layout: byte-for-byte copy.
         const unsigned int stride = FvfStride(dstFvf);
         const unsigned char* srcBuf = src->Position.Base + startVertex * src->Position.Stride;
-        std::memcpy(dst + startVertex * stride, srcBuf, (size_t)(stride) * count);
+        std::memcpy(dst + startVertex * stride, srcBuf, (size_t)stride * count);
         break;
     }
     case RP_VERTEX_SRC_INDEXED:

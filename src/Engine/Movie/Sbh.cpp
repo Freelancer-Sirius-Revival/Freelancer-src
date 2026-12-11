@@ -129,7 +129,7 @@ namespace
         group->CommitMap = 0xFFFFFFFF;
         group->BitmapLo = 0;
         group->BitmapHi = 0;
-        g_MovieSbhCount = g_MovieSbhCount + 1;
+        ++g_MovieSbhCount;
         *(int32_t*)group->Header = -1;
         return group;
     }
@@ -143,7 +143,7 @@ namespace
         int map = (int)group->CommitMap;
         for (; map >= 0; map = map << 1)
         {
-            region = region + 1;
+            ++region;
         }
         uint8_t* desc = header + region * 0x204 + 0x144;
         uint8_t* list = desc;
@@ -153,7 +153,7 @@ namespace
             *(int32_t*)(list + 8) = (int32_t)list;
             *(int32_t*)(list + 4) = (int32_t)list;
             list = list + 8;
-            left = left - 1;
+            --left;
         } while (left != 0);
 
         uint8_t* page = group->Region + region * 0x8000;
@@ -275,7 +275,7 @@ void* MovieSbhAlloc(unsigned int size)
         {
             do
             {
-                region = region + 1;
+                ++region;
             } while ((hiMaps[region] & maskHi) == 0 && (loMaps[region] & maskLo) == 0);
         }
     }
@@ -291,7 +291,7 @@ void* MovieSbhAlloc(unsigned int size)
     while ((int32_t)bits >= 0)
     {
         bits = bits << 1;
-        bit = bit + 1;
+        ++bit;
     }
 
     int32_t* block = (int32_t*)desc[bit * 2 + 1];
@@ -466,7 +466,7 @@ void MovieSbhFree(MovieSbhGroup* group, void* block)
             {
                 memmove(g_MovieSbhDecommit, next, (size_t)tailBytes);
             }
-            g_MovieSbhCount = g_MovieSbhCount - 1;
+            --g_MovieSbhCount;
             if (g_MovieSbhDecommit < group)
             {
                 group = group - 1;

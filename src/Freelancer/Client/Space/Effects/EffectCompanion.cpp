@@ -37,7 +37,7 @@ void GameobjEffectListStorage::Insert(void const* payload)
     node->Prev->Next = node;
 
     CliEffectListCopyPayload(&node->Companion, static_cast<EffectCompanion const*>(payload));
-    countRef = countRef + 1;
+    ++countRef;
 }
 
 // Retail: 0x004fcef0
@@ -105,7 +105,7 @@ void GameobjEffectList::Sweep()
             node->Next->Prev = node->Prev;
             companion->Clear();
             ::operator delete(node);
-            m_Count = m_Count - 1;
+            --m_Count;
             node = next;
             continue;
         }
@@ -149,7 +149,7 @@ void GameobjEffectListStorage::Clear(int effectType)
         node->Next->Prev = node->Prev;
         node->Companion.Clear();
         ::operator delete(node);
-        countRef = countRef - 1;
+        --countRef;
         node = next;
     }
 }
@@ -224,7 +224,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         node->Next->Prev = node->Prev;
         companion->Clear();
         ::operator delete(node);
-        countRef = countRef - 1;
+        --countRef;
     }
 }
 
@@ -245,7 +245,7 @@ EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
     where->Prev = node;
     node->Prev->Next = node;
     CliEffectListCopyPayload(&node->Companion, payload);
-    countRef = countRef + 1;
+    ++countRef;
     return node;
 }
 
@@ -352,7 +352,7 @@ EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
     node->Next->Prev = node->Prev;
     node->Companion.Clear();
     ::operator delete(node);
-    m_Count = m_Count - 1;
+    --m_Count;
     return next;
 }
 

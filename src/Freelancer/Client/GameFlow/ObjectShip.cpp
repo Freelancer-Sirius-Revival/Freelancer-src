@@ -711,7 +711,7 @@ void CObjectShip::PlayLandingScript(char const* script)
 {
     SetFadeImmediate(1.0f);
     // 1.0 / the fade duration divided in double, then rounded to float.
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+    SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     Csys frame;
     frame.SetIdentity();

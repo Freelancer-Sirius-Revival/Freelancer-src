@@ -37,10 +37,10 @@ int __stdcall LimbBitLength(int limbs, int count)
     while (left != 0)
     {
         limb = words[left - 1];
-        left = left - 1;
+        --left;
         if (limb != 0)
         {
-            left = left + 1;
+            ++left;
             break;
         }
     }
@@ -82,7 +82,7 @@ unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, u
             while (index != 0)
             {
                 dest[index] = source[index - 1];
-                index = index - 1;
+                --index;
             }
             dest[0] = 0;
             return spilled;
@@ -98,7 +98,7 @@ unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, u
             unsigned int low = (limb << ((unsigned int)shift & 31)) | carry;
             carry = limb >> (inverse & 31);
             *out++ = low;
-            left = left - 1;
+            --left;
         }
         return carry;
     }
@@ -117,7 +117,7 @@ unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, u
                     cursor = cursor + 1;
                     out[0] = cursor[0];
                     out = out + 1;
-                    left = left - 1;
+                    --left;
                 } while (left != 0);
             }
             dest[count - 1] = 0;
@@ -135,7 +135,7 @@ unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, u
             unsigned int high = (limb >> (amount & 31)) | carry;
             carry = limb << cross;
             *out-- = high;
-            left = left - 1;
+            --left;
         }
         return carry >> cross;
     }
@@ -147,7 +147,7 @@ unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, u
         to[0] = from[0];
         from = from + 1;
         to = to + 1;
-        left = left - 1;
+        --left;
     }
     return 0;
 }
@@ -188,7 +188,7 @@ void __stdcall ShiftLimbsByBits(unsigned int* source, unsigned int bitCount, uns
             }
             dest[index] = limb;
             read = read + 1;
-            index = index + 1;
+            ++index;
         }
         return;
     }
@@ -208,7 +208,7 @@ void __stdcall ShiftLimbsByBits(unsigned int* source, unsigned int bitCount, uns
             limb = dest[index - (unsigned int)wordShift];
         }
         dest[index] = limb;
-        index = index - 1;
+        --index;
     }
 }
 
@@ -229,7 +229,7 @@ long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rig
             {
                 return 1;
             }
-            leftLength = leftLength - 1;
+            --leftLength;
         } while (leftLength > rightLength);
     }
     if (rightLength > leftLength)
@@ -240,7 +240,7 @@ long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rig
             {
                 return -1;
             }
-            savedRight = savedRight - 1;
+            --savedRight;
         } while (savedRight > leftLength);
     }
     while (leftLength != 0)
@@ -255,7 +255,7 @@ long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rig
             }
             return -1;
         }
-        leftLength = leftLength - 1;
+        --leftLength;
     }
     return 0;
 }
@@ -303,8 +303,8 @@ long __stdcall AddLimbs(unsigned int* left, int leftCount, unsigned int* right, 
         unsigned long long total = (unsigned long long)left[index] + carry;
         sumLimbs[index] = (unsigned int)total;
         carry = (unsigned int)(total >> 32);
-        index = index + 1;
-        remain = remain - 1;
+        ++index;
+        --remain;
         if (carry == 0 && remain != 0)
         {
             break;
@@ -320,8 +320,8 @@ long __stdcall AddLimbs(unsigned int* left, int leftCount, unsigned int* right, 
     while (remain != 0)
     {
         sumLimbs[index] = left[index];
-        index = index + 1;
-        remain = remain - 1;
+        ++index;
+        --remain;
     }
     return 0;
 }
@@ -354,7 +354,7 @@ void __stdcall StoreLeadingReciprocal(int limbs, unsigned int count, unsigned in
     unsigned long long product = (unsigned long long)wide * (unsigned long long)quotient;
     if ((unsigned int)(product >> 32) > side)
     {
-        quotient = quotient - 1;
+        --quotient;
     }
     unsigned int index = count - 1;
     unsigned int masked = (0xffffffff >> (shift & 0x1f)) - top;
@@ -379,7 +379,7 @@ void __stdcall StoreLeadingReciprocal(int limbs, unsigned int count, unsigned in
             unsigned int productHigh = (unsigned int)(limbProduct >> 32);
             if (productHigh > masked || (productHigh == masked && productLow > negPrevious))
             {
-                quotient = quotient - 1;
+                --quotient;
                 break;
             }
             unsigned int diffLow = negPrevious - productLow;
@@ -391,7 +391,7 @@ void __stdcall StoreLeadingReciprocal(int limbs, unsigned int count, unsigned in
             }
             masked = diffLow;
             cursor = cursor - 1;
-            index = index - 1;
+            --index;
             if (index == 0xffffffff)
             {
                 break;
@@ -432,7 +432,7 @@ void __stdcall FillWindowTable(unsigned int width)
             do
             {
                 product = product >> 1;
-                halvings = halvings + 1;
+                ++halvings;
             } while (product > limit);
         }
         record[1] = halvings;
@@ -441,11 +441,11 @@ void __stdcall FillWindowTable(unsigned int width)
         while (factors != 0)
         {
             record[2 + power] = g_PowersOfThree[power] * product;
-            power = power + 1;
-            factors = factors - 1;
+            ++power;
+            --factors;
         }
         record = record + 7;
-        step = step + 1;
+        ++step;
         if (step - 1 == 0xC)
         {
             break;
@@ -609,7 +609,7 @@ long __stdcall MultiplyLimbsShiftXor(int left, int right, unsigned int* product,
                 }
                 unsigned int topMask = 0xffffffff >> ((words << 5) - modulusBits);
                 productLimbs[words - 1] = productLimbs[words - 1] & topMask;
-                bitIndex = bitIndex - 1;
+                --bitIndex;
             } while (bitIndex != 0xffffffff);
         }
     }
@@ -894,12 +894,12 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
                             ok = 0;
                         }
                     }
-                    squares = squares - 1;
+                    --squares;
                 } while (squares != 0);
             }
             if (Movie_FieldLimbsAreZero((int)(workAddress + bytePair), (int*)field) == 0)
             {
-                hits = hits + 1;
+                ++hits;
                 if (ok != 0)
                 {
                     if (Movie_CopyFieldGroups(work, (unsigned int*)tableCursor, 2, (int*)field) != 0 &&
@@ -926,7 +926,7 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
             }
             rowCursor = rowCursor + byteOne;
             tableCursor = tableCursor + bytePair;
-            left = left - 1;
+            --left;
         } while (left != 0);
         if (hits > (unsigned int)rowCount)
         {
@@ -967,7 +967,7 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
                     }
                     rowPtr = (unsigned int*)((unsigned char*)rowPtr + byteOne);
                     secondPtr = (unsigned int*)((unsigned char*)secondPtr + byteOne);
-                    step = step - 1;
+                    --step;
                 }
             }
             if (flag != 0)
@@ -1005,7 +1005,7 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
                     }
                     high = (unsigned int*)((unsigned char*)high - byteOne);
                     low = (unsigned int*)((unsigned char*)low - byteOne);
-                    back = back - 1;
+                    --back;
                 }
             }
             if (flag != 0 && Movie_CopyFieldGroups(base, second, 1, (int*)field) != 0)
@@ -1041,7 +1041,7 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
                     outPair = outPair + bytePair;
                     outTriple = outTriple + bytePair;
                     secondCursor = (unsigned int*)((unsigned char*)secondCursor + byteOne);
-                    remain = remain - 1;
+                    --remain;
                 }
             }
         }
@@ -1084,7 +1084,7 @@ long __stdcall ReduceLimbsBelow(int source, unsigned char* dest, unsigned int co
         {
             unsigned int bufferLimb = buffer[index - 1];
             unsigned int referenceLimb = reference[index - 1];
-            index = index - 1;
+            --index;
             if (bufferLimb == referenceLimb)
                 continue;
 
@@ -1183,10 +1183,10 @@ long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigne
             while (leftLimbs != 0)
             {
                 unsigned int limb = window[leftLimbs - 1];
-                leftLimbs = leftLimbs - 1;
+                --leftLimbs;
                 if (limb != 0)
                 {
-                    leftLimbs = leftLimbs + 1;
+                    ++leftLimbs;
                     break;
                 }
             }
@@ -1223,7 +1223,7 @@ long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigne
                 {
                     unsigned int currentLimb = window[probe - 1];
                     unsigned int otherLimb = otherWindow[probe - 1];
-                    probe = probe - 1;
+                    --probe;
                     if (currentLimb == otherLimb)
                         continue;
 
@@ -1312,10 +1312,10 @@ unsigned int __stdcall SquareLimbByKind(unsigned int* input, unsigned int* outpu
     while (significant != 0)
     {
         unsigned int limb = input[significant - 1];
-        significant = significant - 1;
+        --significant;
         if (limb != 0)
         {
-            significant = significant + 1;
+            ++significant;
             break;
         }
     }

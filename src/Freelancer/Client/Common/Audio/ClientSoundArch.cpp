@@ -2409,10 +2409,10 @@ void CThrusterSoundSource::Tick()
     }
 
     // 1/Count stays on the FPU.
-    double const invCount = 1.0 / static_cast<double>(count);
-    m_ThrusterPosition.x = static_cast<float>(static_cast<double>(sumX) * invCount);
-    m_ThrusterPosition.y = static_cast<float>(static_cast<double>(sumY) * invCount);
-    m_ThrusterPosition.z = static_cast<float>(static_cast<double>(sumZ) * invCount);
+    double const invCount = 1.0 / (double)count;
+    m_ThrusterPosition.x = (float)((double)sumX * invCount);
+    m_ThrusterPosition.y = (float)((double)sumY * invCount);
+    m_ThrusterPosition.z = (float)((double)sumZ * invCount);
 
     if (IsActive() == 0)
         Start(CurrentArch(), 0);
@@ -2425,11 +2425,11 @@ void CThrusterSoundSource::Tick()
     else if (sumThrust > ThrusterEquipConsts::g_MaxVolumeForce)
         level = 1.0;
     else
-        level = (static_cast<double>(sumThrust) -
-                 static_cast<double>(ThrusterEquipConsts::g_MinVolumeForce)) /
-                (static_cast<double>(ThrusterEquipConsts::g_MaxVolumeForce) -
-                 static_cast<double>(ThrusterEquipConsts::g_MinVolumeForce));
-    SetAttenuation(static_cast<float>(log10(level * 0.8 + 0.2) * 10.0));
+        level = ((double)sumThrust -
+                 (double)ThrusterEquipConsts::g_MinVolumeForce) /
+                ((double)ThrusterEquipConsts::g_MaxVolumeForce -
+                 (double)ThrusterEquipConsts::g_MinVolumeForce);
+    SetAttenuation((float)(log10(level * 0.8 + 0.2) * 10.0));
 
     // The player's own character in the first-person camera hears the interior sound.
     if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
@@ -2815,7 +2815,7 @@ int CountClientSoundArchSources(Archetype::ISound* arch)
     for (CSoundSource* const source : g_PlayingSources)
     {
         if (static_cast<void*>(source->GetArch()) == arch)
-            count = count + 1;
+            ++count;
     }
     return count;
 }

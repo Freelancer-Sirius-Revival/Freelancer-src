@@ -1032,8 +1032,7 @@ void CPageCharacterSelect::Update()
                 memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
                 g_CharacterCreateSelection.FactionIndex = 0;
                 NewCharFaction const& faction =
-                    g_LoginMgr.GetFactions()[(size_t)(
-                        g_CharacterCreateSelection.FactionIndex)];
+                    g_LoginMgr.GetFactions()[(size_t)g_CharacterCreateSelection.FactionIndex];
                 g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
                 g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
                 g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();

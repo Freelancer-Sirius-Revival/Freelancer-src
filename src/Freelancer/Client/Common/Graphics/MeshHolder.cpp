@@ -276,11 +276,11 @@ void CMeshHolder::Update()
 void CClientMeshHolder::SetColor(unsigned char const* rgba)
 {
     // The float 1/255, widened to double. m_UserFloats[3] is not written.
-    double const inv255 = static_cast<double>(0.003921568859368563f);
-    m_UserFloats[0] = static_cast<float>(static_cast<double>(rgba[0]) * inv255);
-    m_UserFloats[1] = static_cast<float>(static_cast<double>(rgba[1]) * inv255);
-    m_UserFloats[2] = static_cast<float>(static_cast<double>(rgba[2]) * inv255);
-    m_UserFloats[4] = static_cast<float>(static_cast<double>(rgba[3]) * inv255);
+    double const inv255 = (double)0.003921568859368563f;
+    m_UserFloats[0] = (float)((double)rgba[0] * inv255);
+    m_UserFloats[1] = (float)((double)rgba[1] * inv255);
+    m_UserFloats[2] = (float)((double)rgba[2] * inv255);
+    m_UserFloats[4] = (float)((double)rgba[3] * inv255);
 }
 
 // Retail: 0x0059ec80

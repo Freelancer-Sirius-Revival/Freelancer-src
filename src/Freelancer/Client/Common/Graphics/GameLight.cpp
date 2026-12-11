@@ -627,7 +627,7 @@ void GameLightHeapShrink()
 void CGameLight::AddRef()
 {
     // No null test (every caller tests or dereferences the light first).
-    m_RefCount = m_RefCount + 1;
+    ++m_RefCount;
 }
 
 // Retail: 0x00537ad0

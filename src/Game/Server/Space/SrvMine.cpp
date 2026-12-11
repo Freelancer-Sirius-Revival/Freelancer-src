@@ -277,7 +277,7 @@ void CSrvMine::Added(CObject* obj)
         // A seeking mine counts CSimple roots as intruders.
         CObject* const root = GetRoot(obj);
         if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
-            m_IntruderCount = m_IntruderCount + 1;
+            ++m_IntruderCount;
         return;
     }
 
@@ -309,7 +309,7 @@ void CSrvMine::Deleted(CObject* obj)
         return;
     CObject* const root = GetRoot(obj);
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
-        m_IntruderCount = m_IntruderCount - 1;
+        --m_IntruderCount;
 }
 
 // ---------------------------------------------------------------------------

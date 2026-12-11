@@ -98,18 +98,18 @@ namespace
     // The original's summation order: sqrt(dz*dz + dy*dy + dx*dx).
     double Distance(Vector const& a, Vector const& b)
     {
-        double const dx = static_cast<double>(a.x) - static_cast<double>(b.x);
-        double const dy = static_cast<double>(a.y) - static_cast<double>(b.y);
-        double const dz = static_cast<double>(a.z) - static_cast<double>(b.z);
+        double const dx = (double)a.x - (double)b.x;
+        double const dy = (double)a.y - (double)b.y;
+        double const dz = (double)a.z - (double)b.z;
         return sqrt(dz * dz + dy * dy + dx * dx);
     }
 
     // SetWaypoint's summation order: sqrt(dx*dx + dy*dy + dz*dz).
     double DistanceXFirst(Vector const& a, Vector const& b)
     {
-        double const dx = static_cast<double>(a.x) - static_cast<double>(b.x);
-        double const dy = static_cast<double>(a.y) - static_cast<double>(b.y);
-        double const dz = static_cast<double>(a.z) - static_cast<double>(b.z);
+        double const dx = (double)a.x - (double)b.x;
+        double const dy = (double)a.y - (double)b.y;
+        double const dz = (double)a.z - (double)b.z;
         return sqrt(dx * dx + dy * dy + dz * dz);
     }
 } // namespace
@@ -242,8 +242,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                     float const dx = recordPos.x - waypointPos.x;
                     float const dy = recordPos.y - waypointPos.y;
                     float const dz = recordPos.z - waypointPos.z;
-                    double const sq = static_cast<double>(dy) * dy + static_cast<double>(dz) * dz +
-                                      static_cast<double>(dx) * dx;
+                    double const sq = (double)dy * dy + (double)dz * dz + (double)dx * dx;
                     if (sq < BEST_PATH_MATCH_SQ)
                     {
                         found = true;
@@ -271,7 +270,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             }
             else if (dist < SCALE_FULL_DISTANCE)
             {
-                m_Scale = static_cast<float>(static_cast<double>(SCALE_PER_METER) * dist);
+                m_Scale = (float)((double)SCALE_PER_METER * dist);
             }
 
             // First time within s_ReachedDistance (150 m) -- reached.
@@ -324,13 +323,12 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         return;
     // The sum stays unrounded for the radians; the cosine takes the unrounded angle, the sine
     // the angle rounded to float.
-    double const sum = static_cast<double>(deltaSeconds) * SPIN_DEG_PER_SECOND +
-                       static_cast<double>(m_SpinAngle);
-    m_SpinAngle = static_cast<float>(sum);
-    double const radians = sum * static_cast<double>(DEG_TO_RAD);
-    float const radiansF = static_cast<float>(radians);
-    float const cosValue = static_cast<float>(cos(radians));
-    float const sinValue = static_cast<float>(sin(static_cast<double>(radiansF)));
+    double const sum = (double)deltaSeconds * SPIN_DEG_PER_SECOND + (double)m_SpinAngle;
+    m_SpinAngle = (float)sum;
+    double const radians = sum * (double)DEG_TO_RAD;
+    float const radiansF = (float)radians;
+    float const cosValue = (float)cos(radians);
+    float const sinValue = (float)sin((double)radiansF);
     Matrix rotation(cosValue, 0.0f, sinValue, 0.0f, 1.0f, 0.0f, -sinValue, 0.0f, cosValue);
     HUDMatrixRotateRows12(&rotation, 0.0f);
     HUDMatrixRotateRows01(&rotation, 0.0f);
@@ -357,11 +355,11 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
         newID == m_ID)
     {
         Vector const waypointPos = current->GetPosition();
-        double const dx = static_cast<double>(waypointPos.x) - static_cast<double>(pos->x);
+        double const dx = (double)waypointPos.x - (double)pos->x;
         float const dy = waypointPos.y - pos->y;
         float const dz = waypointPos.z - pos->z;
-        if (fabs(dx) < SAME_SPOT_AXIS && fabs(static_cast<double>(dy)) < SAME_SPOT_AXIS &&
-            fabs(static_cast<double>(dz)) < SAME_SPOT_AXIS)
+        if (fabs(dx) < SAME_SPOT_AXIS && fabs((double)dy) < SAME_SPOT_AXIS &&
+            fabs((double)dz) < SAME_SPOT_AXIS)
         {
             m_Active = 1;
             SpaceSendSetTarget(WatchedObject(m_Waypoint)->GetID(), SUBOBJ_ID_NONE);

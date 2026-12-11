@@ -304,9 +304,9 @@ void Win3DVertex3f(float x, float y, float z)
         static float lastWarnTime = 0.0f;
         static float warnInterval = 1.0f;
         const double now = GetClientElapsedTime();
-        if (now - static_cast<double>(lastWarnTime) > static_cast<double>(warnInterval))
+        if (now - (double)lastWarnTime > (double)warnInterval)
         {
-            lastWarnTime = static_cast<float>(now);
+            lastWarnTime = (float)now;
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GL: %s\n",
                   "E:\\FL\\Scratch\\Source\\Client\\cmn\\OpenGL.cpp", 0x59, "glVertex overflow");
         }
@@ -314,7 +314,7 @@ void Win3DVertex3f(float x, float y, float z)
     }
 
     // The index is written first and points at the vertex about to be appended.
-    g_Indices[g_IndexCount] = static_cast<unsigned short>(g_VertexCount);
+    g_Indices[g_IndexCount] = (unsigned short)g_VertexCount;
     ++g_IndexCount;
 
     Win3DVertex& vertex = g_Vertices[g_VertexCount];
@@ -394,10 +394,10 @@ void Win3DColor3Ubv(const unsigned char* rgb)
 // Retail: 0x00421b70
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
-    g_CurrentColour = (static_cast<unsigned long>(a) << 24) |
-                      (static_cast<unsigned long>(r) << 16) |
-                      (static_cast<unsigned long>(g) << 8) |
-                      static_cast<unsigned long>(b);
+    g_CurrentColour = ((unsigned long)a << 24) |
+                      ((unsigned long)r << 16) |
+                      ((unsigned long)g << 8) |
+                      (unsigned long)b;
 }
 
 // Retail: 0x00421ba0
@@ -1034,19 +1034,17 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
     float sinTable[MAX_SPHERE_COLS + 1];
 
     // pi as a float and 2 pi widened from float, each step rounded to float.
-    const float phiStep =
-        static_cast<float>(static_cast<double>(3.1415927f) / static_cast<double>(rows - 1));
-    const float thetaStep =
-        static_cast<float>(static_cast<double>(6.2831855f) / static_cast<double>(cols));
+    const float phiStep = static_cast<float>((double)3.1415927f / (double)(rows - 1));
+    const float thetaStep = static_cast<float>((double)6.2831855f / (double)cols);
 
     // x87: theta stays double for the whole loop; cos / sin of the unrounded angle are rounded
     // to float.
     double theta = 0.0;
     for (int index = 1; index <= cols; ++index)
     {
-        cosTable[index] = static_cast<float>(cos(theta));
-        sinTable[index] = static_cast<float>(sin(theta));
-        theta += static_cast<double>(thetaStep);
+        cosTable[index] = (float)cos(theta);
+        sinTable[index] = (float)sin(theta);
+        theta += (double)thetaStep;
     }
 
     // Phi the same way, one ring per row; Y and sin(phi) * Radius are rounded once per ring.
@@ -1058,19 +1056,17 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
     int rowsLeft = rows;
     do
     {
-        const float y = static_cast<float>(cos(phi) * static_cast<double>(radius));
-        const float sinPhiRadius = static_cast<float>(sin(phi) * static_cast<double>(radius));
+        const float y = static_cast<float>(cos(phi) * (double)radius);
+        const float sinPhiRadius = static_cast<float>(sin(phi) * (double)radius);
         for (int index = 1; index <= cols; ++index)
         {
             out[1] = y;
-            out[0] = static_cast<float>(static_cast<double>(sinPhiRadius) *
-                                        static_cast<double>(cosTable[index]));
-            out[2] = static_cast<float>(static_cast<double>(sinPhiRadius) *
-                                        static_cast<double>(sinTable[index]));
+            out[0] = static_cast<float>((double)sinPhiRadius * (double)cosTable[index]);
+            out[2] = static_cast<float>((double)sinPhiRadius * (double)sinTable[index]);
             out += 3;
         }
         --rowsLeft;
-        phi += static_cast<double>(phiStep);
+        phi += (double)phiStep;
     } while (rowsLeft != 0);
 }
 

@@ -1222,11 +1222,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const sunX = sphere->GetScreenX();
         float const sunY = sphere->GetScreenY();
         SunEffectBody const* const body = sphere->GetSunBody();
-        double const tween = static_cast<double>(body->GetInteriorTween());
-        double const bodyScale = static_cast<double>(body->GetRadiusScale());
+        double const tween = (double)body->GetInteriorTween();
+        double const bodyScale = (double)body->GetRadiusScale();
         float const innerR = static_cast<float>(tween * bodyScale * scale);
-        float const outerR =
-            static_cast<float>(static_cast<double>(scale) * bodyScale * (tween + 1.0) * 0.5);
+        float const outerR = static_cast<float>((double)scale * bodyScale * (tween + 1.0) * 0.5);
         float const alpha0 = body->GetSlot(0).Alpha;
 
         // Element count, 0 when the begin pointer is null.
@@ -1245,18 +1244,18 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         for (int index = 0; index < count; ++index)
         {
             StarSpine const* const elem = &m_SpineBegin[index];
-            double const cos = static_cast<double>(elem->Cos);
-            double const sin = static_cast<double>(elem->Sin);
+            double const cos = (double)elem->Cos;
+            double const sin = (double)elem->Sin;
 
             // Length and half width in double (-half width also rounded to a float), 1 / length
             // unguarded, the inner / outer fractions as floats.
-            double const length = static_cast<double>(scale) * elem->Length;
-            double const halfW = static_cast<double>(scale) * elem->Width * 0.5;
+            double const length = (double)scale * elem->Length;
+            double const halfW = (double)scale * elem->Width * 0.5;
             double const negHalfW = -halfW;
-            double const negHalfWF = static_cast<double>(static_cast<float>(negHalfW));
+            double const negHalfWF = (double)(float)negHalfW;
             double const invLength = 1.0 / length;
-            float const t0 = static_cast<float>(static_cast<double>(innerR) * invLength);
-            float const t1 = static_cast<float>(invLength * static_cast<double>(outerR));
+            float const t0 = static_cast<float>((double)innerR * invLength);
+            float const t1 = static_cast<float>(invLength * (double)outerR);
 
             // The -w edge: base (cos, sin) * 0 terms, inner, outer, tip.
             double const cosZero = static_cast<double>(static_cast<float>(cos * 0.0f));
@@ -1279,7 +1278,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // The +w edge; sin * w is used unrounded once, then as
             // a float; cos * w stays in double.
             double const sinHalfW = sin * halfW;
-            double const sinHalfWF = static_cast<double>(static_cast<float>(sinHalfW));
+            double const sinHalfWF = (double)(float)sinHalfW;
             double const cosHalfW = cos * halfW;
             float const basePosX = static_cast<float>((sinHalfW + sunX) + cosZero);
             float const basePosY = static_cast<float>((cosHalfW - sinZero) + sunY);
@@ -1294,43 +1293,42 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // * the intensity argument (SPINE_BLEND; the spine value from SpineIntensityFromCorona
             // in double), as a float.
             double const spine = SpineIntensityFromCorona(index, count, alpha0, sphere);
-            double const blend = static_cast<double>(SPINE_BLEND);
+            double const blend = (double)SPINE_BLEND;
             float const alpha = static_cast<float>(
                 ((1.0 - blend) * sphere->GetIntensity() + spine * blend) * elem->Alpha * intensityMul);
 
             // The texture u at the inner / outer fraction,
             // t * u1 + u0 * (1 - t), as floats.
-            double const oneMinusT0 = 1.0 - static_cast<double>(t0);
-            float const uInner = static_cast<float>(static_cast<double>(t0) * shape->u1 +
-                                                    static_cast<double>(shape->u0) * oneMinusT0);
-            double const oneMinusT1 = 1.0 - static_cast<double>(t1);
-            float const uOuter = static_cast<float>(static_cast<double>(t1) * shape->u1 +
-                                                    static_cast<double>(shape->u0) * oneMinusT1);
+            double const oneMinusT0 = 1.0 - (double)t0;
+            float const uInner = static_cast<float>((double)t0 * shape->u1 +
+                                                    (double)shape->u0 * oneMinusT0);
+            double const oneMinusT1 = 1.0 - (double)t1;
+            float const uOuter = static_cast<float>((double)t1 * shape->u1 +
+                                                    (double)shape->u0 * oneMinusT1);
 
             // The colour lerps inner -> outer at the two fractions, with
             // retail's float roundings.
-            double const t0Outer0 = static_cast<double>(t0) * elem->OuterColor.r;
-            double const t0Outer1 = static_cast<double>(t0) * elem->OuterColor.g;
+            double const t0Outer0 = (double)t0 * elem->OuterColor.r;
+            double const t0Outer1 = (double)t0 * elem->OuterColor.g;
             double const t0Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t0) * elem->OuterColor.b));
+                (double)t0 * elem->OuterColor.b));
             float const innerColR = static_cast<float>(oneMinusT0 * elem->InnerColor.r + t0Outer0);
             float const innerColG = static_cast<float>(
                 static_cast<double>(static_cast<float>(oneMinusT0 * elem->InnerColor.g)) + t0Outer1);
             float const innerColB = static_cast<float>(
                 static_cast<double>(static_cast<float>(oneMinusT0 * elem->InnerColor.b)) + t0Outer2F);
             double const t1Outer0F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->OuterColor.r));
+                (double)t1 * elem->OuterColor.r));
             double const t1Outer1F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->OuterColor.g));
+                (double)t1 * elem->OuterColor.g));
             double const t1Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->OuterColor.b));
+                (double)t1 * elem->OuterColor.b));
             float const outerColR = static_cast<float>(oneMinusT1 * elem->InnerColor.r + t1Outer0F);
             float const outerColG = static_cast<float>(
                 static_cast<double>(static_cast<float>(oneMinusT1 * elem->InnerColor.g)) + t1Outer1F);
             float const outerColB = static_cast<float>(
                 static_cast<double>(static_cast<float>(oneMinusT1 * elem->InnerColor.b)) + t1Outer2F);
-            float const innerAlpha =
-                static_cast<float>(static_cast<double>(alpha) * static_cast<double>(alpha0));
+            float const innerAlpha = static_cast<float>((double)alpha * (double)alpha0);
 
             // Quad 1, base -> inner radius (base colour at alpha 0).
             Win3DTexCoord2f(shape->u0, shape->v0);

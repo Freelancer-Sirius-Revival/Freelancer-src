@@ -247,7 +247,7 @@ bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 
     m_BindCursor = cursor;
     CBoneRuntime* slot = BindOneBoneRuntime(cursor, boneInst);
-    m_BindCursor = m_BindCursor + 1;
+    ++m_BindCursor;
     return slot != nullptr;
 }
 

@@ -243,13 +243,13 @@ namespace
         {
             uint32_t v;
             std::memcpy(&v, ptr, sizeof(v));
-            return PackARGB((uint8_t)(v >> 24), (uint8_t)(v), (uint8_t)(v >> 8), (uint8_t)(v >> 16));
+            return PackARGB((uint8_t)(v >> 24), (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16));
         }
         case D3DFMT_X8B8G8R8:
         {
             uint32_t v;
             std::memcpy(&v, ptr, sizeof(v));
-            return PackARGB(255, (uint8_t)(v), (uint8_t)(v >> 8), (uint8_t)(v >> 16));
+            return PackARGB(255, (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16));
         }
         case D3DFMT_R8G8B8:
             return PackARGB(255, ptr[2], ptr[1], ptr[0]);
@@ -325,7 +325,7 @@ namespace
         const uint8_t a = (uint8_t)(argb >> 24);
         const uint8_t r = (uint8_t)(argb >> 16);
         const uint8_t g = (uint8_t)(argb >> 8);
-        const uint8_t b = (uint8_t)(argb);
+        const uint8_t b = (uint8_t)argb;
         switch (fmt)
         {
         case D3DFMT_A8R8G8B8:
@@ -979,7 +979,7 @@ namespace
             for (UINT x = 0; x < width; ++x)
             {
                 const uint32_t c = src[x];
-                row[x * 3 + 0] = (uint8_t)(c);
+                row[x * 3 + 0] = (uint8_t)c;
                 row[x * 3 + 1] = (uint8_t)(c >> 8);
                 row[x * 3 + 2] = (uint8_t)(c >> 16);
             }

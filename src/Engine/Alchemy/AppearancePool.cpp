@@ -281,7 +281,7 @@ namespace AlchemyImpl
         unsigned long mixed = ((state & 0xFF) << 8) ^ (state & 0xFF00);
         mixed |= (g_AlchemyRandCounter ^ state) & 0xFF;
         const unsigned long bit = ((state >> 14) & 1) ^ (state & 1);
-        g_AlchemyRandCounter = g_AlchemyRandCounter + 1;
+        ++g_AlchemyRandCounter;
         const unsigned long next = bit + mixed * 2;
         g_AlchemyRandState = next;
         const unsigned long byte = (next & 0xFF) ^ ((next >> 8) & 0xFF);

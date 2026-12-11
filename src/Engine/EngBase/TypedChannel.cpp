@@ -101,11 +101,11 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
                                            (const float*)keyB,
                                            (double)alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(pose);
-    const double factor = (double)(TranslationScale) * (double)(Scale);
+    const double factor = (double)TranslationScale * (double)Scale;
     Vector pos;
-    pos.x = (float)((double)(sample->Pos.x) * factor);
-    pos.y = (float)((double)(sample->Pos.y) * factor);
-    pos.z = (float)((double)(sample->Pos.z) * factor);
+    pos.x = (float)((double)sample->Pos.x * factor);
+    pos.y = (float)((double)sample->Pos.y * factor);
+    pos.z = (float)((double)sample->Pos.z * factor);
     CI3DMathEngine* math = Acquire3DMathEngine();
     Vector xformed;
     if (block != nullptr)
@@ -314,7 +314,7 @@ unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, c
     out[0] = out0;
     out[1] = out1;
     out[2] = out2;
-    const double factor = (double)(TranslationScale) * (double)(Scale);
+    const double factor = (double)TranslationScale * (double)Scale;
     out[0] = (float)(factor * (double)(out[0]));
     out[1] = (float)(factor * (double)(out[1]));
     out[2] = (float)(factor * (double)(out[2]));
@@ -589,7 +589,7 @@ unsigned long CTypedChannel::Tick(float dt)
     Archetype->GetDuration(&duration);
     // Rate >= 0 and unordered take Duration - Time.
     const double remaining = Rate < 0.0f
-                                 ? (double)(Time)
+                                 ? (double)Time
                                  : (double)duration - Time;
     // "Greater" and unordered go straight to sampling.
     if (remaining <= 0.0)
@@ -712,8 +712,8 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const double p2 = (double)d2 * (double)alpha + (double)(keyA[2]);
     const float p0Scaled = p0 * Scale;
     const float p1Scaled = p1 * Scale;
-    const double p2Scaled = p2 * (double)(Scale);
-    Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)(TranslationScale))};
+    const double p2Scaled = p2 * (double)Scale;
+    Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)TranslationScale)};
     Vector xformed;
     Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     m_Delta.x = target->x - xformed.x;
@@ -730,9 +730,9 @@ unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* lef
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
     const PosQuatSample* const leftPose = reinterpret_cast<const PosQuatSample*>(left);
     const PosQuatSample* const rightPose = reinterpret_cast<const PosQuatSample*>(right);
-    outPose->Pos.x = (float)(((double)(rightPose->Pos.x) - leftPose->Pos.x) * alpha + leftPose->Pos.x);
-    outPose->Pos.y = (float)(((double)(rightPose->Pos.y) - leftPose->Pos.y) * alpha + leftPose->Pos.y);
-    outPose->Pos.z = (float)(((double)(rightPose->Pos.z) - leftPose->Pos.z) * alpha + leftPose->Pos.z);
+    outPose->Pos.x = (float)(((double)rightPose->Pos.x - leftPose->Pos.x) * alpha + leftPose->Pos.x);
+    outPose->Pos.y = (float)(((double)rightPose->Pos.y - leftPose->Pos.y) * alpha + leftPose->Pos.y);
+    outPose->Pos.z = (float)(((double)rightPose->Pos.z - leftPose->Pos.z) * alpha + leftPose->Pos.z);
     const float blend = (float)alpha;
     CI3DMathEngine* math = Acquire3DMathEngine();
     Quaternion quat;
@@ -766,11 +766,11 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
     const unsigned long kind = this->BindOut.Kind;
     if (kind == BIND_KIND_OBJECT)
     {
-        const double factor = (double)(TranslationScale) * (double)(Scale);
+        const double factor = (double)TranslationScale * (double)Scale;
         Vector pos;
-        pos.x = (float)((double)(sample->Pos.x) * factor);
-        pos.y = (float)((double)(sample->Pos.y) * factor);
-        pos.z = (float)((double)(sample->Pos.z) * factor);
+        pos.x = (float)((double)sample->Pos.x * factor);
+        pos.y = (float)((double)sample->Pos.y * factor);
+        pos.z = (float)((double)sample->Pos.z * factor);
         CI3DMathEngine* math = Acquire3DMathEngine();
         Vector xformed;
         math->TransformMatrix(xformed, m_Orientation, pos);
@@ -889,7 +889,7 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
     float alpha = 0.0f;
     if ((PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
-        const unsigned char last = (double)(Rate) < 0.0 ? 0 : 1;
+        const unsigned char last = (double)Rate < 0.0 ? 0 : 1;
         Archetype->GetFrame(last, &keyA);
         alpha = 0.0f;
         keyB = keyA;
@@ -920,19 +920,19 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
     v.x = v.x + a[0];
     v.y = v.y + a[1];
     v.z = v.z + a[2];
-    const double factor = (double)(Scale) * (double)(TranslationScale);
-    v.x = (float)((double)(v.x) * factor);
-    v.y = (float)((double)(v.y) * factor);
-    v.z = (float)((double)(v.z) * factor);
+    const double factor = (double)Scale * (double)TranslationScale;
+    v.x = (float)((double)v.x * factor);
+    v.y = (float)((double)v.y * factor);
+    v.z = (float)((double)v.z * factor);
     Acquire3DMathEngine()->TransformMatrix(*xformed, m_Orientation, v);
 }
 
 // Retail: 0x0661c320
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
-    const float shifted = (double)(Rate) < 0.0
-                              ? (float)((double)(Time) - (double)dt)
-                              : (float)((double)(Time) + (double)dt);
+    const float shifted = (double)Rate < 0.0
+                              ? (float)((double)Time - (double)dt)
+                              : (float)((double)Time + (double)dt);
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
@@ -943,12 +943,12 @@ unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
     now.y = xformed.y + m_Delta.y;
     now.z = xformed.z + m_Delta.z;
     SampleXform(shifted, &keyA, &keyB, &alpha, &xformed);
-    const double s0 = (double)(xformed.x) + (double)(m_Delta.x);
-    const double s1 = (double)(xformed.y) + (double)(m_Delta.y);
-    const float s2 = (float)((double)(xformed.z) + (double)(m_Delta.z));
-    const float dx = (float)(s0 - (double)(now.x));
-    const double dy = s1 - (double)(now.y);
-    const double dz = (double)s2 - (double)(now.z);
+    const double s0 = (double)xformed.x + (double)m_Delta.x;
+    const double s1 = (double)xformed.y + (double)m_Delta.y;
+    const float s2 = (float)((double)xformed.z + (double)m_Delta.z);
+    const float dx = (float)(s0 - (double)now.x);
+    const double dy = s1 - (double)now.y;
+    const double dz = (double)s2 - (double)now.z;
     const double inv = 1.0 / (double)dt;
     m_StepDelta = {(float)((double)dx * inv), (float)(dy * inv), (float)(dz * inv)};
     return BitCast<unsigned long>(m_StepDelta.y);
@@ -972,10 +972,10 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     float duration = 0.0f;
     Archetype->GetDuration(&duration);
     Vector step = {0.0f, 0.0f, 0.0f};
-    const unsigned char reverse = (double)(Rate) < 0.0 ? 1 : 0;
+    const unsigned char reverse = (double)Rate < 0.0 ? 1 : 0;
     const double sampleTimeWide = reverse != 0
-                                      ? (double)(Time) - (double)ratedDt
-                                      : (double)(Time) + (double)ratedDt;
+                                      ? (double)Time - (double)ratedDt
+                                      : (double)Time + (double)ratedDt;
     const float sampleTime = (float)sampleTimeWide;
     unsigned char crossed = 0;
     if (reverse != 0)
@@ -995,11 +995,11 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     lerp.x = keyA[0] + lerp.x;
     lerp.y = keyA[1] + lerp.y;
     lerp.z = keyA[2] + lerp.z;
-    const double factor = (double)(Scale) * (double)(TranslationScale);
+    const double factor = (double)Scale * (double)TranslationScale;
     Vector now;
-    now.x = (float)((double)(lerp.x) * factor);
-    now.y = (float)((double)(lerp.y) * factor);
-    now.z = (float)((double)(lerp.z) * factor);
+    now.x = (float)((double)lerp.x * factor);
+    now.y = (float)((double)lerp.y * factor);
+    now.z = (float)((double)lerp.z * factor);
 
     if (crossed != 0 && (LoopFlags & LOOP_FLAG_LOOP) != 0)
     {
@@ -1021,9 +1021,9 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
         lerp.y = lerp.y + keyA[1];
         lerp.z = lerp.z + keyA[2];
         Vector wrapped;
-        wrapped.x = (float)((double)(lerp.x) * factor - (double)(endB.x));
-        wrapped.y = (float)((double)(lerp.y) * factor - (double)(endB.y));
-        wrapped.z = (float)((double)(lerp.z) * factor - (double)(endB.z));
+        wrapped.x = (float)((double)lerp.x * factor - (double)endB.x);
+        wrapped.y = (float)((double)lerp.y * factor - (double)endB.y);
+        wrapped.z = (float)((double)lerp.z * factor - (double)endB.z);
         step.x = wrapped.x + step.x;
         step.y = step.y + wrapped.y;
         step.z = step.z + wrapped.z;
@@ -1032,15 +1032,13 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
                                      (const unsigned char**)(&keyB), &alpha) == 0)
     {
         Vector diff = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
-        const float shifted0 = (float)((double)(diff.x) * (double)alpha +
-                                                  (double)(keyA[0]));
-        const float shifted1 = (float)((double)(diff.y) * (double)alpha +
-                                                  (double)(keyA[1]));
+        const float shifted0 = (float)((double)diff.x * (double)alpha + (double)(keyA[0]));
+        const float shifted1 = (float)((double)diff.y * (double)alpha + (double)(keyA[1]));
         const float diff2Alpha = diff.z * alpha;
         const float shifted2 = diff2Alpha + keyA[2];
         const float scaled1 = (float)((double)shifted1 * factor);
         const float scaled2 = (float)((double)shifted2 * factor);
-        step.x = (float)((double)shifted0 * factor - (double)(now.x));
+        step.x = (float)((double)shifted0 * factor - (double)now.x);
         step.y = scaled1 - now.y;
         step.z = scaled2 - now.z;
     }

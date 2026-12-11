@@ -910,14 +910,14 @@ namespace
         int xBits = BitCast<int>(x);
         int const yBits = 0x5f3759df - (xBits >> 1);
         float y = BitCast<float>(yBits);
-        return (1.5f - static_cast<double>(y) * y * x * 0.5f) * y;
+        return (1.5f - (double)y * y * x * 0.5f) * y;
     }
 
     // The MSVCRT _ftol conversion: truncation toward zero; the callers here keep the low 32
     // bits.
     unsigned CloudsFtol(double x)
     {
-        return (unsigned)static_cast<long long>(x);
+        return (unsigned)(long long)x;
     }
 
     void LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
@@ -974,10 +974,9 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     AlignUp(w);
 
     float const radius = m_CloudRadius;
-    float const aheadThreshold =
-        static_cast<float>(static_cast<double>(m_CentreAhead) * 0.8f);
+    float const aheadThreshold = static_cast<float>((double)m_CentreAhead * 0.8f);
     int const vertTotal = m_PuffCount * 6;
-    float const innerRadius = static_cast<float>(static_cast<double>(radius) * 0.7f);
+    float const innerRadius = static_cast<float>((double)radius * 0.7f);
     int vertCount = 0;
 
     // Three {pointer, stride} cursors.
@@ -1050,12 +1049,11 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     float p[3];
     double pzZero = 0.0;
     {
-        double const inv = CloudsInvSqrt(static_cast<float>(
-            static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y));
+        double const inv = CloudsInvSqrt(static_cast<float>((double)v.x * v.x + (double)v.y * v.y));
         p[0] = static_cast<float>(v.x * inv);
         p[1] = static_cast<float>(v.y * inv);
         double const pz = inv * 0.0f;
-        p[2] = static_cast<float>(pz);
+        p[2] = (float)pz;
         pzZero = pz * 0.0f;
     }
 
@@ -1063,26 +1061,25 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     float q[3];
     q[0] = static_cast<float>(p[1] - pzZero);
     q[1] = static_cast<float>(pzZero - p[0]);
-    q[2] = static_cast<float>(static_cast<double>(p[0]) * 0.0f - static_cast<double>(p[1]) * 0.0f);
+    q[2] = static_cast<float>((double)p[0] * 0.0f - (double)p[1] * 0.0f);
 
     // q normalised, in the original's summation order.
     {
         float const lenSq = static_cast<float>(
-            (static_cast<double>(q[1]) * q[1] + static_cast<double>(q[2]) * q[2]) +
-            static_cast<double>(q[0]) * q[0]);
+            ((double)q[1] * q[1] + (double)q[2] * q[2]) +
+            (double)q[0] * q[0]);
         double const inv = CloudsInvSqrt(lenSq);
         q[0] = static_cast<float>(q[0] * inv);
         q[1] = static_cast<float>(q[1] * inv);
         q[2] = static_cast<float>(q[2] * inv);
     }
 
-    float const radiusSq = static_cast<float>(static_cast<double>(radius) * radius);
-    float const innerSq = static_cast<float>(static_cast<double>(innerRadius) * innerRadius);
-    float const invRing =
-        static_cast<float>(1.0f / (static_cast<double>(radiusSq) - innerSq));
+    float const radiusSq = static_cast<float>((double)radius * radius);
+    float const innerSq = static_cast<float>((double)innerRadius * innerRadius);
+    float const invRing = static_cast<float>(1.0f / ((double)radiusSq - innerSq));
     float const nearLo = m_NearFadeStart;
     float const nearHi = m_NearFadeEnd;
-    float const invNear = static_cast<float>(1.0f / (static_cast<double>(nearHi) - nearLo));
+    float const invNear = static_cast<float>(1.0f / ((double)nearHi - nearLo));
 
     VertexMemoryLock desc = {};
     NebulaCloudPuff** const table = m_PuffTable;
@@ -1090,15 +1087,15 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     for (int i = 0; i < m_PuffCount; ++i)
     {
         // The puff must be active and not hidden.
-        float alpha = static_cast<float>(static_cast<double>(m_PuffMaxAlpha) * m_Fade);
+        float alpha = static_cast<float>((double)m_PuffMaxAlpha * m_Fade);
         NebulaCloudPuff* const puff = table[i];
         if (puff->Active == 0 || puff->Hidden != 0)
             continue;
 
         Vector vp;
         CloudsMath()->InverseTransform(vp, camXform, puff->Position);
-        double const depth = -static_cast<double>(vp.z);
-        puff->ViewDepth = static_cast<float>(depth);
+        double const depth = -(double)vp.z;
+        puff->ViewDepth = (float)depth;
 
         // The ordered/unordered outcome of every compare below is the original's.
         if (depth < nearLo)
@@ -1110,13 +1107,12 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             t = {0.0f, 0.0f, -m_CentreAhead};
             Vector d;
             Win3DVec3Sub(&d, &t, &vp);
-            double const dist2 = (static_cast<double>(d.z) * d.z + static_cast<double>(d.y) * d.y) +
-                                 static_cast<double>(d.x) * d.x;
-            float const dist2f = static_cast<float>(dist2);
+            double const dist2 = ((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x;
+            float const dist2f = (float)dist2;
             if (dist2 > radiusSq)
                 continue;
             if (dist2f > innerSq)
-                alpha = static_cast<float>(((static_cast<double>(radiusSq) - dist2f) * alpha) * invRing);
+                alpha = static_cast<float>((((double)radiusSq - dist2f) * alpha) * invRing);
         }
         // 0.02 as a double.
         if (alpha < 0.02)
@@ -1134,7 +1130,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (puffDepth <= nearLo)
             continue;
         if (puffDepth < nearHi)
-            alpha2 = static_cast<float>(((static_cast<double>(puffDepth) - nearLo) * alpha) * invNear);
+            alpha2 = static_cast<float>((((double)puffDepth - nearLo) * alpha) * invNear);
         if (alpha2 < 0.02)
             continue;
 
@@ -1217,15 +1213,15 @@ void NebulaClouds::AlignUp(Vector const& w)
     // c1 = n x w (n = m_Up), each component stored as a float.
     float* const n = &m_Up.x;
     float c1[3];
-    c1[0] = static_cast<float>(static_cast<double>(w.z) * n[1] - static_cast<double>(w.y) * n[2]);
-    c1[1] = static_cast<float>(static_cast<double>(w.x) * n[2] - static_cast<double>(w.z) * n[0]);
-    c1[2] = static_cast<float>(static_cast<double>(w.y) * n[0] - static_cast<double>(w.x) * n[1]);
+    c1[0] = static_cast<float>((double)w.z * n[1] - (double)w.y * n[2]);
+    c1[1] = static_cast<float>((double)w.x * n[2] - (double)w.z * n[0]);
+    c1[2] = static_cast<float>((double)w.y * n[0] - (double)w.x * n[1]);
 
     // c2 = w x c1, copied to n.
     float c2[3];
-    c2[0] = static_cast<float>(static_cast<double>(w.y) * c1[2] - static_cast<double>(w.z) * c1[1]);
-    c2[1] = static_cast<float>(static_cast<double>(w.z) * c1[0] - static_cast<double>(w.x) * c1[2]);
-    c2[2] = static_cast<float>(static_cast<double>(w.x) * c1[1] - static_cast<double>(w.y) * c1[0]);
+    c2[0] = static_cast<float>((double)w.y * c1[2] - (double)w.z * c1[1]);
+    c2[1] = static_cast<float>((double)w.z * c1[0] - (double)w.x * c1[2]);
+    c2[2] = static_cast<float>((double)w.x * c1[1] - (double)w.y * c1[0]);
     n[0] = c2[0];
     n[1] = c2[1];
     n[2] = c2[2];
@@ -1233,8 +1229,8 @@ void NebulaClouds::AlignUp(Vector const& w)
     // n normalised through CloudsInvSqrt.
     {
         float const lenSq = static_cast<float>(
-            (static_cast<double>(n[0]) * n[0] + static_cast<double>(n[1]) * n[1]) +
-            static_cast<double>(n[2]) * n[2]);
+            ((double)n[0] * n[0] + (double)n[1] * n[1]) +
+            (double)n[2] * n[2]);
         double const inv = CloudsInvSqrt(lenSq);
         n[0] = static_cast<float>(inv * n[0]);
         n[1] = static_cast<float>(inv * n[1]);
@@ -1269,21 +1265,21 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
     unsigned diffuse = 0;
     if (alphaFlag != 0)
     {
-        unsigned const r = CloudsFtol(static_cast<double>(col[0]) * 255.0f);
-        unsigned const a = CloudsFtol(static_cast<double>(alpha2) * 255.0f);
+        unsigned const r = CloudsFtol((double)col[0] * 255.0f);
+        unsigned const a = CloudsFtol((double)alpha2 * 255.0f);
         unsigned word = ((r & 0xff) | (a << 8)) << 8;
-        unsigned const g = CloudsFtol(static_cast<double>(col[1]) * 255.0f);
+        unsigned const g = CloudsFtol((double)col[1] * 255.0f);
         word = (word | (g & 0xff)) << 8;
-        unsigned const bl = CloudsFtol(static_cast<double>(col[2]) * 255.0f);
+        unsigned const bl = CloudsFtol((double)col[2] * 255.0f);
         diffuse = word | (bl & 0xff);
     }
     else
     {
-        unsigned const r = CloudsFtol((static_cast<double>(col[0]) * alpha2) * 255.0f);
+        unsigned const r = CloudsFtol(((double)col[0] * alpha2) * 255.0f);
         unsigned word = (r | 0xffffff00) << 8;
-        unsigned const g = CloudsFtol((static_cast<double>(col[1]) * alpha2) * 255.0f);
+        unsigned const g = CloudsFtol(((double)col[1] * alpha2) * 255.0f);
         word = (word | (g & 0xff)) << 8;
-        unsigned const bl = CloudsFtol((static_cast<double>(col[2]) * alpha2) * 255.0f);
+        unsigned const bl = CloudsFtol(((double)col[2] * alpha2) * 255.0f);
         diffuse = word | (bl & 0xff);
     }
     return diffuse;

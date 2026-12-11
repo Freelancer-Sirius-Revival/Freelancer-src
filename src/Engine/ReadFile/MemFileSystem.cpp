@@ -134,17 +134,17 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
 {
     char* dest = destArg;
     const char* src = srcArg;
-    const long destChars = (long)(destCharsArg);
+    const long destChars = (long)destCharsArg;
     int result = 1;
     if (destChars <= 0)
         return 0;
     if (src[0] == '\\' || src[0] == '/')
     {
-        std::strncpy(dest, src, (size_t)(destChars));
+        std::strncpy(dest, src, (size_t)destChars);
         dest[destChars - 1] = '\0';
         return 1;
     }
-    std::strncpy(dest, m_RootPath, (size_t)(destChars));
+    std::strncpy(dest, m_RootPath, (size_t)destChars);
     if (src[0] == '.')
     {
         if (IsJoinSeparator(src[1]))
@@ -176,7 +176,7 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
     const long length = (long)(std::strlen(dest));
     const long remaining = destChars - length;
     if (remaining > 0)
-        std::strncpy(dest + length, src, (size_t)(remaining));
+        std::strncpy(dest + length, src, (size_t)remaining);
     return result;
 }
 
@@ -192,7 +192,7 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
         return -1;
     if (highOut != 0)
         *highOut = 0;
-    return (int)(m_MappedPos);
+    return (int)m_MappedPos;
 }
 
 int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, unsigned long size,
@@ -321,5 +321,5 @@ int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLo
     m_MappedPos = newPos;
     if (offHighOut != 0)
         *offHighOut = 0;
-    return (int)(newPos);
+    return (int)newPos;
 }

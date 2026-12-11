@@ -255,15 +255,13 @@ void AsteroidBand::BakeLighting()
     // (system ambient / 255 + ambient_increase) * the tinted ambient. Red is rounded to float
     // at every step; green keeps the scaled byte and the sum unrounded, blue the sum.
     unsigned char const* const ambientBytes = StarSysAmbientColor();
-    double const green255 = static_cast<double>(ambientBytes[1]) * BAND_INV255;
-    float const blue255 = static_cast<float>(ambientBytes[2]) * BAND_INV255;
+    double const green255 = (double)ambientBytes[1] * BAND_INV255;
+    float const blue255 = (float)ambientBytes[2] * BAND_INV255;
     ColorRGB ambient;
-    ambient.r = (static_cast<float>(ambientBytes[0]) * BAND_INV255 + m_AmbientIncrease.r) *
-                 m_TintedAmbient.r;
+    ambient.r = ((float)ambientBytes[0] * BAND_INV255 + m_AmbientIncrease.r) * m_TintedAmbient.r;
     ambient.g = static_cast<float>((green255 + m_AmbientIncrease.g) *
                                     m_TintedAmbient.g);
-    ambient.b = static_cast<float>(
-        (static_cast<double>(blue255) + m_AmbientIncrease.b) * m_TintedAmbient.b);
+    ambient.b = static_cast<float>(((double)blue255 + m_AmbientIncrease.b) * m_TintedAmbient.b);
 
     // LIGHT_DIRECTIONAL lights only, at most four: direction (normalised, no zero guard) then
     // colour. The sample's result is not read, and every sample adds to ambient.
@@ -278,8 +276,8 @@ void AsteroidBand::BakeLighting()
         light->Sample(&zonePos.x, dir, &ambient.r, dir + 3);
         ++dirCount;
         double const inv =
-            1.0 / sqrt((static_cast<double>(dir[0]) * dir[0] + static_cast<double>(dir[1]) * dir[1]) +
-                       static_cast<double>(dir[2]) * dir[2]);
+            1.0 / sqrt(((double)dir[0] * dir[0] + (double)dir[1] * dir[1]) +
+                       (double)dir[2] * dir[2]);
         dir[0] = static_cast<float>(dir[0] * inv);
         dir[1] = static_cast<float>(dir[1] * inv);
         dir[2] = static_cast<float>(dir[2] * inv);
@@ -290,7 +288,7 @@ void AsteroidBand::BakeLighting()
     ambient.g = ambient.g * scale;
     ambient.b = ambient.b * scale;
 
-    double const softDenom = static_cast<double>(BAND_LIGHT_SOFT) + 1.0f;
+    double const softDenom = (double)BAND_LIGHT_SOFT + 1.0f;
     for (int p = 0; p < m_ParticleCount; ++p)
     {
         AsteroidBandParticle* const part = &m_Particles[p];
@@ -303,23 +301,22 @@ void AsteroidBand::BakeLighting()
             Vector const* const n = &part->Normal;
             // Summed x, z, then y. The first test reads the unrounded dot, everything after
             // it the float copy.
-            double const dot = (static_cast<double>(dir[0]) * n->x + static_cast<double>(dir[2]) * n->z) +
-                               static_cast<double>(dir[1]) * n->y;
-            float const dotF = static_cast<float>(dot);
+            double const dot = ((double)dir[0] * n->x + (double)dir[2] * n->z) +
+                               (double)dir[1] * n->y;
+            float const dotF = (float)dot;
             if (-BAND_LIGHT_SOFT < dot)
             {
-                double const t = (static_cast<double>(BAND_LIGHT_SOFT) + dotF) / softDenom;
+                double const t = ((double)BAND_LIGHT_SOFT + dotF) / softDenom;
                 for (int c = 0; c < 3; ++c)
                     back[c] = back[c] + static_cast<float>(
-                                            static_cast<double>(color[c]) * m_TintedDiffuse[c] * t);
+                                            (double)color[c] * m_TintedDiffuse[c] * t);
             }
             if (!(-BAND_LIGHT_SOFT < -dotF))
                 continue;
 
             double const t = (static_cast<double>(-dotF) + BAND_LIGHT_SOFT) / softDenom;
             for (int c = 0; c < 3; ++c)
-                front[c] = front[c] + static_cast<float>(
-                                          static_cast<double>(color[c]) * m_TintedDiffuse[c] * t);
+                front[c] = front[c] + static_cast<float>((double)color[c] * m_TintedDiffuse[c] * t);
         }
         // Capped from above only; 1.0 and NaN become 1.0.
         for (int c = 0; c < 3; ++c)
@@ -342,8 +339,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     float const dx = camPos->x - Pos.x;
     float const dy = camPos->y - Pos.y;
     float const dz = camPos->z - Pos.z;
-    double const distSq = (static_cast<double>(dx) * dx + static_cast<double>(dz) * dz) +
-                          static_cast<double>(dy) * dy;
+    double const distSq = ((double)dx * dx + (double)dz * dz) + (double)dy * dy;
 
     // inside is set only by the inner branch. Each compare is ordered (NaN takes the
     // "else" way).
@@ -360,7 +356,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
         }
         else
         {
-            *newFade = static_cast<float>((outerSq - distSq) / (outerSq - farSq));
+            *newFade = (float)((outerSq - distSq) / (outerSq - farSq));
         }
     }
     else if (distSq < innerSq)
@@ -370,7 +366,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     }
     else
     {
-        *newFade = static_cast<float>((distSq - innerSq) / (nearSq - innerSq));
+        *newFade = (float)((distSq - innerSq) / (nearSq - innerSq));
     }
 
     if (!(*newFade > 0.0f) && !inside)
@@ -382,7 +378,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     double const dot = (dz * inv * n->z + dy * inv * n->y) + dx * inv * n->x;
     Facing = (dot > 0.0) ? 1 : 0;
     // |dot| rounded to float.
-    float const absDot = static_cast<float>(fabs(dot));
+    float const absDot = (float)fabs(dot);
     if (absDot < 0.3f)
     {
         *newFade = 0.0f;
@@ -400,7 +396,7 @@ void AsteroidBand::Update(Vector const* camPos)
 {
     if (m_Lit == 0)
     {
-        m_UpdateCount = m_UpdateCount + 1;
+        ++m_UpdateCount;
         if (m_UpdateCount > 1)
             BakeLighting();
     }

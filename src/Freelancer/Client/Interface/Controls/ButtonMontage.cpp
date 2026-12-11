@@ -231,10 +231,10 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
     ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
-    unsigned long const argb = (static_cast<unsigned long>(rgba[3]) << 24) |
-                               (static_cast<unsigned long>(rgba[0]) << 16) |
-                               (static_cast<unsigned long>(rgba[1]) << 8) |
-                               static_cast<unsigned long>(rgba[2]);
+    unsigned long const argb = ((unsigned long)rgba[3] << 24) |
+                               ((unsigned long)rgba[0] << 16) |
+                               ((unsigned long)rgba[1] << 8) |
+                               (unsigned long)rgba[2];
     ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), position, argb, size, angle, 0);
     return true;
 }

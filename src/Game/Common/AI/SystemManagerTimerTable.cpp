@@ -614,7 +614,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // The rounded Speed is used later, but the test compares the unrounded length
     // (unordered continues).
     double const speedExact = LengthX87(ownerVelocity);
-    float const speed = (float)(speedExact);
+    float const speed = (float)speedExact;
     if (speedExact < 5.0)
         return nullptr;
 
@@ -645,7 +645,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         (double)(Behavior_QueryChainedRadiusEffect(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
         + 6.0;
-    float const lookAheadTime = (float)(lookAheadTimeExact);
+    float const lookAheadTime = (float)lookAheadTimeExact;
     double const reach = lookAheadTimeExact * speed;
     float const reachSq = (float)(reach * reach);
 
@@ -725,16 +725,16 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         // sum stays unrounded in retail's operand order.
         Vector const toCandidate = Sub(candidate.CachedPos, ownerXform.translation);
         double const aheadDot =
-            ((double)(heading.x) * toCandidate.x + (double)(heading.z) * toCandidate.z) +
-            (double)(heading.y) * toCandidate.y;
+            ((double)heading.x * toCandidate.x + (double)heading.z * toCandidate.z) +
+            (double)heading.y * toCandidate.y;
         if (aheadDot < 0.0)
             continue;
 
         // Inside the look-ahead? Reject on a strict toCandidateLenSq > reachSq (unrounded vs
         // float).
         double const toCandidateLenSq =
-            ((double)(toCandidate.x) * toCandidate.x + (double)(toCandidate.z) * toCandidate.z) +
-            (double)(toCandidate.y) * toCandidate.y;
+            ((double)toCandidate.x * toCandidate.x + (double)toCandidate.z * toCandidate.z) +
+            (double)toCandidate.y * toCandidate.y;
         if (toCandidateLenSq > reachSq)
             continue;
 
@@ -837,9 +837,9 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
             // unrounded and rounds the sum once.
             Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
             Vector const ownerEnd{
-                (float)((double)(heading.x) * ownerTravel + ownerXform.translation.x),
-                (float)((double)(heading.y) * ownerTravel + ownerXform.translation.y),
-                (float)((double)(heading.z) * ownerTravel + ownerXform.translation.z) };
+                (float)((double)heading.x * ownerTravel + ownerXform.translation.x),
+                (float)((double)heading.y * ownerTravel + ownerXform.translation.y),
+                (float)((double)heading.z * ownerTravel + ownerXform.translation.z) };
 
             // impactTime is never read; only the boolean is used.
             float impactTime = 0.0f;
@@ -856,14 +856,14 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         // ---- nearest wins ----
         // The fast length CmnAiSteer::InlineFastLength. The new best must be
         // strictly nearer; ties and NaN keep the earlier candidate.
-        double const dx = (double)(candidatePos.x) - ownerXform.translation.x;
-        double const dy = (double)(candidatePos.y) - ownerXform.translation.y;
-        double const dz = (double)(candidatePos.z) - ownerXform.translation.z;
+        double const dx = (double)candidatePos.x - ownerXform.translation.x;
+        double const dy = (double)candidatePos.y - ownerXform.translation.y;
+        double const dz = (double)candidatePos.z - ownerXform.translation.z;
         double const separationSq = (dz * dz + dy * dy) + dx * dx;
         double const distance = InlineFastLength(separationSq);
         if (distance < bestDistance)
         {
-            bestDistance = (float)(distance);
+            bestDistance = (float)distance;
             result = candidate.Iface;
         }
     }

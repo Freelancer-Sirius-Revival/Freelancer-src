@@ -347,7 +347,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 // Retail: 0x06c23df0
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
-    *out = (int)(m_Owner->Vertices.SrcCount);
+    *out = (int)m_Owner->Vertices.SrcCount;
     return 0;
 }
 

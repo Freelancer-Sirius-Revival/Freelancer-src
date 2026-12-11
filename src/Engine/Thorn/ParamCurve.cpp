@@ -846,7 +846,7 @@ namespace
                 // Less or equal breaks; greater and unordered advance.
                 if (record.t <= m_Knots[insertAt].t)
                     break;
-                insertAt = insertAt + 1;
+                ++insertAt;
             }
 
             const unsigned int available = (unsigned int)m_KnotCapacity -

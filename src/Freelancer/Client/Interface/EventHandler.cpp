@@ -161,12 +161,12 @@ void CEventHandler::RemoveCancelHandler(int skip)
         {
             if (skip != 0)
             {
-                skip = skip - 1;
+                --skip;
                 ++it;
                 continue;
             }
             it = g_HUDCmdCancelNodes->erase(it);
-            g_HUDCmdCancelCount = g_HUDCmdCancelCount - 1;
+            --g_HUDCmdCancelCount;
             continue;
         }
         ++it;
@@ -178,7 +178,7 @@ void CEventHandler::PushCancelHandler(int skip)
 {
     RemoveCancelHandler(skip);
     g_HUDCmdCancelNodes->push_back(this);
-    g_HUDCmdCancelCount = g_HUDCmdCancelCount + 1;
+    ++g_HUDCmdCancelCount;
 }
 
 // Retail: 0x00576010
@@ -212,7 +212,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
             entry.Handler != g_HUDCmdMode1Filter)
             continue;
         collected[count] = entry.Handler;
-        count = count + 1;
+        ++count;
     }
 
     // Called in reverse order; non-zero consumes.
@@ -236,7 +236,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     // event counts as consumed.
     CEventHandler* const cancelled = g_HUDCmdCancelNodes->back();
     g_HUDCmdCancelNodes->pop_back();
-    g_HUDCmdCancelCount = g_HUDCmdCancelCount - 1;
+    --g_HUDCmdCancelCount;
     cancelled->OnEvent(USER_STACKABLE_CANCEL);
     return 1;
 }

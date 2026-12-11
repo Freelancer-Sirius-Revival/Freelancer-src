@@ -28,14 +28,14 @@ namespace
 
     char FoldUTFWildChar(char value)
     {
-        const unsigned char byte = (unsigned char)(value);
+        const unsigned char byte = (unsigned char)value;
         if (byte >= 0x80)
             return (char)(g_UTFFoldBelowTable[byte - 0x80]);
         if (byte >= 'A' && byte <= 'Z')
             return (char)(byte + ('a' - 'A'));
         if (byte == '\\')
             return '/';
-        return (char)(byte);
+        return (char)byte;
     }
 
     // Recursive '*' / '?' matcher (UTF Find, not DOS FindFirst). No argument checks.
@@ -133,7 +133,7 @@ namespace
     // DosDateTimeToFileTime; the BOOL result is ignored.
     void UTFPackedToFileTime(unsigned long packed, FILETIME* out)
     {
-        DosDateTimeToFileTime((WORD)(packed), (WORD)(packed >> 16), out);
+        DosDateTimeToFileTime((WORD)packed, (WORD)(packed >> 16), out);
     }
 
     const char* FindUTFComponentEnd(const char* cursor)
@@ -248,7 +248,7 @@ bool UTFWalker::CloseHandle(UTFHandle* handle)
     if (handle != nullptr)
     {
         handle->Node = nullptr;
-        m_FreeCount = m_FreeCount + 1;
+        ++m_FreeCount;
     }
     return true;
 }
@@ -303,7 +303,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     else
     {
         // A zero pointer sum returns -1 without setting m_LastError.
-        if ((unsigned long)(root) + ReadUTFDword(node, 0x04) == 0)
+        if ((unsigned long)root + ReadUTFDword(node, 0x04) == 0)
             return -1;
         first = root + ReadUTFDword(node, 0x04);
         remaining = ReadUTFDword(node, 0x08);
@@ -317,8 +317,8 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         slotIndex = 0;
         while (slotIndex < 4 && block->Slots[slotIndex].Next != nullptr)
         {
-            slotIndex = slotIndex + 1;
-            index = index + 1;
+            ++slotIndex;
+            ++index;
         }
         if (slotIndex < 4)
             break;
@@ -347,7 +347,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         FindClose(id);
         return -1;
     }
-    return (int)(id);
+    return (int)id;
 }
 
 int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
@@ -416,7 +416,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     while (name[length] != '\0' && length < MAX_PATH - 1)
     {
         out->cFileName[length] = name[length];
-        length = length + 1;
+        ++length;
     }
     out->cFileName[length] = '\0';
     out->cAlternateFileName[0] = '\0';
@@ -554,7 +554,7 @@ UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
         {
             if (it->Node == nullptr)
             {
-                m_FreeCount = m_FreeCount - 1;
+                --m_FreeCount;
                 it->Node = node;
                 it->Position = 0;
                 return &*it;
@@ -593,7 +593,7 @@ void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
     }
     if (slot->Remaining > 1)
     {
-        slot->Remaining = slot->Remaining - 1;
+        --slot->Remaining;
         slot->Next = slot->Next + 0x0C;
         return;
     }

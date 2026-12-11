@@ -48,8 +48,8 @@ unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, un
         unsigned long long wide = (unsigned long long)limbs[index] * (unsigned long long)digit + carry;
         dest[index] = (unsigned int)wide;
         carry = (unsigned int)(wide >> 32);
-        index = index + 1;
-        left = left - 1;
+        ++index;
+        --left;
     }
     while (left != 0);
     return carry;
@@ -107,7 +107,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
         frame[index * 2 + 5u] = 0;
         frame[0x88 + index] = limbL;
         frame[0xc9 + index] = limbR;
-        index = index + 1;
+        ++index;
         wide = (unsigned long long)limbL * (unsigned long long)limbR;
         prodLo = (unsigned int)wide;
         prodHi = (unsigned int)(wide >> 32);
@@ -209,7 +209,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
             borrow = SubBorrow(pair0, pair1, borrow, &low);
             borrow = SubBorrow(next0, next1, borrow, &high);
             at = at + 4;
-            half = half - 1;
+            --half;
             out[-1] = low;
             diff = high;
         }
@@ -228,7 +228,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
         unsigned int* out = dest;
         borrow = SubBorrow(frame[at], frame[at + 1], 0, &first);
         borrow = SubBorrow(frame[at + 2], frame[at + 3], borrow, &second);
-        half = half - 1;
+        --half;
         out[0] = first;
         do
         {
@@ -243,7 +243,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
             borrow = SubBorrow(pair0, pair1, borrow, &low);
             borrow = SubBorrow(next0, next1, borrow, &high);
             at = at + 4;
-            half = half - 1;
+            --half;
             out[0] = low;
             second = high;
         }
@@ -277,8 +277,8 @@ long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsign
         unsigned int limb = left[index];
         diff[index] = limb - borrow;
         borrow = (limb < borrow) ? 1u : 0u;
-        index = index + 1;
-        remain = remain - 1;
+        ++index;
+        --remain;
         if (borrow == 0 && remain != 0)
         {
             break;
@@ -294,8 +294,8 @@ long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsign
     while (remain != 0)
     {
         diff[index] = left[index];
-        index = index + 1;
-        remain = remain - 1;
+        ++index;
+        --remain;
     }
     return 0;
 }
@@ -319,7 +319,7 @@ unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int lef
     if (carry != 0)
     {
         ((unsigned int*)dest)[length] = (unsigned int)carry;
-        length = length + 1;
+        ++length;
     }
     return length;
 }
@@ -360,7 +360,7 @@ void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCou
     while (index != shortCount)
     {
         dest[index + longCount] = Movie_AddScaledLimbs((int)longLimbs, shortLimbs[index], dest + index, (int)longCount);
-        index = index + 1;
+        ++index;
     }
 }
 

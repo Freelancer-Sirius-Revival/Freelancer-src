@@ -431,7 +431,7 @@ double const RAND_ALIGNED_DOT = 0.998;
 // The product stays unrounded.
 double RandUnit()
 {
-    return (double)(rand()) * (double)(RAND_UNIT_SCALE);
+    return (double)(rand()) * (double)RAND_UNIT_SCALE;
 }
 } // namespace
 
@@ -443,12 +443,11 @@ Vector __cdecl RandomVector(float radius)
     float const x = (float)(rand() - 0x3fff);
     float const y = (float)(rand() - 0x3fff);
     double const z = (double)(rand() - 0x3fff);
-    double const scale = (double)(radius) /
-        sqrt(z * z + (double)(y) * y + (double)(x) * x);
+    double const scale = (double)radius / sqrt(z * z + (double)y * y + (double)x * x);
 
     Vector result;
-    result.x = (float)((double)(x) * scale);
-    result.y = (float)((double)(y) * scale);
+    result.x = (float)((double)x * scale);
+    result.y = (float)((double)y * scale);
     result.z = (float)(scale * z);
     return result;
 }
@@ -460,15 +459,15 @@ Vector __cdecl RandomOnUnitSphere()
     float const u1 = (float)(RandUnit());
     float const u2 = (float)(RandUnit());
 
-    double const cosRaw = (double)(u1) + (double)(u1) - 1.0;
-    float cosTheta = (float)(cosRaw);
+    double const cosRaw = (double)u1 + (double)u1 - 1.0;
+    float cosTheta = (float)cosRaw;
     if (cosRaw < -1.0)
         cosTheta = -1.0f;
     if (cosTheta > 1.0f)
         cosTheta = 1.0f;
 
-    double const theta = acos((double)(cosTheta));
-    double const phi = (double)(u2) * RAND_TWO_PI;
+    double const theta = acos((double)cosTheta);
+    double const phi = (double)u2 * RAND_TWO_PI;
     double const sinTheta = X87Sin(theta);
 
     Vector result;
@@ -485,14 +484,14 @@ Vector __cdecl RandomInsideSphere(float radius)
     float const scaled = (float)(pow(RandUnit(), RAND_ONE_THIRD) * radius);
 
     double const cosRaw = RandUnit() * 2.0 - 1.0;
-    float const cosTheta = (float)(cosRaw);
+    float const cosTheta = (float)cosRaw;
     float const sinScaled = (float)(X87Sin(acos(cosRaw)) * scaled);
 
     double const phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * sinScaled);
-    result.y = (float)((double)(cosTheta) * scaled);
+    result.y = (float)((double)cosTheta * scaled);
     result.z = (float)(X87Cos(phi) * sinScaled);
     return result;
 }
@@ -523,7 +522,7 @@ Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
-    result.y = (float)(((double)(halfHeight) - negHalfHeight) * t + negHalfHeight);
+    result.y = (float)(((double)halfHeight - negHalfHeight) * t + negHalfHeight);
     result.z = (float)(X87Cos(phi) * scaled);
     return result;
 }
@@ -537,15 +536,15 @@ Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
     float const scaledC = (float)(pow(RandUnit(), RAND_ONE_THIRD) * c);
 
     double const cosRaw = RandUnit() * 2.0 - 1.0;
-    float const cosTheta = (float)(cosRaw);
+    float const cosTheta = (float)cosRaw;
     float const sinTheta = X87SinF(acos(cosRaw));
 
     double const phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
-    result.x = (float)(X87Sin(phi) * ((double)(sinTheta) * scaledA));
-    result.y = (float)((double)(cosTheta) * scaledB);
-    result.z = (float)(X87Cos(phi) * ((double)(sinTheta) * scaledC));
+    result.x = (float)(X87Sin(phi) * ((double)sinTheta * scaledA));
+    result.y = (float)((double)cosTheta * scaledB);
+    result.z = (float)(X87Cos(phi) * ((double)sinTheta * scaledC));
     return result;
 }
 
@@ -553,14 +552,14 @@ Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 // Retail: 0x0631dc80
 Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 {
-    float const scaled = (float)(sqrt(RandUnit()) * ((double)(outer) - inner) + inner);
+    float const scaled = (float)(sqrt(RandUnit()) * ((double)outer - inner) + inner);
     float const negHalfHeight = -halfHeight;
     double const t = RandUnit();
     double const phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
-    result.y = (float)(((double)(halfHeight) - negHalfHeight) * t + negHalfHeight);
+    result.y = (float)(((double)halfHeight - negHalfHeight) * t + negHalfHeight);
     result.z = (float)(X87Cos(phi) * scaled);
     return result;
 }
@@ -571,33 +570,33 @@ Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 // Retail: 0x0631deb0
 Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 {
-    double const zeroZ = (double)(dir.z) * RAND_ZERO;
-    float const axisX = (float)((double)(dir.y) - zeroZ);
+    double const zeroZ = (double)dir.z * RAND_ZERO;
+    float const axisX = (float)((double)dir.y - zeroZ);
     float const axisY = (float)(zeroZ - dir.x);
-    float const zeroX = (float)((double)(dir.x) * RAND_ZERO);
-    float const zeroY = (float)((double)(dir.y) * RAND_ZERO);
-    float const axisZ = (float)((double)(zeroX) - zeroY);
+    float const zeroX = (float)((double)dir.x * RAND_ZERO);
+    float const zeroY = (float)((double)dir.y * RAND_ZERO);
+    float const axisZ = (float)((double)zeroX - zeroY);
 
-    double const halfAngle = acos((double)(zeroY) + zeroX + dir.z) * RAND_HALF;
+    double const halfAngle = acos((double)zeroY + zeroX + dir.z) * RAND_HALF;
     Quaternion rotation;
     rotation.w = X87CosF(halfAngle);
     float const axisScale = (float)(X87Sin(halfAngle) /
-        sqrt((double)(axisZ) * axisZ + (double)(axisY) * axisY +
-             (double)(axisX) * axisX));
+        sqrt((double)axisZ * axisZ + (double)axisY * axisY +
+             (double)axisX * axisX));
     // Each product rounded to float.
     rotation.x = axisScale * axisX;
     rotation.y = axisScale * axisY;
     rotation.z = axisScale * axisZ;
 
     // One rounding (negation is exact).
-    float const negSinAngle = -X87SinF((double)(angle));
-    float const height = (float)(RandUnit() * ((double)(RAND_ONE) - negSinAngle) + negSinAngle);
+    float const negSinAngle = -X87SinF((double)angle);
+    float const height = (float)(RandUnit() * ((double)RAND_ONE - negSinAngle) + negSinAngle);
     float const phi = (float)(RandUnit() * RAND_TWO_PI);
-    double const ring = X87Cos(asin((double)(height)));
+    double const ring = X87Cos(asin((double)height));
 
     Vector point;
-    point.x = (float)(X87Cos((double)(phi)) * ring);
-    point.y = (float)(X87Sin((double)(phi)) * ring);
+    point.x = (float)(X87Cos((double)phi) * ring);
+    point.y = (float)(X87Sin((double)phi) * ring);
     point.z = height;
 
     Matrix frame;
@@ -619,7 +618,7 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 // Retail: 0x0631e050
 Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
 {
-    double const angleValue = RandUnit() * ((double)(maxAngle) - minAngle) + minAngle;
+    double const angleValue = RandUnit() * ((double)maxAngle - minAngle) + minAngle;
     Vector cone;
     cone.x = X87SinF(angleValue);
     cone.y = 0.0f;
@@ -627,9 +626,9 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
 
     // One rounding each into the float matrix.
     double const phiRaw = RandUnit() * RAND_TWO_PI;
-    float const phiStored = (float)(phiRaw);
+    float const phiStored = (float)phiRaw;
     float const cosPhi = X87CosF(phiRaw);
-    float const sinPhi = X87SinF((double)(phiStored));
+    float const sinPhi = X87SinF((double)phiStored);
     Matrix spin;
     spin.e[0][0] = cosPhi;
     spin.e[0][1] = -sinPhi;
@@ -644,10 +643,10 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     Vector spun;
     Acquire3DMathEngine()->TransformMatrix(spun, spin, cone);
 
-    double const zeroY = (double)(dir.y) * RAND_ZERO;
-    double const zeroX = (double)(dir.x) * RAND_ZERO;
+    double const zeroY = (double)dir.y * RAND_ZERO;
+    double const zeroX = (double)dir.x * RAND_ZERO;
     double const dot = zeroX + zeroY + dir.z;
-    float const dotStored = (float)(dot);
+    float const dotStored = (float)dot;
 
     Vector result;
     if (!(dot < RAND_ALIGNED_DOT))
@@ -658,21 +657,21 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
         return result;
     }
 
-    double const zeroZ = (double)(dir.z) * RAND_ZERO;
-    float const axisX = (float)((double)(dir.y) - zeroZ);
+    double const zeroZ = (double)dir.z * RAND_ZERO;
+    float const axisX = (float)((double)dir.y - zeroZ);
     float const axisY = (float)(zeroZ - dir.x);
     float const axisZ = (float)(zeroX - zeroY);
 
-    double const halfAngle = acos((double)(dotStored)) * RAND_HALF;
+    double const halfAngle = acos((double)dotStored) * RAND_HALF;
     double const axisScale = X87Sin(halfAngle) /
-        sqrt((double)(axisZ) * axisZ + (double)(axisY) * axisY +
-             (double)(axisX) * axisX);
+        sqrt((double)axisZ * axisZ + (double)axisY * axisY +
+             (double)axisX * axisX);
 
     Quaternion rotation;
     rotation.w = X87CosF(halfAngle);
-    rotation.x = (float)((double)(axisX) * axisScale);
-    rotation.y = (float)((double)(axisY) * axisScale);
-    rotation.z = (float)((double)(axisZ) * axisScale);
+    rotation.x = (float)((double)axisX * axisScale);
+    rotation.y = (float)((double)axisY * axisScale);
+    rotation.z = (float)((double)axisZ * axisScale);
 
     Matrix frame;
     Acquire3DMathEngine()->QuaternionToMatrix(frame, rotation);
@@ -1099,7 +1098,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     Acquire3DMathEngine()->InverseTransform(view, cameraXform, center);
 
     // Behind the near plane (or unordered) -> 0.
-    if (!(-(double)(camera->GetZNear()) >= (double)(view.z)))
+    if (!(-(double)(camera->GetZNear()) >= (double)view.z))
         return 0;
     out4 = -view.z;
 
@@ -1111,53 +1110,50 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     float const centerY = (float)(
         (double)(viewport[3] - viewport[1]) * (double)(0.5f) +
         (double)(viewport[1]));
-    float const invZ = (float)(-1.0 / (double)(view.z));
-    float const xOverZ = (float)((double)(view.x) * (double)(invZ));
+    float const invZ = (float)(-1.0 / (double)view.z);
+    float const xOverZ = (float)((double)view.x * (double)invZ);
 
     float const xScale = (float)(camera->GetXScaleOverNear());
-    out1 = (float)((double)(camera->GetZNear()) * (double)(xScale) *
-                                  (double)(xOverZ) +
-                              (double)(centerX));
+    out1 = (float)((double)(camera->GetZNear()) * (double)xScale *
+                                  (double)xOverZ +
+                              (double)centerX);
 
     // y * invZ stays unrounded; the unrounded screenY also feeds deltaY below.
     float const yScale = (float)(camera->GetYScaleOverNear());
-    double const screenY = (double)(camera->GetZNear()) * (double)(yScale) *
-                               ((double)(view.y) * (double)(invZ)) +
-                           (double)(centerY);
-    out2 = (float)(screenY);
+    double const screenY = (double)(camera->GetZNear()) * (double)yScale *
+                               ((double)view.y * (double)invZ) +
+                           (double)centerY;
+    out2 = (float)screenY;
 
-    double const x = (double)(view.x);
-    double const y = (double)(view.y);
-    double const z = (double)(view.z);
+    double const x = (double)view.x;
+    double const y = (double)view.y;
+    double const z = (double)view.z;
     float const dist = (float)(std::sqrt((x * x + z * z) + y * y));
     // A radius beyond the distance is cut to it (unordered keeps it).
     if (radius > dist)
         radius = dist;
 
     // deltaX uses the stored out1, deltaY the unrounded screenY.
-    float const deltaX = (float)(
-        std::fabs((double)(out1) - (double)(centerX)));
-    float const deltaY = (float)(std::fabs(screenY - (double)(centerY)));
+    float const deltaX = (float)(std::fabs((double)out1 - (double)centerX));
+    float const deltaY = (float)(std::fabs(screenY - (double)centerY));
 
     // x87 arctangent and tangent, as in the original, with the CRT asin.
-    float const absXOverZ = (float)(std::fabs((double)(xOverZ)));
-    double const angle = X87Atan((double)(absXOverZ));
-    double const halfAngle =
-        std::asin((double)(radius) / (double)(dist));
-    float const delta =
-        (float)((double)(absXOverZ) - X87Tan(angle - halfAngle));
+    float const absXOverZ = (float)(std::fabs((double)xOverZ));
+    double const angle = X87Atan((double)absXOverZ);
+    double const halfAngle = std::asin((double)radius / (double)dist);
+    float const delta = (float)((double)absXOverZ - X87Tan(angle - halfAngle));
 
     // The projected radius is stored and also kept unrounded for the tests below.
-    float const scaledDelta = (float)(camera->GetXScaleOverNear() * (double)(delta));
-    double const screenRadius = (double)(camera->GetZNear()) * (double)(scaledDelta);
-    out3 = (float)(screenRadius);
+    float const scaledDelta = (float)(camera->GetXScaleOverNear() * (double)delta);
+    double const screenRadius = (double)(camera->GetZNear()) * (double)scaledDelta;
+    out3 = (float)screenRadius;
 
     // Arithmetic shifts; both tests are strict, unordered fails.
     int const halfWidth = (viewport[2] - viewport[0] + 1) >> 1;
-    if (!((double)(halfWidth) + screenRadius > (double)(deltaX)))
+    if (!((double)halfWidth + screenRadius > (double)deltaX))
         return 0;
     int const halfHeight = (viewport[3] - viewport[1] + 1) >> 1;
-    if (!((double)(deltaY) < (double)(halfHeight) + screenRadius))
+    if (!((double)deltaY < (double)halfHeight + screenRadius))
         return 0;
     return 1;
 }

@@ -90,14 +90,14 @@ CFuseAction& CFuseAction::operator=(CFuseAction const& other)
 // Retail: 0x062bee90
 int CFuseAction::Load()
 {
-    m_RefCount = m_RefCount + 1;
+    ++m_RefCount;
     return m_RefCount;
 }
 
 // Retail: 0x062beea0
 int CFuseAction::UnLoad()
 {
-    m_RefCount = m_RefCount - 1;
+    --m_RefCount;
     return m_RefCount;
 }
 

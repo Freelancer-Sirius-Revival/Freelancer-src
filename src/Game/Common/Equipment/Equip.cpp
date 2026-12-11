@@ -407,7 +407,7 @@ char const* CEquip::IdentifyEquipment() const
     // nickname; here the text is truncated.
     g_IdentifyEquipmentBuf[0] = '\0';
     _snprintf(g_IdentifyEquipmentBuf, sizeof(g_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              m_Owner->GetID(), (unsigned)(m_ID), m_Arch->Nickname.GetString());
+              m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetString());
     g_IdentifyEquipmentBuf[sizeof(g_IdentifyEquipmentBuf) - 1] = '\0';
     return g_IdentifyEquipmentBuf;
 }
@@ -610,7 +610,7 @@ bool CExternalEquip::Connect(char const* hpName)
 // Retail: 0x0629ede0
 void CExternalEquip::Disconnect()
 {
-    m_ConnectionIndex = (int)(INVALID_ENGINE_INSTANCE);
+    m_ConnectionIndex = (int)INVALID_ENGINE_INSTANCE;
 }
 
 // Retail: 0x0629edf0
@@ -795,8 +795,8 @@ int EquipManager::CleanUp()
     // and adjusted after the removal.
     int internalRemoved = CleanUp(*m_Internal);
     int externalRemoved = CleanUp(*m_External);
-    m_InternalCount -= (unsigned)(internalRemoved);
-    m_ExternalCount -= (unsigned)(externalRemoved);
+    m_InternalCount -= (unsigned)internalRemoved;
+    m_ExternalCount -= (unsigned)externalRemoved;
     return internalRemoved + externalRemoved;
 }
 
@@ -839,7 +839,7 @@ bool EquipManager::HasDecayingCargo() const
 // Retail: 0x0629b720
 CEquip* EquipManager::FindFirst(unsigned typeMask)
 {
-    EquipTraverser walk((int)(typeMask));
+    EquipTraverser walk((int)typeMask);
     return Traverse(walk);
 }
 
@@ -859,7 +859,7 @@ CEquip const* EquipManager::ReverseTraverse(EquipTraverser& walk) const
 CEquip const* EquipManager::FindFirst(unsigned typeMask) const
 {
     // The original declares this const although Traverse is not.
-    EquipTraverser walk((int)(typeMask));
+    EquipTraverser walk((int)typeMask);
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
@@ -988,7 +988,7 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 CExternalEquip* EquipManager::FindByHardpoint(CacheString const& hardpoint)
 {
     // Neither casts nor null-checks the names.
-    EquipTraverser walk((int)(EXTERNAL_EQUIP_MASK));
+    EquipTraverser walk((int)EXTERNAL_EQUIP_MASK);
     for (;;)
     {
         CEquip* equip = Traverse(walk);
@@ -1036,7 +1036,7 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
     if (instance == -1)
         return SUBOBJ_ID_NONE;
 
-    EquipTraverser walk((int)(ATTACHED_EQUIP_MASK));
+    EquipTraverser walk((int)ATTACHED_EQUIP_MASK);
     CEquip* equip = const_cast<EquipManager*>(this)->Traverse(walk);
     while (equip != nullptr)
     {

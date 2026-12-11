@@ -609,13 +609,12 @@ bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
     std::map<unsigned, unsigned char>::iterator const found = g_PlayerVisitMap.find(id);
-    if (found != g_PlayerVisitMap.end() &&
-        static_cast<unsigned char>(found->second & flags) == flags)
+    if (found != g_PlayerVisitMap.end() && (unsigned char)(found->second & flags) == flags)
         return;
 
     // Insert, then a plain store, not an OR with what was there.
     std::pair<std::map<unsigned, unsigned char>::iterator, bool> const inserted =
-        g_PlayerVisitMap.insert(std::make_pair(id, static_cast<unsigned char>(0)));
+        g_PlayerVisitMap.insert(std::make_pair(id, (unsigned char)0));
     inserted.first->second = flags;
 
     if (!notifyServer)

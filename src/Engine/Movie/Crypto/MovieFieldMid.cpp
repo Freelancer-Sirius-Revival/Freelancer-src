@@ -50,7 +50,7 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* dividend, unsigned int d
             {
                 quotientLimbs[index - 1] = (unsigned int)digitSlot;
             }
-            index = index - 1;
+            --index;
         }
         while (index != 0);
         return remainder;
@@ -95,8 +95,8 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* dividend, unsigned int d
         {
             quotientLimbs[index] = stepHigh - wrapped;
         }
-        index = index - 1;
-        left = left - 1;
+        --index;
+        --left;
     }
     while (left != 0);
     return remainder;
@@ -287,7 +287,7 @@ namespace
             do
             {
                 tempA[index] = tempA[index] ^ right[index] ^ holderWords[index] ^ tempB[index];
-                index = index + 1;
+                ++index;
             }
             while (index != count);
         }
@@ -312,7 +312,7 @@ namespace
             unsigned int high = leftHigh[index] ^ tempC[index] ^ low;
             destHigh[index] = high;
             dest[index] = low;
-            index = index + 1;
+            ++index;
         }
         while (index != count);
         return keep;
@@ -519,7 +519,7 @@ long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder)
         while (index != 0)
         {
             unsigned int limb = words[index - 1];
-            index = index - 1;
+            --index;
             if (limb != 0)
             {
                 return 0;
@@ -533,7 +533,7 @@ long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder)
     {
         unsigned int leftLimb = words[index - 1];
         unsigned int rightLimb = reference[index - 1];
-        index = index - 1;
+        --index;
         if (leftLimb != rightLimb)
         {
             return 0;
@@ -545,7 +545,7 @@ long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder)
     {
         unsigned int leftLimb = words[index - 1];
         unsigned int rightLimb = reference[index - 1];
-        index = index - 1;
+        --index;
         if (leftLimb != rightLimb)
         {
             return 0;
@@ -720,7 +720,7 @@ void __stdcall Movie_FillRandomBelow(int source, void* dest, unsigned int count)
         while (index != 0)
         {
             unsigned int limb = words[index - 1];
-            index = index - 1;
+            --index;
             if (limb != 0)
             {
                 return;
@@ -749,8 +749,8 @@ unsigned int __stdcall Movie_AddScaledLimbs(int source, unsigned int scale, unsi
         wide = wide + carry;
         buffer[index] = (unsigned int)wide;
         carry = (unsigned int)(wide >> 32);
-        index = index + 1;
-        left = left - 1;
+        ++index;
+        --left;
     }
     while (left != 0);
     return carry;
@@ -789,7 +789,7 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* left, unsigned int* right, int 
         wide = (unsigned long long)sum + other;
         sum = (unsigned int)wide;
         carry = (unsigned int)(wide >> 32);
-        half = half + 1;
+        ++half;
         if (half == 0)
         {
             *out = sum;
@@ -811,7 +811,7 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* left, unsigned int* right, int 
         wide = (unsigned long long)sum + other + carry;
         sum = (unsigned int)wide;
         carry = (unsigned int)(wide >> 32);
-        half = half + 1;
+        ++half;
         if (half == 0)
         {
             break;
@@ -850,8 +850,8 @@ unsigned int __stdcall Movie_SubtractScaledLimbs(int source, unsigned int digit,
         high = high - borrowBit2;
         buffer[index] = diff;
         borrow = 0 - high;
-        index = index + 1;
-        left = left - 1;
+        ++index;
+        --left;
     }
     while (left != 0);
     return borrow;

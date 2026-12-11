@@ -44,7 +44,7 @@ CNNConfirm::CNNConfirm()
 CNNConfirm::~CNNConfirm()
 {
     // No HUDPopInputFocus here -- Create pushed no input focus.
-    g_ModalCaptureCount = g_ModalCaptureCount - 1;
+    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
 }
 
@@ -103,7 +103,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
     Win3DSetKeyFocus(this);
-    g_ModalCaptureCount = g_ModalCaptureCount + 1;
+    ++g_ModalCaptureCount;
 
     return CWin3D::Create(newParent, data);
 }

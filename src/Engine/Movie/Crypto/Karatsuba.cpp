@@ -221,7 +221,7 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, 
         }
         while (shift != 0)
         {
-            shift = shift - 1;
+            --shift;
             unsigned int bit = (exponent >> shift) & 1;
             window = bit + window * 2;
             // Above 3 the switch is skipped and the shift is tested again.
@@ -234,12 +234,12 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, 
                 {
                     Movie_MultiplyModulo(dest, dest, dest, context, scratch);
                 }
-                squareCount = squareCount + 1;
+                ++squareCount;
             }
             else if (window == 2)
             {
-                multiplyCount = multiplyCount + 1;
-                squareCount = squareCount + 1;
+                ++multiplyCount;
+                ++squareCount;
                 window = 0;
                 if (dest != 0)
                 {
@@ -257,15 +257,15 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, 
                         Movie_EvaluateWindow(temp, limbCount, second, (unsigned char*)secondTail, dispatch);
                     }
                     topIsThree = 1;
-                    multiplyCount = multiplyCount + 1;
+                    ++multiplyCount;
                 }
                 if (dest != 0)
                 {
                     Movie_MultiplyModulo(dest, dest, dest, context, scratch);
                     Movie_MultiplyFactorModulo(dest, second, secondTail, dest, context, scratch);
                 }
-                multiplyCount = multiplyCount + 1;
-                squareCount = squareCount + 1;
+                ++multiplyCount;
+                ++squareCount;
                 window = 0;
             }
         }
@@ -275,7 +275,7 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, 
             {
                 Movie_MultiplyFactorModulo(dest, low, lowTail, dest, context, scratch);
             }
-            multiplyCount = multiplyCount + 1;
+            ++multiplyCount;
         }
     }
     Movie_FreeBlock(work);
@@ -318,7 +318,7 @@ void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail,
             (unsigned char*)rightTail + half);
         power = power - 1;
         factor = factor + 1;
-        shift = shift - 1;
+        --shift;
     }
 }
 
@@ -361,8 +361,8 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* left
                 rightMark + sum);
             power = power - 1;
             factor = factor + 1;
-            shift = shift - 1;
-            leftTrips = leftTrips - 1;
+            --shift;
+            --leftTrips;
         }
     }
 
@@ -468,7 +468,7 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
             power,
             scale,
             destTail + (power >> 1));
-        level = level + 1;
+        ++level;
         factor = factor - 1;
     }
 }

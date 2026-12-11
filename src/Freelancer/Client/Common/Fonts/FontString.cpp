@@ -728,8 +728,7 @@ void FontString::SetFont(IFont* font)
         return;
     FontIface = font;
     for (unsigned index = 0;
-         m_ChildBegin != nullptr &&
-         index < static_cast<unsigned>(m_ChildEnd - m_ChildBegin);
+         m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin);
          ++index)
     {
         m_ChildBegin[index].Child->BindFont(FontIface);
@@ -775,7 +774,7 @@ void FontString::SetText(wchar_t const* text)
     if (text != nullptr)
     {
         size_t const len = wcslen(text);
-        unsigned const need = static_cast<unsigned>(len + 1);
+        unsigned const need = (unsigned)(len + 1);
         if (need > m_Capacity)
         {
             // Neither allocation result is null-tested.

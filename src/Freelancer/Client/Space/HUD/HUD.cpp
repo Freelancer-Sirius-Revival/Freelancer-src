@@ -123,35 +123,35 @@ namespace
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
 {
     // Z uses the unrounded reciprocal, Y and X the reciprocal rounded to float.
-    double const invExact = 1.0 / static_cast<double>(length);
-    float const inv = static_cast<float>(invExact);
+    double const invExact = 1.0 / (double)length;
+    float const inv = (float)invExact;
     float const z = static_cast<float>(invExact * in->z);
-    float const y = static_cast<float>(static_cast<double>(inv) * in->y);
-    float const x = static_cast<float>(static_cast<double>(inv) * in->x);
+    float const y = static_cast<float>((double)inv * in->y);
+    float const x = static_cast<float>((double)inv * in->x);
     *out = {x, y, z};
 }
 
 // Retail: 0x004c8b40
 void HUDMatrixRotationY(Matrix* m, float angle)
 {
-    double const c = cos(static_cast<double>(angle));
-    double const s = sin(static_cast<double>(angle));
+    double const c = cos((double)angle);
+    double const s = sin((double)angle);
     m->e[0][1] = 0.0f;
     m->e[1][0] = 0.0f;
     m->e[1][1] = 1.0f;
     m->e[1][2] = 0.0f;
     m->e[2][1] = 0.0f;
-    m->e[0][0] = static_cast<float>(c);
-    m->e[0][2] = static_cast<float>(s);
+    m->e[0][0] = (float)c;
+    m->e[0][2] = (float)s;
     m->e[2][0] = static_cast<float>(-s);
-    m->e[2][2] = static_cast<float>(c);
+    m->e[2][2] = (float)c;
 }
 
 // Retail: 0x004c8b80
 void HUDMatrixRotateRows12(Matrix* m, float angle)
 {
-    double const c = cos(static_cast<double>(angle));
-    double const s = sin(static_cast<double>(angle));
+    double const c = cos((double)angle);
+    double const s = sin((double)angle);
     for (int col = 0; col < 3; ++col)
     {
         double const a = m->e[1][col];
@@ -164,8 +164,8 @@ void HUDMatrixRotateRows12(Matrix* m, float angle)
 // Retail: 0x004c8bc0
 void HUDMatrixRotateRows01(Matrix* m, float angle)
 {
-    double const c = cos(static_cast<double>(angle));
-    double const s = sin(static_cast<double>(angle));
+    double const c = cos((double)angle);
+    double const s = sin((double)angle);
     for (int col = 0; col < 3; ++col)
     {
         double const a = m->e[0][col];

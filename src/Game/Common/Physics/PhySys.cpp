@@ -170,10 +170,10 @@ namespace CmnPhySys
 
                 float const halfAngle = angle * 0.5f;
                 float const sinHalf = X87SinF(halfAngle);
-                double const axisLength = sqrt((double)(joint->Axis.x) * joint->Axis.x +
-                                               (double)(joint->Axis.y) * joint->Axis.y +
-                                               (double)(joint->Axis.z) * joint->Axis.z);
-                float const axisScale = (float)((double)(sinHalf) / axisLength);
+                double const axisLength = sqrt((double)joint->Axis.x * joint->Axis.x +
+                                               (double)joint->Axis.y * joint->Axis.y +
+                                               (double)joint->Axis.z * joint->Axis.z);
+                float const axisScale = (float)((double)sinHalf / axisLength);
 
                 Quaternion rotation;
                 rotation.w = X87CosF(halfAngle);

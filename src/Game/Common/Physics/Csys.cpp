@@ -234,9 +234,9 @@ Matrix __cdecl LookMatrix(Vector const& direction)
 
     double sideX;
     double sideY;
-    if (!(fabs((double)(lookX)) < 1e-4) || !(fabs((double)(lookY)) < 1e-4))
+    if (!(fabs((double)lookX) < 1e-4) || !(fabs((double)lookY) < 1e-4))
     {
-        sideX = -(double)(lookX);
+        sideX = -(double)lookX;
         sideY = lookY;
     }
     else
@@ -245,23 +245,22 @@ Matrix __cdecl LookMatrix(Vector const& direction)
         sideY = 1.0;
     }
 
-    const float c0 = (float)((double)(lookY) * 0.0 - (double)(lookZ) * sideX);
-    const float c1 = (float)((double)(lookZ) * sideY - (double)(lookX) * 0.0);
+    const float c0 = (float)((double)lookY * 0.0 - (double)lookZ * sideX);
+    const float c1 = (float)((double)lookZ * sideY - (double)lookX * 0.0);
     const float c2 = (float)(sideX * lookX - sideY * lookY);
 
-    const float invN = (float)(1.0 / sqrt(((double)(c2) * c2 + (double)(c1) * c1) +
-                                                     (double)(c0) * c0));
-    const double c0N = (double)(c0) * invN;
-    const double c1N = (double)(c1) * invN;
-    const float c2N = (float)((double)(c2) * invN);
+    const float invN = (float)(1.0 / sqrt(((double)c2 * c2 + (double)c1 * c1) + (double)c0 * c0));
+    const double c0N = (double)c0 * invN;
+    const double c1N = (double)c1 * invN;
+    const float c2N = (float)((double)c2 * invN);
 
     out.e[2][2] = lookZ;
     out.e[2][1] = c2N;
-    out.e[0][0] = (float)((double)(lookZ) * c1N - (double)(c2N) * lookY);
-    out.e[1][0] = (float)((double)(c2N) * lookX - (double)(lookZ) * c0N);
+    out.e[0][0] = (float)((double)lookZ * c1N - (double)c2N * lookY);
+    out.e[1][0] = (float)((double)c2N * lookX - (double)lookZ * c0N);
     out.e[2][0] = (float)(c0N * lookY - c1N * lookX);
-    out.e[0][1] = (float)(c0N);
-    out.e[1][1] = (float)(c1N);
+    out.e[0][1] = (float)c0N;
+    out.e[1][1] = (float)c1N;
     out.e[0][2] = lookX;
     out.e[1][2] = lookY;
     return out;
@@ -391,11 +390,11 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     MatrixSetIdentity(accum);
     Matrix tmp;
 
-    if (fabs((double)(anglesDegrees.y)) > ANGLE_EPSILON)
+    if (fabs((double)anglesDegrees.y) > ANGLE_EPSILON)
     {
         const float angle = anglesDegrees.y * DEG_TO_RAD;
-        const float cos = X87CosF((double)(angle));
-        const float sin = X87SinF((double)(angle));
+        const float cos = X87CosF((double)angle);
+        const float sin = X87SinF((double)angle);
         Matrix rot;
         rot.e[0][0] = cos;  rot.e[0][1] = 0.0f; rot.e[0][2] = sin;
         rot.e[1][0] = 0.0f; rot.e[1][1] = 1.0f; rot.e[1][2] = 0.0f;
@@ -404,12 +403,12 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         CopyMatrix(accum, tmp);
     }
 
-    if (fabs((double)(anglesDegrees.x)) > ANGLE_EPSILON)
+    if (fabs((double)anglesDegrees.x) > ANGLE_EPSILON)
     {
-        const double angleExact = (double)(anglesDegrees.x) * DEG_TO_RAD;
-        const float angleRounded = (float)(angleExact);
+        const double angleExact = (double)anglesDegrees.x * DEG_TO_RAD;
+        const float angleRounded = (float)angleExact;
         const float cos = X87CosF(angleExact);
-        const float sin = X87SinF((double)(angleRounded));
+        const float sin = X87SinF((double)angleRounded);
         Matrix rot;
         rot.e[0][0] = 1.0f; rot.e[0][1] = 0.0f; rot.e[0][2] = 0.0f;
         rot.e[1][0] = 0.0f; rot.e[1][1] = cos;  rot.e[1][2] = -sin;
@@ -418,11 +417,11 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         CopyMatrix(accum, tmp);
     }
 
-    if (fabs((double)(anglesDegrees.z)) > ANGLE_EPSILON)
+    if (fabs((double)anglesDegrees.z) > ANGLE_EPSILON)
     {
         const float angle = anglesDegrees.z * DEG_TO_RAD;
-        const float cos = X87CosF((double)(angle));
-        const float sin = X87SinF((double)(angle));
+        const float cos = X87CosF((double)angle);
+        const float sin = X87SinF((double)angle);
         Matrix rot;
         rot.e[0][0] = cos;  rot.e[0][1] = -sin; rot.e[0][2] = 0.0f;
         rot.e[1][0] = sin;  rot.e[1][1] = cos;  rot.e[1][2] = 0.0f;
@@ -625,17 +624,17 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
 // Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
-    double const dx = (double)(b.Pos.x) - (double)(a.Pos.x);
-    double const dy = (double)(b.Pos.y) - (double)(a.Pos.y);
-    float const dzF = (float)((double)(b.Pos.z) - (double)(a.Pos.z));
-    float const dxTF = (float)(dx * (double)(t));
-    double const dyT = dy * (double)(t);
-    double const dzT = (double)(dzF) * (double)(t);
+    double const dx = (double)b.Pos.x - (double)a.Pos.x;
+    double const dy = (double)b.Pos.y - (double)a.Pos.y;
+    float const dzF = (float)((double)b.Pos.z - (double)a.Pos.z);
+    float const dxTF = (float)(dx * (double)t);
+    double const dyT = dy * (double)t;
+    double const dzT = (double)dzF * (double)t;
 
     Csys result;
-    result.Pos.x = (float)((double)(dxTF) + (double)(a.Pos.x));
-    result.Pos.y = (float)(dyT + (double)(a.Pos.y));
-    result.Pos.z = (float)(dzT + (double)(a.Pos.z));
+    result.Pos.x = (float)((double)dxTF + (double)a.Pos.x);
+    result.Pos.y = (float)(dyT + (double)a.Pos.y);
+    result.Pos.z = (float)(dzT + (double)a.Pos.z);
 
     Quaternion quatB;
     Quaternion quatA;

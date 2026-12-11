@@ -1636,9 +1636,9 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
         arm.MemberIDs.push_back(npc->SpaceObjID);
         npc->AddLabelID(nameB.ID);
         encIt->Arms.push_back(arm);
-        encIt->FormationIndex = encIt->FormationIndex + 1;
+        ++encIt->FormationIndex;
     }
-    encIt->NpcCount = encIt->NpcCount + 1;
+    ++encIt->NpcCount;
     if ((unsigned int)encIt->Params->ShipsSpawned != encIt->NpcCount)
         return;
 

@@ -134,7 +134,7 @@ CNNTextControl::~CNNTextControl()
     {
         // End the typewriter run; the full pending text goes into the FontString.
         m_Typing = 0;
-        g_TextControlTypingCount = g_TextControlTypingCount - 1;
+        --g_TextControlTypingCount;
         if (g_TextControlTypingCount <= 0)
             StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
         wchar_t* const text = m_PendingText;
@@ -401,7 +401,7 @@ void CNNTextControl::UpdateInactive()
         return;
 
     m_Typing = 0;
-    g_TextControlTypingCount = g_TextControlTypingCount - 1;
+    --g_TextControlTypingCount;
     if (g_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
     m_FontString->SetScale(m_Width, TextDepth(this));
@@ -450,7 +450,7 @@ void CNNTextControl::Update()
                 if (m_Typing == 0)
                 {
                     m_Typing = 1;
-                    g_TextControlTypingCount = g_TextControlTypingCount + 1;
+                    ++g_TextControlTypingCount;
                 }
             }
             m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
@@ -460,7 +460,7 @@ void CNNTextControl::Update()
             while (m_TypeElapsed > m_TypeInterval)
             {
                 m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
-                m_TypedCount = m_TypedCount + 1;
+                ++m_TypedCount;
                 if (m_TypedCount < length)
                     continue;
 
@@ -469,7 +469,7 @@ void CNNTextControl::Update()
                     continue;
 
                 m_Typing = 0;
-                g_TextControlTypingCount = g_TextControlTypingCount - 1;
+                --g_TextControlTypingCount;
                 if (g_TextControlTypingCount <= 0)
                     StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                 m_FontString->SetScale(m_Width, TextDepth(this));
@@ -484,7 +484,7 @@ void CNNTextControl::Update()
         if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
         {
             m_Typing = 0;
-            g_TextControlTypingCount = g_TextControlTypingCount - 1;
+            --g_TextControlTypingCount;
             if (g_TextControlTypingCount <= 0)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             m_FontString->SetScale(m_Width, TextDepth(this));
@@ -657,7 +657,7 @@ void CNNTextControl::Draw()
                 if (m_Typing != 0)
                 {
                     m_Typing = 0;
-                    g_TextControlTypingCount = g_TextControlTypingCount - 1;
+                    --g_TextControlTypingCount;
                     if (g_TextControlTypingCount <= 0)
                         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                     wchar_t* const whole = m_PendingText;
@@ -847,7 +847,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_Typing != 0)
         {
             m_Typing = 0;
-            g_TextControlTypingCount = g_TextControlTypingCount - 1;
+            --g_TextControlTypingCount;
             if (g_TextControlTypingCount <= 0)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             // The pending text goes in whole.

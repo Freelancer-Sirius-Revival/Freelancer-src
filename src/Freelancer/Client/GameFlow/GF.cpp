@@ -691,7 +691,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     RefreshLoadingProgress();
     SetFadeImmediate(1.0f);
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+    SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
     RefreshLoadingProgress();
     ResetHotspotTracking();
     MouseSetCursor("arrow", false);
@@ -729,7 +729,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
             g_GameflowArrivalDelayMs = 0;
         // The delay is loaded unsigned and multiplied by the float 0.001f.
         float const delaySeconds = static_cast<float>(
-            static_cast<double>(g_GameflowArrivalDelayMs) * static_cast<double>(0.001f));
+            (double)g_GameflowArrivalDelayMs * (double)0.001f);
         NNArrivalTextShowBase(delaySeconds);
     }
     RefreshLoadingProgress();

@@ -71,7 +71,7 @@ namespace
     // Retail: 0x06f81a10
     long RoundUpPot(unsigned long value)
     {
-        long work = (long)(value);
+        long work = (long)value;
         long out = 1;
         if ((work & (work - 1)) == 0)
         {
@@ -136,7 +136,7 @@ namespace
     {
         // outHandle receives a pointer to the render pipeline's 8-byte texture wrapper, not an
         // IDirect3DTexture8. Every call passes one level and no flags.
-        return pipeline->CreateTexture((int)(width), (int)(height),
+        return pipeline->CreateTexture((int)width, (int)height,
                                                    reinterpret_cast<unsigned int*>(format), 1, 0,
                                                    outHandle);
     }
@@ -152,15 +152,15 @@ namespace
     {
         // Every call uploads level 0 and passes null for the last two arguments.
         return pipeline->SetTextureLevelData(
-            handle, 0, (int)(srcW), (int)(srcH),
-            (unsigned int)(pitch), reinterpret_cast<unsigned int*>(format), pixels,
+            handle, 0, (int)srcW, (int)srcH,
+            (unsigned int)pitch, reinterpret_cast<unsigned int*>(format), pixels,
             nullptr, nullptr);
     }
 
     long FtolLow(double value)
     {
         // Truncates toward zero as the CRT's _ftol does and keeps the low 32 bits.
-        return (long)((long long)(value));
+        return (long)((long long)value);
     }
 
     // One big image: its tile textures with their UV rectangles, the tint and alpha, and the
@@ -194,11 +194,11 @@ namespace
             if (m_Handles != nullptr)
             {
                 long index = 0;
-                while (index < (long)(m_TileCount))
+                while (index < (long)m_TileCount)
                 {
                     if (m_Handles[index] != nullptr)
                         DestroyTexture(m_Pipeline, m_Handles[index]);
-                    index = index + 1;
+                    ++index;
                 }
             }
             // Delete the byte arrays through their allocation type.
@@ -224,7 +224,7 @@ namespace
         // Retail: 0x06f82810
         unsigned long DACOM_API AddRef() override
         {
-            m_RefCount = m_RefCount + 1;
+            ++m_RefCount;
             return m_RefCount;
         }
 
@@ -233,7 +233,7 @@ namespace
         unsigned long DACOM_API Release() override
         {
             if (m_RefCount != 0)
-                m_RefCount = m_RefCount - 1;
+                --m_RefCount;
             if (m_RefCount != 0)
                 return m_RefCount;
             m_RefCount = 1;
@@ -261,16 +261,16 @@ namespace
                 rect = *src;
                 if (NormalizeRect(&rect) == 0)
                 {
-                    rect.right = (long)(m_Width);
-                    rect.bottom = (long)(m_Height);
+                    rect.right = (long)m_Width;
+                    rect.bottom = (long)m_Height;
                     rect.top = 0;
                     rect.left = 0;
                 }
             }
             else
             {
-                rect.right = (long)(m_Width);
-                rect.bottom = (long)(m_Height);
+                rect.right = (long)m_Width;
+                rect.bottom = (long)m_Height;
                 rect.top = 0;
                 rect.left = 0;
             }
@@ -285,51 +285,45 @@ namespace
                 return 0;
 
             // Integer division on the x87 stack, then rounded to float.
-            float destX = (float)(dest->left);
-            const float scaleX = (float)((double)(dest->right - dest->left) /
-                                                    (double)(srcW));
-            const float scaleY = (float)((double)(dest->bottom - dest->top) /
-                                                    (double)(srcH));
+            float destX = (float)dest->left;
+            const float scaleX = (float)((double)(dest->right - dest->left) / (double)srcW);
+            const float scaleY = (float)((double)(dest->bottom - dest->top) / (double)srcH);
 
-            const long tilesX = (long)(m_TilesX);
+            const long tilesX = (long)m_TilesX;
             if (tilesX <= 0)
                 return (Genresult)(tilesX);
 
             long col = 0;
-            while (col < (long)(m_TilesX))
+            while (col < (long)m_TilesX)
             {
-                float destY = (float)(dest->top);
+                float destY = (float)dest->top;
                 // Column U span is read from the row-0 tile of this column.
                 const float* colUV = m_Uvs + col * 8;
                 const float uSpan = colUV[2] - colUV[0];
                 unsigned long pixW = m_AbilityMaxWidth;
-                if (col == (long)(m_TilesX) - 1)
+                if (col == (long)m_TilesX - 1)
                 {
                     const unsigned long rem = m_Width % m_AbilityMaxWidth;
                     if (rem != 0)
                         pixW = rem;
                 }
-                const float colW = (float)((double)(pixW) *
-                                                      (double)(scaleX) *
-                                                      (double)(uSpan));
+                const float colW = (float)((double)pixW * (double)scaleX * (double)uSpan);
 
                 long row = 0;
-                while (row < (long)(m_TilesY))
+                while (row < (long)m_TilesY)
                 {
-                    const unsigned long index = m_TilesX * (unsigned long)(row) +
-                                                (unsigned long)(col);
+                    const unsigned long index = m_TilesX * (unsigned long)row + (unsigned long)col;
                     float* uv = m_Uvs + index * 8;
                     // V span stays on the FPU stack.
                     const double vSpan = (double)(uv[5]) - (double)(uv[1]);
                     unsigned long pixH = m_AbilityMaxHeight;
-                    if (row == (long)(m_TilesY) - 1)
+                    if (row == (long)m_TilesY - 1)
                     {
                         const unsigned long rem = m_Height % m_AbilityMaxHeight;
                         if (rem != 0)
                             pixH = rem;
                     }
-                    const float rowH = (float)((double)(pixH) *
-                                                          (double)(scaleY) * vSpan);
+                    const float rowH = (float)((double)pixH * (double)scaleY * vSpan);
 
                     // Skips only when uSpan == 0; a NaN span still draws.
                     if (!(uSpan == 0.0f))
@@ -338,23 +332,20 @@ namespace
                         {
                             // The callback's Y endpoints reverse the destination RECT.
                             float destXy[4];
-                            destXy[0] = (float)((double)(destX) - 0.5);
-                            destXy[1] = (float)((double)(rowH) +
-                                                           (double)(destY) - 0.5);
-                            destXy[2] = (float)((double)(colW) +
-                                                           (double)(destX) - 0.5);
-                            destXy[3] = (float)((double)(destY) - 0.5);
+                            destXy[0] = (float)((double)destX - 0.5);
+                            destXy[1] = (float)((double)rowH + (double)destY - 0.5);
+                            destXy[2] = (float)((double)colW + (double)destX - 0.5);
+                            destXy[3] = (float)((double)destY - 0.5);
                             const unsigned long color =
-                                ((unsigned long)(m_Alpha) << 24) | m_PackedRGB;
+                                ((unsigned long)m_Alpha << 24) | m_PackedRGB;
                             m_DrawTile(m_Handles[index], color, destXy, uv);
                         }
-                        destY = (float)((double)(rowH) +
-                                                   (double)(destY));
+                        destY = (float)((double)rowH + (double)destY);
                     }
-                    row = row + 1;
+                    ++row;
                 }
-                destX = (float)((double)(colW) + (double)(destX));
-                col = col + 1;
+                destX = (float)((double)colW + (double)destX);
+                ++col;
             }
             return (Genresult)(m_TilesX);
         }
@@ -372,7 +363,7 @@ namespace
         // Retail: 0x06f82670
         Genresult DACOM_API SetAlpha(float alpha) override
         {
-            const long value = FtolLow((double)(alpha) * 255.0);
+            const long value = FtolLow((double)alpha * 255.0);
             m_Alpha = (unsigned char)(value & 0xFF);
             return (Genresult)(value);
         }
@@ -405,10 +396,10 @@ namespace
         // Retail: 0x06f82700
         Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) override
         {
-            if (index < 0 || index >= (long)(m_TileCount))
+            if (index < 0 || index >= (long)m_TileCount)
                 return GR_GENERIC;
             *outHandle = m_Handles[index];
-            SetRect(outRect, 0, 0, (int)(m_Width), (int)(m_Height));
+            SetRect(outRect, 0, 0, (int)m_Width, (int)m_Height);
             return GR_OK;
         }
 
@@ -445,8 +436,8 @@ namespace
                         DumpSetLevelNotice(0x21e);
                         return GR_GENERIC;
                     }
-                    index = index + 1;
-                    col = col + 1;
+                    ++index;
+                    ++col;
                 }
                 const unsigned long remX = width % tileW;
                 if (remX != 0)
@@ -458,9 +449,9 @@ namespace
                         DumpSetLevelNotice(0x22b);
                         return GR_GENERIC;
                     }
-                    index = index + 1;
+                    ++index;
                 }
-                row = row + 1;
+                ++row;
             }
 
             const unsigned long remY = height % tileH;
@@ -476,8 +467,8 @@ namespace
                     DumpSetLevelNotice(0x23e);
                     return GR_GENERIC;
                 }
-                index = index + 1;
-                col = col + 1;
+                ++index;
+                ++col;
             }
             const unsigned long remX = width % tileW;
             if (remX == 0)
@@ -589,10 +580,10 @@ namespace
             const unsigned long tileW = m_AbilityMaxWidth;
             const unsigned long tileH = m_AbilityMaxHeight;
             const long fullX = (long)(width / tileW);
-            const unsigned long countX = (unsigned long)(fullX) + ((width % tileW != 0) ? 1u : 0u);
+            const unsigned long countX = (unsigned long)fullX + ((width % tileW != 0) ? 1u : 0u);
             m_Width = width;
             const long fullY = (long)(height / tileH);
-            const unsigned long countY = (unsigned long)(fullY) + ((height % tileH != 0) ? 1u : 0u);
+            const unsigned long countY = (unsigned long)fullY + ((height % tileH != 0) ? 1u : 0u);
             m_TileCount = countY * countX;
             m_Height = height;
             const unsigned long bpp = FormatBytes(dstFormat);
@@ -614,7 +605,7 @@ namespace
                 while (col < fullX)
                 {
                     const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
-                    if (CreateTexture(m_Pipeline, (long)(tileW), (long)(tileH),
+                    if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                       &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
                         DumpAllocateFail(0x179, width, height);
@@ -628,8 +619,8 @@ namespace
                         m_Handles[index] = nullptr;
                         return 0;
                     }
-                    index = index + 1;
-                    col = col + 1;
+                    ++index;
+                    ++col;
                 }
 
                 const unsigned long remX = width % tileW;
@@ -638,14 +629,14 @@ namespace
                     const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
-                        if (CreateTexture(m_Pipeline, (long)(tileW), (long)(tileH),
+                        if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                           &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
                             DumpAllocateFail(0x18f, width, height);
                             return 0;
                         }
                     }
-                    else if (CreateTexture(m_Pipeline, RoundUpPot(remX), (long)(tileH),
+                    else if (CreateTexture(m_Pipeline, RoundUpPot(remX), (long)tileH,
                                            &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
                         DumpAllocateFail(0x197, width, height);
@@ -659,9 +650,9 @@ namespace
                         m_Handles[index] = nullptr;
                         return 0;
                     }
-                    index = index + 1;
+                    ++index;
                 }
-                row = row + 1;
+                ++row;
             }
 
             const unsigned long remY = height % tileH;
@@ -674,14 +665,14 @@ namespace
                     const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
-                        if (CreateTexture(m_Pipeline, (long)(tileW), (long)(tileH),
+                        if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                           &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
                             DumpAllocateFail(0x1b6, width, height);
                             return 0;
                         }
                     }
-                    else if (CreateTexture(m_Pipeline, (long)(tileW), potY, &m_FormatID,
+                    else if (CreateTexture(m_Pipeline, (long)tileW, potY, &m_FormatID,
                                            &m_Handles[index]) != GR_OK)
                     {
                         DumpAllocateFail(0x1be, width, height);
@@ -695,8 +686,8 @@ namespace
                         m_Handles[index] = nullptr;
                         return 0;
                     }
-                    index = index + 1;
-                    col = col + 1;
+                    ++index;
+                    ++col;
                 }
 
                 const unsigned long remX = width % tileW;
@@ -735,8 +726,8 @@ namespace
                 }
             }
 
-            m_TilesX = (unsigned long)(col) + ((width % tileW != 0) ? 1u : 0u);
-            m_TilesY = (unsigned long)(row) + ((height % tileH != 0) ? 1u : 0u);
+            m_TilesX = (unsigned long)col + ((width % tileW != 0) ? 1u : 0u);
+            m_TilesY = (unsigned long)row + ((height % tileH != 0) ? 1u : 0u);
             return 1;
         }
 
@@ -746,10 +737,10 @@ namespace
             while (col < m_TilesX)
             {
                 unsigned long spanW = m_AbilityMaxWidth;
-                const unsigned long leftTile = (unsigned long)(src->left) / spanW;
-                const unsigned long leftRem = (unsigned long)(src->left) % spanW;
-                const unsigned long rightTile = (unsigned long)(src->right) / spanW;
-                const unsigned long rightRem = (unsigned long)(src->right) % spanW;
+                const unsigned long leftTile = (unsigned long)src->left / spanW;
+                const unsigned long leftRem = (unsigned long)src->left % spanW;
+                const unsigned long rightTile = (unsigned long)src->right / spanW;
+                const unsigned long rightRem = (unsigned long)src->right % spanW;
                 if (leftTile > col || rightTile < col)
                 {
                     unsigned long rowClear = 0;
@@ -761,11 +752,11 @@ namespace
                             float* uv = m_Uvs + ((m_TilesX * rowClear + col) * 4 + corner) * 2;
                             uv[0] = 0.0f;
                             uv[1] = 0.0f;
-                            corner = corner + 1;
+                            ++corner;
                         }
-                        rowClear = rowClear + 1;
+                        ++rowClear;
                     }
-                    col = col + 1;
+                    ++col;
                     continue;
                 }
 
@@ -777,10 +768,10 @@ namespace
                 }
                 // Unsigned remainder / signed span, kept on the FPU stack.
                 const double u0 = (leftTile == col)
-                                      ? (double)(leftRem) / (double)((long)(spanW))
+                                      ? (double)leftRem / (double)((long)spanW)
                                       : 0.0;
                 const double u1 = (rightTile == col)
-                                      ? (double)(rightRem) / (double)((long)(spanW))
+                                      ? (double)rightRem / (double)((long)spanW)
                                       : 1.0;
 
                 unsigned long row = 0;
@@ -788,16 +779,16 @@ namespace
                 {
                     float* uv = m_Uvs + (m_TilesX * row + col) * 8;
                     unsigned long spanH = m_AbilityMaxHeight;
-                    const unsigned long topTile = (unsigned long)(src->top) / spanH;
-                    const unsigned long topRem = (unsigned long)(src->top) % spanH;
-                    const unsigned long botTile = (unsigned long)(src->bottom) / spanH;
-                    const unsigned long botRem = (unsigned long)(src->bottom) % spanH;
+                    const unsigned long topTile = (unsigned long)src->top / spanH;
+                    const unsigned long topRem = (unsigned long)src->top % spanH;
+                    const unsigned long botTile = (unsigned long)src->bottom / spanH;
+                    const unsigned long botRem = (unsigned long)src->bottom % spanH;
                     if (topTile > row || botTile < row)
                     {
-                        uv[0] = (float)(u0);
-                        uv[2] = (float)(u1);
-                        uv[4] = (float)(u0);
-                        uv[6] = (float)(u1);
+                        uv[0] = (float)u0;
+                        uv[2] = (float)u1;
+                        uv[4] = (float)u0;
+                        uv[6] = (float)u1;
                         uv[1] = 0.0f;
                         uv[3] = 0.0f;
                         uv[5] = 0.0f;
@@ -812,23 +803,23 @@ namespace
                                 spanH = rem;
                         }
                         const double v0 = (topTile == row)
-                                              ? (double)(topRem) / (double)((long)(spanH))
+                                              ? (double)topRem / (double)((long)spanH)
                                               : 0.0;
                         const double v1 = (botTile == row)
-                                              ? (double)(botRem) / (double)((long)(spanH))
+                                              ? (double)botRem / (double)((long)spanH)
                                               : 1.0;
-                        uv[0] = (float)(u0);
-                        uv[1] = (float)(v0);
-                        uv[2] = (float)(u1);
-                        uv[3] = (float)(v0);
-                        uv[4] = (float)(u0);
-                        uv[5] = (float)(v1);
-                        uv[6] = (float)(u1);
-                        uv[7] = (float)(v1);
+                        uv[0] = (float)u0;
+                        uv[1] = (float)v0;
+                        uv[2] = (float)u1;
+                        uv[3] = (float)v0;
+                        uv[4] = (float)u0;
+                        uv[5] = (float)v1;
+                        uv[6] = (float)u1;
+                        uv[7] = (float)v1;
                     }
-                    row = row + 1;
+                    ++row;
                 }
-                col = col + 1;
+                ++col;
             }
         }
 

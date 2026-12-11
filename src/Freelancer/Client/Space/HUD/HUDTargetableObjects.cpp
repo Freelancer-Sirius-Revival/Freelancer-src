@@ -1044,7 +1044,7 @@ CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask)
     CObject* const object = CObjectOfObjRW(player);
     if (object == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(object->ObjectClass) & mask) != mask)
+    if (((unsigned)object->ObjectClass & mask) != mask)
         return nullptr;
     return object;
 }
@@ -2169,9 +2169,9 @@ namespace
         unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&argb);
         if (dimmed)
         {
-            Win3DColor4Ub(static_cast<unsigned char>((static_cast<int>(bytes[0]) * 3) / 4),
-                          static_cast<unsigned char>((static_cast<int>(bytes[1]) * 3) / 4),
-                          static_cast<unsigned char>((static_cast<int>(bytes[2]) * 3) / 4), 0xff);
+            Win3DColor4Ub((unsigned char)(((int)bytes[0] * 3) / 4),
+                          (unsigned char)(((int)bytes[1] * 3) / 4),
+                          (unsigned char)(((int)bytes[2] * 3) / 4), 0xff);
         }
         else
         {
@@ -2227,7 +2227,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             return;
         if (!IsObjectClass(shipObject, CObject::CLASS_SHIP))
             return;
-        int const vibe = static_cast<int>(static_cast<CEqObj const*>(shipObject)->GetVibe());
+        int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
         unsigned affiliation = 0;
         if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != 0)
             return;
@@ -2352,7 +2352,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             fade = 0.0;
         int const alpha = (int)((1.0 - fade) * 150.0 + fade * (double)255.0f);
         unsigned long waypointColor = color;
-        reinterpret_cast<unsigned char*>(&waypointColor)[3] = static_cast<unsigned char>(alpha);
+        reinterpret_cast<unsigned char*>(&waypointColor)[3] = (unsigned char)alpha;
         NNMontageDrawTileAt(m_WaypointTarget, &p.x,
                             reinterpret_cast<unsigned char const*>(&waypointColor), size, MONTAGE_MIRROR_NONE, 0.0f);
     }
@@ -2373,7 +2373,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     bool healthBar = false;
     if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
     {
-        unsigned const classValue = static_cast<unsigned>(barObject->ObjectClass);
+        unsigned const classValue = (unsigned)barObject->ObjectClass;
         bool indestructible = false;
         if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
             !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
@@ -2554,7 +2554,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar).
     int lootUnits = 1;
     if (IsObjectClass(simple, CObject::CLASS_LOOT))
-        lootUnits = static_cast<int>(static_cast<CLoot const*>(simple)->GetUnits());
+        lootUnits = (int)(static_cast<CLoot const*>(simple)->GetUnits());
     int visited = 1;
     if (HUDIsUnvisitedSolar(simple))
         visited = 0;
@@ -2594,7 +2594,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             }
             else
             {
-                int const vibe = static_cast<int>(static_cast<CEqObj const*>(ship)->GetVibe());
+                int const vibe = (int)(static_cast<CEqObj const*>(ship)->GetVibe());
                 unsigned affiliation = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
                 {

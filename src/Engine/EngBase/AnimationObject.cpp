@@ -363,8 +363,7 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayPos(unsigned long playbackID
     AnimPlayback* playback = nullptr;
     if (animation->FindPlayback(playbackID, &playback) == 0)
         return 0;
-    MixerDescMap* inner =
-        animation->MixerFindKey((long)((ptrdiff_t)(playback->Root)));
+    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
         playback->WriteOverlayPos(pos, inner);
     return 0;
@@ -378,8 +377,7 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playback
     AnimPlayback* playback = nullptr;
     if (animation->FindPlayback(playbackID, &playback) == 0)
         return 0;
-    MixerDescMap* inner =
-        animation->MixerFindKey((long)((ptrdiff_t)(playback->Root)));
+    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
         playback->WriteOverlayOrient(extra, inner);
     return 0;
@@ -426,8 +424,7 @@ unsigned long DACOM_API CAnimation2Facet::AddOverlayPos(unsigned long playbackID
     AnimPlayback* playback = nullptr;
     if (animation->FindPlayback(playbackID, &playback) == 0)
         return 0;
-    MixerDescMap* inner =
-        animation->MixerFindKey((long)((ptrdiff_t)(playback->Root)));
+    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
         playback->AddOverlayPos(delta, inner);
     return 0;
@@ -458,7 +455,7 @@ unsigned long DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long pl
     {
         if (&cursor->second == it->second.Name)
         {
-            *out = (unsigned long)((size_t)(cursor->second.Name));
+            *out = (unsigned long)((size_t)cursor->second.Name);
             return 1;
         }
         ++cursor;

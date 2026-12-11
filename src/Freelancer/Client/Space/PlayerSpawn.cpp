@@ -102,7 +102,7 @@ void RemovePlayerWaypoint(int index)
 {
     if (index < 0 || index >= g_PlayerWaypointCount)
         return;
-    g_PlayerWaypointCount = g_PlayerWaypointCount - 1;
+    --g_PlayerWaypointCount;
     for (int slot = index; slot < g_PlayerWaypointCount; ++slot)
         g_PlayerWaypoints[slot] = g_PlayerWaypoints[slot + 1];
 }
@@ -195,7 +195,7 @@ bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
     record.SystemID = systemID;
     record.ObjectID = objectID;
     record.AutoID = maxID + 1;
-    g_PlayerWaypointCount = g_PlayerWaypointCount + 1;
+    ++g_PlayerWaypointCount;
     return true;
 }
 

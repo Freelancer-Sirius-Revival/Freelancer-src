@@ -57,17 +57,15 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
     if (shape == Universe::ZONE_SHAPE_SPHERE)
     {
         // Summed in (z, y, x) order, as in the original.
-        len = (float)(sqrt(((double)(dz) * dz + (double)(dy) * dy) +
-                                      (double)(dx) * dx));
+        len = (float)(sqrt(((double)dz * dz + (double)dy * dy) + (double)dx * dx));
         radius = ZonePtr->GetRadius();
     }
     else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
     {
         // Summed in (z, x, y) order, unlike the sphere case, as in the original. No
         // zero-length test.
-        len = (float)(sqrt(((double)(dz) * dz + (double)(dx) * dx) +
-                                      (double)(dy) * dy));
-        double const inv = 1.0f / (double)(len);
+        len = (float)(sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy));
+        double const inv = 1.0f / (double)len;
         Vector dir;
         dir.x = (float)(dx * inv);
         dir.y = (float)(dy * inv);
@@ -154,9 +152,9 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
         return;
 
     Vector const zonePos = ZonePtr->GetPos();
-    double const dx = (double)(pos.x) - zonePos.x;
-    double const dy = (double)(pos.y) - zonePos.y;
-    double const dz = (double)(pos.z) - zonePos.z;
+    double const dx = (double)pos.x - zonePos.x;
+    double const dy = (double)pos.y - zonePos.y;
+    double const dz = (double)pos.z - zonePos.z;
     float const length = (float)(sqrt((dz * dz + dx * dx) + dy * dy));
     double const dist = length - (double)(ZonePtr->GetRadius());
     if (dist < 0.0)
@@ -233,7 +231,7 @@ namespace
             int capacity = (int)(size + grow);
             if (capacity < 0)
                 capacity = 0;
-            ZoneType** const block = static_cast<ZoneType**>((operator new((size_t)(capacity) * sizeof(ZoneType*))));
+            ZoneType** const block = static_cast<ZoneType**>((operator new((size_t)capacity * sizeof(ZoneType*))));
             ZoneType** out = block;
             for (ZoneType** in = first; in != last; ++in, ++out)
                 *out = *in;
@@ -256,7 +254,7 @@ namespace
         int count = (otherFirst == nullptr) ? 0 : (int)(otherLast - otherFirst);
         if (count < 0)
             count = 0;
-        first = static_cast<ZoneType**>((operator new((size_t)(count) * sizeof(ZoneType*))));
+        first = static_cast<ZoneType**>((operator new((size_t)count * sizeof(ZoneType*))));
         ZoneType** out = first;
         for (ZoneType** in = otherFirst; in != otherLast; ++in, ++out)
             *out = *in;
@@ -296,7 +294,7 @@ namespace
         int count = (otherFirst == nullptr) ? 0 : (int)(otherLast - otherFirst);
         if (count < 0)
             count = 0;
-        first = static_cast<ZoneType**>((operator new((size_t)(count) * sizeof(ZoneType*))));
+        first = static_cast<ZoneType**>((operator new((size_t)count * sizeof(ZoneType*))));
         ZoneType** out = first;
         for (ZoneType** in = otherFirst; in != otherLast; ++in, ++out)
             *out = *in;
@@ -376,7 +374,7 @@ bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType 
 {
     // The original inlines the EOT_CLI_ASTEROID, EOT_CMN_ASTEROID and EOT_DYNAMIC_ASTEROID
     // cases and calls IsBillboardExcluded for EOT_BILLBOARD.
-    switch ((unsigned)(type))
+    switch ((unsigned)type)
     {
     case EOT_CLI_ASTEROID:
         return IsCliasteroidExcluded(pos, outValue);
@@ -424,7 +422,7 @@ int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         int const count = (int)((long long)((*it)->BillboardCount));
-        if ((float)(count) > 0.0f && count > maxCount)
+        if ((float)count > 0.0f && count > maxCount)
             maxCount = count;
     }
     return maxCount;
@@ -434,13 +432,13 @@ int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
 void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 {
     // No zero test of totalCount; the count is truncated before scaling.
-    float const inverse = (float)(1.0 / (double)(totalCount));
+    float const inverse = (float)(1.0 / (double)totalCount);
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         AsteroidExclusionZone* const zone = *it;
-        int const count = (int)((long long)(zone->BillboardCount));
-        if ((double)(count) > 0.0)
-            zone->BillboardCount = (float)((double)(count) * inverse);
+        int const count = (int)((long long)zone->BillboardCount);
+        if ((double)count > 0.0)
+            zone->BillboardCount = (float)((double)count * inverse);
     }
 }
 
@@ -629,8 +627,7 @@ void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
         float const dx = observerPos.x - zonePos.x;
         float const dy = observerPos.y - zonePos.y;
         float const dz = observerPos.z - zonePos.z;
-        float const length = (float)(sqrt(((double)(dy) * dy + (double)(dz) * dz) +
-                                                     (double)(dx) * dx));
+        float const length = (float)(sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx));
         double const dist = length - (double)(zone->ZonePtr->GetRadius());
         if (dist < 0.0)
             zone->MaxDistSq = 0.0f;

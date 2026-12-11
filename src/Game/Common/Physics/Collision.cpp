@@ -71,9 +71,9 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
                                               Vector const& relVel)
 {
-    const double relVelX = (double)(relVel.x);
-    const double relVelY = (double)(relVel.y);
-    const double relVelZ = (double)(relVel.z);
+    const double relVelX = (double)relVel.x;
+    const double relVelY = (double)relVel.y;
+    const double relVelZ = (double)relVel.z;
     const double len = sqrt((relVelX * relVelX + relVelY * relVelY) + relVelZ * relVelZ);
     if (!(len > 0.0))
     {
@@ -81,19 +81,19 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
     }
 
     const double inv = 1.0 / len;
-    const double dot = ((relVelZ * inv) * (double)(normal.z) +
-                        (relVelY * inv) * (double)(normal.y)) +
-                       (relVelX * inv) * (double)(normal.x);
+    const double dot = ((relVelZ * inv) * (double)normal.z +
+                        (relVelY * inv) * (double)normal.y) +
+                       (relVelX * inv) * (double)normal.x;
     const float absDot = (float)(fabs(dot));
-    const float ratio = (float)(len / (double)(g_CollisionMaxImpactSpeed));
+    const float ratio = (float)(len / (double)g_CollisionMaxImpactSpeed);
 
     double damage = 0.0;
     std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
     if (found != g_CollisionDamage.end())
     {
-        damage = (double)(found->second);
+        damage = (double)found->second;
     }
-    return (float)(damage * ((double)(ratio) * (double)(absDot)));
+    return (float)(damage * ((double)ratio * (double)absDot));
 }
 
 // g_CollisionDamageFactor * speed, scaled by otherMass / mass only when
@@ -102,10 +102,10 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
 // Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {
-    const double scaled = (double)(g_CollisionDamageFactor) * (double)(speed);
+    const double scaled = (double)g_CollisionDamageFactor * (double)speed;
     if (mass > otherMass)
     {
-        return (float)(scaled * ((double)(otherMass) / (double)(mass)));
+        return (float)(scaled * ((double)otherMass / (double)mass));
     }
     return (float)(scaled * 1.0);
 }

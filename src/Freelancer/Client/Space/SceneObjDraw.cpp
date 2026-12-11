@@ -806,9 +806,9 @@ namespace
             go->PickLOD(&lod, cam, nullptr);
             cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
 
-            if (static_cast<unsigned short>(lod) < 3)
+            if ((unsigned short)lod < 3)
                 return;
-            if (static_cast<short>(lod >> 16) >= 2)
+            if ((short)(lod >> 16) >= 2)
                 return;
 
             // GetNebula must give null.
@@ -828,7 +828,7 @@ namespace
             CSolar* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CSolar*>(obj);
-            if ((static_cast<unsigned char>(solar->GetType()) & 7) != 0 &&
+            if (((unsigned char)solar->GetType() & 7) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
                 Vector center;
@@ -883,9 +883,9 @@ namespace
         // The LOD pick, no cached LOD.
         unsigned lod = 0;
         go->PickLOD(&lod, cam, nullptr);
-        if (static_cast<unsigned short>(lod) < 3)
+        if ((unsigned short)lod < 3)
             return;
-        if (static_cast<short>(lod >> 16) >= 2)
+        if ((short)(lod >> 16) >= 2)
             return;
 
         // >= and unordered keep the bucket.

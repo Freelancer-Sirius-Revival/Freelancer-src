@@ -328,7 +328,7 @@ void CSrvLoot::SplitStack()
     int index = 0;
     while (remaining != 0 && index <= 4)
     {
-        index = index + 1;
+        ++index;
 
         // Each record starts zeroed (no player to mark, no name id) with CanAITractor set
         // and Mission clear; the rest is written below.

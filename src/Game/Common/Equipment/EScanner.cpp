@@ -377,16 +377,16 @@ bool CEScanner::AddObj(IObjRW* obj)
     if (!(ownerInterference < targetInterference))
         return true;
 
-    float const range = (float)(((double)(SCANNER_ONE) - targetInterference) *
+    float const range = (float)(((double)SCANNER_ONE - targetInterference) *
                                           ScannerArch()->RadarRange);
     Vector const& objPos = obj->GetPosition();
     Vector const& ownerPos = m_Owner->GetPosition();
-    double const dx = (double)(objPos.x) - ownerPos.x;
-    double const dy = (double)(objPos.y) - ownerPos.y;
-    double const dz = (double)(objPos.z) - ownerPos.z;
+    double const dx = (double)objPos.x - ownerPos.x;
+    double const dy = (double)objPos.y - ownerPos.y;
+    double const dz = (double)objPos.z - ownerPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
     // NaN accepts.
-    return !((double)(range) * range < distSq);
+    return !((double)range * range < distSq);
 }
 
 // Retail: 0x0629f880
@@ -422,9 +422,9 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     double const range = (SCANNER_ONE - interference) * scanner->CargoScanRange;
     Vector const& targetPos = target->GetPosition();
     Vector const& ownerPos = m_Owner->GetPosition();
-    double const dx = (double)(targetPos.x) - ownerPos.x;
-    double const dy = (double)(targetPos.y) - ownerPos.y;
-    double const dz = (double)(targetPos.z) - ownerPos.z;
+    double const dx = (double)targetPos.x - ownerPos.x;
+    double const dy = (double)targetPos.y - ownerPos.y;
+    double const dz = (double)targetPos.z - ownerPos.z;
     double const distSq = (dy * dy + dz * dz) + dx * dx;
     // NaN continues.
     if (range * range < distSq)

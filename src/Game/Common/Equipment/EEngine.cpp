@@ -219,8 +219,8 @@ bool CEEngine::Update(float dt, unsigned flags)
             if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
             {
                 float const prev = m_CruiseChargeTimeElapsed;
-                double const next = (double)(dt) + prev;
-                m_CruiseChargeTimeElapsed = (float)(next);
+                double const next = (double)dt + prev;
+                m_CruiseChargeTimeElapsed = (float)next;
                 if (prev < 0.0f)
                 {
                     // Leaving the disrupted state: charging, or charged when the archetype's
@@ -237,7 +237,7 @@ bool CEEngine::Update(float dt, unsigned flags)
                 {
                     // Crossing the charge time.
                     if (prev < engineArch->CruiseChargeTime &&
-                        next >= (double)(engineArch->CruiseChargeTime))
+                        next >= (double)engineArch->CruiseChargeTime)
                     {
                         CruiseState code = CRUISE_STATE_CHARGED;
                         Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
@@ -250,8 +250,8 @@ bool CEEngine::Update(float dt, unsigned flags)
             // A disruption timer recovers towards 0.
             if (m_CruiseChargeTimeElapsed < 0.0f)
             {
-                double const next = (double)(dt) + m_CruiseChargeTimeElapsed;
-                m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)(next) : 0.0f;
+                double const next = (double)dt + m_CruiseChargeTimeElapsed;
+                m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)next : 0.0f;
             }
         }
 
@@ -292,8 +292,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         float const thrust = engineArch->ThrustMultiplier;
         double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                             EngineEquipConsts::g_CruisingSpeed;
-        m_CruiseRampElapsed = (float)(
-            (double)(EngineEquipConsts::g_CruiseAccelTime) * thrust / drag);
+        m_CruiseRampElapsed = (float)((double)EngineEquipConsts::g_CruiseAccelTime * thrust / drag);
         // A disrupted (negative) or NaN timer gets no notification, only the wakeup. A timer at
         // 0 or above reports charging, also when the archetype's charge time is 0.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
@@ -355,7 +354,7 @@ float CEEngine::GetLinearDrag() const
 double CEEngine::GetCruiseDrag() const
 {
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
-    return (double)(engineArch->LinearDrag) + EngineEquipConsts::g_CruiseDrag;
+    return (double)engineArch->LinearDrag + EngineEquipConsts::g_CruiseDrag;
 }
 
 // The products stay in double precision until the float return, which matches the original's
@@ -459,8 +458,8 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
             // Charged: the ramp time advances. The sum is stored rounded but compared and
             // divided unrounded.
             float ramp = 1.0f;
-            double const accel = (double)(m_CruiseRampElapsed) + dt;
-            m_CruiseRampElapsed = (float)(accel);
+            double const accel = (double)m_CruiseRampElapsed + dt;
+            m_CruiseRampElapsed = (float)accel;
             if (accel < EngineEquipConsts::g_CruiseAccelTime)
                 ramp = (float)(accel / EngineEquipConsts::g_CruiseAccelTime);
             // The throttle is read before the call.
@@ -494,7 +493,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         }
         return;
     }
-    ship->SetPower((float)(newPower));
+    ship->SetPower((float)newPower);
     if (force == 0.0f)
         return;
 

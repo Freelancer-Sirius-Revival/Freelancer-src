@@ -208,7 +208,7 @@ void MovieHeapShutdown()
                 VirtualFree(group->Region, 0x100000, 0x4000);
                 VirtualFree(group->Region, 0, 0x8000);
                 HeapFree(g_MovieCrtHeap, 0, group->Header);
-                index = index + 1;
+                ++index;
             }
         }
         HeapFree(g_MovieCrtHeap, 0, g_MovieSbhGroups);

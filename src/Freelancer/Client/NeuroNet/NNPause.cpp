@@ -261,7 +261,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
-            index = index + 1;
+            ++index;
         }
         if (index == 5)
             return 0;

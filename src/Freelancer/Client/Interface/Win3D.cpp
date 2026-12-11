@@ -178,7 +178,7 @@ namespace
         node->Prev = Tail;
         Tail = node;
         node->Next = nullptr;
-        Count = Count + 1;
+        ++Count;
         return true;
     }
 
@@ -197,7 +197,7 @@ namespace
             next->Prev = prev;
         else
             g_Registry.Tail = prev;
-        g_Registry.Count = g_Registry.Count - 1;
+        --g_Registry.Count;
     }
 
     // Erase every registry node the pending list names, free the pending nodes, then clear the
@@ -252,7 +252,7 @@ namespace
                 break;
             if (layer == other->DrawLayer && object->Placement.translation.z < other->Placement.translation.z)
                 break;
-            insertAt = insertAt + 1;
+            ++insertAt;
         }
         if (size - insertAt != 0)
             memmove(&sorted[insertAt + 1], &sorted[insertAt], (size - insertAt) * sizeof(CWin3D*));
@@ -374,14 +374,14 @@ CWin3D::CWin3D()
     HitPriority = 0;
     DrawSubLayer = 0;
     Flags = (unsigned char)((Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED)) | WIN3D_PICKABLE);
-    g_Win3DLiveCount = g_Win3DLiveCount + 1;
+    ++g_Win3DLiveCount;
 }
 
 // Retail: 0x004b4fd0
 CWin3D::~CWin3D()
 {
     // Children are destroyed, not deleted.
-    g_Win3DLiveCount = g_Win3DLiveCount - 1;
+    --g_Win3DLiveCount;
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
@@ -988,7 +988,7 @@ CWin3D* Win3DPick(Vector const* ray)
         if (depth == 0)
         {
             for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
-                depth = depth + 1;
+                ++depth;
         }
         if (depth > bestDepth)
         {
@@ -1036,7 +1036,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         if (depth == 0)
         {
             for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
-                depth = depth + 1;
+                ++depth;
         }
         if (depth > bestDepth)
         {
@@ -1169,7 +1169,7 @@ void Win3DUpdateAll(double deltaSeconds)
         {
             UpdateWidescreen(object);
         }
-        g_UpdateNodeCount = g_UpdateNodeCount + 1;
+        ++g_UpdateNodeCount;
     }
     DrainPendingRemove();
 }

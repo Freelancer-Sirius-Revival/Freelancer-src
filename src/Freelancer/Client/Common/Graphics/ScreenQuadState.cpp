@@ -758,27 +758,26 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     float const v1 = BatchV1(c);
 
     // |angle| above 1e-5 rotates; NaN does not.
-    if (!(std::fabs(static_cast<double>(angle)) > 1.0e-5))
+    if (!(std::fabs((double)angle) > 1.0e-5))
     {
         // Each edge + 0.5.
-        float x0 = static_cast<float>(static_cast<double>(screenX) - halfW + 0.5);
-        float x1 = static_cast<float>(static_cast<double>(screenX) + halfW + 0.5);
-        float y0 = static_cast<float>(static_cast<double>(screenY) - halfH + 0.5);
-        float y1 = static_cast<float>(static_cast<double>(screenY) + halfH + 0.5);
+        float x0 = static_cast<float>((double)screenX - halfW + 0.5);
+        float x1 = static_cast<float>((double)screenX + halfW + 0.5);
+        float y0 = static_cast<float>((double)screenY - halfH + 0.5);
+        float y1 = static_cast<float>((double)screenY + halfH + 0.5);
         float clipU0 = u0;
         float clipV0 = v0;
         float clipU1 = u1;
         float clipV1 = v1;
 
-        if (ScreenQuadClip1D(&x0, &x1, &clipU0, &clipU1, static_cast<float>(rect[0]),
-                             static_cast<float>(rect[2]), halfW + halfW) == 0)
+        if (ScreenQuadClip1D(&x0, &x1, &clipU0, &clipU1, (float)rect[0],
+                             (float)rect[2], halfW + halfW) == 0)
             return;
-        if (ScreenQuadClip1D(&y0, &y1, &clipV0, &clipV1, static_cast<float>(rect[1]),
-                             static_cast<float>(rect[3]), halfH + halfH) == 0)
+        if (ScreenQuadClip1D(&y0, &y1, &clipV0, &clipV1, (float)rect[1],
+                             (float)rect[3], halfH + halfH) == 0)
             return;
 
-        float const depthA = static_cast<float>(
-            1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
+        float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
         ScreenQuadRecord rec;
         rec.x0 = x0;
         rec.y0 = y0;
@@ -795,42 +794,41 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
         return;
     }
 
-    double const cosValue = std::cos(static_cast<double>(angle));
-    double const sinValue = std::sin(static_cast<double>(angle));
+    double const cosValue = std::cos((double)angle);
+    double const sinValue = std::sin((double)angle);
     float const cosHalfW = static_cast<float>(cosValue * halfW);
-    float const sinHalfW = static_cast<float>(static_cast<double>(halfW) * sinValue);
+    float const sinHalfW = static_cast<float>((double)halfW * sinValue);
     float const cosHalfH = static_cast<float>(cosValue * halfH);
     float const sinHalfH = static_cast<float>(sinValue * halfH);
-    float const depthA = static_cast<float>(
-        1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
+    float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
 
     // The corners, in retail's operand order.
-    double const x = static_cast<double>(screenX);
-    double const y = static_cast<double>(screenY);
+    double const x = (double)screenX;
+    double const y = (double)screenY;
     double const xMinusCos = x - cosHalfW;
     double const yMinusSin = y - sinHalfW;
     float cornerX[4];
     float cornerY[4];
     cornerX[0] = static_cast<float>(xMinusCos - sinHalfH);
-    cornerY[0] = static_cast<float>((static_cast<double>(sinHalfW) + y) - cosHalfH);
+    cornerY[0] = static_cast<float>(((double)sinHalfW + y) - cosHalfH);
     cornerX[1] = static_cast<float>(xMinusCos + sinHalfH);
-    cornerY[1] = static_cast<float>((static_cast<double>(cosHalfH) + sinHalfW) + y);
-    cornerX[2] = static_cast<float>((static_cast<double>(sinHalfH) + cosHalfW) + x);
-    cornerY[2] = static_cast<float>(static_cast<double>(cosHalfH) + yMinusSin);
-    cornerX[3] = static_cast<float>((static_cast<double>(cosHalfW) + x) - sinHalfH);
+    cornerY[1] = static_cast<float>(((double)cosHalfH + sinHalfW) + y);
+    cornerX[2] = static_cast<float>(((double)sinHalfH + cosHalfW) + x);
+    cornerY[2] = static_cast<float>((double)cosHalfH + yMinusSin);
+    cornerX[3] = static_cast<float>(((double)cosHalfW + x) - sinHalfH);
     cornerY[3] = static_cast<float>(yMinusSin - cosHalfH);
 
     // Every corner inside [left, right) x [top, bottom), unordered values passing.
-    float const left = static_cast<float>(rect[0]);
+    float const left = (float)rect[0];
     for (int index = 0; index < 4; ++index)
     {
         if (cornerX[index] < left)
             return;
-        if (static_cast<double>(rect[2]) <= static_cast<double>(cornerX[index]))
+        if ((double)rect[2] <= (double)cornerX[index])
             return;
-        if (static_cast<double>(rect[1]) > static_cast<double>(cornerY[index]))
+        if ((double)rect[1] > (double)cornerY[index])
             return;
-        if (static_cast<double>(rect[3]) <= static_cast<double>(cornerY[index]))
+        if ((double)rect[3] <= (double)cornerY[index])
             return;
     }
 

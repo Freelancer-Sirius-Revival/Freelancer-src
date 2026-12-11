@@ -259,9 +259,9 @@ public:
     }
     void AddOverlayPos(const Vector* delta)
     {
-        m_Values[0] = (float)((double)(delta->x) + m_Values[0]);
-        m_Values[1] = (float)((double)(delta->y) + m_Values[1]);
-        m_Values[2] = (float)((double)(delta->z) + m_Values[2]);
+        m_Values[0] = (float)((double)delta->x + m_Values[0]);
+        m_Values[1] = (float)((double)delta->y + m_Values[1]);
+        m_Values[2] = (float)((double)delta->z + m_Values[2]);
     }
 
     unsigned long Tick(float dt) override;

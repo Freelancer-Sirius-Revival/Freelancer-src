@@ -2173,7 +2173,7 @@ namespace
             for (unsigned long index = 0; index < count; ++index)
             {
                 const float* normal = (const float*)(
-                    (uintptr_t)(source->Normal.Base) + indices[index] * source->Normal.Stride);
+                    (uintptr_t)source->Normal.Base + indices[index] * source->Normal.Stride);
                 float* out = (float*)destination;
                 out[0] = -normal[0];
                 out[1] = -normal[1];
@@ -2184,7 +2184,7 @@ namespace
         }
         const unsigned long sourceStride = FvfPositionSize(source->SrcFvf) + FvfNormalSize(source->SrcFvf) +
                                            FvfColorSize(source->SrcFvf) + FvfTexSize(source->SrcFvf);
-        uintptr_t normalAddress = (uintptr_t)(source->Normal.Base) + sourceStride * start;
+        uintptr_t normalAddress = (uintptr_t)source->Normal.Base + sourceStride * start;
         for (unsigned long index = 0; index < count; ++index)
         {
             const float* normal = (const float*)normalAddress;
@@ -2211,7 +2211,7 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
     const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
                                      FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
-    void* destination = (void*)((uintptr_t)(lock.Vertices) - destStride * start);
+    void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            submitContext->SourceVertices, start,
                            count);
@@ -2224,7 +2224,7 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, g_CullFlip[savedCull]);
     const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->Indices) + ibStart * 2),
+        (unsigned short*)((uintptr_t)submitContext->Indices + ibStart * 2),
         indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, savedCull);
     return result;
@@ -2258,8 +2258,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
     const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
     const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
                                      FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
-    void* destination = (void*)((uintptr_t)(lock.Vertices) -
-                                                destStride * start);
+    void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     m_VBMgr->CopyVertexData(
         destination, lock.Listing.Fvf,
         submitContext->SourceVertices, start,
@@ -2276,7 +2275,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, cullFlip[savedCull]);
     const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->Indices) +
+        (unsigned short*)((uintptr_t)submitContext->Indices +
                                            ibStart * 2), indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, savedCull);
     return result;
@@ -2297,14 +2296,13 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         return locked;
     const unsigned long destStride = FvfTexSize(lock.Listing.Fvf) + FvfColorSize(lock.Listing.Fvf) +
                                      FvfNormalSize(lock.Listing.Fvf) + FvfPositionSize(lock.Listing.Fvf);
-    void* destination = (void*)((uintptr_t)(lock.Vertices) -
-                                                 destStride * start);
+    void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            submitContext->SourceVertices, start,
                            count);
     const unsigned long texOffset = FvfColorSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
                                     FvfPositionSize(lock.Listing.Fvf);
-    uintptr_t destUV = (uintptr_t)(lock.Vertices) + texOffset;
+    uintptr_t destUV = (uintptr_t)lock.Vertices + texOffset;
 
     Transform scaleTransform;
     std::memset(&scaleTransform, 0, sizeof(scaleTransform));
@@ -2348,18 +2346,17 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     g_MathEngine->InverseTransform(camera, viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
-    const double squaredXY = (double)(camera.x) * camera.x +
-                             (double)(camera.y) * camera.y;
-    const double lengthWide = std::sqrt(squaredXY + (double)(camera.z) * camera.z);
+    const double squaredXY = (double)camera.x * camera.x + (double)camera.y * camera.y;
+    const double lengthWide = std::sqrt(squaredXY + (double)camera.z * camera.z);
     float length = (float)lengthWide;
     // Only an ordered <= 0 clamps; NaN is kept.
     if (lengthWide <= 0.0)
         length = AtmosphereEps();
     const double inverseLength = 1.0 / length;
     const Vector direction = {
-        (float)((double)(camera.x) * inverseLength),
-        (float)((double)(camera.y) * inverseLength),
-        (float)((double)(camera.z) * inverseLength)};
+        (float)((double)camera.x * inverseLength),
+        (float)((double)camera.y * inverseLength),
+        (float)((double)camera.z * inverseLength)};
     const float threshold = (float)(inverseLength * radius);
     double shell = ((double)m_Scale - 1.0) * radiusOverScale;
     // Same ordered <= 0 clamp; shell stays double.
@@ -2375,7 +2372,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         fade *= factorCubed;
         fade += fade;
     }
-    uintptr_t normalAddress = (uintptr_t)(source->Normal.Base) + start * 12UL;
+    uintptr_t normalAddress = (uintptr_t)source->Normal.Base + start * 12UL;
     uintptr_t uvCursor = (uintptr_t)(source->Tex[0].Base) + start * 8UL;
     const uintptr_t uvEnd = uvCursor + count * 8UL;
     if ((source->Flags & RP_VERTEX_SRC_INDEXED) == 0)
@@ -2386,9 +2383,8 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
             out[1] = (float)fade;
             const float* normal = (const float*)normalAddress;
             // Sums Z, then Y, then X, in double precision.
-            const double dotZY = (double)(direction.z) * normal[2] +
-                                 (double)(direction.y) * normal[1];
-            const double dot = dotZY + (double)(direction.x) * normal[0];
+            const double dotZY = (double)direction.z * normal[2] + (double)direction.y * normal[1];
+            const double dot = dotZY + (double)direction.x * normal[0];
             // Unordered takes the formula branch.
             if (dot < (double)threshold)
                 out[0] = 0.0f;
@@ -2408,7 +2404,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->Indices) + ibStart * 2),
+        (unsigned short*)((uintptr_t)submitContext->Indices + ibStart * 2),
         indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
@@ -2428,7 +2424,7 @@ Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext* context,
         return -1;
     return m_Pipeline->DrawIndexedPrimitiveVB(primType, context->VertexListing->VertexBuffer,
         context->VertexListing->BaseVertex + start, count,
-        (unsigned short*)((uintptr_t)(context->Indices) + ibStart * 2),
+        (unsigned short*)((uintptr_t)context->Indices + ibStart * 2),
         indexSpan, 0);
 }
 
@@ -2447,14 +2443,13 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
         return result;
     const unsigned long stride = FvfPositionSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
                                  FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
-    void* destination = (void*)((uintptr_t)(lock.Vertices) -
-                                               stride * start);
+    void* destination = (void*)((uintptr_t)lock.Vertices - stride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            context->SourceVertices, start,
                            count);
     manager->UnlockVertexMemory(&lock);
     return m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex, count,
-        (unsigned short*)((uintptr_t)(context->Indices) + ibStart * 2),
+        (unsigned short*)((uintptr_t)context->Indices + ibStart * 2),
         indexSpan, 0);
 }
 

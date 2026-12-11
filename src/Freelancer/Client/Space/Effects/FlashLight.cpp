@@ -192,9 +192,9 @@ void FlashLight::Update(float delta)
         return;
 
     // Phase wraps by its floor once it reaches 1.
-    double const advanced = static_cast<double>(delta) * m_Rate + m_Phase;
+    double const advanced = (double)delta * m_Rate + m_Phase;
     if (advanced < 1.0)
-        m_Phase = static_cast<float>(advanced);
+        m_Phase = (float)advanced;
     else
         m_Phase = static_cast<float>(advanced - floor(advanced));
 
@@ -234,24 +234,24 @@ void FlashLight::DrawShine(ICamera* camera)
         // The light's third axis; the dot (z + y) + x stays unrounded.
         float const axis[3] = {m_Orient.e[0][2], m_Orient.e[1][2], m_Orient.e[2][2]};
         double const dotWide =
-            (static_cast<double>(dir.z) * axis[2] + static_cast<double>(dir.y) * axis[1]) +
-            static_cast<double>(dir.x) * axis[0];
+            ((double)dir.z * axis[2] + (double)dir.y * axis[1]) +
+            (double)dir.x * axis[0];
         // The first compare uses the unrounded dot, the second the rounded copy.
-        float const dot = static_cast<float>(dotWide);
-        if (dotWide < static_cast<double>(m_FlareConeInnerCos))
+        float const dot = (float)dotWide;
+        if (dotWide < (double)m_FlareConeInnerCos)
         {
             level = 0.0;
         }
         else if (dot < m_FlareConeOuterCos)
         {
-            level = (static_cast<double>(dot) - static_cast<double>(m_FlareConeInnerCos)) /
-                    (static_cast<double>(m_FlareConeOuterCos) -
-                     static_cast<double>(m_FlareConeInnerCos));
+            level = ((double)dot - (double)m_FlareConeInnerCos) /
+                    ((double)m_FlareConeOuterCos -
+                     (double)m_FlareConeInnerCos);
         }
     }
 
     ColorRGB shade;
-    ScaleVec3(&shade.r, &m_GlowColor.x, static_cast<float>(level));
+    ScaleVec3(&shade.r, &m_GlowColor.x, (float)level);
     Win3DColor3f(shade.r, shade.g, shade.b);
 
     // The camera's first two columns (orientation read twice), scaled by m_GlowSize.

@@ -95,7 +95,7 @@ namespace
                 }
                 cursor = cursor + 1;
                 int mark = remain;
-                remain = remain - 1;
+                --remain;
                 if (mark == 0)
                 {
                     break;

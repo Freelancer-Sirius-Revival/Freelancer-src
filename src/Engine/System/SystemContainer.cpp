@@ -269,7 +269,7 @@ Genresult DACOM_API CSystemContainer::Shutdown()
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
-        result = (Genresult)((intptr_t)(node->SystemComponent));
+        result = (Genresult)((intptr_t)node->SystemComponent);
         if (node->SystemComponent != nullptr)
             result = node->SystemComponent->Shutdown();
         node = node->Next;
@@ -351,7 +351,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 }
 
                 char scratch[FDUMP_SCRATCH_SIZE];
-                g_Fdump((int)(FDUMP_NOTICE), g_FdumpPrefix, g_SourcePath, LOAD_COMPONENTS_LINE,
+                g_Fdump((int)FDUMP_NOTICE, g_FdumpPrefix, g_SourcePath, LOAD_COMPONENTS_LINE,
                       FormatFdumpText(scratch, g_LoadFormat, desc.InterfaceName,
                                    desc.Value != nullptr ? desc.Value : g_EmptyExtra, status));
             }

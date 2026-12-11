@@ -162,15 +162,13 @@ inline Vector Vec3Scale(Vector const& v, float s)
 // sqrt((x*x + y*y) + z*z), left on the stack.
 inline double VecLength(Vector const& v)
 {
-    return sqrt(((double)v.x * v.x + (double)(v.y) * v.y) +
-                (double)v.z * v.z);
+    return sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);
 }
 
 // (x*x + y*y) + z*z, left on the stack.
 inline double VecLengthSq(Vector const& v)
 {
-    return ((double)v.x * v.x + (double)(v.y) * v.y) +
-           (double)v.z * v.z;
+    return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
 }
 
 // Each component *= s, float stores.
@@ -242,10 +240,9 @@ inline void ZoneTypeNotSupported(int line)
 inline double RingSurfaceScale(Vector const& size, Vector const& w)
 {
     double const halfH = (double)size.z * 0.5;
-    double const absY = fabs((double)(w.y));
+    double const absY = fabs((double)w.y);
     double const cutoff = halfH / sqrt((double)size.x * size.x + halfH * halfH);
     if (absY > cutoff)
         return halfH / absY;
-    return (((double)size.x - size.y) * 0.5) /
-           sqrt((double)(w.z) * w.z + (double)(w.x) * w.x);
+    return (((double)size.x - size.y) * 0.5) / sqrt((double)w.z * w.z + (double)w.x * w.x);
 }

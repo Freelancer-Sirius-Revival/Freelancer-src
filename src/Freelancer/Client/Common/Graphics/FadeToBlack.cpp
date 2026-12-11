@@ -65,7 +65,7 @@ namespace
 bool IsFadeOpaque()
 {
     // Unordered answers false.
-    return static_cast<double>(g_FadeLevel) >= FADE_OPAQUE_COMPARE;
+    return (double)g_FadeLevel >= FADE_OPAQUE_COMPARE;
 }
 
 // Retail: 0x00412030
@@ -163,7 +163,7 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     g_FadeTarget = 0.0f;
     g_FadeAnimating = true;
     g_FadeSkipStep = true;
-    g_FadeSpeed = static_cast<float>(1.0 / static_cast<double>(g_FadeDuration));
+    g_FadeSpeed = static_cast<float>(1.0 / (double)g_FadeDuration);
 }
 
 // Retail: 0x004122a0
@@ -181,7 +181,7 @@ void FadeOutColoured(const float* colour3, float duration)
     g_FadeTarget = 1.0f;
     g_FadeAnimating = true;
     g_FadeSkipStep = true;
-    g_FadeSpeed = static_cast<float>(1.0 / static_cast<double>(g_FadeDuration));
+    g_FadeSpeed = static_cast<float>(1.0 / (double)g_FadeDuration);
 }
 
 // Retail: 0x00412360

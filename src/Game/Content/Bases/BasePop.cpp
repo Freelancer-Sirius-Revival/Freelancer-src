@@ -97,7 +97,7 @@ namespace
     template <typename T>
     T* PickUniform(std::vector<T>* values)
     {
-        int const count = static_cast<int>(values->size());
+        int const count = (int)values->size();
         if (count == 0)
             return values->data() + values->size();
         if (count == 1)

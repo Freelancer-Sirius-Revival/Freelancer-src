@@ -758,7 +758,7 @@ bool CommWindow::ReadINI(INIReader& reader)
 // Retail: 0x004ccde0
 void CommWindow::Layout(ICamera* cam)
 {
-    float grow = static_cast<float>(static_cast<double>(OpenFraction) * CORNER_OPEN_RATE);
+    float grow = (float)((double)OpenFraction * CORNER_OPEN_RATE);
     if (grow < 0.0f)
     {
         grow = 0.0f;
@@ -783,15 +783,15 @@ void CommWindow::Layout(ICamera* cam)
     delta.y = WinPos.y - BtnPos.y;
     delta.z = WinPos.z - BtnPos.z;
     Vector scaled;
-    scaled.x = static_cast<float>(static_cast<double>(delta.x) * grow);
-    scaled.y = static_cast<float>(static_cast<double>(delta.y) * grow);
-    scaled.z = static_cast<float>(static_cast<double>(delta.z) * grow);
+    scaled.x = (float)((double)delta.x * grow);
+    scaled.y = (float)((double)delta.y * grow);
+    scaled.z = (float)((double)delta.z * grow);
     Vector centre;
     centre.x = BtnPos.x + scaled.x;
     centre.y = BtnPos.y + scaled.y;
     centre.z = BtnPos.z + scaled.z;
-    float const halfW = static_cast<float>(static_cast<double>(size) * WinSizeX * HALF);
-    float const halfH = static_cast<float>(static_cast<double>(size) * WinSizeY * HALF);
+    float const halfW = (float)((double)size * WinSizeX * HALF);
+    float const halfH = (float)((double)size * WinSizeY * HALF);
 
     // Corner 0: identity, upper left.
     Win3DIdentityRotation3X3(&CornerXform[0].rotation);
@@ -806,8 +806,8 @@ void CommWindow::Layout(ICamera* cam)
     angles = {0.0f, 180.0f, 0.0f};
     rotation = EulerMatrix(angles);
     CornerXform[1].rotation = rotation;
-    CornerXform[1].translation.x = static_cast<float>(static_cast<double>(centre.x) + halfW);
-    CornerXform[1].translation.y = static_cast<float>(static_cast<double>(centre.y) + halfH);
+    CornerXform[1].translation.x = (float)((double)centre.x + halfW);
+    CornerXform[1].translation.y = (float)((double)centre.y + halfH);
     CornerXform[1].translation.z = centre.z;
 
     // Corner 2: turned 180 about X, lower left.
@@ -822,7 +822,7 @@ void CommWindow::Layout(ICamera* cam)
     angles = {180.0f, 180.0f, 0.0f};
     rotation = EulerMatrix(angles);
     CornerXform[3].rotation = rotation;
-    CornerXform[3].translation.x = static_cast<float>(static_cast<double>(centre.x) + halfW);
+    CornerXform[3].translation.x = (float)((double)centre.x + halfW);
     CornerXform[3].translation.y = static_cast<float>(static_cast<double>(-halfH) + centre.y);
     CornerXform[3].translation.z = centre.z;
 
@@ -831,10 +831,10 @@ void CommWindow::Layout(ICamera* cam)
     Vector projected3;
     cam->ProjectVec(&projected0, &CornerXform[0].translation);
     cam->ProjectVec(&projected3, &CornerXform[3].translation);
-    Rect[0] = static_cast<int>(projected0.x);
-    Rect[1] = static_cast<int>(projected0.y);
-    Rect[2] = static_cast<int>(projected3.x);
-    Rect[3] = static_cast<int>(projected3.y);
+    Rect[0] = (int)projected0.x;
+    Rect[1] = (int)projected0.y;
+    Rect[2] = (int)projected3.x;
+    Rect[3] = (int)projected3.y;
 }
 
 // Retail: 0x004cd160

@@ -220,7 +220,7 @@ namespace
         SetPlayerBaseID(0);
         SetPlayerLocationID(0);
         SetFadeImmediate(1.0f);
-        SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+        SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
         SetClientLocationNoServerNotify(false);
     }
 
@@ -1102,8 +1102,7 @@ namespace
             m_Nav.ScriptTimeRemainder = 0.0f;
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
             SetFadeImmediate(1.0f);
-            SetFadeTarget(0.0f,
-                          static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+            SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
             // The gameflow script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
             m_Nav.ScriptTimeRemainder = 0.0f;

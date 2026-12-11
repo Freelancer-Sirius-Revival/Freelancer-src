@@ -150,13 +150,12 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
 {
     // A depth closer than 0.001 is taken as 1.0.
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double depth = fabs(static_cast<double>(z));
+    double depth = fabs((double)z);
     if (depth < 0.001)
         depth = 1.0;
-    double const nearOverDepth = static_cast<double>(cam->ZNear) / depth;
-    double const invNear = 1.0 / static_cast<double>(cam->ZNear);
-    *outWidth = static_cast<float>(static_cast<double>(cam->XScale) * invNear * nearOverDepth *
-                                   width);
+    double const nearOverDepth = (double)cam->ZNear / depth;
+    double const invNear = 1.0 / (double)cam->ZNear;
+    *outWidth = static_cast<float>((double)cam->XScale * invNear * nearOverDepth * width);
     *outHeight = static_cast<float>(-(invNear * cam->YScale * nearOverDepth * height));
 }
 

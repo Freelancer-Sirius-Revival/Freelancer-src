@@ -83,7 +83,7 @@ namespace
     {
         if (values.empty())
             return values.end();
-        int count = static_cast<int>(values.size());
+        int count = (int)values.size();
         if (count - 1 == 0)
             return values.begin();
         return values.begin() + RandomIndex(count);

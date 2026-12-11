@@ -370,7 +370,7 @@ namespace
             IVP_CoreTrap();
         }
 
-        *outRadius = (float)((double)(body->extra_radius) + shapeRadius);
+        *outRadius = (float)((double)body->extra_radius + shapeRadius);
         return true;
     }
 
@@ -473,15 +473,15 @@ namespace
                 // x87: the squares summed z, x, then y, all unrounded.
                 Vector childCenter;
                 float const childRadius = PhySys_GetRadius(childObject, includeChildren, useHullSlot, childCenter);
-                double const dx = (double)(childCenter.x) - center.x;
-                double const dy = (double)(childCenter.y) - center.y;
-                double const dz = (double)(childCenter.z) - center.z;
+                double const dx = (double)childCenter.x - center.x;
+                double const dy = (double)childCenter.y - center.y;
+                double const dz = (double)childCenter.z - center.z;
                 candidate = childRadius + sqrt((dz * dz + dx * dx) + dy * dy);
             }
 
             // Only a strictly greater candidate is taken.
             if (candidate > maximum)
-                maximum = (float)(candidate);
+                maximum = (float)candidate;
         }
         return maximum;
     }
@@ -547,9 +547,9 @@ namespace
                 Vector phantomPosition;
                 PhySys_GetPhantomPosition(*it, &phantomPosition);
                 Vector offset;
-                offset.x = (float)((double)(phantomPosition.x) - object->GetPosition().x);
-                offset.y = (float)((double)(phantomPosition.y) - object->GetPosition().y);
-                offset.z = (float)((double)(phantomPosition.z) - object->GetPosition().z);
+                offset.x = (float)((double)phantomPosition.x - object->GetPosition().x);
+                offset.y = (float)((double)phantomPosition.y - object->GetPosition().y);
+                offset.z = (float)((double)phantomPosition.z - object->GetPosition().z);
 
                 Vector local;
                 math->TransformMatrix(local, invRotation, offset);
@@ -680,8 +680,8 @@ namespace
                 const float scaledY = (float)(dirY * distance);
                 const float scaledZ = (float)(dirZ * distance);
                 out->Point.x = (float)(scaledX + startX);
-                out->Point.y = (float)((double)(scaledY) + startY);
-                out->Point.z = (float)((double)(scaledZ) + startZ);
+                out->Point.y = (float)((double)scaledY + startY);
+                out->Point.z = (float)((double)scaledZ + startZ);
 
                 out->PartID = (hit->hit_compact_ledge != nullptr)
                                   ? (unsigned)hit->hit_compact_ledge->ClientData
@@ -714,12 +714,12 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
 {
     // x87: z is stored but its unrounded value is used for its own square, and invLength * dz
     // stays on the stack until stored.
-    const float dx = (float)((double)(to.x) - from.x);
-    const float dy = (float)((double)(to.y) - from.y);
-    const double dzExact = (double)(to.z) - from.z;
-    const float dz = (float)(dzExact);
+    const float dx = (float)((double)to.x - from.x);
+    const float dy = (float)((double)to.y - from.y);
+    const double dzExact = (double)to.z - from.z;
+    const float dz = (float)dzExact;
 
-    const double length = sqrt((dzExact * dz + (double)(dx) * dx) + (double)(dy) * dy);
+    const double length = sqrt((dzExact * dz + (double)dx * dx) + (double)dy * dy);
     const double invLength = 1.0 / length;
     const float dirX = (float)(dx * invLength);
     const float dirY = (float)(dy * invLength);
@@ -731,7 +731,7 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
     vpRaySolverTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
     vpRaySolverTemplate.ray_normized_direction.hesse = 0.0f;
-    vpRaySolverTemplate.ray_length = (float)(length);
+    vpRaySolverTemplate.ray_length = (float)length;
     vpRaySolverTemplate.ray_flags = 0;
 
     return PhySys_FindRayIntersectObject(object, &vpRaySolverTemplate, hits, maxHits);
@@ -755,13 +755,13 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     delta.x = (float)((double)(beam->GetPosition().x) - source.x);
     delta.y = (float)((double)(beam->GetPosition().y) - source.y);
     double const deltaZExact = (double)(beam->GetPosition().z) - source.z;
-    delta.z = (float)(deltaZExact);
+    delta.z = (float)deltaZExact;
 
     // The length is compared unrounded; the stored float is what is used afterwards. Returns
     // unless strictly greater than 0.0001 (NaN returns).
-    double const lengthX87 = sqrt((deltaZExact * delta.z + (double)(delta.x) * delta.x) +
-                                  (double)(delta.y) * delta.y);
-    float const length = (float)(lengthX87);
+    double const lengthX87 = sqrt((deltaZExact * delta.z + (double)delta.x * delta.x) +
+                                  (double)delta.y * delta.y);
+    float const length = (float)lengthX87;
     if (!(lengthX87 > 0.0001))
         return;
 
@@ -772,7 +772,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
     CPhysicalSystem& physSystem = PhySys_FindSystem(systemID);
 
-    double const invLength = 1.0 / (double)(length);
+    double const invLength = 1.0 / (double)length;
     delta.x = (float)(delta.x * invLength);
     delta.y = (float)(delta.y * invLength);
     delta.z = (float)(delta.z * invLength);

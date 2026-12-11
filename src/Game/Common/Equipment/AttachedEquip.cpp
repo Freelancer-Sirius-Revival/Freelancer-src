@@ -126,7 +126,7 @@ void CAttachedEquip::SetHitPoints(float hit)
 // Retail: 0x063275d0
 void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
 {
-    m_Fate = (int)(fateValue);
+    m_Fate = (int)fateValue;
 }
 
 // Retail: 0x06293270

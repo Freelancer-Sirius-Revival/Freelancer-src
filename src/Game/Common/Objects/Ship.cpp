@@ -472,7 +472,7 @@ ShipGunStats const& CShip::GetGunStats() const
         }
 
         if (m_GunStats.ActiveGunCount != 0)
-            m_GunStats.AvgMuzzleVelocity /= (float)(m_GunStats.ActiveGunCount);
+            m_GunStats.AvgMuzzleVelocity /= (float)m_GunStats.ActiveGunCount;
         else
             m_GunStats.AvgMuzzleVelocity = 0.0f;
     }
@@ -513,7 +513,7 @@ double CShip::GetCargoHoldRemaining() const
             used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
                                       equip->EquipArch()->Volume + used);
         else
-            used = (float)((double)(used) + equip->EquipArch()->Volume);
+            used = (float)((double)used + equip->EquipArch()->Volume);
     }
 
     float const hold = Shiparch()->HoldSize;
@@ -628,7 +628,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
                 used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
                                           equip->EquipArch()->Volume + used);
             else
-                used = (float)((double)(used) + equip->EquipArch()->Volume);
+                used = (float)((double)used + equip->EquipArch()->Volume);
         }
 
         double const hold = Shiparch()->HoldSize;
@@ -880,10 +880,10 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
     // angle = quad * pi (float) * 0.5 (double). As on the original's x87 stack, the cosine
     // takes the unrounded angle and the sine the rounded one.
-    double const angle = (double)(quad) * (double)(3.1415927f) * 0.5;
-    float const angleRounded = (float)(angle);
+    double const angle = (double)quad * (double)(3.1415927f) * 0.5;
+    float const angleRounded = (float)angle;
     float const cos = X87CosF(angle);
-    float const sin = X87SinF((double)(angleRounded));
+    float const sin = X87SinF((double)angleRounded);
     Matrix spin;
     spin.e[0][0] = cos;
     spin.e[0][1] = -sin;
@@ -906,9 +906,9 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     Matrix const orient = m_Orientation;
     Acquire3DMathEngine()->TransformMatrix(rotated, orient, outOffset.translation);
 
-    outOffset.translation.x = (float)((double)(rotated.x) + center.x);
-    outOffset.translation.y = (float)((double)(rotated.y) + center.y);
-    outOffset.translation.z = (float)((double)(rotated.z) + center.z);
+    outOffset.translation.x = (float)((double)rotated.x + center.x);
+    outOffset.translation.y = (float)((double)rotated.y + center.y);
+    outOffset.translation.z = (float)((double)rotated.z + center.z);
     outOffset.rotation = orient;
     return true;
 }
@@ -1071,14 +1071,14 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     }
     else if (thrustType == THRUST_EQUIP_TRADELANE)
     {
-        outForceX = (float)((double)(throttleVal) * shipArch->NudgeForce + outForceX);
+        outForceX = (float)((double)throttleVal * shipArch->NudgeForce + outForceX);
         CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
             outForceY = (float)((double)(engine->GetLinearDrag()) + outForceY);
     }
 
     // The archetype's LinearDrag, then the zone's drag modifier times m_ZoneImmersion.
-    outForceY = (float)((double)(shipArch->LinearDrag) + outForceY);
+    outForceY = (float)((double)shipArch->LinearDrag + outForceY);
     float const baseDrag = outForceY;
     if (GetCurrentZone() != nullptr)
         outForceY = (float)((double)(GetCurrentZone()->GetDragModifier()) * GetZoneImmersion() * baseDrag +
@@ -1144,7 +1144,7 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
 {
     // double stands for the unrounded x87 value. Only an ordered "less than" returns 0; NaN
     // goes on.
-    if ((double)(fromSpeed) * toSpeed < 0.0)
+    if ((double)fromSpeed * toSpeed < 0.0)
         return 0.0f;
     if (fromSpeed < 0.0f)
         return 0.0f;
@@ -1155,18 +1155,17 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
 
     // No zero test on force.
     if (drag == 0.0f)
-        return (float)(((double)(toSpeed) - fromSpeed) *
-                                  ((double)(mass) / force));
+        return (float)(((double)toSpeed - fromSpeed) * ((double)mass / force));
 
     // toSpeed is capped at 0.99 of terminal speed; with a non-positive terminal it is raised to
     // 0.01.
-    double const terminal = (double)(force) / drag;
-    float const terminalF = (float)(terminal);
+    double const terminal = (double)force / drag;
+    float const terminalF = (float)terminal;
     if (terminal > 0.0)
     {
-        double const cap = (double)(terminalF) * 0.99f;
+        double const cap = (double)terminalF * 0.99f;
         if (toSpeed > cap)
-            toSpeed = (float)(cap);
+            toSpeed = (float)cap;
     }
     else if (terminalF <= 0.0f)
     {
@@ -1175,12 +1174,12 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     }
 
     // The gap is tested unrounded and used rounded.
-    double const gap = (double)(fromSpeed) - terminalF;
+    double const gap = (double)fromSpeed - terminalF;
     if (gap == 0.0)
         return 0.0f;
-    float const gapF = (float)(gap);
+    float const gapF = (float)gap;
 
-    double const ratio = ((double)(toSpeed) - terminalF) / gapF;
+    double const ratio = ((double)toSpeed - terminalF) / gapF;
     if (!(ratio > 0.0))
         return 0.0f;
     return (float)(-(std::log(ratio) * mass / drag));
@@ -1200,7 +1199,7 @@ float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
     if (time > 1000.0f)
         time = 1000.0f;
 
-    double const terminal = (double)(mass) / drag * forceOverMass;
+    double const terminal = (double)mass / drag * forceOverMass;
     double const decay = std::exp(-1.0 / mass * drag * time);
     return (float)(terminal * time + ((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag);
 }
@@ -1215,7 +1214,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, float mass, float drag)
         return 0.0f;
     if (mass < 0.0f)
         return 0.0f;
-    return (float)((double)(speed) / mass * drag);
+    return (float)((double)speed / mass * drag);
 }
 
 // Retail: 0x0628f050
@@ -1282,9 +1281,9 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
 
     float const combinedInertia = (float)(
-        std::sqrt((double)(inertia.y) * inertia.y + (double)(inertia.x) * inertia.x));
+        std::sqrt((double)inertia.y * inertia.y + (double)inertia.x * inertia.x));
     float const combinedAccel = (float)(
-        std::sqrt((double)(yawAccel) * yawAccel + (double)(pitchAccel) * pitchAccel));
+        std::sqrt((double)yawAccel * yawAccel + (double)pitchAccel * pitchAccel));
     return GetTimeToAccelerate(combinedAccel, combinedInertia, drag, fromAngVel, toAngVel);
 }
 
@@ -1327,9 +1326,9 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     if (drag < 0.01f)
         return 0.0f;
     float const startSpeed = (fromSpeed < 0.0f) ? 0.0f : fromSpeed;
-    double const t = (time > 1000.0f) ? 1000.0 : (double)(time);
+    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
 
-    double const terminal = (double)(mass) / drag * accel;
+    double const terminal = (double)mass / drag * accel;
     double const decay = std::exp(-1.0 / mass * t * drag);
     return (float)(((1.0 - decay) * ((startSpeed - terminal) * mass)) / drag + terminal * t);
 }
@@ -1355,7 +1354,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
         return 0.0f;
     if (mass < 0.0f)
         return 0.0f;
-    return (float)((double)(drag) / mass * speed);
+    return (float)((double)drag / mass * speed);
 }
 
 // Retail: 0x062b3c30
@@ -1390,11 +1389,11 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 
     if (!(drag >= 0.0f))
         return 0.0f;
-    if (!(std::fabs((double)(force)) > (double)(0.01f)))
+    if (!(std::fabs((double)force) > (double)(0.01f)))
         return 0.0f;
-    double const result = std::fabs((double)(speed)) * drag / force;
+    double const result = std::fabs((double)speed) * drag / force;
     if (!(result > 1.0))
-        return (float)(result);
+        return (float)result;
     return 1.0f;
 }
 
@@ -1408,10 +1407,10 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, 1.0f) / inertia.x;
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, 1.0f)) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
-    double const combined = std::sqrt(yawAccel * yawAccel + (double)(pitchAccel) * pitchAccel);
+    double const combined = std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel);
     if (!(std::fabs(combined) > (double)(0.01f)))
         return 0.0f;
-    return (float)((double)(drag) * speed / (combined * inertia.y));
+    return (float)((double)drag * speed / (combined * inertia.y));
 }
 
 // Retail: 0x062b41b0
@@ -1424,7 +1423,7 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
     if (!(std::fabs(rollAccel) > (double)(0.01f)))
         return 0.0f;
-    return (float)((double)(drag) * speed / ((double)(inertia.z) * rollAccel));
+    return (float)((double)drag * speed / ((double)inertia.z * rollAccel));
 }
 
 // Retail: 0x062b4250
@@ -1433,10 +1432,10 @@ float CShip::GetAngularSpeedXY(float maxRollRate, float maxPitchRate) const
     // No archetype test. Pitch is rounded to float, yaw is not.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(0, maxRollRate)) /
-                                                ((double)(m_AngularDragFactor) * shipArch->AngularDragX));
+                                                ((double)m_AngularDragFactor * shipArch->AngularDragX));
     double const yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(1, maxPitchRate)) /
-                            ((double)(m_AngularDragFactor) * shipArch->AngularDragY);
-    return (float)(std::sqrt(yawSpeed * yawSpeed + (double)(pitchSpeed) * pitchSpeed));
+                            ((double)m_AngularDragFactor * shipArch->AngularDragY);
+    return (float)(std::sqrt(yawSpeed * yawSpeed + (double)pitchSpeed * pitchSpeed));
 }
 
 // Retail: 0x062b42c0
@@ -1445,7 +1444,7 @@ float CShip::GetAngularSpeedZ(float maxYawRate) const
     // No archetype test.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     return (float)((double)(m_Steering.GetAxisSteeringTorque(2, maxYawRate)) /
-                              ((double)(m_AngularDragFactor) * shipArch->AngularDragZ));
+                              ((double)m_AngularDragFactor * shipArch->AngularDragZ));
 }
 
 // Retail: 0x062b3e40
@@ -1461,18 +1460,18 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, yawThrottle)) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     float const combinedAccel = (float)(
-        std::sqrt(yawAccel * yawAccel + (double)(pitchAccel) * pitchAccel));
+        std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel));
     float const combinedInertia = (float)(
-        std::sqrt((double)(inertia.y) * inertia.y + (double)(inertia.x) * inertia.x));
+        std::sqrt((double)inertia.y * inertia.y + (double)inertia.x * inertia.x));
 
     if (time < 0.0f)
         return 0.0f;
     if (drag < 0.01f)
         return 0.0f;
-    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)(fromAngVel);
-    double const t = (time > 1000.0f) ? 1000.0 : (double)(time);
+    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
+    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
 
-    double const terminal = (double)(combinedAccel) / drag * combinedInertia;
+    double const terminal = (double)combinedAccel / drag * combinedInertia;
     double const decay = std::exp(-1.0 / combinedInertia * t * drag);
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * combinedInertia)) / drag);
 }
@@ -1490,11 +1489,11 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
         return 0.0f;
     if (drag < 0.01f)
         return 0.0f;
-    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)(fromAngVel);
-    double const t = (time > 1000.0f) ? 1000.0 : (double)(time);
+    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
+    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
 
     // The decay exponent's factor order differs from the 4-parameter overload.
-    double const terminal = (double)(rollAccel) / drag * inertia.z;
+    double const terminal = (double)rollAccel / drag * inertia.z;
     double const decay = std::exp(-1.0 / inertia.z * drag * t);
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * inertia.z)) / drag);
 }
@@ -1561,40 +1560,40 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
             targetPos = targetInspect->GetCenterOfMass();
 
         Vector relPos;
-        relPos.x = (float)((double)(targetPos.x) - m_WorldPosition.x);
-        relPos.y = (float)((double)(targetPos.y) - m_WorldPosition.y);
-        relPos.z = (float)((double)(targetPos.z) - m_WorldPosition.z);
+        relPos.x = (float)((double)targetPos.x - m_WorldPosition.x);
+        relPos.y = (float)((double)targetPos.y - m_WorldPosition.y);
+        relPos.z = (float)((double)targetPos.z - m_WorldPosition.z);
         Vector const shipVelocity = GetVelocity();
         Vector relVel;
-        relVel.x = (float)((double)(targetVelocity.x) - shipVelocity.x);
-        relVel.y = (float)((double)(targetVelocity.y) - shipVelocity.y);
-        relVel.z = (float)((double)(targetVelocity.z) - shipVelocity.z);
+        relVel.x = (float)((double)targetVelocity.x - shipVelocity.x);
+        relVel.y = (float)((double)targetVelocity.y - shipVelocity.y);
+        relVel.z = (float)((double)targetVelocity.z - shipVelocity.z);
         float time = 0.0f;
 
         // x87: x and y round once, z rounds the product first.
         if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.AvgMuzzleVelocity, time))
         {
-            float const leadZ = (float)((double)(relVel.z) * time);
-            outPos.x = (float)((double)(relVel.x) * time + targetPos.x);
-            outPos.y = (float)((double)(relVel.y) * time + targetPos.y);
-            outPos.z = (float)((double)(leadZ) + targetPos.z);
+            float const leadZ = (float)((double)relVel.z * time);
+            outPos.x = (float)((double)relVel.x * time + targetPos.x);
+            outPos.y = (float)((double)relVel.y * time + targetPos.y);
+            outPos.z = (float)((double)leadZ + targetPos.z);
             lead = true;
         }
 
-        rangeSq = (float)((double)(stats.MaxMunitionRange) * stats.MaxMunitionRange);
+        rangeSq = (float)((double)stats.MaxMunitionRange * stats.MaxMunitionRange);
     }
     else if (stats.ActiveMissileCount > 0)
     {
-        rangeSq = (float)((double)(stats.MaxActiveMissileRange) * stats.MaxActiveMissileRange);
+        rangeSq = (float)((double)stats.MaxActiveMissileRange * stats.MaxActiveMissileRange);
     }
 
     if (!lead)
         outPos = targetInspect->GetPosition();
 
     // In range only when strictly below (sum order dz, dy, dx).
-    double const dx = (double)(outPos.x) - m_WorldPosition.x;
-    double const dy = (double)(outPos.y) - m_WorldPosition.y;
-    double const dz = (double)(outPos.z) - m_WorldPosition.z;
+    double const dx = (double)outPos.x - m_WorldPosition.x;
+    double const dy = (double)outPos.y - m_WorldPosition.y;
+    double const dz = (double)outPos.z - m_WorldPosition.z;
     double const distSq = dz * dz + dy * dy + dx * dx;
     return distSq < rangeSq;
 }
@@ -1622,18 +1621,18 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         Acquire3DMathEngine()->TransformXform(slot, GetTransform(), offset);
 
         Vector const& followerPos = follower->GetPosition();
-        double const dx = (double)(followerPos.x) - slot.x;
-        double const dy = (double)(followerPos.y) - slot.y;
-        double const dz = (double)(followerPos.z) - slot.z;
+        double const dx = (double)followerPos.x - slot.x;
+        double const dy = (double)followerPos.y - slot.y;
+        double const dz = (double)followerPos.z - slot.z;
         double const s = dz * dz + dy * dy + dx * dx;
 
         // Approximate distance: the fast inverse square root of s rounded to float, one Newton
         // step against the unrounded s, times s.
-        float const sRounded = (float)(s);
+        float const sRounded = (float)s;
         int bits = BitCast<int>(sRounded);
         bits = 0x5f3759df - (bits >> 1);
         float const y = BitCast<float>(bits);
-        double dist = (double)(y) * y;
+        double dist = (double)y * y;
         dist *= s;
         dist *= (double)(0.5f);
         dist = (double)(1.5f) - dist;
@@ -1716,19 +1715,19 @@ int CShip::Update(float dt, unsigned flags)
             drag = (float)((double)(GetCurrentZone()->GetDragModifier()) * drag);
 
         // No zero test on the mass.
-        float const linearDamping = (float)((double)(drag) / GetMass());
+        float const linearDamping = (float)((double)drag / GetMass());
 
         Vector angularDrag;
-        angularDrag.x = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragX);
-        angularDrag.y = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragY);
-        angularDrag.z = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragZ);
+        angularDrag.x = (float)((double)m_AngularDragFactor * shipArch->AngularDragX);
+        angularDrag.y = (float)((double)m_AngularDragFactor * shipArch->AngularDragY);
+        angularDrag.z = (float)((double)m_AngularDragFactor * shipArch->AngularDragZ);
 
         // No zero test on the inertia.
         Vector const momentOfInertia = PhySys::GetMomentOfInertia(this);
         Vector angularDamping;
-        angularDamping.x = (float)((double)(angularDrag.x) / momentOfInertia.x);
-        angularDamping.y = (float)((double)(angularDrag.y) / momentOfInertia.y);
-        angularDamping.z = (float)((double)(angularDrag.z) / momentOfInertia.z);
+        angularDamping.x = (float)((double)angularDrag.x / momentOfInertia.x);
+        angularDamping.y = (float)((double)angularDrag.y / momentOfInertia.y);
+        angularDamping.z = (float)((double)angularDrag.z / momentOfInertia.z);
         PhySys::SetDamping(this, linearDamping, angularDamping);
     }
 
@@ -1835,7 +1834,7 @@ double CShip::OpenBay()
     AnimDB::Add(m_BayAnim.Index);
     float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
-    float const result = (float)((double)(script) - stored);
+    float const result = (float)((double)script - stored);
 
     if (GetNotify() != nullptr)
     {
@@ -2136,20 +2135,19 @@ namespace
     // Each difference rounded to float, then the root of (y, z, x) unrounded.
     double RoundedDistance(Vector const& to, Vector const& from)
     {
-        float const x = (float)((double)(to.x) - from.x);
-        float const y = (float)((double)(to.y) - from.y);
-        float const z = (float)((double)(to.z) - from.z);
-        double const sum = (double)(y) * y + (double)(z) * z +
-                           (double)(x) * x;
+        float const x = (float)((double)to.x - from.x);
+        float const y = (float)((double)to.y - from.y);
+        float const z = (float)((double)to.z - from.z);
+        double const sum = (double)y * y + (double)z * z + (double)x * x;
         return sqrt(sum);
     }
 
     // The second passes keep the differences unrounded; sum order (x, z, y).
     double UnroundedDistance(Vector const& to, Vector const& from)
     {
-        double const dx = (double)(to.x) - from.x;
-        double const dy = (double)(to.y) - from.y;
-        double const dz = (double)(to.z) - from.z;
+        double const dx = (double)to.x - from.x;
+        double const dy = (double)to.y - from.y;
+        double const dz = (double)to.z - from.z;
         return sqrt((dx * dx + dz * dz) + dy * dy);
     }
 } // namespace
@@ -2200,7 +2198,7 @@ IObjRW* CShip::NextEnemy()
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist < nearest)
         {
-            nearest = (float)(dist);
+            nearest = (float)dist;
             best = candidate;
         }
     }
@@ -2252,7 +2250,7 @@ IObjRW* CShip::PreviousEnemy()
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist > farthest)
         {
-            farthest = (float)(dist);
+            farthest = (float)dist;
             best = candidate;
         }
     }

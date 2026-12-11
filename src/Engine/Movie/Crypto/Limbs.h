@@ -35,7 +35,7 @@ inline unsigned int SignificantLimbs(const unsigned int* limbs, unsigned int cou
         {
             return count;
         }
-        count = count - 1;
+        --count;
     }
     return 0;
 }
@@ -48,7 +48,7 @@ inline int CompareLimbsDescending(const unsigned int* left, const unsigned int* 
     {
         unsigned int leftLimb = left[index - 1];
         unsigned int rightLimb = right[index - 1];
-        index = index - 1;
+        --index;
         if (leftLimb != rightLimb)
         {
             unsigned int borrow = (unsigned int)(leftLimb < rightLimb);

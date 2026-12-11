@@ -258,7 +258,7 @@ int CGotoBehavior::RunTick()
     // watcher.
     if (m_GotoKind == GOTO_KIND_POINT)
     {
-        clearance = static_cast<float>(GetSignedRadialClearanceToPoint(self, m_Destination));
+        clearance = (float)GetSignedRadialClearanceToPoint(self, m_Destination);
         if (SteerTowardPoint(self, clearance))
             return EndGoto(BEHAVIOR_UPDATE_FINISHED);
         m_ActiveTargetPos = m_Destination;
@@ -278,7 +278,7 @@ int CGotoBehavior::RunTick()
         Vector watchedPos;
         GetIfacePositionOrZero(&watchedPos, WatchedObject(m_DestinationWatcher));
         m_ActiveTargetPos = watchedPos;
-        clearance = static_cast<float>(GetInterceptClearanceOfIface(self, WatchedObject(m_DestinationWatcher)));
+        clearance = (float)GetInterceptClearanceOfIface(self, WatchedObject(m_DestinationWatcher));
         if (SteerTowardObject(self, clearance))
             return EndGoto(BEHAVIOR_UPDATE_FINISHED);
     }
@@ -417,7 +417,7 @@ int CGotoBehavior::FlySpline(float throttle)
 
     if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
     {
-        float const speedCap = static_cast<float>(
+        float const speedCap = (float)(
             m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
         // RunTick has checked the owner, so the speed comes from GetSpeed without the null
         // guard of Behavior_GetSpeed; the result is compared unrounded.
@@ -567,7 +567,7 @@ float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
     if (WatchedObject(m_ProxWatcher.TargetWatcher) == nullptr)
         return throttle;
 
-    float const speedCap = static_cast<float>(m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
+    float const speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
     ThrustEquipType const queryType =
         (m_Cruising != 0 && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     // As in FlySpline, GetSpeed without the null guard; the result is compared unrounded.
@@ -654,7 +654,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_Move.SetArrivalRange(m_ArrivalRange);
     m_MaxSpeed = op.MaxSpeed;
     // Above 1.0e-5 (double) or unordered takes the projected throttle.
-    if (!(static_cast<double>(op.MaxSpeed) <= 1.0e-5))
+    if (!((double)op.MaxSpeed <= 1.0e-5))
         m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,
                                                 IObject::THRUST_EQUIP_ENGINE);
     else

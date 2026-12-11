@@ -216,7 +216,7 @@ bool CELauncher::Connect(char const* hpName)
                   0x6f, m_Arch->DAArchetype.Value);
             return false;
         }
-        m_Barrels[barrel].EngineIndex = (int)(found);
+        m_Barrels[barrel].EngineIndex = (int)found;
         m_Barrels[barrel].Orient = info.Orient;
         m_Barrels[barrel].Position = info.Position;
     }
@@ -261,7 +261,7 @@ void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector cons
         memset(&info, 0, sizeof(info));
         info.LockSubID = SUBOBJ_ID_NONE;
         out.push_back(info);
-        ComputeLaunchInfoOneBarrel(out.back(), (int)(barrel), target);
+        ComputeLaunchInfoOneBarrel(out.back(), (int)barrel, target);
     }
 }
 
@@ -299,7 +299,7 @@ bool CELauncher::AmmoNeedsMet() const
     if (ammo < 0)
         return true;
     unsigned need = CountLauncherBarrels(*this);
-    if (need != 0 && (unsigned)(ammo) < need)
+    if (need != 0 && (unsigned)ammo < need)
         return false;
     return true;
 }
@@ -343,14 +343,13 @@ bool CELauncher::PowerNeedsMet() const
 void CELauncher::DrawPower(int barrelCount)
 {
     // Unrounded until the store, clamped at 0. No m_Owner / m_Arch tests.
-    double const cost = (double)(barrelCount) *
-                        LauncherArch()->PowerUsage;
+    double const cost = (double)barrelCount * LauncherArch()->PowerUsage;
     if (!(cost > 0.0))
         return;
     double next = (double)(m_Owner->GetPower()) - cost;
     if (0.0 > next)
         next = 0.0;
-    m_Owner->SetPower((float)(next));
+    m_Owner->SetPower((float)next);
 }
 
 // Retail: 0x0629a0a0
@@ -367,7 +366,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
     {
         if (equip->EquipArch()->Nickname.ID == m_Projectile->Nickname.ID)
         {
-            static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)(barrelCount));
+            static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)barrelCount);
             return;
         }
         equip = m_Owner->GetEquipManager().Traverse(walk);
@@ -403,9 +402,9 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     delta.z = target.z - muzzle.z;
     // Unrounded; no zero-length guard.
     double const scale = (double)(LauncherArch()->MuzzleVelocity) /
-                         sqrt(((double)(delta.y) * delta.y +
-                               (double)(delta.z) * delta.z) +
-                              (double)(delta.x) * delta.x);
+                         sqrt(((double)delta.y * delta.y +
+                               (double)delta.z * delta.z) +
+                              (double)delta.x * delta.x);
     Vector dirVel;
     dirVel.x = (float)(delta.x * scale);
     dirVel.y = (float)(delta.y * scale);
@@ -430,16 +429,16 @@ void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& v
     muzzle.z = 0.0f;
     if (!IsDestroyed())
         muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
-    double const dx = (double)(target.x) - muzzle.x;
-    double const dy = (double)(target.y) - muzzle.y;
-    float const dz = (float)((double)(target.z) - muzzle.z);
+    double const dx = (double)target.x - muzzle.x;
+    double const dy = (double)target.y - muzzle.y;
+    float const dz = (float)((double)target.z - muzzle.z);
     pos = muzzle;
     float const scale = (float)(
         (double)(LauncherArch()->MuzzleVelocity) /
-        sqrt(((double)(dz) * dz + dy * dy) + dx * dx));
+        sqrt(((double)dz * dz + dy * dy) + dx * dx));
     vel.x = (float)(dx * scale);
     vel.y = (float)(dy * scale);
-    vel.z = (float)((double)(dz) * scale);
+    vel.z = (float)((double)dz * scale);
 }
 
 // Retail: 0x06299f60
@@ -502,7 +501,7 @@ Vector CELauncher::GetAvgBarrelPosWS() const
         sum.y = pos.y + sum.y;
         sum.z = pos.z + sum.z;
     }
-    double const inv = 1.0 / (double)((int)(count));
+    double const inv = 1.0 / (double)((int)count);
     Vector out;
     out.x = (float)(sum.x * inv);
     out.y = (float)(sum.y * inv);
@@ -526,7 +525,7 @@ Vector CELauncher::GetAvgBarrelDirWS() const
         sum.y = dir.y + sum.y;
         sum.z = dir.z + sum.z;
     }
-    double const inv = 1.0 / (double)((int)(count));
+    double const inv = 1.0 / (double)((int)count);
     Vector out;
     out.x = (float)(sum.x * inv);
     out.y = (float)(sum.y * inv);

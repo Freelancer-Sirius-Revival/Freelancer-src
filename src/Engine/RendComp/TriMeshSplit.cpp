@@ -158,11 +158,11 @@ namespace
         dest->Flags = source->Flags;
         dest->SrcFvf = source->SrcFvf;
         TriMeshDenseMap(vertexMap, (long)source->SrcCount, -2);
-        TriMeshDenseMap(positionMap, (long)(source->Position.Count), -2);
-        TriMeshDenseMap(normalMap, (long)(source->Normal.Count), -2);
+        TriMeshDenseMap(positionMap, (long)source->Position.Count, -2);
+        TriMeshDenseMap(normalMap, (long)source->Normal.Count, -2);
         TriMeshDenseMap(tex0Map, (long)(source->Tex[0].Count), -2);
         TriMeshDenseMap(tex1Map, (long)(source->Tex[1].Count), -2);
-        TriMeshDenseMap(colorMap, (long)(source->Diffuse.Count), -2);
+        TriMeshDenseMap(colorMap, (long)source->Diffuse.Count, -2);
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];

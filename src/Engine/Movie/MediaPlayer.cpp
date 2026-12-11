@@ -271,7 +271,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
                                     scan++;
                                     count++;
                                 }
-                                count = count + 1;
+                                ++count;
                                 memmove(previous, tail, count);
                                 cursor = previous;
                                 collapsed = true;
@@ -322,12 +322,12 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
     OutputDebugStringA(debugBuf);
 
     int flag = g_StateFlag;
-    flag = flag - 1;
+    --flag;
     if (flag == 0)
     {
         return 1;
     }
-    flag = flag - 1;
+    --flag;
     if (flag != 0)
     {
         return 1;

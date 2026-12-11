@@ -659,7 +659,7 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 {
     char text[0x2000];
     _snprintf(text, sizeof(text), "couldnt create ib (err:%x) %d bytes ",
-              (unsigned int)(hr), (int)(bytes));
+              (unsigned int)hr, (int)bytes);
     text[sizeof(text) - 1] = '\0';
     Rp9Fdump(FDUMP_WARNING, 49, "WARNING", text, g_SrcDx8IndexBuffer);
 }
@@ -1421,7 +1421,7 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
 
 unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
 {
-    const int signedValue = (int)(pfID);
+    const int signedValue = (int)pfID;
     if (signedValue <= 9)
         return 0;
     if (signedValue < 0x16)
@@ -1555,9 +1555,9 @@ void CDirectX9::PopulateFormatCatalog()
                     AppendFormatCandidate(
                         overrideNode,
                         ResolvePixelFormatByComponents(
-                            (unsigned int)(bpp), (unsigned int)(r),
-                            (unsigned int)(g), (unsigned int)(b),
-                            (unsigned int)(a)));
+                            (unsigned int)bpp, (unsigned int)r,
+                            (unsigned int)g, (unsigned int)b,
+                            (unsigned int)a));
                 }
             }
             parser->CloseSection(section);
@@ -1587,7 +1587,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
         // D3D8 device would now hold goes to every later DrawIndexedPrimitive.
         const HRESULT indicesHr = device->SetIndices(ibGPU);
         if (indicesHr >= 0)
-            m_DeviceBaseVertex = (INT)(cache.BaseVertex);
+            m_DeviceBaseVertex = (INT)cache.BaseVertex;
         if (indicesHr < 0)
         {
             FdumpHr("flush_indices: %s", indicesHr, 0x34, g_SrcDx8ShaderInl);
@@ -1666,11 +1666,11 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
     case D3DPT_POINTLIST:
         return count;
     case D3DPT_LINELIST:
-        return (unsigned int)((int)(count) / 2);
+        return (unsigned int)((int)count / 2);
     case D3DPT_LINESTRIP:
         return count - 1;
     case D3DPT_TRIANGLELIST:
-        return (unsigned int)((int)(count) / 3);
+        return (unsigned int)((int)count / 3);
     case D3DPT_TRIANGLESTRIP:
         return count - 2;
     case D3DPT_TRIANGLEFAN:
@@ -1687,14 +1687,14 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
 bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
                                    unsigned long** outHasDefault, unsigned long** outOverridden)
 {
-    if (id >= 0 && id < (int)(RP9_PIPELINE_STATE_COUNT))
+    if (id >= 0 && id < (int)RP9_PIPELINE_STATE_COUNT)
     {
         *outValue = &m_PipelineStates[id].Value;
         *outHasDefault = &m_PipelineStates[id].HasDefault;
         *outOverridden = &m_PipelineStates[id].Overridden;
         return true;
     }
-    if (id != (int)(RP9_PIPELINE_STATE_COUNT))
+    if (id != (int)RP9_PIPELINE_STATE_COUNT)
         return false;
 
     *outValue = &m_Ability[0];
@@ -1809,8 +1809,8 @@ void CDirectX9::ApplyDeviceViewport()
     m_ViewportRectValid = 0;
     m_ViewportCache.X = 0;
     m_ViewportCache.Y = 0;
-    m_ViewportCache.Width = (DWORD)(m_Mode.Width);
-    m_ViewportCache.Height = (DWORD)(m_Mode.Height);
+    m_ViewportCache.Width = (DWORD)m_Mode.Width;
+    m_ViewportCache.Height = (DWORD)m_Mode.Height;
     HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
     if (hr >= 0)
         m_ViewportRectValid = 0;
@@ -2192,7 +2192,7 @@ Genresult DACOM_API CDirectX9::SetPipelineState(int id, int value)
     if (changed && *slotHasDefault != 0)
     {
         *slotOverridden = 1;
-        *slotValue = (unsigned long)(value);
+        *slotValue = (unsigned long)value;
     }
     return GR_OK;
 }
@@ -2281,7 +2281,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
     record[1] = display.Width;
     record[2] = display.Height;
     record[3] = display.RefreshRate;
-    record[4] = PfIndex((unsigned int)(display.Format));
+    record[4] = PfIndex((unsigned int)display.Format);
     if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && record[1] >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
         return (Genresult)(0xFFFFFFF8);
     return GR_OK;
@@ -2304,20 +2304,19 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
         D3DDISPLAYMODE display;
         memset(&display, 0, sizeof(display));
         EnumAdapterMode(m_AdapterIndex, index, &display);
-        const unsigned int pfID = PfIndex((unsigned int)(display.Format));
-        if ((int)(display.Width) != desc->Width ||
-            (int)(display.Height) != desc->Height)
+        const unsigned int pfID = PfIndex((unsigned int)display.Format);
+        if ((int)display.Width != desc->Width || (int)display.Height != desc->Height)
             continue;
         if ((int)(PixelFormatBitsPerPixel(pfID)) != desc->ColorBpp)
             continue;
         if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && display.Width >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
             continue;
-        found = (int)(index);
+        found = (int)index;
         break;
     }
     if (found < 0)
         return GR_GENERIC;
-    *outIndex = (unsigned int)(found);
+    *outIndex = (unsigned int)found;
     return GR_OK;
 }
 
@@ -2355,7 +2354,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
             RenderMode wanted = *desc;
             if (desc->ColorBpp == -1)
                 wanted.ColorBpp = (int)(PixelFormatBitsPerPixel(PfIndex(
-                    (unsigned int)(display.Format))));
+                    (unsigned int)display.Format)));
             hr = (HRESULT)(SelectMode(&wanted,
                                                  (unsigned int*)(&modeIndex)));
             if (hr < 0)
@@ -2363,7 +2362,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
                 FdumpHr("create_buffers_select_mode: %s", hr, 2046);
                 return (Genresult)(hr);
             }
-            hr = EnumAdapterMode(m_AdapterIndex, (UINT)(modeIndex), &display);
+            hr = EnumAdapterMode(m_AdapterIndex, (UINT)modeIndex, &display);
             if (hr < 0)
             {
                 FdumpHr("create_buffers_select_mode: %s", hr, 2050);
@@ -2373,7 +2372,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         }
         else
         {
-            hr = EnumAdapterMode(m_AdapterIndex, (UINT)(modeIndex), &display);
+            hr = EnumAdapterMode(m_AdapterIndex, (UINT)modeIndex, &display);
             if (hr < 0)
             {
                 FdumpHr("create_buffers_select_mode: %s", hr, 2062);
@@ -2384,7 +2383,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     // No back-buffer format yet: bits -1 or equal to the display's -> the display format; else
     // the first of pfenum 0..8 with those bits that passes CheckDeviceFormat as a render
     // target. Still none -> -1.
-    const unsigned int displayPf = PfIndex((unsigned int)(display.Format));
+    const unsigned int displayPf = PfIndex((unsigned int)display.Format);
     if (backBuffer == D3DFMT_UNKNOWN)
     {
         if (desc->ColorBpp == -1 || desc->ColorBpp == (int)(PixelFormatBitsPerPixel(displayPf)))
@@ -2393,11 +2392,9 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         {
             for (int pf = 0; pf < 9; ++pf)
             {
-                if ((int)(PixelFormatBitsPerPixel((unsigned int)(pf))) !=
-                    desc->ColorBpp)
+                if ((int)(PixelFormatBitsPerPixel((unsigned int)pf)) != desc->ColorBpp)
                     continue;
-                const D3DFORMAT candidate =
-                    (D3DFORMAT)(PfToD3d((unsigned int)(pf)));
+                const D3DFORMAT candidate = (D3DFORMAT)(PfToD3d((unsigned int)pf));
                 if (m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
                                             display.Format, D3DUSAGE_RENDERTARGET,
                                             D3DRTYPE_SURFACE, candidate) >= 0)
@@ -2414,7 +2411,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     // StencilBpp as given; PickDepthFormat picks the depth format; none -> -1.
     int wantedZ = desc->DepthBpp;
     if (wantedZ == -1)
-        wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)(backBuffer))));
+        wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)backBuffer)));
     int wantedS = desc->StencilBpp;
     const D3DFORMAT depth = PickDepthFormat(display.Format, backBuffer, &wantedZ, &wantedS);
     if (depth == D3DFMT_UNKNOWN)
@@ -2446,7 +2443,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
             swapEffect = D3DSWAPEFFECT_COPY;
         else
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        switch ((unsigned int)(desc->Interval))
+        switch ((unsigned int)desc->Interval)
         {
         case 0:
             presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
@@ -2525,8 +2522,8 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     }
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
-    present.BackBufferWidth = (UINT)(desc->Width);
-    present.BackBufferHeight = (UINT)(desc->Height);
+    present.BackBufferWidth = (UINT)desc->Width;
+    present.BackBufferHeight = (UINT)desc->Height;
     present.BackBufferFormat = backBuffer;
     present.BackBufferCount = backBufferCount;
     present.MultiSampleType = multiSample;
@@ -2600,11 +2597,11 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
 
     m_DeviceReady |= DEVICE_READY_BUFFERS;
     m_DisplayPfIndex = displayPf;
-    m_BbPfIndex = PfIndex((unsigned int)(present.BackBufferFormat));
+    m_BbPfIndex = PfIndex((unsigned int)present.BackBufferFormat);
     m_Hwnd = hwnd;
     m_Mode.ModeIndex = modeIndex;
-    m_Mode.Width = (int)(present.BackBufferWidth);
-    m_Mode.Height = (int)(present.BackBufferHeight);
+    m_Mode.Width = (int)present.BackBufferWidth;
+    m_Mode.Height = (int)present.BackBufferHeight;
     m_Mode.ColorBpp = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
     m_Mode.DepthBpp = DepthFormatZBits(present.AutoDepthStencilFormat);
     m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
@@ -2696,13 +2693,13 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     HWND presentHwnd = m_Hwnd;
     if (m_WindowOverride != nullptr)
     {
-        unsigned int srcW = (unsigned int)(m_Mode.Width);
-        unsigned int srcH = (unsigned int)(m_Mode.Height);
-        if ((unsigned int)(m_WindowW) < srcW)
-            srcW = (unsigned int)(m_WindowW);
-        if ((unsigned int)(m_WindowH) < srcH)
-            srcH = (unsigned int)(m_WindowH);
-        SetRect(&srcRect, 0, 0, (int)(srcW), (int)(srcH));
+        unsigned int srcW = (unsigned int)m_Mode.Width;
+        unsigned int srcH = (unsigned int)m_Mode.Height;
+        if ((unsigned int)m_WindowW < srcW)
+            srcW = (unsigned int)m_WindowW;
+        if ((unsigned int)m_WindowH < srcH)
+            srcH = (unsigned int)m_WindowH;
+        SetRect(&srcRect, 0, 0, (int)srcW, (int)srcH);
         SetRect(&destRect, m_WindowX, m_WindowY, m_WindowX + m_WindowW, m_WindowY + m_WindowH);
         src = &srcRect;
         dest = &destRect;
@@ -2766,7 +2763,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned
     // A signed primCount <= 0 returns E_FAIL.
     HRESULT hr = E_FAIL;
     const unsigned int primCount = PrimCountFromVerts(prim, count);
-    if ((int)(primCount) <= 0)
+    if ((int)primCount <= 0)
         return (Genresult)(hr);
     FlushDrawState(device);
     // D3D9 takes the base vertex index here; it is the one the D3D8 device holds
@@ -2844,9 +2841,9 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     int height = m_Mode.Height;
     if (m_WindowOverride != nullptr)
     {
-        if ((unsigned int)(m_WindowW) < (unsigned int)(width))
+        if ((unsigned int)m_WindowW < (unsigned int)width)
             width = m_WindowW;
-        if ((unsigned int)(m_WindowH) < (unsigned int)(height))
+        if ((unsigned int)m_WindowH < (unsigned int)height)
             height = m_WindowH;
         SetRect(&area, 0, 0, width, height);
         srcRects = &area;
@@ -2867,7 +2864,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     }
     // D3D8 CreateImageSurface: image surfaces are lockable system-memory surfaces, D3D9's
     // CreateOffscreenPlainSurface in D3DPOOL_SYSTEMMEM.
-    hr = m_Device->CreateOffscreenPlainSurface((UINT)(width), (UINT)(height),
+    hr = m_Device->CreateOffscreenPlainSurface((UINT)width, (UINT)height,
                                               (D3DFORMAT)(d3DFormat), D3DPOOL_SYSTEMMEM,
                                               &m_LockBufferSurf, nullptr);
     if (hr < 0)
@@ -2906,11 +2903,11 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
         else
         {
             unsigned long* outDwords = (unsigned long*)(out);
-            outDwords[2] = (unsigned long)(locked.Pitch);
-            outDwords[3] = (unsigned long)(locked.pBits);
+            outDwords[2] = (unsigned long)locked.Pitch;
+            outDwords[3] = (unsigned long)locked.pBits;
             outDwords[4] = PfIndex(d3DFormat);
-            outDwords[0] = (unsigned long)(width);
-            outDwords[1] = (unsigned long)(height);
+            outDwords[0] = (unsigned long)width;
+            outDwords[1] = (unsigned long)height;
         }
     }
 
@@ -2980,14 +2977,14 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
     }
 
     HRESULT hr = 0;
-    if (m_ViewportRectValid == 0 || m_ViewportCache.X != (DWORD)(x) ||
-        m_ViewportCache.Y != (DWORD)(y) || m_ViewportCache.Width != (DWORD)(w) ||
-        m_ViewportCache.Height != (DWORD)(h))
+    if (m_ViewportRectValid == 0 || m_ViewportCache.X != (DWORD)x ||
+        m_ViewportCache.Y != (DWORD)y || m_ViewportCache.Width != (DWORD)w ||
+        m_ViewportCache.Height != (DWORD)h)
     {
-        m_ViewportCache.X = (DWORD)(x);
-        m_ViewportCache.Y = (DWORD)(y);
-        m_ViewportCache.Width = (DWORD)(w);
-        m_ViewportCache.Height = (DWORD)(h);
+        m_ViewportCache.X = (DWORD)x;
+        m_ViewportCache.Y = (DWORD)y;
+        m_ViewportCache.Width = (DWORD)w;
+        m_ViewportCache.Height = (DWORD)h;
         hr = m_Device->SetViewport(&m_ViewportCache);
         if (!FAILED(hr))
             m_ViewportRectValid = 1;
@@ -3016,10 +3013,10 @@ Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, 
             m_ViewportRectValid = 1;
         }
     }
-    *outX = (int)(m_ViewportCache.X);
-    *outY = (int)(m_ViewportCache.Y);
-    *outW = (int)(m_ViewportCache.Width);
-    *outH = (int)(m_ViewportCache.Height);
+    *outX = (int)m_ViewportCache.X;
+    *outY = (int)m_ViewportCache.Y;
+    *outW = (int)m_ViewportCache.Width;
+    *outH = (int)m_ViewportCache.Height;
     return GR_OK;
 }
 
@@ -3512,7 +3509,7 @@ Genresult DACOM_API CDirectX9::SetRenderState(D3DRENDERSTATETYPE state, int valu
         return ready;
     // Requests are deferred; device errors occur at the next draw-state flush.
     const bool dirtyThisGeneration = m_RenderStates.MarkDirty(state, (unsigned long)value);
-    if (dirtyThisGeneration && (unsigned int)(state) == D3D8_RS_SOFTWARE_VERTEX_PROCESSING)
+    if (dirtyThisGeneration && (unsigned int)state == D3D8_RS_SOFTWARE_VERTEX_PROCESSING)
         m_StreamCache.Reset();
     return GR_OK;
 }
@@ -3838,26 +3835,26 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
     if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
-    const float invGamma = (float)(1.0 / (double)(gamma));
+    const float invGamma = (float)(1.0 / (double)gamma);
     const float scale = 65535.0f;
     for (unsigned int index = 0; index < 0x100; ++index)
     {
-        const float x = (float)((double)(index) / 255.0);
+        const float x = (float)((double)index / 255.0);
         float value = (float)(
-            (double)(brightness) +
-            pow((double)(contrast) * (double)(x) + (double)(bias),
-                (double)(invGamma)));
+            (double)brightness +
+            pow((double)contrast * (double)x + (double)bias,
+                (double)invGamma));
         if (value < 0.0f)
             value = 0.0f;
         if (value > 1.0f)
             value = 1.0f;
-        const long word = (long)((double)(value) * (double)(scale));
+        const long word = (long)((double)value * (double)scale);
         if ((channelMask & RP_GAMMA_RED) != 0)
-            ramp.red[index] = (WORD)(word);
+            ramp.red[index] = (WORD)word;
         if ((channelMask & RP_GAMMA_GREEN) != 0)
-            ramp.green[index] = (WORD)(word);
+            ramp.green[index] = (WORD)word;
         if ((channelMask & RP_GAMMA_BLUE) != 0)
-            ramp.blue[index] = (WORD)(word);
+            ramp.blue[index] = (WORD)word;
     }
     m_WindowGamma.SetRamp(ramp, channelMask);
     const DWORD flags = (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? 1u : 0u;

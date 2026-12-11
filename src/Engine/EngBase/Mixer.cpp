@@ -32,7 +32,7 @@ unsigned char g_MixerEaseReady = 0;
 // Truncation to a 64-bit integer, of which the callers keep the low 32 bits.
 long MixerFtol(double value)
 {
-    return (long)((long long)(value));
+    return (long)((long long)value);
 }
 
 // The joint-type table MixerWalkPlayback and the CMixerOverlay constructor share: the joint
@@ -67,8 +67,7 @@ float MixerEase(long index)
     long step = 0;
     while (step < 0x100)
     {
-        g_MixerEaseTable[step] = (float)(
-            (1.0 - std::cos((double)(step) * MIXER_EASE_STEP)) * 0.5);
+        g_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
         step += 1;
     }
     g_MixerEaseReady = 1;
@@ -84,9 +83,9 @@ void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
     const PosQuatSample* const poseA = reinterpret_cast<const PosQuatSample*>(a);
     const PosQuatSample* const poseB = reinterpret_cast<const PosQuatSample*>(b);
     float local[4];
-    local[0] = (float)(((double)(poseB->Pos.x) - poseA->Pos.x) * t + poseA->Pos.x);
-    local[1] = (float)(((double)(poseB->Pos.y) - poseA->Pos.y) * t + poseA->Pos.y);
-    local[2] = (float)(((double)(poseB->Pos.z) - poseA->Pos.z) * t + poseA->Pos.z);
+    local[0] = (float)(((double)poseB->Pos.x - poseA->Pos.x) * t + poseA->Pos.x);
+    local[1] = (float)(((double)poseB->Pos.y - poseA->Pos.y) * t + poseA->Pos.y);
+    local[2] = (float)(((double)poseB->Pos.z - poseA->Pos.z) * t + poseA->Pos.z);
     outPose->Pos = {local[0], local[1], local[2]};
     CI3DMathEngine* math = Acquire3DMathEngine();
     math->QuatSlerp(*reinterpret_cast<Quaternion*>(local),
@@ -223,9 +222,9 @@ Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
 // Retail: 0x0661d130
 unsigned long CMixerBlend::Tick(float dt)
 {
-    const double sum = (double)(dt) + (double)(Time);
-    Time = (float)(sum);
-    if (sum >= (double)(Duration))
+    const double sum = (double)dt + (double)Time;
+    Time = (float)sum;
+    if (sum >= (double)Duration)
         return 1;
     return 0;
 }
@@ -244,8 +243,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     long weightIndex = 0xFF;
     if (Duration > 0.0f)
     {
-        weightIndex = MixerFtol(std::floor((double)(InvDuration) *
-                                           (double)(Time) * 255.0));
+        weightIndex = MixerFtol(std::floor((double)InvDuration * (double)Time * 255.0));
     }
     const float weight = MixerEase(weightIndex);
 
@@ -259,8 +257,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     if (leaf != nullptr)
     {
         CTypedChannel* typed = static_cast<CMixerLeaf*>(leaf)->Typed;
-        typed->InterpolatePose(out, leftValue, rightValue,
-                                             (double)(weight));
+        typed->InterpolatePose(out, leftValue, rightValue, (double)weight);
         if ((Flags & MIXER_FLAG_POSE) == 0)
             return;
 
@@ -277,25 +274,25 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 
         // The float/double split keeps the original's rounding points: float locals are
         // rounded to float, double ones stay in double.
-        const double inv = (double)(InvDuration);
-        const double now = (double)(Time);
-        const double ctrl0 = (double)(PoseCtrl.x) * 0.5;
-        const double ctrl1 = (double)(PoseCtrl.y) * 0.5;
-        const float ctrl2 = (float)((double)(PoseCtrl.z) * 0.5);
+        const double inv = (double)InvDuration;
+        const double now = (double)Time;
+        const double ctrl0 = (double)PoseCtrl.x * 0.5;
+        const double ctrl1 = (double)PoseCtrl.y * 0.5;
+        const float ctrl2 = (float)((double)PoseCtrl.z * 0.5);
         const float ctrl0Inv = (float)(ctrl0 * inv);
         const double ctrl1Inv = ctrl1 * inv;
-        const double ctrl2InvNow = (double)(ctrl2) * inv * now;
-        const float term0 = (float)((double)(ctrl0Inv) * now);
+        const double ctrl2InvNow = (double)ctrl2 * inv * now;
+        const float term0 = (float)((double)ctrl0Inv * now);
         const float term1 = (float)(ctrl1Inv * now);
-        const double rate0 = (double)(term0) + PoseRate.x;
-        const float rate1 = (float)((double)(term1) + PoseRate.y);
+        const double rate0 = (double)term0 + PoseRate.x;
+        const float rate1 = (float)((double)term1 + PoseRate.y);
         const float rate2 = (float)(ctrl2InvNow + PoseRate.z);
         const double pos0 = rate0 * now;
-        const double pos1 = (double)(rate1) * now;
-        const float pos2 = (float)((double)(rate2) * now);
+        const double pos1 = (double)rate1 * now;
+        const float pos2 = (float)((double)rate2 * now);
         out[0] = (float)(pos0 + PoseStart.x);
         out[1] = (float)(pos1 + PoseStart.y);
-        out[2] = (float)((double)(pos2) + PoseStart.z);
+        out[2] = (float)((double)pos2 + PoseStart.z);
 
         // Put the kept axis back. With none of the three bits set it is discarded, as in the
         // original.
@@ -313,7 +310,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         return;
     const CMixerOverlay* leftOverlay = static_cast<const CMixerOverlay*>(left);
     const CMixerOverlay* rightOverlay = static_cast<const CMixerOverlay*>(right);
-    const double w = (double)(weight);
+    const double w = (double)weight;
     switch (leftOverlay->GetCount())
     {
     case MIX_KIND_SCALAR:
@@ -370,16 +367,15 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
     PoseRate = *rate;
 
     // Scaled1/Scaled2 are rounded to float; component 0 stays in double.
-    const double inv = (double)(InvDuration);
+    const double inv = (double)InvDuration;
     PoseRate.x = (float)(inv * PoseRate.x);
     PoseRate.y = (float)(inv * PoseRate.y);
     PoseRate.z = (float)(inv * PoseRate.z);
-    const float scaled1 = (float)((double)(predicted.y) * inv);
-    const float scaled2 = (float)((double)(predicted.z) * inv);
-    PoseCtrl.x =
-        (float)((double)(predicted.x) * inv - PoseRate.x);
-    PoseCtrl.y = (float)((double)(scaled1) - PoseRate.y);
-    PoseCtrl.z = (float)((double)(scaled2) - PoseRate.z);
+    const float scaled1 = (float)((double)predicted.y * inv);
+    const float scaled2 = (float)((double)predicted.z * inv);
+    PoseCtrl.x = (float)((double)predicted.x * inv - PoseRate.x);
+    PoseCtrl.y = (float)((double)scaled1 - PoseRate.y);
+    PoseCtrl.z = (float)((double)scaled2 - PoseRate.z);
 }
 
 // Retail: 0x0661d5b0
@@ -456,11 +452,11 @@ Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
 bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right) const
 {
     if (left.Kind != right.Kind)
-        return (long)(left.Kind) < (long)(right.Kind);
+        return (long)left.Kind < (long)right.Kind;
     if (left.Kind == BIND_KIND_JOINT || left.Kind == BIND_KIND_OBJECT)
-        return (ptrdiff_t)(left.Instance) < (ptrdiff_t)(right.Instance);
+        return (ptrdiff_t)left.Instance < (ptrdiff_t)right.Instance;
     if (left.Kind == BIND_KIND_ROOT)
-        return (size_t)(left.Sink) < (size_t)(right.Sink);
+        return (size_t)left.Sink < (size_t)right.Sink;
     return false;
 }
 
@@ -669,7 +665,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                         // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
                         // 2..7 are never read, so here they start at zero.
                         back->Flags = 1;
-                        back->InvDuration = (float)(1.0 / (double)(back->Duration));
+                        back->InvDuration = (float)(1.0 / (double)back->Duration);
                         leaf->Typed->ApplyFromArchetype();
                         list->Unlink(node);
                         list->InsertBefore(before, node);
@@ -708,7 +704,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         {
             FdumpAt(MIXER_FDUMP_FATAL, g_MixerFdumpFile, 0x3D0,
                     "Unknown data type!\n");
-            kind = (unsigned long)(index);            // the loop counter, as in the original
+            kind = (unsigned long)index;            // the loop counter, as in the original
         }
 
         float out[7];
@@ -814,7 +810,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
         return;
 
     CMixerBlend* blend = new CMixerBlend;
-    blend->InvDuration = (float)(1.0 / (double)(duration));
+    blend->InvDuration = (float)(1.0 / (double)duration);
     blend->InitNode(CMixerNode::BLEND_NODE);
     blend->Time = 0.0f;
     blend->Duration = duration;

@@ -115,7 +115,7 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
     context->BitCountLow = sum;
     if (sum < lengthBits)
     {
-        context->BitCountHigh = context->BitCountHigh + 1;
+        ++context->BitCountHigh;
     }
     context->BitCountHigh = context->BitCountHigh + (length >> 29);
 
@@ -258,8 +258,8 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
                 running = 0;
             }
             state->Buffer[running] = (unsigned char)(state->Buffer[running] ^ digestBytes[byteIndex]);
-            running = running + 1;
-            byteIndex = byteIndex + 1;
+            ++running;
+            ++byteIndex;
         } while (byteIndex < digestLength);
     }
 
@@ -349,7 +349,7 @@ void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* 
         mix = (swap + other) & 0xff;
         *data = (unsigned char)(*data ^ box[mix]);
         data = data + 1;
-        length = length - 1;
+        --length;
     }
     box[0x100] = (unsigned char)indexI;
     box[0x101] = (unsigned char)indexJ;
@@ -379,7 +379,7 @@ void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigne
     {
         unsigned int swap = box[index];
         accumulator = (accumulator + key[keyIndex] + swap) & 0xff;
-        keyIndex = keyIndex + 1;
+        ++keyIndex;
         box[index] = box[accumulator];
         box[accumulator] = (unsigned char)swap;
         if (keyIndex == keyLength)

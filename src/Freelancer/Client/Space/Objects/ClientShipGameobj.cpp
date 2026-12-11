@@ -710,14 +710,14 @@ void CClientShipGameobj::Update(float dt)
     // is narrowed again for each close.
     if (m_BayCloseTimer != 0.0f)
     {
-        double const remaining = static_cast<double>(m_BayCloseTimer) - static_cast<double>(dt);
-        m_BayCloseTimer = static_cast<float>(remaining);
+        double const remaining = (double)m_BayCloseTimer - (double)dt;
+        m_BayCloseTimer = (float)remaining;
         if (remaining <= 0.0)
         {
             while (m_BayCloseCount > 0)
             {
                 ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->CloseBay();
-                m_BayCloseCount = m_BayCloseCount - 1;
+                --m_BayCloseCount;
             }
             m_BayCloseTimer = 0.0f;
         }
@@ -736,9 +736,9 @@ void CClientShipGameobj::Update(float dt)
         // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
         // and NaN skip), the screen fades out to white.
         if (g_JumpTunnelFadeOutPending != 0 && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
-            static_cast<double>(jumpFX->JumpOutTunnelTime) -
-                    static_cast<double>(jumpFX->Clock) <=
-                static_cast<double>(g_JumpTunnelFadeOutTime))
+            (double)jumpFX->JumpOutTunnelTime -
+                    (double)jumpFX->Clock <=
+                (double)g_JumpTunnelFadeOutTime)
         {
             g_JumpTunnelFadeOutPending = 0;
             float const white[3] = {1.0f, 1.0f, 1.0f};
@@ -1271,8 +1271,8 @@ void CClientEquippedObj::ShipLeadAimFire()
 
     // Normalised, no zero test.
     double const invLen =
-        1.0 / std::sqrt((static_cast<double>(dirY) * dirY + static_cast<double>(dirZ) * dirZ) +
-                        static_cast<double>(dirX) * dirX);
+        1.0 / std::sqrt(((double)dirY * dirY + (double)dirZ * dirZ) +
+                        (double)dirX * dirX);
     dirX = static_cast<float>(dirX * invLen);
     dirY = static_cast<float>(dirY * invLen);
     dirZ = static_cast<float>(dirZ * invLen);
@@ -1285,9 +1285,9 @@ void CClientEquippedObj::ShipLeadAimFire()
     {
         // Scaled to the distance to the lead point.
         Vector const& pos = inspect->GetPosition();
-        double const dx = static_cast<double>(lead.x) - pos.x;
-        double const dy = static_cast<double>(lead.y) - pos.y;
-        double const dz = static_cast<double>(lead.z) - pos.z;
+        double const dx = (double)lead.x - pos.x;
+        double const dy = (double)lead.y - pos.y;
+        double const dz = (double)lead.z - pos.z;
         double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
         dirX = static_cast<float>(dirX * dist);
         dirY = static_cast<float>(dirY * dist);
@@ -1295,17 +1295,17 @@ void CClientEquippedObj::ShipLeadAimFire()
     }
     else
     {
-        dirX = static_cast<float>(static_cast<double>(dirX) * static_cast<double>(1e10f));
-        dirY = static_cast<float>(static_cast<double>(dirY) * static_cast<double>(1e10f));
-        dirZ = static_cast<float>(static_cast<double>(dirZ) * static_cast<double>(1e10f));
+        dirX = static_cast<float>((double)dirX * (double)1e10f);
+        dirY = static_cast<float>((double)dirY * (double)1e10f);
+        dirZ = static_cast<float>((double)dirZ * (double)1e10f);
     }
 
     // Fire everything (FireWeapons, no hardpoints) at dir + position.
     Vector const& pos = inspect->GetPosition();
     Vector aim;
-    aim.z = static_cast<float>(static_cast<double>(dirZ) + pos.z);
-    aim.y = static_cast<float>(static_cast<double>(dirY) + pos.y);
-    aim.x = static_cast<float>(static_cast<double>(dirX) + pos.x);
+    aim.z = static_cast<float>((double)dirZ + pos.z);
+    aim.y = static_cast<float>((double)dirY + pos.y);
+    aim.x = static_cast<float>((double)dirX + pos.x);
     int const playerID = (int)GetPlayerConnectionID();
     FireWeapons(nullptr, 0, &aim, playerID);
 }

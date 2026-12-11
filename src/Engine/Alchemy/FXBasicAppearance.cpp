@@ -341,7 +341,7 @@ namespace AlchemyImpl
         const PooledParticle* particle = m_InstanceListHead;
         const double scaleValue = ForwardAppearanceSingleEval(
             m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-        const float scale = static_cast<float>(scaleValue);
+        const float scale = (float)scaleValue;
         if (IsZeroBasicScale(scaleValue))
             return;
         const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
@@ -363,7 +363,7 @@ namespace AlchemyImpl
                 continue;
             float outerTime;
             outerTime = m_AppearanceOuterTime;
-            const float innerTime = static_cast<float>(static_cast<double>(particle->InvDuration) * particle->Age);
+            const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
             const float alpha = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->SizeRamp, outerTime, innerTime));
             const float size = static_cast<float>(ForwardAppearanceSingleEval(
@@ -372,7 +372,7 @@ namespace AlchemyImpl
                 continue;
             const unsigned long color = ForwardAppearanceColorEval(
                 m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = static_cast<std::int64_t>(static_cast<double>(alpha) * 255.0);
+            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0);
             const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
             const float angle = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime));
@@ -387,7 +387,7 @@ namespace AlchemyImpl
                 const std::uint32_t countBits = m_Texture.GetFrameCount() - 1u;
                 std::int32_t signedCount;
                 signedCount = (int)countBits;
-                const std::int64_t frameInteger = static_cast<std::int64_t>(framePosition * signedCount);
+                const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
                 const std::int32_t frame = (std::int32_t)frameInteger;
                 if (frame != lastFrame)
                 {
@@ -408,44 +408,44 @@ namespace AlchemyImpl
                 Shared3DMath()->TransformMatrix(v,
                     viewWorld.rotation,
                     particle->Vel);
-                const double n0 = static_cast<double>(c.y) * v.z - static_cast<double>(v.y) * c.z;
-                const double n1 = static_cast<double>(v.x) * c.z - static_cast<double>(c.x) * v.z;
-                const double n2 = static_cast<double>(c.x) * v.y - static_cast<double>(v.x) * c.y;
-                const float ua = static_cast<float>(static_cast<double>(c.z) * n1 - static_cast<double>(c.y) * n2);
-                const float ub = static_cast<float>(static_cast<double>(c.x) * n2 - static_cast<double>(c.z) * n0);
-                const double uc = n0 * c.y - static_cast<double>(c.x) * n1;
-                const double squareB = static_cast<double>(ub) * ub;
-                const double squareA = static_cast<double>(ua) * ua;
+                const double n0 = (double)c.y * v.z - (double)v.y * c.z;
+                const double n1 = (double)v.x * c.z - (double)c.x * v.z;
+                const double n2 = (double)c.x * v.y - (double)v.x * c.y;
+                const float ua = static_cast<float>((double)c.z * n1 - (double)c.y * n2);
+                const float ub = static_cast<float>((double)c.x * n2 - (double)c.z * n0);
+                const double uc = n0 * c.y - (double)c.x * n1;
+                const double squareB = (double)ub * ub;
+                const double squareA = (double)ua * ua;
                 const double sumBa = squareB + squareA;
                 const float lengthSquared = static_cast<float>(sumBa + uc * uc);
                 const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
                 const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
                 const float guess = BitCast<float>(guessBits);
-                const double inverseLength = (1.5 - (((static_cast<double>(guess) * guess) * lengthSquared) * 0.5)) * guess;
-                const float normalX = static_cast<float>(static_cast<double>(ua) * inverseLength);
-                const float normalY = static_cast<float>(static_cast<double>(ub) * inverseLength);
+                const double inverseLength = (1.5 - ((((double)guess * guess) * lengthSquared) * 0.5)) * guess;
+                const float normalX = static_cast<float>((double)ua * inverseLength);
+                const float normalY = static_cast<float>((double)ub * inverseLength);
                 const double normalZ = uc * inverseLength;
-                const double dotY = static_cast<double>(v.y) * normalY;
-                const double dotX = static_cast<double>(v.x) * normalX;
+                const double dotY = (double)v.y * normalY;
+                const double dotX = (double)v.x * normalX;
                 const double sumYx = dotY + dotX;
-                const double shift = (sumYx + static_cast<double>(v.z) * normalZ) * STREAK_SHIFT_SCALE;
-                const double shiftX = static_cast<double>(normalX) * shift;
+                const double shift = (sumYx + (double)v.z * normalZ) * STREAK_SHIFT_SCALE;
+                const double shiftX = (double)normalX * shift;
                 const float shiftY = static_cast<float>(shift * normalY);
-                bx = static_cast<float>(static_cast<double>(c.x) - shiftX);
-                by = static_cast<float>(static_cast<double>(c.y) - shiftY);
-                ux = static_cast<float>(static_cast<double>(normalX) * size);
-                const double unroundedUy = static_cast<double>(normalY) * size;
-                uy = static_cast<float>(unroundedUy);
+                bx = static_cast<float>((double)c.x - shiftX);
+                by = static_cast<float>((double)c.y - shiftY);
+                ux = static_cast<float>((double)normalX * size);
+                const double unroundedUy = (double)normalY * size;
+                uy = (float)unroundedUy;
                 px = static_cast<float>(-unroundedUy * aspect);
-                py = static_cast<float>(static_cast<double>(ux) * aspect);
+                py = static_cast<float>((double)ux * aspect);
             }
             else
             {
-                const double aspectSize = static_cast<double>(aspect) * size;
-                px = static_cast<float>(static_cast<double>(trig[0]) * aspectSize);
-                py = static_cast<float>(static_cast<double>(trig[1]) * aspectSize);
-                ux = static_cast<float>(static_cast<double>(trig[0]) * size);
-                uy = static_cast<float>(static_cast<double>(trig[1]) * size);
+                const double aspectSize = (double)aspect * size;
+                px = static_cast<float>((double)trig[0] * aspectSize);
+                py = static_cast<float>((double)trig[1] * aspectSize);
+                ux = static_cast<float>((double)trig[0] * size);
+                uy = static_cast<float>((double)trig[1] * size);
             }
             unsigned short indices[4];
             for (unsigned long corner = 0; corner < 4; ++corner)
@@ -465,35 +465,35 @@ namespace AlchemyImpl
                 AlchemyVertex* const vertex = g_BasicDrawContext.LockedVerts;
                 double x;
                 if (streak)
-                    x = corner == 0 ? (static_cast<double>(bx) - ux) - px :
-                        corner == 1 ? (static_cast<double>(c.x) + ux) - px :
-                        corner == 2 ? (static_cast<double>(bx) - ux) + px :
-                                      (static_cast<double>(c.x) + px) + ux;
+                    x = corner == 0 ? ((double)bx - ux) - px :
+                        corner == 1 ? ((double)c.x + ux) - px :
+                        corner == 2 ? ((double)bx - ux) + px :
+                                      ((double)c.x + px) + ux;
                 else
-                    x = corner == 0 ? (static_cast<double>(c.x) + uy) + px :
-                        corner == 1 ? (static_cast<double>(c.x) - px) + uy :
-                        corner == 2 ? (static_cast<double>(c.x) + px) - uy :
-                                      (static_cast<double>(c.x) - px) - uy;
+                    x = corner == 0 ? ((double)c.x + uy) + px :
+                        corner == 1 ? ((double)c.x - px) + uy :
+                        corner == 2 ? ((double)c.x + px) - uy :
+                                      ((double)c.x - px) - uy;
                 vertex->Diffuse = diffuse;
                 if (corner != 0)
                     BitCopy(vertex->v, frameBlock[vIndex]);
-                vertex->x = static_cast<float>(x);
+                vertex->x = (float)x;
                 double y;
                 if (streak)
-                    y = corner == 0 ? (static_cast<double>(by) - uy) - py :
-                        corner == 1 ? (static_cast<double>(c.y) + uy) - py :
-                        corner == 2 ? (static_cast<double>(by) - uy) + py :
-                                      (static_cast<double>(c.y) + py) + uy;
+                    y = corner == 0 ? ((double)by - uy) - py :
+                        corner == 1 ? ((double)c.y + uy) - py :
+                        corner == 2 ? ((double)by - uy) + py :
+                                      ((double)c.y + py) + uy;
                 else
-                    y = corner == 0 ? (static_cast<double>(c.y) - py) + ux :
-                        corner == 1 ? (static_cast<double>(c.y) + ux) + py :
-                        corner == 2 ? (static_cast<double>(c.y) - py) - ux :
-                                      (static_cast<double>(c.y) + py) - ux;
-                vertex->y = static_cast<float>(y);
-                vertex->z = static_cast<float>(LoadAppearanceScalar(c.z));
-                vertex->u = static_cast<float>(u);
+                    y = corner == 0 ? ((double)c.y - py) + ux :
+                        corner == 1 ? ((double)c.y + ux) + py :
+                        corner == 2 ? ((double)c.y - py) - ux :
+                                      ((double)c.y + py) - ux;
+                vertex->y = (float)y;
+                vertex->z = (float)LoadAppearanceScalar(c.z);
+                vertex->u = (float)u;
                 if (corner == 0)
-                    vertex->v = static_cast<float>(v);
+                    vertex->v = (float)v;
                 indices[corner] = (unsigned short)count;
                 g_BasicDrawContext.LockedVerts = vertex + 1;
                 ++g_BasicDrawContext.VertCount;

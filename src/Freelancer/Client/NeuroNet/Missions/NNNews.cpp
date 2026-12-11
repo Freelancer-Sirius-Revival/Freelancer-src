@@ -667,7 +667,7 @@ void CNNNews::Update()
             {
                 m_TickerScroll = (float)((double)m_TickerScroll -
                                                   (double)width);
-                m_TickerIndex = m_TickerIndex + 1;
+                ++m_TickerIndex;
                 if (!(m_TickerIndex < m_TickerLength))
                     m_TickerIndex = 0;
                 width = m_TickerWidths[m_TickerIndex];

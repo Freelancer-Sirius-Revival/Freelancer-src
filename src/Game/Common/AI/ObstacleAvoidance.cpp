@@ -134,7 +134,7 @@ float ObstacleAvoidance::GetCloseRateScale() const
         return 0.4f;
     }
     // pow with the double 2.0.
-    double const excess = ((double)(ContactCloseRate) - 1.0) * 0.25;
+    double const excess = ((double)ContactCloseRate - 1.0) * 0.25;
     return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
 }
 
@@ -193,8 +193,8 @@ namespace
             if (!(entry.Timer > 0.0f))
                 continue;
 
-            double const left = (double)(entry.Timer) - dt;
-            entry.Timer = (float)(left);
+            double const left = (double)entry.Timer - dt;
+            entry.Timer = (float)left;
             if (left < 0.0)
             {
                 entry.Timer = 0.0f;
@@ -203,8 +203,8 @@ namespace
 
         avoidance.ElapsedTime = dt + avoidance.ElapsedTime;
 
-        double const left = (double)(avoidance.ContactTimer) - dt;
-        avoidance.ContactTimer = (float)(left);
+        double const left = (double)avoidance.ContactTimer - dt;
+        avoidance.ContactTimer = (float)left;
         if (left < 0.0)
         {
             avoidance.ContactTimer = 0.0f;
@@ -218,9 +218,9 @@ namespace
                         PhySys::RayHit* hits)
     {
         // The radius stays unrounded.
-        double const spiralRadius = 900.0f / (double)(frame.LookAhead) * avoidance.Breadth;
-        Vector const probeLocal{ (float)(X87Cos((double)(spiralAngle)) * spiralRadius),
-                                 (float)(X87Sin((double)(spiralAngle)) * spiralRadius),
+        double const spiralRadius = 900.0f / (double)frame.LookAhead * avoidance.Breadth;
+        Vector const probeLocal{ (float)(X87Cos((double)spiralAngle) * spiralRadius),
+                                 (float)(X87Sin((double)spiralAngle) * spiralRadius),
                                  -900.0f };
 
         frame.Math = Acquire3DMathEngine();
@@ -281,15 +281,15 @@ namespace
             Vector const& nose = frame.Nose;
             Vector const toHit{ hit.Point.x - nose.x, hit.Point.y - nose.y, hit.Point.z - nose.z };
             float const hitDistance = (float)(InlineFastLength(
-                (double)(toHit.z) * toHit.z + (double)(toHit.y) * toHit.y
-                + (double)(toHit.x) * toHit.x));
+                (double)toHit.z * toHit.z + (double)toHit.y * toHit.y
+                + (double)toHit.x * toHit.x));
 
             if (haveTarget)
             {
                 Vector const toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
                 double const targetDistance = InlineFastLength(
-                    (double)(toTarget.z) * toTarget.z + (double)(toTarget.y) * toTarget.y
-                    + (double)(toTarget.x) * toTarget.x);
+                    (double)toTarget.z * toTarget.z + (double)toTarget.y * toTarget.y
+                    + (double)toTarget.x * toTarget.x);
                 if (targetDistance < hitDistance)
                     return PROBE_TARGET_FIRST;
             }
@@ -313,8 +313,8 @@ namespace
         Quaternion turn;
         turn.w = X87CosF(halfAngle);
         float const axisScale = (float)(X87Sin(halfAngle) / std::sqrt(
-            (double)(axis.z) * axis.z + (double)(axis.y) * axis.y
-            + (double)(axis.x) * axis.x));
+            (double)axis.z * axis.z + (double)axis.y * axis.y
+            + (double)axis.x * axis.x));
         turn.x = axis.x * axisScale;
         turn.y = axis.y * axisScale;
         turn.z = axis.z * axisScale;
@@ -349,9 +349,9 @@ namespace
         }
 
         Vector toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
-        double const invLength = 1.0f / std::sqrt((double)(toTarget.z) * toTarget.z
-                                                  + (double)(toTarget.y) * toTarget.y
-                                                  + (double)(toTarget.x) * toTarget.x);
+        double const invLength = 1.0f / std::sqrt((double)toTarget.z * toTarget.z
+                                                  + (double)toTarget.y * toTarget.y
+                                                  + (double)toTarget.x * toTarget.x);
         toTarget.x = (float)(toTarget.x * invLength);
         toTarget.y = (float)(toTarget.y * invLength);
         toTarget.z = (float)(toTarget.z * invLength);
@@ -359,11 +359,11 @@ namespace
         // axis = forward x toTarget; dot stays unrounded.
         Vector const& forward = frame.Forward;
         Vector const axis{
-            (float)((double)(toTarget.z) * forward.y - (double)(forward.z) * toTarget.y),
-            (float)((double)(forward.z) * toTarget.x - (double)(toTarget.z) * forward.x),
-            (float)((double)(toTarget.y) * forward.x - (double)(forward.y) * toTarget.x) };
-        double const dot = (double)(toTarget.z) * forward.z + (double)(forward.y) * toTarget.y
-                           + (double)(forward.x) * toTarget.x;
+            (float)((double)toTarget.z * forward.y - (double)forward.z * toTarget.y),
+            (float)((double)forward.z * toTarget.x - (double)toTarget.z * forward.x),
+            (float)((double)toTarget.y * forward.x - (double)forward.y * toTarget.x) };
+        double const dot = (double)toTarget.z * forward.z + (double)forward.y * toTarget.y
+                           + (double)forward.x * toTarget.x;
 
         // Otherwise (unordered too) Forward is turned about Axis.
         Vector heading;
@@ -431,9 +431,9 @@ namespace
             Vector coneDirection{ coneEnd.x - nose.x, coneEnd.y - nose.y, coneEnd.z - nose.z };
 
             // Normalised and never read again.
-            double const invConeLength = 1.0f / std::sqrt((double)(coneDirection.y) * coneDirection.y
-                                                          + (double)(coneDirection.z) * coneDirection.z
-                                                          + (double)(coneDirection.x) * coneDirection.x);
+            double const invConeLength = 1.0f / std::sqrt((double)coneDirection.y * coneDirection.y
+                                                          + (double)coneDirection.z * coneDirection.z
+                                                          + (double)coneDirection.x * coneDirection.x);
             coneDirection.x = (float)(coneDirection.x * invConeLength);
             coneDirection.y = (float)(coneDirection.y * invConeLength);
             coneDirection.z = (float)(coneDirection.z * invConeLength);
@@ -471,9 +471,9 @@ namespace
 
         Vector const toContact{ avoidance.ContactPoint.x - nose.x, avoidance.ContactPoint.y - nose.y,
                                 avoidance.ContactPoint.z - nose.z };
-        double const contactLengthSq = (double)(toContact.z) * toContact.z
-                                       + (double)(toContact.y) * toContact.y
-                                       + (double)(toContact.x) * toContact.x;
+        double const contactLengthSq = (double)toContact.z * toContact.z
+                                       + (double)toContact.y * toContact.y
+                                       + (double)toContact.x * toContact.x;
         if (speed > 1.0f)
         {
             avoidance.ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
@@ -485,17 +485,17 @@ namespace
 
         // The unrounded |Dot| is tested against 0.999; the float image feeds the turn angle.
         Vector const& direction = avoidance.AvoidDirection;
-        double const escapeDotExt = (double)(forward.z) * direction.z
-                                    + (double)(forward.y) * direction.y
-                                    + (double)(forward.x) * direction.x;
-        float const escapeDot = (float)(escapeDotExt);
+        double const escapeDotExt = (double)forward.z * direction.z
+                                    + (double)forward.y * direction.y
+                                    + (double)forward.x * direction.x;
+        float const escapeDot = (float)escapeDotExt;
         Vector heading;
         if (std::fabs(escapeDotExt) <= 0.999)
         {
             Vector const axis{
-                (float)((double)(forward.y) * direction.z - (double)(forward.z) * direction.y),
-                (float)((double)(forward.z) * direction.x - (double)(forward.x) * direction.z),
-                (float)((double)(forward.x) * direction.y - (double)(forward.y) * direction.x) };
+                (float)((double)forward.y * direction.z - (double)forward.z * direction.y),
+                (float)((double)forward.z * direction.x - (double)forward.x * direction.z),
+                (float)((double)forward.x * direction.y - (double)forward.y * direction.x) };
 
             double turnAngle = (1.0 - escapeDot) * 0.2f;
             if (escapeDot > 0.0)
@@ -513,12 +513,12 @@ namespace
         // x * LookAhead * 10 is rounded once, z * LookAhead before the * 10, and y stays
         // unrounded until the sum.
         avoidance.AvoidDirection = heading;
-        float const reachX = (float)((double)(heading.x) * frame.LookAhead * 10.0f);
-        double const reachY = (double)(heading.y) * frame.LookAhead * 10.0f;
-        float const reachZScaled = (float)((double)(heading.z) * frame.LookAhead);
+        float const reachX = (float)((double)heading.x * frame.LookAhead * 10.0f);
+        double const reachY = (double)heading.y * frame.LookAhead * 10.0f;
+        float const reachZScaled = (float)((double)heading.z * frame.LookAhead);
         avoidance.AvoidPoint = Vector{ reachX + nose.x,
                                        (float)(reachY + nose.y),
-                                       (float)((double)(reachZScaled) * 10.0f + nose.z) };
+                                       (float)((double)reachZScaled * 10.0f + nose.z) };
     }
 } // namespace
 
@@ -542,10 +542,10 @@ void ObstacleAvoidance::Update(float dt)
     // The fast speed is kept as a float for SteerAlongEscape; the unrounded length is compared
     // with 1.0f (unordered continues).
     Vector const velocity = ship->GetVelocity();
-    double const speedExt = InlineFastLength((double)(velocity.x) * velocity.x
-                                             + (double)(velocity.y) * velocity.y
-                                             + (double)(velocity.z) * velocity.z);
-    float const speed = (float)(speedExt);
+    double const speedExt = InlineFastLength((double)velocity.x * velocity.x
+                                             + (double)velocity.y * velocity.y
+                                             + (double)velocity.z * velocity.z);
+    float const speed = (float)speedExt;
     if (speedExt < 1.0)
     {
         ResetContact();
@@ -570,8 +570,8 @@ void ObstacleAvoidance::Update(float dt)
     frame.Rotation = shipXform.rotation;
 
     // The unrounded product is compared with 0; only "equal" bails.
-    double const lookAheadExt = 50.0f * (double)(NoseDistance);
-    frame.LookAhead = (float)(lookAheadExt);
+    double const lookAheadExt = 50.0f * (double)NoseDistance;
+    frame.LookAhead = (float)lookAheadExt;
     if (lookAheadExt == 0.0)
     {
         ResetContact();
@@ -595,8 +595,8 @@ void ObstacleAvoidance::Update(float dt)
 
     // The steering target cached in the PathfindManager.
     Vector const target = Owner->GetPathfind()->CachedTargetPosition;
-    bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
-                              + (double)(target.x) * target.x) > 1.0;
+    bool const haveTarget = ((double)target.z * target.z + (double)target.y * target.y
+                              + (double)target.x * target.x) > 1.0;
 
     ProbeResult const probe = ScanProbeHits(*this, frame, hits, hitCount, ownType, target, haveTarget);
     if (probe == PROBE_TARGET_FIRST)
@@ -642,9 +642,9 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
         Vector away{ ship.translation.x - entry.Point.x, ship.translation.y - entry.Point.y,
                      ship.translation.z - entry.Point.z };
 
-        double const invLength = 1.0f / std::sqrt((double)(away.z) * away.z
-                                                  + (double)(away.y) * away.y
-                                                  + (double)(away.x) * away.x);
+        double const invLength = 1.0f / std::sqrt((double)away.z * away.z
+                                                  + (double)away.y * away.y
+                                                  + (double)away.x * away.x);
         away.x = (float)(away.x * invLength);
         away.y = (float)(away.y * invLength);
         away.z = (float)(away.z * invLength);
@@ -663,15 +663,15 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
         return false;
     }
 
-    double const invCount = 1.0f / (double)(count);
+    double const invCount = 1.0f / (double)count;
     outDirection.x = (float)(sum.x * invCount);
     outDirection.y = (float)(sum.y * invCount);
     outDirection.z = (float)(sum.z * invCount);
 
     // Against the double 1e-05; a short or unordered result is returned un-normalised.
-    double const lengthSq = (double)(outDirection.x) * outDirection.x
-                            + (double)(outDirection.y) * outDirection.y
-                            + (double)(outDirection.z) * outDirection.z;
+    double const lengthSq = (double)outDirection.x * outDirection.x
+                            + (double)outDirection.y * outDirection.y
+                            + (double)outDirection.z * outDirection.z;
     if (!(lengthSq > 1e-05))
     {
         return true;
@@ -705,23 +705,22 @@ namespace
 // Retail: 0x062dc440
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 {
-    double const dot = ((double)(from.x) * to.x + (double)(to.z) * from.z) +
-                       (double)(from.y) * to.y;
+    double const dot = ((double)from.x * to.x + (double)to.z * from.z) + (double)from.y * to.y;
     if (dot > 0.999)
         return to;
 
-    double const axisX = (double)(from.y) * to.z - (double)(to.y) * from.z;
-    double const axisY = (double)(to.x) * from.z - (double)(to.z) * from.x;
-    float const axisZ = (float)((double)(to.y) * from.x - (double)(from.y) * to.x);
-    double const halfAngle = (double)(angle) * 0.5f;
-    double const axisLength = std::sqrt(((double)(axisZ) * axisZ + axisX * axisX) + axisY * axisY);
+    double const axisX = (double)from.y * to.z - (double)to.y * from.z;
+    double const axisY = (double)to.x * from.z - (double)to.z * from.x;
+    float const axisZ = (float)((double)to.y * from.x - (double)from.y * to.x);
+    double const halfAngle = (double)angle * 0.5f;
+    double const axisLength = std::sqrt(((double)axisZ * axisZ + axisX * axisX) + axisY * axisY);
     float const sinOverLength = (float)(X87Sin(halfAngle) / axisLength);
 
     Quaternion quat;
     quat.w = X87CosF(halfAngle);
     quat.x = (float)(sinOverLength * axisX);
     quat.y = (float)(sinOverLength * axisY);
-    quat.z = (float)((double)(axisZ) * sinOverLength);
+    quat.z = (float)((double)axisZ * sinOverLength);
 
     Matrix rotMatrix;
     Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
@@ -880,9 +879,9 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     Acquire3DMathEngine()->TransformXform(worldCentre, candXform, localCentre);
 
     // Ey and Ez are rounded to float, Ex stays unrounded.
-    double const extentX = (double)(maximum.x) - minimum.x;
-    float const extentY = (float)((double)(maximum.y) - minimum.y);
-    float const extentZ = (float)((double)(maximum.z) - minimum.z);
+    double const extentX = (double)maximum.x - minimum.x;
+    float const extentY = (float)((double)maximum.y - minimum.y);
+    float const extentZ = (float)((double)maximum.z - minimum.z);
 
     // The capsule runs along the strictly longest extent (X, then Y, else Z), starting at
     // Min on that axis and the centre on the other two; its radius is half the larger of
@@ -906,7 +905,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
         outSlot.Direction.x = localCentre.x - outSlot.Point.x;
         outSlot.Direction.y = maximum.y - outSlot.Point.y;
         outSlot.Direction.z = localCentre.z - outSlot.Point.z;
-        across = (extentX > extentZ) ? extentX : (double)(extentZ);
+        across = (extentX > extentZ) ? extentX : (double)extentZ;
     }
     else
     {
@@ -916,7 +915,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
         outSlot.Direction.x = localCentre.x - outSlot.Point.x;
         outSlot.Direction.y = localCentre.y - outSlot.Point.y;
         outSlot.Direction.z = maximum.z - outSlot.Point.z;
-        across = (extentX > extentY) ? extentX : (double)(extentY);
+        across = (extentX > extentY) ? extentX : (double)extentY;
     }
 
     outSlot.Timer = (float)(across * 0.5);
@@ -968,9 +967,9 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     Transform const* const shipXform = ResolveShipTransform(owner);
 
     // No target (unordered keeps it): look 2000 ahead of the ship, or give up without flagA.
-    double const targetLenSq = ((double)(workingTarget.x) * workingTarget.x +
-                                (double)(workingTarget.y) * workingTarget.y) +
-                               (double)(workingTarget.z) * workingTarget.z;
+    double const targetLenSq = ((double)workingTarget.x * workingTarget.x +
+                                (double)workingTarget.y * workingTarget.y) +
+                               (double)workingTarget.z * workingTarget.z;
     if (targetLenSq < 1.0)
     {
         if (!flagA)
@@ -992,7 +991,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     // 0.1 is a double.
     float throttle = 1.0f;
     owner->OwnerObject()->GetThrottle(throttle);
-    if ((double)(throttle) < 0.1)
+    if ((double)throttle < 0.1)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     // The return value is ignored; only a null list returns OBSTACLE_PHASE_NO_OBSTACLE.
@@ -1065,13 +1064,13 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             if (slotPtr->Timer < 100.0f || slotPtr->Timer > s_MaxCircumventRadius)
                 continue;
 
-            double const scaled = (double)(slotPtr->Timer) * s_CircumventMarginScale;
+            double const scaled = (double)slotPtr->Timer * s_CircumventMarginScale;
             float const floor = (candidateClose && flagA) ? 750.0f : 250.0f;
-            float const margin = ((double)(floor) > scaled) ? floor : (float)(scaled);
+            float const margin = ((double)floor > scaled) ? floor : (float)scaled;
 
             // The running sum is not rounded in between.
-            slotPtr->Timer = (float)(((double)(margin) + slotPtr->Timer) +
-                                                (double)(m_CoastDistanceFrom300) * 0.5);
+            slotPtr->Timer = (float)(((double)margin + slotPtr->Timer) +
+                                                (double)m_CoastDistanceFrom300 * 0.5);
 
             // The nearest slot midpoint to workingTarget wins.
             if (PointInCapsule(shipXform->translation, slotPtr->Timer, slotPtr->Point, slotPtr->Direction))
@@ -1080,19 +1079,19 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
                 mid.x = slotPtr->Direction.x * 0.5f + slotPtr->Point.x;
                 mid.y = slotPtr->Direction.y * 0.5f + slotPtr->Point.y;
                 mid.z = slotPtr->Direction.z * 0.5f + slotPtr->Point.z;
-                double const DX = (double)(mid.x) - workingTarget.x;
-                double const DY = (double)(mid.y) - workingTarget.y;
-                double const DZ = (double)(mid.z) - workingTarget.z;
+                double const DX = (double)mid.x - workingTarget.x;
+                double const DY = (double)mid.y - workingTarget.y;
+                double const DZ = (double)mid.z - workingTarget.z;
                 double const distance = InlineFastLength((DX * DX + DZ * DZ) + DY * DY);
-                if (distance < (double)(bestDistance))
+                if (distance < (double)bestDistance)
                 {
-                    bestDistance = (float)(distance);
+                    bestDistance = (float)distance;
                     bestSlot = *slotPtr;
                     bestCandidate = candidate;
                 }
             }
 
-            slotPtr->Timer = (float)((double)(slotPtr->Timer) - margin);
+            slotPtr->Timer = (float)((double)slotPtr->Timer - margin);
         }
     }
 
@@ -1103,9 +1102,9 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     if (behaviorIndex == BEHAVIOR_GOTO)
     {
         Vector const& winnerPos = bestCandidate->GetPosition();
-        double const DX = (double)(winnerPos.x) - workingTarget.x;
-        double const DY = (double)(winnerPos.y) - workingTarget.y;
-        double const DZ = (double)(winnerPos.z) - workingTarget.z;
+        double const DX = (double)winnerPos.x - workingTarget.x;
+        double const DY = (double)winnerPos.y - workingTarget.y;
+        double const DZ = (double)winnerPos.z - workingTarget.z;
         double const distance = InlineFastLength((DX * DX + DZ * DZ) + DY * DY);
         if (distance <= 1.0)
             return OBSTACLE_PHASE_NO_OBSTACLE;
@@ -1121,13 +1120,13 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     {
         // The squared distance is rounded to float before the fast length.
         Vector const& winnerPos = bestCandidate->GetPosition();
-        double const DX = (double)(winnerPos.x) - shipXform->translation.x;
-        double const DY = (double)(winnerPos.y) - shipXform->translation.y;
-        double const DZ = (double)(winnerPos.z) - shipXform->translation.z;
+        double const DX = (double)winnerPos.x - shipXform->translation.x;
+        double const DY = (double)winnerPos.y - shipXform->translation.y;
+        double const DZ = (double)winnerPos.z - shipXform->translation.z;
         float const lenSqF = (float)((DZ * DZ + DY * DY) + DX * DX);
         float range = 0.0f;
         bestCandidate->GetAtmosphereRange(range);
-        if (InlineFastLength(lenSqF) <= (double)(range))
+        if (InlineFastLength(lenSqF) <= (double)range)
             m_Reaction.CloseEncounter = true;
 
         // With flagA, a ship target farther than 500 replaces workingTarget.
@@ -1138,9 +1137,9 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             if (target != nullptr)
             {
                 Vector const& targetPos = target->GetPosition();
-                double const TX = (double)(targetPos.x) - shipXform->translation.x;
-                double const TY = (double)(targetPos.y) - shipXform->translation.y;
-                double const TZ = (double)(targetPos.z) - shipXform->translation.z;
+                double const TX = (double)targetPos.x - shipXform->translation.x;
+                double const TY = (double)targetPos.y - shipXform->translation.y;
+                double const TZ = (double)targetPos.z - shipXform->translation.z;
                 if (InlineFastLength((TZ * TZ + TY * TY) + TX * TX) > 500.0)
                 {
                     workingTarget = targetPos;
@@ -1157,14 +1156,14 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
                     mid.x = bestSlot.Direction.x * 0.5f + bestSlot.Point.x;
                     mid.y = bestSlot.Direction.y * 0.5f + bestSlot.Point.y;
                     mid.z = bestSlot.Direction.z * 0.5f + bestSlot.Point.z;
-                    double const MX = (double)(mid.x) - shipXform->translation.x;
-                    double const MY = (double)(mid.y) - shipXform->translation.y;
-                    double const MZ = (double)(mid.z) - shipXform->translation.z;
-                    float const mZf = (float)(MZ);
+                    double const MX = (double)mid.x - shipXform->translation.x;
+                    double const MY = (double)mid.y - shipXform->translation.y;
+                    double const MZ = (double)mid.z - shipXform->translation.z;
+                    float const mZf = (float)MZ;
                     float const inv = (float)(1.0 / std::sqrt((MZ * mZf + MY * MY) + MX * MX));
                     m_Reaction.Heading.x = -(float)(MX * inv);
                     m_Reaction.Heading.y = -(float)(MY * inv);
-                    m_Reaction.Heading.z = -(float)((double)(mZf) * inv);
+                    m_Reaction.Heading.z = -(float)((double)mZf * inv);
                     return OBSTACLE_PHASE_COMMITTED;
                 }
             }
@@ -1183,9 +1182,9 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         heading.x = outPoint.x - shipXform->translation.x;
         heading.y = outPoint.y - shipXform->translation.y;
         heading.z = outPoint.z - shipXform->translation.z;
-        double const inv = 1.0 / std::sqrt(((double)(heading.x) * heading.x +
-                                            (double)(heading.y) * heading.y) +
-                                           (double)(heading.z) * heading.z);
+        double const inv = 1.0 / std::sqrt(((double)heading.x * heading.x +
+                                            (double)heading.y * heading.y) +
+                                           (double)heading.z * heading.z);
         heading.x = (float)(inv * heading.x);
         heading.y = (float)(inv * heading.y);
         heading.z = (float)(inv * heading.z);
@@ -1217,16 +1216,16 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         bestCandidate->GetAtmosphereRange(range);
         if (range > radius)
             radius = range;
-        float const sphereRadius = (float)((double)(radius) + 200.0f);
-        double const RX = (double)(workingTarget.x) - shipXform->translation.x;
-        double const RY = (double)(workingTarget.y) - shipXform->translation.y;
-        double const RZ = (double)(workingTarget.z) - shipXform->translation.z;
-        float const rZf = (float)(RZ);
+        float const sphereRadius = (float)((double)radius + 200.0f);
+        double const RX = (double)workingTarget.x - shipXform->translation.x;
+        double const RY = (double)workingTarget.y - shipXform->translation.y;
+        double const RZ = (double)workingTarget.z - shipXform->translation.z;
+        float const rZf = (float)RZ;
         float const inv = (float)(1.0 / std::sqrt((RZ * rZf + RY * RY) + RX * RX));
         Vector rayDir;
         rayDir.x = (float)(RX * inv);
         rayDir.y = (float)(RY * inv);
-        rayDir.z = (float)((double)(rZf) * inv);
+        rayDir.z = (float)((double)rZf * inv);
         if (!RaySphereIntersect(shipXform->translation, rayDir, center, sphereRadius, nullptr))
             return OBSTACLE_PHASE_NO_OBSTACLE;
     }
@@ -1263,27 +1262,27 @@ void PathfindManager::UpdateHeadingBlend(float dt)
     if (phase != OBSTACLE_PHASE_TOO_CLOSE)
     {
         // The unrounded difference is compared; NaN continues.
-        double const newTimer = (double)(timer) - dt;
-        float const localTimer = (float)(newTimer);
+        double const newTimer = (double)timer - dt;
+        float const localTimer = (float)newTimer;
         timer = localTimer;
         if (!(newTimer < 0.0) && m_BlendEnabled)
         {
             // x / y stay unrounded, z is rounded and squared as z * float(z).
             Vector const& targetPos = m_TargetPosition;
-            double const DX = (double)(targetPos.x) - shipXform->translation.x;
-            double const DY = (double)(targetPos.y) - shipXform->translation.y;
-            double const DZ = (double)(targetPos.z) - shipXform->translation.z;
-            float const dZf = (float)(DZ);
+            double const DX = (double)targetPos.x - shipXform->translation.x;
+            double const DY = (double)targetPos.y - shipXform->translation.y;
+            double const DZ = (double)targetPos.z - shipXform->translation.z;
+            float const dZf = (float)DZ;
             float const inv = (float)(1.0 / std::sqrt((DZ * dZf + DX * DX) + DY * DY));
             Vector dir;
             dir.x = (float)(DX * inv);
             dir.y = (float)(DY * inv);
-            dir.z = (float)((double)(dZf) * inv);
+            dir.z = (float)((double)dZf * inv);
 
             // The unrounded Dot is compared; the float image feeds acos.
-            double const dot = ((double)(dir.x) * m_BlendStart.x + (double)(dir.z) * m_BlendStart.z) +
-                               (double)(dir.y) * m_BlendStart.y;
-            float const dotF = (float)(dot);
+            double const dot = ((double)dir.x * m_BlendStart.x + (double)dir.z * m_BlendStart.z) +
+                               (double)dir.y * m_BlendStart.y;
+            float const dotF = (float)dot;
             Vector newHeading;
             if (dot > 0.999)
             {
@@ -1292,19 +1291,19 @@ void PathfindManager::UpdateHeadingBlend(float dt)
             else
             {
                 Vector axis;
-                axis.x = (float)((double)(dir.z) * m_BlendStart.y - (double)(dir.y) * m_BlendStart.z);
-                axis.y = (float)((double)(dir.x) * m_BlendStart.z - (double)(dir.z) * m_BlendStart.x);
-                axis.z = (float)((double)(dir.y) * m_BlendStart.x - (double)(dir.x) * m_BlendStart.y);
+                axis.x = (float)((double)dir.z * m_BlendStart.y - (double)dir.y * m_BlendStart.z);
+                axis.y = (float)((double)dir.x * m_BlendStart.z - (double)dir.z * m_BlendStart.x);
+                axis.z = (float)((double)dir.y * m_BlendStart.x - (double)dir.x * m_BlendStart.y);
 
-                double const halfAngle = std::acos((double)(dotF)) *
+                double const halfAngle = std::acos((double)dotF) *
                                          (((double)(4.0f) - localTimer) * 0.25f) * 0.5f;
                 Quaternion quat;
                 quat.w = X87CosF(halfAngle);
 
                 // axis is scaled by k (one float product per component).
-                double const axisLength = std::sqrt(((double)(axis.z) * axis.z +
-                                                     (double)(axis.x) * axis.x) +
-                                                    (double)(axis.y) * axis.y);
+                double const axisLength = std::sqrt(((double)axis.z * axis.z +
+                                                     (double)axis.x * axis.x) +
+                                                    (double)axis.y * axis.y);
                 float const k = (float)(X87Sin(halfAngle) / axisLength);
                 quat.x = axis.x * k;
                 quat.y = axis.y * k;

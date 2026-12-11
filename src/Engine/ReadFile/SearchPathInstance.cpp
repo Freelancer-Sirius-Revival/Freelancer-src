@@ -57,7 +57,7 @@ namespace
         else
         {
             char* cursor = path + 1;
-            if (std::isalpha((unsigned char)(first)) != 0 && path[1] == ':')
+            if (std::isalpha((unsigned char)first) != 0 && path[1] == ':')
                 cursor = path + 3;
             while (*cursor != '\0' && *cursor != '\\' && *cursor != '/')
                 cursor = cursor + 1;
@@ -110,14 +110,14 @@ Genresult DACOM_API CSearchPathInstance::QueryInterface(const char* iid, void** 
 
 unsigned long DACOM_API CSearchPathInstance::AddRef()
 {
-    m_RefCount = m_RefCount + 1;
+    ++m_RefCount;
     return m_RefCount;
 }
 
 unsigned long DACOM_API CSearchPathInstance::Release()
 {
     if (m_RefCount != 0)
-        m_RefCount = m_RefCount - 1;
+        --m_RefCount;
     const unsigned long remaining = m_RefCount;
     if (remaining == 0)
     {
@@ -134,7 +134,7 @@ Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, voi
     Genresult result = (Genresult)(0xFFFFFFFA);
     for (int index = 0; index < m_ChildCount; ++index)
     {
-        IFileSystem* child = m_Children[(size_t)(index)];
+        IFileSystem* child = m_Children[(size_t)index];
         if (child == nullptr)
             continue;
         result = child->CreateInstance(desc, instance);
@@ -169,7 +169,7 @@ int CSearchPathInstance::SplitSearchPath(char* str, int depth)
         if (semi != segment)
         {
             const int count = SplitSearchPath(semi + 1, depth + 1);
-            OpenSearchPathSlot((size_t)(depth), segment);
+            OpenSearchPathSlot((size_t)depth, segment);
             return count;
         }
         segment = semi + 1;
@@ -177,9 +177,9 @@ int CSearchPathInstance::SplitSearchPath(char* str, int depth)
     }
     int count = depth;
     if (*segment != '\0')
-        count = count + 1;
+        ++count;
     if (count != 0)
-        m_Children.assign((size_t)(count), nullptr);
+        m_Children.assign((size_t)count, nullptr);
     if (*segment != '\0')
         OpenSearchPathSlot((size_t)(count - 1), segment);
     return count;
@@ -204,10 +204,10 @@ int DACOM_API CSearchPathInstance::GetPath(char* dest, unsigned long maxChars)
     if (maxChars >= len)
         copyLen = len;
     if (copyLen == 0 || out == nullptr)
-        return (int)(copyLen);
+        return (int)copyLen;
     std::memcpy(out, m_PathText, copyLen);
     out[copyLen - 1] = '\0';
-    return (int)(copyLen);
+    return (int)copyLen;
 }
 
 void CSearchPathInstance::ReleaseChildren()

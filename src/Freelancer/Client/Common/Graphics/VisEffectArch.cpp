@@ -846,7 +846,7 @@ void EffectArch::AddRef(unsigned unusedArg)
         VisEffect->AddRef();
     if (SndEffect != nullptr)
         AcquireClientSoundArch(SndEffect);
-    RefCount = RefCount + 1;
+    ++RefCount;
 }
 
 // Retail: 0x0040e990
@@ -856,7 +856,7 @@ void EffectArch::Release()
         VisEffect->Release();
     if (SndEffect != nullptr)
         ReleaseClientSoundArch(SndEffect);
-    RefCount = RefCount - 1;
+    --RefCount;
 }
 
 // Resolve one material-cache entry per texture name, in order.

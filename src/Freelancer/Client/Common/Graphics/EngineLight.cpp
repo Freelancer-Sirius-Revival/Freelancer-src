@@ -857,19 +857,19 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
     if (point != nullptr && (towardPoint || outDist != nullptr))
     {
         // x87 precision: dx and dz stay on the stack, dy is rounded to a float.
-        double const dx = static_cast<double>(point[0]) - m_Position.x;
+        double const dx = (double)point[0] - m_Position.x;
         float const dy = point[1] - m_Position.y;
-        double const dz = static_cast<double>(point[2]) - m_Position.z;
-        double const len = sqrt((dz * dz + dx * dx) + static_cast<double>(dy) * dy);
+        double const dz = (double)point[2] - m_Position.z;
+        double const len = sqrt((dz * dz + dx * dx) + (double)dy * dy);
         if (outDist != nullptr)
-            *outDist = static_cast<float>(len);
+            *outDist = (float)len;
         if (towardPoint)
         {
             // No zero test.
             double const inv = 1.0 / len;
-            outDir3->x = static_cast<float>(dx * inv);
-            outDir3->y = static_cast<float>(static_cast<double>(dy) * inv);
-            outDir3->z = static_cast<float>(dz * inv);
+            outDir3->x = (float)(dx * inv);
+            outDir3->y = (float)((double)dy * inv);
+            outDir3->z = (float)(dz * inv);
             return outDir3;
         }
     }

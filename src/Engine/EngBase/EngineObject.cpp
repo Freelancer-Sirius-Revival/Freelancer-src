@@ -1887,7 +1887,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
                                         parent, child));
         return 0;
     }
-    if ((long)(child->ChildCount) > 0)
+    if ((long)child->ChildCount > 0)
         EraseRootInstance(child);
     parent->ConnectChild(child, payload);
     if (parent->ChildCount == 1 && parent->Parent == nullptr)
@@ -1926,7 +1926,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     oldParent->UnlinkChild(child);
     if (oldParent->ChildCount == 0 && oldParent->Parent == nullptr)
         EraseRootInstance(oldParent);
-    if ((long)(child->ChildCount) > 0)
+    if ((long)child->ChildCount > 0)
         InsertRootInstance(child);
     return 1;
 }
@@ -2579,14 +2579,13 @@ namespace
     void SlideTranslation(Vector* outT, const EngineJointBlock* rel, float slide, const Vector* v)
     {
         const double s = slide;
-        const double ax = (double)(rel->Axis.x) * s;
-        const float ty = (float)(s * (double)(rel->Axis.y));
-        const float tz = (float)(s * (double)(rel->Axis.z));
-        const float pz = (float)((double)tz + (double)(rel->ParentPos.z));
-        outT->x = (float)((ax + (double)(rel->ParentPos.x)) - (double)(v->x));
-        outT->y = (float)(((double)ty + (double)(rel->ParentPos.y)) -
-                                     (double)(v->y));
-        outT->z = (float)((double)pz - (double)(v->z));
+        const double ax = (double)rel->Axis.x * s;
+        const float ty = (float)(s * (double)rel->Axis.y);
+        const float tz = (float)(s * (double)rel->Axis.z);
+        const float pz = (float)((double)tz + (double)rel->ParentPos.z);
+        outT->x = (float)((ax + (double)rel->ParentPos.x) - (double)v->x);
+        outT->y = (float)(((double)ty + (double)rel->ParentPos.y) - (double)v->y);
+        outT->z = (float)((double)pz - (double)v->z);
     }
 
     // Pris.

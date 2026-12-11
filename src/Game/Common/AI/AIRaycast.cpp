@@ -734,8 +734,7 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
 // Retail: 0x062e1630
 double ClampedDot3(Vector const& a, Vector const& b)
 {
-    double const dot = (static_cast<double>(a.z) * b.z + static_cast<double>(a.y) * b.y) +
-                       static_cast<double>(a.x) * b.x;
+    double const dot = ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     if (dot > 1.0)
         return 1.0;
     if (dot < -1.0)

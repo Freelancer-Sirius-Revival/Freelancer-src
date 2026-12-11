@@ -194,13 +194,13 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
     }
     const bool ibSelected =
         g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                (unsigned int)(VB.Listing.BaseVertex), 0, 0) >= 0;
+                                (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
     if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
         if (Current->FillIndexBuffer(&IB) == 0)
             return 0;
         if (g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                    (unsigned int)(VB.Listing.BaseVertex), 0,
+                                    (unsigned int)VB.Listing.BaseVertex, 0,
                                     0) < 0)
             return 0;
     }
@@ -287,7 +287,7 @@ namespace
         if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
             return 1;
         vertexBuffer->DestroyVB(&vb->Listing.VertexBuffer);
-        return vertexBuffer->CreateVB((unsigned int)(vb->Listing.Fvf),
+        return vertexBuffer->CreateVB((unsigned int)vb->Listing.Fvf,
                                       (unsigned int)vb->Capacity,
                                       (unsigned int**)(&vb->Listing.VertexBuffer),
                                       0) >= 0

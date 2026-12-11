@@ -215,7 +215,7 @@ CThornEvent** ThornScene::EraseMasterEventAt(CThornEvent** slot)
     CThornEvent** masterEnd = m_Master + m_MasterCount;
     for (CThornEvent** read = slot + 1; read != masterEnd; ++read)
         *(read - 1) = *read;
-    m_MasterCount = m_MasterCount - 1;
+    --m_MasterCount;
 
     if (m_ActiveCount != 0)
     {
@@ -231,7 +231,7 @@ CThornEvent** ThornScene::EraseMasterEventAt(CThornEvent** slot)
                 CThornEvent** activeEnd = m_Active + m_ActiveCount;
                 for (CThornEvent** read = successor; read != activeEnd; ++read)
                     *(read - 1) = *read;
-                m_ActiveCount = m_ActiveCount - 1;
+                --m_ActiveCount;
             }
             else
             {
@@ -248,7 +248,7 @@ CThornEvent** ThornScene::EraseMasterEventAt(CThornEvent** slot)
             continue;
         for (int shift = pendingIndex + 1; shift != m_PendingCount; ++shift)
             m_Pending[shift - 1] = m_Pending[shift];
-        m_PendingCount = m_PendingCount - 1;
+        --m_PendingCount;
         break;
     }
     CThornEvent::DestroyNative(event);
@@ -714,7 +714,7 @@ void ThornScene::StopAll()
         CThornEvent** activeEnd = m_Active + m_ActiveCount;
         for (CThornEvent** read = successor; read != activeEnd; ++read)
             *(read - 1) = *read;
-        m_ActiveCount = m_ActiveCount - 1;
+        --m_ActiveCount;
     } while (activeBegin != m_Active + m_ActiveCount);
 }
 
@@ -982,7 +982,7 @@ void ThornScene::UpdateActive(int timeMs)
             CThornEvent** activeEnd = m_Active + m_ActiveCount;
             for (CThornEvent** read = successor; read != activeEnd; ++read)
                 *(read - 1) = *read;
-            m_ActiveCount = m_ActiveCount - 1;
+            --m_ActiveCount;
         }
     } while (activeSlot != m_Active + m_ActiveCount);
 }

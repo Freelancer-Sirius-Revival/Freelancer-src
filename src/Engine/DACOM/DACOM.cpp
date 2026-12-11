@@ -403,7 +403,7 @@ namespace
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
                 if (callback(reinterpret_cast<IDAComponent*>(it->Factory), it->Name,
-                             reinterpret_cast<void*>((uintptr_t)(it->Priority)), context) == 0)
+                             reinterpret_cast<void*>((uintptr_t)it->Priority), context) == 0)
                     return GR_OK;
             }
         }

@@ -263,8 +263,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 state.Success = 0;
             }
             state.Slots[index].UseCount = 0;
-            index = index + 1;
-            filled = filled - 1;
+            ++index;
+            --filled;
         }
     }
 
@@ -289,12 +289,12 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                     pairs[pairIndex].Second = (int)k;
                     state.Slots[triple].UseCount = state.Slots[triple].UseCount + 1;
                     state.Slots[k].UseCount = state.Slots[k].UseCount + 1;
-                    pairIndex = pairIndex + 1;
-                    k = k + 1;
+                    ++pairIndex;
+                    ++k;
                 }
             }
-            step = step + 1;
-            shift = shift - 1;
+            ++step;
+            --shift;
         }
     }
 
@@ -388,14 +388,14 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             {
                 state.Success = 1;
             }
-            windowBase = windowBase + 1;
-            squareAt = squareAt + 1;
+            ++windowBase;
+            ++squareAt;
         }
         if ((unsigned int)bitIndex < (unsigned int)windowBase || bitIndex > ((unsigned int)window + (unsigned int)windowBase))
         {
             state.Success = 0;
         }
-        bitIndex = bitIndex + 1;
+        ++bitIndex;
     }
 
     if (state.Success != 0)
@@ -432,11 +432,11 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                     {
                         pairs[write].First = first;
                         pairs[write].Second = second;
-                        written = written + 1;
-                        write = write + 1;
+                        ++written;
+                        ++write;
                     }
-                    read = read + 1;
-                    left = left - 1;
+                    ++read;
+                    --left;
                 }
             }
             changed = (written != previous) ? 1u : 0u;
@@ -459,8 +459,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             {
                 state.Success = 0;
             }
-            index = index + 1;
-            left = left - 1;
+            ++index;
+            --left;
         }
     }
     if (state.Success != 0 && Movie_LoadFieldOne(bufDA, field, bufDf) != 0)
@@ -489,8 +489,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             {
                 state.Success = 1;
             }
-            powerStep = powerStep + 1;
-            powerShift = powerShift - 1;
+            ++powerStep;
+            --powerShift;
         }
     }
     if (state.Success != 0)
@@ -537,7 +537,7 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 state.Success = 0;
             }
         }
-        slot = slot + 1;
+        ++slot;
     }
     return (long)state.Success;
 }

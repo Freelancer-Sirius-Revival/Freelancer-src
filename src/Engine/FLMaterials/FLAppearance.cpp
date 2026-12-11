@@ -535,8 +535,7 @@ namespace
     // Retail: 0x066fda20
     int DACOM_API CFLAppearanceBase::CEngineFace::DestroyInstance(InstanceIndex instance)
     {
-        return m_Owner->RemoveInstanceValue(
-            (int)((unsigned long)(instance)));
+        return m_Owner->RemoveInstanceValue((int)((unsigned long)instance));
     }
 
     // Answers IFLAppearance, the aggregate component and the engine component only.
@@ -955,7 +954,7 @@ namespace
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
             return (Genresult)-1;
-        const int instanceCount = (int)((unsigned long)(c));
+        const int instanceCount = (int)((unsigned long)c);
         if (instanceCount == 0)
             return GR_OK;
 

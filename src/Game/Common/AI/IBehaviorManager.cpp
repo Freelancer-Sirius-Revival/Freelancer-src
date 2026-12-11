@@ -1542,7 +1542,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
     // The forward axis's y, compiled as a dot product with (0, 1, 0), unrounded; returns
     // unless the threshold is strictly greater.
     double const forwardY =
-        std::fabs((static_cast<double>(rotation.e[2][2]) + rotation.e[0][2]) * 0.0f + rotation.e[1][2]);
+        std::fabs(((double)rotation.e[2][2] + rotation.e[0][2]) * 0.0f + rotation.e[1][2]);
     float const levelThreshold = BitCast<float>(0x3f34fdf4u);
     if (!(levelThreshold > forwardY))
         return;

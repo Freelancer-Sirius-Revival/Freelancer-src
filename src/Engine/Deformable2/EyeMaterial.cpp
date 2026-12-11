@@ -32,12 +32,12 @@ namespace
 
     void* DwordToPointer(unsigned long value)
     {
-        return (void*)((uintptr_t)(value));
+        return (void*)((uintptr_t)value);
     }
 
     unsigned long PointerToDword(const void* pointer)
     {
-        return (unsigned long)((uintptr_t)(pointer));
+        return (unsigned long)((uintptr_t)pointer);
     }
 
     Genresult MaterialFsResult(bool ok)
@@ -65,12 +65,12 @@ namespace
         {
             unsigned long data;
             unsigned long got;
-            if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
+            if (fs->Read((unsigned long)handle, &data, 4, &got, 0) != 0 && got == 4)
             {
                 *out = data;
                 ok = true;
             }
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -87,12 +87,12 @@ namespace
         {
             float data;
             unsigned long got;
-            if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
+            if (fs->Read((unsigned long)handle, &data, 4, &got, 0) != 0 && got == 4)
             {
                 *out = data;
                 ok = true;
             }
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -111,15 +111,15 @@ namespace
         {
             if (outCount != nullptr)
             {
-                const unsigned long available = fs->GetSize((unsigned long)(handle), 0) >> 2;
+                const unsigned long available = fs->GetSize((unsigned long)handle, 0) >> 2;
                 if (available < count)
                     count = available;
                 *outCount = count;
             }
             const unsigned long bytes = count * 4;
             unsigned long got;
-            ok = fs->Read((unsigned long)(handle), out, bytes, &got, 0) != 0 && got == bytes;
-            fs->CloseFile((unsigned long)(handle));
+            ok = fs->Read((unsigned long)handle, out, bytes, &got, 0) != 0 && got == bytes;
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -134,16 +134,15 @@ namespace
         if (handle != -1)
         {
             if (size == 0)
-                size = fs->GetSize((unsigned long)(handle), 0);
+                size = fs->GetSize((unsigned long)handle, 0);
             char* const block = new (std::nothrow) char[size];
             if (block != nullptr)
             {
                 *out = block;
                 unsigned long got;
-                ok = fs->Read((unsigned long)(handle), block, size, &got, 0) != 0 &&
-                      got == size;
+                ok = fs->Read((unsigned long)handle, block, size, &got, 0) != 0 && got == size;
             }
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -152,8 +151,7 @@ namespace
     bool MaterialFsWrite(IFileSystem* fs, int handle, const void* src, unsigned long size)
     {
         unsigned long done;
-        return fs->Write((unsigned long)(handle), src, size, &done, nullptr) != 0 &&
-               done == size;
+        return fs->Write((unsigned long)handle, src, size, &done, nullptr) != 0 && done == size;
     }
 
     // Writes 4 bytes.
@@ -167,7 +165,7 @@ namespace
         if (handle != -1)
         {
             ok = MaterialFsWrite(fs, handle, src, 4);
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -184,7 +182,7 @@ namespace
         if (handle != -1)
         {
             ok = MaterialFsWrite(fs, handle, src, count * 4);
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -201,7 +199,7 @@ namespace
         if (handle != -1)
         {
             ok = MaterialFsWrite(fs, handle, src, size);
-            fs->CloseFile((unsigned long)(handle));
+            fs->CloseFile((unsigned long)handle);
         }
         return MaterialFsResult(ok);
     }
@@ -545,7 +543,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
                 break;
             case MATERIAL_PARAM_VECTOR3:
             case MATERIAL_PARAM_VECTOR4:
-                result = MaterialFsReadFloats(fs, entry->Key, (unsigned long)(cell.Type),
+                result = MaterialFsReadFloats(fs, entry->Key, (unsigned long)cell.Type,
                                               (float*)(&cell.Value[0]), nullptr);
                 break;
             case MATERIAL_PARAM_STRING:
@@ -648,7 +646,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
                 case MATERIAL_PARAM_VECTOR3:
                 case MATERIAL_PARAM_VECTOR4:
                     writeResult = MaterialFsWriteFloats(fs, entry->Key,
-                                                        (unsigned long)(cell.Type),
+                                                        (unsigned long)cell.Type,
                                                         &cell.Value[0]);
                     break;
                 case MATERIAL_PARAM_STRING:
@@ -1075,9 +1073,9 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     while (component < components)
     {
         const double test = (double)(candidate[component]);
-        if ((double)(maximum[component]) + (double)(PARAM_RANGE_SLACK) <= test)
+        if ((double)(maximum[component]) + (double)PARAM_RANGE_SLACK <= test)
             return false;
-        if ((double)(minimum[component]) - (double)(PARAM_RANGE_SLACK) >= test)
+        if ((double)(minimum[component]) - (double)PARAM_RANGE_SLACK >= test)
             return false;
         component += 1;
     }
@@ -1265,11 +1263,9 @@ namespace
     bool EyeUVClampPair(const UVDeformRecord* record, const Vector* in, float* outU,
                         float* outV)
     {
-        float u = (float)((double)(record->BoneXToU) * in->x *
-                                     record->PlaneDistance);
-        double v = (double)(in->y) * record->BoneYToV * record->PlaneDistance;
-        if (!(std::fabs((double)(u)) > EYE_UV_DEAD_ZONE) &&
-            !(std::fabs(v) > EYE_UV_DEAD_ZONE))
+        float u = (float)((double)record->BoneXToU * in->x * record->PlaneDistance);
+        double v = (double)in->y * record->BoneYToV * record->PlaneDistance;
+        if (!(std::fabs((double)u) > EYE_UV_DEAD_ZONE) && !(std::fabs(v) > EYE_UV_DEAD_ZONE))
             return false;
         if (u < record->MinDu)
             u = record->MinDu;
@@ -1280,7 +1276,7 @@ namespace
         else if (v > record->MaxDv)
             v = record->MaxDv;
         *outU = u;
-        *outV = (float)(v);
+        *outV = (float)v;
         return true;
     }
 } // namespace

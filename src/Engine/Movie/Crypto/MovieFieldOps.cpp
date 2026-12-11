@@ -491,7 +491,7 @@ long __stdcall Movie_AddFieldLimbs(unsigned int* left, unsigned int* right, unsi
         left = left + 1;
         right = right + 1;
         sum = sum + 1;
-        count = count - 1;
+        --count;
     }
     return 1;
 }
@@ -530,7 +530,7 @@ long __stdcall Movie_FieldLimbsEqual(int leftAddr, int rightAddr, int* field)
         }
         left = *(unsigned int*)(leftAddr + count * 4 - 4);
         right = *(unsigned int*)(rightAddr + count * 4 - 4);
-        count = count - 1;
+        --count;
         if (left != right)
         {
             return 0;
@@ -586,7 +586,7 @@ long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
         *dst = *src;
         src = src + 1;
         dst = dst + 1;
-        count = count - 1;
+        --count;
     }
     return 1;
 }
@@ -651,7 +651,7 @@ long __stdcall Movie_FieldLimbsAreZero(int element, int* field)
     while (count != 0)
     {
         int word = *(int*)(element + count * 4 - 4);
-        count = count - 1;
+        --count;
         if (word != 0)
         {
             return 0;
@@ -744,7 +744,7 @@ unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int
         {
             ok = 1;
         }
-        left = left - 1;
+        --left;
     } while (left != 0);
     return ok;
 }
@@ -769,7 +769,7 @@ long __stdcall Movie_SubtractFieldLimbs(unsigned int* left, unsigned int* right,
         left = left + 1;
         right = right + 1;
         difference = difference + 1;
-        count = count - 1;
+        --count;
     }
     return 1;
 }
@@ -853,7 +853,7 @@ long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned in
             {
                 ok = 0;
             }
-            bitIndex = bitIndex - 1;
+            --bitIndex;
             if (((exponent >> (unsigned int)bitIndex) & 1) != 0)
             {
                 break;
@@ -971,7 +971,7 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
                 cleared = ~(Movie_Shl((~parity) & 1, bit));
                 written = Movie_Shl(parity & 1, bit);
                 out[wordIndex] = (cleared & out[wordIndex]) | written;
-                index = index + 1;
+                ++index;
             } while (index != bits);
         }
         {
@@ -1012,7 +1012,7 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
                 ok = 0;
             }
             *slot = *slot ^ bitMask;
-            left = left - 1;
+            --left;
         } while (left != 0);
     }
     if (ok != 0 &&
@@ -1118,7 +1118,7 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
                         *high = produced;
                         high = high + 1;
                         table = table + 1;
-                        left = left - 1;
+                        --left;
                     } while (left != 0);
                 }
                 Movie_EvaluateWindow(record + 0x37f, halfWord, record + 0x39f, (unsigned char*)(record + 0x40c), half);
@@ -1138,7 +1138,7 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
                     {
                         *ones = 0xffffffff;
                         ones = ones + 1;
-                        fill = fill - 1;
+                        --fill;
                     }
                 }
                 block[span - 1] = Movie_Shr(0xffffffff, shift);

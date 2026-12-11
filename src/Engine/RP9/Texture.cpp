@@ -147,7 +147,7 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
     }
     // *outHandle is written either way; the handle is a new Rp9TextureHandle {texture, 0}.
     IDirect3DTexture9* texture = nullptr;
-    const HRESULT hr = m_Device->CreateTexture((UINT)(width), (UINT)(height),
+    const HRESULT hr = m_Device->CreateTexture((UINT)width, (UINT)height,
                                               levels, 0,
                                               (D3DFORMAT)(PfToD3d(winningFormat)),
                                               D3DPOOL_MANAGED, &texture, nullptr);
@@ -217,10 +217,10 @@ Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
         return GR_INVALID_PARMS;
     Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     D3DSURFACE_DESC desc;
-    if (!TextureGetDesc(wrapper, (UINT)(level), &desc))
+    if (!TextureGetDesc(wrapper, (UINT)level, &desc))
         return GR_GENERIC;
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
+    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -237,11 +237,11 @@ Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
     if (hr < 0)
         FdumpHr("lock_texture: %s", hr, 3272);
     // out is written whatever the lock returned.
-    out[4] = PfIndex((unsigned int)(desc.Format));
+    out[4] = PfIndex((unsigned int)desc.Format);
     out[0] = desc.Width;
     out[1] = desc.Height;
-    out[2] = (unsigned long)(locked.Pitch);
-    out[3] = (unsigned long)(locked.pBits);
+    out[2] = (unsigned long)locked.Pitch;
+    out[3] = (unsigned long)locked.pBits;
     surface->Release();
     surface = nullptr;
     return (Genresult)(hr);
@@ -261,7 +261,7 @@ Genresult DACOM_API CDirectX9::UnlockTexture(void* a, int level)
         return GR_INVALID_PARMS;
     Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
+    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -301,7 +301,7 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
     memset(&desc, 0, sizeof(desc));
     if (!TextureGetDesc(wrapper, 0, &desc))
         return GR_GENERIC;
-    *outFormat = (int)(PfIndex((unsigned int)(desc.Format)));
+    *outFormat = (int)(PfIndex((unsigned int)desc.Format));
     return GR_OK;
 }
 
@@ -381,7 +381,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     if (!TextureGetDesc(wrapper, 0, &level0Desc))
         return GR_GENERIC;
     IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
+    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
     if (hr < 0)
     {
         if (surface != nullptr)
@@ -405,7 +405,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
         return (Genresult)(hr);
     }
     // A size mismatch switches the filter to D3DX_FILTER_TRIANGLE.
-    if (desc.Width != (UINT)(srcW) || desc.Height != (UINT)(srcH))
+    if (desc.Width != (UINT)srcW || desc.Height != (UINT)srcH)
         filter = D3DX_FILTER_TRIANGLE;
     // An RGB palette (3 bytes/entry) becomes 256 PALETTEENTRY with flags 0xff.
     PALETTEENTRY paletteEntries[256];
@@ -458,7 +458,7 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
         return GR_INVALID_PARMS;
     }
     IDirect3DSurface9* dstSurf = nullptr;
-    HRESULT hr = TextureGetSubSurface(dstWrapper, (UINT)(dstLevel), &dstSurf);
+    HRESULT hr = TextureGetSubSurface(dstWrapper, (UINT)dstLevel, &dstSurf);
     if (hr < 0)
     {
         if (dstSurf != nullptr)
@@ -470,7 +470,7 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
     }
     // A source failure releases both.
     IDirect3DSurface9* srcSurf = nullptr;
-    hr = TextureGetSubSurface(srcWrapper, (UINT)(srcLevel), &srcSurf);
+    hr = TextureGetSubSurface(srcWrapper, (UINT)srcLevel, &srcSurf);
     if (hr < 0)
     {
         if (srcSurf != nullptr)
@@ -788,11 +788,11 @@ namespace
         map->Handle = map->FileSystem->OpenByDesc(&desc);
         if (map->Handle == -1)
             return (HRESULT)(-8);
-        map->Size = map->FileSystem->GetSize((unsigned long)(map->Handle), 0);
-        map->Mapping = map->FileSystem->CreateMapping((unsigned long)(map->Handle), 0, PAGE_READONLY, 0, 0, 0);
+        map->Size = map->FileSystem->GetSize((unsigned long)map->Handle, 0);
+        map->Mapping = map->FileSystem->CreateMapping((unsigned long)map->Handle, 0, PAGE_READONLY, 0, 0, 0);
         if (map->Mapping == -1)
             return (HRESULT)(-6);
-        map->View = map->FileSystem->MapFileView((unsigned long)(map->Mapping), FILE_MAP_READ, 0, 0, 0);
+        map->View = map->FileSystem->MapFileView((unsigned long)map->Mapping, FILE_MAP_READ, 0, 0, 0);
         if (map->View != 0)
             hr = 0;
         return hr;
@@ -806,12 +806,12 @@ namespace
         {
             if (map->View != 0)
             {
-                map->FileSystem->UnmapFileView((unsigned long)(map->View));
+                map->FileSystem->UnmapFileView((unsigned long)map->View);
                 map->View = 0;
             }
-            map->FileSystem->CloseFile((unsigned long)(map->Mapping));
+            map->FileSystem->CloseFile((unsigned long)map->Mapping);
         }
-        map->FileSystem->CloseFile((unsigned long)(map->Handle));
+        map->FileSystem->CloseFile((unsigned long)map->Handle);
         map->Handle = -1;
     }
 
@@ -820,7 +820,7 @@ namespace
     {
         char text[0x2000];
         _snprintf(text, sizeof(text), format,
-                  (unsigned int)((uintptr_t)(fileSystem)),
+                  (unsigned int)((uintptr_t)fileSystem),
                   name != nullptr ? name : "<null>");
         text[sizeof(text) - 1] = '\0';
         Rp9Fdump(FDUMP_WARNING, line, "WARNING", text);
@@ -860,7 +860,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
         IDirect3DTexture9* texture = nullptr;
         hr = Rp9CreateTextureFromFileInMemory(m_Device,
                                               (const void*)(
-                                                  (uintptr_t)(map.View)),
+                                                  (uintptr_t)map.View),
                                               map.Size, &texture);
         if (hr < 0)
             FdumpHr("load_texture: %s", hr, 0x1278);
@@ -902,7 +902,7 @@ Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned
         return GR_INVALID_PARMS;
     }
     IDirect3DSurface9* surface = nullptr;
-    const HRESULT subHr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
+    const HRESULT subHr = TextureGetSubSurface(wrapper, (UINT)level, &surface);
     if (subHr < 0)
     {
         Rp9Fdump(FDUMP_WARNING, 0x1250, "WARNING",
@@ -977,7 +977,7 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
         IDirect3DCubeTexture9* cubeTexture = nullptr;
         hr = Rp9CreateCubeTextureFromFileInMemory(m_Device,
                                                   (const void*)(
-                                                      (uintptr_t)(map.View)),
+                                                      (uintptr_t)map.View),
                                                   map.Size, &cubeTexture);
         if (hr < 0)
             FdumpHr("load_texture: %s", hr, 0x129d);

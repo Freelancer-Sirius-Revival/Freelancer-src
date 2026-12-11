@@ -436,8 +436,7 @@ namespace
     // Retail: 0x0628be40
     double PhySys_Vec3Dot(Vector const& a, Vector const& b)
     {
-        return ((double)(b.z) * a.z + (double)(b.y) * a.y) +
-               (double)(b.x) * a.x;
+        return ((double)b.z * a.z + (double)b.y * a.y) + (double)b.x * a.x;
     }
 } // namespace
 
@@ -447,9 +446,9 @@ namespace
 void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale)
 {
     // x87: one rounding per component.
-    float const rx = (float)((double)(scale) * b.x + a.x);
-    float const ry = (float)((double)(scale) * b.y + a.y);
-    float const rz = (float)((double)(scale) * b.z + a.z);
+    float const rx = (float)((double)scale * b.x + a.x);
+    float const ry = (float)((double)scale * b.y + a.y);
+    float const rz = (float)((double)scale * b.z + a.z);
     dst.x = rx;
     dst.y = ry;
     dst.z = rz;
@@ -475,12 +474,12 @@ namespace
     // Retail: 0x0628bed0
     void PhySys_Vec3Cross(Vector& dst, Vector const& a, Vector const& b)
     {
-        double const rz = (double)(a.x) * b.y - (double)(a.y) * b.x;
-        double const ry = (double)(b.x) * a.z - (double)(a.x) * b.z;
-        double const rx = (double)(a.y) * b.z - (double)(a.z) * b.y;
-        dst.x = (float)(rx);
-        dst.y = (float)(ry);
-        dst.z = (float)(rz);
+        double const rz = (double)a.x * b.y - (double)a.y * b.x;
+        double const ry = (double)b.x * a.z - (double)a.x * b.z;
+        double const rx = (double)a.y * b.z - (double)a.z * b.y;
+        dst.x = (float)rx;
+        dst.y = (float)ry;
+        dst.z = (float)rz;
     }
 
     // Normalizes v in place unless |v|^2 is below 1e-10f; returns whether it normalized (every
@@ -490,8 +489,7 @@ namespace
     // Retail: 0x06347ef0
     bool PhySys_Vec3Normize(Vector& v)
     {
-        double const quadLen = ((double)(v.x) * v.x + (double)(v.y) * v.y) +
-                               (double)(v.z) * v.z;
+        double const quadLen = ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
         if (!(quadLen >= 1e-10f))   // NaN bails too.
             return false;
         double const inv = 1.0 / sqrt(quadLen);
@@ -516,17 +514,16 @@ namespace
     // Retail: 0x0628bf80
     void PhySys_ClosestPointOnSegment(Vector const& p, Vector const& a, Vector const& b, Vector& out)
     {
-        float const dyF = (float)((double)(a.y) - p.y);
-        double const dz = (double)(a.z) - p.z;
-        double const dx = (double)(a.x) - p.x;
-        float const exF = (float)((double)(b.x) - a.x);
-        float const eyF = (float)((double)(b.y) - a.y);
-        double const ez = (double)(b.z) - a.z;
-        float const ezF = (float)(ez);
+        float const dyF = (float)((double)a.y - p.y);
+        double const dz = (double)a.z - p.z;
+        double const dx = (double)a.x - p.x;
+        float const exF = (float)((double)b.x - a.x);
+        float const eyF = (float)((double)b.y - a.y);
+        double const ez = (double)b.z - a.z;
+        float const ezF = (float)ez;
 
-        double const s = (dz * ez + (double)(eyF) * dyF) + (double)(exF) * dx;
-        double const l = ((double)(ezF) * ezF + (double)(eyF) * eyF) +
-                         (double)(exF) * exF;
+        double const s = (dz * ez + (double)eyF * dyF) + (double)exF * dx;
+        double const l = ((double)ezF * ezF + (double)eyF * eyF) + (double)exF * exF;
         double t = -(s / l);
         // A NaN t takes neither branch and passes through unclamped.
         if (t < 0.0f)
@@ -535,9 +532,9 @@ namespace
             t = 1.0f;
 
         // Retail's store order: y, z, x.
-        float const outY = (float)((double)(eyF) * t + a.y);
-        float const outZ = (float)((double)(ezF) * t + a.z);
-        float const outX = (float)((double)(exF) * t + a.x);
+        float const outY = (float)((double)eyF * t + a.y);
+        float const outZ = (float)((double)ezF * t + a.z);
+        float const outX = (float)((double)exF * t + a.x);
         out.y = outY;
         out.z = outZ;
         out.x = outX;
@@ -610,8 +607,8 @@ namespace
             // x87: the numerator is stored as a float, the denominator stays unrounded, and
             // the first compare sees the unrounded t.
             float const numF = (float)(PhySys_Vec3Dot(aMinusQuery, dir));
-            double const t = -((double)(numF) / PhySys_Vec3Dot(dir, dir));
-            float tf = (float)(t);
+            double const t = -((double)numF / PhySys_Vec3Dot(dir, dir));
+            float tf = (float)t;
             // Clamp when t < 0 or tf > 1 (a NaN passes unclamped). The clamp path re-tests the
             // old tf: strictly below 0 keeps 0, anything else stores 1.
             if (t < 0.0 || tf > 1.0f)
@@ -682,7 +679,7 @@ namespace
             // weights land on the inside path and keep the planar projection.
             bool const outside = (b1 < 0.0f) || (b1 > 1.0f) ||
                                   (b2 < 0.0f) || (b2 > 1.0f) ||
-                                  (((double)(b2) + b1) > 1.0f); // x87: double sum
+                                  (((double)b2 + b1) > 1.0f); // x87: double sum
             if (!outside)
                 break;
 
@@ -809,15 +806,15 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA
         PhySys_CalcClosestPointOnSynapse(queryPos, synapse, closest);
 
         // x87: (dy*dy + dz*dz) + dx*dx, unrounded for the compare.
-        const double dx = (double)(closest.x) - queryPos.x;
-        const double dy = (double)(closest.y) - queryPos.y;
-        const double dz = (double)(closest.z) - queryPos.z;
+        const double dx = (double)closest.x - queryPos.x;
+        const double dy = (double)closest.y - queryPos.y;
+        const double dz = (double)closest.z - queryPos.z;
         const double distSq = (dy * dy + dz * dz) + dx * dx;
 
         // Only a strictly smaller distance is taken.
         if (distSq < bestDistSq)
         {
-            bestDistSq = (float)(distSq);
+            bestDistSq = (float)distSq;
             outPos = closest;
             outObject = simple;
         }

@@ -104,7 +104,7 @@ bool CDPClientProxy::SendMsgs()
                 // It fits: append it to the batch.
                 memcpy(batch + batchSize, msg->Data, msg->Size);
                 batchSize += msg->Size;
-                m_QueuedBytes -= (int)(msg->Size);
+                m_QueuedBytes -= (int)msg->Size;
                 m_QueuedCount--;
             }
             else if (batchSize != 0)
@@ -123,7 +123,7 @@ bool CDPClientProxy::SendMsgs()
             {
                 // Larger than a whole batch: the message goes out on its own. Its
                 // counters drop before anything is sent.
-                m_QueuedBytes -= (int)(msg->Size);
+                m_QueuedBytes -= (int)msg->Size;
                 m_QueuedCount--;
 
                 if (msg->Size < MAX_COMPRESSED_MSG_SIZE)

@@ -766,7 +766,7 @@ void CNNLoadSave::RefreshSaveList()
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
         while (g_LoginMgr.Characters.Traverse(node, true))
-            count = count + 1;
+            ++count;
         if (m_Entries.capacity() < (size_t)count)
             m_Entries.reserve((size_t)count);
 

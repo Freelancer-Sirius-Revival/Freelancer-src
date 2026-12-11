@@ -36,7 +36,7 @@ namespace
     // Retail: 0x062c47a0
     double Dot(Vector const& a, Vector const& b)
     {
-        return ((double)(a.z) * b.z + (double)(a.y) * b.y) + (double)(a.x) * b.x;
+        return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
     // Retail: 0x06288800
@@ -88,7 +88,7 @@ namespace
     // Retail: 0x062dc410
     void DivideByLength(Vector& v, float len) // v *= 1 / len
     {
-        double const inv = 1.0 / (double)(len);
+        double const inv = 1.0 / (double)len;
         v.x = (float)(inv * v.x);
         v.y = (float)(inv * v.y);
         v.z = (float)(inv * v.z);
@@ -99,8 +99,8 @@ namespace
     // Retail: 0x06330960
     Vector DivideByScalar(Vector const& in, float s)
     {
-        double const invD = 1.0 / (double)(s);
-        float const invF = (float)(invD);
+        double const invD = 1.0 / (double)s;
+        float const invF = (float)invD;
         Vector out;
         out.x = (float)(invF * in.x);
         out.y = (float)(invF * in.y);
@@ -151,7 +151,7 @@ namespace
             {
                 return 1;
             }
-            if (s < -(double)(radius))
+            if (s < -(double)radius)
             {
                 return 2;
             }
@@ -167,9 +167,9 @@ namespace
     // The side test of SpatialSplit::ClassifyEntries: ((p.y*n.y + p.x*n.x) + n.z*p.z) - d.
     int ClassifyYXZ(SpatialPlane const& plane, SpatialEntry const& entry)
     {
-        double const s = (((double)(entry.Position.y) * plane.Normal.y +
-                           (double)(entry.Position.x) * plane.Normal.x) +
-                          (double)(plane.Normal.z) * entry.Position.z) - plane.Distance;
+        double const s = (((double)entry.Position.y * plane.Normal.y +
+                           (double)entry.Position.x * plane.Normal.x) +
+                          (double)plane.Normal.z * entry.Position.z) - plane.Distance;
         if (s > entry.Radius)
         {
             return 1;
@@ -189,11 +189,11 @@ namespace
         Normal = direction;
         double const inv = 1.0 / LengthX87(Normal);
         double const x = inv * Normal.x;
-        Normal.x = (float)(x);
+        Normal.x = (float)x;
         double const y = inv * Normal.y;
-        Normal.y = (float)(y);
+        Normal.y = (float)y;
         double const z = inv * Normal.z;
-        Normal.z = (float)(z);
+        Normal.z = (float)z;
         Distance = (float)((z * point.z + y * point.y) + x * point.x);
     }
 
@@ -215,22 +215,22 @@ namespace
         double const px = push * Normal.x + a.Position.x;
         float const pushY = (float)(push * Normal.y);
         float const pushZ = (float)(push * Normal.z);
-        double const py = (double)(pushY) + a.Position.y;
-        double const pz = (double)(pushZ) + a.Position.z;
+        double const py = (double)pushY + a.Position.y;
+        double const pz = (double)pushZ + a.Position.z;
 
         Normal.x = dx;
         Normal.y = dy;
         Normal.z = dz;
         float const len = (float)(std::sqrt(((double)dz * dz + (double)dy * dy) +
                                                        (double)dx * dx));
-        double const inv = 1.0 / (double)(len);
+        double const inv = 1.0 / (double)len;
         float const nx = (float)(inv * Normal.x);
         Normal.x = nx;
         float const ny = (float)(inv * Normal.y);
         Normal.y = ny;
         double const nzD = inv * Normal.z;
-        Normal.z = (float)(nzD);
-        Distance = (float)((nzD * pz + (double)(ny) * py) + (double)(nx) * px);
+        Normal.z = (float)nzD;
+        Distance = (float)((nzD * pz + (double)ny * py) + (double)nx * px);
         return true;
     }
 
@@ -281,7 +281,7 @@ namespace
         {
             Accumulate(centroid, entries[index].Position);
         }
-        ScaleInPlace(centroid, (float)(1.0 / (double)(count)));
+        ScaleInPlace(centroid, (float)(1.0 / (double)count));
 
         Vector direction;
         if (count == 2)
@@ -347,7 +347,7 @@ namespace
                 {
                     continue;
                 }
-                float const push = (float)((double)(a.Radius) + (double)(0.1f));
+                float const push = (float)((double)a.Radius + (double)(0.1f));
                 Vector const point = AddVectors(a.Position, Scale(Normal, push));
                 Build(point, delta);
 
@@ -390,12 +390,12 @@ namespace
             sumY += entries[index].Position.y;
             sumZ += entries[index].Position.z;
         }
-        float const sumZF = (float)(sumZ);
-        float const inv = (float)(1.0 / (double)(count));
+        float const sumZF = (float)sumZ;
+        float const inv = (float)(1.0 / (double)count);
         Vector centroid;
         centroid.x = (float)(sumX * inv);
         centroid.y = (float)(sumY * inv);
-        centroid.z = (float)((double)(sumZF) * inv);
+        centroid.z = (float)((double)sumZF * inv);
 
         Vector sum;
         double len = 0.0;
@@ -423,8 +423,8 @@ namespace
                 sum.y = ty + sum.y;
                 sum.z = tz + sum.z;
             }
-            len = std::sqrt(((double)(sum.z) * sum.z + (double)(sum.y) * sum.y) +
-                            (double)(sum.x) * sum.x);
+            len = std::sqrt(((double)sum.z * sum.z + (double)sum.y * sum.y) +
+                            (double)sum.x * sum.x);
             useSum = len > 0.25; // strictly greater
         }
         if (!useSum)
@@ -433,8 +433,8 @@ namespace
             sum.z = entries[0].Position.z - centroid.z;
             sum.y = entries[0].Position.y - centroid.y;
             sum.x = entries[0].Position.x - centroid.x;
-            len = std::sqrt(((double)(sum.z) * sum.z + (double)(sum.y) * sum.y) +
-                            (double)(sum.x) * sum.x);
+            len = std::sqrt(((double)sum.z * sum.z + (double)sum.y * sum.y) +
+                            (double)sum.x * sum.x);
         }
         double const inv2 = 1.0 / len;
         Normal.x = (float)(sum.x * inv2);
@@ -729,9 +729,9 @@ public:
         for (size_t index = 0; index < m_Entries.size(); ++index)
         {
             SpatialEntry const& entry = m_Entries[index];
-            double const dx = (double)(entry.Position.x) - sphere->center.x;
-            double const dy = (double)(entry.Position.y) - sphere->center.y;
-            double const dz = (double)(entry.Position.z) - sphere->center.z;
+            double const dx = (double)entry.Position.x - sphere->center.x;
+            double const dy = (double)entry.Position.y - sphere->center.y;
+            double const dz = (double)entry.Position.z - sphere->center.z;
             double const reach = (double)entry.Radius + sphere->radius;
             double const distSq = (dx * dx + dz * dz) + dy * dy;
             if (reach * reach > distSq && entry.Object != nullptr && result->Count < result->Capacity)
@@ -826,12 +826,12 @@ namespace
     // Retail: 0x063310c0
     bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, int* outSide)
     {
-        double const s = (((double)(ray->Origin.z) * plane->Normal.z +
-                           (double)(ray->Origin.y) * plane->Normal.y) +
-                          (double)(ray->Origin.x) * plane->Normal.x) - plane->Distance;
-        double const dn = ((double)(ray->Direction.z) * plane->Normal.z +
-                           (double)(ray->Direction.y) * plane->Normal.y) +
-                          (double)(plane->Normal.x) * ray->Direction.x;
+        double const s = (((double)ray->Origin.z * plane->Normal.z +
+                           (double)ray->Origin.y * plane->Normal.y) +
+                          (double)ray->Origin.x * plane->Normal.x) - plane->Distance;
+        double const dn = ((double)ray->Direction.z * plane->Normal.z +
+                           (double)ray->Direction.y * plane->Normal.y) +
+                          (double)plane->Normal.x * ray->Direction.x;
         double num;
         double den;
         if (s > 0.0)
@@ -870,7 +870,7 @@ namespace
     // original stores and reuses; distExact is the value it compares against the radius first.
     bool RayHitsEntry(SpatialRay const* ray, SpatialEntry const& entry, Vector delta, double distExact)
     {
-        float const dist = (float)(distExact);
+        float const dist = (float)distExact;
         if (distExact < entry.Radius) // strictly below
         {
             return true;
@@ -882,7 +882,7 @@ namespace
             return false;
         }
         double const along = proj * dist;
-        double const perpSq = (double)(dist) * dist - along * along;
+        double const perpSq = (double)dist * dist - along * along;
         double const radiusSq = (double)entry.Radius * entry.Radius;
         return radiusSq > perpSq;
     }
@@ -1024,11 +1024,11 @@ void CBspPartition::Add(SpatialEntry const* entry)
     {
         double const inv = 1.0 / LengthX87(node->Plane.Normal);
         double const x = inv * node->Plane.Normal.x;
-        node->Plane.Normal.x = (float)(x);
+        node->Plane.Normal.x = (float)x;
         double const y = inv * node->Plane.Normal.y;
-        node->Plane.Normal.y = (float)(y);
+        node->Plane.Normal.y = (float)y;
         double const z = inv * node->Plane.Normal.z;
-        node->Plane.Normal.z = (float)(z);
+        node->Plane.Normal.z = (float)z;
         node->Plane.Distance = (float)(((z + y) + x) * (double)(0.0f));
     }
     if (node->IsSplit())
@@ -1185,7 +1185,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     {
         Accumulate(sum, entries[index].Position);
     }
-    Vector const centroid = DivideByScalar(sum, (float)(count));
+    Vector const centroid = DivideByScalar(sum, (float)count);
 
     // The original leaves the best plane uninitialised until a candidate wins; here it starts
     // at zero (only reachable when every entry sits on the centroid).
@@ -1323,7 +1323,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     {
         Accumulate(sum, entries[index].Position);
     }
-    Vector const centroid = DivideByScalar(sum, (float)(count));
+    Vector const centroid = DivideByScalar(sum, (float)count);
 
     // Same uninitialised-best case as SplitEntries; zero here.
     int bestScore = 9999;
@@ -1408,20 +1408,20 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
     // The frustum's bounding sphere, then this object's own QuerySphere.
     // angleY unless it is (ordered) below angleX.
     float const angle = !(frustum->angleY < frustum->angleX) ? frustum->angleY : frustum->angleX;
-    double const half = X87Tan((double)(angle) * 0.5) * frustum->distance;
+    double const half = X87Tan((double)angle * 0.5) * frustum->distance;
     float radius;
     double offset;
     // Below or unordered takes this arm.
-    if (!((double)(frustum->distance) >= half))
+    if (!((double)frustum->distance >= half))
     {
-        radius = (float)(half);
+        radius = (float)half;
         offset = frustum->distance;
     }
     else
     {
-        double const r = (half * half + (double)(frustum->distance) * frustum->distance) /
-                         ((double)(frustum->distance) + frustum->distance);
-        radius = (float)(r);
+        double const r = (half * half + (double)frustum->distance * frustum->distance) /
+                         ((double)frustum->distance + frustum->distance);
+        radius = (float)r;
         offset = r;
     }
     Matrix const& m = frustum->xform.rotation;
@@ -1454,7 +1454,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
                     break;
                 }
                 Vector const delta = Subtract(slot.Position, sphere->center);
-                double const reach = (double)(slot.Radius) + sphere->radius;
+                double const reach = (double)slot.Radius + sphere->radius;
                 double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                                       (double)delta.z * delta.z;
                 if (reach * reach > distSq)
@@ -1469,7 +1469,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
         {
             QuerySphereNode(node->Children[1], sphere, result);
         }
-        else if (s < -(double)(sphere->radius))
+        else if (s < -(double)sphere->radius)
         {
             QuerySphereNode(node->Children[2], sphere, result);
         }
@@ -1498,10 +1498,10 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
                     return;
                 }
                 // The differences stay unrounded on the x87 stack here.
-                double const dx = (double)(slot.Position.x) - sphere->center.x;
-                double const dy = (double)(slot.Position.y) - sphere->center.y;
-                double const dz = (double)(slot.Position.z) - sphere->center.z;
-                double const reach = (double)(slot.Radius) + sphere->radius;
+                double const dx = (double)slot.Position.x - sphere->center.x;
+                double const dy = (double)slot.Position.y - sphere->center.y;
+                double const dz = (double)slot.Position.z - sphere->center.z;
+                double const reach = (double)slot.Radius + sphere->radius;
                 double const distSq = (dz * dz + dx * dx) + dy * dy;
                 if (reach * reach > distSq)
                 {
@@ -1510,14 +1510,14 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
             }
             return;
         }
-        double const s = (((double)(sphere->center.z) * node->Plane.Normal.z +
-                           (double)(sphere->center.y) * node->Plane.Normal.y) +
-                          (double)(node->Plane.Normal.x) * sphere->center.x) - node->Plane.Distance;
+        double const s = (((double)sphere->center.z * node->Plane.Normal.z +
+                           (double)sphere->center.y * node->Plane.Normal.y) +
+                          (double)node->Plane.Normal.x * sphere->center.x) - node->Plane.Distance;
         if (s > sphere->radius)
         {
             QuerySphereNode(node->Children[1], sphere, result);
         }
-        else if (s < -(double)(sphere->radius))
+        else if (s < -(double)sphere->radius)
         {
             QuerySphereNode(node->Children[2], sphere, result);
         }
@@ -1582,9 +1582,9 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
         nearObject.Origin = ray->Origin;
         nearObject.Direction = ray->Direction;
         Vector const toHit = Subtract(hit, ray->Origin);
-        nearObject.Length = (float)(std::sqrt(((double)(toHit.z) * toHit.z +
-                                                    (double)(toHit.x) * toHit.x) +
-                                                   (double)(toHit.y) * toHit.y));
+        nearObject.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
+                                                    (double)toHit.x * toHit.x) +
+                                                   (double)toHit.y * toHit.y));
         QueryRayNode(node->Children[side], &nearObject, result);
     }
     if (node->Children[other] == nullptr)
@@ -1629,9 +1629,9 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             QueryRayNode(node->Children[0], ray, result);
         }
         double const s = Dot(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
-        double const dn = ((double)(ray->Direction.z) * node->Plane.Normal.z +
-                           (double)(ray->Direction.y) * node->Plane.Normal.y) +
-                          (double)(ray->Direction.x) * node->Plane.Normal.x;
+        double const dn = ((double)ray->Direction.z * node->Plane.Normal.z +
+                           (double)ray->Direction.y * node->Plane.Normal.y) +
+                          (double)ray->Direction.x * node->Plane.Normal.x;
         int side;
         double num;
         double den;
@@ -1666,9 +1666,9 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         if (nearChild != nullptr)
         {
             // Unrounded differences on the x87 stack; only the length is stored.
-            double const dx = (double)(hit.x) - ray->Origin.x;
-            double const dy = (double)(hit.y) - ray->Origin.y;
-            double const dz = (double)(hit.z) - ray->Origin.z;
+            double const dx = (double)hit.x - ray->Origin.x;
+            double const dy = (double)hit.y - ray->Origin.y;
+            double const dz = (double)hit.z - ray->Origin.z;
             SpatialRay nearObject;
             nearObject.Origin = ray->Origin;
             nearObject.Direction = ray->Direction;

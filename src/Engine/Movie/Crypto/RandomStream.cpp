@@ -648,7 +648,7 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
         {
             unsigned int index;
             unsigned int bitWord;
-            bitIndex = bitIndex - 1;
+            --bitIndex;
             index = (unsigned int)bitIndex;
             Movie_MultiplyModulo(fourth, fourth, shifted, context, product);
             Movie_MultiplyModulo(shifted, square, shifted, context, product);

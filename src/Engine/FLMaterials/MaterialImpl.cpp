@@ -38,7 +38,7 @@ namespace
 
         const size_t len = std::strlen(newStr) + 1;
         void* copy = HeapAlloc(GetProcessHeap(), 0, len);
-        slot[1] = (unsigned long)(copy);
+        slot[1] = (unsigned long)copy;
         std::memcpy(copy, newStr, len);
     }
 
@@ -48,7 +48,7 @@ namespace
     void FlmAssignInterface(unsigned long* slot, IDAComponent* newIface)
     {
         IDAComponent* old = reinterpret_cast<IDAComponent*>((slot[1]));
-        slot[1] = (unsigned long)(newIface);
+        slot[1] = (unsigned long)newIface;
         if (newIface != nullptr)
             newIface->AddRef();
         if (old != nullptr)
@@ -207,9 +207,9 @@ namespace
                             const void* indices, unsigned long indexSpan)
     {
         return rpDraw->DrawIndexedPrimitive(
-            prim, (unsigned int)(start), (unsigned int)(count),
-            (unsigned int)((unsigned long)(indices)),
-            (unsigned int)(indexSpan));
+            prim, (unsigned int)start, (unsigned int)count,
+            (unsigned int)((unsigned long)indices),
+            (unsigned int)indexSpan);
     }
 
     // Lock, copy through the vertex manager, unlock, then draw with the granted buffer offset.
@@ -249,13 +249,11 @@ namespace
         }
         const unsigned long stride = (unsigned long)(FvfPositionSize(grantedFvf) +
             FvfNormalSize(grantedFvf) + FvfColorSize(grantedFvf)) + textureBytes;
-        void* destBase = (void*)((uintptr_t)(lockOut.Vertices) -
-            stride * start);
+        void* destBase = (void*)((uintptr_t)lockOut.Vertices - stride * start);
         manager->CopyVertexData(destBase, grantedFvf, submit->SourceVertices,
             start, count);
         manager->UnlockVertexMemory(&lockOut);
-        void* indices = (void*)((uintptr_t)(submit->Indices) +
-            ibStart * 2);
+        void* indices = (void*)((uintptr_t)submit->Indices + ibStart * 2);
         return pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
             count, indices, indexSpan, 0);
     }
@@ -339,7 +337,7 @@ void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const v
     const int oldType = (int)(subBlock[0]);
     if (oldType != newType)
         FlmReleaseTypedValue(subBlock);
-    subBlock[0] = (unsigned long)(newType);
+    subBlock[0] = (unsigned long)newType;
     const int* values = (const int*)(valuePtr);
     switch (newType)
     {
@@ -347,7 +345,7 @@ void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const v
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        subBlock[1] = (unsigned long)(valuePtr);
+        subBlock[1] = (unsigned long)valuePtr;
         break;
     case MATERIAL_PARAM_FLOAT:
         subBlock[1] = (unsigned long)(values[0]);
@@ -398,7 +396,7 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
         const VBListing* listing = submit->VertexListing;
         result = pipeline->DrawIndexedPrimitiveVB(prim, listing->VertexBuffer,
             listing->BaseVertex + start, count,
-            (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
+            (void*)((uintptr_t)submit->Indices + ibStart * 2),
             indexSpan, 0);
     }
     if (result >= 0 || submit->SourceVertices == nullptr || count == 0 || indexSpan == 0)
@@ -1190,7 +1188,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     // Equal, greater or unordered alpha clears m_AlphaBlend.
-    m_AlphaBlend = m_Material.Diffuse.a < (float)(CLOAK_COLORIZE_THRESHOLD) ? 1 : 0;
+    m_AlphaBlend = m_Material.Diffuse.a < (float)CLOAK_COLORIZE_THRESHOLD ? 1 : 0;
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
         return;

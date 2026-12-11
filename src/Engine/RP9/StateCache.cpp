@@ -56,7 +56,7 @@ namespace
             // 24-bit Z: 1/16777216), negated because a larger ZBIAS pulls geometry towards the
             // viewer while a positive DEPTHBIAS pushes it away. ZBits is the auto depth format's
             // depth width (m_Mode.DepthBpp, set by CreateBuffers).
-            const float bias = (float)(-(double)(LONG)(value) * ldexp(1.0, -depthBiasZBits));
+            const float bias = (float)(-(double)(LONG)value * ldexp(1.0, -depthBiasZBits));
             return device->SetRenderState(D3DRS_DEPTHBIAS, BitCast<DWORD>(bias));
         }
         case D3D8_RS_SOFTWARE_VERTEX_PROCESSING:
@@ -117,13 +117,13 @@ namespace
             g_LightIndexPool.resize(newSize, 0);
             char text[0x2000];
             _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
-                      (int)(newSize));
+                      (int)newSize);
             text[sizeof(text) - 1] = '\0';
             Rp9Fdump(FDUMP_WARNING, 0x7c, "WARNING", text, g_SrcStateCache);
         }
         if (g_LightIndexUsed >= g_LightIndexNext)
         {
-            g_LightIndexPool[g_LightIndexUsed] = (int)(g_LightIndexNext);
+            g_LightIndexPool[g_LightIndexUsed] = (int)g_LightIndexNext;
             ++g_LightIndexNext;
         }
         const int index = g_LightIndexPool[g_LightIndexUsed];

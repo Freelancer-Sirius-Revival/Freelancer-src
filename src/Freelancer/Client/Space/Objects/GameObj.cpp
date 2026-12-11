@@ -357,7 +357,7 @@ float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
     // A cached LOD whose low word is non-zero is the answer.
-    if (cachedLOD != nullptr && static_cast<unsigned short>(*cachedLOD) != 0)
+    if (cachedLOD != nullptr && (unsigned short)(*cachedLOD) != 0)
     {
         *outLOD = *cachedLOD;
         return outLOD;
@@ -376,7 +376,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     // ClassifySphere -> low word; the high word is 0xffff and stays so when the class is below
     // 3.
     const int classify = camera->ClassifySphere(&viewPoint, radius);
-    unsigned short lodLow = static_cast<unsigned short>(classify);
+    unsigned short lodLow = (unsigned short)classify;
     unsigned short lodHigh = 0xffff;
     if (lodLow >= SPHERE_STRADDLING)
     {
@@ -415,7 +415,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
         }
     }
 
-    *outLOD = static_cast<unsigned>(lodLow) | (static_cast<unsigned>(lodHigh) << 16);
+    *outLOD = (unsigned)lodLow | ((unsigned)lodHigh << 16);
     return outLOD;
 }
 

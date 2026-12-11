@@ -277,7 +277,7 @@ void CPatrolRoute::AdvancePoint()
             m_NextPoint = 1;
             return;
         }
-        m_NextPoint = m_NextPoint - 1;
+        --m_NextPoint;
         m_Direction = -1;
         return;
     }

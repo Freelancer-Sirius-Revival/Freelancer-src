@@ -671,7 +671,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
         server.Name = info.Name;
         server.PlayerCount = info.PlayerCount;
         server.MaxPlayers = info.MaxPlayers;
-        server.ResponseCount = server.ResponseCount + 1;
+        ++server.ResponseCount;
         // Unsigned minimum.
         if ((unsigned int)info.Ping < (unsigned int)server.Ping)
         {
@@ -962,7 +962,7 @@ CharacterSet::CharacterInfo* CLoginMgr::CharacterAt(int index)
         {
             return node->Data;
         }
-        count = count + 1;
+        ++count;
     }
     return nullptr;
 }

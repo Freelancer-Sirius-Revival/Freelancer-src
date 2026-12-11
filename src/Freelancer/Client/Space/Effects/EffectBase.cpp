@@ -108,7 +108,7 @@ CEffectBase::CEffectBase(unsigned typeID)
 // Retail: 0x004f7a80
 void CEffectBase::AddRef()
 {
-    RefCount = RefCount + 1;
+    ++RefCount;
 }
 
 // Retail: 0x004f7a90

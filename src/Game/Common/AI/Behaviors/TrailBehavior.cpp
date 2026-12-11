@@ -362,15 +362,14 @@ int CTrailBehavior::OnUpdate()
         ownFwd.x = -ownXf.rotation.e[0][2];
         ownFwd.y = -ownXf.rotation.e[1][2];
         ownFwd.z = -ownXf.rotation.e[2][2];
-        float const facingCos = static_cast<float>(ClampedDot3(toLeaderDir, ownFwd));
+        float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
         // The "face the axis" pause.
-        if (m_AxisArmed != 0 && m_Lagging == 0 &&
-            static_cast<double>(m_AxisPause) + m_AxisTime > m_AxisTimer)
+        if (m_AxisArmed != 0 && m_Lagging == 0 && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
         {
             if (m_AxisTimer > m_AxisTime)
             {
-                m_AxisTimer = static_cast<float>(static_cast<double>(m_AxisTimer) + m_DeltaTime);
+                m_AxisTimer = static_cast<float>((double)m_AxisTimer + m_DeltaTime);
                 m_AxisArmed = 0;
                 Vector axis;
                 axis.x = 0.0f;
@@ -381,7 +380,7 @@ int CTrailBehavior::OnUpdate()
                 m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
                 return BEHAVIOR_UPDATE_RUNNING;
             }
-            m_AxisTimer = static_cast<float>(static_cast<double>(m_DeltaTime) + m_AxisTimer);
+            m_AxisTimer = static_cast<float>((double)m_DeltaTime + m_AxisTimer);
         }
         else
         {
@@ -391,7 +390,7 @@ int CTrailBehavior::OnUpdate()
         // Lagging behind (facing away): turn to the axis for m_LagTime.
         if (m_Lagging != 0 && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
         {
-            m_LagTimer = static_cast<float>(static_cast<double>(m_DeltaTime) + m_LagTimer);
+            m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
             Vector axis;
             axis.x = 0.0f;
             axis.y = 0.0f;
@@ -426,7 +425,7 @@ int CTrailBehavior::OnUpdate()
         if (m_Lagging != 0)
         {
             bool const wasBelow = m_SightTimer < m_SightTime;
-            m_SightTimer = static_cast<float>(static_cast<double>(m_DeltaTime) + m_SightTimer);
+            m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
             if (m_SightTimer > m_SightTime && wasBelow)
             {
                 pub::AI::CContentCallback* const callback = sys->Owner->GetContentCbPtr();
@@ -444,9 +443,9 @@ int CTrailBehavior::OnUpdate()
     if (!OwnShipIsPlayer(sys))
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;
     m_TrailOffset = static_cast<float>(
-        static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailDistance);
+        (double)Behavior_GetIfaceMaxScalarAttribute(leader) + m_TrailDistance);
     m_TrailExtent = static_cast<float>(
-        static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailOffset);
+        (double)Behavior_GetIfaceMaxScalarAttribute(leader) + m_TrailOffset);
 
     bool ownCruise = false;                                        // never read again
     m_OwnerContext->IsCruiseActive(ownCruise);

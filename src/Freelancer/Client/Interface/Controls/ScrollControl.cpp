@@ -113,25 +113,24 @@ namespace
     // only), times the length, stored as float.
     float FastLengthExtended(double len2)
     {
-        float const len2Float = static_cast<float>(len2);
+        float const len2Float = (float)len2;
         int bits = BitCast<int>(len2Float);
         bits = 0x5f3759df - (bits >> 1);
         float y = BitCast<float>(bits);
-        return static_cast<float>((1.5 - static_cast<double>(y) * y * len2 * 0.5) * y * len2);
+        return static_cast<float>((1.5 - (double)y * y * len2 * 0.5) * y * len2);
     }
 
     // The FastInvSqrt form: the squared length rounded to float first.
     float FastLengthStored(double len2)
     {
-        float const len2Float = static_cast<float>(len2);
+        float const len2Float = (float)len2;
         return static_cast<float>(FastInvSqrt(len2Float) * len2Float);
     }
 
     // z * z + y * y + x * x in that order (every call site here sums from z).
     double SquaredLengthZyx(Vector const& v)
     {
-        return (static_cast<double>(v.z) * v.z + static_cast<double>(v.y) * v.y) +
-               static_cast<double>(v.x) * v.x;
+        return ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
     }
 
     // Retail: 0x00423b60
@@ -354,7 +353,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         m_PageTowardMin = 1;
 
     // The pixel converts as unsigned.
-    Vector const mouse = {static_cast<float>(screenX), static_cast<float>(screenY), 0.0f};
+    Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     int const toMax = abs(MaxRange - m_Value);
@@ -387,9 +386,9 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (static_cast<double>(mouseDir.z) * trackDir.z +
-                            static_cast<double>(mouseDir.y) * trackDir.y) +
-                           static_cast<double>(mouseDir.x) * trackDir.x;
+        double const dot = ((double)mouseDir.z * trackDir.z +
+                            (double)mouseDir.y * trackDir.y) +
+                           (double)mouseDir.x * trackDir.x;
         // Unordered gives 0.
         m_PageTowardMin = (dot * mouseLength < trackLength) ? 1 : 0;
         return;
@@ -424,13 +423,13 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     Vector trackDir;
     HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
     // The reciprocal stays double, the products are rounded to float.
-    double const invMouse = 1.0 / static_cast<double>(mouseLength);
+    double const invMouse = 1.0 / (double)mouseLength;
     float const mouseDir[3] = {static_cast<float>(toMouse.x * invMouse),
                                static_cast<float>(toMouse.y * invMouse),
                                static_cast<float>(toMouse.z * invMouse)};
-    double const dot = (static_cast<double>(trackDir.x) * mouseDir[0] +
-                        static_cast<double>(mouseDir[1]) * trackDir.y) +
-                       static_cast<double>(mouseDir[2]) * trackDir.z;
+    double const dot = ((double)trackDir.x * mouseDir[0] +
+                        (double)mouseDir[1] * trackDir.y) +
+                       (double)mouseDir[2] * trackDir.z;
     // Unordered gives 1.
     m_PageTowardMin = (dot * mouseLength < trackLength) ? 0 : 1;
 }
@@ -440,7 +439,7 @@ void CScrollControl::PageStep()
 {
     // The cursor pixel is read straight from the software cursor, as signed.
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const mouse = {static_cast<float>(CursorPixelX()), static_cast<float>(CursorPixelY()),
+    Vector const mouse = {(float)CursorPixelX(), (float)CursorPixelY(),
                            0.0f};
 
     if (m_PageTowardMin != 0)
@@ -466,9 +465,9 @@ void CScrollControl::PageStep()
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (static_cast<double>(trackDir.x) * mouseDir.x +
-                            static_cast<double>(trackDir.y) * mouseDir.y) +
-                           static_cast<double>(trackDir.z) * mouseDir.z;
+        double const dot = ((double)trackDir.x * mouseDir.x +
+                            (double)trackDir.y * mouseDir.y) +
+                           (double)trackDir.z * mouseDir.z;
         // Only strictly below goes on.
         if (!(dot * mouseLength < trackLength))
             return;
@@ -499,9 +498,9 @@ void CScrollControl::PageStep()
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (static_cast<double>(trackDir.x) * mouseDir.x +
-                            static_cast<double>(trackDir.y) * mouseDir.y) +
-                           static_cast<double>(trackDir.z) * mouseDir.z;
+        double const dot = ((double)trackDir.x * mouseDir.x +
+                            (double)trackDir.y * mouseDir.y) +
+                           (double)trackDir.z * mouseDir.z;
         if (!(dot * mouseLength < trackLength))
             return;
         m_Value += m_PageSize;

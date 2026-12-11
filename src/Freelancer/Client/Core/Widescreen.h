@@ -39,7 +39,7 @@ inline double WidescreenHorPlusScale(long long viewportWidth)
 // by its Hor+ factor. For code that relates a 4:3 angle to a pixel width.
 inline double WidescreenEquivalentSurfaceWidth()
 {
-    double const surfaceWidth = static_cast<double>(g_RenderSurfaceWidth);
+    double const surfaceWidth = (double)g_RenderSurfaceWidth;
     return surfaceWidth / WidescreenHorPlusScale((long long)g_RenderSurfaceWidth);
 }
 

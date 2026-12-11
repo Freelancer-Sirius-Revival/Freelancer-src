@@ -1049,61 +1049,61 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
         sphere.radius = childRadius;
         children.push_back(sphere);
 
-        double const lowX = (double)(sphere.center.x) - sphere.radius;
+        double const lowX = (double)sphere.center.x - sphere.radius;
         if (!(minX < lowX))
-            minX = (float)(lowX);
-        double const highX = (double)(sphere.center.x) + sphere.radius;
+            minX = (float)lowX;
+        double const highX = (double)sphere.center.x + sphere.radius;
         if (!(maxX > highX))
-            maxX = (float)(highX);
-        double const lowY = (double)(sphere.center.y) - sphere.radius;
+            maxX = (float)highX;
+        double const lowY = (double)sphere.center.y - sphere.radius;
         if (!(minY < lowY))
-            minY = (float)(lowY);
-        double const highY = (double)(sphere.center.y) + sphere.radius;
+            minY = (float)lowY;
+        double const highY = (double)sphere.center.y + sphere.radius;
         if (!(maxY > highY))
-            maxY = (float)(highY);
-        double const lowZ = (double)(sphere.center.z) - sphere.radius;
+            maxY = (float)highY;
+        double const lowZ = (double)sphere.center.z - sphere.radius;
         if (!(minZ < lowZ))
-            minZ = (float)(lowZ);
-        double const highZ = (double)(sphere.center.z) + sphere.radius;
+            minZ = (float)lowZ;
+        double const highZ = (double)sphere.center.z + sphere.radius;
         if (!(maxZ > highZ))
-            maxZ = (float)(highZ);
+            maxZ = (float)highZ;
     }
 
     // The x and y sums stay unrounded, the z sum is rounded first.
-    double const sumX = (double)(maxX) + minX;
-    double const sumY = (double)(maxY) + minY;
-    float const sumZ = (float)((double)(maxZ) + minZ);
+    double const sumX = (double)maxX + minX;
+    double const sumY = (double)maxY + minY;
+    float const sumZ = (float)((double)maxZ + minZ);
     outCenter.x = (float)(sumX * 0.5f);
     outCenter.y = (float)(sumY * 0.5f);
-    outCenter.z = (float)((double)(sumZ) * 0.5f);
+    outCenter.z = (float)((double)sumZ * 0.5f);
 
     // Widest span: wx unrounded, wy and wz rounded; NaN takes the right-hand value.
-    double const widthX = (double)(maxX) - minX;
-    float const widthY = (float)((double)(maxY) - minY);
-    float const widthZ = (float)((double)(maxZ) - minZ);
-    double const bestXY = (widthX > widthY) ? widthX : (double)(widthY);
-    double const widest = (bestXY > widthZ) ? bestXY : (double)(widthZ);
+    double const widthX = (double)maxX - minX;
+    float const widthY = (float)((double)maxY - minY);
+    float const widthZ = (float)((double)maxZ - minZ);
+    double const bestXY = (widthX > widthY) ? widthX : (double)widthY;
+    double const widest = (bestXY > widthZ) ? bestXY : (double)widthZ;
     double const half = widest * 0.5f;
-    outRadius = (float)(half);
+    outRadius = (float)half;
 
     // Grow to cover the root sphere, then every child sphere.
     {
-        double const dx = (double)(outCenter.x) - rootWorld.x;
-        double const dy = (double)(outCenter.y) - rootWorld.y;
-        double const dz = (double)(outCenter.z) - rootWorld.z;
+        double const dx = (double)outCenter.x - rootWorld.x;
+        double const dy = (double)outCenter.y - rootWorld.y;
+        double const dz = (double)outCenter.z - rootWorld.z;
         double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootRadius;
         if (reach > half)
-            outRadius = (float)(reach);
+            outRadius = (float)reach;
     }
 
     for (std::vector<Geometry::Sphere>::const_iterator it = children.begin(); it != children.end(); ++it)
     {
-        double const dx = (double)(it->center.x) - outCenter.x;
-        double const dy = (double)(it->center.y) - outCenter.y;
-        double const dz = (double)(it->center.z) - outCenter.z;
+        double const dx = (double)it->center.x - outCenter.x;
+        double const dy = (double)it->center.y - outCenter.y;
+        double const dz = (double)it->center.z - outCenter.z;
         double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + it->radius;
         if (reach > outRadius)
-            outRadius = (float)(reach);
+            outRadius = (float)reach;
     }
 
     // InverseTransform back to object space.

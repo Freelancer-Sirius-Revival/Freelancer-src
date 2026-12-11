@@ -34,14 +34,14 @@ Genresult DACOM_API CNamedFactory::QueryInterface(const char* iid, void** out)
 
 unsigned long DACOM_API CNamedFactory::AddRef()
 {
-    m_RefCount = m_RefCount + 1;
+    ++m_RefCount;
     return m_RefCount;
 }
 
 unsigned long DACOM_API CNamedFactory::Release()
 {
     if (m_RefCount != 0)
-        m_RefCount = m_RefCount - 1;
+        --m_RefCount;
     const unsigned long remaining = m_RefCount;
     if (remaining == 0)
     {

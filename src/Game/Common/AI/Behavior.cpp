@@ -56,7 +56,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
     // Written as `< || ==` so NaN goes on to the call, as in the original.
     if (maxSpeed < 0.0f || maxSpeed == 0.0f)
         return 0.0f;
-    if (static_cast<double>(dt) < 0.001)
+    if ((double)dt < 0.001)
         dt = 0.0f;
     return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
 }

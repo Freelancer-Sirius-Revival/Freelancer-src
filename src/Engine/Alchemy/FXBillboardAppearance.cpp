@@ -131,7 +131,7 @@ namespace AlchemyImpl
         {
             std::uint32_t previous;
             std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-            frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
             std::memcpy(&frameBlock[1], &previous, sizeof(previous));
         }
         if ((flags & APP_FLAG_FLIP_TEX_V) == 0)
@@ -139,7 +139,7 @@ namespace AlchemyImpl
 
         std::uint32_t previous;
         std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-        frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+        frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
         std::memcpy(&frameBlock[2], &previous, sizeof(previous));
     }
 

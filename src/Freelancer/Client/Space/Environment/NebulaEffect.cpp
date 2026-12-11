@@ -1350,34 +1350,34 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
         // D = normalize(Rel - anchor). The z difference is squared as unrounded * float. Dx and
         // Dz are stored as floats, Dy stays on the FPU; the dot below uses the unrounded Dz, the
         // cross the stored one.
-        double const a = static_cast<double>(relX) - bit->Offset.x;
-        double const bv = static_cast<double>(relY) - bit->Offset.y;
-        double const c = static_cast<double>(relZ) - bit->Offset.z;
-        float const CF = static_cast<float>(c);
+        double const a = (double)relX - bit->Offset.x;
+        double const bv = (double)relY - bit->Offset.y;
+        double const c = (double)relZ - bit->Offset.z;
+        float const CF = (float)c;
         float const inv = static_cast<float>(1.0f / sqrt((c * CF + bv * bv) + a * a));
         float const dx = static_cast<float>(a * inv);
         double const dy = bv * inv;
-        double const dzExt = static_cast<double>(CF) * inv;
-        float const dzF = static_cast<float>(dzExt);
+        double const dzExt = (double)CF * inv;
+        float const dzF = (float)dzExt;
 
         // Only strictly above 0.25 re-aims.
         double const dot =
-            fabs((dzExt * bit->Axis.z + dy * bit->Axis.y) + static_cast<double>(dx) * bit->Axis.x);
+            fabs((dzExt * bit->Axis.z + dy * bit->Axis.y) + (double)dx * bit->Axis.x);
         if (!(dot > 0.25))
             continue;
 
         // N = D x O, on the FPU.
-        double const cx = dy * bit->Axis.z - static_cast<double>(dzF) * bit->Axis.y;
-        double const cy = static_cast<double>(dzF) * bit->Axis.x - static_cast<double>(dx) * bit->Axis.z;
-        double const cz = static_cast<double>(dx) * bit->Axis.y - dy * bit->Axis.x;
-        float const czF = static_cast<float>(cz);
+        double const cx = dy * bit->Axis.z - (double)dzF * bit->Axis.y;
+        double const cy = (double)dzF * bit->Axis.x - (double)dx * bit->Axis.z;
+        double const cz = (double)dx * bit->Axis.y - dy * bit->Axis.x;
+        float const czF = (float)cz;
         float const cInv = static_cast<float>(1.0f / sqrt((cz * czF + cy * cy) + cx * cx));
         float const ncx = static_cast<float>(cx * cInv);
         double const ncy = cy * cInv;
-        double const ncz = static_cast<double>(czF) * cInv;
+        double const ncz = (double)czF * cInv;
         // O = N x D.
         bit->Axis.x = static_cast<float>(ncy * dzF - ncz * dy);
-        bit->Axis.y = static_cast<float>(ncz * dx - static_cast<double>(dzF) * ncx);
+        bit->Axis.y = static_cast<float>(ncz * dx - (double)dzF * ncx);
         bit->Axis.z = static_cast<float>(dy * ncx - ncy * dx);
     }
 }

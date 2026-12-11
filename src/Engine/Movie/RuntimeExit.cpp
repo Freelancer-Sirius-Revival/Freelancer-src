@@ -97,7 +97,7 @@ void MovieRuntimeError(unsigned int code)
     int index = 0;
     while (index < count && g_MovieRuntimeErrors[index].Code != code)
     {
-        index = index + 1;
+        ++index;
     }
     if (index >= count)
     {

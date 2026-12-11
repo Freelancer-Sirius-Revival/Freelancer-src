@@ -312,11 +312,11 @@ namespace Archetype
 
             unsigned srcCount = 0;
             if (src->Begin != nullptr && src->End != nullptr)
-                srcCount = static_cast<unsigned>(src->End - src->Begin);
+                srcCount = (unsigned)(src->End - src->Begin);
 
             unsigned dstCap = 0;
             if (dst->Begin != nullptr && dst->Capacity != nullptr)
-                dstCap = static_cast<unsigned>(dst->Capacity - dst->Begin);
+                dstCap = (unsigned)(dst->Capacity - dst->Begin);
 
             if (dstCap < srcCount)
             {

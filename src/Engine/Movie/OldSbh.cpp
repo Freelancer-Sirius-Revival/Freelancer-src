@@ -75,13 +75,13 @@ namespace
                     if (pair[0] == 0xF0 && VirtualFree(desc->Region + pageOff, 0x1000, 0x4000) != 0)
                     {
                         pair[0] = 0xFFFFFFFF;
-                        g_MovieOldSbhFullPages = g_MovieOldSbhFullPages - 1;
+                        --g_MovieOldSbhFullPages;
                         if (desc->CommitCursor == nullptr || desc->CommitCursor > pair)
                         {
                             desc->CommitCursor = pair;
                         }
-                        freed = freed + 1;
-                        limit = limit - 1;
+                        ++freed;
+                        --limit;
                         if (limit == 0)
                         {
                             break;
@@ -102,7 +102,7 @@ namespace
                     int count = 1;
                     while (count < 0x400 && *scan == 0xFFFFFFFF)
                     {
-                        count = count + 1;
+                        ++count;
                         scan = scan + 2;
                     }
                     if (count == 0x400)
@@ -194,7 +194,7 @@ MovieOldSbhDesc* MovieOldSbhInit()
         pair[0] = (uint32_t)value;
         pair[1] = 0xF1;
         pair = pair + 2;
-        index = index + 1;
+        ++index;
     } while (index < 0x400);
     memset(region, 0, 0x10000);
     uint8_t* page = region;
@@ -253,7 +253,7 @@ void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
     pair[1] = 0xF1;
     if (pair[0] == 0xF0)
     {
-        g_MovieOldSbhFullPages = g_MovieOldSbhFullPages + 1;
+        ++g_MovieOldSbhFullPages;
         if (g_MovieOldSbhFullPages == 0x20)
         {
             MovieOldSbhTrim(0x10);
@@ -312,7 +312,7 @@ namespace
             while (*scan == 0)
             {
                 scan = scan + 1;
-                zeros = zeros + 1;
+                ++zeros;
             }
             if (zeros >= classValue)
             {
@@ -361,7 +361,7 @@ namespace
             while (*scan == 0)
             {
                 scan = scan + 1;
-                zeros = zeros + 1;
+                ++zeros;
             }
             if (zeros >= classValue)
             {
@@ -490,7 +490,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         while (count < 0x10)
         {
             scan = scan + 2;
-            count = count + 1;
+            ++count;
             if (*scan != 0xFFFFFFFF)
             {
                 break;
@@ -517,7 +517,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
             info[1] = 0xF1;
             header = header + 0x1000;
             info = info + 2;
-            left = left - 1;
+            --left;
         } while (left != 0);
     }
     g_MovieOldSbhRover = desc;

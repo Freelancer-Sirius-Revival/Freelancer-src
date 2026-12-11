@@ -290,19 +290,19 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
             target->Type = 2;
             // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
             // first), so the local holds the x87 value. NaN takes the clamp.
-            double theta = cutoff * static_cast<double>(DEGREES_TO_RADIANS);
+            double theta = cutoff * (double)DEGREES_TO_RADIANS;
             if (!(theta < LIGHT_PI_DOUBLE))
                 theta = LIGHT_PI_DOUBLE;
-            target->Theta = static_cast<float>(theta);
+            target->Theta = (float)theta;
             const float phi = theta * CUTOFF_WIDEN < LIGHT_PI
                 ? static_cast<float>(theta * CUTOFF_WIDEN) : LIGHT_PI;
             target->Phi = phi;
         }
     }
     // Each integer is widened to double, so it enters the product unrounded.
-    const float red = static_cast<float>(source->Color[0] * static_cast<double>(COLOR_SCALE));
-    const float green = static_cast<float>(source->Color[1] * static_cast<double>(COLOR_SCALE));
-    const float blue = static_cast<float>(source->Color[2] * static_cast<double>(COLOR_SCALE));
+    const float red = static_cast<float>(source->Color[0] * (double)COLOR_SCALE);
+    const float green = static_cast<float>(source->Color[1] * (double)COLOR_SCALE);
+    const float blue = static_cast<float>(source->Color[2] * (double)COLOR_SCALE);
     target->Diffuse[0] = red;
     target->Diffuse[1] = green;
     target->Diffuse[2] = blue;
@@ -317,14 +317,14 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
         target->Attenuation[1] = MINIMUM_ATTENUATION;
         target->Attenuation[0] = 0.0f;
         target->Attenuation[2] = 0.0f;
-        target->Range = static_cast<float>(std::sqrt(FLOAT_MAXIMUM));
+        target->Range = (float)std::sqrt(FLOAT_MAXIMUM);
     }
     else
     {
         target->Attenuation[0] = 1.0f;
         target->Attenuation[1] = 0.0f;
-        target->Attenuation[2] = static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25));
-        target->Range = static_cast<float>(static_cast<double>(range) + range);
+        target->Attenuation[2] = static_cast<float>(1.0 / ((double)range * range * 0.25));
+        target->Range = static_cast<float>((double)range + range);
     }
 }
 

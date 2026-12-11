@@ -606,8 +606,7 @@ namespace
     // Surface width * s_MouseAxisScale * g_MouseSpeed, kept unrounded in double (x87).
     double AxisScale()
     {
-        return (double)static_cast<int>(g_RenderSurfaceWidth) * s_MouseAxisScale *
-               (double)g_MouseSpeed;
+        return (double)(int)g_RenderSurfaceWidth * s_MouseAxisScale * (double)g_MouseSpeed;
     }
 
     // One X / Y / Z step. Absolute mode: the position is (value - base) * scale, truncated.
@@ -686,21 +685,21 @@ namespace
             case DIMOFS_X:
                 if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis(static_cast<int>(entry->dwData), absolute, g_Mouse.AbsoluteBase[0],
+                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[0],
                               AxisScale(), &g_Mouse.Remainder[0], &g_CursorX);
                 }
                 break;
             case DIMOFS_Y:
                 if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis(static_cast<int>(entry->dwData), absolute, g_Mouse.AbsoluteBase[1],
+                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[1],
                               AxisScale(), &g_Mouse.Remainder[1], &g_CursorY);
                 }
                 break;
             case DIMOFS_Z:
                 if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis(static_cast<int>(entry->dwData), absolute, g_Mouse.AbsoluteBase[2],
+                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[2],
                               (double)WHEEL_SCALE, &g_Mouse.Remainder[2],
                               &g_CursorZ);
                 }
@@ -741,7 +740,7 @@ namespace
                   g_Mouse.AbsoluteBase[2], (double)WHEEL_SCALE,
                   &g_Mouse.Remainder[2], &g_CursorZ);
 
-        unsigned const timestamp = static_cast<unsigned>(GetClientFrameTimestampMs());
+        unsigned const timestamp = (unsigned)GetClientFrameTimestampMs();
         unsigned index = 0;
         for (; index < MOUSE_BUTTON_COUNT; ++index)
         {
@@ -771,12 +770,12 @@ namespace
                 else
                     g_CursorX = 0;
             }
-            else if (g_CursorX >= static_cast<int>(g_RenderSurfaceWidth))
+            else if (g_CursorX >= (int)g_RenderSurfaceWidth)
             {
                 if (mayRelease)
                     release = true;
                 else
-                    g_CursorX = static_cast<int>(g_RenderSurfaceWidth) - 1;
+                    g_CursorX = (int)g_RenderSurfaceWidth - 1;
             }
         }
         if (dy == 0)
@@ -789,12 +788,12 @@ namespace
             else
                 g_CursorY = 0;
         }
-        else if (g_CursorY >= static_cast<int>(g_RenderSurfaceHeight))
+        else if (g_CursorY >= (int)g_RenderSurfaceHeight)
         {
             if (mayRelease)
                 release = true;
             else
-                g_CursorY = static_cast<int>(g_RenderSurfaceHeight) - 1;
+                g_CursorY = (int)g_RenderSurfaceHeight - 1;
         }
         return release;
     }

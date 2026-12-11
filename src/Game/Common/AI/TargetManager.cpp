@@ -325,17 +325,17 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
         if (ClampedDot3(subOffset, toTarget) < 0.0f)
         {
             m_Owner->SelfTarget.RefreshPos();
-            double const dx = (double)(targetPos.x) - m_Owner->SelfTarget.CachedPos.x;
-            double const dy = (double)(targetPos.y) - m_Owner->SelfTarget.CachedPos.y;
-            double const dz = (double)(targetPos.z) - m_Owner->SelfTarget.CachedPos.z;
+            double const dx = (double)targetPos.x - m_Owner->SelfTarget.CachedPos.x;
+            double const dy = (double)targetPos.y - m_Owner->SelfTarget.CachedPos.y;
+            double const dz = (double)targetPos.z - m_Owner->SelfTarget.CachedPos.z;
             value = (dz * dz + dy * dy) + dx * dx;
         }
     }
 
     // Only strictly less (ordered) is kept.
-    if (value < (double)(m_SubtargetDistanceSq))
+    if (value < (double)m_SubtargetDistanceSq)
     {
-        m_SubtargetDistanceSq = (float)(value);
+        m_SubtargetDistanceSq = (float)value;
         m_SubtargetID = id;
     }
     return false;
@@ -380,8 +380,8 @@ void CTargetManager::UpdateCommitTimer(float dt)
     // lapses only on strictly greater.
     if (!m_Committed)
         return;
-    double const sum = (double)(dt) + m_CommitTimer;
-    m_CommitTimer = (float)(sum);
+    double const sum = (double)dt + m_CommitTimer;
+    m_CommitTimer = (float)sum;
     if (!(sum > 10.0))
         return;
 
@@ -445,7 +445,7 @@ double CTargetManager::GetHostilePowerRatio()
         if (hostileFlag)
         {
             hostile = (float)((double)(elem->Iface->GetToughness())
-                                         + (double)(hostile));
+                                         + (double)hostile);
             continue;
         }
 
@@ -453,15 +453,15 @@ double CTargetManager::GetHostilePowerRatio()
         if (reverse >= 0.6f)
         {
             own = (float)((double)(elem->Iface->GetToughness())
-                                     + (double)(own));
+                                     + (double)own);
         }
     }
 
     float const total = own + hostile;
 
     // 0.01 is a double; unordered returns 0. The quotient is returned unrounded.
-    if ((double)(total) > 0.01)
-        return (double)(hostile) / total;
+    if ((double)total > 0.01)
+        return (double)hostile / total;
     return 0.0;
 }
 
@@ -502,7 +502,7 @@ pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
     }
 
     // 1 when Ratio is below the threshold or unordered with it.
-    if (!(ratio >= (double)(threshold)))
+    if (!(ratio >= (double)threshold))
         return (pub::AI::ScanResponse)(1);
     return (pub::AI::ScanResponse)(0);
 }

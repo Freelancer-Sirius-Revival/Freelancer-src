@@ -264,7 +264,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
 
     // ---- 1. Extrapolate the stored target pose to this instant ----
     // The stamp halves are subtracted separately (IVP_Time is a float pair).
-    double const posElapsed = (((double)(now.time_base) - TargetPositionTime[0])
+    double const posElapsed = (((double)now.time_base - TargetPositionTime[0])
                                + now.time_offset) - TargetPositionTime[1];
 
     // Retail's store order: z, x, y.
@@ -279,7 +279,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     else
     {
         // The rotation stamp gives the interpolation parameter, rounded to float as an argument.
-        double const quatElapsed = (((double)(now.time_base) - TargetQuatTime[0])
+        double const quatElapsed = (((double)now.time_base - TargetQuatTime[0])
                                     + now.time_offset) - TargetQuatTime[1];
         CurrentTargetQuat.set_interpolate_quat(&TargetQuat, &TargetRotQuat,
                                                (float)(quatElapsed * InvRotDeltaTime));
@@ -308,9 +308,9 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
         + (double)(delta.k[0]) * delta.k[0];
 
     SmoothedPositionErrorSq = (float)(
-        (double)(SmoothedPositionErrorSq) * (double)(0.9f) + deltaQuadLength);
+        (double)SmoothedPositionErrorSq * (double)(0.9f) + deltaQuadLength);
 
-    if (deltaQuadLength > (double)(MaxDeltaPosition) * MaxDeltaPosition)
+    if (deltaQuadLength > (double)MaxDeltaPosition * MaxDeltaPosition)
     {
         beam_to_target(eventSim, 0);
         return;
@@ -324,23 +324,23 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     // Two add_multiple calls (this = v1 + v2*f), the second negated: the velocity
     // error, target minus actual. Each scale is rounded to a float argument.
     float const dampDt = DampFactor * dt;
-    delta.k[0] = (float)((double)(dampDt) * TargetSpeed.k[0] + delta.k[0]);
-    delta.k[1] = (float)((double)(dampDt) * TargetSpeed.k[1] + delta.k[1]);
-    delta.k[2] = (float)((double)(dampDt) * TargetSpeed.k[2] + delta.k[2]);
+    delta.k[0] = (float)((double)dampDt * TargetSpeed.k[0] + delta.k[0]);
+    delta.k[1] = (float)((double)dampDt * TargetSpeed.k[1] + delta.k[1]);
+    delta.k[2] = (float)((double)dampDt * TargetSpeed.k[2] + delta.k[2]);
 
     float const negDampDt = -(DampFactor * dt);
-    delta.k[0] = (float)((double)(negDampDt) * Core->Speed.x + delta.k[0]);
-    delta.k[1] = (float)((double)(negDampDt) * Core->Speed.y + delta.k[1]);
-    delta.k[2] = (float)((double)(negDampDt) * Core->Speed.z + delta.k[2]);
+    delta.k[0] = (float)((double)negDampDt * Core->Speed.x + delta.k[0]);
+    delta.k[1] = (float)((double)negDampDt * Core->Speed.y + delta.k[1]);
+    delta.k[2] = (float)((double)negDampDt * Core->Speed.z + delta.k[2]);
 
     // Per-axis force clamp, z to x. Delta becomes a velocity increment Delta*IDt, so its force
     // is Mass*Delta*IDt^2 and the clamp the inverse, InvMass*Dt^2*bound.
     {
         // x87: IDt squared stays on the stack across the loop.
-        double const iDtSquared = (double)(iDt) * iDt;
+        double const iDtSquared = (double)iDt * iDt;
         for (int axis = 2; axis >= 0; --axis)
         {
-            double const axisForce = fabs((double)(Core->Mass) * delta.k[axis] * iDtSquared);
+            double const axisForce = fabs((double)Core->Mass * delta.k[axis] * iDtSquared);
             if (!(axisForce >= MaxTranslationForce.k[axis]))
                 continue;
 
@@ -348,7 +348,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
             double clamped = (double)Core->InvMass * dt * dt * MaxTranslationForce.k[axis];
             if (!(delta.k[axis] >= 0.0f))
                 clamped = -clamped;
-            delta.k[axis] = (float)(clamped);
+            delta.k[axis] = (float)clamped;
         }
     }
 
@@ -376,7 +376,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
         + (double)(rotError.k[0]) * rotError.k[0];
 
     // A NaN length teleports too, hence !(>=) rather than <.
-    if (!((double)(DeltaOrientation) * DeltaOrientation >= rotQuadLength))
+    if (!((double)DeltaOrientation * DeltaOrientation >= rotQuadLength))
     {
         beam_to_target(eventSim, 1);
         return;
@@ -385,13 +385,13 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     // ---- 5. Angular servo ----
     // The dot product picks which double-cover representation the asin reduction landed on.
     double const quatDot =
-        (((double)(Core->QWorldFCoreNext.w) * CurrentTargetQuat.w
-          + (double)(Core->QWorldFCoreNext.z) * CurrentTargetQuat.z)
-         + (double)(Core->QWorldFCoreNext.y) * CurrentTargetQuat.y)
-        + (double)(CurrentTargetQuat.x) * Core->QWorldFCoreNext.x;
+        (((double)Core->QWorldFCoreNext.w * CurrentTargetQuat.w
+          + (double)Core->QWorldFCoreNext.z * CurrentTargetQuat.z)
+         + (double)Core->QWorldFCoreNext.y * CurrentTargetQuat.y)
+        + (double)CurrentTargetQuat.x * Core->QWorldFCoreNext.x;
 
     // Negated on dot >= 0, kept on dot < 0 or unordered, as in retail.
-    double rotScale = (double)(iDt) * TorqueFactor;
+    double rotScale = (double)iDt * TorqueFactor;
     if (quatDot >= 0.0)
         rotScale = -rotScale;
 
@@ -402,7 +402,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
 
     // As in the original, rotation is damped with DampFactor, the linear factor; the golem
     // never reads AngularDampFactor, which only the IVP_Controller_Motion servo uses.
-    double const negDamp = -(double)(DampFactor);
+    double const negDamp = -(double)DampFactor;
     float rotDelta[3];
     rotDelta[0] = (float)(negDamp * Core->RotSpeed.x + rotError.k[0]);
     rotDelta[1] = (float)(negDamp * Core->RotSpeed.y + rotError.k[1]);
@@ -416,7 +416,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
                                             Core->InvRotInertia.z};
         for (int axis = 2; axis >= 0; --axis)
         {
-            double const axisTorque = (double)(iDt) * rotInertiaAxis[axis] * rotDelta[axis];
+            double const axisTorque = (double)iDt * rotInertiaAxis[axis] * rotDelta[axis];
             if (!(fabs(axisTorque) >= MaxTorque.k[axis]))
                 continue;
 
@@ -424,7 +424,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
             double clamped = (double)invRotInertiaAxis[axis] * dt * MaxTorque.k[axis];
             if (!(axisTorque >= 0.0))
                 clamped = -clamped;
-            rotDelta[axis] = (float)(clamped);
+            rotDelta[axis] = (float)clamped;
         }
     }
 
@@ -503,13 +503,13 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
 
     // One x87 chain, ((tb - psi_tb) + to) - psi_to, times IDeltaTime, rounded only at the end.
     float const alpha = (float)(
-        (((double)(env->current_time.time_base) - core->TimeOfLastPsi.time_base)
+        (((double)env->current_time.time_base - core->TimeOfLastPsi.time_base)
          + env->current_time.time_offset - core->TimeOfLastPsi.time_offset)
         * core->IDeltaTime);
 
     // The same difference without the scale, for the position extrapolation.
     float const dTime = (float)(
-        ((double)(env->current_time.time_base) - core->TimeOfLastPsi.time_base)
+        ((double)env->current_time.time_base - core->TimeOfLastPsi.time_base)
         + env->current_time.time_offset - core->TimeOfLastPsi.time_offset);
 
     IVP_U_Quat interpQuat;
@@ -530,7 +530,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     // ---- Widen the hull margin, in retail's write order ----
     IVP_Hull_Manager& hull = object->hull_manager;
     // x87: one extended sum, rounded at the stores.
-    float const newOuter = (float)((double)(hull.AccumulatedDeltaA) + 0.01f);
+    float const newOuter = (float)((double)hull.AccumulatedDeltaA + 0.01f);
     hull.OuterGradient = 0.0f;
     hull.AccumulatedDeltaA = newOuter;
     hull.InnerGradient = 0.0f;

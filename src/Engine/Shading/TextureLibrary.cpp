@@ -433,7 +433,7 @@ namespace
         // and the epsilon is subtracted in double. The count is a frame vector's size, below
         // 2^31, so its conversion is exact in every precision mode.
         const double epsilon = 1e-6;
-        return static_cast<double>((long long)count) / rate - epsilon;
+        return (double)(long long)count / rate - epsilon;
     }
 
     void RecomputePlaybackDuration(TexturePlayback* entry)
@@ -447,7 +447,7 @@ namespace
     {
         // The low 32 bits of a truncating signed 64-bit conversion (the integer-indefinite
         // value for NaN and overflow).
-        return (unsigned int)static_cast<long long>(value);
+        return (unsigned int)(long long)value;
     }
 } // namespace
 
@@ -526,7 +526,7 @@ void TexturePlayback::Advance(float milliseconds)
             clamped = next;
         if (!(clamped > zero))
             clamped = zero;
-        seconds = static_cast<float>(clamped);
+        seconds = (float)clamped;
         break;
     }
     case TEXTURE_WRAP_LOOP:
@@ -546,7 +546,7 @@ void TexturePlayback::Advance(float milliseconds)
         else if (*direction > zero && roundedNext > *duration)
             reflection = 2;
         else
-            seconds = static_cast<float>(roundedNext);
+            seconds = (float)roundedNext;
         if (reflection == 0)
             break;
 

@@ -20,7 +20,7 @@ namespace
         if (len + 1 >= pathChars)
             len = pathChars - 2;
         if (len > 0 && (path[len - 1] == '\\' || path[len - 1] == '/'))
-            len = len - 1;
+            --len;
         path[len] = '\\';
         path[len + 1] = '\0';
         return len;
@@ -191,7 +191,7 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         CopyNestedLastError();
         return -1;
     }
-    return (int)((unsigned long)(found));
+    return (int)((unsigned long)found);
 }
 
 int DACOM_API CDosFileSystem::FindNext(unsigned long handle, WIN32_FIND_DATAA* findData)

@@ -2689,13 +2689,13 @@ void CNNPreferences::RefreshRows(int id)
             if (row.Slider != 0)
             {
                 m_OptScroll[index]->SetProperty(
-                    0x38, (uintptr_t)static_cast<int>(static_cast<double>(option->Applied) * 100.0), 0);
+                    0x38, (uintptr_t)(int)((double)option->Applied * 100.0), 0);
                 m_OptScroll[index]->ShowAndActivate();
             }
             else
             {
                 // Only "greater than 0.999" is on.
-                int const on = static_cast<double>(option->Applied) > 0.999 ? 1 : 0;
+                int const on = (double)option->Applied > 0.999 ? 1 : 0;
                 m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)on, 0);
                 m_OptToggle[index]->ShowAndActivate();
                 GetIDsStringWWithRawFallback(on != 0 ? 0x65fu : 0x67au, text, 0x40);
@@ -2712,7 +2712,7 @@ void CNNPreferences::RefreshRows(int id)
             if (option == nullptr)
                 break;
             wchar_t value[0x40];
-            swprintf(value, 0x40, L"%3.2f", static_cast<double>(option->Applied));
+            swprintf(value, 0x40, L"%3.2f", (double)option->Applied);
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(value), 0);
             m_SmallText[index]->ShowAndActivate();
             break;
@@ -2720,7 +2720,7 @@ void CNNPreferences::RefreshRows(int id)
         case 0x536:
         {
             // The video mode cycle moves to this row.
-            float const y = static_cast<float>(static_cast<double>(-index) * static_cast<double>(0.035f));
+            float const y = (float)((double)(-index) * (double)0.035f);
             SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
             float const y2 = y + y;
             SetPosition3(m_VideoBox, 0.0f, y2, 0.0f);
@@ -2799,7 +2799,7 @@ void CNNPreferences::RefreshRows(int id)
             // Difficulty 0..3 from DIFFICULTY_SCALE * 2 (the option is not null-tested here).
             float const applied = option->Applied;
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 3);
-            int const level = static_cast<int>(static_cast<double>(applied) + static_cast<double>(applied));
+            int const level = (int)((double)applied + (double)applied);
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
             m_OptScroll[index]->ShowAndActivate();
             // Ids 0x702..0x705. The original leaves the buffer as it was for any other level;
@@ -2819,11 +2819,11 @@ void CNNPreferences::RefreshRows(int id)
                 break;
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,
                                             (uintptr_t)s_SoundElementsMax);
-            float const count = static_cast<float>(GetMaxSubmittedSounds());
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)static_cast<int>(count), 0);
+            float const count = (float)GetMaxSubmittedSounds();
+            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(int)count, 0);
             m_OptScroll[index]->ShowAndActivate();
             wchar_t countText[0x40];
-            swprintf(countText, 0x40, L"%1.0f", static_cast<double>(count));
+            swprintf(countText, 0x40, L"%1.0f", (double)count);
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
             m_SmallText[index]->ShowAndActivate();
             break;
@@ -2837,7 +2837,7 @@ void CNNPreferences::RefreshRows(int id)
             {
                 PerfOption* const general = FindPerfOption("general_graphics");
                 m_OptScroll[index]->SetProperty(
-                    0x38, (uintptr_t)static_cast<int>(static_cast<double>(general->Applied) * 100.0), 0);
+                    0x38, (uintptr_t)(int)((double)general->Applied * 100.0), 0);
             }
             m_OptScroll[index]->ShowAndActivate();
             m_OptText[index]->SetWidth(0.185f);
@@ -2968,26 +2968,26 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     char const BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
     Vector const buttonExtents = {0.13f, 0.026f, 0.0f};
     Vector const keymapExtents = {0.13f, 0.025f, 0.0f};
-    float const step2 = static_cast<float>(static_cast<double>(step) + static_cast<double>(step));
-    float const step3 = static_cast<float>(static_cast<double>(step) * 3.0);
-    float const step6 = static_cast<float>(static_cast<double>(step) * 6.0);
+    float const step2 = (float)((double)step + (double)step);
+    float const step3 = (float)((double)step * 3.0);
+    float const step6 = (float)((double)step * 6.0);
     {
         Vector position = {columnX, columnY, 0.0f};
         m_PageButtons[1] = CreateButtonControl("interfaceButton", BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                              &position, nullptr, &buttonExtents, 0, 0, 0, 0, 0, 0, 0);
         m_PageButtons[1]->SetMontageMode(1);
 
-        position.y = static_cast<float>(static_cast<double>(columnY) - static_cast<double>(step));
+        position.y = (float)((double)columnY - (double)step);
         m_PageButtons[0] = CreateButtonControl("keymapButton", BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                              &position, nullptr, &keymapExtents, 0, 0, 0, 0, 0, 0, 0);
         m_PageButtons[0]->SetMontageMode(1);
 
-        position.y = static_cast<float>(static_cast<double>(columnY) - static_cast<double>(step2));
+        position.y = (float)((double)columnY - (double)step2);
         m_PageButtons[2] = CreateButtonControl("VideoButton", BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                              &position, nullptr, &buttonExtents, 0, 0, 0, 0, 0, 0, 0);
         m_PageButtons[2]->SetMontageMode(1);
 
-        position.y = static_cast<float>(static_cast<double>(columnY) - static_cast<double>(step3));
+        position.y = (float)((double)columnY - (double)step3);
         m_PageButtons[3] = CreateButtonControl("AudioButton", BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                              &position, nullptr, &buttonExtents, 0, 0, 0, 0, 0, 0, 0);
         m_PageButtons[3]->SetMontageMode(1);
@@ -2995,13 +2995,12 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         if (m_InGame == 0)
         {
             // No SetMontageMode for this one.
-            position.y = static_cast<float>(static_cast<double>(columnY) -
-                                             static_cast<double>(step) * 4.0);
+            position.y = (float)((double)columnY - (double)step * 4.0);
             m_PageButtons[4] = CreateButtonControl("CreditsButton", BUTTON_MESH, nullptr, "ui_select_item",
                                                  nullptr, &position, nullptr, &buttonExtents, 0, 0, 0, 0, 0, 0, 0);
         }
 
-        position.y = static_cast<float>(static_cast<double>(columnY) - static_cast<double>(step6));
+        position.y = (float)((double)columnY - (double)step6);
         m_PageButtons[5] = CreateButtonControl("MainMenuButton", BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                              &position, nullptr, &buttonExtents, 0, 0, 0, 0, 0, 0, 0);
         m_PageButtons[5]->SetMontageMode(1);
@@ -3010,9 +3009,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     // The captions, 0.258 x 0.03, scale 1.25, at the double Y + 0.015 minus the same step
     // multiples.
     {
-        double const textBase = static_cast<double>(columnY) + 0.015;
-        Vector position = {static_cast<float>(static_cast<double>(columnX) - 0.13),
-                           static_cast<float>(textBase), 0.0f};
+        double const textBase = (double)columnY + 0.015;
+        Vector position = {(float)((double)columnX - 0.13),
+                           (float)textBase, 0.0f};
         float const textWidth = 0.258f;
         float const textHeight = 0.03f;
         float const textScale = 1.25f;
@@ -3021,17 +3020,17 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                          textHeight, textScale, IDS_GENERAL, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[1]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        position.y = static_cast<float>(textBase - static_cast<double>(step));
+        position.y = (float)(textBase - (double)step);
         m_PageTexts[0] = CreateTextControl("keymapText", "ButtonText", &position, nullptr, textWidth, textHeight,
                                          textScale, IDS_CONTROLS, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[0]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        position.y = static_cast<float>(textBase - static_cast<double>(step2));
+        position.y = (float)(textBase - (double)step2);
         m_PageTexts[2] = CreateTextControl("VideoText", "ButtonText", &position, nullptr, textWidth, textHeight,
                                          textScale, IDS_PERFORMANCE, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[2]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        position.y = static_cast<float>(textBase - static_cast<double>(step3));
+        position.y = (float)(textBase - (double)step3);
         m_PageTexts[3] = CreateTextControl("AudioText", "ButtonText", &position, nullptr, textWidth, textHeight,
                                          textScale, IDS_AUDIO, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[3]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
@@ -3039,14 +3038,14 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         unsigned mainMenuIDs = 0x58b;
         if (m_InGame == 0)
         {
-            position.y = static_cast<float>(textBase - static_cast<double>(step) * 4.0);
+            position.y = (float)(textBase - (double)step * 4.0);
             m_PageTexts[4] = CreateTextControl("CreditsText", "ButtonText", &position, nullptr, textWidth,
                                              textHeight, textScale, IDS_CREDITS, FONT_ALIGN_CENTER, 0, 1);
             m_PageTexts[4]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
             mainMenuIDs = 0x533;
         }
 
-        position.y = static_cast<float>(textBase - static_cast<double>(step6));
+        position.y = (float)(textBase - (double)step6);
         m_PageTexts[5] = CreateTextControl("mainMenuText", "ButtonText", &position, nullptr, textWidth,
                                          textHeight, textScale, mainMenuIDs, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[5]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
@@ -3058,18 +3057,15 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     if (m_InGame == 0)
         rowY = 0.205f;
     LoadOptList(g_OptListPath);
-    float const scrollRowY = static_cast<float>(static_cast<double>(rowY) +
-                                                static_cast<double>(0.007f));
+    float const scrollRowY = (float)((double)rowY + (double)0.007f);
 
     // Fourteen option rows. offset = float(index * 0.035f); TY below is
     // rowTextY = float(rowY - offset).
     char name[0x100];
     for (int index = 0; index < 14; ++index)
     {
-        float const offset = static_cast<float>(static_cast<double>(index) *
-                                                static_cast<double>(0.035f));
-        float const rowTextY = static_cast<float>(static_cast<double>(rowY) -
-                                                  static_cast<double>(offset));
+        float const offset = (float)((double)index * (double)0.035f);
+        float const rowTextY = (float)((double)rowY - (double)offset);
 
         // {-0.03, TY, 0}, 0.215 x 0.03, scale 1.43.
         sprintf(name, "opt_titleText %d", index);
@@ -3098,8 +3094,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
         // {0.28, TY - 0.003f, 0}, 0.22 x 0.03, scale 0.9.
         sprintf(name, "opt_toggleText %d", index);
-        float const toggleTextY = static_cast<float>(static_cast<double>(rowTextY) -
-                                                     static_cast<double>(0.003f));
+        float const toggleTextY = (float)((double)rowTextY - (double)0.003f);
         Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
         m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr, 0.22f,
                                                  0.03f, 0.9f, 0, FONT_ALIGN_END, 0, 0);
@@ -3108,7 +3103,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         sprintf(name, "opt_scroll %d", index);
         Vector const scrollPosition = {
             0.19f,
-            static_cast<float>(static_cast<double>(scrollRowY) - static_cast<double>(offset)),
+            (float)((double)scrollRowY - (double)offset),
             -1.0f};
         m_OptScroll[index] = CreateUIScroll(name, &scrollPosition, 0.24f,
                                           0.014f, 0, 100, 1, 1);
@@ -3124,8 +3119,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
         // {0.26, TY + 0.017f, 0} (left) and {0.359, same, 0} (right).
         sprintf(name, "opt_scrollTextLeft %d", index);
-        float const scrollTextY = static_cast<float>(static_cast<double>(rowTextY) +
-                                                     static_cast<double>(0.017f));
+        float const scrollTextY = (float)((double)rowTextY + (double)0.017f);
         Vector const leftRow = {0.26f, scrollTextY, 0.0f};
         m_ScrollTextLeft[index] = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
                                                   0.02f, 0.8f, 0, FONT_ALIGN_START, 0, 0);
@@ -3225,7 +3219,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     {
         sprintf(name, "IGroup_Btn_Row%d", group);
         Vector const tabPosition = {
-            static_cast<float>(static_cast<double>(group) * 0.175 - 0.03), 0.19f,
+            (float)((double)group * 0.175 - 0.03), 0.19f,
             0.0f};
         Vector const tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(
@@ -3255,7 +3249,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     // (k + 0.5) * double(0.0295f) below double(0.128f) / double(0.133f).
     for (int row = 0; row < 13; ++row)
     {
-        float const buttonY = static_cast<float>(0.1745 - static_cast<double>(row - 1) * 0.059);
+        float const buttonY = (float)(0.1745 - (double)(row - 1) * 0.059);
         Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
         // {0.34, BY, -1}, half extents {0.15, 0.0295, 0}.
@@ -3272,14 +3266,13 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             name, "ui_select_item", &altPosition, &rowExtents, 0, 0, 0, 0, 0);
         m_KeyAltBtnRows[row]->SetEdgeMask(0);
 
-        double const captionOffset = (static_cast<double>(row) + 0.5) *
-                                     static_cast<double>(0.0295f);
+        double const captionOffset = ((double)row + 0.5) * (double)0.0295f;
 
         // {-0.014, float(double(0.128f) - offset), 0}, 0.196 x 0.03, scale 1.1.
         sprintf(name, "ICommand_Row%d", row);
         Vector const commandPosition = {
             -0.014f,
-            static_cast<float>(static_cast<double>(0.128f) - captionOffset),
+            (float)((double)0.128f - captionOffset),
             0.0f};
         m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
                                              0.03f, 1.1f, 0, FONT_ALIGN_START, 0, 0);
@@ -3287,8 +3280,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_CommandRows[row]->SetHoverPulse(0);
 
         // {0.17 / 0.316, float(double(0.133f) - offset), 0}, 0.145 x 0.017, scale 1.1.
-        float const keyY = static_cast<float>(static_cast<double>(0.133f) -
-                                              captionOffset);
+        float const keyY = (float)((double)0.133f - captionOffset);
         sprintf(name, "IKey_Row%d", row);
         Vector const keyPosition = {0.17f, keyY, 0.0f};
         m_KeyRows[row] = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f,
@@ -3317,7 +3309,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         sprintf(name, "Istatics_Row%d", row);
         Vector const staticPosition = {
             0.287f,
-            static_cast<float>(0.1745 - static_cast<double>(row - 1) * 0.059), -1.0f};
+            (float)(0.1745 - (double)(row - 1) * 0.059), -1.0f};
         Vector const staticExtents = {0.53f, 0.0295f, 0.0f};
         m_StaticRows[row] = CreateWireStaticControl(name, &staticPosition, &staticExtents, 0, 0, 0, 1);
     }

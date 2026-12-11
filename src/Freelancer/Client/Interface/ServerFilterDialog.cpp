@@ -180,7 +180,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Edit->SetAlignMode(RICH_ALIGN_MIDDLE);
     }
 
-    g_ServerFilterRowCounter = g_ServerFilterRowCounter + 1;
+    ++g_ServerFilterRowCounter;
 }
 
 // Retail: 0x00562fd0

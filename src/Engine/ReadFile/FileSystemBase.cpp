@@ -47,7 +47,7 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
     // Absolute (leading separator or drive colon) -> strncpy.
     if (rel[0] != '\0' && (IsJoinSeparator(rel[0]) || rel[1] == ':'))
     {
-        std::strncpy(out, rel, (size_t)(outChars));
+        std::strncpy(out, rel, (size_t)outChars);
         out[outChars - 1] = '\0';
         return 1;
     }
@@ -61,7 +61,7 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
             return 0;
         out[length] = value;
         value = root[length + 1];
-        length = length + 1;
+        ++length;
     }
 
     // Ensure one separator after the root (even for an empty root).
@@ -103,7 +103,7 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars)
     const long remaining = (long)((out + outChars) - cursor);
     if (remaining > 1)
     {
-        std::strncpy(cursor, rel, (size_t)(remaining));
+        std::strncpy(cursor, rel, (size_t)remaining);
         out[outChars - 1] = '\0';
         return 1;
     }
@@ -149,7 +149,7 @@ unsigned long CFileSystemBase::NestedHandle(unsigned long handle) const
 {
     if (handle != 0)
         return handle;
-    return (unsigned long)(m_FileHandle);
+    return (unsigned long)m_FileHandle;
 }
 
 void CFileSystemBase::CopyNestedLastError()
@@ -175,14 +175,14 @@ Genresult DACOM_API CFileSystemBase::QueryInterface(const char* iid, void** out)
 
 unsigned long DACOM_API CFileSystemBase::AddRef()
 {
-    m_RefCount = m_RefCount + 1;
+    ++m_RefCount;
     return m_RefCount;
 }
 
 unsigned long DACOM_API CFileSystemBase::Release()
 {
     if (m_RefCount != 0)
-        m_RefCount = m_RefCount - 1;
+        --m_RefCount;
     const unsigned long remaining = m_RefCount;
     if (remaining == 0)
     {
@@ -195,7 +195,7 @@ unsigned long DACOM_API CFileSystemBase::Release()
 
 int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
 {
-    const unsigned long current = (unsigned long)(m_FileHandle);
+    const unsigned long current = (unsigned long)m_FileHandle;
     if (handle == 0 || handle == current)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -233,7 +233,7 @@ int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned
     }
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr)
-        return (int)(size);
+        return (int)size;
     unsigned long got = 0;
     if (open->View != nullptr)
     {
@@ -288,15 +288,15 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     unsigned long high = 0;
     if (highPtr != nullptr)
         high = *highPtr;
-    else if ((long)(offLow) < 0)
+    else if ((long)offLow < 0)
         high = 0xFFFFFFFF;
-    unsigned long long target = ((unsigned long long)(high) << 32) | offLow;
+    unsigned long long target = ((unsigned long long)high << 32) | offLow;
     if (origin == FILE_CURRENT)
     {
         unsigned long currentHigh = 0;
         const unsigned long currentLow = (unsigned long)(
             GetFilePosition(handle, &currentHigh));
-        target = target + (((unsigned long long)(currentHigh) << 32) | currentLow);
+        target = target + (((unsigned long long)currentHigh << 32) | currentLow);
     }
     else if (origin == FILE_END)
     {
@@ -305,9 +305,9 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
         unsigned long sizeHigh = 0;
         const unsigned long sizeLow =
             GetSize(handle, &sizeHigh);
-        target = (((unsigned long long)(sizeHigh) << 32) | sizeLow) - target;
+        target = (((unsigned long long)sizeHigh << 32) | sizeLow) - target;
     }
-    const unsigned long newLow = (unsigned long)(target);
+    const unsigned long newLow = (unsigned long)target;
     const unsigned long newHigh = (unsigned long)(target >> 32);
 
     DosOpenFile* open = FindOpenFile(handle);
@@ -324,7 +324,7 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     }
     if (highPtr != nullptr)
         *highPtr = newHigh;
-    return (int)(newLow);
+    return (int)newLow;
 }
 
 int DACOM_API CFileSystemBase::SetEndOfFile(unsigned long)
@@ -406,7 +406,7 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
     DosMapToken* token = new DosMapToken();
     token->Open = open;
     m_MapTokens.push_back(token);
-    return (int)(token);
+    return (int)token;
 }
 
 int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
@@ -554,7 +554,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
     const DWORD attr = GetFileAttributesA(resolved);
     if (attr == INVALID_FILE_ATTRIBUTES)
         CopyNestedLastError();
-    return (int)(attr);
+    return (int)attr;
 }
 
 int DACOM_API CFileSystemBase::SetPathAttributes(unsigned long, unsigned long)
@@ -566,7 +566,7 @@ int DACOM_API CFileSystemBase::SetPathAttributes(unsigned long, unsigned long)
 int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
 {
     if (desc == nullptr)
-        return (int)((unsigned long)(m_FileHandle));
+        return (int)((unsigned long)m_FileHandle);
     if (m_FileInstance != 0 || desc->Path == nullptr)
     {
         m_LastError = ERROR_FILE_NOT_FOUND;
@@ -591,7 +591,7 @@ int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
     }
-    return (int)((unsigned long)(opened));
+    return (int)((unsigned long)opened);
 }
 
 int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned long* highOut)
@@ -606,18 +606,18 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
         m_LastError = 0xFFFFFFFF;
         return -1;
     }
-    return (int)(open->Pos);
+    return (int)open->Pos;
 }
 
 void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars)
 {
     long count = (long)(std::strlen(m_RootPath)) + 1;
-    if ((long)(maxChars) < count)
-        count = (long)(maxChars);
+    if ((long)maxChars < count)
+        count = (long)maxChars;
     if (count <= 0 || out == nullptr)
         return;
-    std::memcpy(out, m_RootPath, (size_t)(count));
-    if (m_PathPrefix != 0 && count > (long)(m_PathPrefix))
+    std::memcpy(out, m_RootPath, (size_t)count);
+    if (m_PathPrefix != 0 && count > (long)m_PathPrefix)
     {
         out[m_PathPrefix] = '\0';
         return;
@@ -646,8 +646,7 @@ int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long arg0, unsigned
 
 int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
-    return JoinRoot(m_RootPath + m_PathPrefix, src,
-                    dest, (long)(destChars));
+    return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars);
 }
 
 void CFileSystemBase::CloseMappedFile()
@@ -684,7 +683,7 @@ HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* 
     if (file == INVALID_HANDLE_VALUE)
         return INVALID_HANDLE_VALUE;
 
-    const unsigned long key = (unsigned long)(file);
+    const unsigned long key = (unsigned long)file;
     if (m_OpenFiles.find(key) != m_OpenFiles.end())
         return INVALID_HANDLE_VALUE;
     DosOpenFile* open = new DosOpenFile();
@@ -720,7 +719,7 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
 {
     unsigned long key = handle;
     if (key == 0)
-        key = (unsigned long)(m_FileHandle);
+        key = (unsigned long)m_FileHandle;
     if (key == 0 || key == 0xFFFFFFFF)
         return nullptr;
     std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.find(key);
@@ -732,7 +731,7 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
 void CFileSystemBase::AdoptCurrentFile(HANDLE opened)
 {
     m_FileHandle = opened;
-    DosOpenFile* open = FindOpenFile((unsigned long)(opened));
+    DosOpenFile* open = FindOpenFile((unsigned long)opened);
     if (open == nullptr)
     {
         m_MappingHandle = nullptr;
@@ -762,7 +761,7 @@ int CFileSystemBase::DropMapToken(unsigned long token)
         if ((unsigned long)(m_MapTokens[index]) == token)
         {
             delete m_MapTokens[index];
-            m_MapTokens.erase(m_MapTokens.begin() + (int)(index));
+            m_MapTokens.erase(m_MapTokens.begin() + (int)index);
             return 1;
         }
     }

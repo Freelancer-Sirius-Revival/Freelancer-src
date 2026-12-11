@@ -115,8 +115,8 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                 Movie_FieldLimbsEqual((int)state->Denominators[bufferIndex - 1], (int)buffer, field) == 0)
             {
                 storedIndex = liveCount;
-                liveCount = liveCount + 1;
-                bufferIndex = bufferIndex + 1;
+                ++liveCount;
+                ++bufferIndex;
             }
             else
             {
@@ -131,8 +131,8 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
             state->Success = combined;
             queued->InverseIndex = storedIndex;
             queued->State = recordState;
-            recordIndex = recordIndex + 1;
-            remaining = remaining - 1;
+            ++recordIndex;
+            --remaining;
         }
 
         if (liveCount != 0)
@@ -160,8 +160,8 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                     {
                         step = 1;
                     }
-                    up = up + 1;
-                    left = left - 1;
+                    ++up;
+                    --left;
                     state->Success = step;
                 }
             }
@@ -197,7 +197,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                     {
                         step = 1;
                     }
-                    down = down - 1;
+                    --down;
                     state->Success = step;
                 }
             }
@@ -371,7 +371,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
             combined = 1;
         }
         state->Success = combined;
-        index = index + 1;
+        ++index;
     }
 }
 
@@ -435,7 +435,7 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, MovieExponen
         result = 1;
     }
     state->Success = (int)result;
-    state->Depth = state->Depth - 1;
+    --state->Depth;
     return (long)result;
 }
 
@@ -720,10 +720,10 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
     while (significant != 0)
     {
         unsigned int limb = exponent[significant - 1];
-        significant = significant - 1;
+        --significant;
         if (limb != 0)
         {
-            significant = significant + 1;
+            ++significant;
             break;
         }
     }
@@ -807,7 +807,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                     Movie_MultiplyTermsModulo(cursor, cursor + 0x145, high + 1, high + 0x145, dest, context, work + 0x53c0);
                     Movie_EvaluateWindow(dest, context[0x40], next, (unsigned char*)(next + 0x145), dispatch);
                     cursor = next;
-                    left = left - 1;
+                    --left;
                 }
             }
         }
@@ -833,7 +833,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                     unsigned int* slot = Movie_ExponentSlot(work, quarter >> 1);
                     Movie_MultiplyTermsModulo(slot, slot + 0x145, slot, slot + 0x145, dest, context, work + 0x53c0);
                 }
-                multiplyCount = multiplyCount + 1;
+                ++multiplyCount;
             }
             extra = 1;
             accum = window - quarter * 4;
@@ -848,7 +848,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                 Movie_MultiplyFactorModulo(dest, slot, slot + 0x145, dest, context, work + 0x53c0);
             }
             squareCount = 2;
-            multiplyCount = multiplyCount + 1;
+            ++multiplyCount;
             extra = 0;
             accum = 1;
         }
@@ -862,8 +862,8 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
         {
             while (accum < half && bitCursor != 0)
             {
-                bitCursor = bitCursor - 1;
-                extra = extra + 1;
+                --bitCursor;
+                ++extra;
                 unsigned int bit = (exponent[bitCursor >> 5] >> (bitCursor & 0x1f)) & 1;
                 accum = bit + accum * 2;
             }
@@ -882,7 +882,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                             Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                         }
                         extra = (int)((unsigned int)extra - 1);
-                        steps = steps - 1;
+                        --steps;
                     }
                 }
                 if (doReal != 0)
@@ -891,7 +891,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                     unsigned int* slot = Movie_ExponentSlot(work, index);
                     Movie_MultiplyFactorModulo(dest, slot, slot + 0x145, dest, context, work + 0x53c0);
                 }
-                multiplyCount = multiplyCount + 1;
+                ++multiplyCount;
                 accum = 0;
             }
             if (extra != 0)
@@ -903,7 +903,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                     {
                         Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                     }
-                    extra = extra - 1;
+                    --extra;
                 }
             }
             if (bitCursor == 0)
@@ -921,7 +921,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
             bestMultiplies = multiplyCount;
             bestSquares = squareCount;
         }
-        width = width + 1;
+        ++width;
         if (width > 8)
         {
             break;

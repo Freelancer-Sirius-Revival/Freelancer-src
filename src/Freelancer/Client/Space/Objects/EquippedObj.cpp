@@ -116,7 +116,7 @@ EquippedFuseList::~EquippedFuseList()
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
         delete node;
-        Count = Count - 1;
+        --Count;
         node = next;
     }
     ::operator delete(Head);
@@ -146,7 +146,7 @@ EquipFXList::~EquipFXList()
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
         ::operator delete(node);
-        Count = Count - 1;
+        --Count;
         node = next;
     }
     ::operator delete(Head);
@@ -340,7 +340,7 @@ void CClientEquippedObj::Update(float dt)
         node->Prev->Next = next;
         next->Prev = node->Prev;
         ::operator delete(node);
-        EquipFX.Count = EquipFX.Count - 1;
+        --EquipFX.Count;
         node = next;
     }
 
@@ -855,7 +855,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 if (firedFlag != 0 && firedCount < 10)
                 {
                     fired[firedCount] = launcher;
-                    firedCount = firedCount + 1;
+                    ++firedCount;
                 }
             }
         }
@@ -887,7 +887,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 if (firedFlag != 0 && firedCount < 10)
                 {
                     fired[firedCount] = launcher;
-                    firedCount = firedCount + 1;
+                    ++firedCount;
                 }
             }
         }
@@ -968,7 +968,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             if (firedCount < 10)
             {
                 fired[firedCount] = launcher;
-                firedCount = firedCount + 1;
+                ++firedCount;
             }
         }
     }
@@ -1053,7 +1053,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
     {
         if (tractor->AddTarget(TractorLootOf(*it)) == TRACTOR_OK)
-            accepted = accepted + 1;
+            ++accepted;
     }
     if (accepted <= 0)
         return -4;

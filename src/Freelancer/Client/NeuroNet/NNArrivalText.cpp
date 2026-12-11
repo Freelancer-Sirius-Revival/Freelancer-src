@@ -460,7 +460,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     // a negative result is clamped to 0.
     if (!(arrivalTime > 0.0f))
         return;
-    Delay = arrivalTime - (static_cast<float>(length) * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
+    Delay = arrivalTime - ((float)length * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
     if (Delay < 0.0f)
         Delay = 0.0f;
 }

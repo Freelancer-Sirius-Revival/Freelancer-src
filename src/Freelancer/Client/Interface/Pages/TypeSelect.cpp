@@ -393,7 +393,7 @@ void CTypeSelect::Update()
     // pending command becomes the next state.
     if (!(m_AnimTime <= -0.90000000000000002))
         return;
-    m_Phase = m_Phase + 1;
+    ++m_Phase;
     for (unsigned index = 0; index < 5; ++index)
     {
         m_Buttons[index].HideAndDeactivate();

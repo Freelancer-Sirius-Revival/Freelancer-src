@@ -73,7 +73,7 @@ namespace AlchemyImpl
     // precision control, so it takes a double.
     static long RampFtol(double value)
     {
-        return (long)static_cast<long long>(value);
+        return (long)(long long)value;
     }
 
     // CPUID leaf 1, feature bit 25: SSE.
@@ -965,12 +965,11 @@ namespace AlchemyImpl
 
         // The next value is rounded to float; the floor value, u and w stay on the x87
         // stack, hence double here.
-        const float nextValue =
-            static_cast<float>(TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime));
+        const float nextValue = (float)TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime);
         const double floorValue = TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
         const double floorTime = m_Keys.At(index).Time;
         const double u = ((double)outerTime - floorTime) /
-                         (static_cast<double>(m_Keys.At(index + 1).Time) - floorTime);
+                         ((double)m_Keys.At(index + 1).Time - floorTime);
         const double one = RAMP_ONE;
 
         double w = u;
@@ -1958,12 +1957,12 @@ namespace AlchemyImpl
             return a->Value;
         if (b->Time == time)
             return b->Value;
-        const double span = static_cast<double>(b->Time) - a->Time;
-        const float u = static_cast<float>((static_cast<double>(time) - a->Time) / span);
+        const double span = (double)b->Time - a->Time;
+        const float u = (float)(((double)time - a->Time) / span);
         const unsigned long outBits = BitCast<unsigned long>(a->OutSlope);
         if (outBits == 0xFFFFFFFF)
             return a->Value;
-        const double u2 = static_cast<double>(u) * u;
+        const double u2 = (double)u * u;
         const double u3 = u * u2;
         const double twoU3 = u3 + u3;
         const double threeU2 = u2 * 3.0f;
@@ -2012,30 +2011,30 @@ namespace AlchemyImpl
             const unsigned long mode = loop & LOOP_BEFORE_MASK;
             if (mode == 0)
                 return v0;
-            const double rel = static_cast<double>(time) - t0;
-            const float relF = static_cast<float>(rel);
-            const float fm = static_cast<float>(std::fmod(rel, static_cast<double>(span)));
-            double q = static_cast<double>(relF) / span;
+            const double rel = (double)time - t0;
+            const float relF = (float)rel;
+            const float fm = (float)std::fmod(rel, (double)span);
+            double q = (double)relF / span;
             if (q < 0.0f)
                 q = q - 1.0f;
-            const float n = static_cast<float>(RampFtol(q));
+            const float n = (float)RampFtol(q);
             switch (mode)
             {
             case LOOP_BEFORE_REPEAT:
-                time = static_cast<float>(static_cast<double>(fm) + tl);
+                time = static_cast<float>((double)fm + tl);
                 break;
             case LOOP_BEFORE_REPEAT_OFFSET:
-                time = static_cast<float>(static_cast<double>(fm) + tl);
-                offset = static_cast<float>((static_cast<double>(vl) - v0) * n);
+                time = static_cast<float>((double)fm + tl);
+                offset = static_cast<float>(((double)vl - v0) * n);
                 break;
             case LOOP_BEFORE_OSCILLATE:
                 if ((RampFtol(n) & 1) == 0)
-                    time = static_cast<float>(static_cast<double>(fm) + tl);
+                    time = static_cast<float>((double)fm + tl);
                 else
-                    time = static_cast<float>(static_cast<double>(t0) - fm);
+                    time = static_cast<float>((double)t0 - fm);
                 break;
             case LOOP_BEFORE_LINEAR:
-                return v0 - (static_cast<double>(t0) - time) * begin[0].InSlope;
+                return v0 - ((double)t0 - time) * begin[0].InSlope;
             default:
                 break;
             }
@@ -2045,36 +2044,36 @@ namespace AlchemyImpl
             const unsigned long mode = loop & LOOP_AFTER_MASK;
             if (mode == 0)
                 return vl;
-            const double rel = static_cast<double>(time) - t0;
-            const float relF = static_cast<float>(rel);
-            const float fm = static_cast<float>(std::fmod(rel, static_cast<double>(span)));
-            double q = static_cast<double>(relF) / span;
+            const double rel = (double)time - t0;
+            const float relF = (float)rel;
+            const float fm = (float)std::fmod(rel, (double)span);
+            double q = (double)relF / span;
             if (q < 0.0f)
                 q = q - 1.0f;
-            const float n = static_cast<float>(RampFtol(q));
+            const float n = (float)RampFtol(q);
             switch (mode)
             {
             case LOOP_AFTER_REPEAT:
-                time = static_cast<float>(static_cast<double>(fm) + t0);
+                time = static_cast<float>((double)fm + t0);
                 break;
             case LOOP_AFTER_REPEAT_OFFSET:
-                time = static_cast<float>(static_cast<double>(fm) + t0);
-                offset = static_cast<float>((static_cast<double>(vl) - v0) * n);
+                time = static_cast<float>((double)fm + t0);
+                offset = static_cast<float>(((double)vl - v0) * n);
                 break;
             case LOOP_AFTER_OSCILLATE:
                 if ((RampFtol(n) & 1) == 0)
-                    time = static_cast<float>(static_cast<double>(fm) + t0);
+                    time = static_cast<float>((double)fm + t0);
                 else
-                    time = static_cast<float>(static_cast<double>(tl) - fm);
+                    time = static_cast<float>((double)tl - fm);
                 break;
             case LOOP_AFTER_LINEAR:
-                return vl - (static_cast<double>(tl) - time) * lastKey->OutSlope;
+                return vl - ((double)tl - time) * lastKey->OutSlope;
             default:
                 break;
             }
         }
 
-        const long guess = RampFtol((static_cast<double>(time) - t0) / span * last);
+        const long guess = RampFtol(((double)time - t0) / span * last);
         const Key* probe = begin + guess;
         const Key* segmentA = nullptr;
         const Key* segmentB = nullptr;

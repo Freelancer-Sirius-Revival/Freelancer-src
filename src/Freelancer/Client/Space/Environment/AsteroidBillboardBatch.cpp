@@ -146,7 +146,7 @@ namespace
         int bits = BitCast<int>(lenSq);
         int const guess = 0x5f3759df - (bits >> 1);
         float y = BitCast<float>(guess);
-        double const step = 1.5 - static_cast<double>(y) * y * lenSq * 0.5;
+        double const step = 1.5 - (double)y * y * lenSq * 0.5;
         return step * y;
     }
 
@@ -505,9 +505,9 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     // D3DRS_AMBIENT bytes as floats into outCorner0.
     unsigned char ambient[3];
     EngineLightGetAmbientRGBBytes(ambient);
-    outCorner0[0] = static_cast<float>(ambient[0]);
-    outCorner0[1] = static_cast<float>(ambient[1]);
-    outCorner0[2] = static_cast<float>(ambient[2]);
+    outCorner0[0] = (float)ambient[0];
+    outCorner0[1] = (float)ambient[1];
+    outCorner0[2] = (float)ambient[2];
 
     // ambient_intensity * 1/255.
     float const ambientScale = m_AmbientIntensity * 0.003921568859368563f;
@@ -707,9 +707,9 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 
     // The centre of the rock sphere, m_SphereAhead ahead of the camera.
     Vector farCenter;
-    farCenter.x = static_cast<float>(static_cast<double>(forward.x) * m_SphereAhead + camPos.x);
-    farCenter.y = static_cast<float>(static_cast<double>(forward.y) * m_SphereAhead + camPos.y);
-    farCenter.z = static_cast<float>(static_cast<double>(forward.z) * m_SphereAhead + camPos.z);
+    farCenter.x = (float)((double)forward.x * m_SphereAhead + camPos.x);
+    farCenter.y = (float)((double)forward.y * m_SphereAhead + camPos.y);
+    farCenter.z = (float)((double)forward.z * m_SphereAhead + camPos.z);
 
     // right, and the block's m_Up made square to forward and right.
     Vector const right = UpdateBasis(forward);
@@ -744,9 +744,9 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
         return;
 
     // All doubles. The camera's Cut flag re-scatters every rock.
-    double const radiusSq = static_cast<double>(m_SphereRadius) * m_SphereRadius;
+    double const radiusSq = (double)m_SphereRadius * m_SphereRadius;
     unsigned char const scatterAll = camera->Cut;
-    double const fadeSq = static_cast<double>(m_SphereFadeWidth) * m_SphereFadeWidth;
+    double const fadeSq = (double)m_SphereFadeWidth * m_SphereFadeWidth;
     double const invFadeSq = 1.0 / fadeSq;
     double const innerSq = radiusSq - fadeSq;
 
@@ -883,30 +883,24 @@ Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
 {
     // right = normalise(forward x up).
     float* const up = this->m_Up;
-    double const crossX =
-        static_cast<double>(forward.y) * up[2] - static_cast<double>(forward.z) * up[1];
-    double const crossY =
-        static_cast<double>(forward.z) * up[0] - static_cast<double>(forward.x) * up[2];
-    float const crossZ = static_cast<float>(static_cast<double>(forward.x) * up[1] -
-                                            static_cast<double>(forward.y) * up[0]);
+    double const crossX = (double)forward.y * up[2] - (double)forward.z * up[1];
+    double const crossY = (double)forward.z * up[0] - (double)forward.x * up[2];
+    float const crossZ = static_cast<float>((double)forward.x * up[1] - (double)forward.y * up[0]);
     float const rightLenSq = static_cast<float>(
-        (crossX * crossX + static_cast<double>(crossZ) * crossZ) + crossY * crossY);
-    float const rightInv = static_cast<float>(BillboardInvSqrt(rightLenSq));
+        (crossX * crossX + (double)crossZ * crossZ) + crossY * crossY);
+    float const rightInv = (float)BillboardInvSqrt(rightLenSq);
     Vector right;
     right.x = static_cast<float>(crossX * rightInv);
     right.y = static_cast<float>(crossY * rightInv);
     right.z = crossZ * rightInv;
 
     // up = normalise(right x forward), written back into the block.
-    up[0] = static_cast<float>(static_cast<double>(right.y) * forward.z -
-                               static_cast<double>(right.z) * forward.y);
-    up[1] = static_cast<float>(static_cast<double>(right.z) * forward.x -
-                               static_cast<double>(forward.z) * right.x);
-    up[2] = static_cast<float>(static_cast<double>(forward.y) * right.x -
-                               static_cast<double>(right.y) * forward.x);
+    up[0] = static_cast<float>((double)right.y * forward.z - (double)right.z * forward.y);
+    up[1] = static_cast<float>((double)right.z * forward.x - (double)forward.z * right.x);
+    up[2] = static_cast<float>((double)forward.y * right.x - (double)right.y * forward.x);
     float const upLenSq = static_cast<float>(
-        (static_cast<double>(up[0]) * up[0] + static_cast<double>(up[1]) * up[1]) +
-        static_cast<double>(up[2]) * up[2]);
+        ((double)up[0] * up[0] + (double)up[1] * up[1]) +
+        (double)up[2] * up[2]);
     double const upInv = BillboardInvSqrt(upLenSq);
     up[0] = static_cast<float>(upInv * up[0]);
     up[1] = static_cast<float>(upInv * up[1]);
@@ -925,9 +919,9 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
     {
         // Anywhere inside the sphere.
         Vector const offset = RandomInsideSphere(m_SphereRadius);
-        rock->Pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
-        rock->Pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
-        rock->Pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
+        rock->Pos.x = (float)((double)farCenter.x + offset.x);
+        rock->Pos.y = (float)((double)farCenter.y + offset.y);
+        rock->Pos.z = (float)((double)farCenter.z + offset.z);
 
         // Outside the zone (immersion exactly 0) -> hidden.
         if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
@@ -958,17 +952,17 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
             }
         }
 
-        double const dx = static_cast<double>(rock->Pos.x) - farCenter.x;
-        double const dy = static_cast<double>(rock->Pos.y) - farCenter.y;
-        double const dz = static_cast<double>(rock->Pos.z) - farCenter.z;
+        double const dx = (double)rock->Pos.x - farCenter.x;
+        double const dy = (double)rock->Pos.y - farCenter.y;
+        double const dz = (double)rock->Pos.z - farCenter.z;
         distSq = (dx * dx + dz * dz) + dy * dy;
     }
     else
     {
         // Within radiusSq + 10 the rock stays.
-        double const dx = static_cast<double>(rock->Pos.x) - farCenter.x;
-        double const dy = static_cast<double>(rock->Pos.y) - farCenter.y;
-        double const dz = static_cast<double>(rock->Pos.z) - farCenter.z;
+        double const dx = (double)rock->Pos.x - farCenter.x;
+        double const dy = (double)rock->Pos.y - farCenter.y;
+        double const dz = (double)rock->Pos.z - farCenter.z;
         distSq = (dx * dx + dz * dz) + dy * dy;
         if (distSq > radiusSq + 10.0)
         {
@@ -976,10 +970,10 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
             rock->Visible = 1;
             Vector const dir = RandomOnUnitSphere();
             float const radius = m_SphereRadius;
-            float const offsetZ = static_cast<float>(static_cast<double>(radius) * dir.z);
-            rock->Pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
-            rock->Pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
-            rock->Pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
+            float const offsetZ = (float)((double)radius * dir.z);
+            rock->Pos.x = (float)((double)radius * dir.x + farCenter.x);
+            rock->Pos.y = (float)((double)radius * dir.y + farCenter.y);
+            rock->Pos.z = (float)((double)offsetZ + farCenter.z);
             rock->Alpha = 0.0f;
 
             if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
@@ -1021,16 +1015,16 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
     // too faint to draw.
     // Depth along forward; the unrounded value is compared, the float kept.
     double const depthD =
-        (static_cast<double>(rock->Pos.x - camPos.x) * forward.x +
-         static_cast<double>(rock->Pos.z - camPos.z) * forward.z) +
-        static_cast<double>(rock->Pos.y - camPos.y) * forward.y;
-    float const depth = static_cast<float>(depthD);
+        ((double)(rock->Pos.x - camPos.x) * forward.x +
+         (double)(rock->Pos.z - camPos.z) * forward.z) +
+        (double)(rock->Pos.y - camPos.y) * forward.y;
+    float const depth = (float)depthD;
 
     if (depthD > m_SphereAhead)
     {
         // Beyond the sphere centre the fade band narrows with depth.
-        double t = 1.0 - (static_cast<double>(m_SphereRadius) -
-                          (static_cast<double>(depth) - m_SphereAhead)) /
+        double t = 1.0 - ((double)m_SphereRadius -
+                          ((double)depth - m_SphereAhead)) /
                              m_SphereRadius;
         if (t > 1.0)
             t = 1.0;
@@ -1041,14 +1035,14 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
         if (!(distSq > radiusSq - bandSq))
             rock->Alpha = 1.0f;
         else
-            rock->Alpha = static_cast<float>((radiusSq - distSq) / bandSq);
+            rock->Alpha = (float)((radiusSq - distSq) / bandSq);
     }
     else
     {
         if (!(distSq > innerSq))
             rock->Alpha = 1.0f;
         else
-            rock->Alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
+            rock->Alpha = (float)((radiusSq - distSq) * invFadeSq);
     }
 
     if (rock->Alpha < 0.02f)
@@ -1059,9 +1053,9 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
         if (depth < m_NearFadeStart)
             rock->Alpha = 0.0f;
         else
-            rock->Alpha = static_cast<float>(
-                (static_cast<double>(depth) - m_NearFadeStart) /
-                (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->Alpha);
+            rock->Alpha = (float)(
+                ((double)depth - m_NearFadeStart) /
+                ((double)m_NearFadeEnd - m_NearFadeStart) * rock->Alpha);
     }
     return true;
 }

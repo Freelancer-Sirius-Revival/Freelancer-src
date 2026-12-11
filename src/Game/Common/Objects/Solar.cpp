@@ -833,7 +833,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                     continue;
                 unsigned const slot = costumeOut->AccessoryCount;
                 accessorySlots[slot] = acc->ID;
-                costumeOut->AccessoryCount = costumeOut->AccessoryCount + 1;
+                ++costumeOut->AccessoryCount;
             }
             if (costumeOut->PartIDs[1] == 0)
             {

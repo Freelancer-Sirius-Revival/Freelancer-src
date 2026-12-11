@@ -118,7 +118,7 @@ float ClampTintUpper(float v)
 
 int FloatToIntTrunc(float v)
 {
-    return static_cast<int>(v);
+    return (int)v;
 }
 
 // Part of LoadFieldINI: every non-null exclusion band freed, then the vector erased

@@ -53,7 +53,7 @@ struct CheapSet
     }
 
     // The element count; 0 while the vector has no storage.
-    int Num() const { return static_cast<int>(Items.size()); }
+    int Num() const { return (int)Items.size(); }
 
     std::vector<T> Items;
 };

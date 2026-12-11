@@ -162,7 +162,7 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
     context->ByteCountLow = newLow;
     if (newLow < length)
     {
-        context->ByteCountHigh = context->ByteCountHigh + 1;
+        ++context->ByteCountHigh;
     }
 
     if (offset != 0)
@@ -187,7 +187,7 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
             Sha1CompressSwapped(context->State, reinterpret_cast<const unsigned int*>(data));
             data = data + 0x40;
             length = length - 0x40;
-            blocks = blocks - 1;
+            --blocks;
         } while (blocks != 0);
     }
 
@@ -206,7 +206,7 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
     context->ByteCountLow = newLow;
     if (newLow < length)
     {
-        context->ByteCountHigh = context->ByteCountHigh + 1;
+        ++context->ByteCountHigh;
     }
 
     if (offset != 0)
@@ -231,7 +231,7 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
             Sha1CompressUnswapped(context->State, reinterpret_cast<const unsigned int*>(data));
             data = data + 0x40;
             length = length - 0x40;
-            blocks = blocks - 1;
+            --blocks;
         } while (blocks != 0);
     }
 

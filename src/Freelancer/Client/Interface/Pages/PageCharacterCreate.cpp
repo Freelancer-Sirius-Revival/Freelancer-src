@@ -319,7 +319,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
         // A failed load ends the text here.
         RdlClear(m_PackageDescText);
-        if (LoadIDsIntoRdl(static_cast<unsigned>(package->StridDesc), m_PackageDescText))
+        if (LoadIDsIntoRdl((unsigned)package->StridDesc, m_PackageDescText))
         {
             AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
             AppendJustify(m_StartingDesc, TEXT_JUSTIFY_LEFT);

@@ -158,7 +158,7 @@ namespace
                 const void* value0 = vector ? seed.Value0 : (const void*)(seed.Value0[0]);
                 const void* value1 = vector ? seed.Value1 : (const void*)(seed.Value1[0]);
                 const void* value2 = vector ? seed.Value2 : (const void*)(seed.Value2[0]);
-                Descriptors[index].Entry.Set((int)(seed.Type0), seed.Path, seed.ShortTag, seed.Name,
+                Descriptors[index].Entry.Set((int)seed.Type0, seed.Path, seed.ShortTag, seed.Name,
                                                seed.Metadata, value0, value1, value2);
             }
         }
@@ -350,9 +350,9 @@ namespace
 
     unsigned long NomadLockFvf(unsigned long stage)
     {
-        if ((long)(stage) > 1)
+        if ((long)stage > 1)
             return D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2;
-        if ((long)(stage) > 0)
+        if ((long)stage > 0)
             return D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
         return D3DFVF_XYZ | D3DFVF_DIFFUSE;
     }
@@ -361,8 +361,8 @@ namespace
     {
         // The difference is rounded to float, but the sign test uses the double, as in the
         // original.
-        const double wideDelta = 1.0 - (double)(value);
-        const float delta = (float)(wideDelta);
+        const double wideDelta = 1.0 - (double)value;
+        const float delta = (float)wideDelta;
         double curve;
         // Unordered skips the zero branch and takes the polynomial.
         if (wideDelta < 0.0)
@@ -370,7 +370,7 @@ namespace
         else if (delta >= 1.0f)
             curve = 1.0;
         else
-            curve = ((3.0 - 2.0 * (double)(delta)) * delta) * delta;
+            curve = ((3.0 - 2.0 * (double)delta) * delta) * delta;
         return 1.0 - curve;
     }
 
@@ -436,10 +436,9 @@ namespace
         const float normalZ = normal[2];
         *(unsigned long*)(colorOut.Pointer) = color;
         // Summation order Z, Y, then X, on the x87 stack.
-        const double zy = (double)(light->z) * normalZ +
-                          (double)(light->y) * normalY;
-        const double lit = ((zy + (double)(light->x) * normalX) + 1.0) * NOMAD_HALF;
-        if ((long)(stage) > 1)
+        const double zy = (double)light->z * normalZ + (double)light->y * normalY;
+        const double lit = ((zy + (double)light->x * normalX) + 1.0) * NOMAD_HALF;
+        if ((long)stage > 1)
         {
             const unsigned long uvOffset = indexed ? uvIndex[index] * uvStride : index * uvStride;
             const unsigned long* sourceUV = (const unsigned long*)(uvBase + uvOffset);
@@ -448,12 +447,12 @@ namespace
             destUV[1] = sourceUV[1];
         }
         // The generated coordinates go into the last texture set.
-        const long generatedStage = (long)(stage);
+        const long generatedStage = (long)stage;
         if (generatedStage > 0)
         {
             NomadCursor& generated = textureOut[generatedStage - 1];
             float* uv = (float*)(generated.Pointer + index * generated.Stride);
-            uv[0] = (float)(lit);
+            uv[0] = (float)lit;
             uv[1] = phase;
         }
         positionOut.Pointer += positionOut.Stride;
@@ -537,16 +536,15 @@ namespace
         int rootID = instanceID;
         if (g_FlmEngineOuter != nullptr)
         {
-            InstanceIndex root = g_FlmEngineOuter->GetInstanceRoot(
-                (intptr_t)(instanceID));
-            rootID = (int)((intptr_t)(root));
+            InstanceIndex root = g_FlmEngineOuter->GetInstanceRoot((intptr_t)instanceID);
+            rootID = (int)((intptr_t)root);
         }
 
         void* found = nullptr;
         if (!FlmLookupIDValue(rootID, &found))
             return defaultValue;
 
-        return BitCast<float>((unsigned long)((intptr_t)(found)));
+        return BitCast<float>((unsigned long)((intptr_t)found));
     }
 
     // The engine is read before the root lookup; a non-null context always calls
@@ -576,17 +574,16 @@ namespace
         if (secondTexture == 0)
         {
             const int byte = (int)((fade * NOMAD_HALF) * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)(byte) << 24) |
-                    ((long)(stage) > 0 ? NOMAD_COLOR_HI : NOMAD_COLOR_LO);
+            color = ((unsigned long)byte << 24) |
+                    ((long)stage > 0 ? NOMAD_COLOR_HI : NOMAD_COLOR_LO);
             phase = 1.0f;
         }
         else
         {
             const int byte = (int)(fade * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)(byte) << 24) | 0x00ffffff;
+            color = ((unsigned long)byte << 24) | 0x00ffffff;
             // The division stays in double until the result is stored as float.
-            phase = (float)(1.0 - std::fmod((double)(elapsed),
-                (double)(NOMAD_PERIOD)) / NOMAD_PERIOD);
+            phase = (float)(1.0 - std::fmod((double)elapsed, (double)NOMAD_PERIOD) / NOMAD_PERIOD);
         }
 
         VertexMemoryLock lockOut;
@@ -695,7 +692,7 @@ namespace
         mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.Positions),
             &unusedB, &unusedC, &unusedD);
         mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.PositionIndices), &indexCount);
-        arrays.IndexCount = (unsigned long)((uintptr_t)(indexCount));
+        arrays.IndexCount = (unsigned long)((uintptr_t)indexCount);
     }
 
     void MeshFinalizeIteration(IMesh* mesh)
@@ -790,8 +787,8 @@ namespace
             {
                 PipelineApplyTssTable(pipeline, stage, g_EnvMapTss0);
                 PipelineApplyTssTable(pipeline, stage + 1, g_EnvMapTss1);
-                pipeline->SetTextureStageTexture((int)(stage), (void*)(envMapResolvedHandle));
-                pipeline->SetTextureStageState((int)(stage), D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
+                pipeline->SetTextureStageTexture((int)stage, (void*)(envMapResolvedHandle));
+                pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
                 pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
                 pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
             }
@@ -951,7 +948,7 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                 for (unsigned long endpoint = 0; endpoint < 2; ++endpoint)
                 {
                     const unsigned short index = arrays.PositionIndices[edge * 2 + endpoint];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)(index) * 3,
+                    std::memcpy(dest, arrays.Positions + (unsigned long)index * 3,
                         3 * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) = color0;
                     dest += stride;
@@ -967,14 +964,14 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                 for (unsigned long slot = 0; slot < 12; ++slot)
                 {
                     const unsigned short index = arrays.PositionIndices[edge * 2 + endpoints[slot]];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)(index) * 3,
+                    std::memcpy(dest, arrays.Positions + (unsigned long)index * 3,
                         3 * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) =
                         colorSelectors[slot] == 0 ? color0 : color1;
                     if (offsets[slot] != 0)
                     {
                         float* position = (float*)(dest);
-                        const double offset = (double)(WIRE_EDGE_QUAD_HALF_OFFSET);
+                        const double offset = (double)WIRE_EDGE_QUAD_HALF_OFFSET;
                         if (offsets[slot] < 0)
                         {
                             position[0] = (float)((double)(position[0]) - offset);
@@ -1215,7 +1212,7 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 
     m_Material.Diffuse.a = base;
     m_Pipeline->SetMaterial(&m_Material);
-    if ((double)(base) < CLOAK_COLORIZE_THRESHOLD)
+    if ((double)base < CLOAK_COLORIZE_THRESHOLD)
     {
         m_AlphaBlend = 1;
         PipelineApplyRsTable(m_Pipeline, g_CloakRsBlend);
@@ -1251,7 +1248,7 @@ Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
 Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
 {
     unsigned long mask = 8;
-    if (m_AlphaBlend != 0 || (double)(m_ColorizeExtraW) < 1.0)
+    if (m_AlphaBlend != 0 || (double)m_ColorizeExtraW < 1.0)
         mask |= MATERIAL_RENDER_TRANSLUCENT;
     *out = mask;
     return GR_OK;
@@ -1412,8 +1409,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
                 submit->ReplacedMaterial->GetParameterValue(5, value.Words);
                 const float candidateOpacity = BitCast<float>(value.Words[1]);
                 // Multiply in x87 precision, then round.
-                opacity = (float)((double)(candidateOpacity) *
-                                             (double)(opacity));
+                opacity = (float)((double)candidateOpacity * (double)opacity);
             }
         }
     }
@@ -1422,7 +1418,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
-    PipelineApplyRsTable(m_Pipeline, (double)(opacity) < CLOAK_COLORIZE_THRESHOLD
+    PipelineApplyRsTable(m_Pipeline, (double)opacity < CLOAK_COLORIZE_THRESHOLD
         ? g_CloakRsBlend : g_CloakRsPlain);
     return GR_OK;
 }
@@ -1572,7 +1568,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
             if (g_FlmEngineOuter != nullptr)
                 root = g_FlmEngineOuter->GetInstanceRoot(root);
             void* found = nullptr;
-            if (FlmLookupIDValue((int)((intptr_t)(root)), &found))
+            if (FlmLookupIDValue((int)((intptr_t)root), &found))
                 name = (const char*)(found);
         }
     }
@@ -1782,11 +1778,11 @@ Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, float /*Extra
     m_SecondTexture = 1;
     Genresult bindResult = Bind(nullptr);
     Genresult verifyResult = bindResult;
-    bool failed = (long)(bindResult) < 0;
+    bool failed = (long)bindResult < 0;
     if (!failed)
     {
         verifyResult = PipelineVerifyState(m_Pipeline);
-        failed = (long)(verifyResult) < 0;
+        failed = (long)verifyResult < 0;
     }
     m_SecondTexture = failed ? 0 : 1;
     if (failed)
@@ -1802,8 +1798,8 @@ Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, float /*Extra
 Genresult DACOM_API CNomadMaterial::ResolveTextures(float delta)
 {
     if (m_NomadRegular != 0)
-        m_NomadBendElapsed = (float)((double)(delta) + m_NomadBendElapsed);
-    m_NomadElapsed = (float)((double)(delta) + m_NomadElapsed);
+        m_NomadBendElapsed = (float)((double)delta + m_NomadBendElapsed);
+    m_NomadElapsed = (float)((double)delta + m_NomadElapsed);
     return CMaterialImpl::ResolveTextures(delta);
 }
 
@@ -2069,10 +2065,10 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
 
     // As in the original, which hands GetPassCount the stack slot of context: a pass count that is
     // not written leaves the pointer's bits.
-    int layerCount = (int)((intptr_t)(context));
+    int layerCount = (int)((intptr_t)context);
     submit->ReplacedMaterial->GetPassCount(&layerCount);
-    if ((unsigned long)(layerCount) != m_ShadowLayerCount)
-        m_ShadowLayerCount = (unsigned long)(layerCount);
+    if ((unsigned long)layerCount != m_ShadowLayerCount)
+        m_ShadowLayerCount = (unsigned long)layerCount;
     ScopedComponentReference batched;
     if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
@@ -2090,7 +2086,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     int savedZFunc;
     m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
-    m_Pipeline->SetTextureStageTexture((int)(stage), (void*)(m_ShadowResolvedHandle));
+    m_Pipeline->SetTextureStageTexture((int)stage, (void*)(m_ShadowResolvedHandle));
     if (stage == 1)
     {
         IRenderPipeline* tablePipeline = m_Pipeline;
@@ -2132,7 +2128,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
             {
                 result = m_Pipeline->DrawIndexedPrimitiveVB(prim, submit->VertexListing->VertexBuffer,
                     submit->VertexListing->BaseVertex + start, count,
-                    (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
+                    (void*)((uintptr_t)submit->Indices + ibStart * 2),
                     indexSpan, 0);
             }
             if (result < 0 && submit->SourceVertices != nullptr && count != 0 && indexSpan != 0)
@@ -2145,13 +2141,13 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
                 {
                     const unsigned long grantedFvf = lockOut.Listing.Fvf;
                     const unsigned long stride = (unsigned long)(FvfStride(grantedFvf));
-                    void* destBase = (void*)((uintptr_t)(lockOut.Vertices) - stride * start);
+                    void* destBase = (void*)((uintptr_t)lockOut.Vertices - stride * start);
                     m_VertexBufferManager->CopyVertexData(destBase,
                         grantedFvf, submit->SourceVertices,
                         start, count);
                     m_VertexBufferManager->UnlockVertexMemory(&lockOut);
                     result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                        count, (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
+                        count, (void*)((uintptr_t)submit->Indices + ibStart * 2),
                         indexSpan, 0);
                 }
             }
@@ -2346,7 +2342,7 @@ void* __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
 Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
-    if ((double)(m_WireColorA) < WIRE_BLEND_THRESHOLD)
+    if ((double)m_WireColorA < WIRE_BLEND_THRESHOLD)
         PipelineApplyRsTable(m_Pipeline, g_WireRsBlend);
     else
         PipelineApplyRsTable(m_Pipeline, g_WireRsPlain);

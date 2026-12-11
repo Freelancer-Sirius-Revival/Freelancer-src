@@ -300,7 +300,7 @@ public:
     int DACOM_API SetPathAttributes(unsigned long, unsigned long) override;
     int DACOM_API GetFileSystemError() override
     {
-        return (int)(m_LastError);
+        return (int)m_LastError;
     }
     int DACOM_API OpenByDesc(FileSystemDesc* desc) override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
@@ -308,7 +308,7 @@ public:
     void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) override;
     int DACOM_API GetAccessFlags() override
     {
-        return (int)(m_AccessFlags);
+        return (int)m_AccessFlags;
     }
     // *out = m_NestedChild (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
@@ -557,7 +557,7 @@ public:
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
     {
-        return (int)(m_Access);
+        return (int)m_Access;
     }
     Genresult InitializeFromDescriptor(FileSystemDesc* desc);
 

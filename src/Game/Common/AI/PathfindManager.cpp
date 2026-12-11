@@ -424,14 +424,14 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
-        double const reachX = static_cast<double>(m_Reaction.Heading.x) * 100.0f;
-        double const reachY = static_cast<double>(m_Reaction.Heading.y) * 100.0f;
-        float const reachZ = static_cast<float>(static_cast<double>(m_Reaction.Heading.z) * 100.0f);
-        outPoint->x = static_cast<float>(reachX + xform.translation.x);
-        outPoint->y = static_cast<float>(reachY + xform.translation.y);
+        double const reachX = (double)m_Reaction.Heading.x * 100.0f;
+        double const reachY = (double)m_Reaction.Heading.y * 100.0f;
+        float const reachZ = (float)((double)m_Reaction.Heading.z * 100.0f);
+        outPoint->x = (float)(reachX + xform.translation.x);
+        outPoint->y = (float)(reachY + xform.translation.y);
         outPoint->z = reachZ + xform.translation.z;
 
-        *outScale = static_cast<float>(EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f));
+        *outScale = (float)EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f);
 
         // In a close encounter, a heading off the owner's forward by more than the 0.93f dot
         // zeroes the scale.
@@ -440,7 +440,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
             float const forwardX = -xform.rotation.e[0][2];
             double const dot = (static_cast<double>(-xform.rotation.e[2][2]) * m_Reaction.Heading.z
                                 + static_cast<double>(-xform.rotation.e[1][2]) * m_Reaction.Heading.y)
-                               + static_cast<double>(forwardX) * m_Reaction.Heading.x;
+                               + (double)forwardX * m_Reaction.Heading.x;
             if (dot < 0.93f)
             {
                 *outScale = 0.0f;
@@ -450,9 +450,9 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         // A point within 1 of the world origin still answers AVOID_POINT_NONE (unordered too).
         *outKind = AVOID_SOURCE_REACTION;
         m_LastAvoidPointKind = AVOID_SOURCE_REACTION;
-        double const lengthSq = static_cast<double>(outPoint->x) * outPoint->x
-                                + static_cast<double>(outPoint->y) * outPoint->y
-                                + static_cast<double>(outPoint->z) * outPoint->z;
+        double const lengthSq = (double)outPoint->x * outPoint->x
+                                + (double)outPoint->y * outPoint->y
+                                + (double)outPoint->z * outPoint->z;
         if (!(lengthSq > 1.0))
         {
             return AVOID_POINT_NONE;

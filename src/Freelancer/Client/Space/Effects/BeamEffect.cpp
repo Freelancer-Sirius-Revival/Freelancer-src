@@ -90,14 +90,14 @@ CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
     m_Age = -1.0f;
     m_FadeTimeLeft = -1.0f;
     m_ExtendTime = 0.1f;
-    g_BeamEffectLiveCount = g_BeamEffectLiveCount + 1;
+    ++g_BeamEffectLiveCount;
 }
 
 
 // Retail: 0x004f9510
 CBeamEffect::~CBeamEffect()
 {
-    g_BeamEffectLiveCount = g_BeamEffectLiveCount - 1;
+    --g_BeamEffectLiveCount;
 }
 
 

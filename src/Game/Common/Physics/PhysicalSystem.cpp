@@ -325,14 +325,14 @@ void CPhysicalSystem::Update(float dt)
         // the rest is clamped when strictly greater.
         if (std::isnan(dt))
             dt = 0.0f;
-        if ((double)(dt) > 0.0999)
+        if ((double)dt > 0.0999)
             dt = (float)(0.0999);
         SimulateStep(dt);
     }
     else
     {
         // Multiplayer: accumulate, and step only once above 0.0051.
-        g_PhySysSimAccumulator += (double)(dt);
+        g_PhySysSimAccumulator += (double)dt;
         if (g_PhySysSimAccumulator > 0.0051)
         {
             // Whole 0.0999 steps, each followed by a sync of the moving objects.
@@ -346,7 +346,7 @@ void CPhysicalSystem::Update(float dt)
             // The remainder, when above 1e-5f.
             if (g_PhySysSimAccumulator > (double)(1.0e-5f))
             {
-                SimulateStep((float)(g_PhySysSimAccumulator));
+                SimulateStep((float)g_PhySysSimAccumulator);
             }
             g_PhySysSimAccumulator = 0.0;
         }
@@ -375,20 +375,20 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
     // When g_BulletLengthFudge * 0.5f < length (NaN skips): length += fudge, and the start is
     // pulled back by (direction * fudge) * 0.5f.
     const float fudge = PhySys::g_BulletLengthFudge;
-    if ((double)(fudge) * 0.5f < length)
+    if ((double)fudge * 0.5f < length)
     {
-        length = (float)((double)(fudge) + length);
+        length = (float)((double)fudge + length);
         Vector scaled;
-        scaled.x = (float)((double)(fudge) * direction.x);
-        scaled.y = (float)((double)(fudge) * direction.y);
-        scaled.z = (float)((double)(fudge) * direction.z);
+        scaled.x = (float)((double)fudge * direction.x);
+        scaled.y = (float)((double)fudge * direction.y);
+        scaled.z = (float)((double)fudge * direction.z);
         Vector half;
         half.x = (float)(0.5 * scaled.x);
         half.y = (float)(0.5 * scaled.y);
         half.z = (float)(0.5 * scaled.z);
-        start.x = (float)((double)(start.x) - half.x);
-        start.y = (float)((double)(start.y) - half.y);
-        start.z = (float)((double)(start.z) - half.z);
+        start.x = (float)((double)start.x - half.x);
+        start.y = (float)((double)start.y - half.y);
+        start.z = (float)((double)start.z - half.z);
     }
 
     // The direction is used as given (not normalised here). Retail leaves both fourth floats
@@ -441,13 +441,13 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
         // The hit point start + direction * distance becomes the beam's position.
         Vector step;
-        step.x = (float)((double)(distance) * vpRaySolverTemplate.ray_normized_direction.x);
-        step.y = (float)((double)(distance) * vpRaySolverTemplate.ray_normized_direction.y);
-        step.z = (float)((double)(distance) * vpRaySolverTemplate.ray_normized_direction.z);
+        step.x = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.x);
+        step.y = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.y);
+        step.z = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.z);
         Vector hitPoint;
-        hitPoint.x = (float)((double)(start.x) + step.x);
-        hitPoint.y = (float)((double)(start.y) + step.y);
-        hitPoint.z = (float)((double)(start.z) + step.z);
+        hitPoint.x = (float)((double)start.x + step.x);
+        hitPoint.y = (float)((double)start.y + step.y);
+        hitPoint.z = (float)((double)start.z + step.z);
         beam->SetPosition(hitPoint);
         event.Point = hitPoint;
 
@@ -469,9 +469,9 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         client->BodyPtr->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
 
         const Vector beamVelocity = beam->GetVelocity();
-        event.RelativeVelocity.x = (float)((double)(beamVelocity.x) - surfaceSpeed.x);
-        event.RelativeVelocity.y = (float)((double)(beamVelocity.y) - surfaceSpeed.y);
-        event.RelativeVelocity.z = (float)((double)(beamVelocity.z) - surfaceSpeed.z);
+        event.RelativeVelocity.x = (float)((double)beamVelocity.x - surfaceSpeed.x);
+        event.RelativeVelocity.y = (float)((double)beamVelocity.y - surfaceSpeed.y);
+        event.RelativeVelocity.z = (float)((double)beamVelocity.z - surfaceSpeed.z);
 
         // Only the first accepted hit is used.
         Collisions.push_back(event);
@@ -544,8 +544,8 @@ void __cdecl PhySys::Startup(unsigned systemID)
     // then the system by id, created on a miss, and its reference count bumped.
     if (g_PhySysMaterial == nullptr)
     {
-        g_PhySysMaterial = new IVP_Material_Simple((float)(g_MaterialFriction),
-                                                   (float)(g_MaterialElasticity));
+        g_PhySysMaterial = new IVP_Material_Simple((float)g_MaterialFriction,
+                                                   (float)g_MaterialElasticity);
     }
 
     std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
@@ -605,13 +605,12 @@ void __cdecl PhySys::Update(unsigned systemID, float dt)
 // Retail: 0x0628d1a0
 int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits)
 {
-    const float dx = (float)((double)(to.x) - from.x);
-    const float dy = (float)((double)(to.y) - from.y);
-    const float dz = (float)((double)(to.z) - from.z);
+    const float dx = (float)((double)to.x - from.x);
+    const float dy = (float)((double)to.y - from.y);
+    const float dz = (float)((double)to.z - from.z);
 
     // x87: the length stays on the stack; each direction component is rounded.
-    const double length = sqrt(((double)(dy) * dy + (double)(dz) * dz) +
-                               (double)(dx) * dx);
+    const double length = sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx);
     const double invLength = 1.0 / length;
     const float dirX = (float)(dx * invLength);
     const float dirY = (float)(dy * invLength);
@@ -623,7 +622,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
     vpRaySolverTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
     vpRaySolverTemplate.ray_normized_direction.hesse = 0.0f;
-    vpRaySolverTemplate.ray_length = (float)(length);
+    vpRaySolverTemplate.ray_length = (float)length;
     vpRaySolverTemplate.ray_flags = 0;
 
     IVP_Ray_Solver_Min_Hash solver(&vpRaySolverTemplate);
@@ -646,9 +645,9 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             const float vx = (float)(dirX * distance);
             const float vy = (float)(dirY * distance);
             const float vz = (float)(dirZ * distance);
-            out->Point.x = (float)((double)(from.x) + vx);
-            out->Point.y = (float)((double)(from.y) + vy);
-            out->Point.z = (float)((double)(from.z) + vz);
+            out->Point.x = (float)((double)from.x + vx);
+            out->Point.y = (float)((double)from.y + vy);
+            out->Point.z = (float)((double)from.z + vz);
 
             // The object-space hit normal through the client's orientation.
             Vector normalOs;

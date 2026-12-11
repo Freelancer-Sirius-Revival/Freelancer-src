@@ -35,7 +35,7 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
                                Transform* out)
 {
     Vector offset;
-    offset = {static_cast<float>(std::cos((double)(*heading)) * *range), 0.0f,
+    offset = {(float)(std::cos((double)(*heading)) * *range), 0.0f,
               (float)(-(std::sin((double)(*heading)) * *range))};
 
     Vector position;

@@ -116,7 +116,7 @@ int BestPathGetWaypointCount()
     BestPath const& path = g_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return 0;
-    return static_cast<int>(path.Waypoints.size());
+    return (int)path.Waypoints.size();
 }
 
 // Retail: 0x004c4ff0
@@ -129,9 +129,9 @@ BestPathWaypoint* BestPathGetWaypoint(int index)
     BestPath& path = g_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return nullptr;
-    if (static_cast<unsigned>(index) >= static_cast<unsigned>(path.Waypoints.size()))
+    if ((unsigned)index >= (unsigned)path.Waypoints.size())
         return nullptr;
-    return &path.Waypoints[static_cast<size_t>(index)];
+    return &path.Waypoints[(size_t)index];
 }
 
 // Retail: 0x004c5040

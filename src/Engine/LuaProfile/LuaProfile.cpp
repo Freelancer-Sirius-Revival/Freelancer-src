@@ -157,14 +157,14 @@ namespace
         if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
         {
             if ((tag & 0xfff) == 4)
-                number = (double)(rec->Payload.LongLong);
+                number = (double)rec->Payload.LongLong;
             else if ((char)(tag >> 8) < 0)
-                number = (double)(rec->Payload.IntValue);
+                number = (double)rec->Payload.IntValue;
             else
-                number = (double)(rec->Payload.UInt);
+                number = (double)rec->Payload.UInt;
         }
         else if (tag == LUA_FLOAT_VALUE)
-            number = (double)(rec->Payload.FloatValue);
+            number = (double)rec->Payload.FloatValue;
         else if (tag == LUA_DOUBLE_VALUE)
             number = rec->Payload.Number;
         lua_pushnumber(number);
@@ -495,7 +495,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     {
         lua_Object func = lua_getglobal(const_cast<char*>("__get_profile_line"));
         if (func != LUA_NOOBJECT)
-            lua_pushnumber((double)((unsigned int)(index)));
+            lua_pushnumber((double)((unsigned int)index));
         copied = 0;
     }
     else
@@ -507,7 +507,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
             if (func != LUA_NOOBJECT)
             {
                 lua_pushobject(table);
-                lua_pushnumber((double)((unsigned int)(index)));
+                lua_pushnumber((double)((unsigned int)index));
                 if (lua_callfunction(func) == 0)
                 {
                     lua_Object keyObj = lua_getparam(1);

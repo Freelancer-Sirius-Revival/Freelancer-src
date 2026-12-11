@@ -313,7 +313,7 @@ void CDeadReckonedVector::Doit(double dt)
     if (m_SampleCount == 0)
     {
         // The time is rounded to float first.
-        float const t = (float)(elapsed);
+        float const t = (float)elapsed;
         Vector const drift = MakeVector(m_ConvergedVelocity.x * t, m_ConvergedVelocity.y * t,
                                         m_ConvergedVelocity.z * t);
         m_ProjectedPosition = VecAdd(m_Samples[0], drift);
@@ -324,7 +324,7 @@ void CDeadReckonedVector::Doit(double dt)
     bool const blending = elapsed < m_ConvergeWindow;
     // x87: elapsed2 is then stored as a float into the same slot; only
     // m_TrackedPosition uses the double.
-    float const elapsed2f = (float)(elapsed2);
+    float const elapsed2f = (float)elapsed2;
 
     {
         Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,

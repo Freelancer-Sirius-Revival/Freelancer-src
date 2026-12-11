@@ -92,7 +92,7 @@ struct CTypedChannel
     // up.
     long MixerKey() const
     {
-        return (long)(ptrdiff_t)(Bind);
+        return (long)(ptrdiff_t)Bind;
     }
 
 private:

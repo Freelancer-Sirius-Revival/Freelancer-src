@@ -230,27 +230,27 @@ void CUIScroll::Relayout()
     if (m_Horizontal)
     {
         // Arrows at both ends along X.
-        float const lead = static_cast<float>(static_cast<double>(m_Height) + m_ArrowSize);
-        double const tail = static_cast<double>(m_Width) - m_Height - m_ArrowSize;
+        float const lead = static_cast<float>((double)m_Height + m_ArrowSize);
+        double const tail = (double)m_Width - m_Height - m_ArrowSize;
         double arrows;
         if (step)
         {
-            m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
-            arrows = static_cast<double>(m_Height) * 4.0;
+            m_RangeMax = static_cast<float>((double)m_RangeMax - 1.0);
+            arrows = (double)m_Height * 4.0;
         }
         else
         {
-            arrows = static_cast<double>(m_Height) + m_Height;
+            arrows = (double)m_Height + m_Height;
         }
         float const track = static_cast<float>((m_Width - arrows) -
-                                               (static_cast<double>(m_ArrowSize) + m_ArrowSize));
+                                               ((double)m_ArrowSize + m_ArrowSize));
         double pos = 0.0;
         float thumb = 0.0f;
         ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
 
         if (step)
         {
-            m_Thumb.x1 = static_cast<float>(static_cast<double>(m_Height) + m_Height + pos + lead);
+            m_Thumb.x1 = static_cast<float>((double)m_Height + m_Height + pos + lead);
             m_Thumb.x0 = static_cast<float>(pos + lead);
         }
         else
@@ -267,7 +267,7 @@ void CUIScroll::Relayout()
         m_TopArrow.y1 = -m_Height;
 
         m_BottomArrow.y0 = 0.0f;
-        m_BottomArrow.x0 = static_cast<float>(static_cast<double>(m_Width) - m_Height);
+        m_BottomArrow.x0 = static_cast<float>((double)m_Width - m_Height);
         m_BottomArrow.x1 = m_Width;
         m_BottomArrow.y1 = -m_Height;
 
@@ -278,26 +278,26 @@ void CUIScroll::Relayout()
 
         m_TrackAfter.y0 = 0.0f;
         m_TrackAfter.x0 = m_Thumb.x1;
-        m_TrackAfter.x1 = static_cast<float>(tail);
+        m_TrackAfter.x1 = (float)tail;
         m_TrackAfter.y1 = -m_Height;
     }
     else
     {
         // Arrows at both ends along -Y.
-        float const lead = static_cast<float>(static_cast<double>(m_Width) + m_ArrowSize);
-        double const tail = static_cast<double>(m_Height) - m_Width - m_ArrowSize;
+        float const lead = static_cast<float>((double)m_Width + m_ArrowSize);
+        double const tail = (double)m_Height - m_Width - m_ArrowSize;
         double arrows;
         if (step)
         {
-            m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
-            arrows = static_cast<double>(m_Width) * 4.0;
+            m_RangeMax = static_cast<float>((double)m_RangeMax - 1.0);
+            arrows = (double)m_Width * 4.0;
         }
         else
         {
-            arrows = static_cast<double>(m_Width) + m_Width;
+            arrows = (double)m_Width + m_Width;
         }
         float const track = static_cast<float>((m_Height - arrows) -
-                                               (static_cast<double>(m_ArrowSize) + m_ArrowSize));
+                                               ((double)m_ArrowSize + m_ArrowSize));
         double pos = 0.0;
         float thumb = 0.0f;
         ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
@@ -305,7 +305,7 @@ void CUIScroll::Relayout()
         if (step)
         {
             m_Thumb.x1 = m_Width;
-            m_Thumb.y1 = static_cast<float>(-(static_cast<double>(m_Width) + m_Width + pos + lead));
+            m_Thumb.y1 = static_cast<float>(-((double)m_Width + m_Width + pos + lead));
             m_Thumb.y0 = static_cast<float>(-(pos + lead));
         }
         else
@@ -322,7 +322,7 @@ void CUIScroll::Relayout()
         m_TopArrow.y1 = -m_Width;
 
         m_BottomArrow.x0 = 0.0f;
-        m_BottomArrow.y0 = static_cast<float>(-(static_cast<double>(m_Height) - m_Width));
+        m_BottomArrow.y0 = static_cast<float>(-((double)m_Height - m_Width));
         m_BottomArrow.x1 = m_Width;
         m_BottomArrow.y1 = -m_Height;
 
@@ -338,7 +338,7 @@ void CUIScroll::Relayout()
     }
 
     if (m_StepMode)
-        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
+        m_RangeMax = static_cast<float>((double)m_RangeMax + 1.0);
 }
 
 // Retail: 0x00595ca0
@@ -346,21 +346,21 @@ void CUIScroll::ClampValues()
 {
     if (m_RangeMin > m_RangeMax)
         m_RangeMin = m_RangeMax;
-    double const span = static_cast<double>(m_RangeMax) - m_RangeMin;
+    double const span = (double)m_RangeMax - m_RangeMin;
     if (span < m_Page)
     {
         if (m_StepMode)
             m_Page = 1.0f;
         else
-            m_Page = static_cast<float>(span);
+            m_Page = (float)span;
     }
     if (m_Page < 0.0f)
         m_Page = 0.0f;
     if (m_Value < m_RangeMin)
         m_Value = m_RangeMin;
-    double const last = static_cast<double>(m_RangeMax) - m_Page;
+    double const last = (double)m_RangeMax - m_Page;
     if (last < m_Value)
-        m_Value = static_cast<float>(last);
+        m_Value = (float)last;
 }
 
 // Retail: 0x00595d60
@@ -425,9 +425,9 @@ void CUIScroll::SetSize(float width, float height)
     m_Width = width;
     m_Height = height;
     if (height > width)
-        m_ArrowSize = static_cast<float>(static_cast<double>(width) * 0.2);
+        m_ArrowSize = static_cast<float>((double)width * 0.2);
     else
-        m_ArrowSize = static_cast<float>(static_cast<double>(height) * 0.2);
+        m_ArrowSize = static_cast<float>((double)height * 0.2);
     Relayout();
 }
 
@@ -500,7 +500,7 @@ void CUIScroll::NotifyParent()
     if (owner == nullptr)
         return;
     owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(this),
-                       (uintptr_t)static_cast<int>(m_Value));
+                       (uintptr_t)(int)m_Value);
 }
 
 // Retail: 0x005971e0
@@ -693,8 +693,8 @@ void CUIScroll::Draw()
     if (m_Horizontal)
     {
         // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
-        float const lead = static_cast<float>(static_cast<double>(thumb.x0) + SCROLL_THUMB_CAP);
-        float const tail = static_cast<float>(static_cast<double>(thumb.x1) - SCROLL_THUMB_CAP);
+        float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>((double)thumb.x1 - SCROLL_THUMB_CAP);
 
         Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
@@ -744,8 +744,8 @@ void CUIScroll::Draw()
     else
     {
         // The same three quads along -Y.
-        float const lead = static_cast<float>(static_cast<double>(thumb.y0) - SCROLL_THUMB_CAP);
-        float const tail = static_cast<float>(static_cast<double>(thumb.y1) + SCROLL_THUMB_CAP);
+        float const lead = static_cast<float>((double)thumb.y0 - SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>((double)thumb.y1 + SCROLL_THUMB_CAP);
 
         Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
@@ -792,9 +792,9 @@ void CUIScroll::Draw()
     {
         bool stepped = true;
         if (m_DragPart == SCROLL_PART_UP)
-            m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
+            m_Value = static_cast<float>((double)m_Value - m_Step);
         else if (m_DragPart == SCROLL_PART_DOWN)
-            m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
+            m_Value = static_cast<float>((double)m_Step + m_Value);
         else
             stepped = false;
         if (stepped)
@@ -804,8 +804,7 @@ void CUIScroll::Draw()
             NotifyParent();
         }
     }
-    m_RepeatTimer = static_cast<float>(static_cast<double>(m_RepeatTimer) -
-                                      GetClientFrameTimeCapped());
+    m_RepeatTimer = static_cast<float>((double)m_RepeatTimer - GetClientFrameTimeCapped());
 }
 
 // Retail: 0x00596b90
@@ -816,29 +815,29 @@ void CUIScroll::MouseOver(Vector const* ray)
     if (!m_Dragging || !m_Active)
         return;
     Vector const local = RayToLocal(ray);
-    double const range = static_cast<double>(m_RangeMax) - m_RangeMin;
+    double const range = (double)m_RangeMax - m_RangeMin;
     double numerator = 0.0;
     double denominator = 0.0;
     if (m_Horizontal)
     {
-        double const along = m_StepMode ? static_cast<double>(local.x)
-                                        : static_cast<double>(local.x) + m_DragOffset;
-        numerator = range * (static_cast<double>(m_TrackBefore.x0) - along);
-        denominator = static_cast<double>(m_TrackBefore.x0) - m_TrackAfter.x1;
+        double const along = m_StepMode ? (double)local.x
+                                        : (double)local.x + m_DragOffset;
+        numerator = range * ((double)m_TrackBefore.x0 - along);
+        denominator = (double)m_TrackBefore.x0 - m_TrackAfter.x1;
     }
     else
     {
-        double const along = m_StepMode ? static_cast<double>(local.y)
-                                        : static_cast<double>(local.y) + m_DragOffset;
-        numerator = range * (static_cast<double>(m_TrackBefore.y0) - along);
-        denominator = static_cast<double>(m_TrackBefore.y0) - m_TrackAfter.y1;
+        double const along = m_StepMode ? (double)local.y
+                                        : (double)local.y + m_DragOffset;
+        numerator = range * ((double)m_TrackBefore.y0 - along);
+        denominator = (double)m_TrackBefore.y0 - m_TrackAfter.y1;
     }
     double newValue = numerator / denominator + m_RangeMin;
     if (m_StepMode)
-        newValue = static_cast<double>(static_cast<int>(newValue));
-    if (newValue == static_cast<double>(m_Value))
+        newValue = (double)(int)newValue;
+    if (newValue == (double)m_Value)
         return;
-    m_Value = static_cast<float>(newValue);
+    m_Value = (float)newValue;
     ClampValues();
     Relayout();
     NotifyParent();
@@ -1048,17 +1047,16 @@ void CUICycle::Draw()
         return;
     if (!(m_RepeatTimer < 0.0f))
     {
-        m_RepeatTimer = static_cast<float>(static_cast<double>(m_RepeatTimer) -
-                                          GetClientFrameTimeCapped());
+        m_RepeatTimer = static_cast<float>((double)m_RepeatTimer - GetClientFrameTimeCapped());
         return;
     }
     if (m_DragPart == SCROLL_PART_UP)
     {
-        m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
+        m_Value = static_cast<float>((double)m_Value - m_Step);
     }
     else if (m_DragPart == SCROLL_PART_DOWN)
     {
-        m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
+        m_Value = static_cast<float>((double)m_Step + m_Value);
     }
     else
     {
@@ -1066,10 +1064,10 @@ void CUICycle::Draw()
         return;
     }
     if (m_StepMode)
-        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
+        m_RangeMax = static_cast<float>((double)m_RangeMax - 1.0);
     ClampValues();
     if (m_StepMode)
-        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
+        m_RangeMax = static_cast<float>((double)m_RangeMax + 1.0);
     Relayout();
     NotifyParent();
     m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
@@ -1095,12 +1093,12 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     if (ScrollRectContains(m_TopArrow, local.x, local.y))
     {
         m_DragPart = SCROLL_PART_UP;
-        m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
+        m_Value = static_cast<float>((double)m_Value - m_Step);
     }
     else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
     {
         m_DragPart = SCROLL_PART_DOWN;
-        m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
+        m_Value = static_cast<float>((double)m_Step + m_Value);
     }
     else
     {
@@ -1108,10 +1106,10 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     }
     m_RepeatTimer = SCROLL_REPEAT_DELAY;
     if (m_StepMode)
-        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
+        m_RangeMax = static_cast<float>((double)m_RangeMax - 1.0);
     ClampValues();
     if (m_StepMode)
-        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
+        m_RangeMax = static_cast<float>((double)m_RangeMax + 1.0);
     Relayout();
     NotifyParent();
     return true;

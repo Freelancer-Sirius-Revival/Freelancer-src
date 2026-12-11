@@ -239,7 +239,7 @@ namespace AlchemyImpl
             const PooledParticle* particle = head->Next;
             for (; particle != tail; particle = particle->Next)
             {
-                const float time = static_cast<float>(static_cast<double>(particle->InvDuration) * particle->Age);
+                const float time = static_cast<float>((double)particle->InvDuration * particle->Age);
                 const float particlePrimary = static_cast<float>(ForwardAppearanceSingleEval(
                     m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, time));
                 const double particleFrame = ForwardAppearanceSingleEval(

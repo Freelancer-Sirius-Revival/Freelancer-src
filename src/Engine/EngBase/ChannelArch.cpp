@@ -61,7 +61,7 @@ void CChannelArchetypeObject::Teardown()
 // Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
-    const unsigned long skip = (double)(m_SampleRate) < 0.0 ? 4 : 0;
+    const unsigned long skip = (double)m_SampleRate < 0.0 ? 4 : 0;
     return m_Frames + m_Stride * index + skip;
 }
 
@@ -85,25 +85,23 @@ Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
 // carries its own time stamp.
 double CChannelArchetypeObject::FrameTime(unsigned long index) const
 {
-    if (!((double)(m_SampleRate) >= 0.0))
+    if (!((double)m_SampleRate >= 0.0))
     {
         float time = 0.0f;
         std::memcpy(&time, m_Frames + m_Stride * index, sizeof(time));
         return (double)time;
     }
-    return (double)((unsigned long long)index) *
-           (double)(m_SampleRate);
+    return (double)((unsigned long long)index) * (double)m_SampleRate;
 }
 
 // No checks.
 // Retail: 0x0661d820
 unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
 {
-    if ((double)(m_SampleRate) > 0.0)
+    if ((double)m_SampleRate > 0.0)
     {
         const unsigned long last = m_FrameCount - 1;
-        const long long truncated = (long long)((double)time /
-                                                           (double)(m_SampleRate));
+        const long long truncated = (long long)((double)time / (double)m_SampleRate);
         const unsigned long index = (unsigned long)truncated + 1;
         return last < index ? last : index;
     }
@@ -212,7 +210,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 
     DecompressFrames();
     const unsigned long last = m_FrameCount - 1;
-    if ((double)(m_SampleRate) < 0.0)
+    if ((double)m_SampleRate < 0.0)
     {
         float time = 0.0f;
         std::memcpy(&time, m_Frames + m_Stride * last, sizeof(time));
@@ -220,8 +218,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     }
     else
     {
-        m_Duration = (float)((double)((unsigned long long)last) *
-                                            (double)(m_SampleRate));
+        m_Duration = (float)((double)((unsigned long long)last) * (double)m_SampleRate);
     }
     return GR_OK;
 }
@@ -268,7 +265,7 @@ void CChannelArchetypeObject::DecompressFrames()
                 "Cannot uncompress data other than vectors and quaternions");
         return;
     }
-    const bool stamp = (double)(m_SampleRate) < 0.0;
+    const bool stamp = (double)m_SampleRate < 0.0;
     const bool pos = (flags & CHANNEL_FLAG_POSITION) != 0;
     const bool zeroPos = (flags & CHANNEL_FLAG_ZERO_POS) != 0;
     const bool hasPos = pos || zeroPos;
@@ -508,8 +505,7 @@ unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
     const unsigned char* payload = FramePayload(index);
     unsigned long reloc = 0;
     std::memcpy(&reloc, payload, sizeof(reloc));
-    return m_Stride * m_FrameCount + (unsigned long)(m_Frames) +
-           reloc;
+    return m_Stride * m_FrameCount + (unsigned long)m_Frames + reloc;
 }
 
 // Constants local to this file.
@@ -544,7 +540,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     long step = 1;
     if (time0 < time1)
     {
-        for (long index = 0; index < (long)(m_FrameCount); ++index)
+        for (long index = 0; index < (long)m_FrameCount; ++index)
         {
             const double frameTime = this->FrameTime((unsigned long)index);
             if (frameTime <= (double)time0)
@@ -559,7 +555,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     else
     {
         step = -1;
-        for (long index = (long)(m_FrameCount) - 1; index >= 0; --index)
+        for (long index = (long)m_FrameCount - 1; index >= 0; --index)
         {
             const double frameTime = this->FrameTime((unsigned long)index);
             if (frameTime >= (double)time0)

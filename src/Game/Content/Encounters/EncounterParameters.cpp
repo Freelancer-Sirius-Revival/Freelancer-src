@@ -411,7 +411,7 @@ bool EncounterParameters::Load(INIReader* reader)
         for (unsigned int index = 0; index < m_Formations.size(); ++index)
         {
             EncounterPermutationEntry entry;
-            entry.FormationIndex = static_cast<int>(index);
+            entry.FormationIndex = (int)index;
             entry.Star = false;
             entries.insert(entries.end(), 1, entry);
         }

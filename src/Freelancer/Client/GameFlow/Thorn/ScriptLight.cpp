@@ -121,7 +121,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     }
 
     // Only an exact zero (not a NaN) is "not taken".
-    double const rangeSq = static_cast<double>(light->Range) * static_cast<double>(light->Range);
+    double const rangeSq = (double)light->Range * (double)light->Range;
     if (rangeSq == 0.0)
     {
         *outScore = 0.0f;
@@ -130,12 +130,11 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
 
     // dx / dy are rounded to float, dz is kept in double and multiplied by its float rounding;
     // sum order (dz*dz + dx*dx) + dy*dy.
-    float const dx = static_cast<float>(static_cast<double>(pos3[0]) - lightPos3->x);
-    float const dy = static_cast<float>(static_cast<double>(pos3[1]) - lightPos3->y);
-    double const dzWide = static_cast<double>(pos3[2]) - lightPos3->z;
-    float const dz = static_cast<float>(dzWide);
-    double const distSq =
-        (dzWide * dz + static_cast<double>(dx) * dx) + static_cast<double>(dy) * dy;
+    float const dx = static_cast<float>((double)pos3[0] - lightPos3->x);
+    float const dy = static_cast<float>((double)pos3[1] - lightPos3->y);
+    double const dzWide = (double)pos3[2] - lightPos3->z;
+    float const dz = (float)dzWide;
+    double const distSq = (dzWide * dz + (double)dx * dx) + (double)dy * dy;
 
     // A point light keeps the base 2.
     double base = 2.0;
@@ -144,13 +143,11 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
         // The cone test runs unless distSq < 1e-5.
         if (!(distSq < 1e-5))
         {
-            double const dot = (static_cast<double>(dir3->z) * dz +
-                                static_cast<double>(dir3->y) * dy) +
-                               static_cast<double>(dx) * dir3->x;
+            double const dot = ((double)dir3->z * dz + (double)dir3->y * dy) + (double)dx * dir3->x;
             double const cosAngle = dot / sqrt(distSq);
-            float const cosAngleStored = static_cast<float>(cosAngle);
+            float const cosAngleStored = (float)cosAngle;
             // 2.0 is kept only when the angle is strictly inside the half cone.
-            double const cosHalfPhi = cos(static_cast<double>(light->Phi) * 0.5);
+            double const cosHalfPhi = cos((double)light->Phi * 0.5);
             if (!(cosAngle > cosHalfPhi))
                 base = cosAngleStored;
         }

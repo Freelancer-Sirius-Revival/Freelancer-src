@@ -100,9 +100,9 @@ namespace
     // Retail: 0x00423b30
     void Vec3AddStored(Vector* out, const float* a, const float* b)
     {
-        const float z = static_cast<float>(static_cast<double>(a[2]) + b[2]);
-        const float y = static_cast<float>(static_cast<double>(a[1]) + b[1]);
-        const float x = static_cast<float>(static_cast<double>(a[0]) + b[0]);
+        const float z = (float)((double)a[2] + b[2]);
+        const float y = (float)((double)a[1] + b[1]);
+        const float x = (float)((double)a[0] + b[0]);
         out->x = x;
         out->y = y;
         out->z = z;
@@ -112,12 +112,12 @@ namespace
     // Retail: 0x0051a0c0
     void Vec3CrossStored(Vector* out, const Vector* a, const Vector* b)
     {
-        const double z = static_cast<double>(a->x) * b->y - static_cast<double>(a->y) * b->x;
-        const double y = static_cast<double>(a->z) * b->x - static_cast<double>(b->z) * a->x;
-        const double x = static_cast<double>(a->y) * b->z - static_cast<double>(a->z) * b->y;
-        out->x = static_cast<float>(x);
-        out->y = static_cast<float>(y);
-        out->z = static_cast<float>(z);
+        const double z = (double)a->x * b->y - (double)a->y * b->x;
+        const double y = (double)a->z * b->x - (double)b->z * a->x;
+        const double x = (double)a->y * b->z - (double)a->z * b->y;
+        out->x = (float)x;
+        out->y = (float)y;
+        out->z = (float)z;
     }
 
     // Scale by 1.0f / length (unrounded), each product rounded.
@@ -125,17 +125,17 @@ namespace
     void Vec3NormaliseInPlace(Vector* v)
     {
         const double inv = 1.0f / LengthX87(*v);
-        v->x = static_cast<float>(inv * v->x);
-        v->y = static_cast<float>(inv * v->y);
-        v->z = static_cast<float>(inv * v->z);
+        v->x = (float)(inv * v->x);
+        v->y = (float)(inv * v->y);
+        v->z = (float)(inv * v->z);
     }
 
     // (a.z*b.z + a.y*b.y) + a.x*b.x, unrounded.
     // Retail: 0x004cbf40
     double Vec3DotZyx(const Vector* a, const Vector* b)
     {
-        double sum = static_cast<double>(a->z) * b->z + static_cast<double>(a->y) * b->y;
-        return sum + static_cast<double>(a->x) * b->x;
+        double sum = (double)a->z * b->z + (double)a->y * b->y;
+        return sum + (double)a->x * b->x;
     }
 
     // Column C of a row-major 3x3.
@@ -499,7 +499,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     const Vector velocity = WatchedObject(this)->GetVelocity();
     Vector heading = {velocity.x, velocity.y, velocity.z};
     const double speedExact = LengthX87(heading);
-    const float speed = static_cast<float>(speedExact);
+    const float speed = (float)speedExact;
 
     // Over 1.0f (not for a NaN): the velocity again, normalised, and the heading replaced by
     // minus the rotation's column 2. Neither the direction nor `heading` is read afterwards, as
@@ -512,9 +512,9 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         velocityDir.y = again.y;
         velocityDir.z = again.z;
         const double inv = 1.0f / LengthX87(velocityDir);
-        velocityDir.x = static_cast<float>(velocityDir.x * inv);
-        velocityDir.y = static_cast<float>(velocityDir.y * inv);
-        velocityDir.z = static_cast<float>(velocityDir.z * inv);
+        velocityDir.x = (float)(velocityDir.x * inv);
+        velocityDir.y = (float)(velocityDir.y * inv);
+        velocityDir.z = (float)(velocityDir.z * inv);
         const float* const rot = &WatchedObject(this)->GetTransform().rotation.e[0][0];
         heading.x = -rot[2];
         heading.y = -rot[5];
@@ -550,9 +550,9 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     Vec3AddStored(&lookOffsetSum, &m_LookOffsetX, &m_ExtraOffsetX);
     Vector offsetPlusLookAhead;
     Vec3AddStored(&offsetPlusLookAhead, &lookOffsetSum.x, &lookAheadOffset.x);
-    cameraOffset.x = static_cast<float>(static_cast<double>(offsetPlusLookAhead.x) + cameraOffset.x);
-    cameraOffset.y = static_cast<float>(static_cast<double>(cameraOffset.y) + offsetPlusLookAhead.y);
-    cameraOffset.z = static_cast<float>(static_cast<double>(cameraOffset.z) + offsetPlusLookAhead.z);
+    cameraOffset.x = (float)((double)offsetPlusLookAhead.x + cameraOffset.x);
+    cameraOffset.y = (float)((double)cameraOffset.y + offsetPlusLookAhead.y);
+    cameraOffset.z = (float)((double)cameraOffset.z + offsetPlusLookAhead.z);
 
     // Every slerp below writes qSlerp and converts back from the copy qSlerpCopy, as in the
     // original.
@@ -571,9 +571,9 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         m_ResetOrient = m;
         Vector offset;
         CockpitMathEngine()->TransformMatrix(offset, m, cameraOffset);
-        pos.x = static_cast<float>(static_cast<double>(offset.x) + pos.x);
-        pos.y = static_cast<float>(static_cast<double>(offset.y) + pos.y);
-        pos.z = static_cast<float>(static_cast<double>(offset.z) + pos.z);
+        pos.x = (float)((double)offset.x + pos.x);
+        pos.y = (float)((double)offset.y + pos.y);
+        pos.z = (float)((double)offset.z + pos.z);
     }
     else
     {
@@ -621,34 +621,32 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
 {
     // The speed tracker. Speed * look-ahead stays unrounded until the (updated) slack is added
     // at the end.
-    const double lookAheadBase = static_cast<double>(speed) * s_ChaseLookAheadTime;
+    const double lookAheadBase = (double)speed * s_ChaseLookAheadTime;
     // dt not above 1e-5 (or NaN) gives 0.0.
     double accel = 0.0;
     if (deltaSeconds > MIN_DELTA_TIME)
-        accel = (static_cast<double>(speed) - m_PrevSpeed) / deltaSeconds;
+        accel = ((double)speed - m_PrevSpeed) / deltaSeconds;
     // The slack, zeroed when the unrounded sum is below zero.
-    const double slackSum =
-        (static_cast<double>(speed) - m_SmoothedSpeed) * deltaSeconds + m_SpeedSlack;
-    m_SpeedSlack = static_cast<float>(slackSum);
+    const double slackSum = ((double)speed - m_SmoothedSpeed) * deltaSeconds + m_SpeedSlack;
+    m_SpeedSlack = (float)slackSum;
     if (slackSum < 0.0f)
         m_SpeedSlack = 0.0f;
     // The catch-up limit, rounded to float.
     const double slack = m_SpeedSlack;
-    const float limit = static_cast<float>(
-        (slack * slack * SLACK_ACCEL_SCALE + 1.0f) * m_AccelerationLimit);
+    const float limit = (float)((slack * slack * SLACK_ACCEL_SCALE + 1.0f) * m_AccelerationLimit);
     // Ramp when the slack is over 0.01 or the acceleration strictly above the limit; otherwise
     // snap.
     bool ramp = true;
-    if (!(static_cast<double>(m_SpeedSlack) > SLACK_THRESHOLD))
+    if (!((double)m_SpeedSlack > SLACK_THRESHOLD))
         ramp = accel > limit;
     if (ramp)
     {
         // limit * dt onto the smoothed speed, capped by k*k*speed + speed with k = slack * 0.04f
         // -- the cap rounded, the ramp compared unrounded.
-        const double ramped = static_cast<double>(limit) * deltaSeconds + m_SmoothedSpeed;
-        m_SmoothedSpeed = static_cast<float>(ramped);
-        const double k = static_cast<double>(m_SpeedSlack) * SLACK_CAP_SCALE;
-        const float cap = static_cast<float>(k * k * speed + speed);
+        const double ramped = (double)limit * deltaSeconds + m_SmoothedSpeed;
+        m_SmoothedSpeed = (float)ramped;
+        const double k = (double)m_SpeedSlack * SLACK_CAP_SCALE;
+        const float cap = (float)(k * k * speed + speed);
         if (ramped > cap)
             m_SmoothedSpeed = cap;
     }
@@ -657,7 +655,7 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
         m_SmoothedSpeed = speed;
     }
     // The look-ahead distance.
-    return static_cast<float>(lookAheadBase + m_SpeedSlack);
+    return (float)(lookAheadBase + m_SpeedSlack);
 }
 
 void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds,
@@ -685,7 +683,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         Quaternion qFromHistory;
         CockpitMathEngine()->MatrixToQuaternion(qFromHistory, levelled);
 
-        const float t = static_cast<float>(static_cast<double>(deltaSeconds) * m_TurnRateScale);
+        const float t = (float)((double)deltaSeconds * m_TurnRateScale);
         CockpitMathEngine()->QuatSlerp(qSlerp, qFromUpAxis, qFromHistory, t);
 
         // Back to a matrix; up = its column 1; M = it.
@@ -734,20 +732,20 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         // from the ship's own (both rounded).
         Matrix levelled;
         CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
-        float dot = static_cast<float>(
-            (static_cast<double>(levelUp.z) * m_UpAxis.z +
-             static_cast<double>(levelUp.y) * m_UpAxis.y) +
-            static_cast<double>(levelUp.x) * m_UpAxis.x);
-        const float upAgree = static_cast<float>(
-            (static_cast<double>(levelled.e[2][1]) * shipRot->e[2][1] +
-             static_cast<double>(levelled.e[1][1]) * shipRot->e[1][1]) +
-            static_cast<double>(levelled.e[0][1]) * shipRot->e[0][1]);
+        float dot = (float)(
+            ((double)levelUp.z * m_UpAxis.z +
+             (double)levelUp.y * m_UpAxis.y) +
+            (double)levelUp.x * m_UpAxis.x);
+        const float upAgree = (float)(
+            ((double)levelled.e[2][1] * shipRot->e[2][1] +
+             (double)levelled.e[1][1] * shipRot->e[1][1]) +
+            (double)levelled.e[0][1] * shipRot->e[0][1]);
 
         if (dot > LEVEL_TURN_MIN_DOT)
         {
             // Unless the two ups already agree (|dot| not under 0.9999), turn from M levelled to
             // m_UpAxis towards `levelled` at (max(dot, 0) + 1) * m_TurnRateScale * dt * 0.5f.
-            if (fabs(static_cast<double>(dot)) < LEVEL_TURN_MAX_DOT)
+            if (fabs((double)dot) < LEVEL_TURN_MAX_DOT)
             {
                 Matrix fromUpAxis;
                 CameraOrientFromForwardAndUp(&fromUpAxis, &m, &m_UpAxis);
@@ -757,8 +755,8 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
                 CockpitMathEngine()->MatrixToQuaternion(qFrom, fromUpAxis);
                 if (dot < 0.0f)
                     dot = 0.0f;
-                const float t = static_cast<float>(
-                    (static_cast<double>(dot) + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
+                const float t = (float)(
+                    ((double)dot + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
                 CockpitMathEngine()->QuatSlerp(qSlerp, qFrom, qTowards, t);
                 qSlerpCopy = qSlerp;
                 Matrix turned;
@@ -781,7 +779,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
             m = levelled;
             manager->SubmitCameraUp(up);
         }
-        else if (static_cast<double>(upAgree) > LEVEL_UP_AGREE_DOT)
+        else if ((double)upAgree > LEVEL_UP_AGREE_DOT)
         {
             // Almost opposite, but the ship's own up agrees: adopt it without turning.
             m_UpAxis.x = levelUp.x;
@@ -821,19 +819,15 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     MatrixSetIdentity(throttleTurn);
     if (localThrottle.x > 0.0f)
     {
-        RotatePitchRows(throttleTurn,
-                        -(static_cast<double>(localThrottle.x) * m_VerticalTurnUpAngle));
-        RotateYawRows(throttleTurn,
-                      -(static_cast<double>(localThrottle.y) * m_HorizontalTurnAngle));
+        RotatePitchRows(throttleTurn, -((double)localThrottle.x * m_VerticalTurnUpAngle));
+        RotateYawRows(throttleTurn, -((double)localThrottle.y * m_HorizontalTurnAngle));
     }
     else
     {
         // Not above zero, or NaN: the down angle, and yaw scaled by |x| * 0.8f + 1.0.
-        RotatePitchRows(throttleTurn,
-                        -(static_cast<double>(localThrottle.x) * m_VerticalTurnDownAngle));
-        const double scale = fabs(static_cast<double>(localThrottle.x)) * DOWN_TURN_YAW_SCALE + 1.0;
-        RotateYawRows(throttleTurn,
-                      scale * -(static_cast<double>(localThrottle.y) * m_HorizontalTurnAngle));
+        RotatePitchRows(throttleTurn, -((double)localThrottle.x * m_VerticalTurnDownAngle));
+        const double scale = fabs((double)localThrottle.x) * DOWN_TURN_YAW_SCALE + 1.0;
+        RotateYawRows(throttleTurn, scale * -((double)localThrottle.y * m_HorizontalTurnAngle));
     }
 
     Matrix product;
@@ -884,15 +878,15 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     Vector targetBack;
     GetColumn(&targetBack, targetFrame, 2);
     const double cosSum =
-        (static_cast<double>(camBack.z) * targetBack.z +
-         static_cast<double>(camBack.y) * targetBack.y) +
-        static_cast<double>(targetBack.x) * camBack.x;
-    float cosValue = static_cast<float>(cosSum);
+        ((double)camBack.z * targetBack.z +
+         (double)camBack.y * targetBack.y) +
+        (double)targetBack.x * camBack.x;
+    float cosValue = (float)cosSum;
     if (cosSum < 0.0)
         cosValue = 0.0f;
-    else if (static_cast<double>(cosValue) > 1.0)
+    else if ((double)cosValue > 1.0)
         cosValue = 1.0f;
-    const float angle = static_cast<float>(acos(static_cast<double>(cosValue)));
+    const float angle = (float)acos((double)cosValue);
 
     // The turn rate W = angle / dt, its growth capped by m_AngularAcceleration; the slerp
     // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
@@ -907,20 +901,20 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
         angularAcceleration = m_AngularAcceleration * frameScale;
         angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
     }
-    const double invDt = 1.0f / static_cast<double>(deltaSeconds);
-    const float invDtStored = static_cast<float>(invDt);
+    const double invDt = 1.0f / (double)deltaSeconds;
+    const float invDtStored = (float)invDt;
     double rate = invDt * angle;
     if (rate - m_PrevAngularRate > angularAcceleration)
-        rate = static_cast<double>(angularAcceleration) + m_PrevAngularRate;
+        rate = (double)angularAcceleration + m_PrevAngularRate;
     float fraction = 1.0f;
-    if (static_cast<double>(angle) > MIN_TURN_ANGLE)
-        fraction = static_cast<float>(static_cast<double>(deltaSeconds) / angle * rate);
+    if ((double)angle > MIN_TURN_ANGLE)
+        fraction = (float)((double)deltaSeconds / angle * rate);
     if (fraction > angularSlerpMultiplier)
     {
         fraction = angularSlerpMultiplier;
-        rate = static_cast<double>(invDtStored) * fraction * angle;
+        rate = (double)invDtStored * fraction * angle;
     }
-    m_PrevAngularRate = static_cast<float>(rate);
+    m_PrevAngularRate = (float)rate;
 
     CockpitMathEngine()->QuatSlerp(qSlerp, qTarget, qTurned, fraction);
     qSlerpCopy = qSlerp;
@@ -932,9 +926,9 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // one.
     Vector offset;
     Win3DTransformByMatrix(offset, m, cameraOffset);
-    pos.x = static_cast<float>(static_cast<double>(offset.x) + pos.x);
-    pos.y = static_cast<float>(static_cast<double>(pos.y) + offset.y);
-    pos.z = static_cast<float>(static_cast<double>(pos.z) + offset.z);
+    pos.x = (float)((double)offset.x + pos.x);
+    pos.y = (float)((double)pos.y + offset.y);
+    pos.z = (float)((double)pos.z + offset.z);
 
     // The new level axis = -(ship rotation^T * M's column 2).
     Vector newBack;
@@ -986,8 +980,8 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     // The 4:3 aspect sanity check, read through the virtual FOV getters.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
-    const double tanX = tan(static_cast<double>(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS));
-    const double tanY = tan(static_cast<double>(space->GetFovYDeg() * DEGREES_TO_RADIANS));
+    const double tanX = tan((double)(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS));
+    const double tanY = tan((double)(space->GetFovYDeg() * DEGREES_TO_RADIANS));
     const double aspect = tanX / tanY;
 
     if (fabs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)

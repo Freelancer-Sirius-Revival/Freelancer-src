@@ -43,8 +43,7 @@ namespace
     // Retail: 0x06f5f4f0
     double LengthSquaredZyx(Vector const& v)
     {
-        return (static_cast<double>(v.z) * v.z + static_cast<double>(v.y) * v.y) +
-               static_cast<double>(v.x) * v.x;
+        return ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
     }
 
     // The fast inverse square root's bit guess, taken from the value rounded to float.
@@ -416,9 +415,9 @@ namespace
             }
             else
             {
-                double const dx = static_cast<double>(leg->PointA.x) - leg->PointB.x;
-                double const dy = static_cast<double>(leg->PointA.y) - leg->PointB.y;
-                double const dz = static_cast<double>(leg->PointA.z) - leg->PointB.z;
+                double const dx = (double)leg->PointA.x - leg->PointB.x;
+                double const dy = (double)leg->PointA.y - leg->PointB.y;
+                double const dz = (double)leg->PointA.z - leg->PointB.z;
                 double const lengthSquared = (dz * dz + dy * dy) + dx * dx;
                 total = static_cast<float>(FastLengthOver(lengthSquared, 2500.0f) + total);
             }

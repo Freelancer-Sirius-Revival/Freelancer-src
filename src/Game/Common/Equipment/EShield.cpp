@@ -100,9 +100,9 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
         Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
         // Kept unrounded (x87).
-        double draw = (double)(realDt) * genArch->ConstantPowerDraw;
+        double draw = (double)realDt * genArch->ConstantPowerDraw;
         if (recharging)
-            draw += (double)(realDt) * genArch->RebuildPowerDraw;
+            draw += (double)realDt * genArch->RebuildPowerDraw;
         // Not enough power (or NaN) skips both the draw and the regeneration.
         double power = m_Owner->GetPower();
         if (draw <= power)
@@ -111,7 +111,7 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
             if (recharging)
             {
                 float newHitPoints = (float)(
-                    (double)(realDt) * genArch->RegenerationRate + m_LinkedShield->GetHitPoints());
+                    (double)realDt * genArch->RegenerationRate + m_LinkedShield->GetHitPoints());
                 m_LinkedShield->SetHitPoints(newHitPoints);
             }
         }
@@ -269,7 +269,7 @@ bool CEShield::CanActivate() const
 // Retail: 0x0629cad0
 bool CEShield::ActivateInternal(bool on)
 {
-    if (m_Online == (unsigned char)(on))
+    if (m_Online == (unsigned char)on)
         return m_Online != 0;
 
     if (GetAttachment() != nullptr)

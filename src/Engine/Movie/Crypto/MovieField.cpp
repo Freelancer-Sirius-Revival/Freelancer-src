@@ -357,7 +357,7 @@ void* __stdcall Movie_AllocateBlock(unsigned int size)
         g_MovieGraphCode = 0x2b;
         return 0;
     }
-    g_MovieAllocCount = g_MovieAllocCount + 1;
+    ++g_MovieAllocCount;
     return block;
 }
 
@@ -366,7 +366,7 @@ void __stdcall Movie_FreeBlock(void* block)
 {
     if (block != 0)
     {
-        g_MovieAllocCount = g_MovieAllocCount - 1;
+        --g_MovieAllocCount;
         LocalFree(block);
     }
 }
@@ -447,7 +447,7 @@ int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCou
                     while (cursor != 0)
                     {
                         remainder[cursor] = remainder[cursor - 1];
-                        cursor = cursor - 1;
+                        --cursor;
                     }
                 }
                 remainder[0] = dividend[index];
@@ -472,7 +472,7 @@ int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCou
                     mul = Movie_SubtractScaledLimbs((int)divisor, digit, remainder, divisorCount);
                     if (mul > savedHigh)
                     {
-                        digit = digit - 1;
+                        --digit;
                         long carry = Movie_AddLimbsCarry(remainder, divisor, (int)remainder, divisorCount);
                         mul = mul - (unsigned int)carry;
                     }
@@ -486,7 +486,7 @@ int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCou
                 {
                     *(unsigned int*)quotientAt = digit;
                 }
-                index = index - 1;
+                --index;
                 quotientAt = quotientAt - 4;
             }
             while (index != -1);

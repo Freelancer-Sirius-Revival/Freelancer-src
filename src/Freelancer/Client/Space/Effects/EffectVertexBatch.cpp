@@ -249,7 +249,7 @@ int EffectVertexBatch::Append(float x, float y, float z)
             base[c - 2] = base[c - 5];
             base[c - 1] = base[c - 3];
         }
-        m_StripCounter = m_StripCounter + 1;
+        ++m_StripCounter;
     }
 
     EffectVertex* vert = &m_Vertices[m_VertCount];
@@ -262,7 +262,7 @@ int EffectVertexBatch::Append(float x, float y, float z)
     vert->x = x;
     vert->y = y;
     vert->z = z;
-    m_VertCount = m_VertCount + 1;
+    ++m_VertCount;
     GrowVertices();
     return m_VertCount - 1;
 }
@@ -282,11 +282,11 @@ void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsig
         GrowIndexBuffer((unsigned)(m_Growth * 3));
 
     m_Indices[m_IndexCount] = i0;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i1;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i2;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
 }
 
 // Retail: 0x004fca50
@@ -297,17 +297,17 @@ void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned 
         GrowIndexBuffer((unsigned)(m_Growth * 3));
 
     m_Indices[m_IndexCount] = i0;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i1;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i2;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i0;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i2;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
     m_Indices[m_IndexCount] = i3;
-    m_IndexCount = m_IndexCount + 1;
+    ++m_IndexCount;
 }
 
 // Retail: 0x004fc950

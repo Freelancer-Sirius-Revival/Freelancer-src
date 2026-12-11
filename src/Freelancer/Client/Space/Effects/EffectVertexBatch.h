@@ -71,7 +71,7 @@ public:
     void PushIndex(unsigned short index)
     {
         m_Indices[m_IndexCount] = index;
-        m_IndexCount = m_IndexCount + 1;
+        ++m_IndexCount;
     }
 
     // The vertex and index counts and the strip state zeroed; the buffers stay.

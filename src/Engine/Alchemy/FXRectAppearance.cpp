@@ -269,14 +269,14 @@ namespace AlchemyImpl
         {
             std::uint32_t previous;
             std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-            frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
             std::memcpy(&frameBlock[1], &previous, sizeof(previous));
         }
         if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
         {
             std::uint32_t previous;
             std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-            frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+            frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
             std::memcpy(&frameBlock[2], &previous, sizeof(previous));
         }
         std::int32_t lastFrame = -1;
@@ -288,7 +288,7 @@ namespace AlchemyImpl
             m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput));
         for (; particle != nullptr; particle = particle->Next)
         {
-            const float innerTime = static_cast<float>(static_cast<double>(particle->InvDuration) * particle->Age);
+            const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
             float alpha = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime));
             const float sizeScale = static_cast<float>(ForwardAppearanceSingleEval(
@@ -304,21 +304,21 @@ namespace AlchemyImpl
             Vector velocity;
             position = particle->Pos;
             velocity = particle->Vel;
-            const double velocitySquared = ((static_cast<double>(velocity.z) * velocity.z) +
-                (static_cast<double>(velocity.y) * velocity.y)) + (static_cast<double>(velocity.x) * velocity.x);
-            const float velocitySeed = static_cast<float>(velocitySquared);
+            const double velocitySquared = (((double)velocity.z * velocity.z) +
+                ((double)velocity.y * velocity.y)) + ((double)velocity.x * velocity.x);
+            const float velocitySeed = (float)velocitySquared;
             const std::int32_t velocityBits = BitCast<std::int32_t>(velocitySeed);
             const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
             const float velocityGuess = BitCast<float>(velocityGuessBits);
-            const double velocityInverse = (1.5 - (((static_cast<double>(velocityGuess) * velocityGuess) *
+            const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
                 velocitySquared) * 0.5)) * velocityGuess;
             const float speed = static_cast<float>(velocityInverse * velocitySquared);
             // Greater and unordered both normalize.
             if (!(speed <= tinyLength))
             {
                 const double inverseSpeed = 1.0 / speed;
-                velocity.x = static_cast<float>(static_cast<double>(velocity.x) * inverseSpeed);
-                velocity.y = static_cast<float>(static_cast<double>(velocity.y) * inverseSpeed);
+                velocity.x = static_cast<float>((double)velocity.x * inverseSpeed);
+                velocity.y = static_cast<float>((double)velocity.y * inverseSpeed);
                 velocity.z = static_cast<float>(inverseSpeed * velocity.z);
             }
             else
@@ -326,55 +326,55 @@ namespace AlchemyImpl
                 velocity = {0.0f, 1.0f, 0.0f};
             }
             Vector direction;
-            direction.z = static_cast<float>(static_cast<double>(position.z) - localCamera.z);
-            direction.y = static_cast<float>(static_cast<double>(position.y) - localCamera.y);
-            direction.x = static_cast<float>(static_cast<double>(position.x) - localCamera.x);
+            direction.z = static_cast<float>((double)position.z - localCamera.z);
+            direction.y = static_cast<float>((double)position.y - localCamera.y);
+            direction.x = static_cast<float>((double)position.x - localCamera.x);
             if (viewFade)
             {
-                const double directionSquared = ((static_cast<double>(direction.z) * direction.z) +
-                    (static_cast<double>(direction.x) * direction.x)) + (static_cast<double>(direction.y) * direction.y);
-                const float directionSeed = static_cast<float>(directionSquared);
+                const double directionSquared = (((double)direction.z * direction.z) +
+                    ((double)direction.x * direction.x)) + ((double)direction.y * direction.y);
+                const float directionSeed = (float)directionSquared;
                 const std::int32_t directionBits = BitCast<std::int32_t>(directionSeed);
                 const std::uint32_t directionGuessBits = 0x5f3759df - (std::uint32_t)(directionBits >> 1);
                 const float directionGuess = BitCast<float>(directionGuessBits);
-                const double directionInverse = (1.5 - (((static_cast<double>(directionGuess) * directionGuess) *
+                const double directionInverse = (1.5 - ((((double)directionGuess * directionGuess) *
                     directionSquared) * 0.5)) * directionGuess;
                 const double directionLength = directionInverse * directionSquared;
                 if (!(directionLength <= tinyLength))
                 {
                     const double inverseDirection = 1.0 / directionLength;
-                    direction.x = static_cast<float>(static_cast<double>(direction.x) * inverseDirection);
-                    direction.y = static_cast<float>(static_cast<double>(direction.y) * inverseDirection);
+                    direction.x = static_cast<float>((double)direction.x * inverseDirection);
+                    direction.y = static_cast<float>((double)direction.y * inverseDirection);
                     direction.z = static_cast<float>(inverseDirection * direction.z);
                 }
                 else
                 {
                     direction = {0.0f, 1.0f, 0.0f};
                 }
-                const double unroundedFacing = std::fabs(((static_cast<double>(direction.z) * velocity.z) +
-                    (static_cast<double>(velocity.y) * direction.y)) + (static_cast<double>(direction.x) * velocity.x));
-                const float facing = static_cast<float>(unroundedFacing);
+                const double unroundedFacing = std::fabs((((double)direction.z * velocity.z) +
+                    ((double)velocity.y * direction.y)) + ((double)direction.x * velocity.x));
+                const float facing = (float)unroundedFacing;
                 // Only an ordered greater skips, tested on the unrounded value.
                 if (unroundedFacing > facingCull)
                     continue;
                 if (facing > facingFade)
                 {
-                    const double fade = (static_cast<double>(facingCull) - facing) * facingFadeScale;
-                    alpha = static_cast<float>((static_cast<double>(alpha) * fade) * fade);
+                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    alpha = static_cast<float>(((double)alpha * fade) * fade);
                 }
                 if (alpha <= tinyAlpha)
                     continue;
             }
             const unsigned long color = ForwardAppearanceColorEval(
                 m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = static_cast<std::int64_t>(static_cast<double>(alpha) * 255.0f);
+            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0f);
             const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
             if (frameLookup)
             {
                 const double framePosition = ForwardAppearanceSingleEval(
                     m_Descriptor->FrameRamp, m_AppearanceOuterTime, innerTime);
                 const std::int32_t span = (std::int32_t)(m_Texture.GetFrameCount() - 1u);
-                const std::int64_t frameInteger = static_cast<std::int64_t>(framePosition * span);
+                const std::int64_t frameInteger = (std::int64_t)(framePosition * span);
                 const std::int32_t frame = (std::int32_t)frameInteger;
                 if (frame != lastFrame)
                 {
@@ -384,14 +384,14 @@ namespace AlchemyImpl
                     {
                         std::uint32_t previous;
                         std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-                        frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+                        frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
                         std::memcpy(&frameBlock[1], &previous, sizeof(previous));
                     }
                     if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
                         std::uint32_t previous;
                         std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-                        frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+                        frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
                         std::memcpy(&frameBlock[2], &previous, sizeof(previous));
                     }
                 }
@@ -400,61 +400,61 @@ namespace AlchemyImpl
             Vector p1;
             if (centered)
             {
-                const double half = stretch ? ((static_cast<double>(speed) * speedStretch) + length) * 0.5 :
-                    static_cast<double>(length) * 0.5;
-                const float extentX = static_cast<float>(static_cast<double>(velocity.x) * half);
-                const float extentY = static_cast<float>(static_cast<double>(velocity.y) * half);
+                const double half = stretch ? (((double)speed * speedStretch) + length) * 0.5 :
+                    (double)length * 0.5;
+                const float extentX = static_cast<float>((double)velocity.x * half);
+                const float extentY = static_cast<float>((double)velocity.y * half);
                 const float extentZ = static_cast<float>(half * velocity.z);
-                p0.z = static_cast<float>(static_cast<double>(position.z) - extentZ);
-                p0.y = static_cast<float>(static_cast<double>(position.y) - extentY);
-                p0.x = static_cast<float>(static_cast<double>(position.x) - extentX);
-                p1.x = static_cast<float>(static_cast<double>(extentX) + position.x);
-                p1.y = static_cast<float>(static_cast<double>(extentY) + position.y);
-                p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
+                p0.z = static_cast<float>((double)position.z - extentZ);
+                p0.y = static_cast<float>((double)position.y - extentY);
+                p0.x = static_cast<float>((double)position.x - extentX);
+                p1.x = static_cast<float>((double)extentX + position.x);
+                p1.y = static_cast<float>((double)extentY + position.y);
+                p1.z = static_cast<float>((double)extentZ + position.z);
             }
             else
             {
                 p0 = position;
                 if (stretch)
                 {
-                    const double extent = (static_cast<double>(speed) * speedStretch) + length;
-                    const double extentX = static_cast<double>(velocity.x) * extent;
+                    const double extent = ((double)speed * speedStretch) + length;
+                    const double extentX = (double)velocity.x * extent;
                     const float extentY = static_cast<float>(extent * velocity.y);
                     const float extentZ = static_cast<float>(extent * velocity.z);
                     p1.x = static_cast<float>(extentX + position.x);
-                    p1.y = static_cast<float>(static_cast<double>(extentY) + position.y);
-                    p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
+                    p1.y = static_cast<float>((double)extentY + position.y);
+                    p1.z = static_cast<float>((double)extentZ + position.z);
                 }
                 else
                 {
-                    const double extentX = static_cast<double>(velocity.x) * length;
-                    const double extentY = static_cast<double>(velocity.y) * length;
-                    const float extentZ = static_cast<float>(static_cast<double>(velocity.z) * length);
+                    const double extentX = (double)velocity.x * length;
+                    const double extentY = (double)velocity.y * length;
+                    const float extentZ = static_cast<float>((double)velocity.z * length);
                     p1.x = static_cast<float>(extentX + position.x);
                     p1.y = static_cast<float>(extentY + position.y);
-                    p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
+                    p1.z = static_cast<float>((double)extentZ + position.z);
                 }
             }
-            const double normalX = (static_cast<double>(direction.z) * velocity.y) -
-                (static_cast<double>(velocity.z) * direction.y);
-            const float normalY = static_cast<float>((static_cast<double>(velocity.z) * direction.x) -
-                (static_cast<double>(direction.z) * velocity.x));
-            const double normalZ = (static_cast<double>(direction.y) * velocity.x) -
-                (static_cast<double>(direction.x) * velocity.y);
-            const double normalSquared = ((normalX * normalX) + (static_cast<double>(normalY) * normalY)) +
+            const double normalX = ((double)direction.z * velocity.y) -
+                ((double)velocity.z * direction.y);
+            const float normalY = static_cast<float>(((double)velocity.z * direction.x) -
+                ((double)direction.z * velocity.x));
+            const double normalZ = ((double)direction.y * velocity.x) -
+                ((double)direction.x * velocity.y);
+            const double normalSquared = ((normalX * normalX) + ((double)normalY * normalY)) +
                 (normalZ * normalZ);
-            const float normalSeed = static_cast<float>(normalSquared);
+            const float normalSeed = (float)normalSquared;
             const std::int32_t normalBits = BitCast<std::int32_t>(normalSeed);
             const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
             const float normalGuess = BitCast<float>(normalGuessBits);
-            const double normalInverse = (1.5 - (((static_cast<double>(normalGuess) * normalGuess) *
+            const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
                 normalSquared) * 0.5)) * normalGuess;
             const double normalLength = normalInverse * normalSquared;
             if (normalLength <= tinyLength)
                 continue;
-            const double widthScale = static_cast<double>(halfWidth) / normalLength;
+            const double widthScale = (double)halfWidth / normalLength;
             const float qx = static_cast<float>(widthScale * normalX);
-            const float qy = static_cast<float>(static_cast<double>(normalY) * widthScale);
+            const float qy = static_cast<float>((double)normalY * widthScale);
             const float qz = static_cast<float>(normalZ * widthScale);
             AlDrawContext& context = g_RectDrawContext;
             // Vertex stores are written out below: skipped capacity paths do no coordinate arithmetic.
@@ -466,12 +466,12 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
-                vertex->x = static_cast<float>(static_cast<double>(p1.x) - qx);
+                vertex->x = static_cast<float>((double)p1.x - qx);
                 vertex->Diffuse = diffuse;
-                vertex->y = static_cast<float>(static_cast<double>(p1.y) - qy);
-                vertex->z = static_cast<float>(static_cast<double>(p1.z) - qz);
-                vertex->u = static_cast<float>(UA);
-                vertex->v = static_cast<float>(VA);
+                vertex->y = static_cast<float>((double)p1.y - qy);
+                vertex->z = static_cast<float>((double)p1.z - qz);
+                vertex->u = (float)UA;
+                vertex->v = (float)VA;
                 context.LockedVerts = vertex + 1;
                 indexA = context.VertCount;
                 context.VertCount = (unsigned short)(context.VertCount + 1);
@@ -484,12 +484,12 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
-                vertex->x = static_cast<float>(static_cast<double>(qx) + p1.x);
+                vertex->x = static_cast<float>((double)qx + p1.x);
                 vertex->Diffuse = diffuse;
-                vertex->y = static_cast<float>(static_cast<double>(qy) + p1.y);
-                vertex->z = static_cast<float>(static_cast<double>(qz) + p1.z);
-                vertex->u = static_cast<float>(UB);
-                vertex->v = static_cast<float>(VB);
+                vertex->y = static_cast<float>((double)qy + p1.y);
+                vertex->z = static_cast<float>((double)qz + p1.z);
+                vertex->u = (float)UB;
+                vertex->v = (float)VB;
                 context.LockedVerts = vertex + 1;
                 indexB = context.VertCount;
                 context.VertCount = (unsigned short)(context.VertCount + 1);
@@ -502,12 +502,12 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
-                vertex->x = static_cast<float>(static_cast<double>(p0.x) - qx);
+                vertex->x = static_cast<float>((double)p0.x - qx);
                 vertex->Diffuse = diffuse;
-                vertex->y = static_cast<float>(static_cast<double>(p0.y) - qy);
-                vertex->z = static_cast<float>(static_cast<double>(p0.z) - qz);
-                vertex->u = static_cast<float>(UC);
-                vertex->v = static_cast<float>(VC);
+                vertex->y = static_cast<float>((double)p0.y - qy);
+                vertex->z = static_cast<float>((double)p0.z - qz);
+                vertex->u = (float)UC;
+                vertex->v = (float)VC;
                 context.LockedVerts = vertex + 1;
                 indexC = context.VertCount;
                 context.VertCount = (unsigned short)(context.VertCount + 1);
@@ -520,12 +520,12 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
-                vertex->x = static_cast<float>(static_cast<double>(p0.x) + qx);
+                vertex->x = static_cast<float>((double)p0.x + qx);
                 vertex->Diffuse = diffuse;
-                vertex->y = static_cast<float>(static_cast<double>(p0.y) + qy);
-                vertex->z = static_cast<float>(static_cast<double>(p0.z) + qz);
-                vertex->u = static_cast<float>(UD);
-                vertex->v = static_cast<float>(VD);
+                vertex->y = static_cast<float>((double)p0.y + qy);
+                vertex->z = static_cast<float>((double)p0.z + qz);
+                vertex->u = (float)UD;
+                vertex->v = (float)VD;
                 context.LockedVerts = vertex + 1;
                 indexD = context.VertCount;
                 context.VertCount = (unsigned short)(context.VertCount + 1);

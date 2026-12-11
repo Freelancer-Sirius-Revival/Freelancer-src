@@ -1610,8 +1610,8 @@ namespace
         float GetSpinAngle() const { return m_SpinAngle; }
         int GetShipsUsingLane() const { return m_ShipsUsingLane; }
         // One ship more / fewer using the lane.
-        void AddShipUsingLane() { m_ShipsUsingLane = m_ShipsUsingLane + 1; }
-        void RemoveShipUsingLane() { m_ShipsUsingLane = m_ShipsUsingLane - 1; }
+        void AddShipUsingLane() { ++m_ShipsUsingLane; }
+        void RemoveShipUsingLane() { --m_ShipsUsingLane; }
 
     private:
         CTradeLaneRingChannel m_TlrLeft;

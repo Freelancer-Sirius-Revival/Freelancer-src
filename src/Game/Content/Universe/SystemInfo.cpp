@@ -172,16 +172,16 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                     float rotY = reader->GetValueFloat(1);
                     float rotX = reader->GetValueFloat(0);
                     float const degToRad = 0.0174532924f;
-                    float angleX = static_cast<float>(static_cast<double>(rotX) * degToRad);
-                    float angleY = static_cast<float>(static_cast<double>(rotY) * degToRad);
-                    float angleZ = static_cast<float>(static_cast<double>(rotZ) * degToRad);
+                    float angleX = static_cast<float>((double)rotX * degToRad);
+                    float angleY = static_cast<float>((double)rotY * degToRad);
+                    float angleZ = static_cast<float>((double)rotZ * degToRad);
 
-                    double sinX = std::sin(static_cast<double>(angleX));
-                    double cosX = std::cos(static_cast<double>(angleX));
-                    double sinY = std::sin(static_cast<double>(angleY));
-                    double cosY = std::cos(static_cast<double>(angleY));  // stored as double
-                    double sinZ = std::sin(static_cast<double>(angleZ));
-                    double cosZ = std::cos(static_cast<double>(angleZ));
+                    double sinX = std::sin((double)angleX);
+                    double cosX = std::cos((double)angleX);
+                    double sinY = std::sin((double)angleY);
+                    double cosY = std::cos((double)angleY);  // stored as double
+                    double sinZ = std::sin((double)angleZ);
+                    double cosZ = std::cos((double)angleZ);
 
                     double sinYSinX = sinY * sinX;                        // not rounded to float
                     float sinZCosX = static_cast<float>(sinZ * cosX);
@@ -649,7 +649,7 @@ void CSystemInfo::FindPlayersNear(Vector const* point, float const* radius,
                                   std::vector<CContentPlayerState*>* out)
 {
     out->clear();
-    float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
+    float const radiusSq = static_cast<float>((double)(*radius) * *radius);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
@@ -704,7 +704,7 @@ bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const* point, float const*
 // Retail: 0x06f73210
 bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* point, float const* radius)
 {
-    float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
+    float const radiusSq = static_cast<float>((double)(*radius) * *radius);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
@@ -891,8 +891,7 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
     // No player ship (distance -1), within the persist distance or unordered gives 15.
     if (!(distanceSq > persistDistance * persistDistance))
         return 15.0f;
-    double const rate =
-        (std::sqrt(static_cast<double>(distanceSq)) - (double)persistDistance) * 0.01 + 1.0;
+    double const rate = (std::sqrt((double)distanceSq) - (double)persistDistance) * 0.01 + 1.0;
     if (!(rate > 15.0f))
         return rate;
     return 15.0f;

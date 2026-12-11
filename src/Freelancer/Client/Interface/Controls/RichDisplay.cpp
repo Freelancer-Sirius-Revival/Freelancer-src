@@ -740,17 +740,17 @@ void CBaseRichTextWin::EnsureSurface()
     float clip0[4];
     for (int row = 0; row < 4; ++row)
     {
-        double sum = static_cast<double>(m[row * 4 + 2]) * world0.z;
-        sum += static_cast<double>(m[row * 4 + 1]) * world0.y;
-        sum += static_cast<double>(m[row * 4 + 0]) * world0.x;
+        double sum = (double)m[row * 4 + 2] * world0.z;
+        sum += (double)m[row * 4 + 1] * world0.y;
+        sum += (double)m[row * 4 + 0] * world0.x;
         sum += m[row * 4 + 3];
-        clip0[row] = static_cast<float>(sum);
+        clip0[row] = (float)sum;
     }
     if (clip0[3] == 0.0f)
         return;
     double const invW0 = 1.0 / clip0[3];
-    float const ndcX0 = static_cast<float>(clip0[0] * invW0);
-    float const ndcY0 = static_cast<float>(invW0 * clip0[1]);
+    float const ndcX0 = (float)(clip0[0] * invW0);
+    float const ndcY0 = (float)(invW0 * clip0[1]);
 
     // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
     Vector corner1;
@@ -760,18 +760,18 @@ void CBaseRichTextWin::EnsureSurface()
     float clip1[4];
     for (int row = 0; row < 3; ++row)
     {
-        double sum = static_cast<double>(m[row * 4 + 2]) * world1.z;
-        sum += static_cast<double>(m[row * 4 + 1]) * world1.y;
-        sum += static_cast<double>(m[row * 4 + 0]) * world1.x;
+        double sum = (double)m[row * 4 + 2] * world1.z;
+        sum += (double)m[row * 4 + 1] * world1.y;
+        sum += (double)m[row * 4 + 0] * world1.x;
         sum += m[row * 4 + 3];
-        clip1[row] = static_cast<float>(sum);
+        clip1[row] = (float)sum;
     }
     {
-        double sum = static_cast<double>(m[13]) * world1.y;
-        sum += static_cast<double>(m[12]) * world1.x;
-        sum += static_cast<double>(m[14]) * world1.z;
+        double sum = (double)m[13] * world1.y;
+        sum += (double)m[12] * world1.x;
+        sum += (double)m[14] * world1.z;
         sum += m[15];
-        clip1[3] = static_cast<float>(sum);
+        clip1[3] = (float)sum;
     }
     if (clip1[3] == 0.0f)
         return;
@@ -783,20 +783,20 @@ void CBaseRichTextWin::EnsureSurface()
     m_WorldRect[3] = world1.y;
 
     double const ndcX1 = clip1[0] * invW1;
-    float const ndcY1 = static_cast<float>(invW1 * clip1[1]);
+    float const ndcY1 = (float)(invW1 * clip1[1]);
 
     // The conversions truncate.
-    double const widthD = static_cast<double>(viewW);
-    double const XD = static_cast<double>(viewX);
-    float const heightF = static_cast<float>(viewH);
-    float const YF = static_cast<float>(viewY);
-    int const left = static_cast<int>((1.0 - ndcX0) * widthD * 0.5 + XD);
+    double const widthD = (double)viewW;
+    double const XD = (double)viewX;
+    float const heightF = (float)viewH;
+    float const YF = (float)viewY;
+    int const left = (int)((1.0 - ndcX0) * widthD * 0.5 + XD);
     m_ScreenRect[0] = left;
-    int const top = static_cast<int>((static_cast<double>(ndcY0) + 1.0) * heightF * 0.5 + YF);
+    int const top = (int)(((double)ndcY0 + 1.0) * heightF * 0.5 + YF);
     m_ScreenRect[1] = top;
-    int const right = static_cast<int>((1.0 - ndcX1) * widthD * 0.5 + XD);
+    int const right = (int)((1.0 - ndcX1) * widthD * 0.5 + XD);
     m_ScreenRect[2] = right;
-    int const bottom = static_cast<int>((static_cast<double>(ndcY1) + 1.0) * heightF * 0.5 + YF);
+    int const bottom = (int)(((double)ndcY1 + 1.0) * heightF * 0.5 + YF);
 
     int const oldPixelWidth = m_PixelWidth;
     int const oldPixelHeight = m_PixelHeight;

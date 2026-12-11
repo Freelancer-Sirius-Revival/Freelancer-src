@@ -956,14 +956,13 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
 void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
 {
     // The label's height from the font's fixed height.
-    float const height = static_cast<float>(static_cast<double>(font->GetFixedHeight()) *
-                                            static_cast<double>(NAV_MAP_LABEL_HEIGHT_SCALE) *
-                                            static_cast<double>(NAV_MAP_LABEL_HEIGHT_FACTOR));
+    float const height = static_cast<float>((double)font->GetFixedHeight() *
+                                            (double)NAV_MAP_LABEL_HEIGHT_SCALE *
+                                            (double)NAV_MAP_LABEL_HEIGHT_FACTOR);
     // Widescreen Hor+: pixels to map units through the width of a 4:3 surface of this height
     // (retail: the surface width).
-    double const widthExt =
-        static_cast<double>(item->LabelWidth) / WidescreenEquivalentSurfaceWidth();
-    float const width = static_cast<float>(widthExt);
+    double const widthExt = (double)item->LabelWidth / WidescreenEquivalentSurfaceWidth();
+    float const width = (float)widthExt;
     float const depth = m_MapLabelOrigin.z;
 
     bool const zoomed = (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) ||
@@ -975,55 +974,54 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
         // The map's origin at the current pan / zoom. Here the x term
         // multiplies the unrounded Zoom - 1 (the y / z terms use it rounded), and the pan
         // products are rounded before they are added.
-        double const zoom = static_cast<double>(m_ZoomScale);
+        double const zoom = (double)m_ZoomScale;
         float const half0 = m_MapSize.x * 0.5f;
         float const half1 = m_MapSize.y * 0.5f;
         float const half2 = m_MapSize.z * 0.5f;
         double const zoomM1 = zoom - 1.0;
-        float const zoomM1F = static_cast<float>(zoomM1);
-        float const term0 = static_cast<float>(zoomM1 * static_cast<double>(half0));
-        double const term1 = static_cast<double>(zoomM1F) * static_cast<double>(half1);
-        double const term2 = static_cast<double>(half2) * static_cast<double>(zoomM1F);
-        float const base0 = static_cast<float>(static_cast<double>(-half0) - static_cast<double>(term0));
+        float const zoomM1F = (float)zoomM1;
+        float const term0 = static_cast<float>(zoomM1 * (double)half0);
+        double const term1 = (double)zoomM1F * (double)half1;
+        double const term2 = (double)half2 * (double)zoomM1F;
+        float const base0 = static_cast<float>(static_cast<double>(-half0) - (double)term0);
         float const base1 = static_cast<float>(static_cast<double>(-half1) - term1);
         double const base2 = static_cast<double>(-half2) - term2;
-        float const pan0 = static_cast<float>(static_cast<double>(m_PanOffset.x) * zoom);
-        float const pan1 = static_cast<float>(static_cast<double>(m_PanOffset.y) * zoom);
-        float const originX = static_cast<float>(static_cast<double>(pan0) + static_cast<double>(base0));
-        float const originY = static_cast<float>(static_cast<double>(pan1) + static_cast<double>(base1));
+        float const pan0 = static_cast<float>((double)m_PanOffset.x * zoom);
+        float const pan1 = static_cast<float>((double)m_PanOffset.y * zoom);
+        float const originX = static_cast<float>((double)pan0 + (double)base0);
+        float const originY = static_cast<float>((double)pan1 + (double)base1);
         // OriginZ (Zoom * Pan.z + Base2) is built too and not read.
         static_cast<void>(base2);
 
         // The item's point in the frame (2EX / 2EZ unrounded here).
-        float const sizeX = static_cast<float>(static_cast<double>(m_MapSize.x) * zoom);
-        float const sizeY = static_cast<float>(static_cast<double>(m_MapSize.y) * zoom);
-        double const extentX = static_cast<double>(m_MapExtentX);
-        double const extentZ = static_cast<double>(m_MapExtentZ);
-        double const frameX = (static_cast<double>(item->Position.x) + extentX) / (extentX + extentX) *
-                              static_cast<double>(sizeX);
+        float const sizeX = static_cast<float>((double)m_MapSize.x * zoom);
+        float const sizeY = static_cast<float>((double)m_MapSize.y * zoom);
+        double const extentX = (double)m_MapExtentX;
+        double const extentZ = (double)m_MapExtentZ;
+        double const frameX = ((double)item->Position.x + extentX) / (extentX + extentX) *
+                              (double)sizeX;
         double const frameY =
-            (NAV_MAP_ONE - (static_cast<double>(item->Position.z) + extentZ) / (extentZ + extentZ)) *
-            static_cast<double>(sizeY);
-        float const pointX = static_cast<float>(static_cast<double>(originX) + frameX);
-        double const pointY = static_cast<double>(originY) + frameY;
+            (NAV_MAP_ONE - ((double)item->Position.z + extentZ) / (extentZ + extentZ)) *
+            (double)sizeY;
+        float const pointX = static_cast<float>((double)originX + frameX);
+        double const pointY = (double)originY + frameY;
 
         // To the label frame (+-0.2 wide, +-0.18 high), centred.
-        double const screenX =
-            static_cast<double>(pointX) / static_cast<double>(m_MapSize.x * 0.5f);
+        double const screenX = (double)pointX / (double)(m_MapSize.x * 0.5f);
         float const half1F = m_MapSize.y * 0.5f;
-        float const frameYF = static_cast<float>(-(pointY / static_cast<double>(half1F)));
-        x = static_cast<float>(screenX * static_cast<double>(NAV_MAP_LABEL_FRAME_X) - widthExt * 0.5);
-        y = static_cast<float>(-(static_cast<double>(frameYF) * static_cast<double>(NAV_MAP_LABEL_FRAME_Y)));
+        float const frameYF = static_cast<float>(-(pointY / (double)half1F));
+        x = static_cast<float>(screenX * (double)NAV_MAP_LABEL_FRAME_X - widthExt * 0.5);
+        y = static_cast<float>(-((double)frameYF * (double)NAV_MAP_LABEL_FRAME_Y));
     }
     else
     {
         // The system view -- straight from the extents.
-        float const x0 = static_cast<float>(static_cast<double>(item->Position.x) /
-                                            static_cast<double>(m_MapExtentX) *
-                                            static_cast<double>(NAV_MAP_LABEL_FRAME_X));
-        double const y0 = static_cast<double>(item->Position.z) / static_cast<double>(m_MapExtentZ) *
-                          static_cast<double>(NAV_MAP_LABEL_FRAME_Y);
-        x = static_cast<float>(static_cast<double>(x0) - widthExt * 0.5);
+        float const x0 = static_cast<float>((double)item->Position.x /
+                                            (double)m_MapExtentX *
+                                            (double)NAV_MAP_LABEL_FRAME_X);
+        double const y0 = (double)item->Position.z / (double)m_MapExtentZ *
+                          (double)NAV_MAP_LABEL_FRAME_Y;
+        x = static_cast<float>((double)x0 - widthExt * 0.5);
         y = static_cast<float>(-y0);
     }
 
@@ -1033,19 +1031,19 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
             return;
         // The system view marks every placed label this one would
         // have overlapped (X * 0.9, W * 1.2) as crowded.
-        float const rectX = static_cast<float>(static_cast<double>(x) * NAV_MAP_LABEL_RECT_X);
-        float const rectW = static_cast<float>(static_cast<double>(width) * NAV_MAP_LABEL_RECT_W);
+        float const rectX = static_cast<float>((double)x * NAV_MAP_LABEL_RECT_X);
+        float const rectW = static_cast<float>((double)width * NAV_MAP_LABEL_RECT_W);
         int const count = (int)m_LabelRects.size();
         for (int index = 0; index < count; ++index)
         {
             NavMapLabelRect const& rect = m_LabelRects[(size_t)index];
-            if (static_cast<double>(rect.w) + static_cast<double>(rect.x) < static_cast<double>(rectX))
+            if ((double)rect.w + (double)rect.x < (double)rectX)
                 continue;
-            if (static_cast<double>(rectX) + static_cast<double>(rectW) < static_cast<double>(rect.x))
+            if ((double)rectX + (double)rectW < (double)rect.x)
                 continue;
-            if (static_cast<double>(rect.h) + static_cast<double>(rect.y) < static_cast<double>(y))
+            if ((double)rect.h + (double)rect.y < (double)y)
                 continue;
-            if (static_cast<double>(y) + static_cast<double>(height) < static_cast<double>(rect.y))
+            if ((double)y + (double)height < (double)rect.y)
                 continue;
             if (rect.Item != nullptr)
                 rect.Item->LabelCrowded = 1;
@@ -1060,20 +1058,20 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     origin.HorizontalAlign = FONT_ALIGN_START;
     origin.VerticalAlign = FONT_ALIGN_START;
     TextWinProjectExtent(1.0f, NAV_MAP_LABEL_BOX_H, depth, &origin.Scale, &origin.Height);
-    float const liftedY = static_cast<float>(static_cast<double>(y) + static_cast<double>(NAV_MAP_LABEL_LIFT));
+    float const liftedY = static_cast<float>((double)y + (double)NAV_MAP_LABEL_LIFT);
     if (zoomed)
     {
         Vector front;
         front.x = x;
         front.y = liftedY;
-        front.z = static_cast<float>(static_cast<double>(depth) - static_cast<double>(NAV_MAP_LABEL_LIFT));
+        front.z = static_cast<float>((double)depth - (double)NAV_MAP_LABEL_LIFT);
         float frontX = 0.0f;
         float frontY = 0.0f;
         TextWinProjectPoint(&front, &frontX, &frontY);
         Vector back;
         back.x = x;
         back.y = liftedY;
-        back.z = static_cast<float>(static_cast<double>(depth) + static_cast<double>(NAV_MAP_LABEL_BACK));
+        back.z = static_cast<float>((double)depth + (double)NAV_MAP_LABEL_BACK);
         float backX = 0.0f;
         float backY = 0.0f;
         TextWinProjectPoint(&back, &backX, &backY);
@@ -1104,15 +1102,15 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
         // Widescreen Hor+: as the label width above (retail: 1 / the surface width).
         float const invWidth = static_cast<float>(NAV_MAP_ONE / WidescreenEquivalentSurfaceWidth());
         float const invHeight = static_cast<float>(
-            NAV_MAP_ONE / static_cast<double>((int)g_RenderSurfaceHeight));
+            NAV_MAP_ONE / (double)(int)g_RenderSurfaceHeight);
         for (int step = 0; step < 15 && !placed; ++step)
         {
-            float const dy = static_cast<float>(static_cast<double>(invHeight) * static_cast<double>(step));
-            float const dx = static_cast<float>(static_cast<double>(step) * static_cast<double>(invWidth));
-            float const up = static_cast<float>(static_cast<double>(dy) + static_cast<double>(*y));
-            float const down = static_cast<float>(static_cast<double>(*y) - static_cast<double>(dy));
-            float const right = static_cast<float>(static_cast<double>(dx) + static_cast<double>(*x));
-            float const leftX = static_cast<float>(static_cast<double>(*x) - static_cast<double>(dx));
+            float const dy = static_cast<float>((double)invHeight * (double)step);
+            float const dx = static_cast<float>((double)step * (double)invWidth);
+            float const up = static_cast<float>((double)dy + (double)(*y));
+            float const down = static_cast<float>((double)(*y) - (double)dy);
+            float const right = static_cast<float>((double)dx + (double)(*x));
+            float const leftX = static_cast<float>((double)(*x) - (double)dx);
             if (LabelRectFits(*x, up, w, h))
             {
                 *y = up;
@@ -1166,8 +1164,8 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
     NavMapLabelRect rect;
     rect.x = *x;
     rect.y = *y;
-    rect.w = static_cast<float>(static_cast<double>(w) * static_cast<double>(NAV_MAP_LABEL_RESERVE));
-    rect.h = static_cast<float>(static_cast<double>(h) * static_cast<double>(NAV_MAP_LABEL_RESERVE));
+    rect.w = static_cast<float>((double)w * (double)NAV_MAP_LABEL_RESERVE);
+    rect.h = static_cast<float>((double)h * (double)NAV_MAP_LABEL_RESERVE);
     rect.Item = item;
     m_LabelRects.push_back(rect);
     return true;

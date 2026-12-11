@@ -204,7 +204,7 @@ int TakeClientScreenShot()
     char fullPath[0x104];
     do
     {
-        g_ScreenShotCounter = g_ScreenShotCounter + 1;
+        ++g_ScreenShotCounter;
         sprintf(fileName, "screen%d%s", g_ScreenShotCounter, placeSuffix);
         _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
     } while (_access(fullPath, 0) != -1);

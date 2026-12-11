@@ -207,7 +207,7 @@ void CUTFFileSystem::SetOwnPath(const char* path, UTFHandle* handle)
     size_t length = std::strlen(path);
     if (length > sizeof(m_OwnPath) - 2)
         length = sizeof(m_OwnPath) - 2;
-    m_OwnPathPrefix = (unsigned long)(length);
+    m_OwnPathPrefix = (unsigned long)length;
     std::memcpy(m_OwnPath, path, length);
     m_OwnPath[length] = '\0';
     if (handle == nullptr)
@@ -215,9 +215,8 @@ void CUTFFileSystem::SetOwnPath(const char* path, UTFHandle* handle)
     m_OwnRootHandle = handle;
     if (!handle->IsDirectory())
         return;
-    if ((long)(m_OwnPathPrefix) > 0 &&
-        IsJoinSeparator(m_OwnPath[m_OwnPathPrefix - 1]))
-        m_OwnPathPrefix = m_OwnPathPrefix - 1;
+    if ((long)m_OwnPathPrefix > 0 && IsJoinSeparator(m_OwnPath[m_OwnPathPrefix - 1]))
+        --m_OwnPathPrefix;
     m_OwnPath[m_OwnPathPrefix] = '\\';
 }
 
@@ -381,16 +380,15 @@ int DACOM_API CUTFFileSystem::GetCurrentPath(unsigned long maxChars, char* out)
 void DACOM_API CUTFFileSystem::GetFileSysPath(char* out, unsigned long maxChars)
 {
     long count = (long)(std::strlen(m_OwnPath)) + 1;
-    if ((long)(maxChars) < count)
-        count = (long)(maxChars);
+    if ((long)maxChars < count)
+        count = (long)maxChars;
     if (count > 0 && out != nullptr)
-        std::memcpy(out, m_OwnPath, (size_t)(count));
+        std::memcpy(out, m_OwnPath, (size_t)count);
 }
 
 int DACOM_API CUTFFileSystem::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
-    return JoinRoot(m_CurrentPath, src,
-                    dest, (long)(destChars));
+    return JoinRoot(m_CurrentPath, src, dest, (long)destChars);
 }
 
 int DACOM_API CUTFFileSystem::OpenNode(const char* name)
@@ -469,7 +467,7 @@ int DACOM_API CUTFFileSystem::SeekFile(unsigned long handle, unsigned long offLo
     if (newPos > size)
         return -1;
     utfHandle->Position = newPos;
-    return (int)(newPos);
+    return (int)newPos;
 }
 
 int DACOM_API CUTFFileSystem::GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
@@ -487,10 +485,7 @@ int DACOM_API CUTFFileSystem::GetFileTimes(unsigned long handle, FILETIME* creat
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    activeW->GetFileTimes((unsigned long)(utfHandle),
-                          creationOut,
-                          accessOut,
-                          writeOut);
+    activeW->GetFileTimes((unsigned long)utfHandle, creationOut, accessOut, writeOut);
     return 1;
 }
 
@@ -720,8 +715,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
     if (m_OpenNodeHandle != nullptr)
     {
         const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
-        opened = activeW->Open(desc->Path, (unsigned long)(m_OpenNodeHandle),
-                               extra);
+        opened = activeW->Open(desc->Path, (unsigned long)m_OpenNodeHandle, extra);
     }
     else
     {
@@ -740,7 +734,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
     }
-    return (int)((unsigned long)(opened));
+    return (int)((unsigned long)opened);
 }
 
 int DACOM_API CUTFFileSystem::GetParentFileSystem(IFileSystem** out)
@@ -768,8 +762,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
     WIN32_FIND_DATAA* out = findData;
     int result = -1;
     if (m_OpenNodeHandle != nullptr)
-        result = activeW->FindFirst(pattern, out,
-                                    (unsigned long)(m_OpenNodeHandle));
+        result = activeW->FindFirst(pattern, out, (unsigned long)m_OpenNodeHandle);
     else
     {
         char dest[0x105];
@@ -778,7 +771,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        result = activeW->FindFirst(dest, out, (unsigned long)(m_OwnRootHandle));
+        result = activeW->FindFirst(dest, out, (unsigned long)m_OwnRootHandle);
     }
     if (result == -1)
         m_LastError = activeW->GetLastError();

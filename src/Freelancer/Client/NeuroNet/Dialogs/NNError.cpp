@@ -39,13 +39,13 @@ namespace
 CNNError::CNNError()
 {
     PushClientTimingPause();
-    g_ModalCaptureCount = g_ModalCaptureCount + 1;
+    ++g_ModalCaptureCount;
 }
 
 // Retail: 0x00472520
 CNNError::~CNNError()
 {
-    g_ModalCaptureCount = g_ModalCaptureCount - 1;
+    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
     HUDPopInputFocus(this);
     PopClientTimingPause();

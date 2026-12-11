@@ -50,11 +50,11 @@ void CullPlane::Set(Vector const& point, Vector const& n)
                                        (double)(Normal.y) * Normal.y) +
                                       (double)(Normal.z) * Normal.z);
     double const NX = inverse * Normal.x;
-    Normal.x = (float)(NX);
+    Normal.x = (float)NX;
     double const NY = inverse * Normal.y;
-    Normal.y = (float)(NY);
+    Normal.y = (float)NY;
     double const NZ = inverse * Normal.z;
-    Normal.z = (float)(NZ);
+    Normal.z = (float)NZ;
     d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
 }
 
@@ -64,9 +64,9 @@ namespace
     // Retail: 0x0633d150
     void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
-        double const half = (double)(angle) * CULL_HALF;
-        double const length = sqrt(((double)(axis.x) * axis.x + (double)(axis.y) * axis.y) +
-                                   (double)(axis.z) * axis.z);
+        double const half = (double)angle * CULL_HALF;
+        double const length = sqrt(((double)axis.x * axis.x + (double)axis.y * axis.y) +
+                                   (double)axis.z * axis.z);
         float const scale = (float)(X87Sin(half) / length);
         quat.w = X87CosF(half);
         quat.x = scale * axis.x;
@@ -88,7 +88,7 @@ namespace
         float const twoW = (float)((double)quat.w + quat.w);
         float const spinX = (float)(crossX * twoW);
         double const spinY = crossY * twoW;
-        double const spinZ = (double)(crossZ) * twoW;
+        double const spinZ = (double)crossZ * twoW;
 
         double const twoDot = (((double)quat.z * v.z + (double)quat.y * v.y) +
                                (double)quat.x * v.x) * 2.0;
@@ -101,12 +101,12 @@ namespace
         float const keepY = (float)(cos2 * v.y);
         float const keepZ = (float)(cos2 * v.z);
 
-        double const sumX = (double)(keepX) + alongX;
-        double const sumY = (double)(keepY) + alongY;
-        float const sumZ = (float)((double)(keepZ) + alongZ);
+        double const sumX = (double)keepX + alongX;
+        double const sumY = (double)keepY + alongY;
+        float const sumZ = (float)((double)keepZ + alongZ);
 
         return MakeVector((float)(sumX - spinX), (float)(sumY - spinY),
-                          (float)((double)(sumZ) - spinZ));
+                          (float)((double)sumZ - spinZ));
     }
 
     // CullQuatFromAxisAngle and CullQuatRotate in one body but with its own float stores --
@@ -134,12 +134,12 @@ namespace
         Vector const keep = MakeVector((float)(cos2 * v.x), (float)(cos2 * v.y),
                                        (float)(cos2 * v.z));
 
-        double const sumX = (double)(along.x) + keep.x;
-        double const sumY = (double)(along.y) + keep.y;
-        float const sumZ = (float)((double)(along.z) + keep.z);
+        double const sumX = (double)along.x + keep.x;
+        double const sumY = (double)along.y + keep.y;
+        float const sumZ = (float)((double)along.z + keep.z);
 
         return MakeVector((float)(sumX - spin.x), (float)(sumY - spin.y),
-                          (float)((double)(sumZ) - spin.z));
+                          (float)((double)sumZ - spin.z));
     }
 } // namespace
 
@@ -220,12 +220,12 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
     }
     Vector const spread = EngineTransformMatrix(transposed, plane.Normal);
 
-    double const dist = (((double)(m_Pos.y) * plane.Normal.y +
-                          (double)(m_Pos.z) * plane.Normal.z) +
+    double const dist = (((double)m_Pos.y * plane.Normal.y +
+                          (double)m_Pos.z * plane.Normal.z) +
                          (double)plane.Normal.x * m_Pos.x) - plane.d;
-    double const extent = ((double)(spread.z) * plane.Normal.z +
-                           (double)(spread.x) * plane.Normal.x) +
-                          (double)(spread.y) * plane.Normal.y;
+    double const extent = ((double)spread.z * plane.Normal.z +
+                           (double)spread.x * plane.Normal.x) +
+                          (double)spread.y * plane.Normal.y;
     if (!(extent <= dist * dist))
         return PLANE_SIDE_STRADDLE;
     if (dist < 0.0f)
@@ -292,8 +292,8 @@ namespace
             plane.Set(point, normal);
 
             double const dist = (((double)plane.Normal.x * sphere.center.x +
-                                  (double)(plane.Normal.z) * sphere.center.z) +
-                                 (double)(plane.Normal.y) * sphere.center.y) - plane.d;
+                                  (double)plane.Normal.z * sphere.center.z) +
+                                 (double)plane.Normal.y * sphere.center.y) - plane.d;
             double const radius = sphere.radius;
             int side = PLANE_SIDE_STRADDLE;
             if (dist > radius)
@@ -323,7 +323,7 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     double closestZ = local.z;
 
     double const rawX = fabs((double)local.x) - dim[0];
-    float const excessX = (float)(rawX);
+    float const excessX = (float)rawX;
     if (rawX >= 0.0)
     {
         closestX = (float)(copysign((double)(dim[0]), (double)local.x));
@@ -331,7 +331,7 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     }
 
     double const rawY = fabs((double)local.y) - dim[1];
-    float const excessY = (float)(rawY);
+    float const excessY = (float)rawY;
     if (rawY >= 0.0)
     {
         closestY = (float)(copysign((double)(dim[1]), (double)local.y));
@@ -339,7 +339,7 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     }
 
     double const rawZ = fabs((double)local.z) - dim[2];
-    float const excessZ = (float)(rawZ);
+    float const excessZ = (float)rawZ;
     if (rawZ >= 0.0)
     {
         closestZ = copysign((double)dim[2], (double)local.z);
@@ -366,7 +366,7 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     float const DX = (float)((double)local.x - closestX);
     float const DY = (float)((double)local.y - closestY);
     double const DZ = (double)local.z - closestZ;
-    double value = ((DZ * DZ) + (double)(DY) * DY) + (double)(DX) * DX;
+    double value = ((DZ * DZ) + (double)DY * DY) + (double)DX * DX;
     if (!outside)
         value = -value;
     return value;
@@ -377,10 +377,10 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 // Retail: 0x0633dd10
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
-    double const DX = (double)(point.x) - m_Pos.x;
-    float const DY = (float)((double)(point.y) - m_Pos.y);
-    double const DZ = (double)(point.z) - m_Pos.z;
-    double const length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
+    double const DX = (double)point.x - m_Pos.x;
+    float const DY = (float)((double)point.y - m_Pos.y);
+    double const DZ = (double)point.z - m_Pos.z;
+    double const length = sqrt((DX * DX + DZ * DZ) + (double)DY * DY);
     float const lengthF = (float)length;
     if (length < 1.0e-4)
         return -MinRadius();
@@ -410,7 +410,7 @@ namespace
     // step's plane.
     bool CapStepCulls(ZoneEllipsoid const& ellipsoid, Vector const& center, float sweep, int step, bool horizontal)
     {
-        double const angle = ((double)(step) * sweep) / g_FrustumCapSteps;
+        double const angle = ((double)step * sweep) / g_FrustumCapSteps;
         // One rounding each (negation is exact).
         float const sin = X87SinF(angle);
         float const negCos = -X87CosF(angle);
@@ -573,10 +573,10 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     // Every other shape: the zone's bounding sphere.
     float const zoneRadius = zone->GetRadius();
     Vector const zonePos = zone->GetPos();
-    double const DX = (double)(sphere.center.x) - zonePos.x;
-    double const DY = (double)(sphere.center.y) - zonePos.y;
-    double const DZ = (double)(sphere.center.z) - zonePos.z;
-    double const reach = (double)(zoneRadius) + sphere.radius;
+    double const DX = (double)sphere.center.x - zonePos.x;
+    double const DY = (double)sphere.center.y - zonePos.y;
+    double const DZ = (double)sphere.center.z - zonePos.z;
+    double const reach = (double)zoneRadius + sphere.radius;
     double const sum = (DX * DX + DZ * DZ) + DY * DY;
     return !(reach * reach > sum);
 }

@@ -28,13 +28,13 @@ namespace
     // stored as a float before the multiply.
     void WriteClipPoint(ZoneSegment const& segment, float t, Vector& out)
     {
-        double const deltaX = (double)(segment.End.x) - segment.Start.x;
-        double const deltaY = (double)(segment.End.y) - segment.Start.y;
-        float const deltaZ = (float)((double)(segment.End.z) - segment.Start.z);
+        double const deltaX = (double)segment.End.x - segment.Start.x;
+        double const deltaY = (double)segment.End.y - segment.Start.y;
+        float const deltaZ = (float)((double)segment.End.z - segment.Start.z);
         float const offsetX = (float)(deltaX * t);
         out.x = offsetX + segment.Start.x;
         out.y = (float)(deltaY * t + segment.Start.y);
-        out.z = (float)((double)(deltaZ) * t + segment.Start.z);
+        out.z = (float)((double)deltaZ * t + segment.Start.z);
     }
 
     // Where the segment enters the sphere.
@@ -45,12 +45,9 @@ namespace
                                     segment.End.z - segment.Start.z);
         Vector const f = MakeVector(segment.Start.x - sphere.center.x, segment.Start.y - sphere.center.y,
                                     segment.Start.z - sphere.center.z);
-        float const a = (float)(((double)(d.z) * d.z + (double)d.y * d.y) +
-                                           (double)d.x * d.x);
-        double const b = ((double)(d.z) * f.z + (double)d.y * f.y) +
-                         (double)(f.x) * d.x;
-        double const c0 = ((double)(f.z) * f.z + (double)(f.y) * f.y) +
-                          (double)(f.x) * f.x;
+        float const a = (float)(((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x);
+        double const b = ((double)d.z * f.z + (double)d.y * f.y) + (double)f.x * d.x;
+        double const c0 = ((double)f.z * f.z + (double)f.y * f.y) + (double)f.x * f.x;
         double const r = sphere.radius;
         float const disc = (float)(b * b - (c0 - r * r) * a);
 
@@ -74,7 +71,7 @@ namespace
             return true;
         }
 
-        double const root = sqrt((double)(disc));
+        double const root = sqrt((double)disc);
         double const invA = 1.0 / a;
         float const t1 = (float)((-b - root) * invA);
         float const t2 = (float)((root - b) * invA);
@@ -108,13 +105,13 @@ namespace
         double const invX = 1.0 / ellipsoid.dim[0];
         double const invY = 1.0 / ellipsoid.dim[1];
         double const invZ = 1.0 / ellipsoid.dim[2];
-        float const invZF = (float)(invZ);
+        float const invZF = (float)invZ;
 
         ZoneSegment unit;
         unit.Start = MakeVector((float)(localStart.x * invX), (float)(localStart.y * invY),
                                 (float)(localStart.z * invZ));
         unit.End = MakeVector((float)(localEnd.x * invX), (float)(invY * localEnd.y),
-                              (float)((double)(invZF) * localEnd.z));
+                              (float)((double)invZF * localEnd.z));
 
         Geometry::Sphere unitSphere;
         unitSphere.center = MakeVector(0.0f, 0.0f, 0.0f);
@@ -141,17 +138,17 @@ namespace
         if (disc > 0.0)
         {
             double const root = sqrt(disc);
-            double const twoA = (double)(a) + a;
+            double const twoA = (double)a + a;
             float const t1 = (float)((-b - root) / twoA);
             float const t2 = (float)((root - b) / twoA);
 
             if (t1 >= 0.0f && t1 <= tBest)
             {
                 double const dy = (double)le.y - ls.y;
-                float const dyF = (float)(dy);
+                float const dyF = (float)dy;
                 if (halfH >= fabs(dy * t1 + ls.y))
                 {
-                    if (t2 >= 0.0f && t2 <= t1 && halfH >= fabs((double)(dyF) * t2 + ls.y))
+                    if (t2 >= 0.0f && t2 <= t1 && halfH >= fabs((double)dyF * t2 + ls.y))
                         tBest = t2;
                     else
                         tBest = t1;
@@ -168,7 +165,7 @@ namespace
         if (disc != 0.0)
             return;
 
-        double const t = -b / ((double)(a) + a);
+        double const t = -b / ((double)a + a);
         float const TF = (float)t;
         if (t >= 0.0 && TF <= tBest && halfH >= fabs(((double)le.y - ls.y) * TF + ls.y))
             tBest = TF;
@@ -181,7 +178,7 @@ namespace
     {
         if (!((dirY > 0.0f && num > 0.0f) || (dirY < 0.0f && num < 0.0f)))
             return false;
-        double const t = (double)(num) / dirY;
+        double const t = (double)num / dirY;
         float const TF = (float)t;
         if (!(t > 0.0))
             return false;
@@ -189,7 +186,7 @@ namespace
             return false;
         float const offsetX = dxF * TF;
         double const x = (double)ls.x + offsetX;
-        double const z = (double)ls.z + (double)(dzF) * TF;
+        double const z = (double)ls.z + (double)dzF * TF;
         outT = TF;
         outRadialSq = z * z + x * x;
         return true;
@@ -208,10 +205,10 @@ namespace
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
         float tBest = 2.0f;
-        double const dx = (double)(LE.x) - LS.x;
-        float const dxF = (float)(dx);
-        double const dz = (double)(LE.z) - LS.z;
-        float const dzF = (float)(dz);
+        double const dx = (double)LE.x - LS.x;
+        float const dxF = (float)dx;
+        double const dz = (double)LE.z - LS.z;
+        float const dzF = (float)dz;
         float const a = (float)(dz * dz + dx * dx);
         double b = (double)LS.z * dz + (double)LS.x * dx;
         b = b + b;
@@ -258,10 +255,10 @@ namespace
         // The outer wall, as in the cylinder.
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
         float tBest = 2.0f;
-        double const dx = (double)(LE.x) - LS.x;
-        float const dxF = (float)(dx);
-        double const dz = (double)(LE.z) - LS.z;
-        float const dzF = (float)(dz);
+        double const dx = (double)LE.x - LS.x;
+        float const dxF = (float)dx;
+        double const dz = (double)LE.z - LS.z;
+        float const dzF = (float)dz;
         float const a = (float)(dz * dz + dx * dx);
         double b = (double)LS.z * dz + (double)LS.x * dx;
         b = b + b;
@@ -324,7 +321,7 @@ namespace
         // As in the original, a start inside the box returns the start in the box's local
         // frame, not in world space. x compares the unrounded half extent.
         double const halfX = (double)(box.dim[0]) * 0.5;
-        float const halfXF = (float)(halfX);
+        float const halfXF = (float)halfX;
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
         float const halfZF = (float)((double)(box.dim[2]) * 0.5);
         if (halfX > fabs((double)LS.x) && halfYF > fabs(LS.y) && halfZF > fabs(LS.z))
@@ -344,12 +341,12 @@ namespace
             bool face = false;
             if (LD.x > 0.0f)
             {
-                num = -(double)(halfXF) - LS.x;
+                num = -(double)halfXF - LS.x;
                 face = num > 0.0;
             }
             else if (LD.x < 0.0f)
             {
-                num = (double)(halfXF) - LS.x;
+                num = (double)halfXF - LS.x;
                 face = num < 0.0;
             }
             if (face)
@@ -367,12 +364,12 @@ namespace
             bool face = false;
             if (LD.y > 0.0f)
             {
-                num = -(double)(halfYF) - LS.y;
+                num = -(double)halfYF - LS.y;
                 face = num > 0.0;
             }
             else if (LD.y < 0.0f)
             {
-                num = (double)(halfYF) - LS.y;
+                num = (double)halfYF - LS.y;
                 face = num < 0.0;
             }
             if (face)
@@ -392,7 +389,7 @@ namespace
         // the -Z face stores x and keeps y on the stack.
         if (LD.z > 0.0f)
         {
-            double const num = -(double)(halfZF) - LS.z;
+            double const num = -(double)halfZF - LS.z;
             if (num > 0.0)
             {
                 double const t = num / LD.z;
@@ -400,9 +397,9 @@ namespace
                 if (t < tBest)
                 {
                     Vector const q = MakeVector(LE.x - LS.x, LE.y - LS.y, LE.z - LS.z);
-                    Vector const p = MakeVector((float)(LS.x + (double)(q.x) * TF),
-                                                (float)(LS.y + (double)(q.y) * TF),
-                                                (float)(LS.z + (double)(q.z) * TF));
+                    Vector const p = MakeVector((float)(LS.x + (double)q.x * TF),
+                                                (float)(LS.y + (double)q.y * TF),
+                                                (float)(LS.z + (double)q.z * TF));
                     if (halfXF > fabs(p.x) && halfYF > fabs(p.y))
                         tBest = TF;
                 }
@@ -410,7 +407,7 @@ namespace
         }
         else if (LD.z < 0.0f)
         {
-            double const num = (double)(halfZF) - LS.z;
+            double const num = (double)halfZF - LS.z;
             if (num < 0.0)
             {
                 double const t = num / LD.z;
@@ -418,8 +415,8 @@ namespace
                 if (t < tBest)
                 {
                     Vector const q = MakeVector(LE.x - LS.x, LE.y - LS.y, LE.z - LS.z);
-                    float const PX = (float)(LS.x + (double)(q.x) * TF);
-                    double const PY = (double)(LS.y) + (double)(q.y) * TF;
+                    float const PX = (float)(LS.x + (double)q.x * TF);
+                    double const PY = (double)LS.y + (double)q.y * TF;
                     if (halfXF > fabs(PX) && halfYF > fabs(PY))
                         tBest = TF;
                 }
@@ -488,14 +485,13 @@ double CZone::GetImmersion(Vector const& point) const
     float const dy = point.y - m_Pos.y;
     float const dz = point.z - m_Pos.z;
     double const radius = GetRadius();
-    double const distSq = ((double)dx * dx + (double)(dz) * dz) +
-                          (double)(dy) * dy;
+    double const distSq = ((double)dx * dx + (double)dz * dz) + (double)dy * dy;
     if (radius * radius < distSq)
         return 0.0;
 
     // The 1.0 test uses the unrounded value, the ramp its float.
     double const value = ClassifyPoint(point);
-    float const valueF = (float)(value);
+    float const valueF = (float)value;
     if (value >= 1.0)
         return 0.0;
 
@@ -628,10 +624,10 @@ bool CZone::InZone(Vector const& point, float margin) const
     // z's difference is multiplied unrounded by its own float rounding.
     float const dx = point.x - m_Pos.x;
     float const dy = point.y - m_Pos.y;
-    double const dzExact = (double)(point.z) - m_Pos.z;
-    float const dz = (float)(dzExact);
-    double const distSq = (dzExact * dz + (double)dx * dx) + (double)(dy) * dy;
-    float const distSqF = (float)(distSq);
+    double const dzExact = (double)point.z - m_Pos.z;
+    float const dz = (float)dzExact;
+    double const distSq = (dzExact * dz + (double)dx * dx) + (double)dy * dy;
+    float const distSqF = (float)distSq;
     if (distSq < 1.0e-4f)
         return true;
 
@@ -647,7 +643,7 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
-        float const length = (float)(sqrt((double)(distSqF)));
+        float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
         Vector const dir = MakeVector((float)(dx * inv), (float)(dy * inv),
                                       (float)(dz * inv));
@@ -728,8 +724,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     float const dx = point.x - m_Pos.x;
     float const dy = 0.0f;
     float const dz = point.z - m_Pos.z;
-    double const distSq = (double)dx * dx + (double)(dz) * dz;
-    float const distSqF = (float)(distSq);
+    double const distSq = (double)dx * dx + (double)dz * dz;
+    float const distSqF = (float)distSq;
     if (distSq < 1.0e-4f)
         return true;
 
@@ -744,7 +740,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
-        float const length = (float)(sqrt((double)(distSqF)));
+        float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
         Vector const dir = MakeVector((float)(dx * inv), (float)(dy * inv),
                                       (float)(inv * dz));
@@ -897,9 +893,9 @@ double CZone::GetDistance(Vector const& point) const
         // point.
         Vector const surface = GetSurfacePoint(point);
         Vector const delta = Vec3Sub(surface, m_Pos);
-        float const length = (float)(sqrt(((double)(delta.z) * delta.z +
-                                                      (double)(delta.y) * delta.y) +
-                                                     (double)(delta.x) * delta.x));
+        float const length = (float)(sqrt(((double)delta.z * delta.z +
+                                                      (double)delta.y * delta.y) +
+                                                     (double)delta.x * delta.x));
         if (InZone(point, 0.0f))
             return -length;
         return length;
@@ -936,7 +932,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
         double const alongY = (absY > 1.0e-4f) ? (m_Size.y / absY) : (double)(1.0e10f);
         double const absZ = fabs((double)local.z);
         float const alongZ = (absZ > 1.0e-4f) ? (float)(m_Size.z / absZ) : 1.0e10f;
-        double smallest = (alongX < alongY) ? (double)(alongX) : alongY;
+        double smallest = (alongX < alongY) ? (double)alongX : alongY;
         if (!(smallest < alongZ))
             smallest = alongZ;
         return smallest * 0.5;
@@ -1040,9 +1036,9 @@ double CZone::ClassifyPoint(Vector const& point) const
                                  (float)((double)local.z - rimZ));
         // The original sums the length twice (same value): once stored as float, once kept for the
         // test.
-        double const tubeLength = sqrt(((double)(tube.y) * tube.y + (double)(tube.z) * tube.z) +
-                                       (double)(tube.x) * tube.x);
-        lengthF = (float)(tubeLength);
+        double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
+                                       (double)tube.x * tube.x);
+        lengthF = (float)tubeLength;
         if (!(tubeLength < 1.0e-4f))
             VecScaleInPlace(tube, (float)(1.0 / tubeLength));
         radius = RingSurfaceScale(m_Size, tube);
@@ -1050,8 +1046,8 @@ double CZone::ClassifyPoint(Vector const& point) const
     else
     {
         Vector delta = Vec3Sub(point, m_Pos);
-        double const length = sqrt(((double)(delta.y) * delta.y + (double)(delta.z) * delta.z) +
-                                   (double)(delta.x) * delta.x);
+        double const length = sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
+                                   (double)delta.x * delta.x);
         lengthF = (float)length;
         if (length < 1.0e-4f)
             return 0.0;
@@ -1083,7 +1079,7 @@ double CZone::ClassifyBox(Vector const& point) const
                    (double)diff.x * diff.x;
     if (!outside)
         value = -value;
-    float const valueF = (float)(value);
+    float const valueF = (float)value;
     double const radius = GetRadius();
     double const radiusSq = radius * radius;
     return (valueF + radiusSq) / radiusSq;

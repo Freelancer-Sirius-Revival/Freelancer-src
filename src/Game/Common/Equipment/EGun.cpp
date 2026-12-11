@@ -107,15 +107,15 @@ float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 double CEGun::CJointChannel::AbsDelta() const
 {
     // The joint's angular error, for Update, CanSeeTargetObject and IsWithin.
-    double delta = fabs((double)(m_Current) - m_Desired);
+    double delta = fabs((double)m_Current - m_Desired);
     if (m_Limited != 0 || !(GUN_PI < delta))
         return delta;
     // An unlimited joint's delta above pi: with [Fixes] turret_aim_wraparound the short-way
     // error 2pi - delta, as CJointChannel::Tick turns. The original uses pi - delta, a negative
     // value that every "within angle" test accepts.
     if (s_FixTurretAimWraparound)
-        return (double)(GUN_TWO_PI) - delta;
-    return (double)(GUN_PI) - delta;
+        return (double)GUN_TWO_PI - delta;
+    return (double)GUN_PI - delta;
 }
 
 // Retail: 0x06297560
@@ -166,10 +166,9 @@ namespace
         Acquire3DMathEngine()->TransformMatrix(local, inv, dir);
         // x87 arctangent with one float rounding of each angle; the pitch keeps the zero-direction
         // NaN of y / sqrt(z*z + x*x).
-        outYaw = -X87Atan2F((double)(local.x), -(double)(local.z));
-        double const horiz = sqrt((double)(local.z) * local.z +
-                                  (double)(local.x) * local.x);
-        outPitch = X87AtanF((double)(local.y) / horiz);
+        outYaw = -X87Atan2F((double)local.x, -(double)local.z);
+        double const horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
+        outPitch = X87AtanF((double)local.y / horiz);
     }
 } // namespace
 
@@ -201,7 +200,7 @@ void CEGun::CJointChannel::Reset()
 void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 {
     m_Owner = newOwner;
-    m_EngineIndex = (int)(instance);
+    m_EngineIndex = (int)instance;
     // A full-rotation joint (range >= 2pi) is unlimited.
     EngineJointBlock const* const rel = InstanceRelative(instance);
     if (rel != nullptr)
@@ -223,25 +222,25 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 // Retail: 0x06299130
 void CEGun::CJointChannel::Tick(float dt)
 {
-    double delta = (double)(m_Desired) - (double)(m_Current);
+    double delta = (double)m_Desired - (double)m_Current;
     if (m_Limited == 0)
     {
-        if (delta > (double)(GUN_PI))
-            delta -= (double)(GUN_TWO_PI);
-        else if (delta < -(double)(GUN_PI))
-            delta += (double)(GUN_TWO_PI);
+        if (delta > (double)GUN_PI)
+            delta -= (double)GUN_TWO_PI;
+        else if (delta < -(double)GUN_PI)
+            delta += (double)GUN_TWO_PI;
     }
 
     float next = m_Current;
     // The step is compared unrounded but added as a float.
     float const rate =
         (m_Owner != nullptr) ? m_Owner->GunArch()->TurnRate : 0.0f;
-    double const step = (double)(rate) * (double)(dt);
-    float const stepF = (float)(step);
+    double const step = (double)rate * (double)dt;
+    float const stepF = (float)step;
     // A step past the remaining delta lands exactly on m_Desired; NaN steps backwards.
     if (step > fabs(delta))
     {
-        next = (float)((double)(next) + delta);
+        next = (float)((double)next + delta);
     }
     else if (delta > 0.0)
     {
@@ -262,7 +261,7 @@ void CEGun::CJointChannel::Tick(float dt)
     DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &next);
 
     // Settled when the move was below 1e-4; NaN is not settled.
-    m_Settled = (fabs((double)(m_Current) - (double)(next)) < 1.0e-4) ? 1 : 0;
+    m_Settled = (fabs((double)m_Current - (double)next) < 1.0e-4) ? 1 : 0;
     m_Current = next;
 }
 
@@ -371,8 +370,8 @@ FireResult CEGun::CanFire(Vector const& target) const
     delta.y = target.y - muzzle.y;
     delta.z = target.z - muzzle.z;
     // Length and inverse kept unrounded; each component rounded to float.
-    double const len = sqrt((double)(delta.z) * delta.z + (double)(delta.y) * delta.y +
-                            (double)(delta.x) * delta.x);
+    double const len = sqrt((double)delta.z * delta.z + (double)delta.y * delta.y +
+                            (double)delta.x * delta.x);
     double const inv = 1.0 / len;
     Vector norm;
     norm.x = (float)(delta.x * inv);
@@ -381,9 +380,8 @@ FireResult CEGun::CanFire(Vector const& target) const
 
     Vector dir = GetBarrelDirWS(0);
     // The dot is unrounded; only cos < dot is inside the cone.
-    double const dot = (double)(norm.z) * dir.z + (double)(norm.y) * dir.y +
-                       (double)(norm.x) * dir.x;
-    double const coneCos = X87Cos((double)(coneAngle));
+    double const dot = (double)norm.z * dir.z + (double)norm.y * dir.y + (double)norm.x * dir.x;
+    double const coneCos = X87Cos((double)coneAngle);
     if (!(coneCos < dot))
         return FIRE_MUZZLE_CONE;
 
@@ -434,18 +432,18 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         Vector& vel = out.Velocity;
         Vector const randObject = RandomVector(1.0f);
         Vector perp;
-        perp.x = (float)((double)(vel.z) * randObject.y - (double)(randObject.z) * vel.y);
-        perp.y = (float)((double)(randObject.z) * vel.x - (double)(vel.z) * randObject.x);
-        perp.z = (float)((double)(vel.y) * randObject.x - (double)(vel.x) * randObject.y);
-        float const speed = (float)(sqrt(((double)(vel.x) * vel.x +
-                                                     (double)(vel.y) * vel.y) +
-                                                    (double)(vel.z) * vel.z));
+        perp.x = (float)((double)vel.z * randObject.y - (double)randObject.z * vel.y);
+        perp.y = (float)((double)randObject.z * vel.x - (double)vel.z * randObject.x);
+        perp.z = (float)((double)vel.y * randObject.x - (double)vel.x * randObject.y);
+        float const speed = (float)(sqrt(((double)vel.x * vel.x +
+                                                     (double)vel.y * vel.y) +
+                                                    (double)vel.z * vel.z));
         // The random value is scaled by 2^-15; no zero-length guard.
         int const randValue = rand();
-        double const lean = X87Tan((double)(randValue) * (1.0 / 32768.0) * spread) * speed;
-        double const scale = lean / sqrt(((double)(perp.z) * perp.z +
-                                          (double)(perp.y) * perp.y) +
-                                         (double)(perp.x) * perp.x);
+        double const lean = X87Tan((double)randValue * (1.0 / 32768.0) * spread) * speed;
+        double const scale = lean / sqrt(((double)perp.z * perp.z +
+                                          (double)perp.y * perp.y) +
+                                         (double)perp.x * perp.x);
         // x keeps its unrounded product; y and z are rounded first.
         double const leanX = perp.x * scale;
         float const leanY = (float)(perp.y * scale);
@@ -454,9 +452,9 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         vel.y = leanY + vel.y;
         vel.z = leanZ + vel.z;
         // Rescale to the original speed.
-        double const keep = (double)(speed) /
-                            sqrt(((double)(vel.x) * vel.x + (double)(vel.y) * vel.y) +
-                                 (double)(vel.z) * vel.z);
+        double const keep = (double)speed /
+                            sqrt(((double)vel.x * vel.x + (double)vel.y * vel.y) +
+                                 (double)vel.z * vel.z);
         vel.x = (float)(keep * vel.x);
         vel.y = (float)(keep * vel.y);
         vel.z = (float)(keep * vel.z);
@@ -467,7 +465,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     if (munition->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return;
 
-    double const remaining = (double)(munition->TimeToLock) - m_LockElapsed;
+    double const remaining = (double)munition->TimeToLock - m_LockElapsed;
     if (!(remaining <= 0.0))
         return;
 
@@ -498,11 +496,11 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
     float pitchRad = 0.0f;
     ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-        (double)(SEE_TARGET_ANGLE) * 0.1f < fabs((double)(yawRad) - m_Yaw.GetCurrent()))
+        (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)yawRad - m_Yaw.GetCurrent()))
         AnimDB::Add(&m_Yaw);
     m_Yaw.SetDesired(yawRad);
     if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-        (double)(SEE_TARGET_ANGLE) * 0.1f < fabs((double)(pitchRad) - m_Pitch.GetCurrent()))
+        (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)pitchRad - m_Pitch.GetCurrent()))
         AnimDB::Add(&m_Pitch);
     m_Pitch.SetDesired(pitchRad);
     return true;
@@ -537,8 +535,8 @@ bool CEGun::Update(float dt, unsigned flags)
         m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
         // The age is stored as a float, but the comparison below uses the unrounded sum.
-        double const newAge = (double)(dt) + m_TargetPointAge;
-        m_TargetPointAge = (float)(newAge);
+        double const newAge = (double)dt + m_TargetPointAge;
+        m_TargetPointAge = (float)newAge;
         float yawRad = -0.0f;
         float pitchRad = 0.0f;
         // NaN takes the lead branch.
@@ -551,11 +549,11 @@ bool CEGun::Update(float dt, unsigned flags)
             ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
         }
         if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-            (double)(SEE_TARGET_ANGLE) * 0.1f < fabs((double)(yawRad) - m_Yaw.GetCurrent()))
+            (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)yawRad - m_Yaw.GetCurrent()))
             AnimDB::Add(&m_Yaw);
         m_Yaw.SetDesired(yawRad);
         if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-            (double)(SEE_TARGET_ANGLE) * 0.1f < fabs((double)(pitchRad) - m_Pitch.GetCurrent()))
+            (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)pitchRad - m_Pitch.GetCurrent()))
             AnimDB::Add(&m_Pitch);
         m_Pitch.SetDesired(pitchRad);
     }
@@ -682,12 +680,12 @@ void CEGun::ComputeTurretFrame()
 
     // Each component rounded once to float.
     Vector crossAxisWS;
-    crossAxisWS.x = (float)((double)(yawAxisWS.z) * pitchAxisWS.y -
-                                       (double)(pitchAxisWS.z) * yawAxisWS.y);
-    crossAxisWS.y = (float)((double)(pitchAxisWS.z) * yawAxisWS.x -
-                                       (double)(yawAxisWS.z) * pitchAxisWS.x);
-    crossAxisWS.z = (float)((double)(yawAxisWS.y) * pitchAxisWS.x -
-                                       (double)(pitchAxisWS.y) * yawAxisWS.x);
+    crossAxisWS.x = (float)((double)yawAxisWS.z * pitchAxisWS.y -
+                                       (double)pitchAxisWS.z * yawAxisWS.y);
+    crossAxisWS.y = (float)((double)pitchAxisWS.z * yawAxisWS.x -
+                                       (double)yawAxisWS.z * pitchAxisWS.x);
+    crossAxisWS.z = (float)((double)yawAxisWS.y * pitchAxisWS.x -
+                                       (double)pitchAxisWS.y * yawAxisWS.x);
 
     // The 9-float Matrix ctor fed connOri transposed.
     Matrix const connOriT(connOri.e[0][0], connOri.e[1][0], connOri.e[2][0],
@@ -721,9 +719,9 @@ void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPit
     Vector local;
     math->TransformMatrix(local, inv, dir);
 
-    outYaw = X87Atan2F((double)(local.x), -(double)(local.z));
-    double horiz = sqrt((double)(local.z) * local.z + (double)(local.x) * local.x);
-    outPitch = X87AtanF((double)(local.y) / horiz);
+    outYaw = X87Atan2F((double)local.x, -(double)local.z);
+    double horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
+    outPitch = X87AtanF((double)local.y / horiz);
 }
 
 // Retail: 0x062980d0
@@ -790,10 +788,10 @@ float CEGun::GetSecondsTillLock() const
     Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (proj->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
-    double const remaining = (double)(proj->TimeToLock) - m_LockElapsed;
+    double const remaining = (double)proj->TimeToLock - m_LockElapsed;
     if (0.0 > remaining)
         return 0.0f;
-    return (float)(remaining);
+    return (float)remaining;
 }
 
 // Retail: 0x062984d0
@@ -802,20 +800,19 @@ bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
     // No zero-length guard: a zero delta gives a NaN dot, which is false.
     // x and y stay unrounded; z is rounded but its unrounded value feeds one factor of z*z.
     Vector muzzle = GetBarrelPosWS(0);
-    double const dx = (double)(point.x) - muzzle.x;
-    double const dy = (double)(point.y) - muzzle.y;
-    double const dzRetained = (double)(point.z) - muzzle.z;
-    float const dz = (float)(dzRetained);
+    double const dx = (double)point.x - muzzle.x;
+    double const dy = (double)point.y - muzzle.y;
+    double const dzRetained = (double)point.z - muzzle.z;
+    float const dz = (float)dzRetained;
     double const len = sqrt((dzRetained * dz + dx * dx) + dy * dy);
     float const inv = (float)(1.0 / len);
     float const nx = (float)(dx * inv);
     float const ny = (float)(dy * inv);
-    float const nz = (float)((double)(dz) * inv);
+    float const nz = (float)((double)dz * inv);
     // Only cos < dot is inside.
     Vector dir = GetBarrelDirWS(0);
-    double const dot = (double)(dir.z) * nz + (double)(dir.y) * ny +
-                       (double)(nx) * dir.x;
-    double const coneCos = X87Cos((double)(angle));
+    double const dot = (double)dir.z * nz + (double)dir.y * ny + (double)nx * dir.x;
+    double const coneCos = X87Cos((double)angle);
     return coneCos < dot;
 }
 
@@ -854,22 +851,22 @@ namespace
     bool JointWindowContains(int engineIndex, float angle, float negAngle, float value)
     {
         float lo = negAngle;
-        double hi = (double)(angle);
+        double hi = (double)angle;
         if (engineIndex != INVALID_ENGINE_INSTANCE)
         {
             EngineJointBlock const* const rel = InstanceRelative(engineIndex);
             lo = (float)((double)negAngle + rel->Minimum);
             hi = (double)angle + rel->Maximum;
         }
-        double const twoPi = (double)(GUN_TWO_PI);
-        double loX = (double)(lo);
+        double const twoPi = (double)GUN_TWO_PI;
+        double loX = (double)lo;
         while (loX > 0.0)
             loX -= twoPi;
         while (hi < 0.0)
             hi += twoPi;
-        if (!(loX <= (double)(value)))
+        if (!(loX <= (double)value))
             return false;
-        if (!((double)(value) <= hi))
+        if (!((double)value <= hi))
             return false;
         return true;
     }
@@ -923,16 +920,16 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
 {
     // Only the quadratic coefficient and the roots are rounded to float; the rest stays
     // unrounded (x87).
-    double const dot = (double)(relPos.y) * relVel.y +
-                       (double)(relPos.z) * relVel.z +
-                       (double)(relPos.x) * relVel.x;
-    float const vel2 = (float)((double)(relVel.x) * relVel.x +
-                                         (double)(relVel.y) * relVel.y +
-                                         (double)(relVel.z) * relVel.z -
-                                         (double)(speed) * speed);
-    double const pos2 = (double)(relPos.x) * relPos.x +
-                        (double)(relPos.y) * relPos.y +
-                        (double)(relPos.z) * relPos.z;
+    double const dot = (double)relPos.y * relVel.y +
+                       (double)relPos.z * relVel.z +
+                       (double)relPos.x * relVel.x;
+    float const vel2 = (float)((double)relVel.x * relVel.x +
+                                         (double)relVel.y * relVel.y +
+                                         (double)relVel.z * relVel.z -
+                                         (double)speed * speed);
+    double const pos2 = (double)relPos.x * relPos.x +
+                        (double)relPos.y * relPos.y +
+                        (double)relPos.z * relPos.z;
     double const disc = dot * dot - pos2 * vel2;
     if (!(disc >= 0.0))
         return false;
@@ -1004,9 +1001,9 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     }
     // Leads with the relative velocity (target minus shooter), as in the original; product
     // unrounded.
-    out.x = (float)((double)(relVel.x) * time + tgtPos.x);
-    out.y = (float)((double)(relVel.y) * time + tgtPos.y);
-    out.z = (float)((double)(relVel.z) * time + tgtPos.z);
+    out.x = (float)((double)relVel.x * time + tgtPos.x);
+    out.y = (float)((double)relVel.y * time + tgtPos.y);
+    out.z = (float)((double)relVel.z * time + tgtPos.z);
     return true;
 }
 
