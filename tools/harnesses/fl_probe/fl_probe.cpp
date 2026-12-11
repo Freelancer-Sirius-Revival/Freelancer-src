@@ -5412,7 +5412,7 @@ HudPick g_HudPick = HudPick::Unknown;
 // The game drops a HUD command on the frame the HUD takes input again (CHUD_Maneuvers::OnEvent
 // while the pick is blocked, as after the launch cinematic): a key step waits until the pick has
 // been free for this many frames.
-constexpr int kHudSettleFrames = 8;
+constexpr int kHudSettleFrames = 30;
 const char* g_HudPickReason = "";
 int g_HudPickSinceFrame = 0;
 

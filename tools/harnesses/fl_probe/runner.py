@@ -1715,10 +1715,14 @@ class MultiplayerServer:
         settings = [f"{k}={v}" for k, v in self.overrides if k != "max_seconds"]
         settings.append(f"max_seconds={self.max_seconds + MP_SERVER_EXTRA_SECONDS:.0f}")
         env["FL_PROBE_SET"] = ";".join(settings)
+        # The server starts minimised without activation; --set server_window=shown shows it without
+        # activation instead.
+        shown = any(k == "server_window" and v.lower() == "shown" for k, v in self.overrides)
+        show = SW_SHOWNOACTIVATE if shown else SW_SHOWMINNOACTIVE
         # /c: the configuration above without the dialog; /p: the port; /l: the console log.
         self.proc = subprocess.Popen([str(exe), "/c", f"/p{self.port}", f"/l{self.console_path}"],
                                      cwd=str(self.staging_bin), env=env,
-                                     startupinfo=no_activate_startupinfo(SW_SHOWMINNOACTIVE))
+                                     startupinfo=no_activate_startupinfo(show))
 
     def wait_ready(self) -> None:
         """Waits for the probe's dplay_host event (the DirectPlay session is hosted)."""
