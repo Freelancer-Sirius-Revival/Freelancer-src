@@ -35,7 +35,12 @@ Freelancer consists of two programs. `freelancer.exe` is the game: menus, bases,
 
 The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`. The code of the world is the same in both modes. Only the DLL between the two interfaces changes.
 
-<!-- media: two-programs -->
+:::media media/startup-and-module-wiring/two_programs.png
+caption: A multiplayer game on one machine: the game in space near Planet Manhattan (left) and the dedicated server's window in its console view (right), about 11 s after the launch. The game reaches the server through RemoteServer.dll and DirectPlay at 127.0.0.1; the server's console ends with the start-up lines and the player's login
+alt: Left a chase view of a ship in space with the game's HUD, labelled freelancer.exe; right FLServer's console window full of green log lines, labelled FLServer.exe; between them a double-headed arrow labelled with the IServer and IClient calls that travel as packets
+symbols: [IServer, IClient, CRemoteServerImpl]
+recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
+:::
 
 ## The two programs and their modules
 
@@ -309,7 +314,12 @@ flowchart TB
 
 The server logs through its own function [[ServerLogf]] into the console view and, with `/l<file>`, into a file; the game logs through `FDUMP` into the channels of `[Error]` and `FLSpew.txt`. [re/server.md](../re/server.md#flserverexe) describes the server's threads, its configuration file and its log in detail.
 
-<!-- media: server-window -->
+:::media media/startup-and-module-wiring/server_window_pair.png
+caption: FLServer's window with one player in space, about 15 s after the launch. The summary view (View > Status Summary) shows the session name, the server load (the average time of a server tick over the last 64 ticks; the bar runs to 66 ms, green up to 33 ms, yellow up to 49 ms, red above) and the statistics. The console view (View > Console) shows the end of the start-up order, the player's login and the status bar with the traffic panes of [Developer] server_traffic_panes
+alt: Two captures of the same server window side by side; left the dark blue summary form with the FREELANCER banner, the server name fl_probe, a statistics list and a green load bar at 9 msec; right the console with green log lines; numbered yellow frames 1 to 6 mark the parts named in the legend
+symbols: [CFLServerApp::InitInstance, ServerThreadProc, ServerLogf]
+recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
+:::
 
 ## One server, two transports
 

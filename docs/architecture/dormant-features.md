@@ -33,7 +33,12 @@ This guide sorts them into three groups and shows, for each, the code that holds
 
 A switch changes nothing until it is set: without the `[Developer]` section the decomp behaves as the original. The section is the decomp's own; the original does not read it.
 
-<!-- media: title-nav-map -->
+:::media media/dormant-features/title_nav_map.png
+caption: The nav map of the New York system with [Developer] nav_map_zone_outlines and nav_map_teleport: every zone of the system as a red outline, and the amber TELEPORT TO? above the system name
+alt: The game in space near Planet Manhattan with the nav map open in the middle; the system map is covered with red rings and rectangles, and amber text TELEPORT TO? sits above NEW YORK
+symbols: [CNNNavMap::DrawZoneOutlines, CNNNavMap::MouseEvent]
+recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
+:::
 
 ## How a switch reaches the code
 
@@ -100,7 +105,18 @@ caption: The teleport: the map point divided by the map scale, the ship beamed t
 
 Nothing tests the target: the ship can land inside a planet, a station or a sun. A map that shows another system gives a point that is used in the current system. In multiplayer the client moves its own ship and the new position reaches the server as an ordinary position update, so on someone else's server the switch is cheating; the decomp's server logs a jump beyond cruise speed (`[AntiCheat] teleport_margin` of `decomp_extended.ini`).
 
-<!-- media: teleport-clip -->
+:::media media/dormant-features/teleport.mp4
+caption: [Developer] nav_map_teleport in motion: F6 opens the nav map with TELEPORT TO?, a click on empty space of the system map north-east of Planet Manhattan, and the ship is 30 km away when the map closes
+alt: A clip: the ship near Planet Manhattan, the nav map opens, a click on the map, the map closes and the ship is in open space
+symbols: [CNNNavMap::MouseEvent]
+recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
+:::
+
+:::media media/dormant-features/teleport_after.png
+caption: The same teleport from above, north up: the arrow runs from the start near Planet Manhattan to the ship, 30,253 m east and a little south of it. The ship arrives at height 0, the plane of the map
+alt: A view from above with Planet Manhattan at the upper left and a yellow arrow labelled teleport, 30253 m running east to a small circle that marks the ship
+recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
+:::
 
 ### Zone outlines on the system map: `nav_map_zone_outlines`
 
@@ -108,7 +124,12 @@ Nothing tests the target: the ship can land inside a planet, a station or a sun.
 
 The outlines show the extents of zones that the stock map does not draw at all: population zones, the exclusion holes of asteroid fields, the mission zones of random missions, the trade lane zones. They are drawn on the client only and change nothing else.
 
-<!-- media: zone-outlines-pair -->
+:::media media/dormant-features/zone_outlines_pair.png
+caption: New York system map: left the stock map, right with [Developer] nav_map_zone_outlines. The outlines cover the system's population, field, exclusion and trade lane zones; the stock map shows only the lanes and the known bases
+alt: Two crops of the nav map side by side; the left shows the grid with thin trade lane lines and two base names, the right the same grid covered by dense red rings and rectangles
+symbols: [CNNNavMap::DrawZoneOutlines]
+recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
+:::
 
 A second flag of the same kind, `m_OutlineObjectOrNebulaZonesOnly`, limits the outlines to object zones and nebulae. The original also only zeroes it, and the decomp has no key for it.
 
@@ -116,9 +137,14 @@ A second flag of the same kind, `m_OutlineObjectOrNebulaZonesOnly`, limits the o
 
 The menu screens made of `PAGE_*` page files (server list, character selection and creation, account selection, credits) are built from five element classes. The `Draw` function of each draws a red frame round its element while one byte is set, through [[UIPageDrawLayoutFrame]]: texture, culling, depth test and blending off, colour (255, 0, 0), a line loop at the element's corners. In the original the byte has five readers and no writer. The decomp names it `g_UIPageLayoutFrames` and sets it from the key; [[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] test it.
 
-The frames show where each element's box lies, the hit area of a text button included. The frame is drawn before the element's own visibility tests, so hidden elements get a frame as well.
+The frames show where each element's box lies, the hit area of a text button included. The frame is drawn before the element's own visibility tests, so hidden elements get a frame as well. On the server list page the frames appear round the buttons, the server description box and the list area; the page's titles and column headings show none.
 
-<!-- media: layout-frames-pair -->
+:::media media/dormant-features/layout_frames_pair.png
+caption: The server list page: left stock, right with [Developer] menu_layout_frames. Red frames lie round the buttons, the server description box and the list area; the titles and column headings of this page get none
+alt: The multiplayer server list page twice; on the right thin red rectangles outline the Main Menu, Set Filter, Refresh List and Connect buttons, the server description box and the server table
+symbols: [UIPageDrawLayoutFrame, CUITextMsgButton::Draw]
+recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
+:::
 
 ### Story missions that cannot fail: `missions_cannot_fail`
 
@@ -138,7 +164,12 @@ The original has a flag that keeps a windowed single-player game's simulation ru
 
 FLServer.exe contains five status bar handlers that print the server's traffic, and its timer samples the counters every second. The original's status bar has two panes (message and uptime), and its message map connects none of the five handlers. With the key, [[CMainFrame::OnCreate]] creates seven panes and the message map connects the handlers, in this order: message, traffic (`%.2f kbi, %.2f kbo`, kilobytes received and sent), uptime, `Connects: %02d`, throughput (`%03.2f kbp/s`, kilobits per second), `PktOut: %05d`, `PktIn: %05d`. The figures are the original's: sums over the connected clients of the counters of guaranteed DirectPlay traffic since each client connected, so they fall when a client leaves.
 
-<!-- media: traffic-panes -->
+:::media media/dormant-features/traffic_panes_pair.png
+caption: FLServer's window with one client in space: left the stock status bar (message and uptime), right with [Developer] server_traffic_panes (message, traffic, uptime, Connects, throughput, PktOut, PktIn). Without the key the window is narrower
+alt: Two FLServer summary windows side by side with numbered yellow frames on their status bars; the left bar has two panes, the right one seven with traffic figures
+symbols: [CMainFrame::OnCreate]
+recipe: tools/harnesses/fl_probe/scenarios/scene_traffic_panes.ini
+:::
 
 ### The developer option table: `option = <name>, <value>`
 
@@ -207,7 +238,12 @@ flowchart LR
 
 The mesh then sits at the hardpoint, drawn with depth writes off for the particle's lifetime: a translucent tube through each opening, about 600 m out on either side of the ring.
 
-<!-- media: tube-pair -->
+:::media media/dormant-features/tube_pair.png
+caption: gf_TLR_tube on the lane openings of trade lane ring 147 in New York, from 900 m: left without [Fixes] effect_mesh_name (fx\misc\(null).3db), right with it (fx\misc\TLRtube.3db), the staged data above attaching the effect
+alt: The same view of a trade lane ring twice; on the right a translucent yellow and violet energy tube runs through both openings of the ring
+symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
+recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube.ini
+:::
 
 <!-- media: tube-loop -->
 

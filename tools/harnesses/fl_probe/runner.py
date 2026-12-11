@@ -1720,9 +1720,10 @@ class MultiplayerServer:
         settings = [f"{k}={v}" for k, v in self.overrides if k != "max_seconds"]
         settings.append(f"max_seconds={self.max_seconds + MP_SERVER_EXTRA_SECONDS:.0f}")
         env["FL_PROBE_SET"] = ";".join(settings)
-        # The server starts minimised without activation; --set server_window=shown shows it without
-        # activation instead.
-        shown = any(k == "server_window" and v.lower() == "shown" for k, v in self.overrides)
+        # The server starts minimised without activation; server_window = shown (the scenario's
+        # [probe] or --set) shows it without activation instead.
+        shown = getattr(self, "shown", False) or any(
+            k == "server_window" and v.lower() == "shown" for k, v in self.overrides)
         show = SW_SHOWNOACTIVATE if shown else SW_SHOWMINNOACTIVE
         # /c: the configuration above without the dialog; /p: the port; /l: the console log.
         self.proc = subprocess.Popen([str(exe), "/c", f"/p{self.port}", f"/l{self.console_path}"],
@@ -2182,6 +2183,12 @@ def run_scenario(
     # --set freelancer_ini=off: the run without the scenario's freelancer_ini lines.
     if probe_meta.get("freelancer_ini", "").strip().lower() == "off":
         ini_lines = []
+    # --set freelancer_ini_drop=<key>,<key>: the run without the scenario's lines of those keys.
+    drop = {k.strip().lower() for k in probe_meta.get("freelancer_ini_drop", "").split(",") if k.strip()}
+    if drop:
+        def ini_key(spec: str) -> str:
+            return spec.partition("]")[2].partition("=")[0].strip().lstrip("-").rstrip("+").strip().lower()
+        ini_lines = [(kind, spec) for kind, spec in ini_lines if ini_key(spec) not in drop]
     for _, spec in ini_lines:
         parse_ini_line(spec)
     exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
@@ -2330,6 +2337,7 @@ def run_scenario(
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
                                    overrides)
         server.freelancer_ini = server_ini
+        server.shown = probe_meta.get("server_window", "").lower() == "shown"
         server.max_players = int(probe_meta.get("mp_max_players", "4"))
         if not 1 <= server.max_players <= 128:
             raise ValueError(f"mp_max_players must be 1..128: {server.max_players}")

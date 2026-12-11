@@ -1156,7 +1156,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
-                         act == "pair" || act == "client_report" || act == "window" || act == "ids_text") {
+                         act == "pair" || act == "client_report" || act == "window" || act == "ids_text" ||
+                         act == "server_window") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -9093,7 +9094,211 @@ DWORD WINAPI ServerWindowWatchThread(LPVOID) {
     return 0;
 }
 
+// The step `server_window` of a multiplayer client: a request in shared memory of this session
+// (a named file mapping and event, no socket) that the server's probe answers on a thread of its
+// own: it shows the window without activation when it is minimised, switches FLServer's view
+// when another one is asked for (WM_COMMAND 32780 CMD_VIEW_STATUS_SUMMARY or 32781
+// CMD_VIEW_CONSOLE; both toggle, so the command goes only when the other view is active: the
+// summary form has no WS_THICKFRAME), waits 700 ms for the repaint, gives the window the
+// request's size when it has one (SetWindowPos without activation, 500 ms more), scrolls the
+// console to its end when asked, saves the window at the request's path (PrintWindow; with
+// `tries` the brightest of that many captures) and logs `server_window`.
+enum ServerWindowView { SERVER_VIEW_CURRENT = 0, SERVER_VIEW_SUMMARY = 1, SERVER_VIEW_CONSOLE = 2 };
+constexpr int SERVER_WINDOW_REQUESTS = 8;
+struct ServerWindowRequest {
+    LONG view;
+    LONG width;   // the window's size before the capture; 0: as it is
+    LONG height;
+    LONG scrollEnd;  // the console scrolled to its last line
+    LONG tries;      // captures taken; the brightest is kept
+    char path[520];  // absolute, without the extension .png
+};
+struct SharedServerWindowRequests {
+    volatile LONG seq;  // the number of requests written; request n is in slot n % 8
+    ServerWindowRequest requests[SERVER_WINDOW_REQUESTS];
+};
+constexpr const char* kSharedServerWindowName = "Local\\fl_probe_server_window";
+constexpr const char* kServerWindowEventName = "Local\\fl_probe_server_window_request";
+
+const char* ServerViewName(LONG view) {
+    return view == SERVER_VIEW_SUMMARY ? "summary" : view == SERVER_VIEW_CONSOLE ? "console" : "current";
+}
+
+DWORD WINAPI ServerWindowRequestThread(LPVOID) {
+    const HRESULT coInit = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                        sizeof(SharedServerWindowRequests), kSharedServerWindowName);
+    HANDLE request = CreateEventA(nullptr, FALSE, FALSE, kServerWindowEventName);
+    SharedServerWindowRequests* shared =
+        mapping != nullptr ? static_cast<SharedServerWindowRequests*>(
+                                 MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(SharedServerWindowRequests)))
+                           : nullptr;
+    if (shared == nullptr || request == nullptr) {
+        WriteLogLine("\"event\":\"server_window_listen\",\"ok\":false");
+        return 0;
+    }
+    WriteLogLine("\"event\":\"server_window_listen\",\"ok\":true");
+    LONG done = 0;
+    for (;;) {
+        WaitForSingleObject(request, INFINITE);
+        while (done < shared->seq) {
+            const ServerWindowRequest wanted = shared->requests[done % SERVER_WINDOW_REQUESTS];
+            ++done;
+            ServerWindowFind find;
+            find.pid = GetCurrentProcessId();
+            EnumWindows(&FindServerFrame, reinterpret_cast<LPARAM>(&find));
+            if (find.frame == nullptr) {
+                WriteLogLine("\"event\":\"server_window\",\"seq\":" + std::to_string(done) + ",\"found\":false");
+                CountGameEvent("server_window");
+                continue;
+            }
+            if (IsIconic(find.frame)) {
+                ShowWindow(find.frame, SW_SHOWNOACTIVATE);
+                Sleep(300);
+            }
+            const LONG before =
+                (GetWindowLongA(find.frame, GWL_STYLE) & WS_THICKFRAME) != 0 ? SERVER_VIEW_CONSOLE : SERVER_VIEW_SUMMARY;
+            const bool switchView = wanted.view != SERVER_VIEW_CURRENT && wanted.view != before;
+            if (switchView) {
+                PostMessageA(find.frame, WM_COMMAND, wanted.view == SERVER_VIEW_SUMMARY ? 32780 : 32781, 0);
+            }
+            Sleep(700);
+            if (wanted.width > 0 && wanted.height > 0) {
+                SetWindowPos(find.frame, nullptr, 0, 0, wanted.width, wanted.height,
+                             SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                Sleep(500);
+            }
+            if (wanted.scrollEnd) {
+                // The console's rich edit control shows its last line.
+                HWND edit = nullptr;
+                EnumChildWindows(
+                    find.frame,
+                    [](HWND child, LPARAM param) -> BOOL {
+                        char cls[64] = {};
+                        GetClassNameA(child, cls, sizeof(cls));
+                        if (_strnicmp(cls, "RichEdit", 8) != 0 || !IsWindowVisible(child)) {
+                            return TRUE;
+                        }
+                        *reinterpret_cast<HWND*>(param) = child;
+                        return FALSE;
+                    },
+                    reinterpret_cast<LPARAM>(&edit));
+                DWORD_PTR ignored = 0;
+                if (edit != nullptr) {
+                    SendMessageTimeoutW(edit, WM_VSCROLL, SB_BOTTOM, 0, SMTO_ABORTIFHUNG, 1000, &ignored);
+                }
+            }
+            const LONG after =
+                (GetWindowLongA(find.frame, GWL_STYLE) & WS_THICKFRAME) != 0 ? SERVER_VIEW_CONSOLE : SERVER_VIEW_SUMMARY;
+            // In the captures the summary form's controls and labels are not always all painted
+            // (a part of them is covered by the form's background). Each try paints the whole
+            // window again and captures it; the brightest try, the one with the most controls on
+            // the dark background, is kept.
+            const std::string path(wanted.path, strnlen(wanted.path, sizeof(wanted.path)));
+            const int tries = (std::max)(1L, (std::min)(wanted.tries, 8L));
+            unsigned int hash = 0;
+            double mean = -1.0;
+            int best = -1;
+            bool ok = false;
+            for (int attempt = 0; attempt < tries; ++attempt) {
+                RedrawWindow(find.frame, nullptr, nullptr,
+                             RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+                Sleep(400);
+                unsigned int tryHash = 0;
+                double tryMean = 0.0;
+                const std::string tryName = tries == 1 ? path : path + "_try" + std::to_string(attempt);
+                const bool tryOk = CaptureWindowPicture(find.frame, false, tryName, tryHash, tryMean);
+                if (tryOk && tryMean > mean) {
+                    mean = tryMean;
+                    hash = tryHash;
+                    best = attempt;
+                    ok = true;
+                }
+            }
+            if (tries > 1) {
+                for (int attempt = 0; attempt < tries; ++attempt) {
+                    const std::string tryFile = ResolveOutputPath(path + "_try" + std::to_string(attempt) + ".png");
+                    if (attempt == best) {
+                        ok = MoveFileExA(tryFile.c_str(), ResolveOutputPath(path + ".png").c_str(),
+                                         MOVEFILE_REPLACE_EXISTING) != FALSE;
+                    } else {
+                        DeleteFileA(tryFile.c_str());
+                    }
+                }
+            }
+            RECT rect = {};
+            GetWindowRect(find.frame, &rect);
+            char hashText[16] = {};
+            std::snprintf(hashText, sizeof(hashText), "%08x", hash);
+            WriteLogLine("\"event\":\"server_window\",\"seq\":" + std::to_string(done) + ",\"found\":true,\"view_before\":\"" +
+                         ServerViewName(before) + "\",\"view\":\"" + ServerViewName(after) + "\",\"switched\":" +
+                         (switchView ? "true" : "false") + ",\"path\":\"" + JsonEscape(path + ".png") +
+                         "\",\"ok\":" + (ok ? "true" : "false") + ",\"width\":" + std::to_string(rect.right - rect.left) +
+                         ",\"height\":" + std::to_string(rect.bottom - rect.top) + ",\"hash\":\"" + hashText +
+                         "\",\"best_try\":" + std::to_string(best) + ",\"mean\":" + std::to_string(mean) + ",\"frame\":" + std::to_string(g_TotalFrames));
+            CountGameEvent("server_window");
+        }
+    }
+    if (SUCCEEDED(coInit)) {
+        CoUninitialize();
+    }
+    return 0;
+}
+
+// The client's half: writes the request and signals the server's probe.
+void RunServerWindowStep(const ProbeStep& step) {
+    const std::string viewName = ToLower(StepValue(step, "view", "current"));
+    const LONG view = viewName == "summary" ? SERVER_VIEW_SUMMARY : viewName == "console" ? SERVER_VIEW_CONSOLE
+                                                                                           : SERVER_VIEW_CURRENT;
+    std::string path = ResolveOutputPath(StepValue(step, "path", "server_window.png"));
+    const size_t dot = path.find_last_of('.');
+    const size_t slash = path.find_last_of("\\/");
+    if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
+        path.erase(dot);
+    }
+    bool ok = false;
+    LONG seq = 0;
+    HANDLE mapping = OpenFileMappingA(FILE_MAP_WRITE, FALSE, kSharedServerWindowName);
+    HANDLE request = OpenEventA(EVENT_MODIFY_STATE, FALSE, kServerWindowEventName);
+    if (mapping != nullptr && request != nullptr && path.size() < sizeof(ServerWindowRequest::path)) {
+        SharedServerWindowRequests* shared = static_cast<SharedServerWindowRequests*>(
+            MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(SharedServerWindowRequests)));
+        if (shared != nullptr) {
+            ServerWindowRequest& slot = shared->requests[shared->seq % SERVER_WINDOW_REQUESTS];
+            slot.view = view;
+            slot.width = 0;
+            slot.height = 0;
+            std::sscanf(StepValue(step, "size").c_str(), "%ld , %ld", &slot.width, &slot.height);
+            slot.scrollEnd = ToLower(StepValue(step, "scroll")) == "end" ? 1 : 0;
+            slot.tries = std::atol(StepValue(step, "tries", "1").c_str());
+            std::memset(slot.path, 0, sizeof(slot.path));
+            std::memcpy(slot.path, path.data(), path.size());
+            MemoryBarrier();
+            seq = InterlockedIncrement(&shared->seq);
+            ok = SetEvent(request) != FALSE;
+            UnmapViewOfFile(shared);
+        }
+    }
+    if (mapping != nullptr) {
+        CloseHandle(mapping);
+    }
+    if (request != nullptr) {
+        CloseHandle(request);
+    }
+    WriteLogLine("\"event\":\"server_window_request\",\"step\":" + std::to_string(step.order) + ",\"view\":\"" +
+                 ServerViewName(view) + "\",\"path\":\"" + JsonEscape(path + ".png") + "\",\"seq\":" + std::to_string(seq) +
+                 ",\"ok\":" + (ok ? "true" : "false"));
+}
+
 void ServerWindowWatchTick() {
+    static bool s_Listening = false;
+    if (!s_Listening && g_ProbeRole == "server") {
+        s_Listening = true;
+        HANDLE listener = CreateThread(nullptr, 0, &ServerWindowRequestThread, nullptr, 0, nullptr);
+        if (listener != nullptr) {
+            CloseHandle(listener);
+        }
+    }
     static bool s_Started = false;
     if (s_Started || g_ProbeRole != "server" || g_Config.serverWindowCaptureSeconds <= 0.0) {
         return;
@@ -19078,7 +19283,244 @@ bool LoadImageBgra(const std::string& path, uint32_t& width, uint32_t& height, s
 // pair: `left` and `right` (paths as for screenshot) at half size side by side, `left_label` and
 // `right_label` in a band above each, an optional `caption` under both; saved as `path`. With
 // `middle` (and `middle_label`) three panels at a third of the size.
+// `pair` with `fit = height`: panels of different shapes side by side at one height, each keeping
+// its shape (a game capture beside a server window, for example). Bands from the top: `title`,
+// the panel labels (`<panel>_label` and a second line `<panel>_sublabel`), the panels with `gap`
+// pixels between them, `legend` lines, `caption`. In each gap `gap_arrow = true` draws a
+// double-headed arrow at mid-height with `gap_above` and `gap_below` wrapped above and below
+// it. `box = <panel>, x0, y0, x1, y1, <n>` (repeatable) frames a rectangle given in the source
+// picture's pixels and puts a numbered circle on its top-left corner. No text covers a panel.
+void RunPairFitStep(const ProbeStep& step) {
+    const char* names[3] = {"left", "middle", "right"};
+    struct Panel {
+        std::string name;
+        uint32_t sw = 0, sh = 0, w = 0;
+        std::vector<uint8_t> src;
+        int x = 0;
+    };
+    std::vector<Panel> panels;
+    bool loaded = true;
+    for (const char* name : names) {
+        const std::string spec = StepValue(step, name);
+        if (spec.empty()) {
+            continue;
+        }
+        Panel p;
+        p.name = name;
+        loaded = loaded && LoadImageBgra(ResolveOutputPath(spec), p.sw, p.sh, p.src);
+        // crop = x0, y0, x1, y1: the same part of every panel, in source pixels.
+        int c[4] = {};
+        if (loaded && std::sscanf(StepValue(step, "crop").c_str(), "%d , %d , %d , %d", &c[0], &c[1], &c[2], &c[3]) == 4) {
+            c[0] = (std::max)(0, c[0]);
+            c[1] = (std::max)(0, c[1]);
+            c[2] = (std::min)(static_cast<int>(p.sw), c[2]);
+            c[3] = (std::min)(static_cast<int>(p.sh), c[3]);
+            if (c[2] > c[0] && c[3] > c[1]) {
+                const uint32_t cw = static_cast<uint32_t>(c[2] - c[0]), ch = static_cast<uint32_t>(c[3] - c[1]);
+                std::vector<uint8_t> part(static_cast<size_t>(cw) * ch * 4);
+                for (uint32_t y = 0; y < ch; ++y) {
+                    std::memcpy(&part[static_cast<size_t>(y) * cw * 4],
+                                &p.src[(static_cast<size_t>(y + c[1]) * p.sw + c[0]) * 4], static_cast<size_t>(cw) * 4);
+                }
+                p.src.swap(part);
+                p.sw = cw;
+                p.sh = ch;
+            }
+        }
+        panels.push_back(std::move(p));
+    }
+    const std::string outPath = ResolveOutputPath(StepValue(step, "path", "pair.png"));
+    bool ok = false;
+    if (loaded && panels.size() >= 2) {
+        uint32_t panelH = static_cast<uint32_t>(std::atoi(StepValue(step, "panel_height", "0").c_str()));
+        if (panelH == 0) {
+            panelH = panels[0].sh;
+            for (const Panel& p : panels) panelH = (std::min)(panelH, p.sh);
+        }
+        const int gap = std::atoi(StepValue(step, "gap", "6").c_str());
+        int width = 0;
+        for (Panel& p : panels) {
+            p.w = static_cast<uint32_t>(std::lround(static_cast<double>(p.sw) * panelH / p.sh));
+            p.x = width;
+            width += static_cast<int>(p.w) + gap;
+        }
+        width -= gap;
+        const std::string title = StepValue(step, "title");
+        const std::string caption = StepValue(step, "caption");
+        const std::vector<std::string> legend = StepValues(step, "legend");
+        bool sublabels = false;
+        for (const Panel& p : panels) sublabels = sublabels || !StepValue(step, (p.name + "_sublabel").c_str()).empty();
+
+        HDC dc = CreateCompatibleDC(nullptr);
+        const auto makeFont = [](int size, int weight) {
+            return CreateFontW(-size, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                               CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        };
+        HFONT titleFont = makeFont(28, FW_BOLD);
+        HFONT labelFont = makeFont(22, FW_BOLD);
+        HFONT subFont = makeFont(17, FW_NORMAL);
+        HFONT textFont = makeFont(18, FW_NORMAL);
+        HFONT numberFont = makeFont(17, FW_BOLD);
+        // The height a text takes when wrapped into a given width.
+        const auto measure = [&](const std::string& text, HFONT font, int textWidth, UINT align) {
+            if (text.empty()) return 0;
+            SelectObject(dc, font);
+            const std::wstring w = SceneWide(text);
+            RECT r = {0, 0, textWidth, 0};
+            DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT | align);
+            return static_cast<int>(r.bottom);
+        };
+        const int titleH = title.empty() ? 0 : 50;
+        const int labelH = sublabels ? 66 : 40;
+        int legendH = 0;
+        for (const std::string& line : legend) legendH += measure(line, textFont, width - 32, DT_LEFT) + 4;
+        if (legendH > 0) legendH += 16;
+        const int captionH = caption.empty() ? 0 : measure(caption, textFont, width - 32, DT_LEFT) + 20;
+        const int panelTop = titleH + labelH;
+        const int height = panelTop + static_cast<int>(panelH) + legendH + captionH;
+
+        std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4, 0);
+        for (size_t i = 0; i < out.size(); i += 4) {
+            out[i] = 30;
+            out[i + 1] = 26;
+            out[i + 2] = 24;
+        }
+        std::vector<uint8_t> scaled;
+        for (const Panel& p : panels) {
+            scaled.assign(static_cast<size_t>(p.w) * panelH * 4, 0);
+            DownscaleBgraBilinear(p.src.data(), p.sw, p.sh, scaled.data(), p.w, panelH);
+            for (uint32_t y = 0; y < panelH; ++y) {
+                std::memcpy(&out[(static_cast<size_t>(y + panelTop) * width + p.x) * 4], &scaled[static_cast<size_t>(y) * p.w * 4],
+                            static_cast<size_t>(p.w) * 4);
+            }
+        }
+
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = width;
+        bmi.bmiHeader.biHeight = -height;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (dib != nullptr) {
+            HGDIOBJ oldBitmap = SelectObject(dc, dib);
+            HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+            std::memcpy(bits, out.data(), out.size());
+            g_SceneBits = static_cast<uint8_t*>(bits);
+            ScenePainter painter;
+            painter.dc = dc;
+            painter.width = width;
+            painter.height = height;
+            SetBkMode(dc, TRANSPARENT);
+            const auto wrapped = [&](const std::string& text, HFONT font, RECT r, COLORREF color, UINT align) {
+                SelectObject(dc, font);
+                SetTextColor(dc, color);
+                const std::wstring w = SceneWide(text);
+                DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | align);
+            };
+            if (!title.empty()) {
+                wrapped(title, titleFont, RECT{16, 9, width - 16, titleH}, RGB(240, 240, 240), DT_LEFT);
+            }
+            const COLORREF labelColors[3] = {RGB(255, 200, 90), RGB(120, 200, 255), RGB(110, 230, 140)};
+            for (size_t i = 0; i < panels.size(); ++i) {
+                const Panel& p = panels[i];
+                const int slot = p.name == "left" ? 0 : p.name == "middle" ? 1 : 2;
+                const std::string label = StepValue(step, (p.name + "_label").c_str());
+                const std::string sub = StepValue(step, (p.name + "_sublabel").c_str());
+                // A label box over the panel.
+                painter.Rect(p.x + 2, titleH + 3, p.x + static_cast<int>(p.w) - 2, panelTop - 4, labelColors[slot], 1);
+                wrapped(label, labelFont, RECT{p.x + 12, titleH + 7, p.x + static_cast<int>(p.w) - 8, titleH + 36},
+                        labelColors[slot], DT_LEFT | DT_SINGLELINE);
+                if (!sub.empty()) {
+                    wrapped(sub, subFont, RECT{p.x + 12, titleH + 36, p.x + static_cast<int>(p.w) - 8, panelTop - 6},
+                            RGB(220, 220, 220), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+                }
+            }
+            if (ToLower(StepValue(step, "gap_arrow")) == "true" && gap >= 40) {
+                const std::string above = StepValue(step, "gap_above");
+                const std::string below = StepValue(step, "gap_below");
+                for (size_t i = 0; i + 1 < panels.size(); ++i) {
+                    const int gx0 = panels[i].x + static_cast<int>(panels[i].w);
+                    const int gx1 = panels[i + 1].x;
+                    const int midY = panelTop + static_cast<int>(panelH) / 2;
+                    painter.Arrow(gx0 + 10, midY, gx1 - 10, midY, RGB(120, 220, 255));
+                    painter.Arrow(gx1 - 10, midY, gx0 + 10, midY, RGB(120, 220, 255));
+                    const int textW = gx1 - gx0 - 12;
+                    const int aboveH = measure(above, textFont, textW, DT_CENTER);
+                    wrapped(above, textFont, RECT{gx0 + 6, midY - 14 - aboveH, gx1 - 6, midY - 14}, RGB(235, 235, 235),
+                            DT_CENTER);
+                    wrapped(below, textFont, RECT{gx0 + 6, midY + 16, gx1 - 6, panelTop + static_cast<int>(panelH)},
+                            RGB(235, 235, 235), DT_CENTER);
+                }
+            }
+            int boxes = 0;
+            for (const std::string& spec : StepValues(step, "box")) {
+                char panelName[16] = {};
+                double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+                char number[16] = {};
+                if (std::sscanf(spec.c_str(), " %15[a-z] , %lf , %lf , %lf , %lf , %15s", panelName, &x0, &y0, &x1, &y1,
+                                number) < 5) {
+                    continue;
+                }
+                const auto it = std::find_if(panels.begin(), panels.end(), [&](const Panel& p) { return p.name == panelName; });
+                if (it == panels.end()) continue;
+                const double scale = static_cast<double>(panelH) / it->sh;
+                const int bx0 = it->x + static_cast<int>(x0 * scale), by0 = panelTop + static_cast<int>(y0 * scale);
+                const int bx1 = it->x + static_cast<int>(x1 * scale), by1 = panelTop + static_cast<int>(y1 * scale);
+                painter.Rect(bx0, by0, bx1, by1, RGB(255, 220, 60), 2);
+                if (number[0] != 0) {
+                    const int r = 13;
+                    const int cx = (std::max)(it->x + r + 2, (std::min)(bx0, it->x + static_cast<int>(it->w) - r - 2));
+                    const int cy = (std::max)(panelTop + r + 2, by0);
+                    HBRUSH fill = CreateSolidBrush(RGB(255, 220, 60));
+                    HGDIOBJ oldBrush = SelectObject(dc, fill);
+                    painter.Pen(RGB(0, 0, 0), 2);
+                    Ellipse(dc, cx - r, cy - r, cx + r, cy + r);
+                    SelectObject(dc, oldBrush);
+                    DeleteObject(fill);
+                    wrapped(number, numberFont, RECT{cx - r, cy - r, cx + r, cy + r}, RGB(0, 0, 0),
+                            DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                }
+                ++boxes;
+            }
+            int y = panelTop + static_cast<int>(panelH) + (legendH > 0 ? 10 : 0);
+            for (const std::string& line : legend) {
+                const int h = measure(line, textFont, width - 32, DT_LEFT);
+                wrapped(line, textFont, RECT{16, y, width - 16, y + h}, RGB(255, 225, 120), DT_LEFT);
+                y += h + 4;
+            }
+            if (!caption.empty()) {
+                y = panelTop + static_cast<int>(panelH) + legendH + 10;
+                wrapped(caption, textFont, RECT{16, y, width - 16, height - 4}, RGB(235, 235, 235), DT_LEFT);
+            }
+            GdiFlush();
+            std::memcpy(out.data(), bits, out.size());
+            for (size_t i = 3; i < out.size(); i += 4) {
+                out[i] = 0xFF;
+            }
+            g_SceneBits = nullptr;
+            DeleteObject(SelectObject(dc, oldPen));
+            SelectObject(dc, oldBitmap);
+            DeleteObject(dib);
+            ok = SUCCEEDED(SaveBgraPngWic(outPath, static_cast<uint32_t>(width), static_cast<uint32_t>(height), out.data()));
+            WriteLogLine("\"event\":\"pair_fit\",\"step\":" + std::to_string(step.order) + ",\"width\":" +
+                         std::to_string(width) + ",\"height\":" + std::to_string(height) + ",\"boxes\":" +
+                         std::to_string(boxes));
+        }
+        for (HFONT f : {titleFont, labelFont, subFont, textFont, numberFont}) DeleteObject(f);
+        DeleteDC(dc);
+    }
+    WriteLogLine("\"event\":\"pair\",\"step\":" + std::to_string(step.order) + ",\"path\":\"" + JsonEscape(outPath) +
+                 "\",\"ok\":" + (ok ? "true" : "false") + ",\"loaded\":" + (loaded ? "true" : "false"));
+}
+
 void RunPairStep(const ProbeStep& step) {
+    if (ToLower(StepValue(step, "fit")) == "height") {
+        RunPairFitStep(step);
+        return;
+    }
     const std::string leftPath = ResolveOutputPath(StepValue(step, "left"));
     const std::string rightPath = ResolveOutputPath(StepValue(step, "right"));
     const std::string middleSpec = StepValue(step, "middle");
@@ -19782,6 +20224,10 @@ void RunSceneStep(const ProbeStep& step) {
     }
     if (action == "ids_text") {
         RunIdsTextStep(step);
+        return;
+    }
+    if (action == "server_window") {
+        RunServerWindowStep(step);
         return;
     }
     if (action == "pop_sphere") {
