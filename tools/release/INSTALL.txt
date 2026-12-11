@@ -1,0 +1,82 @@
+Freelancer Decomp 1.0 - installation
+====================================
+
+Freelancer Decomp is the game client, the dedicated server and the engine DLLs of Freelancer
+(Digital Anvil / Microsoft, 2003), rebuilt in C++ from the program files of the original game.
+It contains no game data: it plays with the DATA folder of an installed Freelancer.
+
+
+What you need
+-------------
+
+- An installed copy of Freelancer. A modded DATA folder works as well.
+- Windows 10 or 11.
+- The Microsoft Visual C++ Redistributable for Visual Studio 2015 and later, x86 (32-bit):
+  https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+- For multiplayer: the Windows feature DirectPlay (Turn Windows features on or off, Legacy
+  Components, DirectPlay).
+
+
+What the archive holds
+----------------------
+
+EXE\        the programs and DLLs, the settings files and the template decomp_extended.ini
+docs\       what differs from the original, the fixes, the server's checks, the settings reference
+LICENSES\   the licences of the third-party code in the programs
+README.md, LICENSE, CREDITS.md
+
+The programs replace the original's program files of the same name. RP9.dll, Content.dll,
+decomp_extended.ini and listserver.exe are new in the EXE folder. The original's resource DLLs
+(resources.dll, infocards.dll and the others), flconfigdatabase.txt, newplayer.fl,
+mpnewcharacter.fl, EBUEula.dll and EULA.rtf stay in use.
+
+
+Installing
+----------
+
+In a copy of the installation (the original installation stays as it is):
+
+1. Copy the Freelancer folder (the folder that holds DATA, EXE and DLLS) to a new place, for
+   example C:\Games\Freelancer Decomp. A folder outside "Program Files" needs no administrator
+   rights.
+2. Copy the contents of the archive's EXE folder into the EXE folder of the copy, and replace
+   the files there.
+3. Start EXE\freelancer.exe (the game) or EXE\FLServer.exe (the dedicated server).
+
+In the installation itself:
+
+1. Copy the installation's EXE folder to EXE.original, beside it.
+2. Copy the contents of the archive's EXE folder into the EXE folder, and replace the files
+   there.
+3. Start EXE\freelancer.exe or EXE\FLServer.exe.
+
+
+Settings
+--------
+
+EXE\decomp_extended.ini holds the decomp's own settings, every key commented out at its default.
+Remove the semicolon in front of a key to change it. The programs also read decomp_extended.ini
+from the DATA folder; where both files set a key, the file in EXE counts. docs\ini\
+decomp_extended.md describes every key.
+
+The game starts in a borderless window that covers the monitor, at the monitor's resolution. [Display] mode = fullscreen
+in decomp_extended.ini starts it in exclusive full screen.
+
+
+Going back to the original
+--------------------------
+
+- A copy of the installation: delete the copy.
+- The installation itself: delete the EXE folder and rename EXE.original to EXE.
+
+Save games keep the original's format; the original game loads them.
+
+
+Compatibility
+-------------
+
+A decomp client plays on a server of the original game. Mods that consist of data files work. A
+mod that changes EXE\freelancer.ini, for example with more resource DLLs, needs those lines
+carried into the decomp's freelancer.ini.
+Plugins and patches built for the original program files (server plugins, hook libraries, client
+DLL mods) do not load or do not work with the decomp.

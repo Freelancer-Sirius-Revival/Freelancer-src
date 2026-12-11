@@ -40,10 +40,16 @@ protected:
 	afx_msg void OnUpdateUptime(CCmdUI* cmdUI);
 	afx_msg void OnTimer(UINT_PTR idEvent);
 	afx_msg void OnClose();
+	afx_msg void OnGetMinMaxInfo(MINMAXINFO* info);
 
 	DECLARE_MESSAGE_MAP()
 
 private:
+	// Status bar layout of the traffic panes ([Developer] server_traffic_panes).
+	void SizeTrafficPanes();
+	int StatusTextWidth(const char* text);
+	void SetPaneWidthToText(int pane, const char* text);
+
 	CTime m_StartTime;                 // CTime::GetCurrentTime() in the ctor
 	CStatusBar m_StatusBar;
 	CToolBar m_ToolBar;                // never created

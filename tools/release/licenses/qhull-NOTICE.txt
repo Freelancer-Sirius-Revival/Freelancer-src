@@ -1,0 +1,18 @@
+Qhull in Freelancer Decomp
+
+Common.dll contains a modified copy of Qhull 2002.1 (Qhull, Copyright (c) 1993-2002, The Geometry
+Center, University of Minnesota). Its licence is in qhull-COPYING.txt beside this file.
+
+Modified by: the authors of Freelancer Decomp (see CREDITS.md), 2026.
+
+Reason for the modification: the physics engine of the game calls Qhull for two convex hulls, and
+the copy is adjusted to give the results of the Qhull copy inside the original game's common.dll.
+Features that copy lacks are removed (triangulated output, qh_findbesthorizon, qh_check_output,
+qh_check_points, the options Q10, Q11 and QTn), several functions follow that copy's form,
+qh_MAXnarrow and qh_WARNnarrow have other values, qhull does not call clock, the floating-point
+order of qh_distplane and qh_randomfactor differs, error reports go to the physics engine's
+message function, and the version string is "ipion 99/07/10".
+
+The modified source is in src/ThirdParty/qhull/vendor of the Freelancer Decomp repository; every
+change carries a comment there. The original source code of Qhull may be obtained from
+http://www.qhull.org (formerly http://www.geom.umn.edu, as its licence states).

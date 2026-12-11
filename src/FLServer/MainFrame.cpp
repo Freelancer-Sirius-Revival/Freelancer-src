@@ -118,6 +118,74 @@ namespace
 	const UINT BANDWIDTH_SAMPLE_MS = 1000;
 	const UINT_PTR TIMER112_ID = 0x112;
 	const UINT TIMER112_MS = 11000;
+
+	// MFC's CStatusBar draws each pane 6 pixels wider than its width (CX_PANE_BORDER in
+	// barstat.cpp).
+	const int STATUS_PANE_PADDING = 6;
+
+	// The widest figures the traffic panes show: byte and bit sums up to 2^32 - 1, up to 128
+	// clients (the largest player limit of the server's setup dialog), packet sums up to
+	// 2^31 - 1 (the handlers print them as signed numbers).
+	const unsigned int WIDEST_SUM = 0xffffffff;
+	const int WIDEST_CLIENT_COUNT = 128;
+	const unsigned int WIDEST_PACKET_COUNT = 0x7fffffff;
+	// The widest uptime text OnUpdateUptime writes for an uptime below 1000 days.
+	const char WIDEST_UPTIME[] = "000:00:00:00";
+
+	// The status bar width at which every pane has its full width; set by OnCreate when the
+	// traffic panes are on, 0 otherwise.
+	int g_TrafficPanesBarWidth = 0;
+
+	// The texts of the traffic panes, from the format strings 0xf028..0xf02c.
+	// "%.2f kbi, %.2f kbo" (0xf028): kilobytes received and sent.
+	CString TrafficText(unsigned int bytesReceived, unsigned int bytesSent)
+	{
+		CString format;
+		LoadStringChecked(format, 0xf028);
+		char text[0x40];
+		sprintf(text, (LPCTSTR)format, (double)bytesReceived * BYTES_TO_KB, (double)bytesSent * BYTES_TO_KB);
+		return text;
+	}
+
+	// "Connects: %02d" (0xf029).
+	CString ConnectsText(int clientCount)
+	{
+		CString format;
+		LoadStringChecked(format, 0xf029);
+		char text[0x40];
+		sprintf(text, (LPCTSTR)format, clientCount);
+		return text;
+	}
+
+	// "%03.2f kbp/s" (0xf02a): kilobits per second.
+	CString ThroughputText(unsigned int bits)
+	{
+		CString format;
+		LoadStringChecked(format, 0xf02a);
+		char text[0x40];
+		sprintf(text, (LPCTSTR)format, (double)bits * BITS_TO_KBIT);
+		return text;
+	}
+
+	// "PktOut: %05d" (0xf02b).
+	CString PacketsOutText(unsigned int packets)
+	{
+		CString format;
+		LoadStringChecked(format, 0xf02b);
+		char text[0x40];
+		sprintf(text, (LPCTSTR)format, packets);
+		return text;
+	}
+
+	// "PktIn: %05d" (0xf02c).
+	CString PacketsInText(unsigned int packets)
+	{
+		CString format;
+		LoadStringChecked(format, 0xf02c);
+		char text[0x40];
+		sprintf(text, (LPCTSTR)format, packets);
+		return text;
+	}
 } // namespace
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
@@ -126,6 +194,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_CREATE()
 	ON_WM_TIMER()
 	ON_WM_CLOSE()
+	ON_WM_GETMINMAXINFO()
 	ON_UPDATE_COMMAND_UI(INDICATOR_UPTIME, &CMainFrame::OnUpdateUptime)
 	// The five traffic panes, which the original does not have. Only those panes ask for these
 	// ids, and they exist only with server_traffic_panes on, so without it the entries are
@@ -193,6 +262,10 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	{
 		return -1;
 	}
+	if (g_TrafficPanes)
+	{
+		SizeTrafficPanes();
+	}
 	::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, NULL);
 	::SetTimer(m_hWnd, TIMER112_ID, TIMER112_MS, NULL);
 	CMenu* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
@@ -203,6 +276,83 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	return 0;
 }
 
+// With the traffic panes on: sizes pane 0 and the five traffic panes to the widest text they
+// show and keeps the bar width at which every pane has its full width. The uptime pane keeps
+// the width of its string "Time: 00:00:00", which is wider than any uptime text below 1000 days.
+void CMainFrame::SizeTrafficPanes()
+{
+	// Pane 0 shows the frame's messages; OnUpdateUptime sets its width to the uptime text's.
+	SetPaneWidthToText(0, WIDEST_UPTIME);
+	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_TRAFFIC), TrafficText(WIDEST_SUM, WIDEST_SUM));
+	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_CONNECTS), ConnectsText(WIDEST_CLIENT_COUNT));
+	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_THROUGHPUT), ThroughputText(WIDEST_SUM));
+	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_PACKETS_OUT), PacketsOutText(WIDEST_PACKET_COUNT));
+	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_PACKETS_IN), PacketsInText(WIDEST_PACKET_COUNT));
+
+	// MFC places the panes from the control's horizontal border on: each pane its width plus
+	// the padding, then the control's gap between panes.
+	int borders[3];   // horizontal border, vertical border, gap between panes
+	m_StatusBar.GetStatusBarCtrl().GetBorders(borders);
+	int barWidth = borders[0];
+	for (int pane = 0; pane < m_StatusBar.GetCount(); ++pane)
+	{
+		UINT id;
+		UINT style;
+		int width;
+		m_StatusBar.GetPaneInfo(pane, id, style, width);
+		barWidth += width + STATUS_PANE_PADDING + borders[2];
+	}
+	g_TrafficPanesBarWidth = barWidth;
+}
+
+// The width in pixels of text in the status bar's font.
+int CMainFrame::StatusTextWidth(const char* text)
+{
+	HFONT font = (HFONT)::SendMessageA(m_StatusBar.m_hWnd, WM_GETFONT, 0, 0);
+	CClientDC dc(NULL);
+	HGDIOBJ oldFont = NULL;
+	if (font != NULL)
+	{
+		oldFont = SelectObject(dc.m_hDC, font);
+	}
+	SIZE extent;
+	GetTextExtentPoint32A(dc.m_hDC, text, (int)strlen(text), &extent);
+	if (oldFont != NULL)
+	{
+		SelectObject(dc.m_hDC, oldFont);
+	}
+	return extent.cx;
+}
+
+void CMainFrame::SetPaneWidthToText(int pane, const char* text)
+{
+	UINT id;
+	UINT style;
+	int width;
+	m_StatusBar.GetPaneInfo(pane, id, style, width);
+	m_StatusBar.SetPaneInfo(pane, id, style, StatusTextWidth(text));
+}
+
+// With the traffic panes on, the frame is at least as wide as the status bar needs, in both
+// views. Windows applies the minimum to resizing by the user and to SetWindowPos, so the
+// summary view's frame, which ResizeParentToFit fits to the form, is widened to it.
+void CMainFrame::OnGetMinMaxInfo(MINMAXINFO* info)
+{
+	CFrameWnd::OnGetMinMaxInfo(info);
+	if (g_TrafficPanesBarWidth == 0)
+	{
+		return;
+	}
+	// The status bar spans the frame's client area; the frame's present style gives the
+	// border around it.
+	CRect frame(0, 0, g_TrafficPanesBarWidth, 0);
+	CalcWindowRect(&frame, CWnd::adjustOutside);
+	if (info->ptMinTrackSize.x < frame.Width())
+	{
+		info->ptMinTrackSize.x = frame.Width();
+	}
+}
+
 // The base's answer normalised to 0/1.
 // Retail: 0x00412180
 BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
@@ -210,59 +360,34 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 	return CFrameWnd::PreCreateWindow(cs) != 0 ? TRUE : FALSE;
 }
 
-// "%.2f kbi, %.2f kbo" (0xf028).
 // Retail: 0x004121a0
 void CMainFrame::OnUpdateTraffic(CCmdUI* cmdUI)
 {
-	CString format;
-	LoadStringChecked(format, 0xf028);
-	char text[0x40];
-	sprintf(text, (LPCTSTR)format, (double)m_BytesReceived * BYTES_TO_KB, (double)m_BytesSent * BYTES_TO_KB);
-	cmdUI->SetText(text);
+	cmdUI->SetText(TrafficText(m_BytesReceived, m_BytesSent));
 }
 
-// "Connects: %02d" (0xf029).
 // Retail: 0x00412270
 void CMainFrame::OnUpdateConnects(CCmdUI* cmdUI)
 {
-	CString format;
-	LoadStringChecked(format, 0xf029);
-	char text[0x40];
-	sprintf(text, (LPCTSTR)format, m_ClientCount);
-	cmdUI->SetText(text);
+	cmdUI->SetText(ConnectsText(m_ClientCount));
 }
 
-// "%03.2f kbp/s" (0xf02a).
 // Retail: 0x00412300
 void CMainFrame::OnUpdateThroughput(CCmdUI* cmdUI)
 {
-	CString format;
-	LoadStringChecked(format, 0xf02a);
-	char text[0x40];
-	sprintf(text, (LPCTSTR)format, (double)m_ThroughputBits * BITS_TO_KBIT);
-	cmdUI->SetText(text);
+	cmdUI->SetText(ThroughputText(m_ThroughputBits));
 }
 
-// "PktOut: %05d" (0xf02b).
 // Retail: 0x004123a0
 void CMainFrame::OnUpdatePacketsOut(CCmdUI* cmdUI)
 {
-	CString format;
-	LoadStringChecked(format, 0xf02b);
-	char text[0x40];
-	sprintf(text, (LPCTSTR)format, m_PacketsSent);
-	cmdUI->SetText(text);
+	cmdUI->SetText(PacketsOutText(m_PacketsSent));
 }
 
-// "PktIn: %05d" (0xf02c).
 // Retail: 0x00412430
 void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 {
-	CString format;
-	LoadStringChecked(format, 0xf02c);
-	char text[0x40];
-	sprintf(text, (LPCTSTR)format, m_PacketsReceived);
-	cmdUI->SetText(text);
+	cmdUI->SetText(PacketsInText(m_PacketsReceived));
 }
 
 // The uptime pane: "%D:%H:%M:%S" since the frame was built. Retail measures
@@ -277,28 +402,13 @@ void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 	uptime = span.Format("%D:%H:%M:%S");
 	text = text + uptime;
 
-	HFONT font = (HFONT)::SendMessageA(m_StatusBar.m_hWnd, WM_GETFONT, 0, 0);
-	SIZE extent;
-	{
-		CClientDC dc(NULL);
-		HGDIOBJ oldFont = NULL;
-		if (font != NULL)
-		{
-			oldFont = SelectObject(dc.m_hDC, font);
-		}
-		GetTextExtentPoint32A(dc.m_hDC, (LPCTSTR)text, text.GetLength(), &extent);
-		if (oldFont != NULL)
-		{
-			SelectObject(dc.m_hDC, oldFont);
-		}
-	}
-
+	int textWidth = StatusTextWidth(text);
 	UINT id;
 	UINT style;
 	int width;
 	m_StatusBar.GetPaneInfo(0, id, style, width);
 	style |= SBPS_STRETCH;
-	m_StatusBar.SetPaneInfo(0, id, style, extent.cx);
+	m_StatusBar.SetPaneInfo(0, id, style, textWidth);
 	cmdUI->SetText(text);
 	cmdUI->Enable(TRUE);
 }
