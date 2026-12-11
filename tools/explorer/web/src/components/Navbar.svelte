@@ -148,9 +148,6 @@
       >
         Atlas
       </a>
-      <a href="#/search" class:active={route.view === 'search'}>
-        Search / INI / Retail
-      </a>
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides
       </a>

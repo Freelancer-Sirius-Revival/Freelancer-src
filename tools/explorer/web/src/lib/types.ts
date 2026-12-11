@@ -658,5 +658,5 @@ export interface AtlasModuleIntro {
   subjects: AtlasSubjectRef[];
 }
 
-/** Icon and subject slug per symbol id. */
-export type AtlasSymbolIcons = Record<string, [string, string | null]>;
+/** Icon, first subject slug and every subject slug per symbol id. */
+export type AtlasSymbolIcons = Record<string, [string, string | null, string[]?]>;

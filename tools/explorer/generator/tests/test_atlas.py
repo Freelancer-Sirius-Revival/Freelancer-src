@@ -176,9 +176,16 @@ class TestAtlas(unittest.TestCase):
         self.assertEqual(ship["name"], "CShip")
         self.assertEqual(ship["icon"], "physics")  # inherited from the annotated parent
         self.assertTrue(any("CShip" in w.message for w in warnings))  # no note for CShip
-        self.assertEqual(bundle["symbolIcons"]["CSimple"], ["physics", "ships"])
+        self.assertEqual(bundle["symbolIcons"]["CSimple"], ["physics", "ships", ["ships"]])
         self.assertEqual(bundle["index"]["modules"], ["Common"])
         self.assertTrue(any("Server" in w.message for w in warnings))  # module without text
+
+    def test_symbol_lists_every_subject(self):
+        self.write("subjects/weapons.md", SUBJECT.replace("title: Ships", "title: Weapons"))
+        bundle, errors, _ = self.build()
+        self.assertEqual(errors, [], [e.format() for e in errors])
+        self.assertEqual(bundle["symbolIcons"]["CSimple"], ["physics", "ships", ["ships", "weapons"]])
+        self.assertEqual(bundle["symbolIcons"]["CShip"][2], ["ships", "weapons"])
 
     def test_unknown_symbol_names_file_and_line(self):
         self.write("subjects/ships.md", SUBJECT.replace("[[CSimple]]: the base.", "[[CGone]]: gone."))

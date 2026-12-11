@@ -30,9 +30,13 @@
   // Atlas icon and subject of the symbol, or of the class it belongs to.
   let atlasEntry = $derived(sym ? symbolIcons[sym.id] ?? (sym.parentId ? symbolIcons[sym.parentId] : undefined) : undefined);
   let symIcon = $derived(sym ? (symbolIcons[sym.id]?.[0] ?? kindIcon(sym.kind)) : 'class');
-  let subject = $derived(
-    atlasEntry && atlasEntry[1] && atlasIndex ? atlasIndex.subjects.find((s) => s.slug === atlasEntry![1]) : undefined
-  );
+  let subjects = $derived.by(() => {
+    if (!atlasEntry || !atlasIndex) return [];
+    const slugs = atlasEntry[2] ?? (atlasEntry[1] ? [atlasEntry[1]] : []);
+    return slugs.flatMap((slug) => atlasIndex!.subjects.filter((s) => s.slug === slug));
+  });
+  // A symbol of exactly one subject shows it in the breadcrumb, otherwise as badges.
+  let crumbSubject = $derived(subjects.length === 1 ? subjects[0] : undefined);
 
   const FUNCTION_KINDS = new Set([
     'function',
@@ -148,7 +152,15 @@
 </script>
 
 <div class="breadcrumbs">
-  <a href="#/overview">Architecture</a>
+  {#if crumbSubject}
+    <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Atlas</a>
+    <span class="sep">/</span>
+    <a href={subjectHref(crumbSubject.slug)} class="crumb-icon" title="Atlas subject">
+      <Icon name={crumbSubject.icon} /> {crumbSubject.title}
+    </a>
+  {:else}
+    <a href="#/overview">Architecture</a>
+  {/if}
   {#if sym}
     <span class="sep">/</span>
     <a href={moduleHref(sym.module)}>{sym.module}</a>
@@ -178,10 +190,12 @@
         <div>
           <div class="badges" style="margin-bottom: 0.75rem;">
             <span class="badge badge-dll kind-badge"><Icon name={symIcon} size={15} />{sym.kind}</span>
-            {#if subject}
-              <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Atlas subject">
-                <Icon name={subject.icon} size={14} />{subject.title}
-              </a>
+            {#if !crumbSubject}
+              {#each subjects as subject (subject.slug)}
+                <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Atlas subject">
+                  <Icon name={subject.icon} size={14} />{subject.title}
+                </a>
+              {/each}
             {/if}
             <a class="badge badge-neutral mono" href={moduleHref(sym.module)}>{sym.module}</a>
             {#if sym.access}<span class="badge badge-{sym.access}">{sym.access}</span>{/if}
@@ -528,6 +542,11 @@
 {/if}
 
 <style>
+  .crumb-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
   .kind-badge {
     gap: 0.35rem;
   }

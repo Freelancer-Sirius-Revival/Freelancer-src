@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EMBLEM, EMBLEM_SMALL, WORDMARK_SUBTITLE, WORDMARK_TITLE } from '../lib/logo-paths';
+  import { EMBLEM, EMBLEM_SMALL, WORDMARK_SUBTITLE, WORDMARK_TITLE, type WordmarkPath } from '../lib/logo-paths';
 
   // Emblem (helmet with a code listing on its visor), optionally followed by the two-line
   // wordmark. All colours come from the --logo-* theme variables in app.css. The jaw lines and
@@ -31,12 +31,15 @@
   // subtitle 8 px high, as in the approved navbar.
   let titleHeight = $derived(Math.round(size * (15 / 36) * 100) / 100);
   let subtitleHeight = $derived(Math.round(size * (8 / 36) * 100) / 100);
-  let titleWidth = $derived(
-    (WORDMARK_TITLE.width / (WORDMARK_TITLE.maxY - WORDMARK_TITLE.minY)) * titleHeight
+  // Both lines get the title's width. The subtitle's outline has the matching proportions (see
+  // logo-paths.ts), so it is not visibly stretched, and both lines end at the same pixel.
+  let wordmarkWidth = $derived(
+    ((WORDMARK_TITLE.maxX - WORDMARK_TITLE.minX) / (WORDMARK_TITLE.maxY - WORDMARK_TITLE.minY)) * titleHeight
   );
-  let subtitleWidth = $derived(
-    (WORDMARK_SUBTITLE.width / (WORDMARK_SUBTITLE.maxY - WORDMARK_SUBTITLE.minY)) * subtitleHeight
-  );
+
+  function viewBox(path: WordmarkPath): string {
+    return `${path.minX} ${path.minY} ${path.maxX - path.minX} ${path.maxY - path.minY}`;
+  }
 </script>
 
 <span class="logo" style="gap: {Math.round(size / 3)}px;">
@@ -104,18 +107,14 @@
   </svg>
   {#if wordmark}
     <span class="wordmark" style="gap: {Math.round(size * (5 / 36))}px;">
-      <svg
-        width={titleWidth}
-        height={titleHeight}
-        viewBox="0 {WORDMARK_TITLE.minY} {WORDMARK_TITLE.width} {WORDMARK_TITLE.maxY - WORDMARK_TITLE.minY}"
-        aria-hidden="true"
-      >
+      <svg width={wordmarkWidth} height={titleHeight} viewBox={viewBox(WORDMARK_TITLE)} aria-hidden="true">
         <path d={WORDMARK_TITLE.d} fill="var(--logo-title)" />
       </svg>
       <svg
-        width={subtitleWidth}
+        width={wordmarkWidth}
         height={subtitleHeight}
-        viewBox="0 {WORDMARK_SUBTITLE.minY} {WORDMARK_SUBTITLE.width} {WORDMARK_SUBTITLE.maxY - WORDMARK_SUBTITLE.minY}"
+        viewBox={viewBox(WORDMARK_SUBTITLE)}
+        preserveAspectRatio="none"
         aria-hidden="true"
       >
         <path d={WORDMARK_SUBTITLE.d} fill="var(--logo-subtitle)" />

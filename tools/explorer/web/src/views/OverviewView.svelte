@@ -1,6 +1,5 @@
 <script lang="ts">
   import ModuleGraph from '../components/ModuleGraph.svelte';
-  import Logo from '../components/Logo.svelte';
   import { loadModuleDetail } from '../lib/data';
   import { moduleHref, navigate, symbolHref } from '../lib/router';
   import type { ModuleDetail, OverviewData, OverviewModule, ProcessInfo } from '../lib/types';
@@ -128,18 +127,10 @@
 <div class="overview-page">
   <section class="hero">
     <div class="hero-main">
-      <div class="hero-brand">
-        <Logo size={44} wordmark={false} />
-        <span class="eyebrow amber">Sirius Sector / source map</span>
-      </div>
       <h1>Freelancer Architecture Overview</h1>
       <p class="hero-lead">
         Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
       </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#/search">Search the code</a>
-        <a class="btn btn-outline" href="#/guides">Read the guides</a>
-      </div>
     </div>
     <div class="stat-grid">
       <div class="stat card">
@@ -461,18 +452,12 @@
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
-    padding-top: 0.5rem;
   }
   .hero-main {
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
-  }
-  .hero-brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
   }
   h1 {
     margin: 0;
@@ -486,12 +471,6 @@
     max-width: 640px;
     color: var(--text-lead);
     font-size: var(--fs-lead);
-  }
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 4px;
   }
   .stat-grid {
     display: grid;

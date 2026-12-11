@@ -561,12 +561,18 @@ def build_and_validate_atlas(
 
     subjects.sort(key=lambda s: (s["order"], s["title"].lower()))
 
-    # Icon and subject of a symbol: tree nodes first (their own icon), then the start-here
+    # Icon and subjects of a symbol: [icon, first subject, every subject]. Tree nodes come
+    # first (their own icon, the first subject of each tree they are in), then the start-here
     # entries of subjects and modules (the subject's icon).
     symbol_icons: dict[str, list] = {}
 
+    def add_subject(sid: str, subject: str | None) -> None:
+        if subject and subject not in symbol_icons[sid][2]:
+            symbol_icons[sid][2].append(subject)
+
     def walk(node: dict, subject: str | None) -> None:
-        symbol_icons.setdefault(node["symbolId"], [node["icon"], subject])
+        symbol_icons.setdefault(node["symbolId"], [node["icon"], subject, []])
+        add_subject(node["symbolId"], subject)
         for child in node["children"]:
             walk(child, subject)
 
@@ -581,7 +587,8 @@ def build_and_validate_atlas(
     for s in subjects:
         for e in s["startHere"]:
             if e["kind"] == "symbol":
-                symbol_icons.setdefault(e["target"], [e.get("icon") or s["icon"], s["slug"]])
+                symbol_icons.setdefault(e["target"], [e.get("icon") or s["icon"], s["slug"], []])
+                add_subject(e["target"], s["slug"])
 
     index = {
         "schemaVersion": SCHEMA_VERSION,

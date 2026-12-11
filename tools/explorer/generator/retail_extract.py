@@ -14,7 +14,7 @@ COMMENT_LINE_RE = re.compile(r"^\s*(?://.*|/\*.*|\*.*|\s*)$")
 def extract_retail_address_above(lines: list[str], def_start_line_1based: int) -> int | None:
     """Inspect the comment block directly above a function definition (1-based line).
 
-    Per docs/refactoring.md, the comment block directly above a function carries
+    Per docs/code_style.md, the comment block directly above a function carries
     `// Retail: 0x06295fa0` as its last line (allowing blank lines or simple attributes
     immediately before the signature).
     """
