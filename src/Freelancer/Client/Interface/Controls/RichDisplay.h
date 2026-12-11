@@ -295,6 +295,23 @@ protected:
     // The bounded advance every edit spells inline: begin() moved position cells, stopping at
     // end(); a position <= 0 stays at begin().
     int ClampedCellIndex(int position) const;
+    // A typed character after OnChar's control-character test: the case mode, the filter, then
+    // inserted at the caret unless the text is full or a selection is open.
+    void InsertTypedChar(unsigned ch);
+    // Ctrl+V: the clipboard's text typed in, character by character, as far as it fits.
+    void PasteFromClipboard();
+    // Ctrl+C: the whole text onto the clipboard (nothing from a password box).
+    void CopyToClipboard() const;
+    // Ctrl with Left / Right: the caret to the start of the current or previous word / of the
+    // next word; Backspace / Delete: the text erased to those places. A word is a run of
+    // letters, digits and '_'. False (nothing done) for any other key, Home and End among
+    // them, which OnKeyDown handles as without Ctrl.
+    bool EditByWord(unsigned key);
+    // The start of the word at or before position, and the start of the word after it.
+    int PreviousWordStart(int position) const;
+    int NextWordStart(int position) const;
+    // Erases the cells from first up to last (exclusive) and puts the caret at first.
+    void EraseCells(int first, int last);
 
 private:
     CRichTextEditWin(CRichTextEditWin const&) = delete;

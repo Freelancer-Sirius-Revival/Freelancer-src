@@ -210,6 +210,11 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         if (wparam == SC_SCREENSAVE)
             return 0;
         break;
+    case WM_MOUSEWHEEL:
+        // Taken by the mouse with [Mouse] touchpad_scrolling; otherwise DefWindowProcA.
+        if (MouseOnWindowWheel(GET_WHEEL_DELTA_WPARAM(wparam)))
+            return 0;
+        break;
     case WM_MOUSEMOVE:
         // ClientInputOnMouseMove, then DefWindowProcA. The original has no WM_LBUTTONDOWN /
         // WM_LBUTTONUP case: buttons arrive through the DirectInput queue (MouseDispatchEvents)

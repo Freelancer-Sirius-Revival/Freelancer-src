@@ -15,6 +15,10 @@
 
 struct AnimScriptSet;
 
+// Whether a sector name puts the column letter before the row digit ("Sector C4"); false writes
+// "Sector 4C". decomp_extended.ini [Interface] sector_letter_first, defined in MiscUtil.cpp.
+extern bool g_SectorLetterFirst;
+
 // The %R expansion: the reputation instance's display name, rebuilt from its
 // second name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
 // end is taken but never read, as in the original.

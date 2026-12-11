@@ -102,6 +102,9 @@ public:
     int GetMode(bool raw);
     // Start a cargo scan of the player's target (see .cpp).
     void OpenScanner();
+    // The RADIO key: with [Controls] radio_key_hails, hails the viewed ship as the comm button
+    // does when the button is offered (a ship that is not a player's).
+    void HailFromRadioKey();
 
 private:
     void UpdateButtons(bool full);

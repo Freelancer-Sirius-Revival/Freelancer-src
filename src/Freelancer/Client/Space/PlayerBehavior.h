@@ -17,6 +17,11 @@
 // longer follows the mouse ([TurretView] mouse_flies_ship of decomp_extended.ini, default false).
 extern bool g_TurretViewMouseFliesShip;
 
+// The roll the keyboard steering last sent (CHUDCamera::Update, GameCam.cpp), the third
+// component of its direction. Mouse flight keeps it with [Controls] roll_in_mouse_flight of
+// decomp_extended.ini.
+extern float g_PlayerKeyRoll;
+
 // The player's IObjRW from the player ship watcher, or null.
 struct IObjRW;
 

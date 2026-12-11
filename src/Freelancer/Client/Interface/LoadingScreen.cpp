@@ -322,6 +322,11 @@ void CLoadingScreen::ReleaseImage()
     }
 }
 
+bool CLoadingScreen::HasImage()
+{
+    return g_LoadingScreen.m_Screen != nullptr;
+}
+
 // Retail: 0x00579280
 void CLoadingScreen::SetClear(unsigned char value)
 {

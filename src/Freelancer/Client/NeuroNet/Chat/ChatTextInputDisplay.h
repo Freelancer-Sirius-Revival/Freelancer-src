@@ -64,6 +64,11 @@ public:
     void SetCloseAfterSend(unsigned char value) { m_CloseAfterSend = value; }
 
 private:
+    // Ctrl+Up / Ctrl+Down with [Chat] input_history_keys: the next older / newer sent line
+    // that starts with the text left of the caret replaces the text; the caret stays.
+    void RecallHistoryLine(bool back);
+
+private:
     ChatChannelTable* m_Table;
     int m_TableGeneration;
     unsigned char m_DrawBackground;

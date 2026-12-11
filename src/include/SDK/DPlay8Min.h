@@ -96,6 +96,12 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNCANCEL_ALL_OPERATIONS   0x8000UL
 #endif
 
+// Close flag of DirectPlay 9: the connection is dropped at once, the remote side is told with
+// hard-disconnect frames, and Close does not wait for a graceful disconnect.
+#ifndef DPNCLOSE_IMMEDIATE
+#define DPNCLOSE_IMMEDIATE         0x0001UL
+#endif
+
 // Send / SendTo flags. DPNSEND_COALESCE is the DirectPlay 9 SDK's value.
 #ifndef DPNSEND_GUARANTEED
 #define DPNSEND_NOCOPY             0x0001UL

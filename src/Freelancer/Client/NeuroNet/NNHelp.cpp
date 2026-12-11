@@ -41,6 +41,10 @@
 #include "Common/Universe.h"
 #include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
+#include "Decomp/OptionalFixes.h"
+#include "Server/Pub.h"
+#include "Space/PlayerSpawn.h"
+#include "Common/Solar.h"
 
 #include <list>
 #include <stdio.h>
@@ -65,7 +69,6 @@ namespace
     wchar_t const g_LineBreak[] = L"\n";
     wchar_t const g_DoubleLineBreak[] = L"\n\n";
     wchar_t const g_EmptyParagraph[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
-    wchar_t const g_TitleTail[] = L"\n    ";
     wchar_t const g_ItemTail[] = L"\n     ";
     wchar_t const g_PriceLead[] = L" ";
 
@@ -73,7 +76,17 @@ namespace
     // player_waypoint_label_ids).
     int s_PlayerWaypointLabelIds = IDS_PLAYER_WAYPOINT;
 
+    // The attitude line of a player of the player's group reads "GROUP MEMBER"
+    // ([InfoCard] group_member_attitude).
+    bool s_GroupMemberAttitude = false;
+    const unsigned GROUP_MEMBER_ATTITUDE_IDS = 0x60f; // "GROUP MEMBER"
+
     const DecompExtended::CKey INFO_CARD_KEYS[] = {
+        DecompExtended::Bool("InfoCard", "group_member_attitude", &s_GroupMemberAttitude, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The information window gives GROUP MEMBER (string 1551) as the "
+                           "attitude of a player of the player's group instead of his attitude "
+                           "towards the player."),
         DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIds,
                           0x465, DecompExtended::SIDE_CLIENT, "string id",
                           "Label of a player waypoint's information text, followed by the "
@@ -100,6 +113,21 @@ namespace
     unsigned g_NNHelpPendingTargetID = 0;
     unsigned char g_NNHelpPendingTarget = 0;
 
+    // "None" of the stock resources.
+    constexpr unsigned IDS_NONE = 0xbce;
+
+    // The faction name the information window shows for a ship's group. The group fc_uk_grp
+    // (unknown, no faction) is named with a blank; with FL_FIX_BLANK_FACTION_NAME the window
+    // shows "None" for it.
+    unsigned FactionNameIDs(unsigned group)
+    {
+#if FL_FIX_BLANK_FACTION_NAME
+        if (group == IDS_SHORT_NAME_BLANK)
+            return IDS_NONE;
+#endif
+        return group;
+    }
+
     // Appends the second scratch buffer to card as text.
     void AppendScratchB(RenderDisplayList& card)
     {
@@ -121,14 +149,15 @@ namespace
     }
 
     // The header NNHelpAppendBaseGoods writes before each of its four lists: TEXT_STYLE_CARD_TITLE,
-    // a line break, the title ids, the title tail and TEXT_STYLE_BODY.
+    // a line break, the title ids, TEXT_STYLE_BODY and the item tail, so that the first item is
+    // indented by the same body-style spaces as the others.
     void AppendSectionTitle(RenderDisplayList& card, unsigned titleIDs)
     {
         AppendStyle(card, TEXT_STYLE_CARD_TITLE);
         AppendText(card, g_LineBreak);
         LoadIDsIntoRdl(titleIDs, card);
-        AppendText(card, g_TitleTail);
         AppendStyle(card, TEXT_STYLE_BODY);
+        AppendText(card, g_ItemTail);
     }
 
     // One priced line: the name, then " " + the grouped price + the item tail.
@@ -157,6 +186,84 @@ namespace
     void FormatPercentLine(wchar_t* out, int value)
     {
         _swprintf(out, L"%d\n", value);
+    }
+
+    // The visit byte the information window goes by. With FL_FIX_WAYPOINT_NAMES a waypoint
+    // counts as known, so the window shows its name and data instead of "Unknown Object".
+    unsigned char InfoVisitFlags(CSimple const* simple)
+    {
+        unsigned char visit = HUDObjectVisitFlags(simple);
+#if FL_FIX_WAYPOINT_NAMES
+        if ((simple->GetType() & OBJ_WAYPOINT) != 0)
+            visit = (unsigned char)(visit | VISIT_SHOWN);
+#endif
+        return visit;
+    }
+
+    // The number line of a player waypoint's information text. With FL_FIX_WAYPOINT_NAMES it
+    // is the waypoint's own number after a blank ("PLAYER WAYPOINT 2"); otherwise its place in
+    // the list, straight after the label.
+    void FormatPlayerWaypointNumber(wchar_t* out, int waypointIndex)
+    {
+#if FL_FIX_WAYPOINT_NAMES
+        PlayerWaypointRecord const* const record = GetPlayerWaypoint(waypointIndex);
+        int const number = record != nullptr ? record->AutoID : waypointIndex + 1;
+        swprintf(out, g_NNTextScratchCapacity, L" %d\n", number);
+#else
+        FormatPercentLine(out, waypointIndex + 1);
+#endif
+    }
+
+    // The route stop whose marker the information text of a mission waypoint shows. With
+    // FL_FIX_WAYPOINT_NAMES the first numbered stop of the route, so that a random mission's
+    // waypoint shows its objective too; otherwise the stop at the waypoint's index.
+    BestPathWaypoint* MissionWaypointStop(int waypointIndex)
+    {
+#if FL_FIX_WAYPOINT_NAMES
+        for (int index = 0; BestPathWaypoint* const stop = BestPathGetWaypoint(index); ++index)
+        {
+            if ((stop->ObjectiveState & OBJECTIVE_STATE_MASK) == OBJECTIVE_STATE_NUMBERED)
+                return stop;
+        }
+#endif
+        return BestPathGetWaypoint(waypointIndex);
+    }
+
+    // The infocard of an equipped object for the information window: the reputation vibe's.
+    // With FL_FIX_DYNAMIC_SOLAR_INFOCARDS a solar a mission created takes the ids_info of its
+    // MissionCreatedSolars.ini section (by base, then by nickname), and a solar without an
+    // infocard shows its archetype's ids_info, or else the archetype's name.
+    unsigned ObjectInfocard(CEqObj const* eqObj)
+    {
+        int const vibe = (int)eqObj->GetVibe();
+        unsigned infocard = 0;
+#if FL_FIX_DYNAMIC_SOLAR_INFOCARDS
+        if (IsObjectClass(eqObj, CObject::CLASS_SOLAR))
+        {
+            CSolar const* const solar = static_cast<CSolar const*>(eqObj);
+            int missionInfo = 0;
+            Vector position;
+            if (solar->IsDynamic())
+            {
+                if (solar->IsBase() && FindMissionCreatedSolar(solar->GetBase(), &position, &missionInfo))
+                    return (unsigned)missionInfo;
+                if (FindMissionCreatedNonDockableSolar(solar->GetNickname().ID, &missionInfo))
+                    return (unsigned)missionInfo;
+            }
+            else
+            {
+                Reputation::Vibe::GetInfocard(vibe, infocard);
+                if (infocard != 0)
+                    return infocard;
+            }
+            Archetype::CSolarArchetype const* const arch = solar->Solararch();
+            if (arch == nullptr)
+                return 0;
+            return (unsigned)(arch->IDsInfo != 0 ? arch->IDsInfo : arch->IDsName);
+        }
+#endif
+        Reputation::Vibe::GetInfocard(vibe, infocard);
+        return infocard;
     }
 
     // NNHelpSortGoodsByName's record: the entry and its index into the name buffer.
@@ -605,7 +712,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
     RenderDisplayList card;
     AppendStyle(card, TEXT_STYLE_BODY);
 
-    unsigned char const visit = HUDObjectVisitFlags(target);
+    unsigned char const visit = InfoVisitFlags(simple);
     g_NNTextScratchB[0] = L'\0';
     wchar_t name[0x80];
 
@@ -625,7 +732,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         int const capacity = g_NNTextScratchCapacity;
 
         // The name as the title (upper case).
-        IDsIntoOrEmpty(GetObjectIDsName(target), name, 0x80);
+        IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name, 0x80);
         wcscat(g_NNTextScratchB, name);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -634,7 +741,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         // The pilot (IDS_PILOT).
         IObjRW* const player = GetPlayerObjRW();
         HUDWideText pilot = {nullptr, 0};
-        GetShipPilotName(target, &pilot);
+        GetShipPilotNameWhole(target, &pilot);
         if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
         {
             GetIDsStringWWithRawFallback(IDS_PILOT, g_NNTextScratchA, capacity);
@@ -651,7 +758,9 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             GetIDsStringWWithRawFallback(IDS_ATTITUDE, g_NNTextScratchA, capacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             unsigned attitudeIDs = 0;
-            if (attitude == -1)
+            if (s_GroupMemberAttitude && IsPlayerGroupMember(player, object))
+                attitudeIDs = GROUP_MEMBER_ATTITUDE_IDS;
+            else if (attitude == -1)
                 attitudeIDs = 0x466;
             else if (attitude == 0)
                 attitudeIDs = 0x467;
@@ -702,7 +811,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             if (IsObjectClass(target, CObject::CLASS_SHIP))
             {
                 CShip const* const ship = static_cast<CShip const*>(target);
-                unsigned const group = ship->GetGroupName();
+                unsigned const group = FactionNameIDs(ship->GetGroupName());
                 if (group != 0)
                 {
                     GetIDsStringWWithRawFallback(IDS_FACTION, g_NNTextScratchA, capacity);
@@ -739,12 +848,12 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     GetIDsStringWWithRawFallback((unsigned)s_PlayerWaypointLabelIds, g_NNTextScratchA,
                                                  capacity);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                    FormatPercentLine(g_NNTextScratchA, waypointIndex + 1);
+                    FormatPlayerWaypointNumber(g_NNTextScratchA, waypointIndex);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
                 }
                 else
                 {
-                    BestPathWaypoint* const waypoint = BestPathGetWaypoint(waypointIndex);
+                    BestPathWaypoint* const waypoint = MissionWaypointStop(waypointIndex);
                     if (waypoint != nullptr)
                     {
                         waypoint->Marker.Sprintf(g_NNTextScratchA, capacity);
@@ -788,9 +897,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         if (owner != nullptr && IsObjectClass(owner, CObject::CLASS_EQ_OBJ))
         {
             CEqObj const* const eqObj = static_cast<CEqObj const*>(owner);
-            int const vibe = (int)eqObj->GetVibe();
-            unsigned infocard = 0;
-            Reputation::Vibe::GetInfocard(vibe, infocard);
+            unsigned const infocard = ObjectInfocard(eqObj);
             if (infocard != 0)
             {
                 LoadIDsIntoRdl(infocard, card);

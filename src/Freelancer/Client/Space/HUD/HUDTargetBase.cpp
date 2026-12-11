@@ -44,6 +44,8 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Decomp/OptionalFixes.h"
 #include "Common/FLIDMaker.h"
 
 #include <math.h>
@@ -664,6 +666,33 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     return ((mapFlags | ownVisit) & 1) == 0;
 }
 
+bool HUDIsUnknownTarget(CSimple const* object)
+{
+#if FL_FIX_WAYPOINT_NAMES
+    if ((object->GetType() & OBJ_WAYPOINT) != 0)
+        return false;
+#endif
+    return HUDIsUnvisitedSolar(object);
+}
+
+unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
+{
+#if FL_FIX_WAYPOINT_NAMES
+    if (name != IDS_WAYPOINT || object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
+        return name;
+    if ((static_cast<CSimple const*>(object)->GetType() & OBJ_WAYPOINT) == 0)
+        return name;
+    CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
+    unsigned char user = 0;
+    int index = 0;
+    if (waypoint != nullptr && waypoint->GetWaypointEntry(&user, &index) && user == 0)
+        return IDS_MISSION_WAYPOINT;
+#else
+    (void)object;
+#endif
+    return name;
+}
+
 // Retail: 0x004d4d00
 unsigned char HUDObjectVisitFlags(CObject const* object)
 {
@@ -841,6 +870,24 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
     {
         return 0;
     }
+    return (unsigned)wcslen(out->Text);
+}
+
+unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
+{
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
+        return GetShipPilotName(object, out);
+    wchar_t const* const shortName = static_cast<CShip const*>(object)->GetPilotName();
+    if (shortName == nullptr || shortName[0] == 0)
+        return GetShipPilotName(object, out);
+
+    bool const built = HUDBuildObjectCaption(static_cast<CSimple const*>(object), out,
+                                             CAPTION_LOCATION, false);
+    // The caption is built in the two shared scratch buffers; the callers expect them empty.
+    g_NNTextScratchA[0] = 0;
+    g_NNTextScratchB[0] = 0;
+    if (!built || out->Text == nullptr || out->Text[0] == 0)
+        return GetShipPilotName(object, out);
     return (unsigned)wcslen(out->Text);
 }
 
@@ -1030,7 +1077,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     wchar_t* const scratch = g_NNTextScratchA;
 
     unsigned const typeBits = object->GetType();
-    unsigned const name = GetObjectIDsName(object);
+    unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
     line[0] = 0;
     unsigned char watched = 0;
     CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0);

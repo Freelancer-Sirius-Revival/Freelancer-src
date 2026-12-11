@@ -1131,7 +1131,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     {
         CObject* const object = ObjectOfSimple(watched);
         HUDWideText pilot = {nullptr, 0};
-        if (GetShipPilotName(object, &pilot) != 0)
+        if (GetShipPilotNameWhole(object, &pilot) != 0)
         {
             wcscat(g_NNTextScratchB, pilot.Text);
             lineCount = 1;

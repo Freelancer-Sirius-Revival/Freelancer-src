@@ -104,6 +104,47 @@ namespace
 
     DecompExtended::CRegistration s_MouseKeysRegistration(MOUSE_KEYS);
 
+    // Whether the game's cursor is hidden outside a windowed game's client area and the Windows
+    // cursor shown only there ([Mouse] hide_cursor_outside_window).
+    bool s_HideCursorOutsideWindow = false;
+
+    const DecompExtended::CKey MOUSE_WINDOW_KEYS[] = {
+        DecompExtended::Bool("Mouse", "hide_cursor_outside_window", &s_HideCursorOutsideWindow,
+                           false, DecompExtended::SIDE_CLIENT,
+                           "In a window the game's cursor is not drawn while it is outside the "
+                           "window, and the Windows cursor is shown only outside it, which stops "
+                           "it flickering at the window's edges."),
+    };
+
+    DecompExtended::CRegistration s_MouseWindowKeysRegistration(MOUSE_WINDOW_KEYS);
+
+    // Whether the game window's WM_MOUSEWHEEL deltas count as wheel movement besides
+    // DirectInput's ([Mouse] touchpad_scrolling), and those deltas since the last frame.
+    // MouseFrameUpdate takes them only while DirectInput reports no wheel movement, which it
+    // notes per frame.
+    bool s_TouchpadScrolling = false;
+    int s_WindowWheelDelta = 0;
+    bool s_DeviceWheelLastFrame = false;
+
+    // Whether the cursor of a game in a window stops at the window's edge ([Mouse]
+    // confine_cursor).
+    bool s_ConfineCursor = false;
+
+    const DecompExtended::CKey MOUSE_WHEEL_KEYS[] = {
+        DecompExtended::Bool("Mouse", "touchpad_scrolling", &s_TouchpadScrolling, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The game also takes the wheel messages of its window, which carry "
+                           "the scrolling of touchpads that DirectInput does not see; the mouse "
+                           "wheel keeps working."),
+        DecompExtended::Bool("Mouse", "confine_cursor", &s_ConfineCursor, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "In a window the game's cursor stops at the window's edge; false lets "
+                           "it leave the window for the desktop there. Full screen keeps it "
+                           "inside either way."),
+    };
+
+    DecompExtended::CRegistration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
+
     // The wheel scale (float, 1/120).
     float const WHEEL_SCALE = 0.008333333767950535f;
     // The cursor quad's surface-width scale (float) in ComputeQuad.
@@ -219,7 +260,16 @@ namespace
 
         FixedString<32> const& GetName() const { return m_Name; }
         unsigned GetFrameCount() const { return m_FrameCount; }
+        unsigned GetFrame() const { return m_Frame; }
         void SetFrame(unsigned frame) { m_Frame = frame; }
+        // This cursor's name with suffix appended (cut to the name's size).
+        void AppendToName(char const* suffix)
+        {
+            strncat(m_Name.Data, suffix, sizeof(m_Name.Data) - 1 - m_Name.Length);
+            m_Name.Length = (unsigned)strlen(m_Name.Data);
+        }
+        // The colour as R, G, B, A bytes in memory order (the NeuroNet palette's layout).
+        void SetColour(unsigned long rgba) { memcpy(m_Color, &rgba, sizeof(m_Color)); }
     };
 
     // The original leaves m_Fps unset; here it starts at zero. It is read only after "anim" has
@@ -403,8 +453,36 @@ namespace
         CreateDevice(true);
     }
 
+    // The game's cursor lies inside the window's client area.
+    bool IsCursorInsideWindow()
+    {
+        return g_CursorX >= 0 && g_CursorY >= 0 && g_CursorX < (int)g_Display.Width &&
+               g_CursorY < (int)g_Display.Height;
+    }
+
+    // hide_cursor_outside_window, when the cursor has left the window: the Windows cursor is
+    // shown only when it is outside the client area (showing it at the edge made it flicker
+    // there), and the game's cursor follows it.
+    void ShowSystemCursorOutsideWindow()
+    {
+        POINT point;
+        if (GetCursorPos(&point) == 0 || ScreenToClient(g_ClientGlobals.Window, &point) == 0)
+            return;
+        if (point.x < 0 || point.y < 0 || point.x >= (int)g_Display.Width ||
+            point.y > (int)g_Display.Height)
+        {
+            while (ShowCursor(TRUE) <= 0)
+            {
+            }
+        }
+        g_CursorX = point.x;
+        g_CursorY = point.y;
+    }
+
+    // edgeCrossing: the call comes from the cursor entering the window (a mouse move) or
+    // leaving it (MouseFrameUpdate); hide_cursor_outside_window changes only those.
     // Retail: 0x004201a0
-    void SetActive(bool active)
+    void SetActive(bool active, bool edgeCrossing = false)
     {
         if (active)
         {
@@ -430,7 +508,7 @@ namespace
                 g_CursorX = width - 1;
             if (g_CursorY < 0)
                 g_CursorY = 0;
-            else if (g_CursorY >= height)
+            else if (g_CursorY >= height && !(edgeCrossing && s_HideCursorOutsideWindow))
                 g_CursorY = height - 1;
 
             while (ShowCursor(FALSE) >= 0)
@@ -459,6 +537,11 @@ namespace
         point.y = g_CursorY;
         if (ClientToScreen(g_ClientGlobals.Window, &point) != 0)
             SetCursorPos(point.x, point.y);
+        if (edgeCrossing && s_HideCursorOutsideWindow)
+        {
+            ShowSystemCursorOutsideWindow();
+            return;
+        }
         while (ShowCursor(TRUE) <= 0)
         {
         }
@@ -497,6 +580,16 @@ namespace
                 break;
             ++attempt;
         } while (attempt < 100);
+        // In a window, taking the device can move the Windows cursor to the window's centre;
+        // it is put back under the game's cursor.
+        if (result == DI_OK && g_Display.Fullscreen == 0)
+        {
+            POINT point;
+            point.x = g_CursorX;
+            point.y = g_CursorY;
+            if (ClientToScreen(g_ClientGlobals.Window, &point) != 0)
+                SetCursorPos(point.x, point.y);
+        }
 
         g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                    (result >= 0 ? MOUSE_ACQUIRED : 0));
@@ -662,11 +755,12 @@ namespace
     }
 
     // Keep a moved cursor on the surface. Without MOUSE_CLAMP_TO_SURFACE
-    // (a windowed session) leaving the surface asks the caller to release the mouse instead.
+    // (a windowed session) leaving the surface asks the caller to release the mouse instead,
+    // unless [Mouse] confine_cursor keeps it on the surface.
     // Retail: 0x0041f970
     bool ClampOrRelease(int dx, int dy)
     {
-        bool const mayRelease = (g_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0;
+        bool const mayRelease = (g_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0 && !s_ConfineCursor;
         bool release = false;
         if (dx != 0)
         {
@@ -821,6 +915,8 @@ namespace
     void MouseCursor::DrawCursor()
     {
         if (g_MouseCursorDrawFlag == 0)
+            return;
+        if (s_HideCursorOutsideWindow && !IsCursorInsideWindow())
             return;
 
         if (g_CurrentCursor != nullptr)
@@ -1036,6 +1132,56 @@ namespace
     }
 } // namespace
 
+namespace
+{
+    // MouseUseTargetCursorVariant's cursors: [variant][0] a copy of "neutral", [variant][1] one
+    // of "fire_neutral", built at the first use after the cursors are loaded.
+    MouseCursor s_TargetCursorVariants[TARGET_CURSOR_VARIANT_COUNT][2];
+    bool s_TargetCursorVariantValid[TARGET_CURSOR_VARIANT_COUNT][2] = {};
+    bool s_TargetCursorVariantsBuilt = false;
+
+    MouseCursor* FindCursor(char const* name)
+    {
+        for (unsigned index = 0; index < g_CursorCount; ++index)
+        {
+            if (_stricmp(g_Cursors[index]->GetName().Data, name) == 0)
+                return g_Cursors[index];
+        }
+        return nullptr;
+    }
+
+    void BuildTargetCursorVariants()
+    {
+        char const* const BASES[2] = {"neutral", "fire_neutral"};
+        char const* const SUFFIXES[TARGET_CURSOR_VARIANT_COUNT] = {"_group", "_trade"};
+        for (int variant = 0; variant < TARGET_CURSOR_VARIANT_COUNT; ++variant)
+        {
+            for (int form = 0; form < 2; ++form)
+            {
+                MouseCursor const* const base = FindCursor(BASES[form]);
+                s_TargetCursorVariantValid[variant][form] = base != nullptr;
+                if (base == nullptr)
+                    continue;
+                s_TargetCursorVariants[variant][form] = *base;
+                s_TargetCursorVariants[variant][form].AppendToName(SUFFIXES[variant]);
+            }
+        }
+        s_TargetCursorVariantsBuilt = true;
+    }
+
+    // 0 for the three attitude cursors, 1 for the three fire cursors, -1 for any other.
+    int TargetCursorForm(char const* name)
+    {
+        if (_stricmp(name, "friendly") == 0 || _stricmp(name, "neutral") == 0 ||
+            _stricmp(name, "hostile") == 0)
+            return 0;
+        if (_stricmp(name, "fire_friendly") == 0 || _stricmp(name, "fire_neutral") == 0 ||
+            _stricmp(name, "fire") == 0)
+            return 1;
+        return -1;
+    }
+} // namespace
+
 // Retail: 0x0041e890
 void ClientInputOnMouseMove()
 {
@@ -1043,7 +1189,7 @@ void ClientInputOnMouseMove()
     if (!g_InputActive)
         return;
     EnsureDevice();
-    SetActive(true);
+    SetActive(true, true);
 }
 
 // Retail: 0x0041eac0
@@ -1157,6 +1303,15 @@ void MouseFrameUpdate()
         g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                    (read ? MOUSE_ACQUIRED : 0));
 
+        // touchpad_scrolling: the window's wheel deltas count only when the device reports no
+        // wheel movement in this frame and the one before, so a wheel that reaches both is
+        // counted once.
+        bool const deviceWheel = g_CursorZ != startZ;
+        if (s_WindowWheelDelta != 0 && !deviceWheel && !s_DeviceWheelLastFrame)
+            ApplyAxis(s_WindowWheelDelta, false, 0, (double)WHEEL_SCALE, &g_Mouse.Remainder[2],
+                      &g_CursorZ);
+        s_DeviceWheelLastFrame = deviceWheel;
+
         int const dx = g_CursorX - startX;
         int const dy = g_CursorY - startY;
         int wheel = g_CursorZ - startZ;
@@ -1168,7 +1323,7 @@ void MouseFrameUpdate()
         {
             g_Mouse.Moved = true;
             if (ClampOrRelease(dx, dy))
-                SetActive(false);
+                SetActive(false, true);
             QueueMoveEvent();
         }
 
@@ -1179,6 +1334,9 @@ void MouseFrameUpdate()
         for (; wheel > 0; --wheel)
             QueueButtonEvent(MOUSE_WHEEL_BUTTON, g_MouseWheel < 0, false);
     }
+    // The window's wheel deltas are used in this frame or dropped (also while the mouse is
+    // not active).
+    s_WindowWheelDelta = 0;
 
     MouseCursor::DrawCursor();
 }
@@ -1221,6 +1379,7 @@ void MouseShutdown()
         g_Cursors[index] = nullptr;
     }
     g_CursorCount = 0;
+    s_TargetCursorVariantsBuilt = false;
     g_MouseShapeDB.Clear();
     g_CursorsReady = false;
 }
@@ -1277,6 +1436,14 @@ int GetClientMouseWheel()
     return g_MouseWheel;
 }
 
+bool MouseOnWindowWheel(int delta)
+{
+    if (!s_TouchpadScrolling)
+        return false;
+    s_WindowWheelDelta += delta;
+    return true;
+}
+
 unsigned GetClientMouseButtons()
 {
     return g_MouseButtons;
@@ -1304,6 +1471,34 @@ void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)
         *outY = g_CursorY;
     if (outZ != nullptr)
         *outZ = g_CursorZ;
+}
+
+void MouseCursorToSystemCursor()
+{
+    if (g_Display.Fullscreen == 0)
+        return;
+    POINT point;
+    if (GetCursorPos(&point) == 0 || ScreenToClient(g_ClientGlobals.Window, &point) == 0)
+        return;
+    g_CursorX = point.x;
+    g_CursorY = point.y;
+}
+
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba)
+{
+    if (!g_CursorsReady || g_CurrentCursor == nullptr)
+        return;
+    int const form = TargetCursorForm(g_CurrentCursor->GetName().Data);
+    if (form < 0)
+        return;
+    if (!s_TargetCursorVariantsBuilt)
+        BuildTargetCursorVariants();
+    if (!s_TargetCursorVariantValid[variant][form])
+        return;
+    MouseCursor* const cursor = &s_TargetCursorVariants[variant][form];
+    cursor->SetColour(rgba);
+    cursor->SetFrame(g_CurrentCursor->GetFrame());
+    g_CurrentCursor = cursor;
 }
 
 // Retail: 0x0041dd90

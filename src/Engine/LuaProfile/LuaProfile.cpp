@@ -101,7 +101,7 @@ namespace
 
 // g_Fdump is called with no null test.
 // Retail: 0x06801120
-extern "C" static void LuaErrorMessage(void)
+static void LuaErrorMessage(void)
 {
     lua_Object param = lua_getparam(1);
     if (lua_isstring(param) == 0)

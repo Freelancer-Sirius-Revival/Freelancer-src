@@ -897,7 +897,15 @@ void CNNShipTrader::SelectRow(int row)
     }
     else if (status == SHIP_ROW_REPUTATION_TOO_LOW)
     {
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIds, 0);
+        if (g_DealerShowsReputationRequirement)
+        {
+            ClientMarket const* const market =
+                GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+            SetReputationRequirementText(m_ErrorHelp,
+                                         ClientMarketGetMinRep(market, m_RowGoodIDs[m_Selected]));
+        }
+        else
+            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIds, 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

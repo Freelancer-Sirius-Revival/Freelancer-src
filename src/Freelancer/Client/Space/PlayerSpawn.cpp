@@ -32,6 +32,9 @@
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Environment/StarSys.h"
+#include "Space/PlayerBehavior.h"
+#include "Common/IBehaviorManager.h"
+#include "Common/PlayerStartStates.h"
 
 #include <cstddef>
 #include <list>
@@ -367,6 +370,14 @@ CClientShipGameobj* SpawnPlayerShip()
     g_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()
         ->PlayerLaunch(g_PlayerCharacterID, g_PlayerConnectionID);
+
+    // The new ship starts with the [Player] defaults of auto-level and the level camera, while
+    // the HUD's toggles of the two keep their states from the last flight; the ship takes the
+    // toggles' states, so that a toggle never shows the opposite of what the ship does.
+    SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
+    IBehaviorManager* const manager = GetBehaviorManager(GetPlayerObjRW());
+    if (manager != nullptr)
+        manager->UpdateLevelCamera(PlayerStart::g_LevelCamera);
 
     return go;
 }

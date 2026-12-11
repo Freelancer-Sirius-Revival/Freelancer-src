@@ -431,6 +431,8 @@ namespace
     bool s_LogStreamSourceErrors = true;
     // The adapter Startup selects (Rp9SetAdapterIndex).
     unsigned long s_AdapterIndex = 0;
+    // The samples per pixel CreateBuffers asks for (Rp9SetMultiSampleCount); below 2 none.
+    unsigned long s_MultiSampleCount = 0;
 
     // The default of a texture stage state: the override when one is set.
     unsigned long StageStateDefault(const Rp9Property& state)
@@ -459,6 +461,11 @@ void __cdecl Rp9SetLogStreamSourceErrors(bool log)
 void __cdecl Rp9SetAdapterIndex(unsigned long index)
 {
     s_AdapterIndex = index;
+}
+
+void __cdecl Rp9SetMultiSampleCount(unsigned long count)
+{
+    s_MultiSampleCount = count;
 }
 
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
@@ -2426,13 +2433,33 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     }
     else if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
         swapEffect9 = D3DSWAPEFFECT_COPY;
+    // Multisampling (s_MultiSampleCount): a count the adapter offers for the back buffer and the
+    // depth format, with the discard swap effect it needs; a lockable back buffer takes none.
+    D3DMULTISAMPLE_TYPE multiSample = D3DMULTISAMPLE_NONE;
+    if (s_MultiSampleCount >= 2 && (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) == 0)
+    {
+        const D3DMULTISAMPLE_TYPE wanted = (D3DMULTISAMPLE_TYPE)s_MultiSampleCount;
+        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+                                              backBuffer, windowed, wanted, nullptr) >= 0 &&
+            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), depth,
+                                              windowed, wanted, nullptr) >= 0)
+        {
+            multiSample = wanted;
+            swapEffect9 = D3DSWAPEFFECT_DISCARD;
+        }
+        else
+            g_Fdump(FDUMP_WARNING,
+                    "RP9: %lu samples per pixel are not available for this display mode; the "
+                    "picture is drawn without multisampling\n",
+                    s_MultiSampleCount);
+    }
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
     present.BackBufferWidth = (UINT)(desc->Width);
     present.BackBufferHeight = (UINT)(desc->Height);
     present.BackBufferFormat = backBuffer;
     present.BackBufferCount = backBufferCount;
-    present.MultiSampleType = D3DMULTISAMPLE_NONE;
+    present.MultiSampleType = multiSample;
     present.MultiSampleQuality = 0;
     present.SwapEffect = swapEffect9;
     present.hDeviceWindow = hwnd;
@@ -2513,9 +2540,9 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
     m_Mode.Interval = desc->Interval;
     m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
-    // Bit 1 of the D3D8 swap effect (FLIP 2 / COPY 3 set it, COPY_VSYNC 4 does not), as in the
-    // original.
-    m_Mode.SwapFlip = (swapEffect & 2) != 0 ? 1 : 0;
+    // The requested value: the client passes this mode back for the next mode change and for
+    // the device recovery, which then pick the same swap effect and presentation interval.
+    m_Mode.SwapFlip = desc->SwapFlip != 0 ? 1 : 0;
     m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
     // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
     // render states (ZBIAS among them) are applied below.

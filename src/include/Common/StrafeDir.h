@@ -15,5 +15,12 @@ enum StrafeDir
     STRAFE_LEFT = 1,
     STRAFE_RIGHT = 2,
     STRAFE_UP = 3,
-    STRAFE_DOWN = 4
+    STRAFE_DOWN = 4,
+
+    // Decomp-only: two strafe keys of both axes held at once ([Controls] diagonal_strafe of
+    // decomp_extended.ini); the force points between the two directions.
+    STRAFE_LEFT_UP = 5,
+    STRAFE_RIGHT_UP = 6,
+    STRAFE_LEFT_DOWN = 7,
+    STRAFE_RIGHT_DOWN = 8
 };

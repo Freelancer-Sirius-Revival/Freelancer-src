@@ -39,6 +39,25 @@ namespace
 
     // The bits of 1.0f; QueryGeometryAtLOD passes them as the plugin's LOD argument.
     constexpr int LOD_ONE_BITS = 0x3f800000;
+
+    constexpr double DEGREES_TO_RADIANS = 0.017453292519943295;
+
+    // The horizontal view tangent the level of detail is picked with. The client's Hor+ cameras
+    // keep the 4:3 half-angle of the same height and widen the frustum on a screen wider than
+    // 4:3; such a camera gets the tangent of its stored angle, so that a wide screen picks the
+    // levels a 4:3 screen of the same height picks. A frustum counts as widened only in a
+    // viewport wider than 4:3 and with a tangent above the stored angle's by more than rounding.
+    double LodViewTangent(const int* viewport, double viewTangent, float halfFovXDeg)
+    {
+        const long long width = (long long)viewport[2] - viewport[0] + 1;
+        const long long height = (long long)viewport[3] - viewport[1] + 1;
+        if (height <= 0 || width * 3 <= height * 4)
+            return viewTangent;
+        const double storedTangent = tan((double)halfFovXDeg * DEGREES_TO_RADIANS);
+        if (storedTangent > 0.0 && viewTangent > storedTangent * 1.01)
+            return storedTangent;
+        return viewTangent;
+    }
 } // namespace
 
 class CRenderManager : public IEngineComponent, public IRenderer2
@@ -856,13 +875,14 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
                 {
                     if (set->RootLODSelection != 0)
                         g_Engine->GetInstanceRoot(inst);
-                    camera->GetHalfFovXDeg();
+                    const float halfFovXDeg = camera->GetHalfFovXDeg();
                     const int* viewport = camera->GetViewport();
                     const float halfWidth = (float)((viewport[2] - viewport[0] + 1) / 2);
                     const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
                     const double zNear = camera->GetZNear();
-                    const float distance = (float)(
-                        (double)halfWidth / (zNear * xScale) / scale * depth * threshold);
+                    const double viewTangent = LodViewTangent(
+                        viewport, (double)halfWidth / (zNear * xScale), halfFovXDeg);
+                    const float distance = (float)(viewTangent / scale * depth * threshold);
                     submitFlags &= ~DRAW_PICK_SWITCH;
                     entry = set->Pick(distance);
                 }

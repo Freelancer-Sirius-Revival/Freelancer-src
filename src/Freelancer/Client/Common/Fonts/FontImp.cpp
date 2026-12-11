@@ -222,6 +222,33 @@ namespace
     {
         return (int)std::floor(WidescreenEquivalentSurfaceWidth() + 0.5);
     }
+
+    // Makes the font files that the [FontFiles] section of the fonts file names available to
+    // this process only, so that the game needs no installed copy of them. Each value of the
+    // section is a font file, relative to the data folder (fonts\agencyb.ttf); one that does not
+    // load is logged. A file without the section adds nothing.
+    void AddPrivateFontFiles(char const* iniPath, IFileSystem* filesys)
+    {
+        INIReader reader;
+        if (!reader.Open(iniPath, false))
+            return;
+        while (reader.ReadHeader())
+        {
+            if (!reader.IsHeader("FontFiles"))
+                continue;
+            while (reader.ReadValue())
+            {
+                char const* const value = reader.GetValueString();
+                if (value == nullptr || value[0] == '\0')
+                    continue;
+                char fontPath[MAX_PATH];
+                GetFileSysPath(fontPath, value, filesys);
+                if (AddFontResourceExA(fontPath, FR_PRIVATE, nullptr) == 0)
+                    g_Fdump(FDUMP_WARNING, "WARNING:General:font file (%s) could not be added\n",
+                            fontPath);
+            }
+        }
+    }
 } // namespace
 
 // Retail: 0x00416110
@@ -553,6 +580,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
     char fullPath[MAX_PATH];
     int count = 0;
     GetFileSysPath(fullPath, path, filesys);
+    AddPrivateFontFiles(fullPath, filesys);
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
         return count;

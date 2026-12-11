@@ -1,8 +1,9 @@
 // DecompExtended: the keys of decomp_extended.ini, the decomp's data file for values the original
 // keeps in its code.
 //
-// freelancer.ini names the file in [Data] (decomp_extended = decomp_extended.ini); DataConfig hands
-// it to the loader in Common.dll. A module declares its keys in a table next to the code that
+// The loader in Common.dll reads decomp_extended.ini from the data folder and from the EXE's
+// folder at process start, the EXE's values taking precedence; [Data] decomp_extended in freelancer.ini can name another file or switch it off
+// (LoadAtStart). A module declares its keys in a table next to the code that
 // reads them and registers the table with a CRegistration object at file scope. Each variable
 // holds the original value from static initialisation and keeps it without the file or without
 // its key; a table registered after the file was read gets its values at registration. A value
@@ -337,9 +338,13 @@ namespace DecompExtended
     // Removes the table that starts at keys (a module that is unloaded).
     COMMON_API void Unregister(CKey const* keys);
 
-    // Reads the files the [Data] decomp_extended lines of iniPath (freelancer.ini) name, wherever
-    // the lines stand in the section; dataPath is the data folder the names are relative to
-    // (null: the data file system's folder). Only the first call reads: a host calls it at
+    // Reads decomp_extended.ini from dataPath, the data folder (null: the data file system's
+    // folder), and from beside the EXE; when both exist the data folder's is read first and the
+    // EXE's values take precedence for a key both set. The last [Data] decomp_extended line of
+    // iniPath (freelancer.ini), wherever it stands in the section, names another file instead (a
+    // relative name is looked for in the same two folders, an absolute path reads that file
+    // alone); an empty value or "none" reads no file. One notice line says which files are read,
+    // or that none is. Only the first call reads: a host calls it at
     // process start, before the first reader of a key, and DataConfig::Startup calls it for a
     // host that did not. Error lines, and the declaration errors registration finds, are kept
     // until ReportCollected.

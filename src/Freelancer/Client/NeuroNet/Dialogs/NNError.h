@@ -41,6 +41,8 @@ public:
     // until the dialog is gone or the message queue sees WM_QUIT. updateServer picks
     // IServer::Update over the client/server run-permission handshake.
     static void RunModal(unsigned ids, bool updateServer, CWin3D* parent);
+    // RunModal with a text of the decomp's own (DecompStrings.h) in place of an ids string.
+    static void RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent);
     // True at once when an NN_Error is already up; otherwise raise one with the title shown and
     // message (narrow, converted with mbstowcs) as the explanation, pump frames until it goes
     // away, and return g_NNErrorPending == 0.

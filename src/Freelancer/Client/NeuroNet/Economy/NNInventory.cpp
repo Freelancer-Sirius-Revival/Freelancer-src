@@ -773,6 +773,7 @@ void CNNInventory::BuyFromDealer(int count)
         if ((unsigned)entry->Stock < (unsigned)count)
             count = entry->Stock;
         entry->Stock -= count;
+        Dealer->NoteBought(entry->Stock == 0);
         ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), goodID, count);
 
         if (entry->Stock == 0 && m_InfoCardFacts != nullptr)
@@ -3678,6 +3679,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
     // The row count changed: select the focused item, rescale the scroll bar, keep the focus
     // on the page, then build the list again.
+    bool nestedRefresh = false;
     if (counter != m_LastRowCount)
     {
         m_SelectedIndex = -1;
@@ -3711,6 +3713,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
         m_LastRowCount = counter;
         RefreshItemList(list, arg2, resync);
+        nestedRefresh = true;
     }
 
     // m_ShowShipInfoCard (the card shows the ship) holds on an own inventory with no dealer and no
@@ -3725,6 +3728,14 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
     }
     if (m_DealerMode == 0 && Dealer == nullptr && m_SelectedIndex == -1)
         m_ShowShipInfoCard = 1;
+
+    // After a nested call the info card is the one it set for the new rows; this call's
+    // selection still refers to the old rows and would show another item for a moment.
+    if (nestedRefresh)
+    {
+        m_FocusEquipID = SUBOBJ_ID_NONE;
+        return;
+    }
 
     if (m_ShowShipInfoCard != 0)
     {

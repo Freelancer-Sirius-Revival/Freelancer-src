@@ -38,6 +38,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/DecompExtended.h"
 #include "Common/PhySys.h"
 #include "IVP/ivp_real_object.h"
 #include "Common/Universe.h"
@@ -1226,6 +1227,48 @@ void StarSysSuppressPlayerCollisions(double seconds)
     g_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 
+namespace
+{
+    // A hostile player of the player's own group counts as neutral
+    // ([Group] hostile_members_shown_neutral).
+    bool s_HostileGroupMembersShownNeutral = false;
+
+    const DecompExtended::CKey GROUP_ATTITUDE_KEYS[] = {
+        DecompExtended::Bool("Group", "hostile_members_shown_neutral",
+                           &s_HostileGroupMembersShownNeutral, false, DecompExtended::SIDE_CLIENT,
+                           "Players of the player's group whose reputation makes them hostile "
+                           "are shown and treated as neutral: contact and cursor colour, attack "
+                           "marks, battle music, the information window and the key that "
+                           "targets the nearest enemy; false shows them hostile."),
+    };
+
+    DecompExtended::CRegistration s_GroupAttitudeKeysRegistration(GROUP_ATTITUDE_KEYS);
+
+    CShip const* ShipOfObject(IObjInspect const* object)
+    {
+        CObject const* const cobject = object->Cobject();
+        if (cobject == nullptr || !IsObjectClass(cobject, CObject::CLASS_SHIP))
+            return nullptr;
+        return static_cast<CShip const*>(cobject);
+    }
+} // namespace
+
+bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other)
+{
+    if (playerShip == nullptr || other == nullptr || playerShip == other)
+        return false;
+    CShip const* const own = ShipOfObject(playerShip);
+    CShip const* const theirs = ShipOfObject(other);
+    if (own == nullptr || theirs == nullptr || !theirs->IsPlayer())
+        return false;
+    return own->GroupID != 0 && own->GroupID == theirs->GroupID;
+}
+
+bool IsGroupMemberShownNeutral(IObjInspect const* playerShip, IObjInspect const* other)
+{
+    return s_HostileGroupMembersShownNeutral && IsPlayerGroupMember(playerShip, other);
+}
+
 // Retail: 0x0045a490
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {
@@ -1237,7 +1280,11 @@ int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
         return 0;
     // -1 unless attitude > -0.6 (or unordered).
     if (attitude <= -0.6f)
+    {
+        if (target == PlayerObjRW() && IsGroupMemberShownNeutral(target, viewer))
+            return 0;
         return -1;
+    }
     // 0 when below (or unordered).
     if (!(attitude >= 0.6f))
         return 0;

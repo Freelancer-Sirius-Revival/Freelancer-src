@@ -8,6 +8,7 @@
 #include "ChatInit.h"
 #include "Space/Effects/EffectVertexBatch.h"
 #include "Interface/EventHandler.h"
+#include "Interface/KeyMap.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Win3D.h"
@@ -23,8 +24,11 @@
 #include "DACOM/DACOM.h"
 #include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
+#include "Common/DecompExtended.h"
 
 #include <string.h>
+#include <string>
+#include <vector>
 
 CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputDisplay");
 
@@ -51,6 +55,64 @@ namespace
     {
         CNNGroupControl* const group = g_ChatGroupControl;
         return group == nullptr || group->GetGroupMembers().empty();
+    }
+
+    // Whether Ctrl+Up and Ctrl+Down recall sent lines ([Chat] input_history_keys).
+    bool s_InputHistoryKeys = false;
+
+    const DecompExtended::CKey CHAT_INPUT_KEYS[] = {
+        DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "In the chat input line Ctrl+Up and Ctrl+Down step back and forth "
+                           "through the lines sent in this session (of two characters or more) "
+                           "that start with the text left of the cursor; false lets them switch "
+                           "the chat target as Up and Down do."),
+    };
+
+    DecompExtended::CRegistration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);
+
+    // The lines sent in this session, oldest first, at most CHAT_INPUT_HISTORY_MAX, and the
+    // entry the last recall showed (the size of the list for none).
+    constexpr size_t CHAT_INPUT_HISTORY_MAX = 64;
+    std::vector<std::wstring> s_InputHistory;
+    size_t s_InputHistoryPos = 0;
+
+    // Keeps a sent line for input_history_keys.
+    void RememberSentLine(wchar_t const* text)
+    {
+        if (wcslen(text) < 2)
+            return;
+        if (s_InputHistory.size() >= CHAT_INPUT_HISTORY_MAX)
+            s_InputHistory.erase(s_InputHistory.begin());
+        s_InputHistory.push_back(text);
+        s_InputHistoryPos = s_InputHistory.size();
+    }
+
+    // The next older (back) or newer entry from s_InputHistoryPos that starts with prefix;
+    // false when there is none.
+    bool FindHistoryLine(std::wstring const& prefix, bool back, size_t* found)
+    {
+        size_t position = s_InputHistoryPos;
+        for (;;)
+        {
+            if (back)
+            {
+                if (position == 0)
+                    return false;
+                --position;
+            }
+            else
+            {
+                if (position + 1 >= s_InputHistory.size())
+                    return false;
+                ++position;
+            }
+            if (s_InputHistory[position].compare(0, prefix.size(), prefix) == 0)
+            {
+                *found = position;
+                return true;
+            }
+        }
     }
 } // namespace
 
@@ -546,6 +608,12 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
             // a line opened for one message closes.
             if (GetText(nullptr, 0) > 0)
             {
+                if (s_InputHistoryKeys)
+                {
+                    wchar_t sent[0x200];
+                    GetText(sent, 0x200);
+                    RememberSentLine(sent);
+                }
                 unsigned outSize = 0;
                 if (m_Writer.WriteBuffer(m_TextDisplay, g_ChatSendBuffer, 0x400, outSize))
                 {
@@ -570,11 +638,16 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
             ChatSetInputOpen(false);
             return true;
         case VK_UP:
-            PrevTarget();
-            RebuildDisplay();
-            return true;
         case VK_DOWN:
-            NextTarget();
+            if (s_InputHistoryKeys && (record->Modifiers & KEY_MOD_CONTROL) != 0)
+            {
+                RecallHistoryLine(record->Key == VK_UP);
+                return true;
+            }
+            if (record->Key == VK_UP)
+                PrevTarget();
+            else
+                NextTarget();
             RebuildDisplay();
             return true;
         default:
@@ -582,6 +655,25 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
         }
     }
     return CRichTextEditWin::OnKeyDown(record);
+}
+
+void CChatTextInputDisplay::RecallHistoryLine(bool back)
+{
+    wchar_t text[0x200];
+    GetText(text, 0x200);
+    int caret = m_Caret;
+    if (caret < 0)
+        caret = 0;
+    if (caret > (int)wcslen(text))
+        caret = (int)wcslen(text);
+    std::wstring const prefix(text, (size_t)caret);
+
+    size_t found = 0;
+    if (!FindHistoryLine(prefix, back, &found))
+        return;
+    s_InputHistoryPos = found;
+    SetText(s_InputHistory[found].c_str(), nullptr);
+    SetCaret(caret);
 }
 
 // Retail: 0x0045f6a0

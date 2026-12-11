@@ -18,6 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/Loot.h"
+#include "Decomp/OptionalFixes.h"
 
 // ---------------------------------------------------------------------------
 // CServerEquip family
@@ -299,8 +300,9 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
         launcher->ConsumeFireResources();
     }
 
-    // A player's current ship with an ammunition-using projectile loses one
-    // round of it from the player's cargo (no notify).
+    // A player's current ship with an ammunition-using projectile loses rounds of it from the
+    // player's cargo (no notify): one per shot, or with FL_FIX_LAUNCHER_AMMO_PER_BARREL one per
+    // barrel, as many as the launcher fires.
     unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
@@ -311,7 +313,14 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     {
         Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
         if (projectile->RequiresAmmo)
+        {
+#if FL_FIX_LAUNCHER_AMMO_PER_BARREL
+            player.RemoveCargo(projectile->Nickname.ID, (int)launcher->GetProjectilesPerFire(),
+                               1.0f, false);
+#else
             player.RemoveCargo(projectile->Nickname.ID, 1, 1.0f, false);
+#endif
+        }
     }
     return true;
 }

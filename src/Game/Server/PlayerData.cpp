@@ -890,6 +890,30 @@ namespace {
         return total;
     }
 
+    // The ship package the base sells (transaction type 0 or 2) whose hull is this ship
+    // archetype, or null.
+    CGoodInfo const* BaseShipPackage(BaseData const& data, unsigned int shipArch) {
+        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.begin();
+             it != data.Market.end(); ++it) {
+            if (it->second.Type != TRANSACTION_BUY_AND_SELL &&
+                it->second.Type != TRANSACTION_SALE_ONLY)
+                continue;
+            CGoodInfo const* good = GoodList::FindByID(it->second.GoodID);
+            if (good == nullptr)
+                continue;
+            if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
+                continue;
+            // A ship package without a hull line (modded goods data) names no hull good and
+            // sells no ship.
+            CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
+            if (hull == nullptr)
+                continue;
+            if (hull->ShipArchID == shipArch)
+                return good;
+        }
+        return nullptr;
+    }
+
 } // namespace
 
 // The x87 compare makes the cheat strictly-greater.
@@ -1039,7 +1063,9 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
 // Step 3 -- every survivor must have an archetype (else cheat) and either be sold here
 // (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
 // or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
-// list contains it.
+// list contains it. With the ship unchanged, a surplus up to the count in the AddonLow list
+// of the base's package of that ship is accounted for (the player bought the ship he flies
+// again).
 // Retail: 0x06d4fd20
 bool PlayerData::EquipmentNotSoldOnBase() const {
     if (CurrentBase == 0)
@@ -1057,27 +1083,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
     std::list<EquipDesc> shipAddons;
 
     if (!shipUnchanged) {
-        CGoodInfo const* shipGood = nullptr;
-        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.begin();
-             it != data.Market.end(); ++it) {
-            if (it->second.Type != TRANSACTION_BUY_AND_SELL &&
-                it->second.Type != TRANSACTION_SALE_ONLY)
-                continue;
-            CGoodInfo const* good = GoodList::FindByID(it->second.GoodID);
-            if (good == nullptr)
-                continue;
-            if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
-                continue;
-            // A ship package without a hull line (modded goods data) names no hull good and
-            // sells no ship.
-            CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
-            if (hull == nullptr)
-                continue;
-            if (hull->ShipArchID == ShipArchetype) {
-                shipGood = good;
-                break;
-            }
-        }
+        CGoodInfo const* const shipGood = BaseShipPackage(data, ShipArchetype);
         if (shipGood == nullptr)
             return true;
         shipAddons.assign(shipGood->AddonLow.begin(), shipGood->AddonLow.end());
@@ -1116,9 +1122,19 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
         if (onBoard <= accounted)
             continue;
 
-        // Ship unchanged: the surplus has no source at all.
-        if (shipUnchanged)
-            return true;
+        // Ship unchanged: the surplus has a source only when the player bought the ship he
+        // flies again, from its package here (the AddonLow list, as for a new ship).
+        if (shipUnchanged) {
+            CGoodInfo const* const shipGood =
+                ShipArchetype != 0 ? BaseShipPackage(data, ShipArchetype) : nullptr;
+            if (shipGood == nullptr)
+                return true;
+            std::list<EquipDesc> const packageAddons(shipGood->AddonLow.begin(),
+                                                     shipGood->AddonLow.end());
+            if (onBoard - accounted > CountArchInList(packageAddons, archID))
+                return true;
+            continue;
+        }
 
         // Otherwise it has to come out of the new ship's addon list.
         if (CountArchInList(shipAddons, archID) <= 0)

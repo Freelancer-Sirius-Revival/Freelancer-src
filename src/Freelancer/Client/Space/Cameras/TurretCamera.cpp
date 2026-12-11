@@ -17,6 +17,7 @@
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
+#include "Interface/KeyMap.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Mouse.h"
 #include "Space/PlayerBehavior.h"
@@ -63,6 +64,76 @@ namespace
 
     DecompExtended::CRegistration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
                                                                UpdatePitchLimits);
+
+    // The mouse wheel moves the camera's distance behind the ship ([TurretView] wheel_zoom,
+    // wheel_zoom_max_distance, wheel_zoom_inverse), and the distance the turret view started
+    // with, restored when the view closes.
+    bool s_WheelZoom = false;
+    float s_WheelZoomMaxDistance = 200000.0f;
+    bool s_WheelZoomInverse = false;
+    bool s_TetherZSaved = false;
+    float s_TetherZAtActivate = 0.0f;
+
+    const DecompExtended::CKey TURRET_ZOOM_KEYS[] = {
+        DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "In the turret view the mouse wheel moves the camera nearer to the "
+                           "ship (wheel down) or farther away (wheel up) in place of the "
+                           "throttle: by a factor of 1.5 a notch up to 5000 m, by 1.1 beyond; "
+                           "with Shift by 10000 m, Ctrl 1000 m, Alt 100 m, Shift+Ctrl 10 m, "
+                           "Ctrl+Alt 1 m. The distance returns to the camera file's tether when "
+                           "the view closes. In multiplayer this gives the player a view of the "
+                           "surroundings from far away; servers that forbid it need their own "
+                           "check."),
+        DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
+                            200000.0f, DecompExtended::SIDE_CLIENT, "m",
+                            "Farthest the wheel_zoom moves the turret camera behind the ship.")
+            .AtLeast(0.0),
+        DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "Reverses the wheel_zoom directions: wheel up moves the camera "
+                           "nearer."),
+    };
+
+    DecompExtended::CRegistration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);
+
+    // The camera distance after one wheel notch (outward true: farther) with the modifier keys
+    // of the event (KEY_MOD_*).
+    float ZoomedTetherDistance(float distance, bool outward, unsigned modifiers)
+    {
+        unsigned const keys = modifiers & (KEY_MOD_SHIFT | KEY_MOD_CONTROL | KEY_MOD_ALT);
+        float step = 0.0f;
+        if (keys == (KEY_MOD_SHIFT | KEY_MOD_CONTROL))
+            step = 10.0f;
+        else if (keys == (KEY_MOD_CONTROL | KEY_MOD_ALT))
+            step = 1.0f;
+        else if (keys == KEY_MOD_SHIFT)
+            step = 10000.0f;
+        else if (keys == KEY_MOD_CONTROL)
+            step = 1000.0f;
+        else if (keys == KEY_MOD_ALT)
+            step = 100.0f;
+
+        float result = distance;
+        if (step != 0.0f)
+        {
+            result = outward ? distance + step : distance - step;
+        }
+        else
+        {
+            float const factor = (distance < 5000.0f) ? 1.5f : 1.1f;
+            result = outward ? distance * factor : distance / factor;
+            // A distance near 0 still moves out.
+            if (outward && result < distance + 1.0f)
+                result = distance + 1.0f;
+        }
+
+        if (result < 0.0f)
+            result = 0.0f;
+        if (result > s_WheelZoomMaxDistance)
+            result = s_WheelZoomMaxDistance;
+        return result;
+    }
 
     // The identity 3x4 both callers of ComputeView() build first.
     void MakeIdentityView(Transform* view)
@@ -119,6 +190,13 @@ bool CTurretCamera::Activate(int const* viewRect4)
                                               USER_LOOK_ROTATE_CAMERA_RESET};
     for (unsigned index = 0; index < 5; ++index)
         RegisterEvent(TURRET_EVENTS[index]);
+    if (s_WheelZoom)
+    {
+        // Registered after the HUD's throttle wheel, so the camera sees the wheel first.
+        RegisterEvent(USER_WHEEL);
+        s_TetherZAtActivate = m_Tether.z;
+        s_TetherZSaved = true;
+    }
     return CHUDCamera::Activate(viewRect4);
 }
 
@@ -336,6 +414,16 @@ bool CTurretCamera::OnEvent(unsigned msgID)
         m_TargetYaw = 0.0f;
         m_TargetPitch = 0.0f;
         return true;
+    case USER_WHEEL:
+    {
+        // [TurretView] wheel_zoom: registered only with the key on.
+        int const wheel = GetClientMouseWheel();
+        if (wheel == 0)
+            return true;
+        bool const outward = (wheel > 0) != s_WheelZoomInverse;
+        m_Tether.z = ZoomedTetherDistance(m_Tether.z, outward, HUDCommandRecord()->Modifiers);
+        return true;
+    }
     default:
         return false;
     }
@@ -409,6 +497,11 @@ char const* CTurretCamera::GetName()
 
 void CTurretCamera::Deactivate()
 {
+    if (s_TetherZSaved)
+    {
+        m_Tether.z = s_TetherZAtActivate;
+        s_TetherZSaved = false;
+    }
     DerivedDeactivate();
 }
 

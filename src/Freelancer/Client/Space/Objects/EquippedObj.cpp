@@ -31,6 +31,7 @@
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <cmath>
 #include <cstdio>
@@ -61,6 +62,19 @@ namespace
     };
 
     DecompExtended::CRegistration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
+
+    // A launcher's share of a one-shot sound that FireWeapons plays for several launchers.
+    // With FL_FIX_LAUNCHER_ONE_SHOT_SOUND it is at most 1, so a multi-barrel launcher counts
+    // once: the sound is not damped as for several launchers, and the place it plays is the
+    // mean of the launchers' first barrels.
+    int OneShotSoundShare(CELauncher* launch)
+    {
+#if FL_FIX_LAUNCHER_ONE_SHOT_SOUND
+        return launch->GetProjectilesPerFire() != 0 ? 1 : 0;
+#else
+        return (int)launch->GetProjectilesPerFire();
+#endif
+    }
 } // namespace
 
 // ===========================================================================
@@ -948,15 +962,15 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     }
 
     // Every remembered launcher, in order, gathers the later ones that share its one-shot
-    // sound: projectiles-per-fire and barrel-0 positions add up and they drop out; the summed
-    // position times 1.0 / the summed count is where the sound plays once.
+    // sound: their shares (OneShotSoundShare) and barrel-0 positions add up and they drop out;
+    // the summed position times 1.0 / the summed count is where the sound plays once.
     for (unsigned i = 0; i < firedCount; ++i)
     {
         CCliLauncherFX* const launcher = fired[i];
         if (launcher == nullptr)
             continue;
         CELauncher* const launch = launcher->LaunchEquip();
-        int shotCount = (int)launch->GetProjectilesPerFire();
+        int shotCount = OneShotSoundShare(launch);
         Vector pos = launch->GetBarrelPosWS(0);
         IDString const soundID = launcher->OneShotSoundID();
         for (unsigned j = i + 1; j < firedCount; ++j)
@@ -965,7 +979,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             if (other == nullptr || other->OneShotSoundID().ID != soundID.ID)
                 continue;
             CELauncher* const otherLaunch = other->LaunchEquip();
-            shotCount = shotCount + (int)otherLaunch->GetProjectilesPerFire();
+            shotCount = shotCount + OneShotSoundShare(otherLaunch);
             Vector const otherPos = otherLaunch->GetBarrelPosWS(0);
             fired[j] = nullptr;
             pos.x = pos.x + otherPos.x;

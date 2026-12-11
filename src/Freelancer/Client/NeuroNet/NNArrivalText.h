@@ -76,3 +76,6 @@ void NNArrivalTextHurry();
 void NNArrivalTextShowRaw(float delay, uintptr_t arg);
 // Ensure, then ShowSystemArrival(true). Caller: the space init.
 void NNArrivalTextShowSystemNow();
+// Ensure, then the caption shows text for 2 s without a letterbox wait ([ArrivalText]
+// show_zone_names).
+void NNArrivalTextShowText(wchar_t const* text);

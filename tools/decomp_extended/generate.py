@@ -377,13 +377,20 @@ def doc_text(keys):
         "",
         "`decomp_extended.ini` holds values that the original game keeps in its code: distances, "
         "speeds, times and limits that modders change by patching the binaries. Only the decomp "
-        "reads it. `freelancer.ini` names it in `[Data]` like the other data files, "
-        "`decomp_extended = decomp_extended.ini`, relative to the data folder; without that line or "
-        "without a key every value is the original one.",
+        "reads it. Without the file or without a key every value is the original one.",
         "",
-        "*File location:* any path relative to the data folder, as `freelancer.ini` names it. "
+        "*File location:* `decomp_extended.ini` in the data folder, beside the EXE "
+        "(`freelancer.exe`, `FLServer.exe`), or both. When both exist both are read: the data "
+        "folder's first, then the one beside the EXE, whose values take precedence for a key both "
+        "set (a mod ships its values in the data folder, a player overrides them beside the EXE). "
+        "A rejected value in the file beside the EXE leaves the data folder's value. Errors name "
+        "the file they are in. The line `decomp_extended = <name or path>` in `[Data]` of "
+        "`freelancer.ini` is optional: it names another file, a relative name looked for in the "
+        "same two folders and read in the same order, an absolute path read alone; "
+        "`decomp_extended = none` or an empty value reads no file. A log line at start names the "
+        "files read (full paths), or says that none was found. "
         "The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its "
-        "default, commented out.",
+        "default, commented out; read as it is, it overrides nothing.",
         "",
         "Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; "
         "`text` takes the text as it is, without quotes; `colour` takes `r, g, b` or "
@@ -397,11 +404,11 @@ def doc_text(keys):
         "uses the value; *must match* means client and server each read their own file and have "
         "to hold the same value for the game to stay in step.",
         "",
-        "*When it is read:* once, at process start, wherever the line stands in `[Data]`. "
+        "*When it is read:* once, at process start. "
         "`freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, "
         "the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` "
         "reads it once it has opened the data folder. A DLL that loads later takes the values "
-        "when it loads. Error lines reach the game's log once the log is set up "
+        "when it loads. Its log lines reach the game's log once the log is set up "
         "(`[Error]` in `freelancer.ini`; on the server, when the server starts).",
         "",
         "This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are written by "
@@ -426,9 +433,11 @@ def doc_text(keys):
 def template_text(keys):
     lines = [
         "; decomp_extended.ini: the decomp's own settings for values the original keeps in its code.",
-        "; Reference: docs\\ini\\decomp_extended.md. Copy this file into the data folder and name it in",
-        "; freelancer.ini: [Data] decomp_extended = decomp_extended.ini. Every key below is commented",
-        "; out at its default; remove the ';' in front of a key to change it.",
+        "; Reference: docs\\ini\\decomp_extended.md. Read from the data folder and from beside the EXE;",
+        "; when both exist, the values beside the EXE take precedence. [Data] decomp_extended in",
+        "; freelancer.ini can name another file or switch it off (none). Every key below is commented",
+        "; out at its default, so this file overrides nothing as it is; remove the ';' in front of a",
+        "; key to change it.",
         "; Written by tools\\decomp_extended\\generate.py from the key tables in the code.",
     ]
     for section, section_keys in sections(keys):

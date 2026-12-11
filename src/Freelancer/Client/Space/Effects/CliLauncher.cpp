@@ -46,6 +46,7 @@
 #include "Server/IServerTypes.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <cfloat>
 #include <cmath>
@@ -412,6 +413,10 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (companion->FlashParticle.IsEmpty())
         return;
 
+#if FL_FIX_FLASH_EVERY_BARREL
+    PlayBarrelFlashes(companion);
+#endif
+
     // The previous muzzle effect goes.
     if (m_MuzzleEffect != nullptr)
     {
@@ -558,6 +563,7 @@ CCliLauncherFX::~CCliLauncherFX()
         effect->Release();
         m_MuzzleEffect = nullptr;
     }
+    ReleaseBarrelFlashes(true);
     // Each only when set; none of the pointers is cleared.
     if (m_MunitionExplosion != nullptr)
         ExplosionArchRelease(m_MunitionExplosion);
@@ -596,6 +602,7 @@ void CCliLauncherFX::DropOnDestroying()
         m_AnimJointIndex.Value = -1;
     }
     m_Host->RemoveEffect(&m_Companion);
+    ReleaseBarrelFlashes(false);
     if (m_MuzzleEffect == nullptr)
         return;
 
@@ -603,6 +610,60 @@ void CCliLauncherFX::DropOnDestroying()
     effect->Kill();
     effect->Release();
     m_MuzzleEffect = nullptr;
+}
+
+void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* companion)
+{
+    CELauncher* const launch = LaunchEquip();
+    unsigned const barrels = launch->GetProjectilesPerFire();
+    if (barrels > 1 && m_BarrelFlashes.size() < barrels - 1)
+        m_BarrelFlashes.resize(barrels - 1, nullptr);
+
+    for (unsigned index = 1; index < barrels; ++index)
+    {
+        CParticleEffect*& flash = m_BarrelFlashes[index - 1];
+        if (flash != nullptr)
+        {
+            flash->CleanupAlchemy();
+            flash->Kill();
+            flash->Release();
+            flash = nullptr;
+        }
+
+        CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(index);
+        if (barrel == nullptr || barrel->EngineIndex == -1)
+            continue;
+
+        EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
+        CParticleEffect* const effect = ParticleEffectCreate();
+        Transform barrelXform;
+        barrelXform.rotation = barrel->Orient;
+        barrelXform.translation = barrel->Position;
+        effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
+        if (effect->Start(effectArch) == 0)
+        {
+            effect->Release();
+            continue;
+        }
+        flash = effect;
+    }
+}
+
+void CCliLauncherFX::ReleaseBarrelFlashes(bool detach)
+{
+    for (CParticleEffect*& flash : m_BarrelFlashes)
+    {
+        if (flash == nullptr)
+            continue;
+        if (detach)
+        {
+            Transform const identity = IdentityTransform();
+            flash->Attach(nullptr, -1, &identity);
+        }
+        flash->Kill();
+        flash->Release();
+        flash = nullptr;
+    }
 }
 
 // Retail: 0x0052ccb0

@@ -163,8 +163,9 @@ bool CNNError::OnEvent(unsigned msgID)
 // Helpers local to this file.
 namespace
 {
-    // The head Open and RunModal share.
-    void RaiseWithIDs(unsigned ids, CWin3D* parent)
+    // The head Open, RunModal and RunModalText share: an NN_Error without a title whose text
+    // is set through textProperty (TEXT_PROP_SET_IDS or TEXT_PROP_SET_TEXT), unless one is up.
+    void RaiseErrorDialog(int textProperty, uintptr_t textValue, CWin3D* parent)
     {
         if (Win3DFindByClassName("NN_Error") != nullptr)
             return;
@@ -177,8 +178,44 @@ namespace
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->HideAndDeactivate();
         if (dialog->GetText() != nullptr)
-            dialog->GetText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+            dialog->GetText()->SetProperty(textProperty, textValue, 0);
         dialog->CaptureMouse();
+    }
+
+    void RaiseWithIDs(unsigned ids, CWin3D* parent)
+    {
+        RaiseErrorDialog(TEXT_PROP_SET_IDS, ids, parent);
+    }
+
+    // The frame pump of RunModal: until the dialog is gone or the queue sees WM_QUIT.
+    void PumpUntilErrorDismissed(bool updateServer)
+    {
+        int exitCode = 0;
+        if (Win3DFindByClassName("NN_Error") == nullptr)
+            return;
+        do
+        {
+            Sleep(10);
+            if (!PumpMessages(&exitCode))
+                return;
+            if (updateServer)
+            {
+                if (g_Server != nullptr)
+                    g_Server->Update();
+            }
+            else
+            {
+                WaitForClientRunPermission();
+            }
+            Win3DUpdateAll(GetClientFrameTimeCapped());
+            if (BeginClientRenderFrame())
+            {
+                Win3DDrawAll();
+                EndClientRenderFrame();
+            }
+            if (!updateServer)
+                GiveServerRunPermission();
+        } while (Win3DFindByClassName("NN_Error") != nullptr);
     }
 } // namespace
 
@@ -198,33 +235,13 @@ CWin3D* CNNError::Find()
 void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
     RaiseWithIDs(ids, parent);
+    PumpUntilErrorDismissed(updateServer);
+}
 
-    int exitCode = 0;
-    if (Win3DFindByClassName("NN_Error") == nullptr)
-        return;
-    do
-    {
-        Sleep(10);
-        if (!PumpMessages(&exitCode))
-            return;
-        if (updateServer)
-        {
-            if (g_Server != nullptr)
-                g_Server->Update();
-        }
-        else
-        {
-            WaitForClientRunPermission();
-        }
-        Win3DUpdateAll(GetClientFrameTimeCapped());
-        if (BeginClientRenderFrame())
-        {
-            Win3DDrawAll();
-            EndClientRenderFrame();
-        }
-        if (!updateServer)
-            GiveServerRunPermission();
-    } while (Win3DFindByClassName("NN_Error") != nullptr);
+void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent)
+{
+    RaiseErrorDialog(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), parent);
+    PumpUntilErrorDismissed(updateServer);
 }
 
 // Retail: 0x00473e00

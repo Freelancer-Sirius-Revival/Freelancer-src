@@ -119,6 +119,20 @@ void CNNNavMap::RefreshWaypointButtons()
 // SetProperty -- the children's notifications
 // ----------------------------------------------------------------------------------------
 
+// Helpers local to this file.
+namespace
+{
+    // Whether a waypoint or a route set at a clicked map item goes to the item: not to a
+    // waypoint or route marker, and not to the player's own marker.
+    bool IsWaypointTarget(NavMapItem const* item)
+    {
+        if (item == nullptr)
+            return false;
+        return item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH &&
+               item->Kind != NAV_MAP_ITEM_PLAYER;
+    }
+} // namespace
+
 // Retail: 0x00493680
 intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -222,12 +236,12 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (a == reinterpret_cast<uintptr_t>(m_SetWaypointButton))
     {
-        // Nothing while the best path shows its text; else a
-        // waypoint at the clicked item (not a waypoint marker) or point.
+        // Nothing while the best path shows its text; else a waypoint at the clicked item
+        // (not a waypoint marker, and not the player's own marker, which moves away) or point.
         if (BestPathHasText())
             return 1;
         NavMapItem* const item = ItemAt(&m_ClickMapPos, 0);
-        if (item != nullptr && item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH)
+        if (IsWaypointTarget(item))
         {
             m_ClickMapPos = item->Position;
         }
@@ -253,7 +267,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // system's scale) to the clicked item (its id as the tag) or point.
         NavMapItem* const item = ItemAt(&m_ClickMapPos, 0);
         unsigned targetID = 0;
-        if (item != nullptr && item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH)
+        if (IsWaypointTarget(item))
         {
             m_ClickMapPos = item->Position;
             targetID = item->ID;

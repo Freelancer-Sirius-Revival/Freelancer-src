@@ -559,6 +559,8 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         bool listed = false;
         if (!ship->IsEnemy(other))
             continue;
+        if (IsGroupMemberShownNeutral(this, other))
+            continue;
         if (other->IsDying())
             continue;
         // A CSimple counts only with a type bit of OBJ_SHIP_MASK or when its game object is

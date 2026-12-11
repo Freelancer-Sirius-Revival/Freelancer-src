@@ -566,6 +566,25 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
     NotifyValue(); // inlined in retail
 }
 
+bool CScrollControl::ScrollByWheel(int lines)
+{
+    if (m_SliderBehavior != 0)
+        return false;
+
+    int value = m_Value + lines * m_Step;
+    if (value > MaxRange)
+        value = MaxRange;
+    if (value < MinRange)
+        value = MinRange;
+    if (value != m_Value)
+    {
+        m_Value = value;
+        UpdateThumb();
+        NotifyValue();
+    }
+    return true;
+}
+
 // Retail: 0x00581560
 void CScrollControl::NotifyValue()
 {

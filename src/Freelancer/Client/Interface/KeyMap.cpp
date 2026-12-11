@@ -12,6 +12,9 @@
 #include "EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
+#include "Common/DecompExtended.h"
+#include "Core/GameOptions.h"
+#include "Space/PlayerBehavior.h"
 #include "Resources/StringIDs.h"
 
 #include <stdarg.h>
@@ -529,6 +532,80 @@ namespace
         g_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
+
+    // The character of a WM_CHAR as UTF-16. The game window is an ANSI window, so Windows
+    // hands typed characters over in the code page of the keyboard layout. With a Cyrillic
+    // layout (code page 1251) the bytes from 0x80 up are converted to their Unicode
+    // characters; every other layout keeps the byte as the character, as the text controls
+    // have always read it.
+    unsigned WideCharOfTypedByte(unsigned charCode)
+    {
+        if (charCode < 0x80 || charCode > 0xff)
+            return charCode;
+
+        LANGID const language = LOWORD(GetKeyboardLayout(0));
+        char codePageText[8] = {};
+        if (GetLocaleInfoA(MAKELCID(language, SORT_DEFAULT), LOCALE_IDEFAULTANSICODEPAGE,
+                           codePageText, (int)sizeof(codePageText)) == 0)
+            return charCode;
+        if (atoi(codePageText) != 1251)
+            return charCode;
+
+        char const byte = (char)charCode;
+        wchar_t wide = 0;
+        if (MultiByteToWideChar(1251, 0, &byte, 1, &wide, 1) != 1)
+            return charCode;
+        return (unsigned)wide;
+    }
+
+    // The key that hides the interface step by step ([Hud] hide_key): a Windows virtual-key
+    // code, 0 for none.
+    int s_HudHideKey = 0;
+
+    const DecompExtended::CKey HUD_HIDE_KEYS[] = {
+        DecompExtended::Int("Hud", "hide_key", &s_HudHideKey, 0, DecompExtended::SIDE_CLIENT,
+                          "virtual-key code",
+                          "Key that hides the interface for screenshots, pressed without Shift, "
+                          "Ctrl or Alt: the first press hides the HUD (on a base the whole "
+                          "interface with the cursor), the second the cursor, the third shows "
+                          "both again. A Windows virtual-key code, for example 123 for F12; 0 "
+                          "for none. A key bound in keymap.ini loses that binding.")
+            .Range(0.0, 254.0),
+    };
+
+    DecompExtended::CRegistration s_HudHideKeysRegistration(HUD_HIDE_KEYS);
+
+    // How far the hide key has hidden the interface (0 shown, 1 HUD hidden, 2 cursor hidden
+    // too) and the option values it restores.
+    int s_HudHideStep = 0;
+    int s_SavedHudOption = 1;
+    int s_SavedInterfaceOption = 1;
+    int s_SavedDrawMouseOption = 1;
+
+    // The next step of the hide key.
+    void AdvanceHudHideStep()
+    {
+        s_HudHideStep = (s_HudHideStep + 1) % 3;
+        if (s_HudHideStep == 1)
+        {
+            s_SavedHudOption = GetGameOption(GAME_OPT_HUD);
+            s_SavedInterfaceOption = GetGameOption(GAME_OPT_INTERFACE_GROUP);
+            s_SavedDrawMouseOption = GetGameOption(GAME_OPT_DRAW_MOUSE);
+            SetGameOption(GAME_OPT_HUD, 0);
+            // Without a ship in space (on a base) the HUD is the base interface.
+            if (GetPlayerObjRW() == nullptr)
+                SetGameOption(GAME_OPT_INTERFACE_GROUP, 0);
+            return;
+        }
+        if (s_HudHideStep == 2)
+        {
+            SetGameOption(GAME_OPT_DRAW_MOUSE, 0);
+            return;
+        }
+        SetGameOption(GAME_OPT_HUD, s_SavedHudOption);
+        SetGameOption(GAME_OPT_INTERFACE_GROUP, s_SavedInterfaceOption);
+        SetGameOption(GAME_OPT_DRAW_MOUSE, s_SavedDrawMouseOption);
+    }
 } // namespace
 
 // Retail: 0x00577490
@@ -612,6 +689,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         kind = USER_KEY;
         break;
     case WM_CHAR:
+        wparam = WideCharOfTypedByte(wparam);
         record->Key = 0;
         kind = USER_CHAR;
         record->KeyDown = 1;
@@ -643,6 +721,16 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     // The raw kind (USER_KEY or USER_CHAR) goes to the handler registry first.
     if (HUDDispatchCommand(kind, mode) != 0)
         return true;
+
+    // [Hud] hide_key, before the key bindings; not while a text box or a modal dialog holds
+    // the input focus, where the key bindings do not reach either.
+    if (s_HudHideKey != 0 && kind == USER_KEY && record->KeyDown != 0 && record->Repeat == 0 &&
+        record->Modifiers == 0 && record->Key == (unsigned)s_HudHideKey &&
+        HUDGetInputFocus() == nullptr)
+    {
+        AdvanceHudHideStep();
+        return true;
+    }
 
     // No key (WM_CHAR) skips the held-key list and the group walk.
     if (record->Key != 0)

@@ -16,6 +16,8 @@
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Interface/Controls/UIPulse.h"
+#include "Interface/Controls/ScrollControl.h"
+#include "Interface/UIPage/UIScroll.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "Win3DEngineSubmit.h"
@@ -111,6 +113,52 @@ namespace
     };
 
     DecompExtended::CRegistration s_Win3DKeysRegistration(WIN3D_KEYS);
+
+    // The mouse wheel scrolls the list or text under the cursor ([Interface]
+    // wheel_scrolls_lists), by WHEEL_SCROLL_LINES lines a notch.
+    bool s_WheelScrollsLists = false;
+    constexpr int WHEEL_SCROLL_LINES = 2;
+
+    const DecompExtended::CKey WIN3D_WHEEL_KEYS[] = {
+        DecompExtended::Bool("Interface", "wheel_scrolls_lists", &s_WheelScrollsLists, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The mouse wheel scrolls the list or text under the cursor by two "
+                           "lines a notch (dealer and inventory lists, the job board, info "
+                           "cards, the chat history and the other windows with a scroll bar). "
+                           "A window that uses the wheel itself (the ship preview) keeps it. In "
+                           "space the wheel works the throttle as before unless a window such as "
+                           "the inventory or the nav map is open."),
+    };
+
+    DecompExtended::CRegistration s_Win3DWheelKeysRegistration(WIN3D_WHEEL_KEYS);
+
+    // [Interface] wheel_scrolls_lists: the first visible scroll bar (not a slider) among the
+    // children of object and of each of its parents scrolls by one wheel event. False when
+    // there is none.
+    bool ScrollListUnderWheel(CWin3D* object, int wheel)
+    {
+        if (!s_WheelScrollsLists || wheel == 0)
+            return false;
+        int const lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+        for (CWin3D* level = object; level != nullptr; level = level->GetParent())
+        {
+            for (CWin3D* child = level->GetChildHead(); child != nullptr;
+                 child = child->GetNextSibling())
+            {
+                if (!child->HasFlag(WIN3D_VISIBLE) || child->ClassName == nullptr)
+                    continue;
+                if (strcmp(child->ClassName, "ScrollControl") == 0 &&
+                    static_cast<CScrollControl*>(child)->ScrollByWheel(lines))
+                    return true;
+                if (strcmp(child->ClassName, "UIScroll") == 0)
+                {
+                    static_cast<CUIScroll*>(child)->ScrollByWheel(lines);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     // A null allocation still runs the tail with node 0, as in the original.
     // Retail: 0x0059e810
@@ -1451,11 +1499,13 @@ namespace
         {
             // The wheel: the capture head alone, otherwise the picked object.
             if (g_CaptureHead != nullptr)
-                return WheelWidescreen(g_CaptureHead, GetClientMouseWheel());
+                return WheelWidescreen(g_CaptureHead, GetClientMouseWheel()) ||
+                       ScrollListUnderWheel(g_CaptureHead, GetClientMouseWheel());
             CWin3D* const picked = Win3DPick(&g_MouseRay);
             if (picked == nullptr)
                 return false;
-            return WheelWidescreen(picked, GetClientMouseWheel());
+            return WheelWidescreen(picked, GetClientMouseWheel()) ||
+                   ScrollListUnderWheel(picked, GetClientMouseWheel());
         }
 
         if (msgID == USER_MOVE)

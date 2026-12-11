@@ -67,6 +67,10 @@
            @57 ServerLogf (.text:0040e330). -->
       <ModuleDefinitionFile>FLServer.def</ModuleDefinitionFile>
     </Link>
+    <Manifest>
+      <!-- DPI aware: Windows draws the server window at the desktop's own resolution. -->
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
     <ResourceCompile>
       <AdditionalIncludeDirectories>$(ProjectDir)res;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_AFXDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>

@@ -1,7 +1,8 @@
 // The loader of decomp_extended.ini and the registry of the key tables the modules declare
 // (Common/DecompExtended.h).
 //
-// The file's lines are kept after reading, so a table registered later (Server.dll and
+// The files' lines are kept after reading, in reading order (the data folder's file, then the
+// one beside the EXE, which takes precedence), so a table registered later (Server.dll and
 // Content.dll load after DataConfig has read freelancer.ini) gets its values at registration.
 // Sections and keys are checked against the names of every module's tables
 // (DecompExtendedNames.inc), so a key of a module this process never loads is not unknown.
@@ -14,6 +15,8 @@
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+
+#include <windows.h>
 
 #include <float.h>
 #include <io.h>
@@ -65,6 +68,13 @@ namespace DecompExtended
             void (*m_Changed)();
         };
 
+        // A message kept until the game's FDUMP handler is in place.
+        struct PendingLine
+        {
+            int m_Severity;
+            std::string m_Text;
+        };
+
         // The registered tables and the lines of the files read so far.
         struct Registry
         {
@@ -72,7 +82,7 @@ namespace DecompExtended
             std::vector<Table> m_Tables;
             std::vector<Entry> m_Entries;
             // Messages written before the game's FDUMP handler was in place (ReportCollected).
-            std::vector<std::string> m_Pending;
+            std::vector<PendingLine> m_Pending;
             bool m_HandlerReady = false;
             // LoadAtStart has run.
             bool m_ConfigRead = false;
@@ -86,24 +96,39 @@ namespace DecompExtended
             return registry;
         }
 
-        // Writes an error line through FDUMP. Registration runs from static initialisers and
-        // LoadAtStart before the game installs its FDUMP handler (DACOM's default one shows a
-        // message box and may abort), so until ReportCollected the line is kept. The caller holds
-        // the registry's lock.
-        void Report(char const* format, ...)
+        // Writes a line of the given severity through FDUMP. Registration runs from static
+        // initialisers and LoadAtStart before the game installs its FDUMP handler (DACOM's
+        // default one shows a message box and may abort), so until ReportCollected the line is
+        // kept. The caller holds the registry's lock.
+        void WriteLine(int severity, char const* format, va_list args)
         {
             char line[0x400];
-            va_list args;
-            va_start(args, format);
             _vsnprintf(line, sizeof(line), format, args);
-            va_end(args);
             line[sizeof(line) - 1] = '\0';
 
             Registry& registry = GetRegistry();
             if (registry.m_HandlerReady)
-                g_Fdump(FDUMP_ERROR, "%s", line);
+                g_Fdump(severity, "%s", line);
             else
-                registry.m_Pending.push_back(line);
+                registry.m_Pending.push_back(PendingLine{severity, line});
+        }
+
+        // Writes an error line (WriteLine).
+        void Report(char const* format, ...)
+        {
+            va_list args;
+            va_start(args, format);
+            WriteLine(FDUMP_ERROR, format, args);
+            va_end(args);
+        }
+
+        // Writes a notice line (WriteLine).
+        void Notice(char const* format, ...)
+        {
+            va_list args;
+            va_start(args, format);
+            WriteLine(FDUMP_NOTICE, format, args);
+            va_end(args);
         }
 
         // The x87 precision control at 53 bits for the lifetime of the object, so a value the
@@ -527,21 +552,31 @@ namespace DecompExtended
                    entry.m_Section.c_str(), entry.m_Name.c_str(), entry.m_Value.c_str(), problem);
         }
 
-        void ReportRejected(CKey const& key, Entry& entry)
+        // What the variable keeps when a line is rejected: the value of standing, an earlier
+        // file's line the variable holds, or with a null standing the default.
+        std::string DescribeKept(CKey const& key, Entry const* standing)
         {
-            std::string const problem = "allowed is " + DescribeAllowed(key) + "; the default " +
-                                        DescribeDefault(key) + " stays";
+            if (standing == nullptr)
+                return "the default " + DescribeDefault(key) + " stays";
+            return "the value " + standing->m_Value + " of " + standing->m_File + " stays";
+        }
+
+        void ReportRejected(CKey const& key, Entry& entry, Entry const* standing)
+        {
+            std::string const problem =
+                "allowed is " + DescribeAllowed(key) + "; " + DescribeKept(key, standing);
             ReportEntry(entry, problem.c_str());
         }
 
         // Writes the entry's text into a Text key's buffer; false (and a message) when the
-        // value is not one the key takes.
-        bool ApplyText(CKey const& key, Entry& entry)
+        // value is not one the key takes. standing: the line whose value the variable holds
+        // (null: the default).
+        bool ApplyText(CKey const& key, Entry& entry, Entry const* standing)
         {
             std::string value;
             if (!ParseText(key, entry.m_Value.c_str(), value))
             {
-                ReportRejected(key, entry);
+                ReportRejected(key, entry, standing);
                 return false;
             }
             if (key.m_Form == TEXT_DATA_FILE)
@@ -551,8 +586,7 @@ namespace DecompExtended
                 if (_access(fullPath, 0) != 0)
                 {
                     std::string const problem = std::string("file not found (") + fullPath +
-                                                "); the default " + DescribeDefault(key) +
-                                                " stays";
+                                                "); " + DescribeKept(key, standing);
                     ReportEntry(entry, problem.c_str());
                     return false;
                 }
@@ -562,8 +596,9 @@ namespace DecompExtended
         }
 
         // Writes the entry's value into the key's variable; false (and a message) when the
-        // value is not one the key takes.
-        bool ApplyEntry(CKey const& key, Entry& entry)
+        // value is not one the key takes. standing: the line whose value the variable holds
+        // (null: the default).
+        bool ApplyEntry(CKey const& key, Entry& entry, Entry const* standing)
         {
             char const* const text = entry.m_Value.c_str();
 
@@ -574,7 +609,7 @@ namespace DecompExtended
                 bool value = false;
                 if (!ParseBool(text, value))
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 *static_cast<bool*>(key.m_Variable) = value;
@@ -585,20 +620,20 @@ namespace DecompExtended
                 int value = 0;
                 if (!ParseInt(text, value) || value < key.m_Min || value > key.m_Max)
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 *static_cast<int*>(key.m_Variable) = value;
                 return true;
             }
             case TYPE_TEXT:
-                return ApplyText(key, entry);
+                return ApplyText(key, entry, standing);
             case TYPE_COLOUR:
             {
                 unsigned int rgba = 0;
                 if (!ParseColour(key, text, rgba))
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 unsigned int const bytes = MergeColour(key, rgba);
@@ -610,7 +645,7 @@ namespace DecompExtended
                 CEnumName const* const name = FindName(key, Trim(text).c_str());
                 if (name == nullptr)
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 *static_cast<int*>(key.m_Variable) = name->m_Value;
@@ -633,7 +668,7 @@ namespace DecompExtended
                 }
                 if (!valid)
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 *static_cast<unsigned int*>(key.m_Variable) = value;
@@ -644,7 +679,7 @@ namespace DecompExtended
                 std::vector<int> values;
                 if (!ParseIntList(key, text, values))
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 int* const array = static_cast<int*>(key.m_Variable);
@@ -661,7 +696,7 @@ namespace DecompExtended
             double value = 0.0;
             if (!ParseNumber(text, value) || value < key.m_Min || value > key.m_Max)
             {
-                ReportRejected(key, entry);
+                ReportRejected(key, entry, standing);
                 return false;
             }
             double const stored = Convert(key, value);
@@ -669,7 +704,7 @@ namespace DecompExtended
             {
                 if (std::fabs(stored) > FLT_MAX)
                 {
-                    ReportRejected(key, entry);
+                    ReportRejected(key, entry, standing);
                     return false;
                 }
                 *static_cast<float*>(key.m_Variable) = (float)stored;
@@ -679,25 +714,39 @@ namespace DecompExtended
             return true;
         }
 
-        // Writes the values of the file's lines into the table's variables; a key named on
-        // several lines takes the last. True when a variable was written.
+        // Writes the values of the files' lines into the table's variables. Within one file a
+        // key named on several lines takes the last; the files apply in the order they were
+        // read, so a later file's valid value replaces an earlier one's and a rejected one leaves
+        // it. True when a variable was written.
         bool ApplyEntries(Table const& table, std::vector<Entry>& entries)
         {
             bool written = false;
             for (unsigned int index = 0; index < table.m_Count; ++index)
             {
                 CKey const& key = table.m_Keys[index];
-                Entry* last = nullptr;
+                // The last line of the key in each run of one file's lines, in reading order.
+                std::vector<Entry*> lastOfFile;
                 for (Entry& entry : entries)
                 {
-                    if (_stricmp(entry.m_Section.c_str(), key.m_Section) == 0 &&
-                        _stricmp(entry.m_Name.c_str(), key.m_Name) == 0)
+                    if (_stricmp(entry.m_Section.c_str(), key.m_Section) != 0 ||
+                        _stricmp(entry.m_Name.c_str(), key.m_Name) != 0)
                     {
-                        last = &entry;
+                        continue;
                     }
+                    if (!lastOfFile.empty() && lastOfFile.back()->m_File == entry.m_File)
+                        lastOfFile.back() = &entry;
+                    else
+                        lastOfFile.push_back(&entry);
                 }
-                if (last != nullptr && ApplyEntry(key, *last))
+
+                Entry const* standing = nullptr;
+                for (Entry* entry : lastOfFile)
+                {
+                    if (!ApplyEntry(key, *entry, standing))
+                        continue;
+                    standing = entry;
                     written = true;
+                }
             }
             return written;
         }
@@ -862,6 +911,75 @@ namespace DecompExtended
                 }
             }
         }
+
+        // The file name looked for when freelancer.ini names none.
+        const char DEFAULT_FILE_NAME[] = "decomp_extended.ini";
+        // The [Data] decomp_extended value that switches the file off (an empty value does too).
+        const char OFF_VALUE[] = "none";
+
+        // The text without blanks or tabs at either end; null gives the empty text.
+        std::string TrimBlanks(char const* text)
+        {
+            if (text == nullptr)
+                return std::string();
+            std::string trimmed(text);
+            std::string::size_type const first = trimmed.find_first_not_of(" \t");
+            if (first == std::string::npos)
+                return std::string();
+            std::string::size_type const last = trimmed.find_last_not_of(" \t");
+            return trimmed.substr(first, last - first + 1);
+        }
+
+        bool IsAbsolutePath(char const* path)
+        {
+            return path[0] == '\\' || path[0] == '/' || (path[0] != '\0' && path[1] == ':');
+        }
+
+        // The full path of name in folder; with dataFileSystem, in the data file system's folder.
+        // Empty when there is no such folder.
+        void FullPath(char* fullPath, char const* folder, char const* name, bool dataFileSystem)
+        {
+            char joined[PATH_CHARS];
+            if (dataFileSystem)
+                GetFileSysPath(joined, name, DALib::g_DataFileSystem);
+            else if (folder != nullptr)
+                _makepath(joined, nullptr, folder, name, nullptr);
+            else
+                strcpy_s(joined, name);
+
+            fullPath[0] = '\0';
+            if (joined[0] == '\0')
+                return;
+            if (_fullpath(fullPath, joined, PATH_CHARS) == nullptr)
+                strcpy_s(fullPath, PATH_CHARS, joined);
+        }
+
+        // A file (not a folder) exists at path.
+        bool FileExists(char const* path)
+        {
+            if (path[0] == '\0')
+                return false;
+            DWORD const attributes = GetFileAttributesA(path);
+            return attributes != INVALID_FILE_ATTRIBUTES &&
+                   (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+        }
+
+        // The folder of the process's EXE, empty when it cannot be found.
+        void GetExeFolder(char* folder)
+        {
+            folder[0] = '\0';
+            DWORD const length = GetModuleFileNameA(nullptr, folder, PATH_CHARS);
+            if (length == 0 || length >= PATH_CHARS)
+            {
+                folder[0] = '\0';
+                return;
+            }
+            char* const lastSlash = strrchr(folder, '\\');
+            if (lastSlash != nullptr)
+                *lastSlash = '\0';
+            else
+                folder[0] = '\0';
+        }
     } // namespace
 
     void Register(CKey const* keys, unsigned int count, void (*changed)())
@@ -902,10 +1020,62 @@ namespace DecompExtended
         Registry& registry = GetRegistry();
         std::lock_guard<std::mutex> guard(registry.m_Lock);
         registry.m_HandlerReady = true;
-        for (std::string const& line : registry.m_Pending)
-            g_Fdump(FDUMP_ERROR, "%s", line.c_str());
+        for (PendingLine const& line : registry.m_Pending)
+            g_Fdump(line.m_Severity, "%s", line.m_Text.c_str());
         registry.m_Pending.clear();
     }
+
+    // Helpers of the loading functions below.
+    namespace
+    {
+        // Reads the file at fullPath and keeps its lines after those of the files read before.
+        // False (and a message) when the file cannot be opened. The caller holds the registry's
+        // lock.
+        bool ReadFile(Registry& registry, char const* fullPath)
+        {
+            INIReader reader;
+            if (!reader.Open(fullPath, false))
+            {
+                Report("%s : *** ERROR: decomp_extended file not found\n", fullPath);
+                return false;
+            }
+
+            while (reader.ReadHeader())
+            {
+                char const* const section = reader.GetHeaderPtr();
+                if (!IsKnownSection(section))
+                {
+                    Report("%s : *** ERROR: [%s]: unknown section, its keys are ignored\n",
+                           fullPath, section);
+                    continue;
+                }
+                while (reader.ReadValue())
+                {
+                    char const* const value = reader.GetValueString();
+                    Entry entry = {fullPath, section, reader.GetNamePtr(),
+                                   value != nullptr ? value : "", false};
+                    if (!IsKnownKey(section, entry.m_Name.c_str()))
+                    {
+                        ReportEntry(entry, "unknown key");
+                        continue;
+                    }
+                    registry.m_Entries.push_back(entry);
+                }
+            }
+            return true;
+        }
+
+        // Writes the kept lines into every registered table's variables and calls the changed
+        // function of each table that got a value, once. The caller holds the registry's lock.
+        void ApplyAll(Registry& registry)
+        {
+            for (Table const& table : registry.m_Tables)
+            {
+                if (ApplyEntries(table, registry.m_Entries) && table.m_Changed != nullptr)
+                    table.m_Changed();
+            }
+        }
+    } // namespace
 
     void LoadAtStart(char const* iniPath, char const* dataPath)
     {
@@ -917,19 +1087,111 @@ namespace DecompExtended
             registry.m_ConfigRead = true;
         }
 
+        char exeFolder[PATH_CHARS];
+        GetExeFolder(exeFolder);
+        LoadConfigured(iniPath, exeFolder, dataPath);
+    }
+
+    bool LoadConfigured(char const* iniPath, char const* exeFolder, char const* dataPath)
+    {
+        // The last [Data] decomp_extended line of freelancer.ini, wherever it stands.
+        bool named = false;
+        std::string name;
         INIReader reader;
-        if (!reader.Open(iniPath, false))
-            return;
-        while (reader.ReadHeader())
+        if (iniPath != nullptr && reader.Open(iniPath, false))
         {
-            if (!reader.IsHeader("Data"))
-                continue;
-            while (reader.ReadValue())
+            while (reader.ReadHeader())
             {
-                if (reader.IsValue("decomp_extended"))
-                    Load(reader.GetValueString(), dataPath);
+                if (!reader.IsHeader("Data"))
+                    continue;
+                while (reader.ReadValue())
+                {
+                    if (!reader.IsValue("decomp_extended"))
+                        continue;
+                    named = true;
+                    name = TrimBlanks(reader.GetValueString());
+                }
             }
+            reader.Close();
         }
+
+        if (named && (name.empty() || _stricmp(name.c_str(), OFF_VALUE) == 0))
+        {
+            std::lock_guard<std::mutex> guard(GetRegistry().m_Lock);
+            Notice("decomp_extended : switched off by [Data] decomp_extended in %s, every key "
+                   "keeps its default\n",
+                   iniPath);
+            return false;
+        }
+        if (!named)
+            name = DEFAULT_FILE_NAME;
+
+        // An absolute path: that file alone. A relative name: the data folder's file, then the
+        // one beside the EXE, whose lines come later and so take precedence.
+        char candidates[2][PATH_CHARS];
+        unsigned int candidateCount = 0;
+        if (IsAbsolutePath(name.c_str()))
+        {
+            FullPath(candidates[candidateCount++], nullptr, name.c_str(), false);
+        }
+        else
+        {
+            FullPath(candidates[candidateCount++], dataPath, name.c_str(), dataPath == nullptr);
+            if (exeFolder != nullptr && exeFolder[0] != '\0')
+                FullPath(candidates[candidateCount++], exeFolder, name.c_str(), false);
+        }
+
+        char const* found[2] = {nullptr, nullptr};
+        unsigned int foundCount = 0;
+        for (unsigned int index = 0; index < candidateCount; ++index)
+        {
+            if (!FileExists(candidates[index]))
+                continue;
+            if (foundCount == 1 && _stricmp(candidates[index], found[0]) == 0)
+                continue;
+            found[foundCount++] = candidates[index];
+        }
+
+        Registry& registry = GetRegistry();
+        std::lock_guard<std::mutex> guard(registry.m_Lock);
+        if (foundCount == 0)
+        {
+            if (named)
+            {
+                Report("%s : *** ERROR: decomp_extended file not found (beside the EXE or in the "
+                       "data folder), every key keeps its default\n",
+                       name.c_str());
+            }
+            else
+            {
+                Notice("decomp_extended : no %s beside the EXE or in the data folder, every key "
+                       "keeps its default\n",
+                       DEFAULT_FILE_NAME);
+            }
+            return false;
+        }
+
+        if (foundCount == 1)
+        {
+            Notice("decomp_extended : reading %s\n", found[0]);
+        }
+        else
+        {
+            Notice("decomp_extended : reading %s, then %s; the values of the file beside the EXE "
+                   "take precedence\n",
+                   found[0], found[1]);
+        }
+
+        CDoublePrecision precision;
+        bool read = false;
+        for (unsigned int index = 0; index < foundCount; ++index)
+        {
+            if (ReadFile(registry, found[index]))
+                read = true;
+        }
+        if (read)
+            ApplyAll(registry);
+        return read;
     }
 
     bool Load(char const* relPath, char const* dataPath)
@@ -943,46 +1205,10 @@ namespace DecompExtended
 
         Registry& registry = GetRegistry();
         std::lock_guard<std::mutex> guard(registry.m_Lock);
-        INIReader reader;
-        if (!reader.Open(fullPath, false))
-        {
-            Report("%s : *** ERROR: decomp_extended file not found\n", fullPath);
-            return false;
-        }
-
         CDoublePrecision precision;
-
-        std::vector<Entry> entries;
-        while (reader.ReadHeader())
-        {
-            char const* const section = reader.GetHeaderPtr();
-            if (!IsKnownSection(section))
-            {
-                Report("%s : *** ERROR: [%s]: unknown section, its keys are ignored\n", fullPath,
-                       section);
-                continue;
-            }
-            while (reader.ReadValue())
-            {
-                char const* const value = reader.GetValueString();
-                Entry entry = {fullPath, section, reader.GetNamePtr(),
-                               value != nullptr ? value : "", false};
-                if (!IsKnownKey(section, entry.m_Name.c_str()))
-                {
-                    ReportEntry(entry, "unknown key");
-                    continue;
-                }
-                entries.push_back(entry);
-            }
-        }
-
-        // Lines of an earlier file stay; a later line of the same key wins.
-        registry.m_Entries.insert(registry.m_Entries.end(), entries.begin(), entries.end());
-        for (Table const& table : registry.m_Tables)
-        {
-            if (ApplyEntries(table, registry.m_Entries) && table.m_Changed != nullptr)
-                table.m_Changed();
-        }
+        if (!ReadFile(registry, fullPath))
+            return false;
+        ApplyAll(registry);
         return true;
     }
 } // namespace DecompExtended

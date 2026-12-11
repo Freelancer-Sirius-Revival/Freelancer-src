@@ -71,6 +71,23 @@ namespace
         return detail;
     }
 
+    // Factor on the fill distance of every asteroid field, on top of the detail setting
+    // ([Asteroids] distance_scale).
+    float s_AsteroidDistanceScale = 1.0f;
+
+    const DecompExtended::CKey ASTEROID_DISTANCE_KEYS[] = {
+        DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 1.0f,
+                              DecompExtended::SIDE_CLIENT, "factor",
+                              "Factor on the fill_dist of every asteroid field, on top of the "
+                              "asteroid detail option: above 1 the static asteroids and the "
+                              "billboards round the camera reach farther, at a cost in frame "
+                              "rate. In multiplayer this gives the player asteroids drawn "
+                              "farther away; servers that forbid it need their own check.")
+            .AtLeast(0.0),
+    };
+
+    DecompExtended::CRegistration s_AsteroidDistanceKeysRegistration(ASTEROID_DISTANCE_KEYS);
+
     // The registry of the system's client asteroid fields. Fields are appended at the tail and
     // walked forward.
     //
@@ -210,11 +227,11 @@ namespace
 void CliAsteroid::ApplyDetail(float detail)
 {
     // (1 - d) is kept as a float for the dynamic block below, while m_FillDetailScale uses the
-    // unrounded value.
+    // unrounded value, times distance_scale.
     double const oneMinusDetail = 1.0 - (double)detail;
     float const oneMinusDetailF = (float)oneMinusDetail;
     m_FillDetailScale = (float)(
-        oneMinusDetail * (double)0.65f + (double)detail);
+        (oneMinusDetail * (double)0.65f + (double)detail) * (double)s_AsteroidDistanceScale);
     if (m_Loaded == 0 || m_CmnField == nullptr)
         return;
 
@@ -357,7 +374,7 @@ CliAsteroid::CliAsteroid()
     m_CubeSize = 0x190;
     m_FillDist = 0x4b0;
     m_MaxAlpha = 1.0f;
-    m_FillDetailScale = 1.0f;
+    m_FillDetailScale = s_AsteroidDistanceScale;
     m_Loaded = 0;
     m_ContainsFogZone = 0;
     m_EmptyCubeFreq = 0.0f;

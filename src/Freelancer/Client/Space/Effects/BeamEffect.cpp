@@ -225,9 +225,9 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
     float const nearDistance = negZ - radius;
-    float const threshold = (typeInfo->PbubbleFar - typeInfo->PbubbleNear) *
-                                (float)(1.0 - (double)perf) +
-                            typeInfo->PbubbleNear;
+    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
+    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
+    float const threshold = (pbubbleFar - pbubbleNear) * (float)(1.0 - (double)perf) + pbubbleNear;
     if (!(threshold > nearDistance))
         return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
 

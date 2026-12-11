@@ -7,9 +7,17 @@
 
 #include "MainCommandHandler.h"
 #include "Interface/EventHandler.h"
+#include "RenderMgr.h"
+
+#include "Player.h"
+#include "Common/Fonts/IDsStrings.h"
 
 #include "DALib/DALib.h"
+#include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
+#include "Common/DecompExtended.h"
+#include "Common/EqObjArchetype.h"
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "NeuroNet/NNPause.h"
 #include "Render/IRenderPipeline.h"
@@ -17,12 +25,93 @@
 #include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <windows.h>
 
 // Types and helpers local to this file.
 namespace
 {
     bool g_ClientQuitRequested = false;
     int g_ScreenShotCounter = 0;
+
+    // The file formats of a screen shot ([Screenshots] format) and their file extensions.
+    enum ScreenShotFormat
+    {
+        SCREEN_SHOT_FORMAT_BMP = 0,
+        SCREEN_SHOT_FORMAT_PNG = 1,
+        SCREEN_SHOT_FORMAT_JPG = 2
+    };
+
+    const DecompExtended::CEnumName SCREEN_SHOT_FORMAT_NAMES[] = {
+        {"bmp", SCREEN_SHOT_FORMAT_BMP},
+        {"png", SCREEN_SHOT_FORMAT_PNG},
+        {"jpg", SCREEN_SHOT_FORMAT_JPG},
+    };
+
+    const char* const SCREEN_SHOT_EXTENSIONS[] = {"BMP", "PNG", "JPG"};
+
+    int s_ScreenShotFormat = SCREEN_SHOT_FORMAT_BMP;
+
+    // Whether a screen shot's file name carries the player's ship, base and system
+    // ([Screenshots] name_with_place).
+    bool s_ScreenShotNameWithPlace = false;
+
+    const DecompExtended::CKey SCREEN_SHOT_KEYS[] = {
+        DecompExtended::Enum("Screenshots", "format", &s_ScreenShotFormat, SCREEN_SHOT_FORMAT_BMP,
+                             SCREEN_SHOT_FORMAT_NAMES, DecompExtended::SIDE_CLIENT,
+                             "File format of the screen shots: bmp, png or jpg."),
+        DecompExtended::Bool("Screenshots", "name_with_place", &s_ScreenShotNameWithPlace, false,
+                             DecompExtended::SIDE_CLIENT,
+                             "The file name of a screen shot carries the player's ship, base and "
+                             "system after the number (screen12 - Patriot - Manhattan - New "
+                             "York); false names it screen12 only."),
+    };
+
+    DecompExtended::CRegistration s_ScreenShotKeysRegistration(SCREEN_SHOT_KEYS);
+
+    // Appends " - " and the text of a string id to name, without the characters a file name
+    // cannot hold; nothing for id 0 or a missing string. name holds size bytes.
+    void AppendPlaceName(char* name, size_t size, int ids)
+    {
+        if (ids == 0)
+            return;
+        wchar_t wide[0x40];
+        if (GetIDsStringW((unsigned)ids, wide, 0x40) == 0)
+            return;
+        char narrow[0x40];
+        if (WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, (int)sizeof(narrow), nullptr,
+                                nullptr) == 0)
+            return;
+        size_t length = strlen(name);
+        if (length + 4 >= size)
+            return;
+        strcpy(name + length, " - ");
+        length += 3;
+        for (const char* source = narrow; *source != '\0' && length + 1 < size; ++source)
+        {
+            if (strchr("\\/:*?\"<>|", *source) != nullptr || (unsigned char)*source < 0x20)
+                continue;
+            name[length] = *source;
+            ++length;
+        }
+        name[length] = '\0';
+    }
+
+    // " - ship - base - system" of the player, as far as each is known.
+    void BuildPlaceSuffix(char* suffix, size_t size)
+    {
+        suffix[0] = '\0';
+        Archetype::CShipArchetype const* const ship =
+            Archetype::GetShip(GetPlayerShipArchetypeID());
+        if (ship != nullptr)
+            AppendPlaceName(suffix, size, ship->IDsName);
+        Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
+        if (base != nullptr)
+            AppendPlaceName(suffix, size, base->GetStridName());
+        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        if (system != nullptr)
+            AppendPlaceName(suffix, size, system->GetStridName());
+    }
 
     // The global key-command handler: a CEventHandler whose only function is OnEvent, which
     // DispatchKeyCommand calls through.
@@ -68,9 +157,11 @@ namespace
         case USER_SCREEN_SHOT:
             TakeClientScreenShot();
             return true;
+        case USER_FULLSCREEN:
+            // Full screen and window swap places.
+            ToggleRenderFullscreen();
+            return true;
         default:
-            // USER_FULLSCREEN is registered but the switch sends it to the false arm, like every
-            // unlisted id.
             return false;
         }
     }
@@ -96,13 +187,26 @@ int TakeClientScreenShot()
     if (!GetScreenShotPath(shotDir))
         return -1;
 
-    char fileName[0x80];
+    // With name_with_place the place names are cut so that the path fits; 0x20 characters
+    // stay for the separator, "screen", the number and the extension.
+    char placeSuffix[0x80];
+    placeSuffix[0] = '\0';
+    if (s_ScreenShotNameWithPlace)
+    {
+        BuildPlaceSuffix(placeSuffix, sizeof(placeSuffix));
+        size_t const dirLength = strlen(shotDir);
+        size_t const room = dirLength + 0x20 < 0x104 ? 0x104 - 0x20 - dirLength : 0;
+        if (strlen(placeSuffix) > room)
+            placeSuffix[room] = '\0';
+    }
+
+    char fileName[0x100];
     char fullPath[0x104];
     do
     {
         g_ScreenShotCounter = g_ScreenShotCounter + 1;
-        sprintf(fileName, "screen%d", g_ScreenShotCounter);
-        _makepath(fullPath, nullptr, shotDir, fileName, "BMP");
+        sprintf(fileName, "screen%d%s", g_ScreenShotCounter, placeSuffix);
+        _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
     } while (_access(fullPath, 0) != -1);
 
     // Released whenever the out pointer is non-null, whatever QueryInterface answered.

@@ -159,6 +159,14 @@ int HUDReputationBand(float attitude);
 // (GetPlayerVisitFlags). Callers: CHUD_ContactList, CHUDTarget and others.
 bool HUDIsUnvisitedSolar(CSimple const* object);
 
+// HUDIsUnvisitedSolar for the target view's name: with FL_FIX_WAYPOINT_NAMES a waypoint is
+// never unvisited, so it shows its name instead of "Unknown Object".
+bool HUDIsUnknownTarget(CSimple const* object);
+
+// With FL_FIX_WAYPOINT_NAMES the name of the active waypoint is "Mission Waypoint" when it is
+// not one of the player's own; every other object keeps name.
+unsigned HUDWaypointNameIDs(CObject const* object, unsigned name);
+
 // The visit byte of an object: 1 for null or a non-solar; for a solar,
 // CSolar::GetVisitValue | the visit-map flags of its id (0 without an entry).
 unsigned char HUDObjectVisitFlags(CObject const* object);
@@ -182,6 +190,13 @@ unsigned GetObjectIDsName(CObject const* object);
 // (CShip::GetPilotName) when there is one, or out cleared when there is none. Returns
 // wcslen(out->Text), 0 without a buffer. Callers include CHUDTarget.
 unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
+
+// GetShipPilotName without its cut at 23 characters: the pilot name of a ship as the
+// caption's location line (HUDBuildObjectCaption, CAPTION_LOCATION) gives it, both NeuroNet
+// text scratch buffers emptied afterwards. GetShipPilotName for anything but a ship with a pilot
+// name and when the caption gives no text. Callers: the information window, the mission
+// message's title, the comm window's speaker line.
+unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out);
 
 // (In the original, part of the nav map.) The nav-map sector of pos into out: the system's
 // nav-map scale (1.0 without a system) scales pos; row = bands of 33333 from -99999 over

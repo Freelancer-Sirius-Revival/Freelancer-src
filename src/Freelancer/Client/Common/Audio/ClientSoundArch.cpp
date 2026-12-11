@@ -387,6 +387,8 @@ namespace
             m_FadeTime = time;
             m_FadeOut = 1;
         }
+        // The source has its stream (it has not stopped playing).
+        bool HasStream() const { return IsStreamHandle(m_StreamHandle); }
 
     private:
         void* m_StreamHandle;     // IStreamer2 handle (0 / -1 = none)
@@ -2842,6 +2844,12 @@ void ResumePausedClientSounds()
 unsigned char BindClientBackgroundMusic(ISoundSource** outSource)
 {
     return BindSource(g_BackgroundMusic, outSource);
+}
+
+bool IsClientBackgroundMusicPlaying()
+{
+    return g_BackgroundMusic != nullptr && g_BackgroundMusic->HasStream() &&
+           g_BackgroundMusic->IsPaused() == 0;
 }
 
 // Retail: 0x00428bc0

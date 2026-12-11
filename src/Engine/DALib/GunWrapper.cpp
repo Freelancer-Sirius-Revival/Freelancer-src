@@ -1,14 +1,13 @@
 // COM wrapper around the external gundll.dll connection object (IGunConnection): loads the
 // DLL, connects to a server name and port with a cd-key, and passes its messages on.
 //
-// Class CGunWrapper is declared in Net.h. Worker threads release references, and
-// Shutdown joins them.
+// Class CGunWrapper is declared in Net.h. The destructor releases the gundll objects and frees
+// the DLL on the calling thread.
 //
 // Retail: DALib.dll, class CGunWrapper.
 
 #include "DALib/Net.h"
 
-#include <list>
 #include <stdlib.h>
 #include <string.h>
 
@@ -28,74 +27,6 @@ namespace
     const wchar_t g_CDKeyName[] = L"CD-KEY";
 
     typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
-
-    // The block the destructor allocates and hands to the worker thread:
-    // the wrapper's module and its three references, plus an "empty" flag that the allocation sets
-    // to 1 and the hand-over clears.
-    struct GunReleaseContext
-    {
-        HMODULE Module;
-        IGunConnection* Connection;
-        IGunHost* Host;
-        IGunBrowser* Browser;
-        bool Empty;
-    };
-
-    // Worker handles have module lifetime and are joined by Shutdown.
-    std::list<HANDLE> g_GunThreads;
-
-    // How long Shutdown waits for each worker thread (SetShutdownWait).
-    unsigned long s_ShutdownWait = INFINITE;
-
-    // The release sequence of the destructor's CreateThread-failed path and of the worker
-    // thread. Nothing is released when the module no longer exports DllGetClassObject; the block
-    // is emptied either way.
-    void ReleaseGunContext(GunReleaseContext* context)
-    {
-        if (GetProcAddress(context->Module, "DllGetClassObject") != nullptr)
-        {
-            if (context->Host != nullptr)
-            {
-                context->Host->Release();
-                context->Host = nullptr;
-            }
-            if (context->Browser != nullptr)
-            {
-                context->Browser->Release();
-                context->Browser = nullptr;
-            }
-            if (context->Connection != nullptr)
-            {
-                context->Connection->Disconnect();
-                context->Connection->Release();
-                context->Connection = nullptr;
-            }
-            FreeLibrary(context->Module);
-        }
-        context->Module = nullptr;
-        context->Connection = nullptr;
-        context->Host = nullptr;
-        context->Browser = nullptr;
-        context->Empty = true;
-    }
-
-    // The worker thread. Releases only when COM initialised (S_OK or
-    // S_FALSE); frees the block in every case.
-    // Retail: 0x065c5a90
-    DWORD __stdcall GunReleaseThread(void* parameter)
-    {
-        GunReleaseContext* const context = static_cast<GunReleaseContext*>(parameter);
-        const HRESULT hr = CoInitialize(nullptr);
-        if (hr == S_OK || hr == S_FALSE)
-        {
-            if (context != nullptr && !context->Empty)
-                ReleaseGunContext(context);
-            CoUninitialize();
-        }
-        if (context != nullptr)
-            delete context;
-        return 0;
-    }
 } // namespace
 
 // Retail: 0x065c5840
@@ -143,42 +74,29 @@ long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* message)
     return 0;
 }
 
+// Releases the host and browser interfaces, disconnects and releases the connection and frees
+// gundll.dll, all on the calling thread; the connection's DirectPlay client closes at once
+// (CGunDP8Client::Close). Nothing is released when the module exports no DllGetClassObject.
 // Retail: 0x065c5920
 CGunWrapper::~CGunWrapper()
 {
-    GunReleaseContext* const context = new GunReleaseContext();
-    context->Module = nullptr;
-    context->Connection = nullptr;
-    context->Host = nullptr;
-    context->Browser = nullptr;
-    context->Empty = true;
-    // The flag is set just above and tested again, as in the original.
-    if (context->Empty)
+    if (m_Module != nullptr && GetProcAddress(m_Module, "DllGetClassObject") != nullptr)
     {
-        context->Empty = false;
-        context->Module = m_Module;
-        context->Connection = m_Connection;
-        context->Host = m_Host;
-        context->Browser = m_Browser;
+        if (m_Host != nullptr)
+            m_Host->Release();
+        if (m_Browser != nullptr)
+            m_Browser->Release();
+        if (m_Connection != nullptr)
+        {
+            m_Connection->Disconnect();
+            m_Connection->Release();
+        }
+        FreeLibrary(m_Module);
     }
     m_Module = nullptr;
     m_Connection = nullptr;
     m_Host = nullptr;
     m_Browser = nullptr;
-
-    DWORD threadID = 0;
-    const HANDLE thread = CreateThread(nullptr, 0, &GunReleaseThread, context, CREATE_SUSPENDED, &threadID);
-    if (thread == nullptr)
-    {
-        if (!context->Empty)
-            ReleaseGunContext(context);
-        delete context;
-    }
-    else
-    {
-        g_GunThreads.push_back(thread);
-        ResumeThread(thread);
-    }
 
     if (m_ServerName != nullptr)
     {
@@ -229,20 +147,9 @@ void CGunWrapper::Update()
         m_RetryTime = 0;
 }
 
-// Joins and closes every worker thread.
+// Does nothing: the destructor releases on the calling thread, so there is no thread to wait
+// for. Kept for its export.
 // Retail: 0x065c57d0
 void CGunWrapper::Shutdown()
 {
-    for (std::list<HANDLE>::iterator it = g_GunThreads.begin(); it != g_GunThreads.end(); ++it)
-    {
-        const HANDLE thread = *it;
-        WaitForSingleObject(thread, s_ShutdownWait);
-        CloseHandle(thread);
-    }
-    g_GunThreads.clear();
-}
-
-void CGunWrapper::SetShutdownWait(unsigned long milliseconds)
-{
-    s_ShutdownWait = milliseconds;
 }

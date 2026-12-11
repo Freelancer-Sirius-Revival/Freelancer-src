@@ -126,6 +126,12 @@ namespace
     bool s_ShowSinglePlayerButtons = true;
     bool s_ShowMultiplayerButton = true;
 
+    // How many intro bases (Intro1_Base, Intro2_Base, ...) the menu picks from, 0 for as many
+    // as universe.ini has ([MainMenu] intro_bases), and whether each visit of the menu picks
+    // anew ([MainMenu] new_intro_each_visit).
+    int s_IntroBaseCount = 3;
+    bool s_NewIntroEachVisit = false;
+
     const DecompExtended::CKey MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
@@ -140,6 +146,16 @@ namespace
                           "Format of the version line of the main menu and the server list; "
                           "the string has to hold two %d (major and minor version).")
             .Range(0.0, 1048575.0),
+        DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, 3,
+                          DecompExtended::SIDE_CLIENT, "bases",
+                          "Number of intro bases the main menu picks its scene from at random: "
+                          "Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from "
+                          "Intro1_Base on up to the first that is missing.")
+            .Range(0.0, 99.0),
+        DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "Each return to the main menu picks a new intro scene at random; "
+                           "false keeps the one picked at start-up for the whole session."),
     };
 
     DecompExtended::CRegistration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
@@ -152,6 +168,39 @@ namespace
         if (command == MENU_STATE_MULTIPLAYER)
             return s_ShowMultiplayerButton;
         return true;
+    }
+
+    // The intro base the menu enters: retail's three-way pick at start-up, unless
+    // [MainMenu] intro_bases names another count or new_intro_each_visit asks for a new pick.
+    // Returns the 1-based number N of IntroN_Base.
+    int PickIntroBaseNumber()
+    {
+        static int s_PickedNumber = 0;
+
+        int const startupPick = GetIntroConfigState()->IntroBasePick;
+        if (s_IntroBaseCount == 3 && !s_NewIntroEachVisit)
+            return (startupPick == 1 || startupPick == 2) ? startupPick + 1 : 1;
+
+        if (s_PickedNumber != 0 && !s_NewIntroEachVisit)
+            return s_PickedNumber;
+
+        int count = s_IntroBaseCount;
+        if (count == 0)
+        {
+            char nickname[0x20];
+            for (;;)
+            {
+                sprintf(nickname, "Intro%d_Base", count + 1);
+                if (Universe::GetBaseID(nickname) == 0)
+                    break;
+                ++count;
+            }
+        }
+        if (count <= 0)
+            count = 1;
+
+        s_PickedNumber = (rand() * count) / 0x8000 + 1;
+        return s_PickedNumber;
     }
 
     IntroMode g_IntroModeRequest = INTRO_MODE_NONE;
@@ -883,6 +932,9 @@ int MenuNavState::Update(float deltaSeconds)
         return transitionCode;
 
     LoadingScreenCreateProgressBar();
+    // The startup picture is still held only at the first menu after start-up.
+    if (CLoadingScreen::HasImage())
+        MouseCursorToSystemCursor();
     CLoadingScreen::ReleaseImage();
     CLoadingScreen::SetClear(0);
     LoadingScreenSettled = 1;
@@ -1035,14 +1087,11 @@ namespace
             if (!GetIntroConfigState()->DrawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
                 return true;
 
-            // intro.ini's pick of the intro base.
-            int const pick = GetIntroConfigState()->IntroBasePick;
+            // intro.ini's pick of the intro base (PickIntroBaseNumber).
+            int const introNumber = PickIntroBaseNumber();
             SetClientLocationNoServerNotify(true);
-            char const* baseNickname = "Intro1_Base";
-            if (pick == 1)
-                baseNickname = "Intro2_Base";
-            else if (pick == 2)
-                baseNickname = "Intro3_Base";
+            char baseNickname[0x20];
+            sprintf(baseNickname, "Intro%d_Base", introNumber);
             unsigned const baseID = Universe::GetBaseID(baseNickname);
 
             MouseSetCursor("Arrow", true);

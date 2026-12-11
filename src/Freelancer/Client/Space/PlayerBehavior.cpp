@@ -25,6 +25,8 @@
 // Whether mouse flight steers the ship in the turret view ([TurretView] mouse_flies_ship).
 bool g_TurretViewMouseFliesShip = false;
 
+float g_PlayerKeyRoll = 0.0f;
+
 // Helpers local to this file.
 namespace
 {
@@ -119,6 +121,9 @@ namespace
     // SetPlayerCruise(false) also sets the throttle to 0 ([Cruise] zero_throttle_on_exit).
     bool s_ZeroThrottleOnCruiseExit = false;
 
+    // Whether mouse flight keeps the roll of the roll keys ([Controls] roll_in_mouse_flight).
+    bool s_RollInMouseFlight = false;
+
     const DecompExtended::CKey PLAYER_BEHAVIOR_KEYS[] = {
         DecompExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
                            DecompExtended::SIDE_CLIENT,
@@ -129,6 +134,12 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Leaving cruise sets the player's throttle to 0, so the ship slows "
                            "down (by drag) instead of flying on at full throttle."),
+        DecompExtended::Bool("Controls", "roll_in_mouse_flight", &s_RollInMouseFlight, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The roll keys roll the ship also while it is steered by mouse "
+                           "flight; otherwise mouse flight holds the roll at zero. In "
+                           "multiplayer this gives the player rolling while steering with the "
+                           "mouse, which the stock game does not allow."),
     };
 
     DecompExtended::CRegistration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
@@ -339,8 +350,9 @@ void UpdateMouseFlightDirection()
         if (manager == nullptr)
             return;
 
+        // With roll_in_mouse_flight a held roll key keeps rolling.
         Vector zero;
-        zero = {0.0f, 0.0f, 0.0f};
+        zero = {0.0f, 0.0f, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f};
         manager->UpdateCurrentBehaviorDirection(zero);
         return;
     }
@@ -388,8 +400,9 @@ void UpdateMouseFlightDirection()
             (double)halfH);
 
         // The mouse path's own copy of the gate; the turret view blocks it unless mouse flight
-        // flies the ship there.
-        SetDirectionUnlessViewBlocks(normX, normY, 0.0f, !g_TurretViewMouseFliesShip);
+        // flies the ship there. The roll is zero, or the roll keys' with roll_in_mouse_flight.
+        SetDirectionUnlessViewBlocks(normX, normY, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f,
+                                     !g_TurretViewMouseFliesShip);
 
         g_MouseFlightEngaged = true;
         return;

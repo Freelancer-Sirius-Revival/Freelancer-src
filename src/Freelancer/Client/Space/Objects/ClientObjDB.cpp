@@ -29,7 +29,10 @@
 #include "X86Math/X86Math.h"
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
+#include "Common/EngineEquip.h"
+#include "Common/Ship.h"
 
+#include <cmath>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
@@ -263,10 +266,46 @@ namespace
         // The original has an alignment dword here, before the 8-aligned simulation, that
         // nothing writes or reads.
         CRemotePhysicsSimulation Simulation;
+
+        // The pacing of [Network] steady_position_updates (PaceShipUpdate): the time since the
+        // last update was sent, an update due but held back by the shortest interval, whether
+        // engine kill was on at the last look, the turn after which an update is due (degrees,
+        // worked out on the first frame) and the orientation last sent.
+        float SinceLastSend;
+        bool SendPending;
+        bool EngineKillOn;
+        bool TurnThresholdSet;
+        float TurnThreshold;
+        Quaternion LastSentOrientation;
     };
 
     // ClientObjDB_Unregister erases the first node whose block's Ship matches.
     std::list<RemotePhysBlock*> g_RemotePhysBlocks;
+
+    // [Network] steady_position_updates: the client paces the position updates of its ship
+    // itself (PaceShipUpdate) instead of sending one whenever the remote-physics sync test asks.
+    bool s_SteadyPositionUpdates = false;
+
+    const DecompExtended::CKey REMOTE_PHYSICS_KEYS[] = {
+        DecompExtended::Bool("Network", "steady_position_updates", &s_SteadyPositionUpdates, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "In multiplayer the game sends its ship's position to the server at "
+                           "least every 2 s, when engine kill is switched and when the ship has "
+                           "turned noticeably, but never more often than every 40 ms (750 ms in "
+                           "a trade lane). Against jitter at high or uneven frame rates."),
+    };
+
+    DecompExtended::CRegistration s_RemotePhysicsKeysRegistration(REMOTE_PHYSICS_KEYS);
+
+    // The intervals of PaceShipUpdate in seconds: the shortest between two updates (in a trade
+    // lane and elsewhere), the longest, and the time after an update before a turn counts.
+    constexpr float MIN_UPDATE_INTERVAL = 0.04f;
+    constexpr float MIN_UPDATE_INTERVAL_IN_LANE = 0.75f;
+    constexpr float MAX_UPDATE_INTERVAL = 2.0f;
+    constexpr float TURN_CHECK_DELAY = 0.25f;
+    // The largest turn (degrees) after which PaceShipUpdate sends an update.
+    constexpr float MAX_TURN_THRESHOLD = 30.0f;
+    constexpr float DEGREES_PER_RADIAN = 57.2957795f;
 
     // The CObject a game object wraps, narrowed the way ClientObjDB_RegisterGameobj /
     // ClientObjDB_Unregister do it. Both dereference the game object unconditionally.
@@ -428,6 +467,13 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     RemotePhysBlock* const block = new RemotePhysBlock;
     block->ElapsedTime = 0.0;
     block->Ship = NarrowShip(go);
+    // With [Network] steady_position_updates the first frame sends an update.
+    block->SinceLastSend = MAX_UPDATE_INTERVAL;
+    block->SendPending = true;
+    block->EngineKillOn = false;
+    block->TurnThresholdSet = false;
+    block->TurnThreshold = MAX_TURN_THRESHOLD;
+    block->LastSentOrientation = Quaternion{1.0f, 0.0f, 0.0f, 0.0f};
     g_RemotePhysBlocks.push_back(block);
 }
 
@@ -762,12 +808,84 @@ void ClientObjDB_ProcessCollisions()
     }
 }
 
-// Variables local to this file.
+// Variables and helpers local to this file.
 namespace
 {
     // This file's lazily acquired 3D math engine; ClientObjDB_UpdateRemotePhysics is its only
     // user.
     CI3DMathEngine* g_RemotePhysMathEngine = nullptr;
+
+    // Whether the ship's engine is off (engine kill). A ship without an engine counts as on.
+    bool IsEngineKillOn(CShip* ship)
+    {
+        CEquip* const equip = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+        CEEngine* const engine = CEEngine::Cast(equip);
+        if (engine == nullptr)
+            return false;
+        return !engine->IsActive();
+    }
+
+    // The turn after which PaceShipUpdate sends an update: smaller for a ship that turns slowly
+    // for its size, at most MAX_TURN_THRESHOLD; MAX_TURN_THRESHOLD for an archetype without
+    // angular drag, steering torque or radius.
+    float ShipTurnThreshold(CShip* ship)
+    {
+        Archetype::CShipArchetype const* const arch = ship->Shiparch();
+        float const drag = (arch->AngularDragX + arch->AngularDragY) / 2.0f;
+        float const torque = (arch->SteeringTorqueX + arch->SteeringTorqueY) / 2.0f;
+        float const radius = ship->GetRadius();
+        if (!(drag > 0.0f) || !(torque > 0.0f) || !(radius > 0.0f))
+            return MAX_TURN_THRESHOLD;
+        float const maxTurnSpeed = torque / drag * DEGREES_PER_RADIAN;
+        float const threshold = 15.0f * sqrtf(maxTurnSpeed) / sqrtf(radius);
+        return threshold < MAX_TURN_THRESHOLD ? threshold : MAX_TURN_THRESHOLD;
+    }
+
+    // The angle in degrees between two orientations.
+    float TurnAngle(Quaternion const& from, Quaternion const& to)
+    {
+        float dot = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
+        dot = fabsf(dot);
+        if (dot > 1.0f)
+            dot = 1.0f;
+        return acosf(dot) * 2.0f * DEGREES_PER_RADIAN;
+    }
+
+    // [Network] steady_position_updates: whether this frame sends the ship's update. An update
+    // is due when the sync test asks for one, when engine kill was switched, when the last one
+    // is MAX_UPDATE_INTERVAL old, or when the ship has turned by its turn threshold since then
+    // (looked at from TURN_CHECK_DELAY on). Within the shortest interval a due update waits and
+    // is sent as soon as the interval has passed.
+    bool PaceShipUpdate(RemotePhysBlock* block, Quaternion const& orientation, float dt,
+                        bool syncDue)
+    {
+        CShip* const ship = block->Ship;
+        block->SinceLastSend += dt;
+        if (!block->TurnThresholdSet)
+        {
+            block->TurnThreshold = ShipTurnThreshold(ship);
+            block->TurnThresholdSet = true;
+        }
+
+        bool const engineKillOn = IsEngineKillOn(ship);
+        bool const engineKillSwitched = engineKillOn != block->EngineKillOn;
+        block->EngineKillOn = engineKillOn;
+
+        bool const turned = block->SinceLastSend >= TURN_CHECK_DELAY &&
+                            TurnAngle(block->LastSentOrientation, orientation) >= block->TurnThreshold;
+        bool const due = syncDue || engineKillSwitched ||
+                         block->SinceLastSend >= MAX_UPDATE_INTERVAL || turned;
+
+        float const minInterval =
+            ship->IsUsingTradelane() ? MIN_UPDATE_INTERVAL_IN_LANE : MIN_UPDATE_INTERVAL;
+        if (block->SinceLastSend < minInterval)
+        {
+            if (due)
+                block->SendPending = true;
+            return false;
+        }
+        return block->SendPending || due;
+    }
 } // namespace
 
 // Retail: 0x00541580
@@ -794,18 +912,24 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
                                                    ship->GetOrientation());
 
         // The position is passed twice.
-        if (!block->Simulation.CheckForSync(ship->GetPosition(), ship->GetPosition(),
-                                            orientation))
+        bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),
+                                                            ship->GetPosition(), orientation);
+        bool const send = s_SteadyPositionUpdates
+                              ? PaceShipUpdate(block, orientation, dt, syncDue)
+                              : syncDue;
+        if (!send)
             continue;
 
-        // The original never writes ThrottleBits and the three pad bytes after State (stack
-        // contents); here they are 0.
+        // The throttle is the ship's, 0 under engine kill; the server passes it on to the other
+        // players. The original never writes ThrottleBits (stack contents) and the three pad
+        // bytes after State; here the pad bytes are 0.
+        float const throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();
         info.Orientation = orientation;
         info.Position = ship->GetPosition();
         info.Timestamp = block->ElapsedTime;
-        info.ThrottleBits = 0;
+        std::memcpy(&info.ThrottleBits, &throttle, sizeof(info.ThrottleBits));
         info.State = (unsigned char)ship->BehaviorIndex;
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;
@@ -815,6 +939,10 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 
         // The Timestamp is re-read from the info.
         block->Simulation.RemoteUpdate(ship->GetPosition(), orientation, info.Timestamp);
+
+        block->SinceLastSend = 0.0f;
+        block->SendPending = false;
+        block->LastSentOrientation = orientation;
     }
 }
 

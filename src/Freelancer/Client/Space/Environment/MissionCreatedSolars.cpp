@@ -10,6 +10,8 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 
+#include <map>
+
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 unsigned char g_MissionCreatedSolarsLoaded = 0;
 
@@ -73,6 +75,45 @@ void LoadMissionCreatedSolars()
             hasPos = false;
         }
     }
+}
+
+bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
+{
+    // Nickname id -> ids_info, read on the first call.
+    static std::map<unsigned, int> s_InfoByNickname;
+    static bool s_Loaded = false;
+    if (!s_Loaded)
+    {
+        s_Loaded = true;
+        char path[0x104];
+        GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
+        INIReader reader;
+        if (reader.Open(path, false))
+        {
+            while (reader.ReadHeader())
+            {
+                if (!reader.IsHeader("MissionCreatedNonDockableSolar"))
+                    continue;
+                unsigned nickname = 0;
+                int idsInfo = 0;
+                while (reader.ReadValue())
+                {
+                    if (reader.IsValue("nickname"))
+                        nickname = CreateID(reader.GetValueString());
+                    else if (reader.IsValue("ids_info"))
+                        idsInfo = reader.GetValueInt(0);
+                }
+                if (nickname != 0)
+                    s_InfoByNickname[nickname] = idsInfo;
+            }
+        }
+    }
+
+    std::map<unsigned, int>::const_iterator const found = s_InfoByNickname.find(nicknameID);
+    if (found == s_InfoByNickname.end())
+        return false;
+    *outIDsInfo = found->second;
+    return true;
 }
 
 // Retail: 0x00476fe0

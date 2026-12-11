@@ -68,6 +68,10 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
 // 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
 // (EngineInit.cpp) and CNNPreferences::TryApplyVideoMode.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
+// Switch between full screen and a window of the current size (USER_FULLSCREEN, Alt+Enter),
+// through SetRenderModeWithFallback; a full-screen mode the device refuses leaves the game as
+// it was. False without a pipeline or a mode.
+bool ToggleRenderFullscreen();
 // InitializeEngine's first mode: a ladder of three sizes and formats
 // from mode (or, without a size, from the adapter's video memory), each tried until one
 // creates the buffers.

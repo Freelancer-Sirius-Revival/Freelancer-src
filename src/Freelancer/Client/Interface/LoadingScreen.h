@@ -65,6 +65,8 @@ public:
     static bool SetImage(char const* path);
     // Caller: CIntroFocus.
     static void ReleaseImage();
+    // The startup picture is still held (before the first ReleaseImage).
+    static bool HasImage();
     static void SetClear(unsigned char value);
 
 private:

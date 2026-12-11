@@ -433,10 +433,11 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
     double const nearDistance = (double)negZ - radius;
+    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
+    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
     double const threshold =
-        ((double)typeInfo->PbubbleFar - typeInfo->PbubbleNear) *
-            (1.0 - (double)GetPerfGenericEffectPerf()) +
-        typeInfo->PbubbleNear;
+        ((double)pbubbleFar - pbubbleNear) * (1.0 - (double)GetPerfGenericEffectPerf()) +
+        pbubbleNear;
     if (!(threshold > nearDistance))
         return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 

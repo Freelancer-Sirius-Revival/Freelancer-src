@@ -467,6 +467,18 @@ bool RenderMgrFrameReadyToDraw()
 // Try the mode; a windowed mode
 // with a non-zero options size then retries with ColorBpp 32/24/16 (DepthBpp any); after that
 // the options object itself; failing all of it, lay the window out at 640x480 windowed.
+bool ToggleRenderFullscreen()
+{
+    if (DALib::g_Pipeline == nullptr || g_Display.Width == 0 || g_Display.Height == 0)
+        return false;
+    RenderMode mode = g_Display;
+    mode.Fullscreen = (unsigned char)(mode.Fullscreen != 0 ? 0 : 1);
+    // A window runs at the desktop's colour depth; full screen needs one of its own.
+    if (mode.Fullscreen != 0 && mode.ColorBpp <= 0)
+        mode.ColorBpp = 32;
+    return SetRenderModeWithFallback(g_ClientGlobals.Window, &mode);
+}
+
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {

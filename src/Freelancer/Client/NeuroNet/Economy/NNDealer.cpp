@@ -44,6 +44,7 @@
 #include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
+#include "Decomp/DecompStrings.h"
 
 #include <climits>
 #include <list>
@@ -58,6 +59,7 @@ CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
 bool g_DealerRankRequirement = true;
 bool g_DealerRankRequirementInMultiplayer = false;
 int g_ReputationTooLowIds = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
+bool g_DealerShowsReputationRequirement = false;
 unsigned int g_ClassesLeftOnOldShip =
     DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
 
@@ -134,6 +136,13 @@ namespace
                           "Message the equipment and ship dealers show for a good or ship "
                           "whose required reputation the base does not meet.")
             .Range(0.0, 1048575.0),
+        DecompExtended::Bool("Dealer", "show_reputation_requirement",
+                           &g_DealerShowsReputationRequirement, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The equipment and ship dealers' message for a good or ship whose "
+                           "required reputation the base does not meet names that reputation "
+                           "(-100 to 100) in an English text, in place of "
+                           "reputation_too_low_ids."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Under the weapons and equipment filters a good no hardpoint of the "
@@ -173,6 +182,13 @@ bool DealerRankRequirementApplies()
     if (!g_DealerRankRequirement)
         return false;
     return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
+}
+
+void SetReputationRequirementText(CWinControl* text, float feelingRequired)
+{
+    swprintf(g_NNTextScratchB, 0x1000, DecompStrings::DEALER_REPUTATION_TOO_LOW,
+             (int)(feelingRequired * 100.0f));
+    text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 }
 
 // Retail: 0x0047fbe0
@@ -834,6 +850,7 @@ void CNNDealer::Update()
             // How many can be bought / taken.
             maxCount = m_TransferItemMaxCount;
             float rankRequired = 0.0f;
+            float feelingRequired = 0.0f;
             // GetMaxBuyCount writes it; on the ship dealer's path the original leaves it unset
             // unless a cap below sets it; here it starts at 0 (no message).
             int reason = 0;
@@ -853,7 +870,7 @@ void CNNDealer::Update()
                         // player's rank, the good's required feeling.
                         rankRequired = ClientMarketGetMinLevel(market, goodID);
                         int const rank = GetPlayerRankLevel();
-                        float const feelingRequired = ClientMarketGetMinRep(market, goodID);
+                        feelingRequired = ClientMarketGetMinRep(market, goodID);
 
                         // Where the rank requirement applies (single player by default), a
                         // rank in 0..0x3e6 below the requirement (x87: only "less" is taken) --
@@ -973,7 +990,11 @@ void CNNDealer::Update()
                 case BUY_REASON_NO_SHIP: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
                 case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
                 case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break; // ftol
-                case BUY_REASON_FEELING_TOO_LOW: ShowErrorText((unsigned)g_ReputationTooLowIds, 0); break;
+                case BUY_REASON_FEELING_TOO_LOW:
+                    ShowErrorText((unsigned)g_ReputationTooLowIds, 0);
+                    if (g_DealerShowsReputationRequirement)
+                        SetReputationRequirementText(m_ErrorHelp, feelingRequired);
+                    break;
                 case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
                 case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
                 case BUY_REASON_NANOBOT_LIMIT: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
@@ -1471,6 +1492,8 @@ void CNNDealer::BuyShip()
 // Retail: 0x00482a90
 void CNNDealer::RefreshMarketList()
 {
+    ++m_MarketRefreshDepth;
+
     // The market is not null-tested: ClientMarketCollectCategory runs on it as it is.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
@@ -1536,8 +1559,9 @@ void CNNDealer::RefreshMarketList()
             selected = entry;
     }
 
-    // That entry's archetype on the info card.
-    if (selected != nullptr)
+    // That entry's archetype on the info card, unless a purchase has just sold a good out
+    // (NoteBought).
+    if (selected != nullptr && m_SoldOutCardRefreshes == 0)
         ShowInfoCard(Good2Arch(selected->Info.GoodID), 0);
 
     UpdateRowVisibility(counter);
@@ -1575,6 +1599,10 @@ void CNNDealer::RefreshMarketList()
         if (goodID != 0 && Inventory != nullptr)
             Inventory->GetShip().ShipView->SelectGood(goodID, true);
     }
+
+    --m_MarketRefreshDepth;
+    if (m_MarketRefreshDepth == 0 && m_SoldOutCardRefreshes > 0)
+        --m_SoldOutCardRefreshes;
 }
 
 // Retail: 0x00482e00

@@ -22,6 +22,9 @@
 #include "Common/INIReader.h"
 #include "Common/PlayerStartStates.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/OptionalFixes.h" // FL_FIX_CAMERA_MOTION_FRAME_RATE
+#include "Core/FrameTimer.h"
+#include "Space/Letterbox.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 #include "Math/VectorX87.h"
@@ -179,6 +182,41 @@ namespace
     CEqObj* WatchedShip(CThirdPersonCamera* cam)
     {
         return GameCameraWatchedShip(cam);
+    }
+
+    // The reset solve of an attach adds s_SwitchOffset (in the ship's axes) to the camera
+    // offset while s_SwitchOffsetSet holds.
+    Vector s_SwitchOffset = {0.0f, 0.0f, 0.0f};
+    bool s_SwitchOffsetSet = false;
+
+    // The ship's movement during one frame in its own axes, for the attach of a running view
+    // switch: nothing in a letterboxed cutscene or below 8 frames per second. A ship in a trade
+    // lane moves forward at the lane speed, which its velocity does not show.
+    bool SwitchOffset(IObjRW* target, Vector& out)
+    {
+        if (IsLetterboxVisible())
+            return false;
+        const float frameTime = (float)GetClientFrameTimeCapped();
+        if (!(frameTime <= 0.125f))
+            return false;
+
+        Vector local = {0.0f, 0.0f, 0.0f};
+        CObject* const object = const_cast<CObject*>(target->Cobject());
+        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
+            static_cast<CShip*>(object)->IsUsingTradelane())
+        {
+            local.z = -static_cast<CShip*>(object)->GetTradelaneSpeed();
+        }
+        else
+        {
+            const Vector velocity = target->GetVelocity();
+            CockpitMathEngine()->TransposeTransform(local, target->GetTransform().rotation,
+                                                    velocity);
+        }
+        out.x = local.x * frameTime;
+        out.y = local.y * frameTime;
+        out.z = local.z * frameTime;
+        return true;
     }
 } // namespace
 
@@ -384,10 +422,13 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     }
 
     // A reset solve (dt 0) from an identity view, whatever it answers; its translation is also
-    // cached in m_TranslationCache.
+    // cached in m_TranslationCache. The ship moves on during the frame of the switch, so the
+    // camera is placed ahead by that movement; otherwise the view jumps back on the next frame.
     Transform view;
     MakeIdentityView(&view);
+    s_SwitchOffsetSet = SwitchOffset(WatchedObject(this), s_SwitchOffset);
     Solve(&view, 0.0f, true);
+    s_SwitchOffsetSet = false;
     CSpaceCamera* const space = SpaceCameraOf(this);
     space->WorldXform.rotation = view.rotation;
     space->WorldXform.translation = view.translation;
@@ -485,6 +526,12 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     lookAheadOffset.x = 0.0f;
     lookAheadOffset.y = 0.0f;
     lookAheadOffset.z = lookAhead;
+    if (reset && s_SwitchOffsetSet)
+    {
+        lookAheadOffset.x += s_SwitchOffset.x;
+        lookAheadOffset.y += s_SwitchOffset.y;
+        lookAheadOffset.z += s_SwitchOffset.z;
+    }
     Vector lookOffsetSum;
     Vec3AddStored(&lookOffsetSum, &m_LookOffsetX, &m_ExtraOffsetX);
     Vector offsetPlusLookAhead;
@@ -837,17 +884,26 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
     // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
     // in m_PrevAngularRate.
+#if FL_FIX_CAMERA_MOTION_FRAME_RATE
+    // Both limits are per frame at 60 frames per second; scaled to this frame's length.
+    const float frameScale = 60.0f * deltaSeconds;
+    const float angularAcceleration = m_AngularAcceleration * frameScale;
+    const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
+#else
+    const float angularAcceleration = m_AngularAcceleration;
+    const float angularSlerpMultiplier = m_AngularSlerpMultiplier;
+#endif
     const double invDt = 1.0f / static_cast<double>(deltaSeconds);
     const float invDtStored = static_cast<float>(invDt);
     double rate = invDt * angle;
-    if (rate - m_PrevAngularRate > m_AngularAcceleration)
-        rate = static_cast<double>(m_AngularAcceleration) + m_PrevAngularRate;
+    if (rate - m_PrevAngularRate > angularAcceleration)
+        rate = static_cast<double>(angularAcceleration) + m_PrevAngularRate;
     float fraction = 1.0f;
     if (static_cast<double>(angle) > MIN_TURN_ANGLE)
         fraction = static_cast<float>(static_cast<double>(deltaSeconds) / angle * rate);
-    if (fraction > m_AngularSlerpMultiplier)
+    if (fraction > angularSlerpMultiplier)
     {
-        fraction = m_AngularSlerpMultiplier;
+        fraction = angularSlerpMultiplier;
         rate = static_cast<double>(invDtStored) * fraction * angle;
     }
     m_PrevAngularRate = static_cast<float>(rate);

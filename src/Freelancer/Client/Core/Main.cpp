@@ -83,31 +83,14 @@ namespace
     // here, AppendDxDiagReport appends the dxdiag report. 0x410 wchar.
     wchar_t g_CrashReportFiles[0x410];
 
-    // How long ClientAtExitTeardown waits for each list-server thread to end
-    // (CGunWrapper::Shutdown); -1 waits without end.
-    int s_ListServerExitWait = -1;
-
-    void ApplyListServerExitWait()
-    {
-        CGunWrapper::SetShutdownWait((unsigned long)s_ListServerExitWait);
-    }
-
-    const DecompExtended::CKey LIST_SERVER_KEYS[] = {
-        DecompExtended::Int("Network", "list_server_exit_wait", &s_ListServerExitWait, -1,
-                          DecompExtended::SIDE_CLIENT, "ms",
-                          "At exit, how long the game waits for each list-server thread to end; "
-                          "-1 waits without end. With a limit a hung thread no longer blocks the "
-                          "exit, but it may still run while the game unloads.")
-            .AtLeast(-1.0),
-    };
-
-    DecompExtended::CRegistration s_ListServerKeysRegistration(LIST_SERVER_KEYS,
-                                                             ApplyListServerExitWait);
-
     // Whether OpenSpewLog opens the spew log ([Log] spew_log), and its file name in the user's
     // local data folder ([Log] spew_file).
     bool s_WriteSpewLog = true;
     char s_SpewFileName[0x40] = "FLSpew.txt";
+
+    // Whether OpenSpewLog opens a console window that shows the log as well ([Log]
+    // spew_to_console).
+    bool s_SpewToConsole = false;
 
     const DecompExtended::CKey SPEW_LOG_KEYS[] = {
         DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
@@ -117,9 +100,39 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "File name of the game's log in the user's local data folder.")
             .FileName(),
+        DecompExtended::Bool("Log", "spew_to_console", &s_SpewToConsole, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The game opens a console window at start and writes its log lines "
+                           "there too, whether or not spew_log writes the file. Closing that "
+                           "window ends the game."),
     };
 
     DecompExtended::CRegistration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
+
+    // The servers the multiplayer server list shows at every start, host:port separated by
+    // commas ([ServerList] direct_servers).
+    char s_DirectServers[0x200] = "";
+
+    const DecompExtended::CKey DIRECT_SERVER_KEYS[] = {
+        DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "",
+                           DecompExtended::SIDE_CLIENT,
+                           "Servers, as host:port separated by commas, that the multiplayer "
+                           "server list asks directly at every start, as the -s switch of the "
+                           "command line does for one server.")
+            .List(),
+    };
+
+    DecompExtended::CRegistration s_DirectServerKeysRegistration(DIRECT_SERVER_KEYS);
+
+    // Hands every server of [ServerList] direct_servers to the login manager, as the -s switch
+    // does.
+    void AddConfiguredDirectServers()
+    {
+        char hostPort[0x80];
+        char const* cursor = s_DirectServers;
+        while ((cursor = DecompExtended::NextListItem(cursor, hostPort, sizeof(hostPort))) != nullptr)
+            g_LoginMgr.AddDirectServer(hostPort);
+    }
 
     // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
     // and, unless it timed out, append the report path to g_CrashReportFiles. Nothing without
@@ -561,7 +574,6 @@ namespace
     // Retail: 0x005b2190
     void __cdecl ClientAtExitTeardown()
     {
-        CGunWrapper::Shutdown();
         // Delete the loading screen's Image and its progress bar tree, set its shut-down flag.
         CLoadingScreen::Shutdown();
         Async::Shutdown();
@@ -572,6 +584,7 @@ namespace
         }
         ShutdownServerConnection();
         g_LoginMgr.Reset();
+        // Releases the list-server objects and frees gundll.dll here, on the main thread.
         g_LoginMgr.DestroyGun();
         // Shutdown of each singleton; CIntroFocus's is empty.
         GetIntroFocusState()->Shutdown();
@@ -749,6 +762,10 @@ namespace
 // Retail: 0x005b2800
 void OpenSpewLog()
 {
+    // spew_to_console: a log channel on the console's output.
+    if (s_SpewToConsole && AllocConsole() != FALSE)
+        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false);
+
     char path[0x104];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
         return;
@@ -849,9 +866,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         commandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&commandLine);
         g_Display.LoadStartupConfig(&commandLine);
-        // Decomp-only: decomp_extended.ini ([Data] decomp_extended), relative to the data path just
-        // read; its keys hold their values from here on. Its error lines are kept until the
-        // ReportCollected below.
+        // Decomp-only: decomp_extended.ini in the data path just read and beside the EXE, or the
+        // file [Data] decomp_extended names; its keys hold their values from here on. Its log
+        // lines are kept until the ReportCollected below.
         DecompExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
         ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
         OpenSpewLog();
@@ -866,6 +883,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // hostname / port and [Login] name / pwd / char into the connect context. The command
         // line argument is not read.
         g_LoginMgr.LoadConfig(g_Display.INIPath.CStr());
+        AddConfiguredDirectServers();
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(true);
 

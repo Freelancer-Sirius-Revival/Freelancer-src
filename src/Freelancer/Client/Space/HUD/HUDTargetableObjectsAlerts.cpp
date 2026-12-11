@@ -204,6 +204,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     if (player == nullptr)
         return;
     m_FireAttitude = 0;
+    m_FireAttitudeID = 0;
     unsigned playerTargetID = 0;
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
@@ -227,7 +228,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
             rayUsed = true;
             CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
             if (gameobj != nullptr)
+            {
                 m_FireAttitude = GetAttitudeClass(player, gameobj);
+                m_FireAttitudeID = gameobj->GetID();
+            }
         }
     }
 
@@ -285,6 +289,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         bestDepthSq = (float)depthSq;
         best = &marker;
         bestAttitude = GetAttitudeClass(player, object);
+        m_FireAttitudeID = object->GetID();
     }
 
     // A marker latches the fire attitude; unless auto-aim is set to 5 (GAME_OPT_PLAYER_GROUP > 0

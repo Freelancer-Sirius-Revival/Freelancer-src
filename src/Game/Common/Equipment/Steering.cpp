@@ -274,6 +274,9 @@ namespace
     };
 
     DecompExtended::CRegistration s_NudgeKeysRegistration(NUDGE_KEYS);
+
+    // Share of each axis in a diagonal strafe direction: 1 / sqrt(2).
+    const float DIAGONAL_AXIS_SHARE = 0.70710677f;
 } // namespace
 
 // Same shape as CSteering's ctor; m_OwnerShip is this class's own.
@@ -502,6 +505,23 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         dir.y = -ori.e[1][1];
         dir.z = -ori.e[2][1];
         break;
+    case STRAFE_LEFT_UP:
+    case STRAFE_RIGHT_UP:
+    case STRAFE_LEFT_DOWN:
+    case STRAFE_RIGHT_DOWN:
+    {
+        // A diagonal: the unit sum of the side and the up axis, so the force keeps its size.
+        float const side = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_LEFT_DOWN)
+                               ? -DIAGONAL_AXIS_SHARE
+                               : DIAGONAL_AXIS_SHARE;
+        float const up = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_RIGHT_UP)
+                             ? DIAGONAL_AXIS_SHARE
+                             : -DIAGONAL_AXIS_SHARE;
+        dir.x = ori.e[0][0] * side + ori.e[0][1] * up;
+        dir.y = ori.e[1][0] * side + ori.e[1][1] * up;
+        dir.z = ori.e[2][0] * side + ori.e[2][1] * up;
+        break;
+    }
     default:
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Common\\CStrafeEngine.cpp", 0x4d,

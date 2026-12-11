@@ -324,7 +324,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                     }
                 };
                 PilotName pilot = {{nullptr, 0}};
-                GetShipPilotName(object, &pilot.Name);
+                GetShipPilotNameWhole(object, &pilot.Name);
                 if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
                 {
                     wcscpy(g_NNTextScratchB, pilot.Name.Text);

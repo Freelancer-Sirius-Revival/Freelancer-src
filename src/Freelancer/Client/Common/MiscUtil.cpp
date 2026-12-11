@@ -7,6 +7,7 @@
 // Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #include "MiscUtil.h"
+#include "Common/DecompExtended.h"
 #include "Decomp/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "GameFlow/AnimScriptSet.h"
@@ -67,7 +68,27 @@ namespace
     const unsigned INSTALLATION_NAME_IDS_FIRST = 0x507d0;
     const unsigned LOOT_NAME_IDS_FIRST = 0x50bb8;
     const unsigned TYPE_NAME_COUNT = 100;
+
+    const DecompExtended::CKey SECTOR_KEYS[] = {
+        DecompExtended::Bool("Interface", "sector_letter_first", &g_SectorLetterFirst, false,
+                             DecompExtended::SIDE_CLIENT,
+                             "Sector names put the column letter before the row number "
+                             "('Sector C4'); false writes the number first ('Sector 4C')."),
+    };
+
+    DecompExtended::CRegistration s_SectorKeysRegistration(SECTOR_KEYS);
+
+    // Appends a grid cell's row digit and column letter, in the order sector_letter_first sets.
+    void AppendSectorCell(wchar_t** cursor, wchar_t* end, unsigned zoneID)
+    {
+        unsigned const digitIDs = (zoneID & 7) + IDS_ZERO;
+        unsigned const letterIDs = ((zoneID >> 3) & 7) + IDS_LETTER_A;
+        MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
+        MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
+    }
 } // namespace
+
+bool g_SectorLetterFirst = false;
 
 // Retail: 0x0041c940
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
@@ -421,13 +442,12 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                     MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName());
                     break;
                 }
-                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, digit, letter.
+                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, digit and letter.
                 if (zoneID > GRID_CELL_MAX)
                     break;
                 MiscUtilAppendIDs(&cursor, end, IDS_SECTOR_PREFIX);
                 MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-                MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + IDS_ZERO);
-                MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + IDS_LETTER_A);
+                AppendSectorCell(&cursor, end, zoneID);
                 break;
             }
             if (zone != nullptr)
@@ -445,8 +465,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             MiscUtilAppendIDs(&cursor, end,
                               (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR);
             MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-            MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + IDS_ZERO);
-            MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + IDS_LETTER_A);
+            AppendSectorCell(&cursor, end, zoneID);
             break;
         }
 

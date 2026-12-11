@@ -45,12 +45,12 @@ The decomp does this:
 - The mode list of the settings page is built from the device modes, in this order: every resolution of at least 800×600 whose aspect ratio is within 1 % of the desktop's (for example 1366×768 on a 1920×1080 desktop), ascending, including resolutions above the desktop size; then those of the original's five resolutions (800×600, 1024×768, 1152×864, 1280×960, 1600×1200) that the device reports and that are not already listed; then the resolution the game is running in, if it is not already listed. Other aspect ratios are not listed, except the resolution the game is running in. A desktop narrower than 4:3 adds no resolutions of its own. The list holds up to 32 resolutions; the smallest of the desktop's shape are dropped first. On a device with more than 16 MB of video memory each resolution is listed once, at 32 bit, and a 16-bit entry is listed only for the mode the game is running in; on a smaller device the list is at 16 bit, as in the original. The page identifies the selection by width, height and colour depth. The Defaults button selects the original's default mode (1024×768 at 32 bit with hardware transform and lighting, else 800×600); when that mode is not listed it selects the first listed 800×600 entry, where the original selects its first slider position, which is 800×600. The device-mode lookup (`FUN_004af120`) accepts every aspect ratio. Without a saved `[Display] size`, a fullscreen start on a desktop of at least 800×600 and at least as wide as 4:3, on a device with more than 16 MB of video memory, uses the desktop resolution; otherwise it uses 1024×768 or 800×600, as the original does. In a window, resolutions whose window, client area plus frame, does not fit the work area of the desktop are not listed, except the resolution the game is running in.
 - Corner HUD windows sit at the screen edges (like HudShift). `HUD_Status` goes to the right. `HUD_Target`, `HUD_ContactList` and the comm window `HUD_Receiver` go to the left. The NeuroNet buttons `NN_MainButton` go to the right. In the main menu the buttons go to the left, `Version` to the right and the logo to the left edge.
 - The world positions of those windows do not change. While a window is drawn, updated or receives the mouse (Win3D bypasses in `Win3D.cpp`), the Win3D camera `DAT_0067dbf8` is shifted (`src/Freelancer/Client/Space/HUD/WidescreenHUDShiftScope.cpp`). Meshes, Project/Unproject and mouse rays therefore agree at any depth. Centred children (`SpecialModeText*`, `ScaledBackground`) are not shifted.
+- The level of detail of models (`RendComp`, `src/Engine/RendComp/RenderManager.cpp`) is picked with the tangent of the camera's stored 4:3 half-angle when its frustum is widened, so a wide screen picks the levels of detail a 4:3 screen of the same height picks.
 
 Known limits:
 
 - Full-screen 2D elements other than the loading picture are stretched.
 - Drawing inside corner windows that counts pixels from the surface width without a camera is not shifted.
-- The LOD threshold in `RendComp` (viewport width / XScale) picks a slightly coarser LOD on a wide screen than on 4:3 of the same height.
 
 ### Client: single-instance guard can be switched off in freelancer.ini
 
@@ -116,6 +116,23 @@ Module: movie.dll (`src/Engine/Movie/RuntimeExit.cpp`, `MovieInitOnexitTable`).
 **Decomp.** The function returns 0. Under the current C runtime a nonzero result of an initializer in `.CRT$XI` makes the start-up of the module fail.
 **Why.** The result has no meaning in retail, so the decomp can give the value the current runtime expects. Nothing else reads it.
 
+### freelancer.exe, FLServer.exe: DPI-aware manifest
+
+Status: permanent. Needed on current Windows, which scales the window of a program that does not declare itself DPI aware when the desktop is set to more than 100 %.
+Modules: freelancer.exe and FLServer.exe (`src/Freelancer/Freelancer.vcxproj`, `src/FLServer/FLServer.vcxproj`, `<Manifest><EnableDpiAwareness>true`).
+
+**Retail.** Neither executable has a manifest entry for DPI awareness (Windows of 2003 had no such scaling).
+**Decomp.** Both manifests declare the program system DPI aware.
+**Why.** Without it Windows stretches the game's window and the picture blurs, reports a scaled desktop size, so the desktop-sized full screen mode and the widescreen list do not match the display, and moves the cursor in scaled units. The server window is drawn at the desktop's resolution. Freelancer: HD Edition ships the same manifest entry.
+
+### freelancer.exe: large address aware
+
+Status: permanent. Needed on current 64-bit Windows with large texture and model data, which can exhaust a 2 GB address space.
+Module: freelancer.exe (`src/Freelancer/Freelancer.vcxproj`, `<LargeAddressAware>true`). FLServer.exe is unchanged.
+
+**Retail.** freelancer.exe has the large-address-aware flag clear, so a 32-bit process gets 2 GB of address space.
+**Decomp.** The linker sets the flag (`/LARGEADDRESSAWARE`); on 64-bit Windows the process gets 4 GB.
+**Why.** Mods with high-resolution textures and models run out of address space at 2 GB. Freelancer: HD Edition sets the same flag on Freelancer.exe. Code that keeps a pointer in a signed integer would fail above 2 GB; a run under memory pressure has not been made.
 ## Safety fixes
 
 ### Universe loader: stack slots start at zero, `CopyRelPath` is bounded

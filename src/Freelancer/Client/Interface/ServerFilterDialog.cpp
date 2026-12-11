@@ -399,6 +399,9 @@ bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
     {
         if (!PumpMessages(&exitCode))
             return false;
+        // The frame time is measured anew each pass, so a slow frame before the dialog opened
+        // does not speed up the game for as long as it is open.
+        UpdateClientTiming();
         double const delta = GetClientFrameTimeCapped();
         Win3DUpdateAll(delta);
         CallClientStateUpdateSlot((float)delta);

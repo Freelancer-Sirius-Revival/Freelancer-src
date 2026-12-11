@@ -298,13 +298,16 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     }
     else
     {
-        // No live waypoint -- the first player waypoint within s_InactiveReachedDistance
-        // (300 m) counts as reached, and it and every entry before it are removed.
+        // No live waypoint -- the first player waypoint of the player's system within
+        // s_InactiveReachedDistance (300 m) counts as reached, and it and every entry before it
+        // are removed. A waypoint in another system at the same coordinates is not reached.
         int const count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
             PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
             if (record == nullptr)
+                continue;
+            if (record->SystemID != GetPlayerStarSystemID())
                 continue;
             if (!(Distance(player->GetPosition(), record->Pos) < s_InactiveReachedDistance))
                 continue;

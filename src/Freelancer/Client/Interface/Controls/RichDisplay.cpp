@@ -1293,6 +1293,10 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     if (m_SelectionStart == m_SelectionEnd)
     {
         unsigned const key = record->Key;
+        if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0 && m_IMEBox == nullptr &&
+            EditByWord(key))
+            return true;
+
         result = true;
         switch (key)
         {
@@ -1421,6 +1425,14 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             }
             break;
         default:
+            // Ctrl+C copies the text, Ctrl+V pastes; neither consumes the key.
+            if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            {
+                if (key == 'C')
+                    CopyToClipboard();
+                else if (key == 'V')
+                    PasteFromClipboard();
+            }
             result = false;
             break;
         }
@@ -1444,6 +1456,74 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
     if (iswcntrl((wint_t)ch))
         return true;
 
+    InsertTypedChar(ch);
+
+    // The IME box sees only the character's low byte.
+    if (m_IMEBox != nullptr)
+        m_IMEBox->HandleMultiByteChar((char)(ch & 0xff));
+    return true;
+}
+
+// Helpers local to this file.
+namespace
+{
+    bool IsWordChar(wchar_t ch)
+    {
+        return iswalnum((wint_t)ch) != 0 || ch == L'_';
+    }
+} // namespace
+
+int CRichTextEditWin::PreviousWordStart(int position) const
+{
+    while (position > 0 && !IsWordChar(m_Cells[position - 1].Ch))
+        --position;
+    while (position > 0 && IsWordChar(m_Cells[position - 1].Ch))
+        --position;
+    return position;
+}
+
+int CRichTextEditWin::NextWordStart(int position) const
+{
+    int const count = (int)m_Cells.size();
+    while (position < count && IsWordChar(m_Cells[position].Ch))
+        ++position;
+    while (position < count && !IsWordChar(m_Cells[position].Ch))
+        ++position;
+    return position;
+}
+
+void CRichTextEditWin::EraseCells(int first, int last)
+{
+    if (first < last)
+        m_Cells.erase(m_Cells.begin() + first, m_Cells.begin() + last);
+    SetCaret(first);
+    RebuildDisplay();
+}
+
+bool CRichTextEditWin::EditByWord(unsigned key)
+{
+    int const caret = ClampedCellIndex(m_Caret);
+    switch (key)
+    {
+    case VK_LEFT:
+        SetCaret(PreviousWordStart(caret));
+        return true;
+    case VK_RIGHT:
+        SetCaret(NextWordStart(caret));
+        return true;
+    case VK_BACK:
+        EraseCells(PreviousWordStart(caret), caret);
+        return true;
+    case VK_DELETE:
+        EraseCells(caret, NextWordStart(caret));
+        return true;
+    default:
+        return false;
+    }
+}
+
+void CRichTextEditWin::InsertTypedChar(unsigned ch)
+{
     if (m_CaseMode == RICH_CASE_UPPER)
         ch = towupper((wint_t)ch);
     else if (m_CaseMode == RICH_CASE_LOWER)
@@ -1469,11 +1549,52 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
         SetCaret(m_Caret + 1);
         RebuildDisplay();
     }
+}
 
-    // The IME box sees only the character's low byte.
-    if (m_IMEBox != nullptr)
-        m_IMEBox->HandleMultiByteChar((char)(ch & 0xff));
-    return true;
+void CRichTextEditWin::PasteFromClipboard()
+{
+    if (!IsClipboardFormatAvailable(CF_UNICODETEXT) || !OpenClipboard(nullptr))
+        return;
+    HANDLE const data = GetClipboardData(CF_UNICODETEXT);
+    wchar_t const* const text = data != nullptr ? static_cast<wchar_t const*>(GlobalLock(data)) : nullptr;
+    if (text != nullptr)
+    {
+        // Line breaks and other control characters are left out, as typing leaves them out.
+        for (int index = 0; text[index] != L'\0'; ++index)
+        {
+            if (m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength)
+                break;
+            unsigned const ch = (unsigned short)text[index];
+            if (!iswcntrl((wint_t)ch))
+                InsertTypedChar(ch);
+        }
+        GlobalUnlock(data);
+    }
+    CloseClipboard();
+}
+
+void CRichTextEditWin::CopyToClipboard() const
+{
+    if (m_PasswordMode != 0 || m_Cells.empty() || !OpenClipboard(nullptr))
+        return;
+    size_t const length = m_Cells.size();
+    HGLOBAL const data = EmptyClipboard() ? GlobalAlloc(GMEM_MOVEABLE, (length + 1) * sizeof(wchar_t)) : nullptr;
+    wchar_t* const text = data != nullptr ? static_cast<wchar_t*>(GlobalLock(data)) : nullptr;
+    if (text != nullptr)
+    {
+        for (size_t index = 0; index < length; ++index)
+            text[index] = m_Cells[index].Ch;
+        text[length] = L'\0';
+        GlobalUnlock(data);
+        // The clipboard owns the memory once it takes it.
+        if (SetClipboardData(CF_UNICODETEXT, data) == nullptr)
+            GlobalFree(data);
+    }
+    else if (data != nullptr)
+    {
+        GlobalFree(data);
+    }
+    CloseClipboard();
 }
 
 // Retail: 0x00401e90

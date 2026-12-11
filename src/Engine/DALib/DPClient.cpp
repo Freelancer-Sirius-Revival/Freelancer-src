@@ -69,6 +69,9 @@ CDPClient::CDPClient()
     m_Client->SetCaps(&caps, 0);
 }
 
+// The destructor, Cleanup and Close cancel what is outstanding and close the connection at once
+// (DPNCLOSE_IMMEDIATE): DirectPlay sends the server hard-disconnect frames and returns without
+// waiting for a graceful disconnect.
 // Retail: 0x065c21c0
 CDPClient::~CDPClient()
 {
@@ -78,7 +81,7 @@ CDPClient::~CDPClient()
     if (m_Client != nullptr)
     {
         m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
-        m_Client->Close(0);
+        m_Client->Close(DPNCLOSE_IMMEDIATE);
         m_Client->Release();
         m_Client = nullptr;
     }
@@ -108,7 +111,7 @@ void CDPClient::Cleanup()
     if (m_Client != nullptr)
     {
         m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
-        m_Client->Close(0);
+        m_Client->Close(DPNCLOSE_IMMEDIATE);
         m_Client->Release();
         m_Client = nullptr;
     }
@@ -205,7 +208,7 @@ void CDPClient::Close()
     if (m_Client != nullptr)
     {
         m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
-        m_Client->Close(0);
+        m_Client->Close(DPNCLOSE_IMMEDIATE);
     }
 }
 

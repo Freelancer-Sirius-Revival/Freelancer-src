@@ -83,10 +83,33 @@ bool MouseIsArrowCursor();
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ);
 // The wheel delta of the last MouseFrameUpdate.
 int GetClientMouseWheel();
+// A WM_MOUSEWHEEL of the game window, delta in 1/120 notches. With [Mouse] touchpad_scrolling
+// of decomp_extended.ini the delta is added to the wheel at the next MouseFrameUpdate and the
+// message counts as handled (true); otherwise false.
+bool MouseOnWindowWheel(int delta);
 // Button bits (bit n = button n held), kept by the buffered and immediate reads.
 unsigned GetClientMouseButtons();
 // Perf option "mouse_speed": the axis multiplier = clamp(value, 0, 1) * 1.75 + 0.25.
 void ApplyMouseSpeedOption(float value);
+
+// In full screen the software cursor moves to where the Windows cursor is. Caller: the first
+// main menu after start-up (CIntroFocus), so that the cursor does not start in the top left
+// corner; a window takes the Windows cursor's place whenever the mouse becomes active.
+void MouseCursorToSystemCursor();
+
+// The colour variants of the targeting cursors.
+enum TargetCursorVariant : int
+{
+    TARGET_CURSOR_GROUP_MEMBER = 0,
+    TARGET_CURSOR_TRADE_REQUEST = 1,
+    TARGET_CURSOR_VARIANT_COUNT = 2,
+};
+
+// When the cursor in use is one of the attitude cursors (friendly, neutral, hostile) or the fire
+// cursors (fire_friendly, fire_neutral, fire), it is replaced for this frame by a copy of
+// "neutral" or "fire_neutral" drawn in rgba (R, G, B, A bytes, the NeuroNet palette's layout).
+// Caller: CHUDTargetableObjects ([Hud] player_cursor_colours).
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba);
 
 // The software-cursor draw latch.
 unsigned char GetClientMouseCursorDrawFlag();

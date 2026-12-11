@@ -706,9 +706,8 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
     else
     {
         unsigned short const styleID =
-            !versionMatch ? TEXT_STYLE_DISABLED
-                           : (selected ? TEXT_STYLE_ROW_SELECTED
-                                        : TEXT_STYLE_ROW);
+            selected ? TEXT_STYLE_ROW_SELECTED
+                     : (!versionMatch ? TEXT_STYLE_DISABLED : TEXT_STYLE_ROW);
         {
             CStyleNode const style(styleID);
             RdlAppendClone(cell->Source, style);
@@ -822,8 +821,9 @@ void CPageServerSelect::RebuildTable()
 // Retail: 0x00570040
 void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 {
-    // A server of another version is greyed and inert. The columns are filled in the order
-    // 1, 3, 2, 0, 4, 5, 6, 7, as in the original.
+    // A server of another version is greyed; it can be selected for its details, but Connect
+    // stays off for it. The columns are filled in the order 1, 3, 2, 0, 4, 5, 6, 7, as in the
+    // original.
     bool const versionMatch =
         server->Version == (unsigned)g_ClientGlobals.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
@@ -917,8 +917,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     // Assign takes a reference; the creation reference is dropped. No null test on the row, as
     // in the original.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    rowRecord->Selectable = versionMatch ? 1 : 0;
-    rowRecord->Hoverable = versionMatch ? 1 : 0;
+    rowRecord->Selectable = 1;
+    rowRecord->Hoverable = 1;
     CServerRowData* const data = new CServerRowData(*server);
     rowRecord->Payload.Assign(data);
     data->Release();
@@ -944,6 +944,9 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             SetToolTipsEnabled(false);
             if (!ServerFilterDialogRun(this, &m_Filter))
                 exit(0);
+            // The page may have been destroyed while the dialog ran; its controls are null then.
+            if (m_ServerTable == nullptr)
+                return false;
             SetToolTipsEnabled(true);
             RebuildTable();
             return false;
@@ -1210,6 +1213,10 @@ void CPageServerSelect::BeginLeave()
 // Retail: 0x00572100
 bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 {
+    // A server of another version is listed for its details only.
+    if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
+        return false;
+
     if (!g_LoginMgr.SetCurrentServer(*server))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_IntroCpp, 0x14cb,
@@ -1257,7 +1264,12 @@ void CPageServerSelect::Update()
             RefreshListStatus();
         }
         unsigned selectedRow = 0;
-        if (!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff)
+        ServerInfo const* const selectedServer = GetSelectedServer();
+        bool const otherVersion =
+            selectedServer != nullptr &&
+            selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
+        if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff) ||
+            otherVersion)
         {
             m_Connect->Flags &= ~WIN3D_ACTIVE;
             m_Connect->SetInteractive(0);

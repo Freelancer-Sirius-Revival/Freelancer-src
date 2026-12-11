@@ -18,6 +18,7 @@
 #include "Space/PlayerSpawn.h"
 #include "ServerConnect.h"
 #include "Resources/StringIDs.h"
+#include "Decomp/DecompStrings.h"
 
 #include <list>
 
@@ -101,7 +102,12 @@ bool LoginToServer()
         }
         else if (!g_ServerDisconnected)
         {
-            CNNError::RunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
+            // A single player login fails when the saves folder cannot be set up; that case
+            // gets a message of its own in place of the multiplayer account text.
+            if (SinglePlayer())
+                CNNError::RunModalText(DecompStrings::SAVES_FOLDER_FAILED, true, nullptr);
+            else
+                CNNError::RunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
         }
     }
 

@@ -24,6 +24,7 @@
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUD.h"
 #include "Space/HUD/HUDTarget.h"
+#include "Space/HUD/HUD_Core.h"
 #include "Space/HUD/HUDTargetableObjects.h"
 #include "Common/Mouse.h"
 #include "Common/Audio/SoundConfig.h"
@@ -35,6 +36,9 @@
 #include "Space/Letterbox.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3D.h"
+#include "NeuroNet/NNArrivalText.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Decomp/DecompStrings.h"
 
 #include <cstddef>
 #include <math.h>
@@ -44,6 +48,8 @@
 #include <windows.h>
 
 #include <stdlib.h>
+#include <set>
+#include <stdio.h>
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 
@@ -407,6 +413,8 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     switch (msgID)
     {
     case USER_RADIO:
+        if (g_HUDTargetPanel != nullptr)
+            g_HUDTargetPanel->HailFromRadioKey();
         record.ID = (int)msgID;
         break;
     case USER_X_ROTATE:
@@ -483,6 +491,89 @@ namespace
     // and the fire latch drops.
     constexpr unsigned CONTROL_EXCLUSION_CINEMATIC = 4;
 
+    // The arrival caption names the zones with an ids_name that the player's ship enters and
+    // leaves ([ArrivalText] show_zone_names, zone_names_caps), and the zones the ship was in at
+    // the last check and their system.
+    bool s_ShowZoneNames = false;
+    bool s_ZoneNamesCaps = false;
+    std::set<unsigned> s_NamedZonesInside;
+    unsigned s_NamedZonesSystem = 0;
+
+    const DecompExtended::CKey ZONE_NAME_KEYS[] = {
+        DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The arrival caption names each zone with a name (nebulae, asteroid "
+                           "fields) the player's ship enters or leaves: 'Entering <zone>', "
+                           "'Leaving <zone>'. Checked once a second."),
+        DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The show_zone_names captions are in capitals, as the system arrival "
+                           "caption is."),
+    };
+
+    DecompExtended::CRegistration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
+
+    // Shows the caption format (one %s) with the name of zone nameIDs.
+    void ShowZoneCaption(wchar_t const* format, int nameIDs)
+    {
+        wchar_t name[0x80];
+        GetIDsStringWWithRawFallback((unsigned)nameIDs, name, 0x80);
+        wchar_t text[0x100];
+        _snwprintf(text, 0xff, format, name);
+        text[0xff] = L'\0';
+        if (s_ZoneNamesCaps)
+            CharUpperW(text);
+        NNArrivalTextShowText(text);
+    }
+
+    // [ArrivalText] show_zone_names: compares the named zones that hold playerPos with the last
+    // check's. The first check in a system only takes note.
+    void AnnounceNamedZoneChanges(Vector const& playerPos)
+    {
+        unsigned const systemID = GetPlayerStarSystemID();
+        Universe::ISystem const* const system = Universe::GetSystem(systemID);
+        if (system == nullptr || system->GetZoneTree() == nullptr)
+            return;
+
+        Geometry::Sphere query;
+        query.center = playerPos;
+        query.radius = 1.0f;
+        SpatialQueryResult result;
+        result.Capacity = 0x800;
+        result.Count = 0;
+        std::set<unsigned> inside;
+        if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
+        {
+            for (unsigned index = 0; index < result.Count; ++index)
+            {
+                Universe::IZone const* const zone =
+                    static_cast<Universe::IZone const*>(result.Items[index]);
+                if (zone->GetName() != 0 && zone->InZone(playerPos, 0.0f))
+                    inside.insert(zone->GetID());
+            }
+        }
+
+        bool const announce = (systemID == s_NamedZonesSystem);
+        s_NamedZonesSystem = systemID;
+        if (announce)
+        {
+            for (std::set<unsigned>::const_iterator it = s_NamedZonesInside.begin();
+                 it != s_NamedZonesInside.end(); ++it)
+            {
+                Universe::IZone const* const zone = Universe::GetZone(*it);
+                if (inside.count(*it) == 0 && zone != nullptr)
+                    ShowZoneCaption(DecompStrings::ZONE_LEAVING, zone->GetName());
+            }
+            for (std::set<unsigned>::const_iterator it = inside.begin(); it != inside.end(); ++it)
+            {
+                Universe::IZone const* const zone = Universe::GetZone(*it);
+                if (s_NamedZonesInside.count(*it) == 0 && zone != nullptr)
+                    ShowZoneCaption(DecompStrings::ZONE_ENTERING, zone->GetName());
+            }
+        }
+        s_NamedZonesInside.swap(inside);
+    }
+
     // Once a second, marks nearby solars, zones and factions as visited.
     // Retail: 0x0051cc00
     void HUDCameraScanVisits()
@@ -503,6 +594,9 @@ namespace
             return;
 
         const Vector playerPos = player->GetPosition();
+
+        if (s_ShowZoneNames)
+            AnnounceNamedZoneChanges(playerPos);
 
         // Pass 1: the object DB's spatial bucket (OBJ_SOLAR_NO_WAYPOINT_MASK), everything within
         // 20000 of the player. A system with no solar has no bucket and skips the pass.
@@ -874,6 +968,7 @@ void CHUDCamera::Update(float deltaSeconds)
     {
         SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
         lastSent = steer;
+        g_PlayerKeyRoll = -steer.z;
     }
 
     CGameCamera::Update(deltaSeconds);

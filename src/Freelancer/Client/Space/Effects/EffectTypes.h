@@ -99,6 +99,10 @@ struct EffectLODSizes
 };
 
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
+
+// Factor on both pbubble distances of every effect type where the particle and beam effects
+// test them ([Effects] distance_scale of decomp_extended.ini, default 1).
+extern float g_EffectDistanceScale;
 extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 
 // Name → index; returns EFFECT_TYPE_COUNT if unknown.

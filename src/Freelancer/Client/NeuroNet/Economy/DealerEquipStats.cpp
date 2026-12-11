@@ -8,12 +8,16 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Interface/Controls/TextScratch.h"
+#include "Core/Player.h"
 
 #include "Common/Archetype.h"
 #include "Common/Constants.h"
 #include "Common/EquipmentArchetype.h"
+#include "Common/EqObjArchetype.h"
 #include "Common/Explosion.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
+#include "Decomp/OptionalFixes.h" // FL_FIX_SHIELD_INFOCARD_CAPACITY
 #include "Resources/StringIDs.h"
 
 #include <cstdio>
@@ -33,6 +37,9 @@ namespace
 
     // BuildDealerEquipmentStatText writes its lines ([Inventory] equipment_stats).
     bool s_EquipmentStats = true;
+    // It also writes lines for power plants, engines, scanners, tractor beams and armour
+    // ([Inventory] extra_equipment_stats).
+    bool s_ExtraEquipmentStats = false;
 
     const DecompExtended::CKey EQUIPMENT_STAT_KEYS[] = {
         DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
@@ -40,6 +47,13 @@ namespace
                            "An item's info card in the inventory and dealer windows lists the "
                            "values of its archetype (damage, range, capacity, ...); false leaves "
                            "them out."),
+        DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "Those info cards also list the values of power plants (capacity, "
+                           "charge rates), engines (top speed with the player's ship, cruise "
+                           "charge time), scanners (range, cargo scan range), tractor beams "
+                           "(range, reach speed) and armour (hull bonus). An item whose name "
+                           "holds a non-breaking space shows n/a for them."),
     };
 
     DecompExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
@@ -242,7 +256,17 @@ namespace
         const HPAttachmentType hp = gen->GetHPType();
         EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
+#if FL_FIX_SHIELD_INFOCARD_CAPACITY
+        // The capacity the shield can lose before it goes offline: max_capacity less its
+        // offline_threshold part cut to whole points.
+        float capacity =
+            gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
+        if (capacity < 0.0f)
+            capacity = 0.0f;
+        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, capacity, emitLabels, emitValues);
+#else
         EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, gen->MaxCapacity, emitLabels, emitValues);
+#endif
         EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->RegenerationRate, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->RebuildPowerDraw, emitLabels, emitValues);
     }
@@ -416,6 +440,156 @@ namespace
         wcscpy(g_DealerStatLine, L"\n");
         FlushLine(outRdl);
     }
+
+    // One line of the extra stats: the label (a string id, or labelText when that is set) and
+    // the value with its unit, or n/a when hidden.
+    struct ExtraStatLine
+    {
+        unsigned LabelIDs;
+        wchar_t const* LabelText;
+        float Value;
+        int Decimals;               // 0 or 2
+        unsigned UnitIDs;           // 0: UnitText
+        wchar_t const* UnitText;    // may be null
+    };
+
+    void EmitExtraStat(RenderDisplayList& outRdl, ExtraStatLine const& line, bool hidden,
+                       bool emitLabels, bool emitValues)
+    {
+        if (line.LabelText == nullptr)
+        {
+            EmitLabel(line.LabelIDs, emitLabels);
+        }
+        else if (emitLabels)
+        {
+            wcsncpy(g_DealerStatLine, line.LabelText, 0xfe);
+            g_DealerStatLine[0xfe] = L'\0';
+        }
+
+        wchar_t valueBuf[256];
+        if (!emitValues)
+        {
+            EmitNewlineOnly(valueBuf);
+        }
+        else if (hidden)
+        {
+            _snwprintf(valueBuf, 255, L"%ls\n", DecompStrings::STAT_NOT_AVAILABLE);
+            valueBuf[255] = L'\0';
+        }
+        else
+        {
+            wchar_t unit[0x40];
+            unit[0] = L'\0';
+            if (line.UnitIDs != 0)
+                GetIDsStringWWithRawFallback(line.UnitIDs, unit, 0x40);
+            else if (line.UnitText != nullptr)
+                wcsncpy(unit, line.UnitText, 0x3f);
+            unit[0x3f] = L'\0';
+            if (line.Decimals == 0)
+                _snwprintf(valueBuf, 255, L"%d%ls\n", FtolTrunc(line.Value), unit);
+            else
+                _snwprintf(valueBuf, 255, L"%0.2f%ls\n", (double)line.Value, unit);
+            valueBuf[255] = L'\0';
+        }
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
+    }
+
+    // Whether an item's name holds a non-breaking space, which hides its extra stats.
+    bool HidesExtraStats(Archetype::CEquipmentArchetype const* equip)
+    {
+        wchar_t name[0x100];
+        if (GetIDsStringW((unsigned)equip->IDsName, name, 0x100) == 0)
+            return false;
+        return wcschr(name, L'\u00a0') != nullptr;
+    }
+
+    // The engine's top speed: max_force over the drag of the engine and of the player's ship.
+    float EngineTopSpeed(Archetype::CEngineArchetype const* engine)
+    {
+        float drag = engine->LinearDrag;
+        Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+        if (ship != nullptr)
+            drag += ship->LinearDrag;
+        if (drag <= 0.0f)
+            return 0.0f;
+        return engine->ThrustMultiplier / drag;
+    }
+
+    // The extra stats of the five classes; false for any other class.
+    bool BuildExtraStats(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
+                         bool emitLabels, bool emitValues)
+    {
+        using namespace DecompStrings;
+        bool const hidden = emitValues && HidesExtraStats(equip);
+        switch (equip->GetClassType())
+        {
+        case Archetype::A_CLASS_POWER:
+        {
+            Archetype::CPowerArchetype const* const power =
+                static_cast<Archetype::CPowerArchetype*>(equip);
+            EmitExtraStat(outRdl, {IDS_ENERGY_CAPACITY, nullptr, power->Capacity, 0, 0, nullptr},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_CHARGE_RATE, power->ChargeRate, 0, 0,
+                                   STAT_UNIT_PER_SECOND},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_THRUST_CAPACITY, power->ThrustCapacity, 0, 0, nullptr},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_THRUST_CHARGE_RATE, power->ThrustChargeRate, 0, 0,
+                                   STAT_UNIT_PER_SECOND},
+                          hidden, emitLabels, emitValues);
+            return true;
+        }
+        case Archetype::A_CLASS_ENGINE:
+        {
+            Archetype::CEngineArchetype const* const engine =
+                static_cast<Archetype::CEngineArchetype*>(equip);
+            EmitExtraStat(outRdl, {IDS_TOP_SPEED, nullptr, EngineTopSpeed(engine), 0,
+                                   IDS_UNIT_METERS_PER_SECOND, nullptr},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_CRUISE_CHARGE_TIME, engine->CruiseChargeTime, 2, 0,
+                                   STAT_UNIT_SECONDS},
+                          hidden, emitLabels, emitValues);
+            return true;
+        }
+        case Archetype::A_CLASS_SCANNER:
+        {
+            Archetype::CScannerArchetype const* const scanner =
+                static_cast<Archetype::CScannerArchetype*>(equip);
+            EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, scanner->RadarRange, 0,
+                                   IDS_UNIT_METERS, nullptr},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_CARGO_SCAN_RANGE, scanner->CargoScanRange, 0,
+                                   IDS_UNIT_METERS, nullptr},
+                          hidden, emitLabels, emitValues);
+            return true;
+        }
+        case Archetype::A_CLASS_TRACTOR:
+        {
+            Archetype::CTractorArchetype const* const tractor =
+                static_cast<Archetype::CTractorArchetype*>(equip);
+            EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, tractor->MaxLength, 0,
+                                   IDS_UNIT_METERS, nullptr},
+                          hidden, emitLabels, emitValues);
+            EmitExtraStat(outRdl, {0, STAT_REACH_SPEED, tractor->ReachSpeed, 0,
+                                   IDS_UNIT_METERS_PER_SECOND, nullptr},
+                          hidden, emitLabels, emitValues);
+            return true;
+        }
+        case Archetype::A_CLASS_ARMOR:
+        {
+            Archetype::CArmorArchetype const* const armor =
+                static_cast<Archetype::CArmorArchetype*>(equip);
+            // hit_pts_scale 1.5 is a bonus of 50 %.
+            EmitExtraStat(outRdl, {0, STAT_HULL_BONUS, (armor->HitPtsScale - 1.0f) * 100.0f, 0, 0,
+                                   L"%"},
+                          hidden, emitLabels, emitValues);
+            return true;
+        }
+        default:
+            return false;
+        }
+    }
 } // namespace
 
 // Retail: 0x00484090
@@ -466,6 +640,9 @@ void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bo
                                  emitLabels, emitValues);
         break;
     default:
+        // extra_equipment_stats: the lines of the five extra classes.
+        if (s_ExtraEquipmentStats && BuildExtraStats(outRdl, equip, emitLabels, emitValues))
+            break;
         BuildDefaultNewline(outRdl);
         break;
     }

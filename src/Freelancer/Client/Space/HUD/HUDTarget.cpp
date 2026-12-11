@@ -79,6 +79,10 @@ namespace
     // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
     bool s_NameTypewriter = true;
 
+    // Whether a ship target shows the sub-target arrows only when it is a capital ship
+    // ([TargetPanel] subtarget_buttons_capital_only).
+    bool s_SubTargetButtonsCapitalOnly = true;
+
     // The length of the panel's minimize / maximize move and scale ([TargetPanel]
     // animation_time).
     float s_PanelAnimationSeconds = 0.3f;
@@ -88,6 +92,13 @@ namespace
 
     // The squared distance beyond which the target is dropped ([Targeting] max_target_distance).
     float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
+
+    // Whether the RADIO key hails the target ([Controls] radio_key_hails).
+    bool s_RadioKeyHails = false;
+
+    // Whether the switch-to-target key flips the target view between the chase view and the
+    // top-down view ([TargetPanel] switch_to_target_toggles_top_down).
+    bool s_SwitchToTargetTogglesTopDown = false;
 
     const DecompExtended::CKey TARGET_PANEL_KEYS[] = {
         DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
@@ -102,6 +113,11 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The target panel types the target's name and sub-target name out "
                            "at 20 ms per character; false shows them whole at once."),
+        DecompExtended::Bool("TargetPanel", "subtarget_buttons_capital_only",
+                           &s_SubTargetButtonsCapitalOnly, true, DecompExtended::SIDE_CLIENT,
+                           "The previous and next sub-target buttons of the target panel show "
+                           "for capital ships only among ships; false shows them for every "
+                           "ship with sub-targets (fighters' weapons and equipment as well)."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target panel's minimize and maximize animation.")
@@ -124,6 +140,19 @@ namespace
                            "The expanded target panel draws the target's wireframe behind the "
                            "contact list and formation list too; the target view button is "
                            "hidden and a double click on a contact no longer switches to it."),
+        DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The RADIO key of keymap.ini (USER_RADIO, P in the stock file) hails "
+                           "the target ship as the target panel's comm button does; false leaves "
+                           "the key without effect. keylist.ini needs a USER_RADIO entry for the "
+                           "key to show in the controls options."),
+        DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
+                           &s_SwitchToTargetTogglesTopDown, false, DecompExtended::SIDE_CLIENT,
+                           "The switch-to-target key and button flip the target view between "
+                           "the view from behind and the top-down view while the expanded panel "
+                           "shows the target (with always_show_wireframe: whatever it shows). "
+                           "The view starts as the TARGET WINDOW LOCK option of freelancer.ini "
+                           "[Developer] sets it."),
     };
 
     DecompExtended::CRegistration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
@@ -214,6 +243,13 @@ namespace
     void __cdecl CollectHardpointName(char const* name, void* context)
     {
         static_cast<CHUDTarget*>(context)->AddHardpointName(name);
+    }
+
+    // The control is active and visible.
+    bool IsControlShown(CWin3D const* control)
+    {
+        unsigned char const shown = WIN3D_ACTIVE | WIN3D_VISIBLE;
+        return control != nullptr && (control->Flags & shown) == shown;
     }
 
     // The factory that builds the panel for the "Target" section.
@@ -720,7 +756,8 @@ void CHUDTarget::HideExpandedControls(bool hideFlag)
     m_RankText->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_PreviousButton->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_NextButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_TradeButton->SetProperty(WIN_PROP_HIDE, hide, 0);
+    // The trade button is left to UpdateTradeButton, which shows it only for a player's ship in
+    // range, so it does not flash up for one frame when the panel is maximized.
 }
 
 // Retail: 0x004e3c90
@@ -855,7 +892,7 @@ void CHUDTarget::UpdateLabels()
     wchar_t subName[0x100];
 
     // An unvisited solar shows only its type caption.
-    if (HUDIsUnvisitedSolar(simple))
+    if (HUDIsUnknownTarget(simple))
     {
         subName[0] = 0;
         if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, 0x80) == 0)
@@ -925,7 +962,7 @@ void CHUDTarget::UpdateLabels()
         wchar_t subText[0x100];
         nameText[0] = 0;
         subText[0] = 0;
-        if (HUDIsUnvisitedSolar(simple))
+        if (HUDIsUnknownTarget(simple))
         {
             if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, 0x80) == 0)
             {
@@ -1139,6 +1176,28 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CHUDTargetBase::SetProperty(msg, a, b);
 }
 
+void CHUDTarget::HailFromRadioKey()
+{
+    if (!s_RadioKeyHails)
+        return;
+
+    IObjRW* const view = WatchedObject(m_ViewObject);
+    IObjRW* const player = GetPlayerObjRW();
+    if (view == nullptr || player == nullptr)
+        return;
+
+    // The comm button is offered for ships that are not a player's.
+    CObject* const viewObject = CObjectOfObjRw(view);
+    if (viewObject == nullptr || !IsObjectClass(viewObject, CObject::CLASS_SHIP) ||
+        static_cast<CShip*>(viewObject)->IsPlayer())
+        return;
+
+    unsigned const systemID = GetPlayerStarSystemID();
+    unsigned const viewID = view->GetID();
+    unsigned const playerID = player->GetID();
+    g_Server->Hail(playerID, viewID, systemID);
+}
+
 // Retail: 0x004e1bb0
 void CHUDTarget::Draw()
 {
@@ -1150,14 +1209,13 @@ void CHUDTarget::Draw()
     {
         return;
     }
-    if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_TradeButton != nullptr &&
-        m_TradeButton->HasFlag(WIN3D_VISIBLE))
-    {
-        m_TradeButton->Draw();
-    }
+    // While the panel scales only the view panel is drawn, and the trade button on it. At any
+    // other time the panel's own draw draws the button; a second draw made it blink.
     if (CButtonScaler::IsActive())
     {
         m_ViewPanel->Draw();
+        if (m_TradeButton != nullptr && m_TradeButton->HasFlag(WIN3D_VISIBLE))
+            m_TradeButton->Draw();
         return;
     }
     CHUDTargetBase::Draw();
@@ -1630,12 +1688,18 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return false;
 
     case USER_NEXT_SUBTARGET:
+        // Only while the panel shows the button: otherwise the names would be written into the
+        // contact list.
+        if (!IsControlShown(m_NextButton))
+            return true;
         SelectNextSubTarget();
         UpdateLabels();
         m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
         return true;
 
     case USER_PREV_SUBTARGET:
+        if (!IsControlShown(m_PreviousButton))
+            return true;
         SelectPreviousSubTarget();
         UpdateLabels();
         m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
@@ -1650,12 +1714,19 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_FORMATION_LIST:
+    {
+        // Only in formation: otherwise the panel would show an empty formation list in place
+        // of the target.
+        IBehaviorManager const* const behavior = playerShipObject->GetBehaviorInterface();
+        if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
+            return true;
         m_Mode = TARGET_PANEL_FORMATION;
         if (m_Expanded == 0)
         {
             ToggleExpanded();
         }
         return true;
+    }
 
     case USER_MINIMIZE_HUD:
     case USER_TARGET:
@@ -1664,6 +1735,12 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_SWITCH_TO_TARGET:
+        if (s_SwitchToTargetTogglesTopDown && m_Expanded != 0 &&
+            (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
+        {
+            int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
+            SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
+        }
         m_Mode = TARGET_PANEL_TARGET;
         if (m_Expanded == 0)
         {
@@ -1841,9 +1918,11 @@ void CHUDTarget::UpdateButtons(bool full)
         (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP)) ? static_cast<CShip*>(viewCObject)
                                                                 : nullptr;
 
-    // The sub-target arrows: a view with live sub-targets, and a ship only with OBJ_CAPITAL.
+    // The sub-target arrows: a view with live sub-targets, and a ship only with OBJ_CAPITAL
+    // (s_SubTargetButtonsCapitalOnly).
     bool subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-    if (viewShip != nullptr && (viewShip->GetType() & OBJ_CAPITAL) == 0)
+    if (s_SubTargetButtonsCapitalOnly && viewShip != nullptr &&
+        (viewShip->GetType() & OBJ_CAPITAL) == 0)
     {
         subTargets = false;
     }

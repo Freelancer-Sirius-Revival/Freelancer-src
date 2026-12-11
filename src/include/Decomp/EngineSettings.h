@@ -29,6 +29,9 @@ extern "C"
     // RP9.dll: the display adapter (Direct3D adapter number) the pipeline starts on, from its
     // next Startup; a number without an adapter starts on adapter 0.
     ENGINE_SETTINGS_API void __cdecl Rp9SetAdapterIndex(unsigned long index);
+    // RP9.dll: the samples per pixel of the back buffer (2 to 16; 0 or 1 none), from the next
+    // device creation or reset.
+    ENGINE_SETTINGS_API void __cdecl Rp9SetMultiSampleCount(unsigned long count);
 
     // RendComp.dll: the far end of the one LOD range an archetype claimed by a plugin gets
     // (sphere planets and suns), for archetypes registered after the call.

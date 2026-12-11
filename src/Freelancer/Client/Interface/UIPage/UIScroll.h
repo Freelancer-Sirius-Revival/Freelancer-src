@@ -65,6 +65,9 @@ public:
     bool SetPage(float page);
     // m_Step = step, clamp, relayout; returns 1.
     bool SetStep(float step);
+    // The mouse wheel ([Interface] wheel_scrolls_lists): the value moved by lines arrow steps
+    // (negative toward the minimum) and reported as an arrow click reports it.
+    void ScrollByWheel(int lines);
     // m_Width / m_Height, arrow size = the smaller * 0.2, relayout.
     void SetSize(float width, float height);
     void SetArrowColors(unsigned long const* idle, unsigned long const* hot);

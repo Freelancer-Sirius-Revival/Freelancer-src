@@ -6,8 +6,9 @@
 #pragma once
 
 // main.cpp's global key-command handler: its constructor registers USER_EXIT_GAME, USER_PAUSE,
-// USER_RESET, USER_FULLSCREEN and USER_SCREEN_SHOT, OnEvent handles them, and the CEventHandler
-// destructor unregisters them at exit.
+// USER_RESET, USER_FULLSCREEN and USER_SCREEN_SHOT, OnEvent handles them (USER_FULLSCREEN
+// switches between full screen and a window), and the CEventHandler destructor unregisters them
+// at exit.
 //
 // The object is a file-scope static in MainCommandHandler.cpp; nothing else calls into it.
 

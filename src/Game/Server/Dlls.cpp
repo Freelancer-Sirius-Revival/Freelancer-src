@@ -251,8 +251,8 @@ namespace
     }
 } // namespace
 
-// The body of pub::Controller::Create. A failed DLLLoadLibrary FDUMPs and carries on.
-// During a broadcast the record goes to the DEFERRED list, else into the ACTIVE list before
+// The body of pub::Controller::Create. A failed DLLLoadLibrary FDUMPs and returns 0, so a
+// freelancer.ini DLL entry that names a missing file is skipped. During a broadcast the record goes to the DEFERRED list, else into the ACTIVE list before
 // the first node with priority >= this one (signed). GetModuleFileNameA's result is unused.
 // Neither GetProcAddress result is tested before the call; a null instance is destroyed,
 // unloaded and unlinked, returning 0.
@@ -266,6 +266,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     if (mod == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed create DLL instance '%s' (make sure file exists)\n",
               "E:\\FL\\Scratch\\Source\\Server\\dlls.cpp", 0xa7, dllPath);
+        return 0;
     }
 
     ControllerNode* node = static_cast<ControllerNode*>(malloc(sizeof(ControllerNode)));

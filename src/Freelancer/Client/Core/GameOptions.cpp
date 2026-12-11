@@ -132,6 +132,14 @@ int GetGameOption(int index)
     return g_Display.Options[index];
 }
 
+void SetGameOption(int index, int value)
+{
+    if (index < 0 || index >= GAME_OPT_COUNT)
+        return;
+
+    g_Display.Options[index] = value;
+}
+
 // Variables local to this file.
 namespace
 {

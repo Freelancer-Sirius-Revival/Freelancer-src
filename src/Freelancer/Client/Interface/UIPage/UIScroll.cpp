@@ -388,6 +388,18 @@ bool CUIScroll::SetValue(float value)
     return true;
 }
 
+void CUIScroll::ScrollByWheel(int lines)
+{
+    float const step = (m_Step > 0.0f) ? m_Step : 1.0f;
+    float const before = m_Value;
+    m_Value = (float)((double)m_Value + (double)lines * step);
+    ClampValues();
+    if (m_Value == before)
+        return;
+    Relayout();
+    NotifyParent();
+}
+
 // Retail: 0x00595de0
 bool CUIScroll::SetPage(float page)
 {

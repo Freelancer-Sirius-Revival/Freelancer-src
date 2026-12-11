@@ -74,7 +74,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The graphics settings the game picks without saved options (first "
                            "start) are lowered for a CPU of 1000 MHz or less; false rates every "
-                           "CPU as fast."),
+                           "CPU as fast and skips the speed test at the first start."),
     };
 
     DecompExtended::CRegistration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
@@ -409,8 +409,9 @@ namespace
             }
         }
 
+        // Without s_DefaultsByCpuSpeed the CPU is not measured (the test takes 0.1 to 3 s).
         float cpuScore;
-        int const machineSpeed = Timing::GetMachineSpeed();
+        int const machineSpeed = s_DefaultsByCpuSpeed ? Timing::GetMachineSpeed() : 0;
         if (!s_DefaultsByCpuSpeed || machineSpeed > 0x3e8) // > 1000
         {
             cpuScore = 1.f;

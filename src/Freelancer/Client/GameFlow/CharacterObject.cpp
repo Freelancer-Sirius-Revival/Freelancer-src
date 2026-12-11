@@ -34,6 +34,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/ScriptBehavior.h"
 #include "Common/INIReader.h"
+#include "Common/DecompExtended.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "Common/RTCSlider.h"
@@ -65,6 +66,21 @@ namespace
 
     // The body every "pc" character shares; it starts zeroed.
     CharacterLODSet g_SharedCharacterLOD;
+
+    // Factor on the level-of-detail switch distances of characters ([Graphics]
+    // character_detail_scale).
+    float s_CharacterDetailScale = 1.0f;
+
+    const DecompExtended::CKey CHARACTER_KEYS[] = {
+        DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 1.0f,
+                              DecompExtended::SIDE_CLIENT, "factor",
+                              "Factor on the distances at which the characters of bases and "
+                              "cutscenes switch to a coarser level of detail and stop being "
+                              "drawn: above 1 they keep their detail farther away.")
+            .AtLeast(0.01),
+    };
+
+    DecompExtended::CRegistration s_CharacterKeysRegistration(CHARACTER_KEYS);
 
     // The dealer screen a role opens (CNavBar::OpenButton); the bartender and no role open
     // nothing.
@@ -713,8 +729,10 @@ void CCharacterObject::PickLods(ICamera* camera)
         int const count = m_LOD.Counts[part];
         if (count <= 0)
             continue;
+        // character_detail_scale stretches every switch distance by shortening this one.
         float const adjusted =
-            m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth);
+            m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth) /
+            s_CharacterDetailScale;
         int pick = -1;
         int index = 0;
         for (index = 0; index < count; ++index)

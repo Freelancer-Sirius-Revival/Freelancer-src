@@ -411,15 +411,20 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
     return DoConnect(&request);
 }
 
-// DirectPlay's Close(0), then the synthetic TERMINATE_SESSION posted to the queue
-// (also when there is no DirectPlay object).
+// Cancels DirectPlay's outstanding operations (a pending connect among them) and closes it at
+// once (DPNCLOSE_IMMEDIATE: hard-disconnect frames to the list server, no wait for a graceful
+// disconnect), then posts the synthetic TERMINATE_SESSION to the queue (also when there is no
+// DirectPlay object).
 // Retail: 0x100302e0
 HRESULT __stdcall CGunDP8Client::Close(unsigned long unused)
 {
     (void)unused;
     HRESULT result = S_OK;
     if (m_DirectPlay != nullptr)
-        result = m_DirectPlay->Close(0);
+    {
+        m_DirectPlay->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
+        result = m_DirectPlay->Close(DPNCLOSE_IMMEDIATE);
+    }
     GunPostTerminateSession(GetQueue());
     return result;
 }

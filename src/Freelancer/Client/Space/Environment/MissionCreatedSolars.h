@@ -35,3 +35,8 @@ void LoadMissionCreatedSolars();
 // Load, then the first record for baseID: its position into outPos
 // and its ids_info into outIDsInfo. False (nothing written) when there is none.
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo);
+
+// The ids_info of a [MissionCreatedNonDockableSolar] section (nickname, ids_info) of the same
+// file, a solar a mission creates that is no base: false when no section names the nickname
+// id. The sections are read once, on first use; the stock file has none.
+bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo);

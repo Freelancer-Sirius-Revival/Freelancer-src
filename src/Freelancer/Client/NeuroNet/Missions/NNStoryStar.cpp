@@ -202,12 +202,15 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'Z':
-            // A zone id below 0x40 is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the column letter
-            // and the row digit; anything else is the zone's own ids.
+            // A zone id below 0x40 is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the row digit and
+            // the column letter (letter first with g_SectorLetterFirst); anything else is the
+            // zone's own ids.
             found = FmtStrFindValue(fmt, index, L'Z');
             if (found != nullptr)
             {
                 unsigned int const zone = found->Value;
+                unsigned int const digitIDs = (zone & 7) + 0x514;
+                unsigned int const letterIDs = ((zone >> 3) & 7) + 0x506;
                 if (override < 0)
                 {
                     if (zone >= 0x40)
@@ -218,8 +221,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                     {
                         AppendIDsStringOrWarn(&cursor, end, IDS_SECTOR_PREFIX);
                         AppendIDsStringOrWarn(&cursor, end, IDS_BLANK);
-                        AppendIDsStringOrWarn(&cursor, end, (zone & 7) + 0x514);
-                        AppendIDsStringOrWarn(&cursor, end, ((zone >> 3) & 7) + 0x506);
+                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
+                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
                     }
                 }
                 else
@@ -232,8 +235,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                     {
                         AppendIDsStringOrWarn(&cursor, end, override * 0xc8 + 0x50fa0);
                         AppendIDsStringOrWarn(&cursor, end, IDS_BLANK);
-                        AppendIDsStringOrWarn(&cursor, end, (zone & 7) + 0x514);
-                        AppendIDsStringOrWarn(&cursor, end, ((zone >> 3) & 7) + 0x506);
+                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
+                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
                     }
                 }
             }

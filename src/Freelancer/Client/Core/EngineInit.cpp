@@ -21,6 +21,7 @@
 #include "Common/INIReader.h"
 #include "Common/Async.h"
 #include "Common/DataConfig.h"
+#include "Common/DecompExtended.h"
 #include "Common/RTCSlider.h"
 #include "Common/Timing.h"
 #include "DACOM/DACOM.h"
@@ -71,6 +72,18 @@ CWin3D* g_WinDebugRoot = nullptr;
 namespace
 {
     const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
+
+    // Whether the [Startup] movies of freelancer.ini play ([Startup] play_movies).
+    bool s_PlayStartupMovies = true;
+
+    const DecompExtended::CKey STARTUP_KEYS[] = {
+        DecompExtended::Bool("Startup", "play_movies", &s_PlayStartupMovies, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "The movies that the [Startup] movie_file lines of freelancer.ini "
+                           "name (the intro movies) play at start; false skips them."),
+    };
+
+    DecompExtended::CRegistration s_StartupKeysRegistration(STARTUP_KEYS);
 
     // The message loop InitializeEngine inlines after every stage: the body of PumpMessages
     // except that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.
@@ -139,7 +152,7 @@ namespace
         for (unsigned index = 0; index < 3; ++index)
         {
             const ClientPathString& movie = g_Display.MovieFiles[index];
-            if (movie.Length == 0)
+            if (movie.Length == 0 || !s_PlayStartupMovies)
                 continue;
 
             // _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).

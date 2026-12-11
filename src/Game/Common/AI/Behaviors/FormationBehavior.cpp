@@ -32,6 +32,9 @@ namespace
     // cruising outside a trade lane.
     float s_FormationLookAhead = 200.0f;
     float s_FormationCruiseLookAhead = 500.0f;
+    // Evaluate accepts a player of the player's own group as leader whatever his attitude
+    // ([Group] formation_with_hostile_members).
+    bool s_FormationWithHostileGroupMembers = false;
 
     const DecompExtended::CKey FORMATION_KEYS[] = {
         DecompExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
@@ -56,6 +59,11 @@ namespace
                             "picks a formation leader and when a capital ship gathers the "
                             "positions of hostile ships. The other hostility tests keep -0.6.")
             .Range(-1.0, 1.0),
+        DecompExtended::Bool("Group", "formation_with_hostile_members",
+                           &s_FormationWithHostileGroupMembers, false, DecompExtended::SIDE_CLIENT,
+                           "In multiplayer the player can join the formation of a member of his "
+                           "group whose reputation makes him hostile; false refuses a hostile "
+                           "leader as the original does."),
     };
 
     DecompExtended::CRegistration s_FormationKeysRegistration(FORMATION_KEYS);
@@ -216,6 +224,10 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     float attitude = 0.0f;
     (void)target->GetAttitudeTowards(attitude, owner);
     if (attitude > g_BehaviorHostileAttitude)
+        return EVAL_BLOCKED;
+    // Both are players here only when they share a group (tested above).
+    if (s_FormationWithHostileGroupMembers && ownShip != nullptr && ownShip->IsPlayer() &&
+        targetShip != nullptr && targetShip->IsPlayer())
         return EVAL_BLOCKED;
     return EVAL_SKIP;
 }

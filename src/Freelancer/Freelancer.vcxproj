@@ -60,7 +60,13 @@
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(ProjectDir)..\bin;$(ProjectDir)..\..\bin;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>dacom.lib;DALib.lib;Common.lib;imeui.lib;movie.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- Up to 4 GB of address space on 64-bit Windows (large textures and data). -->
+      <LargeAddressAware>true</LargeAddressAware>
     </Link>
+    <Manifest>
+      <!-- DPI aware: Windows neither scales the window nor reports scaled desktop sizes. -->
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
     <ResourceCompile>
       <AdditionalIncludeDirectories>$(ProjectDir)resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>

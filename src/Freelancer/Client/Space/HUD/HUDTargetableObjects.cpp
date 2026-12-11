@@ -23,6 +23,7 @@
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/FLIDMaker.h"
@@ -224,6 +225,38 @@ namespace
     };
 
     DecompExtended::CRegistration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
+
+    // Whether the targeting cursor over a player who asked to trade or a player of the group takes
+    // the contact list's colour of such a player ([Hud] player_cursor_colours).
+    bool s_PlayerCursorColours = false;
+
+    const DecompExtended::CKey PLAYER_CURSOR_KEYS[] = {
+        DecompExtended::Bool("Hud", "player_cursor_colours", &s_PlayerCursorColours, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The targeting cursor over another player's ship takes the colour the "
+                           "contact list gives him: purple when he has asked to trade, pink when "
+                           "he is in the player's group; otherwise the attitude colours."),
+    };
+
+    DecompExtended::CRegistration s_PlayerCursorKeysRegistration(PLAYER_CURSOR_KEYS);
+
+    // player_cursor_colours: the cursor in use turns purple over a player ship that has asked to
+    // trade and pink over one of the player's group.
+    void ApplyPlayerCursorColour(IObjRW* player, IObjInspect const* object)
+    {
+        if (object == nullptr)
+            return;
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 1);
+        if (gameobj == nullptr || !gameobj->IsPlayer())
+            return;
+        if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
+        {
+            MouseUseTargetCursorVariant(TARGET_CURSOR_TRADE_REQUEST, g_NNPalettePurple);
+            return;
+        }
+        if (IsPlayerGroupMember(player, gameobj))
+            MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, g_NNPalettePink);
+    }
 
     // The constructor's IDS fetch into a 0x80-wchar buffer; a zero result leaves the buffer as
     // the empty string.
@@ -1112,6 +1145,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     CWin3D* const hover = Win3DGetHover();
     int attitude = 0;
     bool useAttitude = false;
+    IObjInspect const* attitudeObject = nullptr;
     if (player == nullptr || hover != nullptr)
     {
         if (hover != nullptr)
@@ -1132,6 +1166,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 IObjRW* const playerOrNull =
                     (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
                 attitude = GetAttitudeClass(playerOrNull, rayGameobj);
+                attitudeObject = rayGameobj;
                 noAttitude = false;
             }
             if (rangeLimited)
@@ -1182,6 +1217,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             IObjRW* const playerOrNull =
                 (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
             attitude = GetAttitudeClass(playerOrNull, contact);
+            attitudeObject = contact;
             CObject const* const target = contact->Cobject();
             bool const fullyCloaked =
                 target != nullptr && IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
@@ -1219,6 +1255,13 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 MouseSetCursor("fire_neutral", false);
             else if (m_FireAttitude == 1)
                 MouseSetCursor("fire_friendly", false);
+        }
+        if (s_PlayerCursorColours)
+        {
+            if (fireCursor)
+                ApplyPlayerCursorColour(player, ClientObjDB_FindObject(m_FireAttitudeID, 0));
+            else if (useAttitude)
+                ApplyPlayerCursorColour(player, attitudeObject);
         }
     }
     else if (player == nullptr && hover == nullptr)

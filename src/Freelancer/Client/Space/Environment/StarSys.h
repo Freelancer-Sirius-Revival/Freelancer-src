@@ -140,3 +140,8 @@ void StarSysLeaveWithoutPlayer();
 // defined in StarSys.cpp.
 struct IObjInspect;
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
+// other is the ship of another player in the (multiplayer) group of playerShip.
+bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other);
+// IsPlayerGroupMember with [Group] hostile_members_shown_neutral set: other counts as neutral
+// where it would count as hostile. Callers: GetAttitudeClass, CClientShipGameobj::PickNextTarget.
+bool IsGroupMemberShownNeutral(IObjInspect const* playerShip, IObjInspect const* other);

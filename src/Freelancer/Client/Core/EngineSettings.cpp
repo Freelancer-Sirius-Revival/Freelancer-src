@@ -51,6 +51,7 @@ namespace
     bool s_LogStreamSourceErrors = true;
     bool s_Tga24BitSourceFormat = true;
     int s_AdapterIndex = 0;
+    int s_MultiSampleCount = 0;
 
     const DecompExtended::CEnumName TEXTURE_FILTER_NAMES[] = {
         {"point", TEXTURE_FILTER_POINT},
@@ -129,6 +130,13 @@ namespace
                           "a window stays where Windows places it. The video memory check at "
                           "start-up measures the main adapter whatever this says.")
             .AtLeast(0.0),
+        DecompExtended::Int("Graphics", "multisample_count", &s_MultiSampleCount, 0,
+                          DecompExtended::SIDE_CLIENT, "samples per pixel",
+                          "Anti-aliasing: the picture is drawn with this many samples per pixel "
+                          "(2, 4, 8 or 16 on most cards); 0 or 1 draws without. A count the card "
+                          "does not offer for the display mode is logged and drawn without. "
+                          "Takes effect when the display mode is set.")
+            .Range(0.0, 16.0),
     };
 
     DecompExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
@@ -177,6 +185,10 @@ void SendEngineSettings()
         FindSetter<decltype(&Rp9SetAdapterIndex)>("RP9.dll", "Rp9SetAdapterIndex");
     if (adapterIndex != nullptr)
         adapterIndex((unsigned long)s_AdapterIndex);
+    decltype(&Rp9SetMultiSampleCount) const multiSampleCount =
+        FindSetter<decltype(&Rp9SetMultiSampleCount)>("RP9.dll", "Rp9SetMultiSampleCount");
+    if (multiSampleCount != nullptr)
+        multiSampleCount((unsigned long)s_MultiSampleCount);
 
     decltype(&ShadingSetTga24BitSourceFormat) const tgaFormat =
         FindSetter<decltype(&ShadingSetTga24BitSourceFormat)>(

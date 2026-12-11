@@ -100,6 +100,8 @@ protected:
 public:
     Archetype::CEquipmentArchetype* GetProjectile() const { return m_Projectile; }
     Barrel const* GetBarrels() const { return m_Barrels; }
+    // Seconds since the last shot, counted up to 10000.
+    float GetRefireElapsed() const { return m_RefireElapsed; }
 
 private:
     Archetype::CEquipmentArchetype* m_Projectile;

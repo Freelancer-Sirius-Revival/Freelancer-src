@@ -888,10 +888,11 @@ void CNNLoadSave::SelectSave(int index)
     swprintf(number, 0x400, L"%d", info->Rank);
     m_InfoValues[2]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
 
-    // GetShip is not null-tested.
-    if (info->ShipArchetype != 0)
+    // A ship the data does not know (a save of a modded game) shows an empty line.
+    Archetype::CShipArchetype const* const ship =
+        info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
+    if (ship != nullptr)
     {
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->ShipArchetype);
         m_InfoValues[3]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
     }
     else

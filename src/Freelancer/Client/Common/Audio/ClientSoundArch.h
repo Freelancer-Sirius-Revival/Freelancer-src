@@ -124,6 +124,9 @@ int CountClientSoundArchSources(Archetype::ISound* arch);
 // Hand out the background music / ambience source with a reference added.
 unsigned char BindClientBackgroundMusic(ISoundSource** outSource);
 unsigned char BindClientBackgroundAmbient(ISoundSource** outSource);
+// A background music source is bound, has its stream and is not paused; music that has
+// played to its end answers false.
+bool IsClientBackgroundMusicPlaying();
 // Start nicknameID as the background music / ambience, fading the previous source out.
 unsigned char SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade);
 unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);

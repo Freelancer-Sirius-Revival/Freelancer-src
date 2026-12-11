@@ -341,13 +341,13 @@ int SrvAsteroidSystem::Release() {
 }
 
 // path is the [Asteroids] "file" value; only caller SrvAsteroidSystem::Load.
-// [Field] cube_size / fill_dist / empty_cube_frequency are truncated to ints; with a field
-// set, the reader is rewound for AsteroidField::Load and the two values stored (the
-// frequency as a float).
+// [Field] cube_size / fill_dist are truncated to ints; empty_cube_frequency is kept as the
+// fraction the client's field reads, so server and clients leave the same cubes empty. With a
+// field set, the reader is rewound for AsteroidField::Load and the two values stored.
 // Retail: 0x06d04140
 void SrvAsteroidField::Load(char const* path) {
     int fillDist = 0;
-    int emptyFreq = 0;
+    float emptyFreq = 0.0f;
     INIReader reader;
     char fullPath[0x100];
     GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
@@ -366,7 +366,7 @@ void SrvAsteroidField::Load(char const* path) {
             else if (reader.IsValue("fill_dist"))
                 fillDist = (int)(long long)reader.GetValueFloat(0);
             else if (reader.IsValue("empty_cube_frequency"))
-                emptyFreq = (int)(long long)reader.GetValueFloat(0);
+                emptyFreq = reader.GetValueFloat(0);
         }
     }
 
@@ -375,7 +375,7 @@ void SrvAsteroidField::Load(char const* path) {
     reader.SetState(start);
     Field->Load(reader, CubeSize);
     Field->SetFillDist(fillDist);
-    Field->SetEmptyFreq((float)emptyFreq);
+    Field->SetEmptyFreq(emptyFreq);
 }
 
 // Callers SrvAsteroidSystem::Update and SrvAsteroid_UpdateSystem.

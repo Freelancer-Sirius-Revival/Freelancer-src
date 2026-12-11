@@ -27,6 +27,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 // One below the string id of the first formation designation, so that a designation's id
 // minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
@@ -43,6 +44,12 @@ namespace
     // ([Comm] short_faction_suffix, short_faction_fallback).
     char s_ShortFactionSuffix[0x20] = "_short";
     char s_ShortFactionFallback[0x40] = "gcs_refer_faction_player";
+    // The parts of a player's call sign in NPC voice lines ([Comm] player_faction,
+    // player_formation, player_number, player_second_number).
+    char s_PlayerFaction[0x40] = "";
+    int s_PlayerFormation = 1;
+    int s_PlayerNumber = -1;
+    int s_PlayerSecondNumber = 1;
 
     const DecompExtended::CKey GCS_LINE_KEYS[] = {
         DecompExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
@@ -62,6 +69,28 @@ namespace
                            "gcs_refer_faction_player", DecompExtended::SIDE_SERVER,
                            "Voice line name for a faction without a msg_id_prefix, before "
                            "short_faction_suffix."),
+        DecompExtended::Text("Comm", "player_faction", s_PlayerFaction, "",
+                           DecompExtended::SIDE_SERVER,
+                           "Faction NPCs name in the player's call sign (Freelancer Alpha 1-1): "
+                           "a faction nickname of faction_prop.ini such as li_n_grp, or player "
+                           "for the short_faction_fallback line (Freelancer); empty names the "
+                           "faction the player is affiliated with. On a multiplayer server "
+                           "every player gets it."),
+        DecompExtended::Int("Comm", "player_formation", &s_PlayerFormation, 1,
+                          DecompExtended::SIDE_SERVER, "formation designation",
+                          "Formation designation in the player's call sign: the number NN of "
+                          "the gcs_refer_formationdesig_NN voice lines (1 Alpha, 2 Beta, ... 13 "
+                          "Omega, 14 Red to 21 Yellow, 22 Matsu to 29 Yanagi).")
+            .Range(1.0, 99.0),
+        DecompExtended::Int("Comm", "player_number", &s_PlayerNumber, -1,
+                          DecompExtended::SIDE_SERVER, "number",
+                          "First number of the player's call sign (Alpha 1-1); -1 takes it from "
+                          "the player's id (1 to 20).")
+            .Range(-1.0, 20.0),
+        DecompExtended::Int("Comm", "player_second_number", &s_PlayerSecondNumber, 1,
+                          DecompExtended::SIDE_SERVER, "number",
+                          "Number after the dash in the player's call sign (Alpha 1-1).")
+            .Range(0.0, 20.0),
     };
 
     DecompExtended::CRegistration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
@@ -210,6 +239,11 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
                             value - FORMATION_DESIG_STRID_BASE);
             return result;
         }
+        if (s_PlayerFormation != 1)
+        {
+            FormatTString64(&result, "gcs_refer_formationdesig_%02d", s_PlayerFormation);
+            return result;
+        }
         result = "gcs_refer_formationdesig_01";
         return result;
     }
@@ -227,7 +261,13 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
                 FormatTString64(&result, "gcs_misc_number_%d", value);
             return result;
         }
-        // A player: unsigned (player id - 1) % 20 + 1; the state is not null-tested.
+        // A player: [Comm] player_number, or unsigned (player id - 1) % 20 + 1; the state is
+        // not null-tested.
+        if (s_PlayerNumber >= 0)
+        {
+            FormatTString64(&result, "gcs_misc_number_%d", s_PlayerNumber);
+            return result;
+        }
         unsigned int shipID = object->SpaceObjID;
         CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
         FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % 20 + 1);
@@ -246,7 +286,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         }
         unsigned int shipID = object->SpaceObjID;
         FindContentPlayerStateByShip(&shipID);
-        FormatTString64(&result, "gcs_misc_number_%d-", 1);
+        FormatTString64(&result, "gcs_misc_number_%d-", s_PlayerSecondNumber);
         return result;
     }
     default:
@@ -609,7 +649,18 @@ namespace
     {
         FixedString<0x40> name;
         name.Clear();
-        if (GetFactionMsgIDPrefix(ship->ReputationHandle->GetAffiliation(), &name) != 0)
+        unsigned int faction = ship->ReputationHandle->GetAffiliation();
+        bool const player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
+        if (player && s_PlayerFaction[0] != '\0')
+        {
+            // [Comm] player_faction: "player" for the fallback line, else a faction nickname.
+            unsigned int group = 0;
+            if (strcmp(s_PlayerFaction, "player") == 0)
+                faction = 0;
+            else if (pub::Reputation::GetReputationGroup(group, s_PlayerFaction) == 0)
+                faction = group;
+        }
+        if (GetFactionMsgIDPrefix(faction, &name) != 0)
             name = s_ShortFactionFallback;
         name.Append(s_ShortFactionSuffix);
         return name;

@@ -29,6 +29,8 @@
 #include "ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
 #include "Common/Graphics/VisEffectArch.h"
+#include "Common/UtilityEquip.h"
+#include "Decomp/OptionalFixes.h"
 
 #include <cmath>
 #include <cstdint>
@@ -1312,6 +1314,29 @@ void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
         solar->Activate(activate, shipID);
 }
 
+#if FL_FIX_TRADE_LANE_LIGHTS
+// Helpers local to this file.
+namespace
+{
+    // Switches every light of a lane ring (its CELightEquip) on or off.
+    void SetLaneRingLights(CClientGameobj* solarGo, bool on)
+    {
+        CEqObj* const eqObj = solarGo->GetEqObject();
+        if (eqObj == nullptr)
+            return;
+        EquipManager& equipment = const_cast<EquipManager&>(eqObj->GetEquipManager());
+        EquipTraverser walk(EQUIP_TYPE_LIGHT);
+        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
+        {
+            CELightEquip* const light = CELightEquip::Cast(equip);
+            if (light != nullptr)
+                light->Activate(on);
+        }
+    }
+} // namespace
+#endif
+
+// Called when the ring's shield goes offline (the lane is disrupted) or back online.
 // Retail: 0x00516910
 unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shipLeft)
 {
@@ -1337,12 +1362,17 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // The count of ships using the lane.
     CliTradeLaneEquipFXStepShipCount(wrapper, shipLeft != 0);
 
+#if FL_FIX_TRADE_LANE_LIGHTS
+    // The ring's lights go off while the lane is disrupted and on again when it is restored.
+    SetLaneRingLights(solarGo, CliTradeLaneEquipFXShipCount(wrapper) == 0);
+#else
     // Ships still on it: the host's effect list is cleared of the effects of type 0x28 (EFT_LANE_TUBE);
-    // none left: the lane one-shots again.
+    // none left: the lane one-shots again. The lights that the clearing removes do not come back.
     if (CliTradeLaneEquipFXShipCount(wrapper) != 0)
         wrapper->GetHost()->ClearEffects(0x28);
     else
         CliTradeLaneEquipFXAttachLaneEffects(wrapper);
+#endif
 
     // For the side-1 node, then the side-0 node, of this ring (looked up, never created):
     // Active = "no ship is using the lane"; while ships use it, the node's tl_ring_active

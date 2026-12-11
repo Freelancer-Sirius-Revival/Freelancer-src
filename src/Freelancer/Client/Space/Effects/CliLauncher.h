@@ -23,6 +23,7 @@
 #include "Common/Graphics/EngineLight.h"
 
 #include <cstddef>
+#include <vector>
 
 class CClientGameobj;     // Objects/GameObj.h
 struct GameobjEffectListStorage; // Objects/GameObj.h
@@ -30,6 +31,10 @@ struct IObjAffect; // IObjInspectImpl.h
 class CClientBeamGameobj; // Objects/Munition.h
 struct CParticleEffect;   // ParticleEffect.h
 struct ISoundSource;      // SoundManager.h
+namespace Archetype
+{
+    class CCliLauncherArchetype; // Common/CliArch.h
+}
 
 // The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher. The
 // original never builds a plain launcher; only the mine, countermeasure and gun factories do.
@@ -68,6 +73,9 @@ private:
     EffectArch* m_ConstEffectArch;              // munition companion's const effect, AddRef'd
     Archetype::Explosion* m_MunitionExplosion;   // munition explosion_arch, AddRef'd
     CParticleEffect* m_MuzzleEffect;             // live particle (PlayMuzzleFX)
+    // With FL_FIX_FLASH_EVERY_BARREL the live particles of barrels 1 and up (PlayBarrelFlashes),
+    // null where none plays; empty otherwise.
+    std::vector<CParticleEffect*> m_BarrelFlashes;
     EffectArch* m_DefaultEffectArch;            // "multi_sparks02"
     // The effect companion {arch, sound source, effect, light} the Update fills with
     // "multi_sparks02" (CliCreateEffectOneShot).
@@ -122,6 +130,13 @@ public:
     // The muzzle: the use animation, then a light from the player's cockpit or a particle
     // effect at the barrel.
     void PlayMuzzleFX();
+
+private:
+    // FL_FIX_FLASH_EVERY_BARREL: the flash particle at barrels 1 and up as well, each
+    // replacing the one that barrel showed before.
+    void PlayBarrelFlashes(Archetype::CCliLauncherArchetype* companion);
+    // The barrel flashes stopped and released (attached to nothing first when detach is set).
+    void ReleaseBarrelFlashes(bool detach);
 };
 
 // The mine dropper.

@@ -95,6 +95,14 @@ extern unsigned int g_ClassesLeftOnOldShip;
 // meet.
 extern int g_ReputationTooLowIds;
 
+// [Dealer] show_reputation_requirement of decomp_extended.ini (defined in NNDealer.cpp): the
+// reputation message names the required reputation (SetReputationRequirementText) in place of
+// g_ReputationTooLowIds.
+extern bool g_DealerShowsReputationRequirement;
+
+// Sets text to the reputation message that names feelingRequired (-1 to 1) as -100 to 100.
+void SetReputationRequirementText(CWinControl* text, float feelingRequired);
+
 class CNNDealer : public CNNInventory
 {
 public:
@@ -184,6 +192,11 @@ public:
     // table (IServerTypes.h, PlayerStatsHeader) and holds count entries.
     static void ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table);
 
+    // A purchase from this dealer's market. After one that empties the good's stock the next two
+    // refreshes of the list keep the info card: their selection still points at the sold-out
+    // good's row, whose place the next good takes.
+    void NoteBought(bool soldOut) { m_SoldOutCardRefreshes = soldOut ? 2 : 0; }
+
     bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
     CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
@@ -233,6 +246,10 @@ private:
     unsigned char m_TransferPanelHidden;
     int m_ShipHullPrice;
     int m_PlayerShipTradeInValue;                    // the partner ship's value (RestorePlayerShipView)
+    // Outermost refreshes of the market list left that keep the info card as it is
+    // (NoteBought), and the nesting depth of RefreshMarketList.
+    int m_SoldOutCardRefreshes = 0;
+    int m_MarketRefreshDepth = 0;
 
     CNNDealer(CNNDealer const&) = delete;
     CNNDealer& operator=(CNNDealer const&) = delete;

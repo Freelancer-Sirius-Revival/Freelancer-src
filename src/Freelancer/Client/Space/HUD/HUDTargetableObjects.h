@@ -322,6 +322,7 @@ private:
     Vector m_AimPoint;                             // written by UpdateAimPoint
     unsigned char m_FireAttitudeFlag;
     int m_FireAttitude;                            // -1 hostile / 0 neutral / 1 friendly
+    unsigned m_FireAttitudeID = 0;                 // the object m_FireAttitude is of, 0 none
     unsigned m_LastTargetID;
     float m_SelectPulse;                           // seconds since the target changed
     unsigned char m_PickPending;                  // OnEvent's deferred pick

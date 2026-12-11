@@ -198,6 +198,110 @@
 #define FL_FIX_NEBULA_SHELL_TINT FL_OPTIONAL_FIXES_DEFAULT
 #endif
 
+// Launcher one-shot sound. When launchers fire together, CClientEquippedObj::FireWeapons plays
+// each shared one_shot_sound once, damped by the sound's attenuation times (count - 1) and
+// placed at the mean of the first barrels, where the count adds up every launcher's projectiles
+// per fire. A single launcher with two or more barrels therefore damps its own sound as if
+// several launchers fired, and the place is off by the barrel count. The fix counts each
+// launcher once. For the player: multi-barrel launchers with a one_shot_sound play it at full
+// volume and at the launcher. Client only. Code:
+// src/Freelancer/Client/Space/Objects/EquippedObj.cpp, OneShotSoundShare.
+#ifndef FL_FIX_LAUNCHER_ONE_SHOT_SOUND
+#define FL_FIX_LAUNCHER_ONE_SHOT_SOUND FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Launcher ammunition per barrel. A player's launcher whose projectile needs ammunition takes
+// one round from the cargo per shot (CSrvLauncher::UseAmmo), however many barrels fire. The
+// fix takes one round per projectile, the launcher's projectiles per fire. For the player:
+// multi-barrel launchers use up their ammunition two or more times as fast; balance changes.
+// Server only (in single player the local server). Code:
+// src/Game/Server/Space/ServerEquip.cpp, CSrvLauncher::UseAmmo.
+#ifndef FL_FIX_LAUNCHER_AMMO_PER_BARREL
+#define FL_FIX_LAUNCHER_AMMO_PER_BARREL FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Blank faction name. The information window names a ship's faction after "Faction:"; the
+// group fc_uk_grp (ships of no faction) has a blank name (string 197510), so the line ends after
+// the label. The fix shows "None" (string 3022) for it. Client only. Code:
+// src/Freelancer/Client/NeuroNet/NNHelp.cpp, FactionNameIDs.
+#ifndef FL_FIX_BLANK_FACTION_NAME
+#define FL_FIX_BLANK_FACTION_NAME FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Trade lane lights. When a lane ring's shield goes offline (the lane is disrupted) the client
+// clears the ring's effects, its lights among them, and when the lane is restored it plays the
+// lane effects again but never brings the lights back. The fix switches the ring's lights
+// (CELightEquip) off while the lane is disrupted and on again when it is restored, in place of
+// the clearing and the replay. For the player: the lights of a disrupted lane come back on.
+// Client only. Code: src/Freelancer/Client/Space/Effects/TradeLaneRingRuntime.cpp,
+// TradeLaneSolarLaneSwitch.
+#ifndef FL_FIX_TRADE_LANE_LIGHTS
+#define FL_FIX_TRADE_LANE_LIGHTS FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Waypoint names. A waypoint is an unvisited solar to the target view and the information
+// window, so both call it "Unknown Object"; a mission waypoint is named "Waypoint" like the
+// player's own; the information window prints "PLAYER WAYPOINT" and the waypoint's place in the
+// list without a blank; for a random mission's waypoint it shows the route stop at the
+// waypoint's index, often none. The fix treats waypoints as known, names a mission waypoint
+// "Mission Waypoint" (string 1091), prints the waypoint's own number after a blank and shows the
+// route's first numbered stop. Client only. Code:
+// src/Freelancer/Client/Space/HUD/HUDTargetBase.cpp (HUDIsUnknownTarget, HUDWaypointNameIDs),
+// src/Freelancer/Client/NeuroNet/NNHelp.cpp (InfoVisitFlags, FormatPlayerWaypointNumber,
+// MissionWaypointStop).
+#ifndef FL_FIX_WAYPOINT_NAMES
+#define FL_FIX_WAYPOINT_NAMES FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Flash on every barrel. A launcher plays its flash_particle at barrel 0 only
+// (CCliLauncherFX::PlayMuzzleFX). The fix plays it at every barrel. For the player:
+// multi-barrel guns and launchers flash at each muzzle. Client only. Code:
+// src/Freelancer/Client/Space/Effects/CliLauncher.cpp, CCliLauncherFX::PlayBarrelFlashes.
+#ifndef FL_FIX_FLASH_EVERY_BARREL
+#define FL_FIX_FLASH_EVERY_BARREL FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Dynamic solar infocards. The information window takes an object's infocard from its
+// reputation vibe, which a solar a mission creates at run time (a story base) does not have, so
+// it shows none. The fix gives such a solar the ids_info of its MissionCreatedSolars.ini section
+// ([MissionCreatedSolar] by base, [MissionCreatedNonDockableSolar] by nickname), and every solar
+// without an infocard its archetype's ids_info, or else the archetype's name. For the player:
+// more solars show an infocard. Client only. Code: src/Freelancer/Client/NeuroNet/NNHelp.cpp,
+// ObjectInfocard.
+#ifndef FL_FIX_DYNAMIC_SOLAR_INFOCARDS
+#define FL_FIX_DYNAMIC_SOLAR_INFOCARDS FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Shield capacity in the info card. A shield generator's info card gives max_capacity as its
+// capacity, while the shield goes offline when its health falls to offline_threshold of it. The
+// fix shows max_capacity less its offline_threshold part cut to whole points (at least 0). For
+// the player: the capacity of every shield generator in the inventory and dealer windows is lower
+// by the offline threshold's share. Client only. Code:
+// src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp, BuildShieldGenerator.
+#ifndef FL_FIX_SHIELD_INFOCARD_CAPACITY
+#define FL_FIX_SHIELD_INFOCARD_CAPACITY FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Third-person camera motion at any frame rate. The turn of the third-person camera is limited per
+// frame by the ship's camera_angular_acceleration and camera_angular_slerp_multiplier (shiparch.ini),
+// so the camera follows the ship faster at a higher frame rate. The fix scales both limits
+// by 60 times the frame time. For the player: the camera sways as it does at 60 frames per
+// second, less above 60 and more below. Client only. Code:
+// src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp, CThirdPersonCamera::TurnAndPlace.
+#ifndef FL_FIX_CAMERA_MOTION_FRAME_RATE
+#define FL_FIX_CAMERA_MOTION_FRAME_RATE FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
+// Lights of the player's ship. A light equipment is a light source (with lightsource_cone a spot
+// light) only on the player's ship, which CCliLightEquipFX::Activate tests by comparing its host
+// with GetPlayerObjRW; while the ship is created, when its lights are activated, GetPlayerObjRW
+// does not answer it yet, so the test never holds. The fix recognises the ship by its id. For the
+// player: the lights of the player's ship light what is near it. Client only. Code:
+// src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp, CCliLightEquipFX::Activate.
+#ifndef FL_FIX_PLAYER_SHIP_LIGHTS
+#define FL_FIX_PLAYER_SHIP_LIGHTS FL_OPTIONAL_FIXES_DEFAULT
+#endif
+
 // Near-ship update once per step; on by default. Each server step CStarSystem::UpdateNearShips
 // lists every object within 10 km of a player's ship (once per player whose ship is that near)
 // and every solar with queued dock requests (once per queued request), and updates each entry

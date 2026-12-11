@@ -1,8 +1,10 @@
 // The global display and debug option table of the client: about 138 call sites in the
 // in-flight game read it as a guard ("[EFFECTS] and PARTICLES are on, so draw them").
 //
-// The table is filled once at start-up and never changed afterwards. The accessor is
-// GetGameOption; GameOption names the indices, and the defaults are in GameOptions.cpp.
+// The table is filled once at start-up. The accessor is GetGameOption; GameOption names the
+// indices, and the defaults are in GameOptions.cpp. Two keys of decomp_extended.ini change
+// entries at runtime through SetGameOption: [Hud] hide_key (HUD, DRAW MOUSE, [INTERFACE]) and
+// [TargetPanel] switch_to_target_toggles_top_down (TARGET WINDOW LOCK).
 //
 // Retail: freelancer.exe, the option table.
 
@@ -133,6 +135,9 @@ extern const int GAME_OPTION_DESC_COUNT;
 // Indices from GAME_OPT_COUNT give 0. The compare is signed: a negative index reads the
 // options-object fields in front of the array. No caller passes one.
 int GetGameOption(int index);
+
+// Writes an option; indices outside 0 to GAME_OPT_COUNT - 1 are ignored.
+void SetGameOption(int index, int value);
 
 // -------------------------------------------------------------------------------------------
 // Session/game-mode flags word. A separate global from the debug option table above (mutated at

@@ -591,8 +591,9 @@ BOOL CFLServerApp::InitInstance()
 	}
 	ReadFreelancerINI(m_ServerControl.INIPath);
 	ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
-	// Decomp-only: decomp_extended.ini ([Data] decomp_extended), relative to the data folder just
-	// opened; its keys hold their values from here on. Its error lines wait for DataConfig.
+	// Decomp-only: decomp_extended.ini in the data folder just opened and beside the EXE, or the
+	// file [Data] decomp_extended names; its keys hold their values from here on. Its log lines
+	// wait for DataConfig.
 	DecompExtended::LoadAtStart(m_ServerControl.INIPath, nullptr);
 
 	CServerConfigDlg configDlg(NULL);

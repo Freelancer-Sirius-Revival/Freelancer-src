@@ -1,12 +1,12 @@
 # decomp_extended.ini
 
-`decomp_extended.ini` holds values that the original game keeps in its code: distances, speeds, times and limits that modders change by patching the binaries. Only the decomp reads it. `freelancer.ini` names it in `[Data]` like the other data files, `decomp_extended = decomp_extended.ini`, relative to the data folder; without that line or without a key every value is the original one.
+`decomp_extended.ini` holds values that the original game keeps in its code: distances, speeds, times and limits that modders change by patching the binaries. Only the decomp reads it. Without the file or without a key every value is the original one.
 
-*File location:* any path relative to the data folder, as `freelancer.ini` names it. The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its default, commented out.
+*File location:* `decomp_extended.ini` in the data folder, beside the EXE (`freelancer.exe`, `FLServer.exe`), or both. When both exist both are read: the data folder's first, then the one beside the EXE, whose values take precedence for a key both set (a mod ships its values in the data folder, a player overrides them beside the EXE). A rejected value in the file beside the EXE leaves the data folder's value. Errors name the file they are in. The line `decomp_extended = <name or path>` in `[Data]` of `freelancer.ini` is optional: it names another file, a relative name looked for in the same two folders and read in the same order, an absolute path read alone; `decomp_extended = none` or an empty value reads no file. A log line at start names the files read (full paths), or says that none was found. The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its default, commented out; read as it is, it overrides nothing.
 
 Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; `text` takes the text as it is, without quotes; `colour` takes `r, g, b` or `r, g, b, a` with each component from 0 to 255, as the data files write colours (a colour without alpha in its range keeps its alpha; `r, g, b` for a key with alpha keeps the default's); `enum` takes one of the names in its range; `flags` takes any of the names in its range separated by commas, or nothing; `int list` takes whole numbers separated by commas. Names are not case-sensitive. A value outside its range, of the wrong type, or under an unknown section or key is logged once through FDUMP as an error (file, section, key, value and what is allowed) and the default stays. A key given twice takes the last line. *Read by* names the side that uses the value; *must match* means client and server each read their own file and have to hold the same value for the game to stay in step.
 
-*When it is read:* once, at process start, wherever the line stands in `[Data]`. `freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` reads it once it has opened the data folder. A DLL that loads later takes the values when it loads. Error lines reach the game's log once the log is set up (`[Error]` in `freelancer.ini`; on the server, when the server starts).
+*When it is read:* once, at process start. `freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` reads it once it has opened the data folder. A DLL that loads later takes the values when it loads. Its log lines reach the game's log once the log is set up (`[Error]` in `freelancer.ini`; on the server, when the server starts).
 
 This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are written by `tools/decomp_extended/generate.py` from the key tables in the code ([DecompExtended.h](../../src/include/Common/DecompExtended.h)).
 
@@ -47,6 +47,8 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `show_region` | bool | true | - | true, false | client | The system arrival caption of the original systems names the region ('<system> System, <region> Space'); off, it names the system alone. | [NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalText.cpp) |
 | `region_source` | enum | table | - | one of table, system_name_plus_one | client | Region name of the system arrival caption: table (one of four region strings for the original systems by their strid_name, none for other systems) or system_name_plus_one (the string after each system's strid_name, which every system then needs). | [NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalText.cpp) |
 | `system_name_ids_offset` | int | 0 | string ids | -1048575 to 1048575 | client | Added to a system's strid_name for the name its arrival caption shows; 1 shows the string after it. | [NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalText.cpp) |
+| `show_zone_names` | bool | false | - | true, false | client | The arrival caption names each zone with a name (nebulae, asteroid fields) the player's ship enters or leaves: 'Entering <zone>', 'Leaving <zone>'. Checked once a second. | [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp) |
+| `zone_names_caps` | bool | false | - | true, false | client | The show_zone_names captions are in capitals, as the system arrival caption is. | [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp) |
 
 ## `[AsteroidField]`
 
@@ -60,6 +62,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `distance_scale` | float | 1 | factor | at least 0 | client | Factor on the fill_dist of every asteroid field, on top of the asteroid detail option: above 1 the static asteroids and the billboards round the camera reach farther, at a cost in frame rate. In multiplayer this gives the player asteroids drawn farther away; servers that forbid it need their own check. | [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) |
 | `cube_view_test` | bool | true | - | true, false | client | Each asteroid cube of a field's near field is tested against the view and drawn only in it, and the cubes near the edge of the near field fade in; otherwise every cube in reach is drawn and none fades. | [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) |
 | `blend_switch` | bool | true | - | true, false | client | Each asteroid cube of a field's near field switches to blended render states while it fades in and to opaque ones otherwise; otherwise the cubes keep the render states the draw before left. | [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) |
 | `draw_near_field` | bool | true | - | true, false | client | The static asteroids around the camera in an asteroid field are drawn; otherwise only the field's dynamic asteroids, billboards and bands. In multiplayer this gives the player a clear view through asteroid fields when off; servers that forbid it need their own check. | [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) |
@@ -123,6 +126,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `input_width` | float | 0.46 | screen units | at least 0 | client | Width of the chat input line; the line stays centred. | [ChatInit.cpp](../../src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp) |
 | `input_height` | float | 0.065 | screen units | at least 0 | client | Height of the chat input line. | [ChatInit.cpp](../../src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp) |
 | `input_max_chars` | int | 80 | characters | 1 to 400 | client | Most characters a chat message takes. The server joins the sender's name and the message in a 1024-byte buffer, which sets the limit. | [ChatInit.cpp](../../src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp) |
+| `input_history_keys` | bool | false | - | true, false | client | In the chat input line Ctrl+Up and Ctrl+Down step back and forth through the lines sent in this session (of two characters or more) that start with the text left of the cursor; false lets them switch the chat target as Up and Down do. | [ChatTextInputDisplay.cpp](../../src/Freelancer/Client/NeuroNet/Chat/ChatTextInputDisplay.cpp) |
 
 ## `[Cinematics]`
 
@@ -149,6 +153,10 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `jump_target_separator` | text | - | - | any text, up to 15 characters | server | Appended to a jump gate's or jump hole's target system msg_id_prefix where NPC voice lines name it as a place. | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
 | `short_faction_suffix` | text | _short | - | any text, up to 31 characters | server | Appended to a faction's msg_id_prefix (faction_prop.ini), or to short_faction_fallback, for the short faction name in NPC voice lines. | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
 | `short_faction_fallback` | text | gcs_refer_faction_player | - | any text, up to 63 characters | server | Voice line name for a faction without a msg_id_prefix, before short_faction_suffix. | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
+| `player_faction` | text |  | - | any text, up to 63 characters | server | Faction NPCs name in the player's call sign (Freelancer Alpha 1-1): a faction nickname of faction_prop.ini such as li_n_grp, or player for the short_faction_fallback line (Freelancer); empty names the faction the player is affiliated with. On a multiplayer server every player gets it. | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
+| `player_formation` | int | 1 | formation designation | 1 to 99 | server | Formation designation in the player's call sign: the number NN of the gcs_refer_formationdesig_NN voice lines (1 Alpha, 2 Beta, ... 13 Omega, 14 Red to 21 Yellow, 22 Matsu to 29 Yanagi). | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
+| `player_number` | int | -1 | number | -1 to 20 | server | First number of the player's call sign (Alpha 1-1); -1 takes it from the player's id (1 to 20). | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
+| `player_second_number` | int | 1 | number | 0 to 20 | server | Number after the dash in the player's call sign (Alpha 1-1). | [GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp) |
 | `broadcast_distance` | float | 10000 | m | at least 0 | server | Distance from the sender within which players hear a broadcast comm. | [StarSystemEvents.cpp](../../src/Game/Server/Space/StarSystemEvents.cpp) |
 
 ## `[Connections]`
@@ -200,7 +208,10 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 |---|---|---|---|---|---|---|---|
 | `held_fire_launches_missiles` | bool | false | - | true, false | client | Holding the fire key also fires the active missile launchers every frame; otherwise it fires the guns only. In multiplayer this gives the player missiles fired every frame while the fire key is held; servers that forbid it need their own check. | [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp) |
 | `level_camera_toggle` | bool | true | - | true, false | client | The level-camera key switches the level camera on and off; otherwise it keeps the current state. | [ThirdPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp) |
+| `radio_key_hails` | bool | false | - | true, false | client | The RADIO key of keymap.ini (USER_RADIO, P in the stock file) hails the target ship as the target panel's comm button does; false leaves the key without effect. keylist.ini needs a USER_RADIO entry for the key to show in the controls options. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
+| `diagonal_strafe` | bool | false | - | true, false | client | A left or right strafe key held together with an up or down strafe key strafes diagonally, with the force of one strafe; otherwise the last key pressed decides. In multiplayer this gives the player diagonal strafing, which the stock game does not allow. | [HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp) |
 | `auto_level_toggle` | bool | true | - | true, false | client | The auto-level key switches auto-level on and off; otherwise it keeps the current state. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
+| `roll_in_mouse_flight` | bool | false | - | true, false | client | The roll keys roll the ship also while it is steered by mouse flight; otherwise mouse flight holds the roll at zero. In multiplayer this gives the player rolling while steering with the mouse, which the stock game does not allow. | [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp) |
 
 ## `[Countermeasure]`
 
@@ -263,6 +274,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `unsellable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the commodity and equipment dealers refuse to buy from the player. The refusal shows the engine message for every class. Without engine, an engine can be sold and the ship is then without one; the server has no engine rule. | [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp) |
 | `untransferable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the ship dealer refuses to move between the old and the new ship. The refusal shows the engine message for every class. | [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp) |
 | `reputation_too_low_ids` | int | 1564 | string id | 0 to 1048575 | client | Message the equipment and ship dealers show for a good or ship whose required reputation the base does not meet. | [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp) |
+| `show_reputation_requirement` | bool | false | - | true, false | client | The equipment and ship dealers' message for a good or ship whose required reputation the base does not meet names that reputation (-100 to 100) in an English text, in place of reputation_too_low_ids. | [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp) |
 
 ## `[Display]`
 
@@ -297,6 +309,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `gun_light_every_camera` | bool | false | - | true, false | client | The muzzle light of a gun's light_anim on the player's own ship shows in every camera, together with the gun's flash particle. Off: the light only from the cockpit camera, in place of the particle. | [CliLauncher.cpp](../../src/Freelancer/Client/Space/Effects/CliLauncher.cpp) |
+| `distance_scale` | float | 1 | factor | at least 0 | client | Factor on both pbubble distances of every effect type (effects.ini): above 1 particle and beam effects such as shots, engine trails, explosions and jump holes are drawn from farther away. In multiplayer this gives the player effects seen from farther away; servers that forbid it need their own check. | [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp) |
 | `max_time_after_stop` | float | 1 | s | at least 0.01 | client | A particle effect that is stopped emits no more particles and is removed after this time at most, with the particles it still draws; a shorter remaining run time is kept. | [ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp) |
 
 ## `[Equipment]`
@@ -324,7 +337,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `flare_glow_scale` | float | 1 | factor | at least 0 | client | Factor on the glow colour of a light equipment's flare (running lights) where its flare cone does not fade it. A glow colour component above 1 after it overflows. | [ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp) |
-| `light_sources_on_every_ship` | bool | false | - | true, false | client | The light equipment of every ship is a light source that lights what is near it (a spot light with lightsource_cone, else a point light; the light source does not blink); otherwise only the player's ship has such lights. | [ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp) |
+| `light_sources_on_every_ship` | bool | false | - | true, false | client | The light equipment of every ship is a light source that lights what is near it (a spot light with lightsource_cone, else a point light; the light source does not blink). False leaves the light equipment of the other ships as flares only; the player's ship lights its surroundings only in a build with the player ship lights fix (FL_FIX_PLAYER_SHIP_LIGHTS), as the original never recognises it in time. | [ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp) |
 
 ## `[FLServer]`
 
@@ -399,15 +412,20 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `max_anisotropy` | int | 1 | - | 1 to 16 | client | Default degree of anisotropic filtering; takes effect with an anisotropic filter and must not exceed what the card supports. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `tga_24bit_source_format` | bool | true | - | true, false | client | 24-bit TGA textures get the texture format the renderer picks for 24-bit images; false gives them the 32-bit one. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `adapter` | int | 0 | adapter number | at least 0 | client | Display adapter (monitor) the game renders on, 0 the main one; a number without an adapter uses 0. Full screen shows on that monitor; a window stays where Windows places it. The video memory check at start-up measures the main adapter whatever this says. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
+| `multisample_count` | int | 0 | samples per pixel | 0 to 16 | client | Anti-aliasing: the picture is drawn with this many samples per pixel (2, 4, 8 or 16 on most cards); 0 or 1 draws without. A count the card does not offer for the display mode is logged and drawn without. Takes effect when the display mode is set. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `frame_cap_sleep` | bool | true | - | true, false | client | While the frame-rate cap holds the next frame back, the game sleeps 1 ms between its checks of the time; false checks without sleeping, which keeps one processor core fully busy. | [FrameTimer.cpp](../../src/Freelancer/Client/Core/FrameTimer.cpp) |
-| `defaults_by_cpu_speed` | bool | true | - | true, false | client | The graphics settings the game picks without saved options (first start) are lowered for a CPU of 1000 MHz or less; false rates every CPU as fast. | [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp) |
+| `defaults_by_cpu_speed` | bool | true | - | true, false | client | The graphics settings the game picks without saved options (first start) are lowered for a CPU of 1000 MHz or less; false rates every CPU as fast and skips the speed test at the first start. | [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp) |
 | `gamma_min` | double | 1 | gamma | at least 0.1 | client | Display gamma with the gamma slider of the options at its lowest setting; the slider adds 0 to 1. Takes effect in full screen. | [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp) |
+| `character_detail_scale` | float | 1 | factor | at least 0.01 | client | Factor on the distances at which the characters of bases and cutscenes switch to a coarser level of detail and stop being drawn: above 1 they keep their detail farther away. | [CharacterObject.cpp](../../src/Freelancer/Client/GameFlow/CharacterObject.cpp) |
+| `base_fps_cap_from_slider` | bool | true | - | true, false | client | In a base, and in its cutscenes, the frame rate is capped at 20 or 30 frames per second while the performance setting fps_20_cap or fps_30_cap of rtcslider.ini is in force; false keeps max_fps there as in space. | [GF.cpp](../../src/Freelancer/Client/GameFlow/GF.cpp) |
 | `max_fps` | float | 200 | frames per second | at least 1 | client | Frame-rate limit of the client while neither of the performance settings fps_20_cap and fps_30_cap (rtcslider.ini) is in force. The client waits between frames until 1/max_fps seconds have passed. | [RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp) |
 
 ## `[Group]`
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `hostile_members_shown_neutral` | bool | false | - | true, false | client | Players of the player's group whose reputation makes them hostile are shown and treated as neutral: contact and cursor colour, attack marks, battle music, the information window and the key that targets the nearest enemy; false shows them hostile. | [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp) |
+| `formation_with_hostile_members` | bool | false | - | true, false | client | In multiplayer the player can join the formation of a member of his group whose reputation makes him hostile; false refuses a hostile leader as the original does. | [FormationBehavior.cpp](../../src/Game/Common/AI/Behaviors/FormationBehavior.cpp) |
 | `max_members` | int | 8 | players | at least 1 | server | Most players in one multiplayer group. | [FLChatServer.cpp](../../src/Game/Server/FLChatServer.cpp) |
 | `block_invites_on_mission` | bool | true | - | true, false | server | A player on a group mission can neither be invited into a group nor accept an invitation. Off: both are allowed, and one group can hold members of different missions. | [FLChatServer.cpp](../../src/Game/Server/FLChatServer.cpp) |
 
@@ -415,7 +433,9 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `hide_key` | int | 0 | virtual-key code | 0 to 254 | client | Key that hides the interface for screenshots, pressed without Shift, Ctrl or Alt: the first press hides the HUD (on a base the whole interface with the cursor), the second the cursor, the third shows both again. A Windows virtual-key code, for example 123 for F12; 0 for none. A key bound in keymap.ini loses that binding. | [KeyMap.cpp](../../src/Freelancer/Client/Interface/KeyMap.cpp) |
 | `other_buttons_through_windows` | bool | false | - | true, false | client | Mouse buttons other than the left one are not taken by the HUD or menu window under the cursor and reach their key bindings, so the fire button fires over the HUD. A window that holds the mouse (a dragged slider, an open list) still gets them. In multiplayer this gives the player fire while the mouse is over a HUD window; servers that forbid it need their own check. | [Win3D.cpp](../../src/Freelancer/Client/Interface/Win3D.cpp) |
+| `player_cursor_colours` | bool | false | - | true, false | client | The targeting cursor over another player's ship takes the colour the contact list gives him: purple when he has asked to trade, pink when he is in the player's group; otherwise the attitude colours. | [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp) |
 | `offscreen_arrow_fade_distance` | float | 1500 | m | at least 0 | client | Distance beyond which the off-screen arrow of a contact that is neither the target nor loot fades out, by 0.001 per metre. | [HUDTargetableObjectsOffScreen.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsOffScreen.cpp) |
 | `default_radar_range` | float | 2500 | m | at least 0 | client | Radar range of a ship without a scanner. A scanner whose range is below it limits the contact list, the cursor and the pick to its range; a scanner at or above it does not. | [HUD_ContactList.cpp](../../src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp) |
 | `player_name_drop` | double | 0.004 | interface units | any | client | How far a player's name sits lower than other names, in the contact list rows and in the target window's name lines. | [HUD_ContactList.cpp](../../src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp) |
@@ -424,6 +444,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `group_member_attitude` | bool | false | - | true, false | client | The information window gives GROUP MEMBER (string 1551) as the attitude of a player of the player's group instead of his attitude towards the player. | [NNHelp.cpp](../../src/Freelancer/Client/NeuroNet/NNHelp.cpp) |
 | `base_commodities` | bool | true | - | true, false | client | The information window and the nav map's info card list the commodities a visited base sells and buys. | [NNHelp.cpp](../../src/Freelancer/Client/NeuroNet/NNHelp.cpp) |
 | `base_equipment` | bool | true | - | true, false | client | The information window and the nav map's info card list the equipment a visited base sells. | [NNHelp.cpp](../../src/Freelancer/Client/NeuroNet/NNHelp.cpp) |
 | `base_ships` | bool | true | - | true, false | client | The information window and the nav map's info card list the ships a visited base sells. | [NNHelp.cpp](../../src/Freelancer/Client/NeuroNet/NNHelp.cpp) |
@@ -432,6 +453,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `sector_letter_first` | bool | false | - | true, false | client | Sector names put the column letter before the row number ('Sector C4'); false writes the number first ('Sector 4C'). | [MiscUtil.cpp](../../src/Freelancer/Client/Common/MiscUtil.cpp) |
 | `base_bar_animation_time` | float | 0.3 | s | 0.001 to 60 | client | Time the navigation bar on a base takes to slide and scale its buttons and service tabs in and out. | [NavBar.cpp](../../src/Freelancer/Client/GameFlow/NavBar.cpp) |
 | `icon_texture_inset` | float | 0.00390625 | texture coordinates | at least 0 | client | Amount cut from each side of a button icon's texture tile before it is drawn; at half the tile's size or more the icon turns mirrored. | [ButtonMontage.cpp](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp) |
 | `pulse_only_while_hovered` | bool | true | - | true, false | client | Buttons that pulse on mouse-over (the NeuroNet icons and others) pulse only while the mouse is over them; false makes them pulse all the time. | [NNButtonControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp) |
@@ -446,6 +468,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `wire_line_width` | float | 0.003 | screen units | at least 0 | client | Width of the lines that frame the NeuroNet panels (the wire boxes). | [WireControls.cpp](../../src/Freelancer/Client/Interface/Controls/WireControls.cpp) |
 | `menu_button_text_colour` | colour | 135, 195, 224 | - | r, g, b, each 0 to 255 | client | Text colour of the text buttons of the start menu pages while the mouse is not over them. | [UITextMsgButton.cpp](../../src/Freelancer/Client/Interface/UIPage/UITextMsgButton.cpp) |
 | `menu_button_disabled_text_colour` | colour | 128, 128, 128 | - | r, g, b, each 0 to 255 | client | Text colour of the text buttons of the start menu pages that cannot be chosen. | [UITextMsgButton.cpp](../../src/Freelancer/Client/Interface/UIPage/UITextMsgButton.cpp) |
+| `wheel_scrolls_lists` | bool | false | - | true, false | client | The mouse wheel scrolls the list or text under the cursor by two lines a notch (dealer and inventory lists, the job board, info cards, the chat history and the other windows with a scroll bar). A window that uses the wheel itself (the ship preview) keeps it. In space the wheel works the throttle as before unless a window such as the inventory or the nav map is open. | [Win3D.cpp](../../src/Freelancer/Client/Interface/Win3D.cpp) |
 | `load_save_button_half_width` | float | 0.089 | screen units | at least 0 | client | Half the width of the area that takes clicks on each button of the load and save page. | [NNLoadSave.cpp](../../src/Freelancer/Client/NeuroNet/NNLoadSave.cpp) |
 | `neuronet_bar_animation_time` | float | 0.3 | s | 0.001 to 60 | client | Time the NeuroNet button bar in space takes to slide and scale its buttons in and out. | [NNMainButton.cpp](../../src/Freelancer/Client/NeuroNet/NNMainButton.cpp) |
 | `pause_menu_in_space_multiplayer` | bool | true | - | true, false | client | The pause menu opens in space in multiplayer; off, it opens only while docked there. Single player is not affected. | [NNPause.cpp](../../src/Freelancer/Client/NeuroNet/NNPause.cpp) |
@@ -455,6 +478,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `equipment_stats` | bool | true | - | true, false | client | An item's info card in the inventory and dealer windows lists the values of its archetype (damage, range, capacity, ...); false leaves them out. | [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp) |
+| `extra_equipment_stats` | bool | false | - | true, false | client | Those info cards also list the values of power plants (capacity, charge rates), engines (top speed with the player's ship, cruise charge time), scanners (range, cargo scan range), tractor beams (range, reach speed) and armour (hull bonus). An item whose name holds a non-breaking space shows n/a for them. | [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp) |
 | `cargo_space_decimals` | bool | false | - | true, false | client | The cargo bar's tool tip shows free and total cargo space with decimals (as 12.5) instead of cut to whole units; the text of string 1179 stays, its %d are shown as decimals. | [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp) |
 | `class_in_item_name` | bool | true | - | true, false | client | Weapon and equipment rows of the inventory and dealer lists add " (Class n)" to the item's name, n from its hardpoint type. | [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp) |
 | `class_number_in_item_name` | bool | true | - | true, false | client | The class text of class_in_item_name holds the number; false leaves " (Class )". | [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp) |
@@ -501,6 +525,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `stream_source_errors` | bool | true | - | true, false | client | A failed vertex stream bind in the renderer is written to FLSpew.txt. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `spew_log` | bool | true | - | true, false | client | The game writes its log FLSpew.txt into the user's local data folder; false writes none, and crash reports then carry no log. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `spew_file` | text | FLSpew.txt | - | a file or folder name, no path, up to 63 characters | client | File name of the game's log in the user's local data folder. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
+| `spew_to_console` | bool | false | - | true, false | client | The game opens a console window at start and writes its log lines there too, whether or not spew_log writes the file. Closing that window ends the game. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `warn_missing_start_location` | bool | true | - | true, false | client | Entering a base for which the server set no start room writes the warning 'Failed to get start location' to FLSpew.txt (with a local server only); false leaves the line out. | [LocationController.cpp](../../src/Freelancer/Client/GameFlow/LocationController.cpp) |
 | `warn_internal_on_hardpoint` | bool | true | - | true, false | client and server | On: a loadout item of internal equipment that names a hardpoint writes a warning to the log. | [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp) |
 
@@ -518,6 +543,8 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `show_single_player_buttons` | bool | true | - | true, false | client | The main menu shows NEW GAME and LOAD GAME; false leaves their places in the column empty. | [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp) |
 | `show_multiplayer_button` | bool | true | - | true, false | client | The main menu shows MULTIPLAYER; false leaves its place in the column empty. | [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp) |
 | `version_format_ids` | int | 1271 | string id | 0 to 1048575 | client | Format of the version line of the main menu and the server list; the string has to hold two %d (major and minor version). | [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp) |
+| `intro_bases` | int | 3 | bases | 0 to 99 | client | Number of intro bases the main menu picks its scene from at random: Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from Intro1_Base on up to the first that is missing. | [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp) |
+| `new_intro_each_visit` | bool | false | - | true, false | client | Each return to the main menu picks a new intro scene at random; false keeps the one picked at start-up for the whole session. | [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp) |
 | `show_online_notice` | bool | true | - | true, false | client | MULTIPLAYER in the main menu shows the online-play notice until it has been accepted once per run; false goes on without it. | [TypeSelect.cpp](../../src/Freelancer/Client/Interface/Pages/TypeSelect.cpp) |
 | `multiplayer_server_list` | enum | ask | - | one of ask, lan, internet | client | Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan or internet (without the prompt). | [TypeSelect.cpp](../../src/Freelancer/Client/Interface/Pages/TypeSelect.cpp) |
 
@@ -558,6 +585,9 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `speed_min` | float | 0.25 | factor | at least 0 | client | Mouse speed multiplier with the mouse speed slider of the options at its lowest setting. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 | `speed_span` | float | 1.75 | factor | at least 0 | client | How much the mouse speed multiplier rises from the lowest to the highest setting of the mouse speed slider (speed_min + speed_span at the top). | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 | `cursor_speed` | double | 0.00125 | surface widths per count | at least 0 | client | Cursor movement per mouse count as a fraction of the screen width, multiplied by the mouse speed option (0.00125 moves 1 pixel per count at 800 pixels). | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
+| `hide_cursor_outside_window` | bool | false | - | true, false | client | In a window the game's cursor is not drawn while it is outside the window, and the Windows cursor is shown only outside it, which stops it flickering at the window's edges. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
+| `touchpad_scrolling` | bool | false | - | true, false | client | The game also takes the wheel messages of its window, which carry the scrolling of touchpads that DirectInput does not see; the mouse wheel keeps working. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
+| `confine_cursor` | bool | false | - | true, false | client | In a window the game's cursor stops at the window's edge; false lets it leave the window for the desktop there. Full screen keeps it inside either way. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 
 ## `[NavMap]`
 
@@ -620,7 +650,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `list_server_exit_wait` | int | -1 | ms | at least -1 | client | At exit, how long the game waits for each list-server thread to end; -1 waits without end. With a limit a hung thread no longer blocks the exit, but it may still run while the game unloads. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
+| `steady_position_updates` | bool | false | - | true, false | client | In multiplayer the game sends its ship's position to the server at least every 2 s, when engine kill is switched and when the ship has turned noticeably, but never more often than every 40 ms (750 ms in a trade lane). Against jitter at high or uneven frame rates. | [ClientObjDB.cpp](../../src/Freelancer/Client/Space/Objects/ClientObjDB.cpp) |
 | `max_server_packet_size` | int | 102400 | bytes | 10240 to 16777216 | server | Largest packet the server sends to a client; a larger one (a character with very many cargo or visit entries) is not sent. | [Transport.cpp](../../src/Network/RemoteClient/Transport.cpp) |
 | `max_client_packet_size` | int | 10240 | bytes | 10240 to 16777216 | client | Largest packet the game sends to the server; a larger one is not sent. | [RemoteServerConnection.cpp](../../src/Network/RemoteServer/RemoteServerConnection.cpp) |
 
@@ -789,6 +819,13 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 |---|---|---|---|---|---|---|---|
 | `always_scan` | bool | false | - | true, false | client and server | On: every ship's scanner refreshes its contact list each tick, also on NPC ships in the server and on the ships a process updates in reduced form; NPC countermeasure droppers then see incoming missiles. Costs one range query per ship per tick. | [EScanner.cpp](../../src/Game/Common/Equipment/EScanner.cpp) |
 
+## `[Screenshots]`
+
+| Key | Type | Default | Unit | Range | Read by | Description | Declared in |
+|---|---|---|---|---|---|---|---|
+| `format` | enum | bmp | - | one of bmp, png, jpg | client | File format of the screen shots: bmp, png or jpg. | [MainCommandHandler.cpp](../../src/Freelancer/Client/Core/MainCommandHandler.cpp) |
+| `name_with_place` | bool | false | - | true, false | client | The file name of a screen shot carries the player's ship, base and system after the number (screen12 - Patriot - Manhattan - New York); false names it screen12 only. | [MainCommandHandler.cpp](../../src/Freelancer/Client/Core/MainCommandHandler.cpp) |
+
 ## `[Server]`
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
@@ -800,6 +837,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `direct_servers` | text |  | - | names separated by commas, up to 511 characters | client | Servers, as host:port separated by commas, that the multiplayer server list asks directly at every start, as the -s switch of the command line does for one server. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `version_filter_starts_on` | bool | false | - | true, false | client | The multiplayer server list opens the first time with its filter on servers of this client's version switched on; false starts it off. The filter dialog changes it as before. | [PageServerSelect.cpp](../../src/Freelancer/Client/Interface/Pages/PageServerSelect.cpp) |
 
 ## `[ShipDealer]`
@@ -821,6 +859,10 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 |---|---|---|---|---|---|---|---|
 | `fixed_camera_distance` | bool | true | - | true, false | client | The ship previews of the ship dealer, the ship trader and the inventory frame every ship at camera_distance; false frames each ship to its own size. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
 | `camera_distance` | float | 14 | m | at least 0 | client | Radius those ship previews frame while fixed_camera_distance is on; a larger value moves the camera further out. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
+| `zoom_speed` | float | 0 | m per wheel notch | at least 0 | client | Distance one notch of the mouse wheel moves the camera of a ship preview (ship dealer, ship trader, inventory) towards the ship, the other way away from it; 0 leaves the wheel to the interface. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
+| `zoom_inverse` | bool | false | - | true, false | client | The mouse wheel zooms a ship preview the other way round. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
+| `zoom_min_distance` | float | 0 | m | any | client | Nearest the wheel zoom brings the camera to the ship's centre; below 0 the camera passes through the ship. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
+| `zoom_max_distance` | float | 100 | m | any | client | Farthest the wheel zoom moves the camera from the ship's centre. | [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp) |
 
 ## `[Sound]`
 
@@ -859,6 +901,12 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `near_zone_distance` | float | 2000 | m | at least 0 | server | Distance from a player (or from the point past a lane end) within which population_additive zones spawn their encounters; at most 20 such zones count. | [SpacePop.cpp](../../src/Game/Content/SpaceSupport/SpacePop.cpp) |
 | `lane_end_populate_distance` | float | 1200 | m | any | server | Distance past a trade lane's end ring of the point that is populated when a player enters the lane. | [SpacePop.cpp](../../src/Game/Content/SpaceSupport/SpacePop.cpp) |
 
+## `[Startup]`
+
+| Key | Type | Default | Unit | Range | Read by | Description | Declared in |
+|---|---|---|---|---|---|---|---|
+| `play_movies` | bool | true | - | true, false | client | The movies that the [Startup] movie_file lines of freelancer.ini name (the intro movies) play at start; false skips them. | [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) |
+
 ## `[StatusPanel]`
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
@@ -874,6 +922,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `show_nanobot_icon` | bool | true | - | true, false | client | Shows the nanobot icon. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `show_battery_icon` | bool | true | - | true, false | client | Shows the shield battery icon. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `special_mode_captions` | bool | true | - | true, false | client | Shows the mouse flight, turret view and rear view captions and the key hint under them (the docking and trade lane captions stay). | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
+| `show_refire_delay` | bool | false | - | true, false | client | The weapon list shows the seconds until each weapon with a refire delay of 1 s or more can fire again, after its ammunition count (12--3.5); the list refreshes every refresh_interval. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 
 ## `[Steering]`
 
@@ -933,9 +982,11 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `name_typewriter` | bool | true | - | true, false | client | The target panel types the target's name and sub-target name out at 20 ms per character; false shows them whole at once. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
+| `subtarget_buttons_capital_only` | bool | true | - | true, false | client | The previous and next sub-target buttons of the target panel show for capital ships only among ships; false shows them for every ship with sub-targets (fighters' weapons and equipment as well). | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
 | `animation_time` | float | 0.3 | s | 0.01 to 10 | client | Length of the target panel's minimize and maximize animation. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
 | `subtarget_flash_duration` | float | 0.6 | s | 0.01 to 10 | client | Length of the shrinking red bracket round a newly selected sub-target in the target panel's view. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
 | `always_show_wireframe` | bool | false | - | true, false | client | The expanded target panel draws the target's wireframe behind the contact list and formation list too; the target view button is hidden and a double click on a contact no longer switches to it. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
+| `switch_to_target_toggles_top_down` | bool | false | - | true, false | client | The switch-to-target key and button flip the target view between the view from behind and the top-down view while the expanded panel shows the target (with always_show_wireframe: whatever it shows). The view starts as the TARGET WINDOW LOCK option of freelancer.ini [Developer] sets it. | [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp) |
 | `catch_mouse` | bool | true | - | true, false | client | The expanded target panel catches the mouse over its view; false lets clicks there through to the flight view and stops sub-target picking in the panel. | [HUDTargetBase.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetBase.cpp) |
 | `zero_health_part_colour` | enum | flashing | - | one of flashing, blue, amber, chrome | client | Colour of a piece of equipment at zero health (destroyed or with hit_pts = 0) in the target view: flashing (the damage colour), blue (the undamaged colour), amber or chrome (the HUD colour). | [HUDTargetBase.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetBase.cpp) |
 
@@ -981,6 +1032,9 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 |---|---|---|---|---|---|---|---|
 | `camera_pitch_max` | float | 60 | degrees | 0 to 90 | client | Highest pitch the turret camera turns up to. | [TurretCamera.cpp](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp) |
 | `camera_pitch_min` | float | -60 | degrees | -90 to 0 | client | Lowest pitch the turret camera turns down to. | [TurretCamera.cpp](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp) |
+| `wheel_zoom` | bool | false | - | true, false | client | In the turret view the mouse wheel moves the camera nearer to the ship (wheel down) or farther away (wheel up) in place of the throttle: by a factor of 1.5 a notch up to 5000 m, by 1.1 beyond; with Shift by 10000 m, Ctrl 1000 m, Alt 100 m, Shift+Ctrl 10 m, Ctrl+Alt 1 m. The distance returns to the camera file's tether when the view closes. In multiplayer this gives the player a view of the surroundings from far away; servers that forbid it need their own check. | [TurretCamera.cpp](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp) |
+| `wheel_zoom_max_distance` | float | 200000 | m | at least 0 | client | Farthest the wheel_zoom moves the turret camera behind the ship. | [TurretCamera.cpp](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp) |
+| `wheel_zoom_inverse` | bool | false | - | true, false | client | Reverses the wheel_zoom directions: wheel up moves the camera nearer. | [TurretCamera.cpp](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp) |
 | `steering_keys_turn_camera` | bool | true | - | true, false | client | In the turret view the steering keys turn the camera; otherwise they steer the ship. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `mouse_flies_ship` | bool | false | - | true, false | client | In the turret view mouse flight steers the ship and the mouse no longer turns the turret camera; otherwise the mouse turns the camera. | [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp) |
 | `suspend_auto_level` | bool | false | - | true, false | client | Auto level is off while the turret view is up, so the ship does not roll back level under the turning camera; leaving the view restores the player's auto level setting. | [SpaceApp.cpp](../../src/Freelancer/Client/Space/SpaceApp.cpp) |

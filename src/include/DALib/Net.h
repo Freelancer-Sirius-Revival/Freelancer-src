@@ -349,9 +349,6 @@ public:
     IGunConnection::ConnectStatus GetStatus();
     void Update();
     static void Shutdown();
-    // How long Shutdown waits for each worker thread, in milliseconds (INFINITE without
-    // end, the default). Decomp-only: freelancer.exe sets it from decomp_extended.ini.
-    static void SetShutdownWait(unsigned long milliseconds);
 
     // Inline: freelancer.exe exports its own copies of these four.
     IGunConnection* GetConnection()

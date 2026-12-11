@@ -90,6 +90,9 @@ public:
     void Update() override;
     void Draw() override;
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    // With [ShipPreview] zoom_speed the wheel moves the camera towards or away from the ship;
+    // otherwise the base class's answer.
+    bool MouseWheelEvent(int value) override;
 
     // Clear the selection and the drag state; frame nothing.
     void Reset();
@@ -172,6 +175,10 @@ private:
     Vector m_ViewOffset;
     int m_ScreenRect[4];                         // left, top, right, bottom
     float m_Distance;                            // camera distance
+    // The camera distance PlaceCamera chose, and how far the wheel zoom has moved the camera
+    // from it (MouseWheelEvent); SetInstance zeroes the zoom.
+    float m_FramedReach;
+    float m_ZoomOffset;
     Vector m_Center;                           // bounds centre
     float m_FovY;
     long m_Instance;                             // the framed engine instance (-1)

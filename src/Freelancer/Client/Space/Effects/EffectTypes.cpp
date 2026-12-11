@@ -9,6 +9,7 @@
 #include "EffectTypes.h"
 
 #include "Common/INIReader.h"
+#include "Common/DecompExtended.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Core/PerfOptions.h"
@@ -39,7 +40,21 @@ namespace
         "EFT_LOD_SMALL_DISTANT",
     };
 
+    const DecompExtended::CKey EFFECT_TYPE_KEYS[] = {
+        DecompExtended::Float("Effects", "distance_scale", &g_EffectDistanceScale, 1.0f,
+                              DecompExtended::SIDE_CLIENT, "factor",
+                              "Factor on both pbubble distances of every effect type "
+                              "(effects.ini): above 1 particle and beam effects such as shots, "
+                              "engine trails, explosions and jump holes are drawn from farther "
+                              "away. In multiplayer this gives the player effects seen from "
+                              "farther away; servers that forbid it need their own check.")
+            .AtLeast(0.0),
+    };
+
+    DecompExtended::CRegistration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
 } // namespace
+
+float g_EffectDistanceScale = 1.0f;
 
 // An initialised table, no run-time seeding; [EffectType] sections overlay it in place. The
 // rows are the original's values.

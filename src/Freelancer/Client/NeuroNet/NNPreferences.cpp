@@ -704,6 +704,10 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
             if (m_AudioOptions[index].ID == 0x539)
                 StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+            if (m_AudioOptions[index].ID == IDS_INTERFACE_VOLUME)
+                StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+            if (m_AudioOptions[index].ID == IDS_AMBIANCE_VOLUME)
+                StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
         }
         return 0;
     }
@@ -1048,6 +1052,8 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
     StopUISoundSlot(UI_SOUND_VOICE_TEST);
     StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
     return true;
 }
 
@@ -1878,6 +1884,8 @@ void CNNPreferences::TakeSnapshot()
     StopUISoundSlot(UI_SOUND_VOICE_TEST);
     StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
 }
 
 // Retail: 0x004b2540
@@ -2220,12 +2228,10 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (row < 0)
                 break;
 
-            // The music preview plays only when no background music is bound.
-            ISoundSource* source = nullptr;
-            if (!BindClientBackgroundMusic(&source))
+            // The music preview plays only when no background music plays (none is bound, or
+            // it has ended).
+            if (!IsClientBackgroundMusicPlaying())
                 PlayUISoundSlotLooped(0x20);
-            else
-                source->Release();
             break;
         }
         case 0x57f:
@@ -2549,6 +2555,8 @@ void CNNPreferences::Revert(bool apply)
     StopUISoundSlot(UI_SOUND_VOICE_TEST);
     StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
 }
 
 // The colour / state block RefreshRows writes per row, greyed or live.

@@ -94,6 +94,7 @@ namespace
     bool s_SpecialModeCaptions = true;
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
+    bool s_ShowRefireDelay = false;
 
     const DecompExtended::CKey STATUS_KEYS[] = {
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 1.0f,
@@ -148,9 +149,40 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "In the turret view the steering keys turn the camera; otherwise "
                            "they steer the ship."),
+        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The weapon list shows the seconds until each weapon with a refire "
+                           "delay of 1 s or more can fire again, after its ammunition count "
+                           "(12--3.5); the list refreshes every refresh_interval."),
     };
 
     DecompExtended::CRegistration s_StatusKeysRegistration(STATUS_KEYS);
+
+    // [StatusPanel] show_refire_delay: the ammunition and refire text of a weapon row into out
+    // (0x20 bytes). False for a weapon whose refire delay is below 1 s, or when the launcher is
+    // not found; the row then shows the plain ammunition count.
+    bool FormatAmmoAndRefireDelay(HUDStatusWeapon const& weapon, char* out)
+    {
+        CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+        if (ship == nullptr)
+            return false;
+        CELauncher* const launcher = CELauncher::Cast(ship->GetEquipManager().FindByID(weapon.SubID));
+        if (launcher == nullptr)
+            return false;
+
+        float const delay = launcher->LauncherArch()->RefireDelay;
+        if (delay < 1.0f)
+            return false;
+
+        float remaining = delay - launcher->GetRefireElapsed();
+        if (remaining <= 0.0f)
+            remaining = 0.0f;
+        if (weapon.AmmoCount >= 0)
+            sprintf(out, "%d--%.1f", weapon.AmmoCount, remaining);
+        else
+            sprintf(out, "%.1f", remaining);
+        return true;
+    }
 } // namespace
 
 
@@ -1430,7 +1462,13 @@ void CHUD_Status::ShowWeaponRows()
             sprintf(numberText, "%d", index);
             m_WeaponNumberText[row]->SetNumberText(numberText);
 
-            if (weapon.AmmoCount >= 0)
+            char ammoAndDelayText[0x20];
+            if (s_ShowRefireDelay && FormatAmmoAndRefireDelay(weapon, ammoAndDelayText))
+            {
+                m_AmmoText[row]->Show();
+                m_AmmoText[row]->SetNumberText(ammoAndDelayText);
+            }
+            else if (weapon.AmmoCount >= 0)
             {
                 m_AmmoText[row]->Show();
                 char ammoCountText[0x20];

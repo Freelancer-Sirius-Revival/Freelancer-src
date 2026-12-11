@@ -8,6 +8,7 @@
 #include "HUD_Maneuvers.h"
 
 #include "Common/Object.h"
+#include "Common/DecompExtended.h"
 #include "Common/DirectiveOps.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -151,6 +152,58 @@ namespace
     CShip* PlayerShip(IObjRW* player)
     {
         return HUDShipOfObjRw(player);
+    }
+
+    // Whether a strafe key of the side axis and one of the up axis held together strafe
+    // diagonally ([Controls] diagonal_strafe).
+    bool s_DiagonalStrafe = false;
+
+    const DecompExtended::CKey MANEUVER_KEYS[] = {
+        DecompExtended::Bool("Controls", "diagonal_strafe", &s_DiagonalStrafe, false,
+                             DecompExtended::SIDE_CLIENT,
+                             "A left or right strafe key held together with an up or down "
+                             "strafe key strafes diagonally, with the force of one strafe; "
+                             "otherwise the last key pressed decides. In multiplayer this gives "
+                             "the player diagonal strafing, which the stock game does not "
+                             "allow."),
+    };
+
+    DecompExtended::CRegistration s_ManeuverKeysRegistration(MANEUVER_KEYS);
+
+    // The strafe direction of one axis: the key just pressed when it belongs to the axis, else
+    // the first of the axis' two keys still held (a key just released does not count).
+    StrafeDir HeldStrafeOnAxis(unsigned msgID, bool keyDown, unsigned firstKey, unsigned secondKey)
+    {
+        if (msgID == firstKey || msgID == secondKey)
+        {
+            if (keyDown)
+                return (StrafeDir)(msgID - USER_MANEUVER_SLIDE_EVADE);
+            unsigned const otherKey = (msgID == firstKey) ? secondKey : firstKey;
+            if (KeyMapIsCommandHeld(otherKey))
+                return (StrafeDir)(otherKey - USER_MANEUVER_SLIDE_EVADE);
+            return STRAFE_NONE;
+        }
+        if (KeyMapIsCommandHeld(firstKey))
+            return (StrafeDir)(firstKey - USER_MANEUVER_SLIDE_EVADE);
+        if (KeyMapIsCommandHeld(secondKey))
+            return (StrafeDir)(secondKey - USER_MANEUVER_SLIDE_EVADE);
+        return STRAFE_NONE;
+    }
+
+    // The strafe direction of the held strafe keys of both axes, diagonal when both have one.
+    StrafeDir HeldDiagonalStrafe(unsigned msgID, bool keyDown)
+    {
+        StrafeDir const side = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_LEFT,
+                                                USER_MANEUVER_SLIDE_EVADE_RIGHT);
+        StrafeDir const up = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_UP,
+                                              USER_MANEUVER_SLIDE_EVADE_DOWN);
+        if (side == STRAFE_NONE)
+            return up;
+        if (up == STRAFE_NONE)
+            return side;
+        if (up == STRAFE_UP)
+            return (side == STRAFE_LEFT) ? STRAFE_LEFT_UP : STRAFE_RIGHT_UP;
+        return (side == STRAFE_LEFT) ? STRAFE_LEFT_DOWN : STRAFE_RIGHT_DOWN;
     }
 } // namespace
 
@@ -356,6 +409,12 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     case USER_MANEUVER_SLIDE_EVADE_RIGHT:
     case USER_MANEUVER_SLIDE_EVADE_UP:
     case USER_MANEUVER_SLIDE_EVADE_DOWN:
+        // With diagonal_strafe the held keys of both axes combine.
+        if (s_DiagonalStrafe)
+        {
+            SetPlayerStrafeBurst(HeldDiagonalStrafe(msgID, HUDCommandRecord()->KeyDown != 0));
+            return true;
+        }
         // Key down -- the direction of the key; key up -- the first strafe key still held,
         // else none.
         if (HUDCommandRecord()->KeyDown != 0)
@@ -534,6 +593,9 @@ void CHUD_Maneuvers::UpdateInactive()
         !IsLetterboxVisible())
     {
         SetHiddenWithChildren(false);
+        // The buttons are set up before the panel is first drawn; otherwise it shows a few
+        // frames unset after an undock.
+        UpdateButtons();
     }
     CWin3D::UpdateInactive();
 }

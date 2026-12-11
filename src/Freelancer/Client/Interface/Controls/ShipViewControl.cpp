@@ -46,6 +46,12 @@ namespace
     bool s_UseFixedCameraDistance = true;
     // The radius such a preview frames ([ShipPreview] camera_distance).
     float s_FixedCameraDistance = 14.0f;
+    // The mouse wheel zoom of the previews ([ShipPreview] zoom_speed, zoom_inverse,
+    // zoom_min_distance, zoom_max_distance); a speed of 0 is no zoom.
+    float s_PreviewZoomSpeed = 0.0f;
+    bool s_PreviewZoomInverse = false;
+    float s_PreviewZoomMinDistance = 0.0f;
+    float s_PreviewZoomMaxDistance = 100.0f;
 
     const DecompExtended::CKey SHIP_PREVIEW_KEYS[] = {
         DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
@@ -58,6 +64,22 @@ namespace
                             "Radius those ship previews frame while fixed_camera_distance is "
                             "on; a larger value moves the camera further out.")
             .AtLeast(0.0),
+        DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 0.0f,
+                            DecompExtended::SIDE_CLIENT, "m per wheel notch",
+                            "Distance one notch of the mouse wheel moves the camera of a ship "
+                            "preview (ship dealer, ship trader, inventory) towards the ship, "
+                            "the other way away from it; 0 leaves the wheel to the interface.")
+            .AtLeast(0.0),
+        DecompExtended::Bool("ShipPreview", "zoom_inverse", &s_PreviewZoomInverse, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "The mouse wheel zooms a ship preview the other way round."),
+        DecompExtended::Float("ShipPreview", "zoom_min_distance", &s_PreviewZoomMinDistance,
+                            0.0f, DecompExtended::SIDE_CLIENT, "m",
+                            "Nearest the wheel zoom brings the camera to the ship's centre; "
+                            "below 0 the camera passes through the ship."),
+        DecompExtended::Float("ShipPreview", "zoom_max_distance", &s_PreviewZoomMaxDistance,
+                            100.0f, DecompExtended::SIDE_CLIENT, "m",
+                            "Farthest the wheel zoom moves the camera from the ship's centre."),
     };
 
     DecompExtended::CRegistration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
@@ -293,6 +315,8 @@ CShipViewControl::CShipViewControl()
     m_RectColor[0] = 0;
     m_Visuals = nullptr;
     m_Distance = 0.0f;
+    m_FramedReach = 0.0f;
+    m_ZoomOffset = 0.0f;
     m_Mode = 2;
     Reset();
 
@@ -911,6 +935,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     if (fixedDistance && s_UseFixedCameraDistance)
         m_Distance = s_FixedCameraDistance;
 
+    m_ZoomOffset = 0.0f;
     PlaceCamera(1);
     m_ScreenRect[3] = 0;
     m_ScreenRect[2] = 0;
@@ -938,6 +963,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
         double const scaled = cot * m_Distance;
         reach = (scaled < 2.0) ? 2.0f : (float)scaled;
     }
+    m_FramedReach = reach;
 
     Transform eye;
     Vector focus;
@@ -984,6 +1010,31 @@ void CShipViewControl::PlaceCamera(int placeMode)
     m_Camera.MarkViewDirty();
     m_Camera.WorldXform.rotation = eye.rotation;
     m_Camera.WorldXform.translation = eye.translation;
+}
+
+bool CShipViewControl::MouseWheelEvent(int value)
+{
+    if (s_PreviewZoomSpeed == 0.0f || m_Instance == -1 || value == 0)
+        return CWinControl::MouseWheelEvent(value);
+
+    // One notch per event: forward brings the camera nearer, unless zoom_inverse.
+    bool const nearer = (value > 0) != s_PreviewZoomInverse;
+    float distance = m_FramedReach + m_ZoomOffset +
+                     (nearer ? -s_PreviewZoomSpeed : s_PreviewZoomSpeed);
+    if (distance > s_PreviewZoomMaxDistance)
+        distance = s_PreviewZoomMaxDistance;
+    if (distance < s_PreviewZoomMinDistance)
+        distance = s_PreviewZoomMinDistance;
+
+    // The camera moves along its own axis (column 2), which points from the ship to it.
+    float const move = distance - m_FramedReach - m_ZoomOffset;
+    m_ZoomOffset = distance - m_FramedReach;
+    Matrix const& rotation = m_Camera.WorldXform.rotation;
+    m_Camera.MarkViewDirty();
+    m_Camera.WorldXform.translation.x += rotation.e[0][2] * move;
+    m_Camera.WorldXform.translation.y += rotation.e[1][2] * move;
+    m_Camera.WorldXform.translation.z += rotation.e[2][2] * move;
+    return true;
 }
 
 // Retail: 0x00585890

@@ -648,11 +648,11 @@ void CNavBar::Update()
     // The children first.
     CWin3D::Update();
 
-    // Everything hidden unless the cursor shows, no fade runs and no
-    // NeuroNet screen is up; the tab mesh also needs an enabled tab; disabled buttons re-greyed.
-    bool const show = GetClientMouseCursorDrawFlag() != 0 && m_FadingOut == 0 &&
-                       m_FadingIn == 0 && !g_NNScreenUp;
-    uintptr_t const hide = show ? 0 : 1;
+    // The frame, the tab and the buttons stay shown; Draw holds the whole bar back while the
+    // cursor is off, a fade runs or a NeuroNet screen is up, so they do not flicker when a
+    // dealer opens with the transition scripts off. The tab mesh needs an enabled tab;
+    // disabled buttons are re-greyed.
+    uintptr_t const hide = 0;
     m_ManeuverFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
     int enabledTabs = 0;
     std::list<NavBarButton>::iterator it;
@@ -661,7 +661,7 @@ void CNavBar::Update()
         if (it->RoomSwitch == 0 && it->Disabled == 0)
             ++enabledTabs;
     }
-    m_ManeuverTab->SetProperty(WIN_PROP_HIDE, (show && enabledTabs != 0) ? 0 : 1, 0);
+    m_ManeuverTab->SetProperty(WIN_PROP_HIDE, enabledTabs != 0 ? 0 : 1, 0);
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
         it->Control->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -1703,7 +1703,10 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         NNMainButtonOnModalOpen();
         NotifyServiceWindows();
         room->SetCameraMoveSkippable(1);
-        if (room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
+        // A camera move that still runs from an earlier click counts as started: its end opens
+        // the dealer (the same below for the other dealers).
+        if (room->IsCameraMoving() != 0 ||
+            room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
         {
             SetClientMouseCursorDrawFlag(0);
             ToggleDealerTabs(true);
@@ -1725,7 +1728,8 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         if (m_VirtualRoom.size() != 0 && to->Hotspot->Behavior == HOTSPOT_START_DEALER)
             camera = "Camera_Trader_Wide";
         room->SetCameraMoveSkippable(1);
-        if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
+        if (room->IsCameraMoving() == 0 &&
+            !room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
         {
             OnButtonClicked(Current);
             return;
@@ -1902,8 +1906,9 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
     if (found == nullptr)
         return false;
 
-    // The click held until the walk ends (Update), the room entered.
-    m_CharacterPending = 1;
+    // The click held until the walk ends (Update), the room entered. A click while a room
+    // transition still runs (the cursor hidden) is not held.
+    m_CharacterPending = GetClientMouseCursorDrawFlag() != 0 ? 1 : 0;
     m_PendingCharacter = character;
     if (found->Hotspot != nullptr && found->Hotspot->StateRead != 0)
     {
