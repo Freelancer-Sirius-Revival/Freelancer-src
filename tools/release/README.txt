@@ -17,3 +17,5 @@ Settings: EXE\decomp_extended.ini lists every setting, commented out at its defa
 also read a decomp_extended.ini in DATA; where both set a key, the one in EXE counts.
 Back to the original: delete the copy, or replace EXE with EXE.original.
 More: README.md (the full README), docs\ (differences, fixes, settings), LICENSES\, CREDITS.md.
+Source and all documents: https://github.com/chaosgrid/Freelancer-Decomp (links in the
+documents to source files and to documents not in this archive lead there).
