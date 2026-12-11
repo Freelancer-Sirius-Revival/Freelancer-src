@@ -101,9 +101,9 @@ Without a `decomp_extended.ini`, or without these keys in it, the decomp uses th
 - The total sound elements slider goes up to 120 sounds instead of 32: `[Sound] sound_elements_max = 32`.
 - The first start without saved options rates every CPU as fast and skips the CPU speed test: `[Graphics] defaults_by_cpu_speed = true`.
 
-![Newark Station's tower and docking deck seen at a steep angle: on the right the panels of the tower and the deck's side keep their fine lines, on the left they are blurred](media/deviations/graphics_defaults_pair.png)
+![Newark Station's tower and docking deck seen at a steep angle, and below them the tower's face magnified four times: on the right its panel lines are sharp, on the left blurred](media/deviations/graphics_defaults_pair.png)
 
-Newark Station from 700 m with the original's values of the filtering and detail keys (left) and the decomp's defaults (right): anisotropic and trilinear filtering keep the texture detail of surfaces seen at a steep angle. Anti-aliasing is not in either picture: the pictures are read back from the frame, which needs a back buffer without multisampling.
+Newark Station from 700 m with the original's values of the filtering and detail keys (left) and the decomp's defaults (right), and below them the tower's face magnified: anisotropic and trilinear filtering keep the texture detail of surfaces seen at a steep angle. Anti-aliasing is not in either picture: the pictures are read back from the frame, which needs a back buffer without multisampling.
 
 None of these keys has to match between client and server; each one changes only the client that reads it.
 
@@ -116,9 +116,9 @@ Module: freelancer.exe (`src/Freelancer/Client/Space/SceneObjDraw.cpp`, `StarSys
 **Decomp.** The array holds 8 entries and the count is the key. Hardware transform-and-lighting devices commonly report 8 for Direct3D 9's fixed-function lighting (`MaxActiveLights`); the client has no access to the device's figure, so 8 is the upper bound of the key.
 **Why.** Dynamic lights of effects (weapon bolts, explosions) light nearby objects also near planets and stations, where the original leaves them out. Stock explosions then light nearby objects in systems with four light sources.
 
-![The player's ship inside the Badlands, the same frame twice just after six ships exploded around it: the left ship and debris are dark, the right ones lit orange](media/deviations/object_lights_pair.png)
+![The player's ship inside the Badlands, the same frame twice just after six ships exploded around it, with the difference of the two and the ship magnified: the left ship and debris are darker, the middle ones lit warmer](media/deviations/object_lights_pair.png)
 
-Six ships explode 30 m around the player's ship inside the Badlands of New York: `object_light_count = 4` (left) and 8 (right).
+Six ships explode 30 m around the player's ship inside the Badlands of New York: `object_light_count = 4` (left) and 8 (middle), and their difference (right).
 
 See the guide [Object lights and beam lights](architecture/object-lights-and-beam-lights.md).
 

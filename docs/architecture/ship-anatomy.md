@@ -338,8 +338,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
 :::
 
 :::media media/ship-anatomy/power_pair.png
-caption: The power gauge before the first shot and after 10 s of fire
-alt: Two views from the chase camera, the framed power gauge full on the left and empty on the right
+caption: The power gauge before the first shot and after 10 s of fire, magnified in the row below
+alt: Two views from the chase camera with the gauge window framed, and below them the gauge magnified: its top row full on the left and empty on the right
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
 :::
 

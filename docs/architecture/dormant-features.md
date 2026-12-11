@@ -114,7 +114,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 
 :::media media/dormant-features/teleport_after.png
 caption: The same teleport from above, north up: the arrow runs from the start near Planet Manhattan to the ship, 30,253 m east and a little south of it. The ship arrives at height 0, the plane of the map
-alt: A view from above with Planet Manhattan at the upper left and a yellow arrow labelled teleport, 30253 m running east to a small circle that marks the ship
+alt: A view from above with Planet Manhattan at the upper left and a yellow arrow labelled teleport, 30253 m running east to a green callout on the ship
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 :::
 
@@ -195,8 +195,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_option_ambient.ini
 :::
 
 :::media media/dormant-features/option_like_petal_pair.png
-caption: Manhattan's bar: left stock, right with option = LIKE_PETAL, 1. The room, its lights and its interface stay; the characters are not drawn
-alt: The bar of Planet Manhattan twice; on the left patrons stand at the bar and sit at the tables, on the right the same room is empty
+caption: Manhattan's bar: left stock, middle with option = LIKE_PETAL, 1, right the difference of the two. The room, its lights and its interface stay; the characters are not drawn, and the difference shows the characters alone
+alt: The bar of Planet Manhattan twice and their difference; on the left patrons stand at the bar and sit at the tables, in the middle the same room is empty, on the right only the patrons show on black
 symbols: [GetGameOption]
 recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 :::

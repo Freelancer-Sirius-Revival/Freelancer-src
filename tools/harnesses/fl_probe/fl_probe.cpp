@@ -1157,7 +1157,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
                          act == "pair" || act == "client_report" || act == "window" || act == "ids_text" ||
-                         act == "server_window") {
+                         act == "server_window" || act == "interface") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -5063,6 +5063,9 @@ struct GameStateAccess {
     // gets raw keys).
     void* const* commandFocus = nullptr;
     void* const* keyFocus = nullptr;
+    // The game's option table, g_Display.Options (GameOptions.cpp: GetGameOption reads it); the
+    // step interface switches its [INTERFACE], HUD and DRAW MOUSE entries.
+    int* displayOptions = nullptr;
 };
 GameStateAccess g_GameState;
 
@@ -5328,6 +5331,12 @@ void ResolveGameState() {
         if (gs.loginMgr != nullptr) {
             gs.loginClientBase = PdbBaseOffset(symHandle, base, loginType, L"CDPClient", 0);
         }
+        ULONG displayType = 0;
+        const DWORD64 display = PdbGlobalAddress(symHandle, base, "g_Display", &displayType);
+        const long optionsOffset = display != 0 ? PdbMemberOffset(symHandle, base, displayType, L"Options", 0) : -1;
+        if (optionsOffset >= 0) {
+            gs.displayOptions = reinterpret_cast<int*>(static_cast<uintptr_t>(display + optionsOffset));
+        }
         SymUnloadModule64(symHandle, base);
     }
     SymCleanup(symHandle);
@@ -5351,11 +5360,11 @@ void ResolveGameState() {
     if (gs.typeSelectAnimatingOffset < 0) {
         gs.typeSelect = nullptr;
     }
-    char msg[480];
+    char msg[560];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"game_state_access\",\"source\":\"pdb\",\"script_sequences\":%s,\"room_camera\":%s,"
                   "\"main_menu\":%s,\"player_base\":%s,\"table_rows\":%s,\"hud_shift\":%s,\"hud_pick\":%s,"
-                  "\"ship_position\":%s,\"target_slot\":%ld,\"login_mgr\":%s,\"fade\":%s",
+                  "\"ship_position\":%s,\"target_slot\":%ld,\"login_mgr\":%s,\"fade\":%s,\"display_options\":%s",
                   scripts ? "true" : "false", gs.roomEntry != nullptr ? "true" : "false",
                   gs.typeSelect != nullptr ? "true" : "false", gs.playerBase != nullptr ? "true" : "false",
                   (gs.tableRowsOffset >= 0 && gs.rowSize > 0 && gs.rowSelectableOffset >= 0) ? "true" : "false",
@@ -5363,7 +5372,7 @@ void ResolveGameState() {
                   (gs.playerShipWatched != nullptr && gs.watchableInObjRW >= 0 && gs.inspectInObjRW >= 0) ? "true"
                                                                                                          : "false",
                   gs.getTargetSlot, (gs.loginMgr != nullptr && gs.loginClientBase >= 0) ? "true" : "false",
-                  gs.fadeAnimating != nullptr ? "true" : "false");
+                  gs.fadeAnimating != nullptr ? "true" : "false", gs.displayOptions != nullptr ? "true" : "false");
     WriteLogLine(msg);
 }
 
@@ -10988,7 +10997,8 @@ struct CaptureStats {
 
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 void OverlayReadServerLog();
-void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly = false);
+// `scale`: the canvas scale of SceneCanvas (3 for pictures, 2 for clip frames).
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly = false, int scale = 3);
 bool SceneAnnotationMargin();
 void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uint32_t height, std::vector<uint8_t>& out,
                           uint32_t& outWidth, uint32_t& outHeight);
@@ -10996,6 +11006,10 @@ bool EvaluateEffectConditions(const std::string& spec, std::string& status, std:
 void PatchActiveCamera();
 void RunSceneStep(const ProbeStep& step);
 extern bool g_VideoAnnotate;
+extern double g_SceneProgressSeconds;
+extern double g_SceneProgressLength;
+// video_start progress = <seconds>: the planned length of the clip (0: no progress bar).
+double g_VideoProgressLength = 0.0;
 extern int g_LightsMaxSinceCapture;
 
 bool CopyLockDataToBgra(const RpLockData& lock, std::vector<uint8_t>& bgra, bool computeStats,
@@ -11201,10 +11215,18 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
         stats.wicHr = E_INVALIDARG;
         return stats;
     }
-    if (annotate == 2) {
+    if (annotate >= 2) {
         std::vector<uint8_t> plain = bgra;
         ComposeOverlayInto(plain.data(), stats.width, stats.height);
         SaveBgraPngWic(resolvedPath, stats.width, stats.height, plain.data());
+    }
+    if (annotate == 3) {
+        // annotate = all: also the markers alone (no title, legend or caption), for the halves of
+        // a pair whose texts go into the pair's bands.
+        std::vector<uint8_t> markers = bgra;
+        ComposeAnnotationsInto(markers.data(), stats.width, stats.height, true);
+        ComposeOverlayInto(markers.data(), stats.width, stats.height);
+        SaveBgraPngWic(PathWithoutExtension(resolvedPath) + "_markers.png", stats.width, stats.height, markers.data());
     }
     uint32_t outWidth = stats.width;
     uint32_t outHeight = stats.height;
@@ -11222,7 +11244,7 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
     }
 
     std::string path = resolvedPath;
-    if (annotate == 2) {
+    if (annotate >= 2) {
         path = PathWithoutExtension(path) + "_annotated.png";
     }
     stats.wicHr = SaveBgraPngWic(path, outWidth, outHeight, bgra.data());
@@ -11594,7 +11616,13 @@ void MaybeCaptureVideoFrame(void* pipeline) {
     }
 
     if (g_VideoAnnotate) {
-        ComposeAnnotationsInto(g_VideoSrcBgra.data(), lock.width, lock.height);
+        // progress = <seconds>: the bar of the recording's time against the planned length.
+        if (g_VideoProgressLength > 0.0) {
+            g_SceneProgressSeconds = static_cast<double>(elapsed100ns) / 10000000.0;
+            g_SceneProgressLength = g_VideoProgressLength;
+        }
+        ComposeAnnotationsInto(g_VideoSrcBgra.data(), lock.width, lock.height, false, 2);
+        g_SceneProgressSeconds = -1.0;
     }
     ComposeOverlayInto(g_VideoSrcBgra.data(), lock.width, lock.height);
     g_VideoDstBgra.resize(static_cast<size_t>(g_VideoWidth) * g_VideoHeight * 4);
@@ -14117,7 +14145,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             for (const auto& kv : step.rawKeys) {
                 if (kv.first == "annotate") annotateMode = ToLower(kv.second);
             }
-            const int annotate = annotateMode == "both" ? 2 : (annotateMode == "only" || annotateMode == "true") ? 1 : 0;
+            const int annotate = annotateMode == "all"    ? 3
+                                 : annotateMode == "both" ? 2
+                                 : (annotateMode == "only" || annotateMode == "true") ? 1
+                                                                                      : 0;
             const CaptureStats stats = CaptureScreenshot(pipeline, resolved, annotate);
             g_LightsMaxSinceCapture = 0;
             char msg[1024];
@@ -14214,9 +14245,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         if (step.action == StepAction::VideoStart) {
             g_VideoAnnotate = false;
             g_VideoSheet = false;
+            g_VideoProgressLength = 0.0;
             bool framesOnly = false;
             for (const auto& kv : step.rawKeys) {
                 if (kv.first == "annotate") g_VideoAnnotate = ToLower(kv.second) == "true";
+                if (kv.first == "progress") g_VideoProgressLength = std::atof(kv.second.c_str());
                 if (kv.first == "contact_sheet") g_VideoSheet = ToLower(kv.second) == "true";
                 if (kv.first == "format") framesOnly = ToLower(kv.second) == "frames";
             }
@@ -16941,7 +16974,16 @@ struct SceneMarker {
     bool player = false;
     bool missing = false;
     bool lines = false;
+    // kind dim: the factor the colours outside the circle are multiplied by, and the width of
+    // the soft edge in pixels.
+    double dim = 0.4;
+    double feather = 40.0;
 };
+
+// Clips (video_start progress = <seconds>): the bar at the bottom of an annotated frame, the
+// recording's seconds so far against the planned length; off below 0.
+double g_SceneProgressSeconds = -1.0;
+double g_SceneProgressLength = 0.0;
 
 struct SceneLegendItem {
     COLORREF color;
@@ -17297,6 +17339,8 @@ struct ScenePainter {
         const std::wstring w = SceneWide(text);
         SIZE extent = {};
         GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+        // Inside the picture: a label that would run over the right edge moves left.
+        x = (std::max)(2, (std::min)(x, width - static_cast<int>(extent.cx) - 6));
         for (int tries = 0; tries < 25; ++tries) {
             // 0, +1, +2, ... +12 lines down, then -1 ... -12 lines up.
             const int lines = tries <= 12 ? tries : 12 - tries;
@@ -17311,12 +17355,20 @@ struct ScenePainter {
         return false;
     }
 
-    // A label at (x, y), placed by Place; left out when there is no free place for it.
-    void Label(int x, int y, const std::string& text, COLORREF color, HFONT font) {
+    // A label at (x, y), placed by Place; left out when there is no free place for it. With an
+    // anchor (the point the label names), a label that had to move away from (x, y) gets a thin
+    // leader line from the anchor to its near end, so it still shows what it names.
+    void Label(int x, int y, const std::string& text, COLORREF color, HFONT font, double anchorX = -1.0,
+               double anchorY = -1.0) {
         RECT r = {};
-        if (Place(x, y, text, font, r)) {
-            Text(r.left, r.top, text, color, font);
+        if (!Place(x, y, text, font, r)) {
+            return;
         }
+        if (anchorX >= 0.0 && (r.top != y || r.left != x)) {
+            const int endY = (r.top + r.bottom) / 2;
+            Line(anchorX, anchorY, r.left - 2, endY, color, 1);
+        }
+        Text(r.left, r.top, text, color, font);
     }
 
     void Pen(COLORREF color, int penWidth, int style = PS_SOLID) {
@@ -17332,13 +17384,33 @@ struct ScenePainter {
         MoveToEx(dc, static_cast<int>(x0), static_cast<int>(y0), nullptr);
         LineTo(dc, static_cast<int>(x1), static_cast<int>(y1));
     }
+    // A line with a filled head at (x1, y1), outlined in black.
     void Arrow(double x0, double y0, double x1, double y1, COLORREF color) {
-        Line(x0, y0, x1, y1, color, 3);
         const double angle = std::atan2(y1 - y0, x1 - x0);
-        for (int side = -1; side <= 1; side += 2) {
-            const double a = angle + 3.14159265358979 + side * 0.45;
-            Line(x1, y1, x1 + 14 * std::cos(a), y1 + 14 * std::sin(a), color, 3);
+        const double headLength = 18.0;
+        // The shaft ends inside the head, so its round cap does not show at the tip.
+        Line(x0, y0, x1 - 0.6 * headLength * std::cos(angle), y1 - 0.6 * headLength * std::sin(angle), color, 3);
+        POINT head[3] = {{static_cast<LONG>(x1), static_cast<LONG>(y1)}, {}, {}};
+        for (int side = 0; side < 2; ++side) {
+            const double a = angle + 3.14159265358979 + (side == 0 ? -0.42 : 0.42);
+            head[side + 1] = {static_cast<LONG>(x1 + headLength * std::cos(a)), static_cast<LONG>(y1 + headLength * std::sin(a))};
         }
+        HBRUSH brush = CreateSolidBrush(color);
+        HGDIOBJ oldBrush = SelectObject(dc, brush);
+        Pen(RGB(0, 0, 0), 2);
+        Polygon(dc, head, 3);
+        SelectObject(dc, oldBrush);
+        DeleteObject(brush);
+    }
+    // A filled dot of radius r with a black rim.
+    void Dot(double cx, double cy, double r, COLORREF color) {
+        HBRUSH brush = CreateSolidBrush(color);
+        HGDIOBJ oldBrush = SelectObject(dc, brush);
+        Pen(RGB(0, 0, 0), 1);
+        Ellipse(dc, static_cast<int>(cx - r), static_cast<int>(cy - r), static_cast<int>(cx + r + 1),
+                static_cast<int>(cy + r + 1));
+        SelectObject(dc, oldBrush);
+        DeleteObject(brush);
     }
     void Box(double cx, double cy, int half, COLORREF color) {
         SelectObject(dc, GetStockObject(NULL_BRUSH));
@@ -17386,19 +17458,163 @@ struct ScenePainter {
     }
 };
 
+// The pixels of the section annotations are drawn into, and how many of its pixels make one
+// pixel of the picture along each axis (SceneCanvas).
 uint8_t* g_SceneBits = nullptr;
+int g_SceneScale = 1;
 
-void DarkenRect(int width, int height, int x0, int y0, int x1, int y1) {
+// Multiplies the colour of every pixel of the rectangle (picture pixels, `width` x `height`)
+// by `factor`.
+void DarkenRect(int width, int height, int x0, int y0, int x1, int y1, double factor = 0.35) {
     GdiFlush();
-    for (int y = (std::max)(0, y0); y < (std::min)(height, y1); ++y) {
-        uint8_t* row = g_SceneBits + static_cast<size_t>(y) * width * 4;
-        for (int x = (std::max)(0, x0); x < (std::min)(width, x1); ++x) {
-            row[x * 4 + 0] = static_cast<uint8_t>(row[x * 4 + 0] * 0.35);
-            row[x * 4 + 1] = static_cast<uint8_t>(row[x * 4 + 1] * 0.35);
-            row[x * 4 + 2] = static_cast<uint8_t>(row[x * 4 + 2] * 0.35);
+    const int s = g_SceneScale;
+    const int sw = width * s;
+    for (int y = (std::max)(0, y0 * s); y < (std::min)(height * s, y1 * s); ++y) {
+        uint8_t* row = g_SceneBits + static_cast<size_t>(y) * sw * 4;
+        for (int x = (std::max)(0, x0 * s); x < (std::min)(sw, x1 * s); ++x) {
+            row[x * 4 + 0] = static_cast<uint8_t>(row[x * 4 + 0] * factor);
+            row[x * 4 + 1] = static_cast<uint8_t>(row[x * 4 + 1] * factor);
+            row[x * 4 + 2] = static_cast<uint8_t>(row[x * 4 + 2] * factor);
         }
     }
 }
+
+// Darkens every pixel farther than `radius` picture pixels from (cx, cy), with a soft edge of
+// `feather` pixels (marker dim).
+void DimOutsideCircle(int width, int height, double cx, double cy, double radius, double feather, double factor) {
+    GdiFlush();
+    const int s = g_SceneScale;
+    const int sw = width * s;
+    const int sh = height * s;
+    const double inner = radius * s;
+    const double outer = (radius + (std::max)(1.0, feather)) * s;
+    for (int y = 0; y < sh; ++y) {
+        uint8_t* row = g_SceneBits + static_cast<size_t>(y) * sw * 4;
+        const double dy = (y + 0.5) - cy * s;
+        for (int x = 0; x < sw; ++x) {
+            const double dx = (x + 0.5) - cx * s;
+            const double d = std::sqrt(dx * dx + dy * dy);
+            if (d <= inner) continue;
+            const double t = d >= outer ? 1.0 : (d - inner) / (outer - inner);
+            const double f = 1.0 - t * (1.0 - factor);
+            row[x * 4 + 0] = static_cast<uint8_t>(row[x * 4 + 0] * f);
+            row[x * 4 + 1] = static_cast<uint8_t>(row[x * 4 + 1] * f);
+            row[x * 4 + 2] = static_cast<uint8_t>(row[x * 4 + 2] * f);
+        }
+    }
+}
+
+// The fonts of annotations: Segoe UI, grey-scale anti-aliased (the canvas is averaged down, so
+// ClearType's colour fringes would show).
+HFONT SceneFont(int pixels, int weight) {
+    return CreateFontW(-pixels, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+}
+
+// Type sizes of every annotated picture, pair and sheet, in picture pixels.
+constexpr int kSceneTitlePx = 34;
+constexpr int kSceneTitleBandPx = 60;
+constexpr int kSceneLabelPx = 24;
+constexpr int kSceneSmallPx = 20;
+constexpr int kSceneCaptionPx = 24;
+constexpr int kSceneLegendPx = 22;
+
+// A GDI section `scale` times the size of a picture, for anti-aliased annotations: Begin copies
+// the picture in (each pixel as a scale x scale block) and sets a world transform, so drawing
+// code works in picture pixels; End averages each block back into the picture. Pixels nothing
+// was drawn on come back unchanged. Begin falls back to a smaller scale when the section cannot
+// be had, down to 1.
+struct SceneCanvas {
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr;
+    HGDIOBJ oldBitmap = nullptr;
+    HGDIOBJ oldPen = nullptr;
+    uint8_t* bits = nullptr;
+    int width = 0;
+    int height = 0;
+    int scale = 1;
+
+    bool Begin(const uint8_t* bgra, int w, int h, int wantScale) {
+        width = w;
+        height = h;
+        dc = CreateCompatibleDC(nullptr);
+        for (scale = (std::max)(1, wantScale); scale >= 1; --scale) {
+            BITMAPINFO bmi = {};
+            bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bmi.bmiHeader.biWidth = w * scale;
+            bmi.bmiHeader.biHeight = -h * scale;
+            bmi.bmiHeader.biPlanes = 1;
+            bmi.bmiHeader.biBitCount = 32;
+            bmi.bmiHeader.biCompression = BI_RGB;
+            void* p = nullptr;
+            dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &p, nullptr, 0);
+            if (dib != nullptr) {
+                bits = static_cast<uint8_t*>(p);
+                break;
+            }
+        }
+        if (dib == nullptr) {
+            DeleteDC(dc);
+            dc = nullptr;
+            return false;
+        }
+        const int sw = w * scale;
+        for (int y = 0; y < h; ++y) {
+            const uint32_t* src = reinterpret_cast<const uint32_t*>(bgra + static_cast<size_t>(y) * w * 4);
+            uint32_t* first = reinterpret_cast<uint32_t*>(bits + static_cast<size_t>(y) * scale * sw * 4);
+            for (int x = 0; x < w; ++x) {
+                for (int k = 0; k < scale; ++k) first[x * scale + k] = src[x];
+            }
+            for (int k = 1; k < scale; ++k) {
+                std::memcpy(first + static_cast<size_t>(k) * sw, first, static_cast<size_t>(sw) * 4);
+            }
+        }
+        oldBitmap = SelectObject(dc, dib);
+        oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+        SetGraphicsMode(dc, GM_ADVANCED);
+        const XFORM xf = {static_cast<FLOAT>(scale), 0.0f, 0.0f, static_cast<FLOAT>(scale), 0.0f, 0.0f};
+        SetWorldTransform(dc, &xf);
+        SetBkMode(dc, TRANSPARENT);
+        g_SceneBits = bits;
+        g_SceneScale = scale;
+        return true;
+    }
+
+    // Averages the section back into `bgra` (alpha opaque) and frees it.
+    void End(uint8_t* bgra) {
+        if (dc == nullptr) return;
+        GdiFlush();
+        const int sw = width * scale;
+        const int area = scale * scale;
+        for (int y = 0; y < height; ++y) {
+            uint8_t* out = bgra + static_cast<size_t>(y) * width * 4;
+            for (int x = 0; x < width; ++x) {
+                int sum[3] = {};
+                for (int ky = 0; ky < scale; ++ky) {
+                    const uint8_t* s = bits + (static_cast<size_t>(y * scale + ky) * sw + static_cast<size_t>(x) * scale) * 4;
+                    for (int kx = 0; kx < scale; ++kx) {
+                        sum[0] += s[kx * 4 + 0];
+                        sum[1] += s[kx * 4 + 1];
+                        sum[2] += s[kx * 4 + 2];
+                    }
+                }
+                out[x * 4 + 0] = static_cast<uint8_t>((sum[0] + area / 2) / area);
+                out[x * 4 + 1] = static_cast<uint8_t>((sum[1] + area / 2) / area);
+                out[x * 4 + 2] = static_cast<uint8_t>((sum[2] + area / 2) / area);
+                out[x * 4 + 3] = 0xFF;
+            }
+        }
+        g_SceneBits = nullptr;
+        g_SceneScale = 1;
+        DeleteObject(SelectObject(dc, oldPen));
+        SelectObject(dc, oldBitmap);
+        DeleteObject(dib);
+        DeleteDC(dc);
+        dc = nullptr;
+        dib = nullptr;
+        bits = nullptr;
+    }
+};
 
 std::string FormatDistance(double metres) {
     char text[32];
@@ -18049,7 +18265,9 @@ void DrawSceneZones(ScenePainter& p, const SceneMarker& m) {
         }
     }
     if (m.fill > 0.0 && g_SceneBits != nullptr) {
-        // The areas into a layer of their own (last drawn wins), then blended into the picture.
+        // The areas into a layer of their own at the picture's size (last drawn wins), then
+        // blended into every canvas pixel of the picture pixel.
+        const int s = g_SceneScale;
         BITMAPINFO bmi = {};
         bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         bmi.bmiHeader.biWidth = p.width;
@@ -18077,13 +18295,15 @@ void DrawSceneZones(ScenePainter& p, const SceneMarker& m) {
             GdiFlush();
             const uint8_t* src = static_cast<const uint8_t*>(bits);
             const double a = (std::min)(1.0, m.fill);
-            const size_t count = static_cast<size_t>(p.width) * p.height;
-            for (size_t i = 0; i < count; ++i) {
-                const uint8_t* s = src + i * 4;
-                if (s[0] == 0 && s[1] == 0 && s[2] == 0) continue;
-                uint8_t* t = g_SceneBits + i * 4;
-                for (int c = 0; c < 3; ++c) {
-                    t[c] = static_cast<uint8_t>(t[c] * (1.0 - a) + s[c] * a);
+            const int canvasW = p.width * s;
+            for (int y = 0; y < p.height * s; ++y) {
+                for (int x = 0; x < canvasW; ++x) {
+                    const uint8_t* area = src + (static_cast<size_t>(y / s) * p.width + x / s) * 4;
+                    if (area[0] == 0 && area[1] == 0 && area[2] == 0) continue;
+                    uint8_t* t = g_SceneBits + (static_cast<size_t>(y) * canvasW + x) * 4;
+                    for (int c = 0; c < 3; ++c) {
+                        t[c] = static_cast<uint8_t>(t[c] * (1.0 - a) + area[c] * a);
+                    }
                 }
             }
             SelectObject(dc, old);
@@ -18413,6 +18633,16 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         // color_by = faction: the ships of each faction drawn, for the legend.
         std::map<unsigned int, std::pair<SceneFaction, int>> factions;
         int noFaction = 0;
+        // The labels of the objects, drawn after the loop: the ships of a formation lie within
+        // a few pixels of each other, and one label per group reads better than a stack.
+        struct PendingLabel {
+            double x, y;
+            std::string prefix;  // the faction of labels = faction_type, else empty
+            std::string name;    // the rest of the label
+            COLORREF color;
+            bool player;
+        };
+        std::vector<PendingLabel> pending;
         std::set<unsigned int> recent;
         if (m.newSeconds > 0.0) {
             const ULONGLONG now = ProbeClockMs();
@@ -18443,7 +18673,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                     while (digits > 0 && std::isdigit(static_cast<unsigned char>(nickname[digits - 1]))) --digits;
                     const std::string label = digits < nickname.size() ? "ring " + nickname.substr(digits) : nickname;
                     if (!label.empty()) {
-                        p.Label(static_cast<int>(x) + 8, static_cast<int>(y) - 9, label, m.color, p.smallFont);
+                        p.Label(static_cast<int>(x) + 8, static_cast<int>(y) - 11, label, m.color, p.smallFont, x + 4, y);
                     }
                 }
                 continue;
@@ -18475,6 +18705,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                 p.Circle(x, y, m.size / 2 + 7, m.newColor, 2);
             }
             std::string label;
+            std::string prefix;
             if (isPlayer) {
                 label = "you";
             } else if ((isFresh || isNew) && !m.labels) {
@@ -18482,7 +18713,11 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             } else if (!m.labelMode.empty() && kind == "ships") {
                 label = SceneShipTypeName(id);
                 if (m.labelMode == "faction_type" && hasFaction) {
-                    label = label.empty() ? f.name : f.name + " " + label;
+                    if (label.empty()) {
+                        label = f.name;
+                    } else {
+                        prefix = f.name;
+                    }
                 }
             } else if (m.labels) {
                 label = m.labelNames && kind == "solars" ? SceneObjectName(id) : NicknameForId(id);
@@ -18490,13 +18725,49 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                     label = m.text.empty() ? std::to_string(id) : m.text + " " + std::to_string(id);
                 }
             }
-            if (!label.empty() && !isPlayer && SceneLabelSkipped(m, NicknameForId(id), label)) {
+            const std::string whole = prefix.empty() ? label : prefix + " " + label;
+            if (!label.empty() && !isPlayer && SceneLabelSkipped(m, NicknameForId(id), whole)) {
                 label.clear();
             }
             if (!label.empty()) {
-                p.Label(static_cast<int>(x) + m.size / 2 + 4, static_cast<int>(y) - 9, label,
-                        isNew && !m.labels ? m.newColor : color, p.smallFont);
+                pending.push_back({x, y, prefix, label, isNew && !m.labels ? m.newColor : color, isPlayer});
             }
+        }
+        // Labels of the same colour and faction whose objects lie within 1.5 boxes of each other
+        // become one, "<faction>: <name>, 2 <name>" (the names in the order met, counted), at the
+        // group's first object.
+        std::vector<bool> used(pending.size(), false);
+        for (size_t i = 0; i < pending.size(); ++i) {
+            if (used[i]) continue;
+            used[i] = true;
+            std::vector<std::pair<std::string, int>> names = {{pending[i].name, 1}};
+            std::vector<size_t> group = {i};
+            for (size_t g = 0; g < group.size(); ++g) {
+                for (size_t j = i + 1; j < pending.size(); ++j) {
+                    if (used[j] || pending[j].player || pending[i].player || pending[j].color != pending[i].color ||
+                        pending[j].prefix != pending[i].prefix) {
+                        continue;
+                    }
+                    const double dx = pending[j].x - pending[group[g]].x, dy = pending[j].y - pending[group[g]].y;
+                    if (dx * dx + dy * dy > 2.25 * m.size * m.size) continue;
+                    used[j] = true;
+                    group.push_back(j);
+                    auto it = std::find_if(names.begin(), names.end(), [&](const auto& n) { return n.first == pending[j].name; });
+                    if (it != names.end()) {
+                        ++it->second;
+                    } else {
+                        names.push_back({pending[j].name, 1});
+                    }
+                }
+            }
+            std::string text = pending[i].prefix;
+            for (size_t n = 0; n < names.size(); ++n) {
+                text += n == 0 ? (text.empty() ? "" : ": ") : ", ";
+                if (names[n].second > 1) text += std::to_string(names[n].second) + " ";
+                text += names[n].first;
+            }
+            p.Label(static_cast<int>(pending[i].x) + m.size / 2 + 4, static_cast<int>(pending[i].y) - 11, text,
+                    pending[i].color, p.smallFont, pending[i].x + m.size / 2, pending[i].y);
         }
         g_SceneCounts[kind] = shown;
         g_SceneCounts[m.id] = shown;
@@ -18535,14 +18806,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             const double w[3] = {c.pos[0], c.pos[1], c.pos[2]};
             if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
             ++shown;
-            const int r = (std::max)(2, m.size / 2);
-            SelectObject(p.dc, GetStockObject(BLACK_PEN));
-            HBRUSH brush = CreateSolidBrush(m.color);
-            HGDIOBJ oldBrush = SelectObject(p.dc, brush);
-            Ellipse(p.dc, static_cast<int>(x) - r, static_cast<int>(y) - r, static_cast<int>(x) + r + 1,
-                    static_cast<int>(y) + r + 1);
-            SelectObject(p.dc, oldBrush);
-            DeleteObject(brush);
+            p.Dot(x, y, (std::max)(2, m.size / 2), m.color);
         }
         g_SceneCounts[m.id] = shown;
         g_SceneCounts[m.id + "_all"] = all;
@@ -18585,13 +18849,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             const double w[3] = {sent[i].pos[0], sent[i].pos[1], sent[i].pos[2]};
             if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
             ++shown;
-            SelectObject(p.dc, GetStockObject(BLACK_PEN));
-            HBRUSH brush = CreateSolidBrush(m.color);
-            HGDIOBJ oldBrush = SelectObject(p.dc, brush);
-            Ellipse(p.dc, static_cast<int>(x) - r, static_cast<int>(y) - r, static_cast<int>(x) + r + 1,
-                    static_cast<int>(y) + r + 1);
-            SelectObject(p.dc, oldBrush);
-            DeleteObject(brush);
+            p.Dot(x, y, r, m.color);
             if (m.labels && i > 0) {
                 char gap[32];
                 std::snprintf(gap, sizeof(gap), "%.1f s", static_cast<double>(sent[i].ms - sent[i - 1].ms) / 1000.0);
@@ -18646,7 +18904,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                 p.Line(cx, cy, x, y, m.color, 2);
                 char text[32];
                 std::snprintf(text, sizeof(text), d < 10.0 ? "%.1f m" : "%.0f m", d);
-                p.Label(static_cast<int>((cx + x) / 2) + 6, static_cast<int>((cy + y) / 2) + 4, text, m.color, p.smallFont);
+                p.Label(static_cast<int>((cx + x) / 2) + 6, static_cast<int>((cy + y) / 2) + 4, text, m.color, p.labelFont);
             }
         }
         g_SceneCounts[m.id] = shown;
@@ -18835,6 +19093,13 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     if (!ProjectScenePoint(world, x, y, &depth)) {
         return;
     }
+    if (kind == "dim") {
+        // Everything outside a circle around the place darkened: of `size` pixels, or of `radius`
+        // metres as a sphere of that radius has it on the screen.
+        const double r = m.radius > 0.0 ? std::fabs(g_SceneView.xScale) * m.radius / depth : static_cast<double>(m.size);
+        DimOutsideCircle(p.width, p.height, x, y, r, m.feather, m.dim);
+        return;
+    }
     if (kind == "box") {
         p.Box(x, y, m.size, m.color);
     } else if (kind == "circle") {
@@ -18904,42 +19169,25 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
 
 // Draws the markers and annotations into a captured frame (BGRA, top-down); with `markersOnly`
 // the markers and the scale bar only (title, legend and caption go into a margin).
-void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly) {
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly, int scale) {
     const SceneAnnotations& a = g_SceneAnnotations;
-    if (a.markers.empty() && a.title.empty() && a.caption.empty() && a.legend.empty() && !g_SceneView.overview) {
+    if (a.markers.empty() && a.title.empty() && a.caption.empty() && a.legend.empty() && !g_SceneView.overview &&
+        g_SceneProgressSeconds < 0.0) {
         return;
     }
-    BITMAPINFO bmi = {};
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = static_cast<LONG>(width);
-    bmi.bmiHeader.biHeight = -static_cast<LONG>(height);
-    bmi.bmiHeader.biPlanes = 1;
-    bmi.bmiHeader.biBitCount = 32;
-    bmi.bmiHeader.biCompression = BI_RGB;
-    void* bits = nullptr;
-    HDC dc = CreateCompatibleDC(nullptr);
-    HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (dib == nullptr) {
-        DeleteDC(dc);
+    SceneCanvas canvas;
+    if (!canvas.Begin(bgra, static_cast<int>(width), static_cast<int>(height), scale)) {
         return;
     }
-    HGDIOBJ oldBitmap = SelectObject(dc, dib);
-    HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
-    const size_t bytes = static_cast<size_t>(width) * height * 4;
-    std::memcpy(bits, bgra, bytes);
-    g_SceneBits = static_cast<uint8_t*>(bits);
+    HDC dc = canvas.dc;
     ScenePainter p;
     p.dc = dc;
     p.width = static_cast<int>(width);
     p.height = static_cast<int>(height);
-    p.labelFont = CreateFontW(-20, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    p.smallFont = CreateFontW(-16, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    p.titleFont = CreateFontW(-30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                              CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    p.captionFont = CreateFontW(-22, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    p.labelFont = SceneFont(kSceneLabelPx, FW_SEMIBOLD);
+    p.smallFont = SceneFont(kSceneSmallPx, FW_SEMIBOLD);
+    p.titleFont = SceneFont(kSceneTitlePx, FW_BOLD);
+    p.captionFont = SceneFont(kSceneCaptionPx, FW_NORMAL);
     g_SceneCounts["lights"] = g_LightsMaxSinceCapture;
     // The legend lines markers added in the last composition give the legend box's size before
     // this one's markers are drawn.
@@ -18947,6 +19195,7 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
     g_SceneMarkerLegend.clear();
     const bool inPicture = !markersOnly;
 
+    const int legendLinePx = kSceneSmallPx + 10;
     // Overview: the scale bar and north arrow at the top left.
     RECT scaleBox = {};
     int scalePx = 0;
@@ -18962,8 +19211,8 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
         }
         scalePx = static_cast<int>(scaleMetres / metresPerPixel);
         const int x0 = 30;
-        const int y0 = inPicture && !a.title.empty() ? 150 : 100;
-        scaleBox = {x0 - 12, y0 - 70, x0 + scalePx + 110, y0 + 30};
+        const int y0 = inPicture && !a.title.empty() ? kSceneTitleBandPx + 100 : 100;
+        scaleBox = {x0 - 12, y0 - 74, x0 + scalePx + 120, y0 + 30};
         p.reserved.push_back(scaleBox);
     }
     // Legend box at the top right, title band and caption band: reserved before the markers.
@@ -18982,15 +19231,15 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
             widest = (std::max)(widest, static_cast<int>(extent.cx));
         }
         const int boxW = widest + 60;
-        const int boxH = static_cast<int>(lines.size()) * 26 + 16;
+        const int boxH = static_cast<int>(lines.size()) * legendLinePx + 16;
         const int x0 = p.width - boxW - 20;
-        const int y0 = a.title.empty() ? 20 : 70;
+        const int y0 = a.title.empty() ? 20 : kSceneTitleBandPx + 18;
         return RECT{x0, y0, x0 + boxW, y0 + boxH};
     };
     int captionHeight = 0;
     if (inPicture) {
         if (!a.title.empty()) {
-            p.reserved.push_back({0, 0, p.width, 52});
+            p.reserved.push_back({0, 0, p.width, kSceneTitleBandPx});
         }
         const std::vector<SceneLegendItem> estimate = legendLines(previousMarkerLegend);
         if (!estimate.empty()) {
@@ -19006,8 +19255,12 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
         }
     }
 
+    // A dim marker darkens the picture under the other markers: drawn first.
     for (const SceneMarker& m : a.markers) {
-        DrawSceneMarker(p, m);
+        if (m.kind == "dim") DrawSceneMarker(p, m);
+    }
+    for (const SceneMarker& m : a.markers) {
+        if (m.kind != "dim") DrawSceneMarker(p, m);
     }
     if (scalePx > 0) {
         const int x0 = scaleBox.left + 12;
@@ -19016,25 +19269,25 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
         p.Line(x0, y0, x0 + scalePx, y0, RGB(255, 255, 255), 3);
         p.Line(x0, y0 - 8, x0, y0 + 8, RGB(255, 255, 255), 3);
         p.Line(x0 + scalePx, y0 - 8, x0 + scalePx, y0 + 8, RGB(255, 255, 255), 3);
-        p.Text(x0 + scalePx + 12, y0 - 12, FormatDistance(scaleMetres), RGB(255, 255, 255), p.smallFont);
-        p.Arrow(x0 + 10, y0 - 22, x0 + 10, y0 - 62, RGB(255, 255, 255));
-        p.Text(x0 + 24, y0 - 62, "north (-z)", RGB(255, 255, 255), p.smallFont);
+        p.Text(x0 + scalePx + 12, y0 - 14, FormatDistance(scaleMetres), RGB(255, 255, 255), p.smallFont);
+        p.Arrow(x0 + 10, y0 - 20, x0 + 10, y0 - 64, RGB(255, 255, 255));
+        p.Text(x0 + 26, y0 - 64, "north (-z)", RGB(255, 255, 255), p.smallFont);
     }
     const std::vector<SceneLegendItem> legend = legendLines(g_SceneMarkerLegend);
     if (inPicture && !legend.empty()) {
         const RECT box = legendBox(legend);
-        DarkenRect(p.width, p.height, box.left, box.top, box.right, box.bottom);
+        DarkenRect(p.width, p.height, box.left, box.top, box.right, box.bottom, 0.3);
         int y = box.top + 10;
         for (const SceneLegendItem& item : legend) {
-            p.Box(box.left + 20, y + 10, 7, item.color);
+            p.Box(box.left + 20, y + legendLinePx / 2 - 2, 8, item.color);
             p.Text(box.left + 38, y, ExpandSceneText(item.text), RGB(235, 235, 235), p.smallFont);
-            y += 26;
+            y += legendLinePx;
         }
     }
     if (inPicture && !a.title.empty()) {
         const std::string text = ExpandSceneText(a.title);
-        DarkenRect(p.width, p.height, 0, 0, p.width, 52);
-        p.Text(20, 10, text, RGB(255, 255, 255), p.titleFont);
+        DarkenRect(p.width, p.height, 0, 0, p.width, kSceneTitleBandPx, 0.3);
+        p.Text(20, (kSceneTitleBandPx - kSceneTitlePx) / 2 - 3, text, RGB(255, 255, 255), p.titleFont);
     }
     if (inPicture && !a.caption.empty()) {
         const std::wstring w = SceneWide(ExpandSceneText(a.caption));
@@ -19046,23 +19299,30 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
         SetBkMode(dc, TRANSPARENT);
         DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
     }
-    GdiFlush();
-    uint8_t* src = static_cast<uint8_t*>(bits);
-    for (size_t i = 0; i < bytes; i += 4) {
-        bgra[i + 0] = src[i + 0];
-        bgra[i + 1] = src[i + 1];
-        bgra[i + 2] = src[i + 2];
-        bgra[i + 3] = 0xFF;
+    if (g_SceneProgressSeconds >= 0.0) {
+        // Clips: a bar along the bottom edge, filled to the share of the planned length, and the
+        // seconds at its right end.
+        const double share = g_SceneProgressLength > 0.0 ? (std::min)(1.0, g_SceneProgressSeconds / g_SceneProgressLength) : 0.0;
+        const int barTop = p.height - 8;
+        DarkenRect(p.width, p.height, 0, barTop, p.width, p.height, 0.3);
+        HBRUSH fill = CreateSolidBrush(RGB(255, 220, 60));
+        const RECT done = {0, barTop + 2, static_cast<LONG>(share * p.width), p.height - 1};
+        FillRect(dc, &done, fill);
+        DeleteObject(fill);
+        char text[48];
+        std::snprintf(text, sizeof(text), "%.1f s / %.0f s", g_SceneProgressSeconds, g_SceneProgressLength);
+        SelectObject(dc, p.smallFont);
+        const std::wstring w = SceneWide(text);
+        SIZE extent = {};
+        GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+        const int captionTop = a.caption.empty() || !inPicture ? barTop : p.height - captionHeight - 36;
+        p.Text(p.width - extent.cx - 16, captionTop - extent.cy - 8, text, RGB(255, 255, 255), p.smallFont);
     }
-    g_SceneBits = nullptr;
-    DeleteObject(SelectObject(dc, oldPen));
-    SelectObject(dc, oldBitmap);
-    DeleteObject(dib);
+    canvas.End(bgra);
     DeleteObject(p.labelFont);
     DeleteObject(p.smallFont);
     DeleteObject(p.titleFont);
     DeleteObject(p.captionFont);
-    DeleteDC(dc);
 }
 
 bool SceneAnnotationMargin() {
@@ -19081,14 +19341,11 @@ void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uin
     legend.insert(legend.end(), g_SceneMarkerLegend.begin(), g_SceneMarkerLegend.end());
 
     HDC dc = CreateCompatibleDC(nullptr);
-    HFONT titleFont = CreateFontW(-30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                  CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    HFONT legendFont = CreateFontW(-19, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                   CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    HFONT captionFont = CreateFontW(-22, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                    CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    HFONT titleFont = SceneFont(kSceneTitlePx, FW_BOLD);
+    HFONT legendFont = SceneFont(kSceneLegendPx, FW_SEMIBOLD);
+    HFONT captionFont = SceneFont(kSceneCaptionPx, FW_NORMAL);
     const int pad = 24;
-    const int titleH = a.title.empty() ? 0 : 54;
+    const int titleH = a.title.empty() ? 0 : kSceneTitleBandPx;
     // Legend items: a colour box and the text, laid out left to right and wrapped.
     struct Item {
         int x, y;
@@ -19111,10 +19368,10 @@ void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uin
                 x = pad;
                 ++row;
             }
-            items.push_back({x, row * 30, text, item.color});
+            items.push_back({x, row * 34, text, item.color});
             x += itemW;
         }
-        legendH = (row + 1) * 30 + 14;
+        legendH = (row + 1) * 34 + 14;
     }
     int captionH = 0;
     std::wstring caption;
@@ -19162,11 +19419,11 @@ void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uin
         p.width = static_cast<int>(outWidth);
         p.height = static_cast<int>(outHeight);
         if (titleH > 0) {
-            p.Text(pad - 4, 10, ExpandSceneText(a.title), RGB(255, 255, 255), titleFont);
+            p.Text(pad - 4, (kSceneTitleBandPx - kSceneTitlePx) / 2 - 3, ExpandSceneText(a.title), RGB(255, 255, 255), titleFont);
         }
         const int legendTop = titleH + static_cast<int>(height) + 14;
         for (const Item& item : items) {
-            p.Box(item.x + 8, legendTop + item.y + 12, 7, item.color);
+            p.Box(item.x + 8, legendTop + item.y + 14, 8, item.color);
             p.Text(item.x + 26, legendTop + item.y, item.text, RGB(235, 235, 235), legendFont);
         }
         if (!caption.empty()) {
@@ -19315,8 +19572,7 @@ bool ComposeContactSheet(const std::string& path, const std::vector<std::vector<
         painter.dc = dc;
         painter.width = width;
         painter.height = height;
-        HFONT font = CreateFontW(-15, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        HFONT font = SceneFont(18, FW_SEMIBOLD);
         for (int i = 0; i < count; ++i) {
             char label[32];
             std::snprintf(label, sizeof(label), "%d   t = %.1f s", i + 1, shownTimes[static_cast<size_t>(i)]);
@@ -19364,9 +19620,6 @@ bool LoadImageBgra(const std::string& path, uint32_t& width, uint32_t& height, s
     return ok;
 }
 
-// pair: `left` and `right` (paths as for screenshot) at half size side by side, `left_label` and
-// `right_label` in a band above each, an optional `caption` under both; saved as `path`. With
-// `middle` (and `middle_label`) three panels at a third of the size.
 // `pair` with `fit = height`: panels of different shapes side by side at one height, each keeping
 // its shape (a game capture beside a server window, for example). Bands from the top: `title`,
 // the panel labels (`<panel>_label` and a second line `<panel>_sublabel`), the panels with `gap`
@@ -19438,7 +19691,7 @@ void RunPairFitStep(const ProbeStep& step) {
         HDC dc = CreateCompatibleDC(nullptr);
         const auto makeFont = [](int size, int weight) {
             return CreateFontW(-size, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                               CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+                               CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
         };
         HFONT titleFont = makeFont(28, FW_BOLD);
         HFONT labelFont = makeFont(22, FW_BOLD);
@@ -19479,30 +19732,18 @@ void RunPairFitStep(const ProbeStep& step) {
             }
         }
 
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = width;
-        bmi.bmiHeader.biHeight = -height;
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-        bmi.bmiHeader.biCompression = BI_RGB;
-        void* bits = nullptr;
-        HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        if (dib != nullptr) {
-            HGDIOBJ oldBitmap = SelectObject(dc, dib);
-            HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
-            std::memcpy(bits, out.data(), out.size());
-            g_SceneBits = static_cast<uint8_t*>(bits);
+        SceneCanvas canvas;
+        if (canvas.Begin(out.data(), width, height, 3)) {
+            HDC drawDc = canvas.dc;
             ScenePainter painter;
-            painter.dc = dc;
+            painter.dc = drawDc;
             painter.width = width;
             painter.height = height;
-            SetBkMode(dc, TRANSPARENT);
             const auto wrapped = [&](const std::string& text, HFONT font, RECT r, COLORREF color, UINT align) {
-                SelectObject(dc, font);
-                SetTextColor(dc, color);
+                SelectObject(drawDc, font);
+                SetTextColor(drawDc, color);
                 const std::wstring w = SceneWide(text);
-                DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | align);
+                DrawTextW(drawDc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | align);
             };
             if (!title.empty()) {
                 wrapped(title, titleFont, RECT{16, 9, width - 16, titleH}, RGB(240, 240, 240), DT_LEFT);
@@ -19559,10 +19800,10 @@ void RunPairFitStep(const ProbeStep& step) {
                     const int cx = (std::max)(it->x + r + 2, (std::min)(bx0, it->x + static_cast<int>(it->w) - r - 2));
                     const int cy = (std::max)(panelTop + r + 2, by0);
                     HBRUSH fill = CreateSolidBrush(RGB(255, 220, 60));
-                    HGDIOBJ oldBrush = SelectObject(dc, fill);
+                    HGDIOBJ oldBrush = SelectObject(drawDc, fill);
                     painter.Pen(RGB(0, 0, 0), 2);
-                    Ellipse(dc, cx - r, cy - r, cx + r, cy + r);
-                    SelectObject(dc, oldBrush);
+                    Ellipse(drawDc, cx - r, cy - r, cx + r, cy + r);
+                    SelectObject(drawDc, oldBrush);
                     DeleteObject(fill);
                     wrapped(number, numberFont, RECT{cx - r, cy - r, cx + r, cy + r}, RGB(0, 0, 0),
                             DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -19579,15 +19820,7 @@ void RunPairFitStep(const ProbeStep& step) {
                 y = panelTop + static_cast<int>(panelH) + legendH + 10;
                 wrapped(caption, textFont, RECT{16, y, width - 16, height - 4}, RGB(235, 235, 235), DT_LEFT);
             }
-            GdiFlush();
-            std::memcpy(out.data(), bits, out.size());
-            for (size_t i = 3; i < out.size(); i += 4) {
-                out[i] = 0xFF;
-            }
-            g_SceneBits = nullptr;
-            DeleteObject(SelectObject(dc, oldPen));
-            SelectObject(dc, oldBitmap);
-            DeleteObject(dib);
+            canvas.End(out.data());
             ok = SUCCEEDED(SaveBgraPngWic(outPath, static_cast<uint32_t>(width), static_cast<uint32_t>(height), out.data()));
             WriteLogLine("\"event\":\"pair_fit\",\"step\":" + std::to_string(step.order) + ",\"width\":" +
                          std::to_string(width) + ",\"height\":" + std::to_string(height) + ",\"boxes\":" +
@@ -19600,107 +19833,285 @@ void RunPairFitStep(const ProbeStep& step) {
                  "\",\"ok\":" + (ok ? "true" : "false") + ",\"loaded\":" + (loaded ? "true" : "false"));
 }
 
+// A rectangle in a picture's pixels, "x0, y0, x1, y1", clamped to the picture; false when it is
+// empty or does not parse.
+bool ParsePictureRect(const std::string& text, uint32_t width, uint32_t height, int r[4]) {
+    double v[4] = {};
+    if (std::sscanf(text.c_str(), "%lf , %lf , %lf , %lf", &v[0], &v[1], &v[2], &v[3]) != 4) {
+        return false;
+    }
+    r[0] = (std::max)(0, static_cast<int>(v[0]));
+    r[1] = (std::max)(0, static_cast<int>(v[1]));
+    r[2] = (std::min)(static_cast<int>(width), static_cast<int>(v[2]));
+    r[3] = (std::min)(static_cast<int>(height), static_cast<int>(v[3]));
+    return r[2] > r[0] && r[3] > r[1];
+}
+
+// pair: `left` and `right` (paths as for screenshot) side by side at half size (with `middle`,
+// three panels at a third), each under a band with `left_label` / `middle_label` /
+// `right_label`; `title` in a band above, `legend = <color>: <text>` lines (repeatable) and
+// `caption` in bands below. `zoom = x0, y0, x1, y1` (repeatable; pixels of the source pictures)
+// frames that region in every panel with its number and adds a row under the panels with the
+// region of each panel magnified to the panel's width, under a band with the number, the
+// magnification and `zoom_label`; `zoom_<panel>` gives one panel another region for the first
+// row (the same object at another place of the screen). `difference = <gain>` adds a third panel
+// with the difference of the two pictures times the gain (`difference_label`). No text covers a
+// panel.
 void RunPairStep(const ProbeStep& step) {
     if (ToLower(StepValue(step, "fit")) == "height") {
         RunPairFitStep(step);
         return;
     }
-    const std::string leftPath = ResolveOutputPath(StepValue(step, "left"));
-    const std::string rightPath = ResolveOutputPath(StepValue(step, "right"));
-    const std::string middleSpec = StepValue(step, "middle");
+    struct Panel {
+        std::string name;
+        uint32_t sw = 0, sh = 0;
+        std::vector<uint8_t> src;
+        int x = 0;
+    };
+    std::vector<Panel> panels;
+    bool loaded = true;
+    for (const char* name : {"left", "middle", "right"}) {
+        const std::string spec = StepValue(step, name);
+        if (spec.empty()) continue;
+        Panel p;
+        p.name = name;
+        loaded = loaded && LoadImageBgra(ResolveOutputPath(spec), p.sw, p.sh, p.src);
+        panels.push_back(std::move(p));
+    }
+    // difference = <gain>: a third panel, the difference of right and left per pixel and colour
+    // channel times the gain (pictures of one size).
+    const double gain = std::atof(StepValue(step, "difference", "0").c_str());
+    if (loaded && gain > 0.0 && panels.size() == 2 && panels[0].sw == panels[1].sw && panels[0].sh == panels[1].sh) {
+        Panel d;
+        d.name = "difference";
+        d.sw = panels[0].sw;
+        d.sh = panels[0].sh;
+        d.src.resize(panels[0].src.size());
+        for (size_t i = 0; i < d.src.size(); ++i) {
+            if (i % 4 == 3) {
+                d.src[i] = 0xFF;
+                continue;
+            }
+            const double v = std::fabs(static_cast<double>(panels[1].src[i]) - panels[0].src[i]) * gain;
+            d.src[i] = static_cast<uint8_t>((std::min)(255.0, v));
+        }
+        panels.push_back(std::move(d));
+    }
     const std::string outPath = ResolveOutputPath(StepValue(step, "path", "pair.png"));
-    uint32_t lw = 0, lh = 0, rw = 0, rh = 0, mw = 0, mh = 0;
-    std::vector<uint8_t> left, right, middle;
-    const bool three = !middleSpec.empty();
-    const bool loaded = LoadImageBgra(leftPath, lw, lh, left) && LoadImageBgra(rightPath, rw, rh, right) &&
-                        (!three || LoadImageBgra(ResolveOutputPath(middleSpec), mw, mh, middle));
     bool ok = false;
-    if (loaded) {
-        // Two panels at half size, three at a third.
-        const uint32_t panels = three ? 3 : 2;
-        const uint32_t halfW = (std::max)((std::max)(lw, rw), mw) / panels;
-        const uint32_t halfH = (std::max)((std::max)(lh, rh), mh) / panels;
-        const uint32_t gap = 6;
+    int zoomRows = 0;
+    if (loaded && panels.size() >= 2) {
+        const uint32_t count = static_cast<uint32_t>(panels.size());
+        uint32_t maxW = 0, maxH = 0;
+        for (const Panel& p : panels) {
+            maxW = (std::max)(maxW, p.sw);
+            maxH = (std::max)(maxH, p.sh);
+        }
+        const int panelW = static_cast<int>(maxW / count);
+        const int panelH = static_cast<int>(maxH / count);
+        const int gap = 6;
+        const int width = panelW * static_cast<int>(count) + gap * (static_cast<int>(count) - 1);
+        for (uint32_t i = 0; i < count; ++i) panels[i].x = static_cast<int>(i) * (panelW + gap);
+
+        // The zoom rows: per row the region of every panel.
+        struct ZoomRow {
+            std::vector<std::array<int, 4>> regions;  // per panel, in source pixels
+            int height = 0;
+            double magnification = 0.0;
+        };
+        std::vector<ZoomRow> rows;
+        const std::vector<std::string> zooms = StepValues(step, "zoom");
+        for (size_t z = 0; z < zooms.size(); ++z) {
+            ZoomRow row;
+            bool valid = true;
+            for (const Panel& p : panels) {
+                std::string spec = zooms[z];
+                const std::string own = StepValue(step, ("zoom_" + p.name).c_str());
+                if (z == 0 && !own.empty()) spec = own;
+                int r[4] = {};
+                if (!ParsePictureRect(spec, p.sw, p.sh, r)) {
+                    valid = false;
+                    break;
+                }
+                row.regions.push_back({r[0], r[1], r[2], r[3]});
+            }
+            if (!valid) continue;
+            const std::array<int, 4>& first = row.regions[0];
+            const int cw = first[2] - first[0];
+            const int ch = first[3] - first[1];
+            row.height = static_cast<int>(std::lround(static_cast<double>(panelW) * ch / cw));
+            // Against the panels above, which show the whole picture at the panel's width.
+            row.magnification = static_cast<double>(panels[0].sw) / cw;
+            rows.push_back(row);
+        }
+        zoomRows = static_cast<int>(rows.size());
+
+        const std::string title = StepValue(step, "title");
         const std::string caption = StepValue(step, "caption");
-        const uint32_t captionH = caption.empty() ? 0 : 64;
-        const uint32_t labelH = 40;
-        const uint32_t width = halfW * panels + gap * (panels - 1);
-        const uint32_t height = labelH + halfH + captionH;
+        const std::string zoomLabel = StepValue(step, "zoom_label");
+        std::vector<SceneLegendItem> legend;
+        for (const std::string& entry : StepValues(step, "legend")) {
+            const size_t colon = entry.find(':');
+            if (colon == std::string::npos) continue;
+            legend.push_back({ParseSceneColor(entry.substr(0, colon), RGB(255, 255, 255)), Trim(entry.substr(colon + 1))});
+        }
+        HFONT titleFont = SceneFont(kSceneTitlePx, FW_BOLD);
+        HFONT labelFont = SceneFont(kSceneLabelPx + 2, FW_BOLD);
+        HFONT bandFont = SceneFont(kSceneLegendPx, FW_SEMIBOLD);
+        HFONT captionFont = SceneFont(kSceneCaptionPx - 2, FW_NORMAL);
+        HDC measureDc = CreateCompatibleDC(nullptr);
+        const auto textHeight = [&](const std::string& text, HFONT font, int textWidth) {
+            if (text.empty()) return 0;
+            SelectObject(measureDc, font);
+            const std::wstring w = SceneWide(text);
+            RECT r = {0, 0, textWidth, 0};
+            DrawTextW(measureDc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+            return static_cast<int>(r.bottom);
+        };
+        // Legend items left to right, wrapped into rows.
+        struct LegendPlace {
+            int x, row;
+        };
+        std::vector<LegendPlace> legendPlaces;
+        int legendRows = 0;
+        {
+            SelectObject(measureDc, bandFont);
+            int x = 16;
+            for (const SceneLegendItem& item : legend) {
+                const std::wstring w = SceneWide(item.text);
+                SIZE extent = {};
+                GetTextExtentPoint32W(measureDc, w.c_str(), static_cast<int>(w.size()), &extent);
+                const int itemW = 26 + extent.cx + 34;
+                if (x > 16 && x + itemW > width - 16) {
+                    x = 16;
+                    ++legendRows;
+                }
+                legendPlaces.push_back({x, legendRows});
+                x += itemW;
+            }
+            if (!legend.empty()) ++legendRows;
+        }
+        const int titleH = title.empty() ? 0 : kSceneTitleBandPx;
+        const int labelH = 44;
+        const int panelTop = titleH + labelH;
+        const int zoomBandH = 38;
+        int y = panelTop + panelH;
+        std::vector<int> rowTops;
+        for (const ZoomRow& row : rows) {
+            rowTops.push_back(y + gap + zoomBandH);
+            y += gap + zoomBandH + row.height;
+        }
+        const int legendTop = y + (legendRows > 0 ? 12 : 0);
+        const int legendH = legendRows * 34;
+        const int captionTop = legendTop + legendH + (caption.empty() ? 0 : 10);
+        const int captionH = textHeight(caption, captionFont, width - 32);
+        const int height = captionTop + captionH + (caption.empty() && legendRows == 0 ? 0 : 14);
+        DeleteDC(measureDc);
+
         std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4, 0);
-        std::vector<uint8_t> half(static_cast<size_t>(halfW) * halfH * 4);
-        const auto place = [&](const std::vector<uint8_t>& src, uint32_t sw, uint32_t sh, uint32_t x0) {
-            DownscaleBgraBilinear(src.data(), sw, sh, half.data(), halfW, halfH);
-            for (uint32_t y = 0; y < halfH; ++y) {
-                std::memcpy(&out[(static_cast<size_t>(y + labelH) * width + x0) * 4], &half[static_cast<size_t>(y) * halfW * 4],
-                            static_cast<size_t>(halfW) * 4);
+        for (size_t i = 0; i < out.size(); i += 4) {
+            out[i] = 30;
+            out[i + 1] = 26;
+            out[i + 2] = 24;
+            out[i + 3] = 0xFF;
+        }
+        const auto blit = [&](const std::vector<uint8_t>& src, int sw, const int* crop, int dx, int dy, int dw, int dh) {
+            const int cw = crop[2] - crop[0], ch = crop[3] - crop[1];
+            std::vector<uint8_t> part(static_cast<size_t>(cw) * ch * 4);
+            for (int r = 0; r < ch; ++r) {
+                std::memcpy(&part[static_cast<size_t>(r) * cw * 4], &src[(static_cast<size_t>(r + crop[1]) * sw + crop[0]) * 4],
+                            static_cast<size_t>(cw) * 4);
+            }
+            std::vector<uint8_t> scaled(static_cast<size_t>(dw) * dh * 4);
+            DownscaleBgraBilinear(part.data(), static_cast<uint32_t>(cw), static_cast<uint32_t>(ch), scaled.data(),
+                                  static_cast<uint32_t>(dw), static_cast<uint32_t>(dh));
+            for (int r = 0; r < dh && dy + r < height; ++r) {
+                std::memcpy(&out[(static_cast<size_t>(dy + r) * width + dx) * 4], &scaled[static_cast<size_t>(r) * dw * 4],
+                            static_cast<size_t>(dw) * 4);
             }
         };
-        place(left, lw, lh, 0);
-        if (three) {
-            place(middle, mw, mh, halfW + gap);
+        for (size_t i = 0; i < panels.size(); ++i) {
+            const Panel& p = panels[i];
+            const int whole[4] = {0, 0, static_cast<int>(p.sw), static_cast<int>(p.sh)};
+            blit(p.src, static_cast<int>(p.sw), whole, p.x, panelTop, panelW, panelH);
+            for (size_t r = 0; r < rows.size(); ++r) {
+                blit(p.src, static_cast<int>(p.sw), rows[r].regions[i].data(), p.x, rowTops[r], panelW, rows[r].height);
+            }
         }
-        place(right, rw, rh, (halfW + gap) * (panels - 1));
-        for (size_t i = 3; i < out.size(); i += 4) {
-            out[i] = 0xFF;
-        }
-        // Labels and caption through a GDI section.
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = static_cast<LONG>(width);
-        bmi.bmiHeader.biHeight = -static_cast<LONG>(height);
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-        bmi.bmiHeader.biCompression = BI_RGB;
-        void* bits = nullptr;
-        HDC dc = CreateCompatibleDC(nullptr);
-        HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        if (dib != nullptr) {
-            HGDIOBJ oldBitmap = SelectObject(dc, dib);
-            HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
-            std::memcpy(bits, out.data(), out.size());
-            g_SceneBits = static_cast<uint8_t*>(bits);
+
+        SceneCanvas canvas;
+        if (canvas.Begin(out.data(), width, height, 3)) {
+            HDC dc = canvas.dc;
             ScenePainter painter;
             painter.dc = dc;
-            painter.width = static_cast<int>(width);
-            painter.height = static_cast<int>(height);
-            HFONT font = CreateFontW(-22, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                     CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-            HFONT captionFont = CreateFontW(-19, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                                            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY,
-                                            DEFAULT_PITCH, L"Segoe UI");
-            const std::string labels[3] = {StepValue(step, "left_label", "before"), StepValue(step, "middle_label"),
-                                           StepValue(step, "right_label", "after")};
-            const COLORREF colors[3] = {RGB(255, 200, 90), RGB(120, 200, 255), RGB(110, 230, 140)};
-            for (uint32_t i = 0; i < panels; ++i) {
-                const int slot = three ? static_cast<int>(i) : (i == 0 ? 0 : 2);
-                const int x0 = static_cast<int>((halfW + gap) * i);
-                painter.Text(x0 + 12, 7, labels[slot], colors[slot], font);
+            painter.width = width;
+            painter.height = height;
+            const auto wrapped = [&](const std::string& text, HFONT font, RECT r, COLORREF color, UINT format) {
+                SelectObject(dc, font);
+                SetTextColor(dc, color);
+                const std::wstring w = SceneWide(text);
+                DrawTextW(dc, w.c_str(), -1, &r, format | DT_NOPREFIX);
+            };
+            if (!title.empty()) {
+                wrapped(title, titleFont, RECT{16, 0, width - 16, titleH}, RGB(245, 245, 245), DT_SINGLELINE | DT_VCENTER);
+            }
+            const COLORREF labelColors[3] = {RGB(255, 200, 90), RGB(120, 200, 255), RGB(110, 230, 140)};
+            const COLORREF zoomColor = RGB(255, 220, 60);
+            for (size_t i = 0; i < panels.size(); ++i) {
+                const Panel& p = panels[i];
+                const int slot = p.name == "left" ? 0 : p.name == "right" ? 2 : 1;
+                char differenceLabel[48];
+                std::snprintf(differenceLabel, sizeof(differenceLabel), "difference x%g", gain);
+                const std::string fallback = p.name == "left"         ? "before"
+                                             : p.name == "right"      ? "after"
+                                             : p.name == "difference" ? differenceLabel
+                                                                      : "";
+                wrapped(StepValue(step, (p.name + "_label").c_str(), fallback), labelFont,
+                        RECT{p.x + 12, titleH, p.x + panelW - 8, panelTop}, labelColors[slot],
+                        DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+                // The zoom regions framed in the panel, numbered when there are several rows.
+                const double s = static_cast<double>(panelW) / p.sw;
+                for (size_t r = 0; r < rows.size(); ++r) {
+                    const std::array<int, 4>& g = rows[r].regions[i];
+                    const int x0 = p.x + static_cast<int>(g[0] * s), y0 = panelTop + static_cast<int>(g[1] * s);
+                    const int x1 = p.x + static_cast<int>(g[2] * s), y1 = panelTop + static_cast<int>(g[3] * s);
+                    painter.Rect(x0, y0, x1, y1, zoomColor, 2);
+                    if (rows.size() > 1) {
+                        painter.Text(x0 + 4, y0 + 2, std::to_string(r + 1), zoomColor, bandFont);
+                    }
+                }
+            }
+            for (size_t r = 0; r < rows.size(); ++r) {
+                char text[300];
+                std::snprintf(text, sizeof(text), "%s%smagnified %.1fx%s%s", rows.size() > 1 ? std::to_string(r + 1).c_str() : "",
+                              rows.size() > 1 ? ": " : "", rows[r].magnification, zoomLabel.empty() ? "" : ": ",
+                              zoomLabel.c_str());
+                const int bandTop = rowTops[r] - zoomBandH;
+                painter.Box(20, bandTop + zoomBandH / 2, 8, zoomColor);
+                wrapped(text, bandFont, RECT{38, bandTop, width - 16, rowTops[r]}, RGB(235, 235, 235),
+                        DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+                for (const Panel& p : panels) {
+                    painter.Rect(p.x + 1, rowTops[r] + 1, p.x + panelW - 1, rowTops[r] + rows[r].height - 1, zoomColor, 2);
+                }
+            }
+            for (size_t i = 0; i < legend.size(); ++i) {
+                const int ly = legendTop + legendPlaces[i].row * 34;
+                painter.Box(legendPlaces[i].x + 8, ly + 16, 8, legend[i].color);
+                wrapped(legend[i].text, bandFont, RECT{legendPlaces[i].x + 26, ly, width - 8, ly + 32}, RGB(235, 235, 235),
+                        DT_SINGLELINE | DT_VCENTER);
             }
             if (!caption.empty()) {
-                const std::wstring w = SceneWide(caption);
-                RECT r = {16, static_cast<LONG>(labelH + halfH) + 8, static_cast<LONG>(width) - 16, static_cast<LONG>(height) - 4};
-                SelectObject(dc, captionFont);
-                SetTextColor(dc, RGB(235, 235, 235));
-                SetBkMode(dc, TRANSPARENT);
-                DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+                wrapped(caption, captionFont, RECT{16, captionTop, width - 16, captionTop + captionH + 4}, RGB(235, 235, 235),
+                        DT_WORDBREAK);
             }
-            GdiFlush();
-            std::memcpy(out.data(), bits, out.size());
-            for (size_t i = 3; i < out.size(); i += 4) {
-                out[i] = 0xFF;
-            }
-            g_SceneBits = nullptr;
-            DeleteObject(SelectObject(dc, oldPen));
-            SelectObject(dc, oldBitmap);
-            DeleteObject(dib);
-            DeleteObject(font);
-            DeleteObject(captionFont);
+            canvas.End(out.data());
         }
-        DeleteDC(dc);
-        ok = SUCCEEDED(SaveBgraPngWic(outPath, width, height, out.data()));
+        for (HFONT f : {titleFont, labelFont, bandFont, captionFont}) DeleteObject(f);
+        ok = SUCCEEDED(SaveBgraPngWic(outPath, static_cast<uint32_t>(width), static_cast<uint32_t>(height), out.data()));
     }
     WriteLogLine("\"event\":\"pair\",\"step\":" + std::to_string(step.order) + ",\"path\":\"" + JsonEscape(outPath) +
-                 "\",\"ok\":" + (ok ? "true" : "false") + ",\"loaded\":" + (loaded ? "true" : "false"));
+                 "\",\"ok\":" + (ok ? "true" : "false") + ",\"loaded\":" + (loaded ? "true" : "false") +
+                 ",\"zoom_rows\":" + std::to_string(zoomRows));
 }
 
 // ---- Steps ----
@@ -20253,6 +20664,8 @@ void RunSceneStep(const ProbeStep& step) {
         m.colorBy = ToLower(StepValue(step, "color_by"));
         m.newSeconds = std::atof(StepValue(step, "new_seconds", "0").c_str());
         m.newColor = ParseSceneColor(StepValue(step, "new_color"), m.newColor);
+        m.dim = std::atof(StepValue(step, "dim", "0.4").c_str());
+        m.feather = std::atof(StepValue(step, "feather", "40").c_str());
         m.setMs = ProbeClockMs();
         if (m.kind == "track") {
             g_PlayerTrackOn = true;
@@ -20300,6 +20713,32 @@ void RunSceneStep(const ProbeStep& step) {
         a.margin = ToLower(StepValue(step, "margin", a.margin ? "true" : "false")) == "true";
         WriteLogLine("\"event\":\"annotate\",\"step\":" + std::to_string(step.order) + ",\"title\":\"" +
                      JsonEscape(a.title) + "\",\"legend\":" + std::to_string(a.legend.size()));
+        return;
+    }
+    if (action == "interface") {
+        // hide = true: the game's options [INTERFACE] (the interface windows and texts), HUD and
+        // DRAW MOUSE off from the next frame on, the values before kept; hide = false puts them
+        // back. The game's picture then has no corner panels, bars, texts or cursor.
+        static const int kOptionIndices[3] = {0x06, 0x0a, 0x0e};
+        static int s_SavedOptions[3] = {1, 1, 1};
+        static bool s_Hidden = false;
+        ResolveGameState();
+        int* options = g_GameState.displayOptions;
+        const bool hide = ToLower(StepValue(step, "hide", "true")) == "true";
+        bool ok = options != nullptr;
+        if (ok && hide && !s_Hidden) {
+            for (int i = 0; i < 3; ++i) {
+                s_SavedOptions[i] = options[kOptionIndices[i]];
+                options[kOptionIndices[i]] = 0;
+            }
+            s_Hidden = true;
+        } else if (ok && !hide && s_Hidden) {
+            for (int i = 0; i < 3; ++i) options[kOptionIndices[i]] = s_SavedOptions[i];
+            s_Hidden = false;
+        }
+        WriteLogLine("\"event\":\"interface\",\"step\":" + std::to_string(step.order) + ",\"hide\":" +
+                     (hide ? "true" : "false") + ",\"ok\":" + (ok ? "true" : "false") + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
         return;
     }
     if (action == "pair") {

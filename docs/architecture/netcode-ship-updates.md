@@ -30,8 +30,8 @@ pipeline_test: false
 - In single player none of this runs: the client and the server share the same objects.
 
 :::media media/netcode-ship-updates/server_and_client_view.png
-caption: One moment as the client draws it and as the server has it: two NPC ships near Planet Manhattan, multiplayer on one machine with 250 ms added to every message the client receives. The client draws each ship (green) 27 m and 35 m behind the position the server holds for it at the same moment (red); at loopback latency without the added delay the two boxes lie 2 to 4 m apart
-alt: Two small ships flying right past a planet, each with a green box on the ship and a red box some way ahead of it, joined by red lines labelled 27 m and 35 m
+caption: One moment as the client draws it and as the server has it: three NPC ships near Planet Manhattan, multiplayer on one machine with 250 ms added to every message the client receives. The client draws each ship (green) 16 m to 18 m behind the position the server holds for it at the same moment (red); at loopback latency without the added delay the two boxes lie a few metres apart
+alt: Three small ships flying right below a planet, each with a green box on the ship and a red box some way ahead of it, joined by red lines labelled 18 m, 16 m and 17 m
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
@@ -210,7 +210,7 @@ caption: Phase 3: out of view, owned by a player, or tested against the client's
 An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. With `[Visibility] object_events_in_view_only = true` (the default) the client hears of damage, comms, explosions, jumps and group changes only for objects within these distances.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
-caption: Near Planet Manhattan from above, 6 km around the player's ship, about 30 s after the launch with random population on: the 8 NPC ships within 2,500 m exist on the client (green); 5 more ships the server has farther out are not created on it (grey). The 5,000 m sphere is the distance for other players' ships
+caption: Near Planet Manhattan from above, 6 km around the player's ship, about 30 s after the launch with random population on: the 6 NPC ships within 2,500 m exist on the client (green); 6 more ships the server has farther out are not created on it (grey). The 5,000 m sphere is the distance for other players' ships
 alt: A top-down view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player; green boxes inside the yellow circle, grey boxes labelled server only outside it
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::

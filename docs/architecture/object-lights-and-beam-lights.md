@@ -40,11 +40,11 @@ How many slots the system's lights take depends on the place: near Planet Manhat
 
 ### More than four lights on one ship
 
-The pair shows the player's ship inside the Badlands at one moment: six Liberty Navy elites, placed 30 m from it, explode together, and each explosion carries a light (`elite_flash_to_red`). With four lights per object the system's light and three explosion lights light the ship; with eight, all six. The legend counts the lights on at one draw. The clip below shows four Liberty Navy elites attacking the ship with bolts that the scenario gives a red light.
+The pair shows the player's ship inside the Badlands at one moment: six Liberty Navy elites, placed 30 m from it, explode together, and each explosion carries a light (`elite_flash_to_red`). With four lights per object the system's light and three explosion lights light the ship; with eight, all six. The third panel is the difference of the two pictures, and the row below magnifies the ship. The clip below shows four Liberty Navy elites attacking the ship with bolts that the scenario gives a red light.
 
 :::media media/object-lights-and-beam-lights/lights_pair.png
-caption: The same frame of both runs, 0.75 s after the explosions: left with four lights per object (the original), right with eight (the default)
-alt: Two views of a fighter among explosions; the left ship and the debris are dark, the right ones lit orange; the legend counts 4 and 7 lights at one draw
+caption: The same frame of both runs, 0.75 s after the explosions: left with four lights per object (the original), middle with eight (the default), right their difference three times brighter; below, the ship magnified
+alt: Two views of a fighter among explosions and their difference; the left ship and the debris are darker, the middle ones lit warmer, and the difference shows the ship and a wreck lit only with eight lights
 recipe: tools/harnesses/fl_probe/scenarios/scene_object_lights_explosions.ini
 :::
 
@@ -74,8 +74,8 @@ lgt_radius = 24
 The pair shows the player's ship parked above the deck of Newark Station firing its two Justice Mk I guns across the deck. The stock `li_laser_01_proj` has no `lgt_effect`; on the right the data above gives it a red-orange light (`red_light`, intensity 0.5), and the deck under the bolts turns orange. No key is involved: the difference is the data change alone.
 
 :::media media/object-lights-and-beam-lights/newark_bolts_pair.png
-caption: The same frame of both runs, 0.7 s after the guns open fire: left the stock bolts, right the bolts with a light
-alt: The player's ship from behind above Newark Station's deck, firing towards the station's tower; the deck is blue-grey on the left and lit orange on the right
+caption: The same frame of both runs, 0.7 s after the guns open fire: left the stock bolts, middle the bolts with a light, right the difference of the two four times brighter, which shows the light on the deck
+alt: The player's ship from behind above Newark Station's deck, firing towards the station's tower; the deck is blue-grey on the left, tinted orange in the middle, and the difference panel shows the deck in orange and the rest black
 recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
