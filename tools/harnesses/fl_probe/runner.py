@@ -807,7 +807,10 @@ def ensure_data_junction(staging_data: Path, target_data: Path) -> None:
         )
 
 
-def patch_dacom_ini(src_text: str) -> str:
+def patch_dacom_ini(src_text: str, lockable: bool = True) -> str:
+    """The staged DACOM.INI: fl_probe.dll in [Libraries] and LOCKABLE_BACKBUFFER = true in
+    [RenderPipeline]; with lockable False the key is left out (RP9 then allows multisampling,
+    and screenshots, frame dissections and clips cannot lock the back buffer)."""
     lines = src_text.splitlines()
     out: list[str] = []
     cur_section = ""
@@ -821,7 +824,7 @@ def patch_dacom_ini(src_text: str) -> str:
             insert_at = last_lib_idx + 1 if last_lib_idx >= 0 else len(out)
             out.insert(insert_at, "fl_probe.dll")
             has_probe_dll = True
-        elif sec == "renderpipeline" and not has_lockable:
+        elif sec == "renderpipeline" and not has_lockable and lockable:
             out.append("LOCKABLE_BACKBUFFER = true")
             has_lockable = True
 
@@ -845,7 +848,8 @@ def patch_dacom_ini(src_text: str) -> str:
         if cur_section == "renderpipeline":
             key_part = stripped.split("=", 1)[0].strip().lower() if "=" in stripped else ""
             if key_part == "lockable_backbuffer" and not stripped.startswith(";"):
-                out.append("LOCKABLE_BACKBUFFER = true")
+                if lockable:
+                    out.append("LOCKABLE_BACKBUFFER = true")
                 has_lockable = True
                 continue
 
@@ -1110,7 +1114,8 @@ def copy_if_newer(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
-def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False) -> Path:
+def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False,
+                    lockable: bool = True) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
         raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
@@ -1151,7 +1156,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
 
     dacom_src = (repo_bin / "DACOM.INI").read_text(encoding="latin1")
-    (staging_bin / "DACOM.INI").write_text(patch_dacom_ini(dacom_src), encoding="latin1")
+    (staging_bin / "DACOM.INI").write_text(patch_dacom_ini(dacom_src, lockable), encoding="latin1")
 
     fl_ini_src = (repo_bin / "freelancer.ini").read_text(encoding="latin1")
     (staging_bin / "freelancer.ini").write_text(
@@ -1980,6 +1985,78 @@ def prepare_mp_user_dirs() -> None:
         shutil.copy2(owner_perf, client_data / "PerfOptions.ini")
 
 
+# mp_character: a prepared character for the runner's server. The server's accounts.cfg holds
+# the server id, from which the client's account (the fixed MP_ACCOUNT_SEED one) gets the
+# account name it logs in with; with this fixture accounts.cfg that name is MP_FIXTURE_ACCOUNT.
+MP_FIXTURE_DIR = Path(__file__).resolve().parent / "scenarios" / "mpchar"
+MP_FIXTURE_ACCOUNT = "9c22227a-79bcaa4a-afe1c775-1cf27827"
+# The account folder's "name" file: the name's UTF-16 units XOR this key (AccountNameFileXorKey).
+MP_ACCOUNT_NAME_KEY = 0x2E6E
+
+
+def _account_crc_table() -> list[int]:
+    """Server_AccountCRC's table (PlayerDB.cpp): crc width 31, poly 0x8005, reflected."""
+    def reflect(value: int, bits: int) -> int:
+        result = value
+        for i in range(bits):
+            mask = 1 << (bits - i - 1)
+            result = (result | mask) if (value >> i) & 1 else (result & ~mask)
+        return result & 0xFFFFFFFF
+    top = 1 << 30
+    mask = ((top - 1) * 2 + 1) | 1
+    table = []
+    for index in range(256):
+        work = (reflect(index, 8) & 0xFF) << 23
+        for _ in range(8):
+            work = (((work << 1) ^ 0x8005) if work & top else (work << 1)) & 0xFFFFFFFF
+        table.append(reflect(work, 31) & mask)
+    return table
+
+
+_ACCOUNT_CRC_TABLE = _account_crc_table()
+
+
+def server_account_dir_name(name: str) -> str:
+    """Server_AccountDirName: "%02x-%08x" of the name's length and the byte-swapped CRC of the
+    lowercased UTF-16 name; the name of an account folder and of a character file."""
+    crc = 0
+    for b in name.lower().encode("utf-16-le"):
+        crc = _ACCOUNT_CRC_TABLE[(crc & 0xFF) ^ b] ^ (crc >> 8)
+    crc &= 0x7FFFFFFF
+    return "%02x-%08x" % (len(name), int.from_bytes(crc.to_bytes(4, "little"), "big"))
+
+
+def mp_character_name(text: str) -> str:
+    """The character name of a plain-text character file: the [Player] `name` line, UTF-16
+    units as four hex digits each."""
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip().lower() == "name":
+            raw = value.strip()
+            if not raw or len(raw) % 4 or any(c not in "0123456789abcdefABCDEF" for c in raw):
+                raise ValueError(f"mp_character: the name line is not hex UTF-16: {raw!r}")
+            return "".join(chr(int(raw[i:i + 4], 16)) for i in range(0, len(raw), 4))
+    raise ValueError("mp_character: the file has no name line")
+
+
+def stage_mp_character(src: Path) -> Path:
+    """Writes the server's account files for a prepared character into the server's user folder
+    before the server starts: the fixture accounts.cfg, the account folder of
+    MP_FIXTURE_ACCOUNT with its "name" file, and the character file (plain text, which the
+    server reads as it reads its own FLS1 files) under its Server_AccountDirName file name."""
+    text = src.read_text(encoding="latin1")
+    char_name = mp_character_name(text)
+    root = mp_user_data_dir(MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
+    account_dir = root / server_account_dir_name(MP_FIXTURE_ACCOUNT)
+    account_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(MP_FIXTURE_DIR / "accounts.cfg", root / "accounts.cfg")
+    (account_dir / "name").write_bytes(b"".join(
+        struct.pack("<H", ord(c) ^ MP_ACCOUNT_NAME_KEY) for c in MP_FIXTURE_ACCOUNT))
+    target = account_dir / f"{server_account_dir_name(char_name)}.fl"
+    shutil.copy2(src, target)
+    return target
+
+
 def remove_mp_user_dirs(keep_in: Path | None) -> None:
     """Copies both user folders (accounts, FLServer.cfg, the game's FLSpew.txt logs) to
     keep_in/server_user and keep_in/client_user (when given), then removes them."""
@@ -2040,6 +2117,17 @@ def run_scenario(
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and probe_meta.get("save_file", "").strip():
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
+    # mp_character = <file>: a prepared character the server finds in the client's account.
+    mp_character: Path | None = None
+    mp_character_rel = probe_meta.get("mp_character", "").strip()
+    if mp_character_rel:
+        if not multiplayer:
+            raise ValueError("mp_character needs multiplayer = true")
+        cand = Path(mp_character_rel)
+        mp_character = cand if cand.is_absolute() else (scenario_path.parent / cand).resolve()
+        if not mp_character.is_file():
+            raise FileNotFoundError(f"mp_character not found: {mp_character}")
+        mp_character_name(mp_character.read_text(encoding="latin1"))
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     data_files = resolve_data_files(scenario_path, parsed["data_files"])
@@ -2093,7 +2181,8 @@ def run_scenario(
         char_name = probe_meta.get("char_name", "fl_probe_pilot").strip()
 
     intro_movies = probe_meta.get("intro_movies", "").strip().lower() == "true"
-    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies)
+    lockable = probe_meta.get("lockable_backbuffer", "true").strip().lower() != "false"
+    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable)
     # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the
     # server's) and, with lines for one side only, the server's own file.
     server_ini: Path | None = None
@@ -2238,6 +2327,8 @@ def run_scenario(
 
         if server is not None:
             prepare_mp_user_dirs()
+            if mp_character is not None:
+                stage_mp_character(mp_character)
             server.start()
             server.wait_ready()
             if idle is not None:

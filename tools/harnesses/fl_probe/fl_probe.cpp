@@ -38,6 +38,7 @@
 #include <cstring>
 #include <deque>
 #include <map>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -385,6 +386,10 @@ struct ProbeStep {
     bool hasNear = false;
     double nearPoint[4] = {};
     double moved = -1.0;
+    // effects = <type> >= <n>, ...: at least n live effects of the type (a name, EFT_ prefix
+    // optional, a trailing * for a prefix, several names joined by |) have their centre on the
+    // screen (EvaluateEffectConditions).
+    std::string waitEffects;
 
     // Control selector of mouse_click (and the grid of dump_controls): the target is found by
     // the game's own pick (Win3DPick) on a grid of cursor positions.
@@ -512,6 +517,12 @@ struct ProbeConfig {
     // and `fps` (ThrottleLogTick, WindowLogTick).
     bool logThrottle = false;
     bool logWindow = false;
+    // ship_position_log = <ms>: `ship_pos` trace lines with the player ship's position every
+    // that many real milliseconds, stamped with the wall clock (ShipPositionLogTick).
+    int shipPositionLogMs = 0;
+    // server_window_capture = <s>: FLServer's window and status bar every that many real
+    // seconds (ServerWindowWatchThread).
+    double serverWindowCaptureSeconds = 0.0;
     bool solarSpawn = false;
     bool projectileCount = false;
     std::string solarSpawnArch = "wplatform";
@@ -533,6 +544,14 @@ struct ProbeConfig {
         std::string object;
     };
     std::vector<WatchObject> watchObjects;
+    // group_feeling = <label>, <group>, <group> (repeatable; needs trace): the feeling of the first
+    // reputation group towards the second, logged when the player first enters a base or space.
+    struct GroupFeeling {
+        std::string label;
+        std::string from;
+        std::string to;
+    };
+    std::vector<GroupFeeling> groupFeelings;
     // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global read from the
     // module's PDB address every frame (ReadValuesTick).
     struct ReadValue {
@@ -927,6 +946,12 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.logThrottle = ParseBool(val, false);
     } else if (key == "log_window") {
         cfg.logWindow = ParseBool(val, false);
+    } else if (key == "ship_position_log") {
+        const int ms = std::atoi(val.c_str());
+        cfg.shipPositionLogMs = ms > 0 ? ms : 0;
+    } else if (key == "server_window_capture") {
+        const double seconds = std::atof(val.c_str());
+        cfg.serverWindowCaptureSeconds = seconds > 0.0 ? seconds : 0.0;
     } else if (key == "log_hover") {
         cfg.logHover = ParseBool(val, false);
     } else if (key == "log_present") {
@@ -959,6 +984,18 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.solarSpawnSeconds = std::atof(val.c_str());
     } else if (key == "solar_spawn_attitude") {
         cfg.solarSpawnAttitude = std::atof(val.c_str());
+    } else if (key == "group_feeling") {
+        std::vector<std::string> parts;
+        size_t start = 0;
+        while (start <= val.size()) {
+            const size_t comma = val.find(',', start);
+            const size_t end = comma == std::string::npos ? val.size() : comma;
+            parts.push_back(Trim(val.substr(start, end - start)));
+            start = end + 1;
+        }
+        if (parts.size() == 3) {
+            cfg.groupFeelings.push_back({parts[0], parts[1], parts[2]});
+        }
     } else if (key == "watch_object") {
         const size_t comma = val.find(',');
         if (comma != std::string::npos) {
@@ -1191,6 +1228,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->timeoutContinues = ToLower(val) == "continue";
             } else if (key == "npc_comm") {
                 curStep->waitNpcUnmuted = ToLower(val) == "unmuted";
+            } else if (key == "effects") {
+                curStep->waitEffects = val;
             } else if (key == "target") {
                 curStep->waitTarget = ToLower(val) == "none" ? 0 : 1;
             } else if (key == "speed_below") {
@@ -1414,6 +1453,10 @@ volatile LONG g_ShutdownRequested = 0;
 // Virtual input (input steps, virtual_input, or input_isolation): the game reads the probe's
 // key state, cursor and DirectInput mouse.
 bool g_VirtualInputActive = false;
+// Set by a `window` step with do = deactivate: from then on the game sees its real activation
+// (WM_ACTIVATEAPP, WM_KILLFOCUS and the foreground, focus and active window) although virtual
+// input is on.
+bool g_RealActivation = false;
 
 bool g_InScene = false;
 bool g_DrewPerspectiveThisFrame = false;
@@ -6784,6 +6827,42 @@ unsigned int GamePlayerId() {
 bool g_PlayerWasInSpace = false;
 bool g_PlayerWasInBase = false;
 
+// group_feeling: pub::Reputation::GetReputationGroup for both nicknames and the group/group
+// pub::Reputation::GetReputation, logged as `group_feeling` (kind = label, the ids, the result
+// and the value).
+using FnGroupFeeling = int(__cdecl*)(const unsigned int& groupA, const unsigned int& groupB, float& value);
+using FnGroupByName = int(__cdecl*)(unsigned int& out, const char* name);
+
+void LogGroupFeelings() {
+    if (g_Config.groupFeelings.empty()) {
+        return;
+    }
+    HMODULE server = GetModuleHandleA("server.dll");
+    const auto byName = reinterpret_cast<FnGroupByName>(
+        GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+    const auto feeling = reinterpret_cast<FnGroupFeeling>(
+        GetProcAddress(server, "?GetReputation@Reputation@pub@@YAHABI0AAM@Z"));
+    if (byName == nullptr || feeling == nullptr) {
+        WriteLogLine("\"event\":\"group_feeling\",\"ok\":false");
+        return;
+    }
+    for (const auto& g : g_Config.groupFeelings) {
+        unsigned int a = 0;
+        unsigned int b = 0;
+        byName(a, g.from.c_str());
+        byName(b, g.to.c_str());
+        float value = 0.0f;
+        const int result = feeling(a, b, value);
+        char msg[320];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"group_feeling\",\"kind\":\"%s\",\"from\":\"%s\",\"to\":\"%s\",\"from_id\":%u,"
+                      "\"to_id\":%u,\"result\":%d,\"value\":%.3f,\"frame\":%d",
+                      JsonEscape(g.label).c_str(), JsonEscape(g.from).c_str(), JsonEscape(g.to).c_str(), a, b, result,
+                      static_cast<double>(value), g_TotalFrames);
+        WriteLogLine(msg);
+    }
+}
+
 // Logs and counts the player's moves between space and a base, from two samples of {ship,
 // system, base}: `docked` (into a base after being in space), `launched` (into space after being
 // in a base), `entered_base` and `entered_space` (the first place of the run, as after a save or
@@ -6809,6 +6888,9 @@ void NotePlayerChange(const unsigned int before[3], const unsigned int after[3])
                   after[0], after[1], after[2], g_TotalFrames);
     WriteLogLine(msg);
     CountGameEvent(change);
+    if (std::strcmp(change, "entered_base") == 0 || std::strcmp(change, "entered_space") == 0) {
+        LogGroupFeelings();
+    }
 }
 
 void TraceTickBody() {
@@ -8502,6 +8584,272 @@ void WindowLogTick() {
     CountGameEvent("window_state");
 }
 
+// Brings the game's window to the front: SetForegroundWindow with the input of the foreground
+// window's thread joined to the calling thread for the call (Windows refuses the call to a
+// process that is not in front otherwise).
+BOOL ActivateGameWindow(HWND hwnd) {
+    const DWORD foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
+    const DWORD ownThread = GetCurrentThreadId();
+    const bool joined = foregroundThread != 0 && foregroundThread != ownThread &&
+                        AttachThreadInput(foregroundThread, ownThread, TRUE) != FALSE;
+    const BOOL ok = SetForegroundWindow(hwnd);
+    if (joined) {
+        AttachThreadInput(foregroundThread, ownThread, FALSE);
+    }
+    return ok;
+}
+
+// `window` with do = deactivate and reactivate_after = <s>: a thread of the probe, on the real
+// clock and independent of the game's frames, captures the game window every capture_every
+// seconds (default 1) while it is inactive (PrintWindow with PW_RENDERFULLCONTENT, which takes
+// the composed picture of a Direct3D window), logs `inactive_capture` (index, real ms since the
+// deactivation, the probe's frame count, whether the game is the foreground window, ok, an
+// FNV-1a hash and the mean brightness of the pixels) and saves the picture as
+// <capture_path>_<index>.png when capture_path is given; after reactivate_after seconds it
+// brings the game's window back (`window_action` with do = reactivate). The frame count shows
+// whether the game presented frames meanwhile, the hashes whether the picture changed.
+HRESULT SaveBgraPngWic(const std::string& outPath, uint32_t width, uint32_t height, uint8_t* bgraData);
+std::string ResolveOutputPath(const std::string& rawPath);
+
+// Captures a window into a 32-bit DIB: with clientOnly its client area as the screen shows it
+// (BitBlt from the screen; a window on top would be captured instead), otherwise the whole
+// window with PrintWindow (PW_RENDERFULLCONTENT). Computes an FNV-1a
+// hash of the colour bytes and their mean, and saves the picture as <name>.png in the output
+// folder when name is not empty. Runs on any thread; COM must be initialised for the PNG.
+bool CaptureWindowPicture(HWND hwnd, bool clientOnly, const std::string& name, unsigned int& hash, double& mean) {
+    hash = 2166136261u;
+    mean = 0.0;
+    RECT rect = {};
+    if (clientOnly) {
+        GetClientRect(hwnd, &rect);
+    } else {
+        GetWindowRect(hwnd, &rect);
+    }
+    const int width = rect.right - rect.left;
+    const int height = rect.bottom - rect.top;
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+    bool ok = false;
+    HDC screen = GetDC(nullptr);
+    HDC memory = CreateCompatibleDC(screen);
+    BITMAPINFO info = {};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP bitmap = CreateDIBSection(memory, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (bitmap != nullptr && bits != nullptr) {
+        HGDIOBJ old = SelectObject(memory, bitmap);
+        // PW_CLIENTONLY (1) | PW_RENDERFULLCONTENT (2).
+        if (clientOnly) {
+            // The client area as the screen shows it (PrintWindow gives black for the game's
+            // Direct3D 9 window).
+            POINT origin = {0, 0};
+            ClientToScreen(hwnd, &origin);
+            ok = BitBlt(memory, 0, 0, width, height, screen, origin.x, origin.y, SRCCOPY) != FALSE;
+        } else {
+            // PW_RENDERFULLCONTENT (2).
+            ok = PrintWindow(hwnd, memory, 0x2u) != FALSE;
+        }
+        GdiFlush();
+        uint8_t* pixels = static_cast<uint8_t*>(bits);
+        const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
+        unsigned long long sum = 0;
+        for (size_t i = 0; i < count; ++i) {
+            pixels[i * 4 + 3] = 0xFF;
+            for (int c = 0; c < 3; ++c) {
+                hash = (hash ^ pixels[i * 4 + c]) * 16777619u;
+            }
+            sum += pixels[i * 4] + pixels[i * 4 + 1] + pixels[i * 4 + 2];
+        }
+        mean = static_cast<double>(sum) / (3.0 * static_cast<double>(count));
+        if (ok && !name.empty()) {
+            SaveBgraPngWic(ResolveOutputPath(name + ".png"), static_cast<uint32_t>(width),
+                           static_cast<uint32_t>(height), pixels);
+        }
+        SelectObject(memory, old);
+    }
+    if (bitmap != nullptr) {
+        DeleteObject(bitmap);
+    }
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
+    return ok;
+}
+
+struct InactiveWatch {
+    HWND hwnd = nullptr;
+    double seconds = 0.0;
+    double every = 1.0;
+    std::string capturePath;
+    int stepOrder = 0;
+};
+
+DWORD WINAPI InactiveWatchThread(LPVOID param) {
+    const InactiveWatch copy = *static_cast<InactiveWatch*>(param);
+    delete static_cast<InactiveWatch*>(param);
+    const InactiveWatch* const watch = &copy;
+    const HRESULT coInit = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const ULONGLONG start = GetTickCount64();
+    const ULONGLONG total = static_cast<ULONGLONG>(watch->seconds * 1000.0);
+    const ULONGLONG every = static_cast<ULONGLONG>(watch->every * 1000.0) > 50 ? static_cast<ULONGLONG>(watch->every * 1000.0) : 50;
+    for (int index = 0;; ++index) {
+        const ULONGLONG elapsed = GetTickCount64() - start;
+        if (elapsed >= total) {
+            break;
+        }
+        unsigned int hash = 0;
+        double mean = 0.0;
+        const bool ok = CaptureWindowPicture(watch->hwnd, true,
+                                             watch->capturePath.empty() ? std::string()
+                                                                        : watch->capturePath + "_" + std::to_string(index),
+                                             hash, mean);
+        char msg[300];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"inactive_capture\",\"index\":%d,\"ms\":%llu,\"frames\":%d,"
+                      "\"foreground_is_game\":%s,\"ok\":%s,\"hash\":\"%08x\",\"mean\":%.2f,\"step\":%d",
+                      index, static_cast<unsigned long long>(elapsed), g_TotalFrames,
+                      GetForegroundWindow() == watch->hwnd ? "true" : "false", ok ? "true" : "false", hash, mean,
+                      watch->stepOrder);
+        WriteLogLine(msg);
+        CountGameEvent("inactive_capture");
+        const ULONGLONG next = static_cast<ULONGLONG>(index + 1) * every;
+        const ULONGLONG now = GetTickCount64() - start;
+        if (next > now) {
+            Sleep(static_cast<DWORD>((next < total ? next : total) - now));
+        }
+    }
+    const BOOL ok = ActivateGameWindow(watch->hwnd);
+    WriteLogLine("\"event\":\"window_action\",\"do\":\"reactivate\",\"ok\":" + std::string(ok ? "true" : "false") +
+                 ",\"foreground_is_game\":" + (GetForegroundWindow() == watch->hwnd ? "true" : "false") +
+                 ",\"frames\":" + std::to_string(g_TotalFrames) + ",\"step\":" + std::to_string(watch->stepOrder));
+    CountGameEvent("window_reactivated");
+    if (SUCCEEDED(coInit)) {
+        CoUninitialize();
+    }
+    return 0;
+}
+
+// server_window_capture = <s> (FLServer): a thread of the probe finds FLServer's main window
+// (the top-level window of this process with a status bar, msctls_statusbar32) and every that
+// many real seconds logs `server_status_bar` with the status bar's panes (SB_GETPARTS, then
+// SB_GETTEXTW of each, through SendMessageTimeout so that a busy window thread cannot hold the
+// probe) and saves the window as server_window_<n>.png in the output folder (PrintWindow); the
+// window is restored without activation first when it is minimised. Up to 40 captures.
+// The status bar messages of commctrl.h, which the probe does not include.
+constexpr UINT STATUS_GETPARTS = WM_USER + 6;
+constexpr UINT STATUS_GETTEXTLENGTHW = WM_USER + 12;
+constexpr UINT STATUS_GETTEXTW = WM_USER + 13;
+
+struct ServerWindowFind {
+    DWORD pid = 0;
+    HWND frame = nullptr;
+    HWND statusBar = nullptr;
+};
+
+BOOL CALLBACK FindServerStatusChild(HWND child, LPARAM param) {
+    char cls[64] = {};
+    GetClassNameA(child, cls, sizeof(cls));
+    if (_stricmp(cls, "msctls_statusbar32") == 0) {
+        *reinterpret_cast<HWND*>(param) = child;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL CALLBACK FindServerFrame(HWND hwnd, LPARAM param) {
+    ServerWindowFind* find = reinterpret_cast<ServerWindowFind*>(param);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (pid != find->pid) {
+        return TRUE;
+    }
+    HWND status = nullptr;
+    EnumChildWindows(hwnd, &FindServerStatusChild, reinterpret_cast<LPARAM>(&status));
+    if (status == nullptr) {
+        return TRUE;
+    }
+    find->frame = hwnd;
+    find->statusBar = status;
+    return FALSE;
+}
+
+DWORD WINAPI ServerWindowWatchThread(LPVOID) {
+    const HRESULT coInit = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const DWORD every = static_cast<DWORD>(g_Config.serverWindowCaptureSeconds * 1000.0);
+    for (int index = 0; index < 40; ++index) {
+        Sleep(every);
+        ServerWindowFind find;
+        find.pid = GetCurrentProcessId();
+        EnumWindows(&FindServerFrame, reinterpret_cast<LPARAM>(&find));
+        if (find.frame == nullptr) {
+            WriteLogLine("\"event\":\"server_status_bar\",\"index\":" + std::to_string(index) + ",\"found\":false");
+            continue;
+        }
+        if (IsIconic(find.frame)) {
+            ShowWindow(find.frame, SW_SHOWNOACTIVATE);
+            Sleep(300);
+        }
+        DWORD_PTR parts = 0;
+        int rights[32] = {};
+        SendMessageTimeoutW(find.statusBar, STATUS_GETPARTS, 32, reinterpret_cast<LPARAM>(rights), SMTO_ABORTIFHUNG,
+                            1000, &parts);
+        std::string panes;
+        for (int part = 0; part < static_cast<int>(parts) && part < 32; ++part) {
+            wchar_t textBuf[256] = {};
+            DWORD_PTR lengthResult = 0;
+            SendMessageTimeoutW(find.statusBar, STATUS_GETTEXTLENGTHW, static_cast<WPARAM>(part), 0, SMTO_ABORTIFHUNG,
+                                1000, &lengthResult);
+            if (LOWORD(lengthResult) < 255) {
+                DWORD_PTR ignored = 0;
+                SendMessageTimeoutW(find.statusBar, STATUS_GETTEXTW, static_cast<WPARAM>(part),
+                                    reinterpret_cast<LPARAM>(textBuf), SMTO_ABORTIFHUNG, 1000, &ignored);
+            }
+            char utf8[512] = {};
+            WideCharToMultiByte(CP_UTF8, 0, textBuf, -1, utf8, sizeof(utf8), nullptr, nullptr);
+            panes += std::string(part == 0 ? "" : ",") + "{\"right\":" + std::to_string(rights[part]) +
+                     ",\"text\":\"" + JsonEscape(utf8) + "\"}";
+        }
+        unsigned int hash = 0;
+        double mean = 0.0;
+        // The server has no output folder of its own: the pictures go beside its probe log.
+        std::string name = "server_window_" + std::to_string(index);
+        const size_t slash = g_LogPath.find_last_of("\\/");
+        if (g_OutDir.empty() && slash != std::string::npos) {
+            name = g_LogPath.substr(0, slash + 1) + name;
+        }
+        const bool ok = CaptureWindowPicture(find.frame, false, name, hash, mean);
+        RECT rect = {};
+        GetWindowRect(find.frame, &rect);
+        WriteLogLine("\"event\":\"server_status_bar\",\"index\":" + std::to_string(index) +
+                     ",\"found\":true,\"parts\":" + std::to_string(static_cast<int>(parts)) + ",\"panes\":[" + panes +
+                     "],\"window\":[" + std::to_string(rect.left) + "," + std::to_string(rect.top) + "," +
+                     std::to_string(rect.right) + "," + std::to_string(rect.bottom) + "],\"capture\":" +
+                     (ok ? "true" : "false") + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("server_status_bar");
+    }
+    if (SUCCEEDED(coInit)) {
+        CoUninitialize();
+    }
+    return 0;
+}
+
+void ServerWindowWatchTick() {
+    static bool s_Started = false;
+    if (s_Started || g_ProbeRole != "server" || g_Config.serverWindowCaptureSeconds <= 0.0) {
+        return;
+    }
+    s_Started = true;
+    HANDLE thread = CreateThread(nullptr, 0, &ServerWindowWatchThread, nullptr, 0, nullptr);
+    if (thread != nullptr) {
+        CloseHandle(thread);
+    }
+}
+
 // The step `window`: do = minimize (ShowWindow SW_MINIMIZE), restore (SW_RESTORE), activate_plain
 // (SetForegroundWindow alone), clear_clip (ClipCursor(NULL)), deactivate
 // (the taskbar window becomes the foreground window) or activate (the game's window again, with
@@ -8517,8 +8865,21 @@ void RunWindowStep(const ProbeStep& step) {
         } else if (what == "restore") {
             ok = ShowWindow(hwnd, SW_RESTORE);
         } else if (what == "deactivate") {
+            g_RealActivation = true;
+            // The taskbar; when Windows refuses it, again with the input of the taskbar's
+            // thread joined to this one.
             HWND tray = FindWindowA("Shell_TrayWnd", nullptr);
             ok = tray != nullptr && SetForegroundWindow(tray);
+            if (tray != nullptr && GetForegroundWindow() == hwnd) {
+                const DWORD trayThread = GetWindowThreadProcessId(tray, nullptr);
+                const DWORD ownThread = GetCurrentThreadId();
+                const bool joined = trayThread != 0 && AttachThreadInput(ownThread, trayThread, TRUE) != FALSE;
+                ok = SetForegroundWindow(tray);
+                if (joined) {
+                    AttachThreadInput(ownThread, trayThread, FALSE);
+                }
+            }
+            ok = ok && GetForegroundWindow() != hwnd;
         } else if (what == "activate_plain") {
             // SetForegroundWindow alone, which Windows refuses to a process that is not in
             // front (the window may still be activated without coming to the front).
@@ -8526,16 +8887,23 @@ void RunWindowStep(const ProbeStep& step) {
         } else if (what == "clear_clip") {
             ok = ClipCursor(nullptr);
         } else if (what == "activate") {
-            // Windows refuses SetForegroundWindow to a process that is not in front; the input of
-            // the foreground window's thread is joined for the call.
-            const DWORD foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
-            const DWORD ownThread = GetCurrentThreadId();
-            const bool joined = foregroundThread != 0 && foregroundThread != ownThread &&
-                                AttachThreadInput(foregroundThread, ownThread, TRUE) != FALSE;
-            ok = SetForegroundWindow(hwnd);
-            if (joined) {
-                AttachThreadInput(foregroundThread, ownThread, FALSE);
-            }
+            ok = ActivateGameWindow(hwnd);
+        }
+    }
+    const double reactivateAfter = std::atof(StepValue(step, "reactivate_after").c_str());
+    if (hwnd != nullptr && what == "deactivate" && reactivateAfter > 0.0) {
+        InactiveWatch* watch = new InactiveWatch;
+        watch->hwnd = hwnd;
+        watch->seconds = reactivateAfter;
+        const double every = std::atof(StepValue(step, "capture_every").c_str());
+        watch->every = every > 0.0 ? every : 1.0;
+        watch->capturePath = Trim(StepValue(step, "capture_path"));
+        watch->stepOrder = step.order;
+        HANDLE thread = CreateThread(nullptr, 0, &InactiveWatchThread, watch, 0, nullptr);
+        if (thread != nullptr) {
+            CloseHandle(thread);
+        } else {
+            delete watch;
         }
     }
     WriteLogLine("\"event\":\"window_action\",\"do\":\"" + JsonEscape(what) + "\",\"ok\":" + (ok ? "true" : "false") +
@@ -8570,12 +8938,54 @@ void HoverLogTick() {
     CountGameEvent(hovered != nullptr ? "hover" : "hover.none");
 }
 
+// ship_position_log = <ms>: every that many real milliseconds a `ship_pos` trace line with the
+// player ship's position (`pos`, metres) and the wall clock (`wall_ms`, UTC milliseconds, from
+// GetSystemTimePreciseAsFileTime, which the virtual clock does not touch), so that the client's
+// and the server's samples can be put on one time line. The client reads its own ship
+// (IObjInspect::GetPosition), the server and single player the first player's ship
+// (pub::Player::GetShip, pub::SpaceObj::GetLocation). Nothing is written without a ship.
+void ShipPositionLogTick() {
+    static ULONGLONG s_Last = 0;
+    if (g_Config.shipPositionLogMs <= 0) {
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    if (s_Last != 0 && now - s_Last < static_cast<ULONGLONG>(g_Config.shipPositionLogMs)) {
+        return;
+    }
+    float pos[3] = {};
+    unsigned int id = 0;
+    if (g_ProbeRole == "client") {
+        if (!ReadClientShipPosition(pos)) {
+            return;
+        }
+    } else {
+        float rot[9] = {};
+        if (!ResolveTraceExports() || g_TraceFns.getShip(GamePlayerId(), id) != 0 || id == 0 ||
+            g_TraceFns.getLocation(id, pos, rot) != 0) {
+            return;
+        }
+    }
+    s_Last = now;
+    FILETIME ft = {};
+    GetSystemTimePreciseAsFileTime(&ft);
+    const unsigned long long ticks = (static_cast<unsigned long long>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+    const double wallMs = static_cast<double>(ticks / 10ULL - 11644473600000000ULL) / 1000.0;
+    char msg[200];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"ship_pos\",\"side\":\"%s\",\"id\":%u,\"wall_ms\":%.3f,"
+                  "\"pos\":[%.2f,%.2f,%.2f]",
+                  g_ProbeRole == "client" ? "client" : "server", id, wallMs, pos[0], pos[1], pos[2]);
+    WriteTraceLine(msg);
+}
+
 void ServerSideTick() {
     InstallProjectileCount();
     ClientReportTick();
     HoverLogTick();
     ThrottleLogTick();
     WindowLogTick();
+    ShipPositionLogTick();
+    ServerWindowWatchTick();
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();
@@ -8986,21 +9396,21 @@ private:
 ProbeDirectInput8 g_VirtDirectInput8;
 
 HWND WINAPI HookGetForegroundWindow() {
-    if (g_VirtualInputActive && g_Hwnd && IsWindow(g_Hwnd)) {
+    if (g_VirtualInputActive && !g_RealActivation && g_Hwnd && IsWindow(g_Hwnd)) {
         return g_Hwnd;
     }
     return g_RealGetForegroundWindow ? g_RealGetForegroundWindow() : GetForegroundWindow();
 }
 
 HWND WINAPI HookGetFocus() {
-    if (g_VirtualInputActive && g_Hwnd && IsWindow(g_Hwnd)) {
+    if (g_VirtualInputActive && !g_RealActivation && g_Hwnd && IsWindow(g_Hwnd)) {
         return g_Hwnd;
     }
     return g_RealGetFocus ? g_RealGetFocus() : GetFocus();
 }
 
 HWND WINAPI HookGetActiveWindow() {
-    if (g_VirtualInputActive && g_Hwnd && IsWindow(g_Hwnd)) {
+    if (g_VirtualInputActive && !g_RealActivation && g_Hwnd && IsWindow(g_Hwnd)) {
         return g_Hwnd;
     }
     return g_RealGetActiveWindow ? g_RealGetActiveWindow() : GetActiveWindow();
@@ -9316,7 +9726,7 @@ void LogInputIsolationSummary() {
 }
 
 LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
-    if (g_VirtualInputActive) {
+    if (g_VirtualInputActive && !g_RealActivation) {
         if (msg == WM_ACTIVATEAPP && wparam == FALSE) {
             return 0;
         }
@@ -10034,6 +10444,8 @@ struct CaptureStats {
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 void OverlayReadServerLog();
 void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height);
+bool EvaluateEffectConditions(const std::string& spec, std::string& status, std::string& countsJson);
+void PatchActiveCamera();
 void RunSceneStep(const ProbeStep& step);
 extern bool g_VideoAnnotate;
 extern int g_LightsMaxSinceCapture;
@@ -10825,6 +11237,11 @@ uint32_t g_DissectThumbH = 216;
 int g_DissectThumbQuality = 60;
 constexpr int kDissectStageJpegQuality = 88;
 bool g_DissectAssemblyVideo = true;
+// frame_dissect annotate = true: final_annotated.png, the markers and annotations drawn into the
+// dissected frame. stage_overlays = true: overlays/sNN.jpg, the final picture with the pixels each
+// stage changed kept bright and outlined and the rest darkened, the stage named in a band.
+bool g_DissectAnnotate = false;
+bool g_DissectStageOverlays = false;
 uint32_t g_DissectVideoW = 960;
 uint32_t g_DissectVideoH = 540;
 uint32_t g_DissectVideoFps = 30;
@@ -10925,7 +11342,7 @@ void CaptureFilteredStack(std::vector<uintptr_t>& outFrames) {
         if (addr == 0) break;
         if (IsIgnoredStackAddr(addr)) continue;
         outFrames.push_back(addr);
-        if (outFrames.size() >= 8) break;
+        if (outFrames.size() >= 12) break;
     }
 }
 
@@ -11991,6 +12408,106 @@ std::string InferSubsystemBucket(const DissectDrawRecord& d, bool afterHudClear)
     return "scene";
 }
 
+// What a stage draws, named from the functions on its draws' call stacks: the first entry of this
+// table that a draw's stack holds names that draw; the names that cover at least a fifth of the
+// stage's draws (at most three, the most frequent first) make the label. Checked in order, so a
+// specific function comes before the general path it runs on.
+struct DissectCallerLabel {
+    const char* function;
+    const char* label;
+};
+
+const DissectCallerLabel kDissectCallerLabels[] = {
+    {"StarGlowDesc::DrawBillboard", "sun glow"},
+    {"SpikeDesc", "sun flare spikes"},
+    {"CStarSphere::Draw", "sun"},
+    {"StarSphereDraw", "star sphere"},
+    {"CBackdropMaterial", "star sphere"},
+    {"AsteroidBand", "far asteroid band"},
+    {"DrawFarPiece", "far asteroid field pieces"},
+    {"CliDynamicAsteroid", "drifting asteroids"},
+    {"CliAsteroid::DrawCube", "asteroid field rocks"},
+    {"CliAsteroid", "asteroid field"},
+    {"NebulaClouds", "nebula cloud puffs"},
+    {"DrawFogShell", "nebula fog shells"},
+    {"DrawFillSheets", "nebula fill sheets"},
+    {"Lightning", "nebula lightning"},
+    {"CNebulaEffect", "nebula"},
+    {"TexturePanel", "texture panels"},
+    {"CAtmosphereMaterial", "planet atmosphere"},
+    {"CSphereAnim", "planet surface"},
+    {"EffectVertexBatch", "weapon bolts (code beams)"},
+    {"CBeamEffect", "weapon bolts (code beams)"},
+    {"AlchemyImpl", "particle effects"},
+    {"CParticleEffect", "particle effects"},
+    {"CTradeLaneEffect", "trade lane effects"},
+    {"MouseFrameUpdate", "mouse cursor"},
+    {"MouseCursor", "mouse cursor"},
+    {"UIOverlayPrepPipeline", "interface text"},
+    {"CHUD_Steer", "HUD steering marks"},
+    {"SubmitWin3DEngineInstance", "interface meshes"},
+    {"CHUDCamera::DrawScene", "HUD elements"},
+    {"HUDElementListRender", "HUD elements"},
+    {"NNMontageFlushButtons", "interface buttons"},
+    {"CHUD_Core::DrawBars", "HUD bars"},
+    {"CHUD", "HUD elements"},
+    {"Win3DDrawAll", "interface controls"},
+    {"ImmedBatcher::Flush", "immediate-mode batch"},
+    {"CDeformableCostume", "characters"},
+    {"Costume", "characters"},
+    {"CDeformable", "characters"},
+    {"CDfm", "characters"},
+    {"Dfm", "characters"},
+    {"CRoom", "room"},
+    {"BaseRoom", "room"},
+    {"CClientShipGameobj", "ships"},
+    {"CClientSolarGameobj", "solars"},
+    {"CFVMeshPart::Draw", "meshes"},
+    {"ScreenQuadFlush", "screen quads"},
+};
+
+std::string LabelStageFromCallers(const DissectStageRecord& st) {
+    const size_t entries = sizeof(kDissectCallerLabels) / sizeof(kDissectCallerLabels[0]);
+    std::map<std::string, int> votes;
+    std::vector<std::string> order;
+    int count = 0;
+    for (int dIdx = st.firstDraw; dIdx <= st.lastDraw; ++dIdx) {
+        const DissectDrawRecord& d = g_DissectDraws[static_cast<size_t>(dIdx - 1)];
+        ++count;
+        const char* found = nullptr;
+        for (size_t e = 0; e < entries && found == nullptr; ++e) {
+            for (uintptr_t addr : d.stackAddrs) {
+                const auto it = g_DissectSymCache.find(addr);
+                if (it != g_DissectSymCache.end() && it->second.hasFunction &&
+                    it->second.function.find(kDissectCallerLabels[e].function) != std::string::npos) {
+                    found = kDissectCallerLabels[e].label;
+                    break;
+                }
+            }
+        }
+        if (found == nullptr) continue;
+        if (votes[found]++ == 0) order.push_back(found);
+    }
+    std::vector<std::pair<int, std::string>> ranked;
+    for (size_t i = 0; i < order.size(); ++i) {
+        const int v = votes[order[i]];
+        if (v * 5 >= count) ranked.emplace_back(-v * 1000 + static_cast<int>(i), order[i]);
+    }
+    std::sort(ranked.begin(), ranked.end());
+    // The general mesh path names nothing when a more specific name is there.
+    if (ranked.size() > 1) {
+        ranked.erase(std::remove_if(ranked.begin(), ranked.end(),
+                                    [](const std::pair<int, std::string>& r) { return r.second == "meshes"; }),
+                     ranked.end());
+    }
+    std::string label;
+    for (size_t i = 0; i < ranked.size() && i < 3; ++i) {
+        label += (i == 0 ? "" : ", ") + ranked[i].second;
+    }
+    if (!label.empty()) label[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(label[0])));
+    return label;
+}
+
 void ClassifyAndLabelStage(DissectStageRecord& st, int firstHudClearDraw) {
     const int first = st.firstDraw;
     const int last = st.lastDraw;
@@ -12084,7 +12601,7 @@ void ClassifyAndLabelStage(DissectStageRecord& st, int firstHudClearDraw) {
     if (hudVotes * 2 >= count || (anyAfterHudClear && orthoVotes * 2 >= count)) {
         st.kind = "hud";
         if (customVpVotes * 2 >= count && orthoVotes * 2 < count) {
-            st.label = "HUD 3D target/comm portrait inset";
+            st.label = "HUD inset view (target wireframe or comm portrait)";
         } else if (orthoVotes * 2 >= count) {
             st.label = "2D HUD overlays, text, and reticle";
         } else {
@@ -12112,11 +12629,17 @@ void ClassifyAndLabelStage(DissectStageRecord& st, int firstHudClearDraw) {
         if (hasPlanetOrSolar && !hasShipOrMesh) {
             st.label = "Opaque planets and large solars";
         } else {
-            st.label = "Opaque scene geometry (docking ring, ships, station)";
+            st.label = "Opaque meshes";
         }
     } else {
         st.kind = "other";
         st.label = "Other draw pass";
+    }
+    // An inset view (its own viewport) keeps the label above.
+    const bool inset = st.kind == "hud" && customVpVotes * 2 >= count && orthoVotes * 2 < count;
+    const std::string named = inset ? std::string() : LabelStageFromCallers(st);
+    if (!named.empty()) {
+        st.label = named;
     }
 }
 
@@ -12678,6 +13201,8 @@ void WriteDissectFrameJson(const std::string& jsonPath, const std::vector<Dissec
     std::fclose(f);
 }
 
+void WriteDissectExtras(const std::vector<DissectStageRecord>& stages);
+
 void FinalizeFrameDissect() {
     const ULONGLONG tStart = GetTickCount64();
     const int nDraws = static_cast<int>(g_DissectDraws.size());
@@ -12708,6 +13233,7 @@ void FinalizeFrameDissect() {
         stagesBytes += GetFileSizeBytes(dstStage);
     }
     RemoveDirectoryTree(g_DissectTmpDir);
+    WriteDissectExtras(stages);
 
     uint64_t thumbsBytes = 0;
     uint64_t masksBytes = 0;
@@ -13093,6 +13619,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 }
                 g_DissectThumbQuality = step.thumbQuality;
                 g_DissectAssemblyVideo = step.assemblyVideo;
+                g_DissectAnnotate = ToLower(StepValue(step, "annotate", "false")) == "true";
+                g_DissectStageOverlays = ToLower(StepValue(step, "stage_overlays", "false")) == "true";
+                RemoveDirectoryTree(JoinPath(g_DissectBundleDir, "overlays"));
+                DeleteFileA(JoinPath(g_DissectBundleDir, "final_annotated.png").c_str());
                 g_DissectVideoW = step.videoWidth ? step.videoWidth : g_Config.videoWidth;
                 g_DissectVideoH = step.videoHeight ? step.videoHeight : g_Config.videoHeight;
                 g_DissectVideoFps = step.videoFps ? step.videoFps : g_Config.videoFps;
@@ -13552,7 +14082,20 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             bool hasTarget = false;
             const bool targetKnown = step.waitTarget >= 0 && ReadClientShipTarget(hasTarget);
             const bool targetOk = step.waitTarget < 0 || (targetKnown && hasTarget == (step.waitTarget == 1));
-            const bool reached = animationOk && shipOk && hudOk && targetOk && npcOk;
+            std::string effectsStatus;
+            std::string effectsJson;
+            bool effectsOk = true;
+            if (!step.waitEffects.empty()) {
+                PatchActiveCamera();
+                effectsOk = EvaluateEffectConditions(step.waitEffects, effectsStatus, effectsJson);
+                // Once a second while the step waits: what is on the screen.
+                if (!effectsOk && g_TotalFrames % 60 == 0) {
+                    WriteLogLine("\"event\":\"effects_waiting\",\"step\":" + std::to_string(step.order) +
+                                 ",\"status\":\"" + JsonEscape(effectsStatus) + "\",\"frame\":" +
+                                 std::to_string(g_TotalFrames));
+                }
+            }
+            const bool reached = animationOk && shipOk && hudOk && targetOk && npcOk && effectsOk;
             const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
             {
                 std::string status;
@@ -13581,6 +14124,9 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 if (step.waitNpcUnmuted) {
                     status += std::string(status.empty() ? "" : ", ") + (npcOk ? "NPC comm unmuted" : "NPC comm muted");
                 }
+                if (!effectsStatus.empty()) {
+                    status += std::string(status.empty() ? "" : ", ") + effectsStatus;
+                }
                 g_OverlayWaitStateText = status;
             }
             if (!reached && waitedSec < step.timeout) {
@@ -13600,6 +14146,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           !targetKnown ? "-" : hasTarget ? "set" : "none",
                           !npcKnown ? "-" : npcMuted ? "muted" : "unmuted", g_TotalFrames);
             WriteLogLine(msg);
+            if (!step.waitEffects.empty()) {
+                WriteLogLine("\"event\":\"effects_in_view\",\"step\":" + std::to_string(step.order) + ",\"held\":" +
+                             (effectsOk ? "true" : "false") + ",\"counts\":{" + effectsJson + "},\"frame\":" +
+                             std::to_string(g_TotalFrames));
+            }
             if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_state_timeout");
                 return;
@@ -14975,6 +15526,12 @@ struct PopSphereAccess {
     long radiusOffset = -1;
     uintptr_t pickStart = 0;  // CRandomMissionLoader::PickObjectiveZone
     uintptr_t pickEnd = 0;
+    uintptr_t createMission = 0;  // CRandomMissionLoader::CreateMission
+    uintptr_t loaderVtable = 0;   // CRandomMissionLoader's vftable
+    long enemyGroupOffset = -1;   // CRandomMissionData members
+    long destSysOffset = -1;
+    long objectiveZoneOffset = -1;
+    long difficultyOffset = -1;
 };
 
 PopSphereAccess g_PopSpheres;
@@ -15035,6 +15592,12 @@ void ResolvePopSpheres(HMODULE content) {
         }
         p.pickStart = static_cast<uintptr_t>(pick.address);
         p.pickEnd = p.pickStart + pick.size;
+        PdbFunctionSearch create = {"CRandomMissionLoader::CreateMission"};
+        SymEnumSymbols(symHandle, base, "*CreateMission", FindPdbFunction, &create);
+        p.createMission = static_cast<uintptr_t>(create.address);
+        PdbGlobalSearch vtable = {"CRandomMissionLoader::`vftable'", 0};
+        SymEnumSymbols(symHandle, base, "*CRandomMissionLoader::`vftable'", FindPdbGlobal, &vtable);
+        p.loaderVtable = static_cast<uintptr_t>(vtable.address);
         PdbGlobalSearch spheres = {"g_SpacePopExclusionSpheres", 0};
         SymEnumSymbols(symHandle, base, "*g_SpacePopExclusionSpheres", FindPdbGlobal, &spheres);
         p.vector = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(spheres.address));
@@ -15049,6 +15612,12 @@ void ResolvePopSpheres(HMODULE content) {
         auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
         sym->SizeOfStruct = sizeof(SYMBOL_INFO);
         sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "CRandomMissionData", sym)) {
+            p.enemyGroupOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"EnemyGroup", 0);
+            p.destSysOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"DestSys", 0);
+            p.objectiveZoneOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"ObjectiveZone", 0);
+            p.difficultyOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Difficulty", 0);
+        }
         if (SymGetTypeFromName(symHandle, base, "SpacePopExclusionSphere", sym)) {
             ULONG64 length = 0;
             SymGetTypeInfo(symHandle, base, sym->TypeIndex, TI_GET_LENGTH, &length);
@@ -15236,6 +15805,25 @@ FnZoneGetSystem g_OrigZoneGetSystem = nullptr;
 uintptr_t g_PickZoneLastSite = 0;  // the last call site of PickObjectiveZone seen so far
 int g_PickZoneCandidates = 0;      // calls from the other site since the last pick
 
+// For the marker rm_offers: the objective zones of the offers created so far (CreateMission's
+// RM_CREATE_OK) and the zones picked for an offer (PickObjectiveZone), each with its count.
+struct RmOfferZone {
+    unsigned int zone = 0;
+    std::string nickname;
+    int offers = 0;
+};
+std::vector<RmOfferZone> g_RmOfferZones;
+std::vector<RmOfferZone> g_RmPickZones;
+
+void CountRmZone(std::vector<RmOfferZone>& list, unsigned int zone, const std::string& nickname) {
+    auto it = std::find_if(list.begin(), list.end(), [&](const RmOfferZone& z) { return z.zone == zone; });
+    if (it == list.end()) {
+        list.push_back({zone, nickname, 0});
+        it = list.end() - 1;
+    }
+    ++it->offers;
+}
+
 unsigned int __cdecl HookZoneGetSystem(unsigned int zone) {
     const unsigned int system = g_OrigZoneGetSystem(zone);
     const uintptr_t site = reinterpret_cast<uintptr_t>(_ReturnAddress());
@@ -15252,6 +15840,7 @@ unsigned int __cdecl HookZoneGetSystem(unsigned int zone) {
     }
     const std::string zoneName = NicknameForId(zone);
     const std::string systemName = NicknameForId(system);
+    CountRmZone(g_RmPickZones, zone, zoneName);
     char msg[512];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"rm_objective_zone\",\"frame\":%d,\"zone\":%u,\"nickname\":\"%s\",\"system\":\"%s\","
@@ -15269,8 +15858,157 @@ unsigned int __cdecl HookZoneGetSystem(unsigned int zone) {
 }
 
 // Content.dll is loaded: the population spheres and the objective zone hook.
+// ---- rm_create (CRandomMissionLoader::CreateMission, a virtual of the loader) ----
+//
+// The vftable slot of CRandomMissionLoader that holds CreateMission (both from Content.pdb) is
+// replaced; the hook calls the original and logs `rm_create` with the result code
+// (RM_CREATE_OK 0, NO_ENEMY_GROUP 1, NO_OFFER 2, NO_OBJECTIVE 3), the request's difficulty and
+// offer group, and the mission's objective zone, system and enemy group (counted as
+// rm_create.<code>; the first 60 logged).
+
+using FnCreateMission = int(__fastcall*)(void* self, void* edx, const void* request, void** outMission);
+FnCreateMission g_OrigCreateMission = nullptr;
+int g_RmCreateLogged = 0;
+
+bool ReadRmMissionGuarded(const uint8_t* mission, unsigned& zone, unsigned& system, unsigned& group) {
+    const PopSphereAccess& p = g_PopSpheres;
+    __try {
+        zone = p.objectiveZoneOffset >= 0 ? *reinterpret_cast<const unsigned*>(mission + p.objectiveZoneOffset) : 0;
+        system = p.destSysOffset >= 0 ? *reinterpret_cast<const unsigned*>(mission + p.destSysOffset) : 0;
+        group = p.enemyGroupOffset >= 0 ? *reinterpret_cast<const unsigned*>(mission + p.enemyGroupOffset) : 0;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// While a CreateMission runs, Content.dll's calls of pub::Zone::GetPopulation (the zone's
+// population size and first groups) and of the group/group pub::Reputation::GetReputation
+// (result and feeling) are logged as rm_population and rm_reputation, at most 200 each.
+bool g_InRmCreate = false;
+int g_RmPopulationLogged = 0;
+int g_RmReputationLogged = 0;
+using FnZoneGetPopulation = int(__cdecl*)(unsigned int zone, const void*& population);
+using FnGroupReputation = int(__cdecl*)(const unsigned int& groupA, const unsigned int& groupB, float& value);
+FnZoneGetPopulation g_OrigZoneGetPopulation = nullptr;
+FnGroupReputation g_OrigGroupReputation = nullptr;
+
+bool ReadPopulationGuarded(const void* population, int& count, unsigned groups[3], float weights[3]) {
+    __try {
+        const auto* items = static_cast<const uint8_t* const*>(population);
+        const uint8_t* first = items[0];
+        const uint8_t* last = items[1];
+        count = first == nullptr ? 0 : static_cast<int>((last - first) / 8);
+        for (int i = 0; i < 3 && i < count; ++i) {
+            groups[i] = *reinterpret_cast<const unsigned*>(first + i * 8);
+            weights[i] = *reinterpret_cast<const float*>(first + i * 8 + 4);
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+int __cdecl HookZoneGetPopulation(unsigned int zone, const void*& population) {
+    const int result = g_OrigZoneGetPopulation(zone, population);
+    if (g_InRmCreate && g_RmPopulationLogged < 200) {
+        ++g_RmPopulationLogged;
+        int count = -1;
+        unsigned groups[3] = {};
+        float weights[3] = {};
+        if (population != nullptr) ReadPopulationGuarded(population, count, groups, weights);
+        char msg[320];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"rm_population\",\"zone\":\"%s\",\"result\":%d,\"groups\":%d,"
+                      "\"first\":[%u,%u,%u],\"frame\":%d",
+                      JsonEscape(NicknameForId(zone)).c_str(), result, count, groups[0], groups[1], groups[2],
+                      g_TotalFrames);
+        WriteLogLine(msg);
+    }
+    return result;
+}
+
+int __cdecl HookGroupReputation(const unsigned int& groupA, const unsigned int& groupB, float& value) {
+    const int result = g_OrigGroupReputation(groupA, groupB, value);
+    if (g_InRmCreate && g_RmReputationLogged < 200) {
+        ++g_RmReputationLogged;
+        char msg[200];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"rm_reputation\",\"a\":%u,\"b\":%u,\"result\":%d,\"value\":%.3f,\"frame\":%d",
+                      groupA, groupB, result, static_cast<double>(value), g_TotalFrames);
+        WriteLogLine(msg);
+    }
+    return result;
+}
+
+int __fastcall HookCreateMission(void* self, void* edx, const void* request, void** outMission) {
+    g_InRmCreate = true;
+    const int result = g_OrigCreateMission(self, edx, request, outMission);
+    g_InRmCreate = false;
+    if (result == 0 && outMission != nullptr && *outMission != nullptr) {
+        unsigned zone = 0, system = 0, group = 0;
+        if (ReadRmMissionGuarded(static_cast<const uint8_t*>(*outMission), zone, system, group) && zone != 0) {
+            CountRmZone(g_RmOfferZones, zone, NicknameForId(zone));
+        }
+    }
+    CountGameEvent("rm_create." + std::to_string(result));
+    if (g_RmCreateLogged < 60) {
+        ++g_RmCreateLogged;
+        unsigned zone = 0, system = 0, group = 0;
+        const uint8_t* mission = outMission != nullptr ? static_cast<const uint8_t*>(*outMission) : nullptr;
+        if (mission != nullptr) {
+            ReadRmMissionGuarded(mission, zone, system, group);
+        }
+        const auto* req = static_cast<const uint8_t*>(request);
+        char msg[320];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"rm_create\",\"result\":%d,\"difficulty\":%.3f,\"offer_group\":%d,\"zone\":\"%s\","
+                      "\"dest_system\":\"%s\",\"enemy_group\":\"0x%08x\",\"frame\":%d",
+                      result, static_cast<double>(*reinterpret_cast<const float*>(req + 12)),
+                      *reinterpret_cast<const int*>(req + 8), JsonEscape(NicknameForId(zone)).c_str(),
+                      JsonEscape(NicknameForId(system)).c_str(), group, g_TotalFrames);
+        WriteLogLine(msg);
+    }
+    return result;
+}
+
+void HookRmCreateMission() {
+    const PopSphereAccess& p = g_PopSpheres;
+    if (p.loaderVtable == 0 || p.createMission == 0) {
+        WriteLogLine("\"event\":\"rm_create_hook\",\"ok\":false,\"detail\":\"no vftable or CreateMission in Content.pdb\"");
+        return;
+    }
+    void** vtbl = reinterpret_cast<void**>(p.loaderVtable);
+    for (int slot = 0; slot < 16; ++slot) {
+        const uintptr_t target = FollowJumpThunkGuarded(reinterpret_cast<uintptr_t>(vtbl[slot]));
+        if (target != p.createMission) {
+            continue;
+        }
+        DWORD oldProtect = 0;
+        if (!VirtualProtect(&vtbl[slot], sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+            break;
+        }
+        g_OrigCreateMission = reinterpret_cast<FnCreateMission>(vtbl[slot]);
+        vtbl[slot] = reinterpret_cast<void*>(&HookCreateMission);
+        DWORD dummy = 0;
+        VirtualProtect(&vtbl[slot], sizeof(void*), oldProtect, &dummy);
+        WriteLogLine("\"event\":\"rm_create_hook\",\"ok\":true,\"slot\":" + std::to_string(slot));
+        return;
+    }
+    WriteLogLine("\"event\":\"rm_create_hook\",\"ok\":false,\"detail\":\"CreateMission not in the first 16 slots\"");
+}
+
 void SceneOnContentLoaded(HMODULE content) {
     ResolvePopSpheres(content);
+    HookRmCreateMission();
+    const bool population = PatchModuleIat(content, "Server.dll", "?GetPopulation@Zone@pub@@YAHIAAPBV?$WeightedVector@I@@@Z",
+                                           reinterpret_cast<void*>(&HookZoneGetPopulation),
+                                           reinterpret_cast<void**>(&g_OrigZoneGetPopulation));
+    const bool reputation = PatchModuleIat(content, "Server.dll", "?GetReputation@Reputation@pub@@YAHABI0AAM@Z",
+                                           reinterpret_cast<void*>(&HookGroupReputation),
+                                           reinterpret_cast<void**>(&g_OrigGroupReputation));
+    WriteLogLine(std::string("\"event\":\"rm_trace_hooks\",\"population\":") + (population ? "true" : "false") +
+                 ",\"reputation\":" + (reputation ? "true" : "false"));
     if (g_PopSpheres.pickStart != 0) {
         const bool hooked = PatchModuleIat(content, "Server.dll", "?GetSystem@Zone@pub@@YAII@Z",
                                            reinterpret_cast<void*>(&HookZoneGetSystem),
@@ -15295,6 +16033,15 @@ struct SceneMarker {
     bool labels = false;
     std::vector<std::string> hardpoints;
     std::string control;
+    std::vector<std::string> types;  // kind effects: the effect types shown
+    bool scaled = false;             // kind effects: circles of the effect's radius, else `size` pixels
+    // kind ships with `fresh = true`: the ships of the system when the marker was set; any other
+    // ship is drawn in freshColor and counted as {<id>_new}.
+    bool fresh = false;
+    std::set<unsigned int> baseline;
+    COLORREF freshColor = RGB(80, 255, 120);
+    COLORREF alertColor = RGB(255, 60, 60);  // kind rm_offers: offers in an exclusion zone
+    bool picks = false;                      // kind rm_offers: the picked zones, not the offers
 };
 
 struct SceneLegendItem {
@@ -15383,6 +16130,229 @@ bool ProjectScenePoint(const double world[3], double& x, double& y, double* dept
         *depth = -axes[2];
     }
     return true;
+}
+
+// ---- Effects in view (wait_state effects, marker effects) ----
+//
+// The client's live effects are the lists g_EffectTypeBuckets[] of freelancer.exe, one per effect
+// type (count, head, tail; each node prev, next and the effect). The address comes from
+// freelancer.pdb, the offsets of CEffectBase::EffectFlags and EffectTypeID from its type
+// information. An effect's position is its own GetWorldPos (vtable slot 2, thiscall, returns the
+// radius); it is in view when its centre projects onto the screen with the camera of the last
+// drawn frame. Dead effects (EffectFlags bit 1) are left out.
+
+const char* const kEffectTypeNames[] = {
+    "EFT_NONE", "EFT_EXPLOSION_SMALL", "EFT_EXPLOSION_MEDIUM", "EFT_EXPLOSION_LARGE", "EFT_EXPLOSION_DEBRIS",
+    "EFT_EXPLOSION_SHIP", "EFT_EXPLOSION_MISSILE", "EFT_EXPLOSION_MINE", "EFT_MUZZLE_FLASH", "EFT_MUZZLE_LARGE_FLASH",
+    "EFT_MISSILE_DRIVE", "EFT_WEAPON_PROJ", "EFT_WEAPON_LARGE_PROJ", "EFT_WEAPON_IMPACT", "EFT_WEAPON_LARGE_IMPACT",
+    "EFT_WEAPON_COUNTER_MEASURE", "EFT_WEAPON_MINE", "EFT_DAMAGE_HULL", "EFT_DAMAGE_LARGE_SHIELD", "EFT_DAMAGE_SHIELD",
+    "EFT_DAMAGE_CRUISE", "EFT_DAMAGE_SMOKE", "EFT_DAMAGE_LARGE_SMOKE", "EFT_DEBRIS_TRAIL", "EFT_ENGINE_CONTRAIL",
+    "EFT_ENGINE_TRAIL", "EFT_ENGINE_LARGE_TRAIL", "EFT_ENGINE_FIRE", "EFT_ENGINE_LARGE_FIRE", "EFT_ENGINE_THRUSTER",
+    "EFT_EQUIP_CLOAK", "EFT_EQUIP_LARGE_CLOAK", "EFT_EQUIP_ATTACHED", "EFT_EQUIP_ATTACHED_LARGE",
+    "EFT_EQUIP_ATTACHED_INSANELY_LARGE", "EFT_MISC_DUST", "EFT_MOTION_DUST", "EFT_JUMP_EFFECTS",
+    "EFT_JUMP_GATE_EFFECTS", "EFT_LANE_ACTIVE", "EFT_LANE_TUBE", "EFT_LANE_SHIP", "EFT_LANE_SHIP_TRAVEL",
+    "EFT_CUSTOM_EFFECTS", "EFT_CODE_PROJ_EFFECT", "EFT_TRACTORBEAM", "EFT_FLASHLIGHT"};
+constexpr int kEffectTypeCount = static_cast<int>(sizeof(kEffectTypeNames) / sizeof(kEffectTypeNames[0]));
+constexpr size_t kEffectBucketBytes = 12;  // EffectTypeBucket: Count, Head, Tail
+constexpr size_t kEffectGetWorldPosSlot = 2;
+constexpr int kEffectNodeLimit = 4096;
+
+struct EffectAccess {
+    bool resolved = false;
+    bool ok = false;
+    const uint8_t* buckets = nullptr;
+    long flags = -1;
+    long typeId = -1;
+};
+
+EffectAccess g_EffectAccess;
+
+void ResolveEffectAccess() {
+    EffectAccess& a = g_EffectAccess;
+    if (a.resolved) {
+        return;
+    }
+    a.resolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F71));
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(exe, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            PdbGlobalSearch buckets = {"g_EffectTypeBuckets", 0};
+            SymEnumSymbols(symHandle, base, "*g_EffectTypeBuckets", FindPdbGlobal, &buckets);
+            a.buckets = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(buckets.address));
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CEffectBase", sym)) {
+                a.flags = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"EffectFlags", 0);
+                a.typeId = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"EffectTypeID", 0);
+            }
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    a.ok = a.buckets != nullptr && a.flags >= 0 && a.typeId >= 0;
+    char msg[200];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"effect_access\",\"ok\":%s,\"flags\":%ld,\"type_id\":%ld",
+                  a.ok ? "true" : "false", a.flags, a.typeId);
+    WriteLogLine(msg);
+}
+
+struct RawEffect {
+    int type;
+    float pos[3];
+    float radius;
+};
+
+using FnEffectGetWorldPos = float(__thiscall*)(void* self, float* out);
+
+// The live effects of every bucket into `out` (at most `capacity`); false on a fault.
+bool ReadEffectsGuarded(RawEffect* out, int capacity, int& count) {
+    const EffectAccess& a = g_EffectAccess;
+    count = 0;
+    __try {
+        for (int t = 0; t < kEffectTypeCount; ++t) {
+            const uint8_t* bucket = a.buckets + t * kEffectBucketBytes;
+            const uint8_t* node = *reinterpret_cast<const uint8_t* const*>(bucket + 4);
+            int guard = 0;
+            while (node != nullptr && guard++ < kEffectNodeLimit && count < capacity) {
+                uint8_t* effect = *reinterpret_cast<uint8_t* const*>(node + 8);
+                node = *reinterpret_cast<const uint8_t* const*>(node + 4);
+                if (effect == nullptr || (effect[a.flags] & 2) != 0) {
+                    continue;
+                }
+                RawEffect& e = out[count];
+                e.type = static_cast<int>(*reinterpret_cast<const unsigned*>(effect + a.typeId));
+                void** vtbl = *reinterpret_cast<void***>(effect);
+                const auto getWorldPos = reinterpret_cast<FnEffectGetWorldPos>(vtbl[kEffectGetWorldPosSlot]);
+                e.radius = getWorldPos(effect, e.pos);
+                ++count;
+            }
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+struct SceneEffect {
+    int type = 0;
+    double world[3] = {};
+    double radius = 0.0;
+    double x = 0.0;
+    double y = 0.0;
+    double depth = 0.0;
+    bool inView = false;
+};
+
+bool CollectSceneEffects(std::vector<SceneEffect>& out) {
+    out.clear();
+    ResolveEffectAccess();
+    if (!g_EffectAccess.ok) {
+        return false;
+    }
+    static RawEffect raw[kEffectNodeLimit];
+    int count = 0;
+    if (!ReadEffectsGuarded(raw, kEffectNodeLimit, count)) {
+        return false;
+    }
+    const double width = 2.0 * g_SceneView.centerX;
+    const double height = 2.0 * g_SceneView.centerY;
+    for (int i = 0; i < count; ++i) {
+        SceneEffect e;
+        e.type = raw[i].type;
+        e.radius = raw[i].radius;
+        for (int k = 0; k < 3; ++k) e.world[k] = raw[i].pos[k];
+        e.inView = ProjectScenePoint(e.world, e.x, e.y, &e.depth) && e.x >= 0.0 && e.y >= 0.0 && e.x < width &&
+                   e.y < height;
+        out.push_back(e);
+    }
+    return true;
+}
+
+// Whether the effect type `type` matches `pattern`: a type name with or without EFT_, any case;
+// a trailing * matches every name with that prefix.
+bool EffectTypeMatches(int type, const std::string& pattern) {
+    if (type < 0 || type >= kEffectTypeCount) {
+        return false;
+    }
+    std::string want = ToLower(Trim(pattern));
+    if (want.rfind("eft_", 0) != 0) {
+        want = "eft_" + want;
+    }
+    const std::string name = ToLower(kEffectTypeNames[type]);
+    if (!want.empty() && want.back() == '*') {
+        want.pop_back();
+        return name.rfind(want, 0) == 0;
+    }
+    return name == want;
+}
+
+bool EffectTypeInList(int type, const std::vector<std::string>& patterns) {
+    for (const std::string& p : patterns) {
+        if (EffectTypeMatches(type, p)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// wait_state effects: `<names> >= <n>` items separated by commas; `status` for the overlay,
+// `countsJson` the in-view and live count of every type that has a live effect.
+bool EvaluateEffectConditions(const std::string& spec, std::string& status, std::string& countsJson) {
+    std::vector<SceneEffect> effects;
+    if (!CollectSceneEffects(effects) || !g_SceneView.valid) {
+        status = "effects unknown";
+        return false;
+    }
+    int inView[kEffectTypeCount] = {};
+    int live[kEffectTypeCount] = {};
+    for (const SceneEffect& e : effects) {
+        if (e.type < 0 || e.type >= kEffectTypeCount) continue;
+        ++live[e.type];
+        if (e.inView) ++inView[e.type];
+    }
+    countsJson.clear();
+    for (int t = 0; t < kEffectTypeCount; ++t) {
+        if (live[t] == 0) continue;
+        if (!countsJson.empty()) countsJson += ",";
+        countsJson += "\"" + std::string(kEffectTypeNames[t]) + "\":[" + std::to_string(inView[t]) + "," +
+                      std::to_string(live[t]) + "]";
+    }
+    bool all = true;
+    status.clear();
+    for (const std::string& item : SplitCommaList(spec)) {
+        const size_t op = item.find(">=");
+        if (op == std::string::npos) continue;
+        std::vector<std::string> names;
+        std::string rest = item.substr(0, op);
+        size_t start = 0;
+        while (start <= rest.size()) {
+            const size_t bar = rest.find('|', start);
+            const std::string part = Trim(rest.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
+            if (!part.empty()) names.push_back(part);
+            if (bar == std::string::npos) break;
+            start = bar + 1;
+        }
+        const int want = std::atoi(item.substr(op + 2).c_str());
+        int have = 0;
+        for (int t = 0; t < kEffectTypeCount; ++t) {
+            if (EffectTypeInList(t, names)) have += inView[t];
+        }
+        if (have < want) all = false;
+        char part[160];
+        std::snprintf(part, sizeof(part), "%s %d/%d", Trim(rest).c_str(), have, want);
+        status += std::string(status.empty() ? "" : ", ") + part;
+    }
+    return all;
 }
 
 std::wstring SceneWide(const std::string& s) {
@@ -15538,6 +16508,10 @@ std::string ExpandSceneText(const std::string& text) {
     return out;
 }
 
+struct SceneVec3 {
+    float x, y, z;
+};
+
 void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     const std::string kind = m.kind;
     double world[3] = {};
@@ -15550,6 +16524,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                                                      : 0x1000000u;
         const unsigned int player = ScenePlayerShip();
         int shown = 0;
+        int freshShown = 0;
         for (unsigned int id : SceneScan(mask)) {
             float pos[3] = {};
             float rot[9] = {};
@@ -15566,11 +16541,17 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                 continue;
             }
             const bool isPlayer = id == player;
-            const COLORREF color = isPlayer ? RGB(80, 230, 100) : m.color;
+            const bool isFresh = m.fresh && !isPlayer && m.baseline.count(id) == 0;
+            if (isFresh) {
+                ++freshShown;
+            }
+            const COLORREF color = isPlayer ? RGB(80, 230, 100) : isFresh ? m.freshColor : m.color;
             p.Box(x, y, isPlayer ? m.size / 2 + 3 : m.size / 2, color);
             std::string label;
             if (isPlayer) {
                 label = "you";
+            } else if (isFresh && !m.labels) {
+                label = "new";
             } else if (m.labels) {
                 label = NicknameForId(id);
                 if (label.empty()) {
@@ -15582,6 +16563,73 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             }
         }
         g_SceneCounts[kind] = shown;
+        if (m.fresh) {
+            g_SceneCounts[m.id + "_new"] = freshShown;
+        }
+        return;
+    }
+    if (kind == "effects") {
+        // Every live effect in view of the listed types (all types without a list): a circle of
+        // `size` pixels, or with `scaled = true` of its radius on the screen (10 to 160 pixels),
+        // and with `labels = true` its type or the marker's label.
+        std::vector<SceneEffect> effects;
+        CollectSceneEffects(effects);
+        int shown = 0;
+        for (const SceneEffect& e : effects) {
+            if (!e.inView || (!m.types.empty() && !EffectTypeInList(e.type, m.types))) {
+                continue;
+            }
+            ++shown;
+            const double r = m.scaled ? (std::max)(10.0, (std::min)(160.0, std::fabs(g_SceneView.xScale) * e.radius / e.depth))
+                                      : static_cast<double>(m.size);
+            p.Circle(e.x, e.y, r, m.color, 2);
+            if (m.labels) {
+                std::string label = m.text;
+                if (label.empty() && e.type >= 0 && e.type < kEffectTypeCount) {
+                    label = ToLower(kEffectTypeNames[e.type] + 4);
+                }
+                p.Label(static_cast<int>(e.x + r * 0.7) + 4, static_cast<int>(e.y - r * 0.7) - 18, label, m.color,
+                        p.smallFont);
+            }
+        }
+        g_SceneCounts[m.id] = shown;
+        return;
+    }
+    if (kind == "rm_offers") {
+        // The objective zone of every random mission offer created so far (rm_create), or with
+        // `picks = true` every zone picked for an offer (rm_objective_zone): a circle of `size`
+        // pixels at the zone's centre (pub::Zone::GetPos) with the count; a zone whose nickname
+        // holds "_exclusion" in alert_color with its nickname, the others with it when
+        // labels = true.
+        using FnZoneGetPos = SceneVec3(__cdecl*)(unsigned int zone);
+        static const auto getPos = reinterpret_cast<FnZoneGetPos>(
+            GetProcAddress(GetModuleHandleA("server.dll"), "?GetPos@Zone@pub@@YA?AVVector@@I@Z"));
+        int shown = 0;
+        int alerts = 0;
+        const bool picks = m.picks;
+        // The exclusion zones last, larger, so that a zone at the same place does not hide them.
+        for (int pass = 0; pass < 2; ++pass) {
+            for (const RmOfferZone& z : picks ? g_RmPickZones : g_RmOfferZones) {
+                if (getPos == nullptr) break;
+                const bool alert = ToLower(z.nickname).find("_exclusion") != std::string::npos;
+                if (alert != (pass == 1)) continue;
+                const SceneVec3 c = getPos(z.zone);
+                const double w[3] = {c.x, c.y, c.z};
+                if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+                const COLORREF color = alert ? m.alertColor : m.color;
+                const int size = alert ? m.size + 6 : m.size;
+                ++shown;
+                if (alert) ++alerts;
+                p.Circle(x, y, size, color, 3);
+                const char* noun = picks ? (z.offers > 1 ? " picks" : " pick") : (z.offers > 1 ? " offers" : " offer");
+                std::string label = std::to_string(z.offers) + noun;
+                if (alert || m.labels) label = z.nickname + ": " + label;
+                const int ly = alert ? static_cast<int>(y) - size - 22 : static_cast<int>(y) - 9;
+                p.Label(static_cast<int>(x) + size + 4, ly, label, color, p.smallFont);
+            }
+        }
+        g_SceneCounts[m.id] = shown;
+        g_SceneCounts[m.id + "_exclusion"] = alerts;
         return;
     }
     if (kind == "pop_spheres") {
@@ -15836,6 +16884,84 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height) {
     DeleteObject(p.titleFont);
     DeleteObject(p.captionFont);
     DeleteDC(dc);
+}
+
+bool LoadImageBgra(const std::string& path, uint32_t& width, uint32_t& height, std::vector<uint8_t>& bgra);
+
+// The annotated final picture and the stage overlays of a frame dissection (frame_dissect
+// annotate, stage_overlays). Called once the stages are known.
+void WriteDissectExtras(const std::vector<DissectStageRecord>& stages) {
+    const uint32_t w = g_DissectWidth;
+    const uint32_t h = g_DissectHeight;
+    if (g_DissectPrevBgra.size() < static_cast<size_t>(w) * h * 4) {
+        return;
+    }
+    IWICImagingFactory* factory = EnsureDissectWicFactory();
+    if (g_DissectAnnotate) {
+        std::vector<uint8_t> annotated(g_DissectPrevBgra.begin(), g_DissectPrevBgra.begin() + static_cast<size_t>(w) * h * 4);
+        ComposeAnnotationsInto(annotated.data(), w, h);
+        SaveBgraPngWicFast(factory, JoinPath(g_DissectBundleDir, "final_annotated.png"), w, h, annotated.data(), true);
+    }
+    if (!g_DissectStageOverlays) {
+        return;
+    }
+    EnsureParentDirectories(JoinPath(g_DissectBundleDir, "overlays\\placeholder"));
+    const uint32_t tw = g_DissectThumbW;
+    const uint32_t th = g_DissectThumbH;
+    std::vector<uint8_t> unionMask;
+    std::vector<uint8_t> out;
+    std::vector<uint8_t> scratch;
+    for (const DissectStageRecord& st : stages) {
+        unionMask.assign(static_cast<size_t>(tw) * th, 0);
+        for (int d = st.firstDraw; d <= st.lastDraw; ++d) {
+            const DissectDrawRecord& rec = g_DissectDraws[static_cast<size_t>(d - 1)];
+            if (rec.changedPixels == 0) continue;
+            uint32_t mw = 0, mh = 0;
+            std::vector<uint8_t> mask;
+            if (!LoadImageBgra(JoinPath(g_DissectBundleDir, rec.maskRel), mw, mh, mask) || mw != tw || mh != th) {
+                continue;
+            }
+            for (size_t i = 0; i < unionMask.size(); ++i) {
+                if (mask[i * 4 + 1] > 0) unionMask[i] = 1;
+            }
+        }
+        out.assign(g_DissectPrevBgra.begin(), g_DissectPrevBgra.begin() + static_cast<size_t>(w) * h * 4);
+        for (uint32_t y = 0; y < h; ++y) {
+            const uint32_t my = (std::min)(th - 1, static_cast<uint32_t>(static_cast<uint64_t>(y) * th / h));
+            for (uint32_t x = 0; x < w; ++x) {
+                const uint32_t mx = (std::min)(tw - 1, static_cast<uint32_t>(static_cast<uint64_t>(x) * tw / w));
+                const size_t mi = static_cast<size_t>(my) * tw + mx;
+                uint8_t* px = &out[(static_cast<size_t>(y) * w + x) * 4];
+                if (unionMask[mi] == 0) {
+                    px[0] = static_cast<uint8_t>(px[0] * 0.22);
+                    px[1] = static_cast<uint8_t>(px[1] * 0.22);
+                    px[2] = static_cast<uint8_t>(px[2] * 0.22);
+                    continue;
+                }
+                const bool edge = mx == 0 || my == 0 || mx + 1 == tw || my + 1 == th || unionMask[mi - 1] == 0 ||
+                                  unionMask[mi + 1] == 0 || unionMask[mi - tw] == 0 || unionMask[mi + tw] == 0;
+                if (edge) {
+                    px[0] = 255;
+                    px[1] = 220;
+                    px[2] = 40;
+                }
+            }
+        }
+        SceneAnnotations saved = g_SceneAnnotations;
+        g_SceneAnnotations = SceneAnnotations();
+        char title[400];
+        std::snprintf(title, sizeof(title), "%s  draws %d-%d  %s", st.id.c_str(), st.firstDraw, st.lastDraw,
+                      st.label.c_str());
+        g_SceneAnnotations.title = title;
+        const bool overview = g_SceneView.overview;
+        g_SceneView.overview = false;
+        ComposeAnnotationsInto(out.data(), w, h);
+        g_SceneView.overview = overview;
+        g_SceneAnnotations = saved;
+        char leaf[64];
+        std::snprintf(leaf, sizeof(leaf), "overlays\\%s.jpg", st.id.c_str());
+        SaveBgraJpegWicFast(factory, JoinPath(g_DissectBundleDir, leaf), w, h, out.data(), scratch, 85);
+    }
 }
 
 // ---- Contact sheet of a clip ----
@@ -16434,6 +17560,17 @@ void RunSceneStep(const ProbeStep& step) {
         m.labels = ToLower(StepValue(step, "labels", "false")) == "true";
         m.hardpoints = SplitCommaList(StepValue(step, "hardpoints"));
         m.control = StepValue(step, "control");
+        m.types = SplitCommaList(StepValue(step, "types"));
+        m.scaled = ToLower(StepValue(step, "scaled", "false")) == "true";
+        m.fresh = ToLower(StepValue(step, "fresh", "false")) == "true";
+        m.picks = ToLower(StepValue(step, "picks", "false")) == "true";
+        m.freshColor = ParseSceneColor(StepValue(step, "fresh_color"), m.freshColor);
+        m.alertColor = ParseSceneColor(StepValue(step, "alert_color"), m.alertColor);
+        if (m.fresh) {
+            for (unsigned int id : SceneScan(0x7f0000u)) {
+                m.baseline.insert(id);
+            }
+        }
         const std::string offset = StepValue(step, "offset");
         if (!offset.empty()) {
             std::sscanf(offset.c_str(), "%d , %d", &m.offsetX, &m.offsetY);
@@ -16442,6 +17579,8 @@ void RunSceneStep(const ProbeStep& step) {
         markers.erase(std::remove_if(markers.begin(), markers.end(), [&](const SceneMarker& old) { return old.id == m.id; }),
                       markers.end());
         markers.push_back(m);
+        // The view the markers are projected with is recorded by the camera hook.
+        PatchActiveCamera();
         WriteLogLine("\"event\":\"marker\",\"step\":" + std::to_string(step.order) + ",\"id\":\"" + JsonEscape(m.id) +
                      "\",\"kind\":\"" + JsonEscape(m.kind) + "\",\"at\":\"" + JsonEscape(m.at) + "\"");
         return;
@@ -17588,20 +18727,42 @@ void ReplaceVtableSlot(void* object, size_t slot, void* replacement, void** orig
 }
 
 // log_present = true: every CreateDevice and Reset is logged as `present_params` (call, result,
-// windowed, size, presentation interval as RP9 asked for it and as passed on).
+// windowed, size, presentation interval as RP9 asked for it and as passed on, swap effect,
+// multisample type and quality, flags, back buffer count, and the refresh rate of the monitor the
+// device window is on).
 bool g_PresentForceImmediate = false;
+
+unsigned int MonitorRefreshOf(HWND hwnd) {
+    HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFOEXA info = {};
+    info.cbSize = sizeof(info);
+    if (monitor == nullptr || !GetMonitorInfoA(monitor, &info)) {
+        return 0;
+    }
+    DEVMODEA mode = {};
+    mode.dmSize = sizeof(mode);
+    if (!EnumDisplaySettingsA(info.szDevice, ENUM_CURRENT_SETTINGS, &mode)) {
+        return 0;
+    }
+    return mode.dmDisplayFrequency;
+}
 
 void LogPresentParams(const char* call, HRESULT hr, const D3DPRESENT_PARAMETERS* pp, UINT askedInterval) {
     if (!g_Config.logPresent) {
         return;
     }
-    char msg[320];
+    char msg[480];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"present_params\",\"call\":\"%s\",\"hr\":\"0x%08lX\",\"windowed\":%d,\"width\":%u,"
-                  "\"height\":%u,\"interval_asked\":\"0x%08X\",\"interval\":\"0x%08X\",\"refresh\":%u,\"frame\":%d",
+                  "\"height\":%u,\"interval_asked\":\"0x%08X\",\"interval\":\"0x%08X\",\"refresh\":%u,"
+                  "\"swap_effect\":%u,\"multisample\":%u,\"multisample_quality\":%lu,\"flags\":\"0x%08lX\","
+                  "\"back_buffers\":%u,\"monitor_refresh\":%u,\"frame\":%d",
                   call, static_cast<unsigned long>(hr), pp ? pp->Windowed : -1, pp ? pp->BackBufferWidth : 0u,
                   pp ? pp->BackBufferHeight : 0u, askedInterval, pp ? pp->PresentationInterval : 0u,
-                  pp ? pp->FullScreen_RefreshRateInHz : 0u, g_TotalFrames);
+                  pp ? pp->FullScreen_RefreshRateInHz : 0u, pp ? static_cast<unsigned>(pp->SwapEffect) : 0u,
+                  pp ? static_cast<unsigned>(pp->MultiSampleType) : 0u, pp ? pp->MultiSampleQuality : 0ul,
+                  pp ? pp->Flags : 0ul, pp ? pp->BackBufferCount : 0u,
+                  pp ? MonitorRefreshOf(pp->hDeviceWindow) : 0u, g_TotalFrames);
     WriteLogLine(msg);
     CountGameEvent(std::string("present_params.") + call);
 }

@@ -1,0 +1,115 @@
+[Player]
+description = 0066006c005f00700072006f00620065002000700072006500700061007200650064
+
+name = 0066006c005f00700072006f00620065005f00700069006c006f0074
+rank = 10
+house = 0.91, li_n_grp
+house = 0.91, li_lsf_grp
+house = 0.65, li_p_grp
+house = 0.6, br_n_grp
+house = 0.6, br_p_grp
+house = 0, ku_n_grp
+house = 0, ku_p_grp
+house = 0, rh_n_grp
+house = 0, rh_p_grp
+house = 0, co_alg_grp
+house = 0, co_be_grp
+house = 0.6, br_m_grp
+house = 0, co_nws_grp
+house = 0, co_hsp_grp
+house = 0.65, co_ic_grp
+house = -0.3, co_khc_grp
+house = -0.3, co_kt_grp
+house = 0, rh_m_grp
+house = 0.65, co_me_grp
+house = 0.65, co_ni_grp
+house = 0, co_os_grp
+house = -0.3, co_rs_grp
+house = -0.3, co_shi_grp
+house = 0.65, co_ss_grp
+house = 0, co_ti_grp
+house = 0.65, co_vr_grp
+house = -0.3, fc_bd_grp
+house = -0.3, fc_b_grp
+house = -0.65, fc_c_grp
+house = -0.3, fc_fa_grp
+house = -0.3, fc_g_grp
+house = -0.3, fc_gc_grp
+house = -0.3, fc_h_grp
+house = -0.3, fc_j_grp
+house = -0.65, fc_lh_grp
+house = -0.65, fc_lr_grp
+house = -0.3, fc_lwb_grp
+house = -0.65, fc_m_grp
+house = -0.65, fc_ou_grp
+house = -0.65, fc_rh_grp
+house = 0, fc_or_grp
+house = -0.65, fc_u_grp
+house = -0.65, fc_x_grp
+house = 0, gd_gm_grp
+house = 0, fc_uk_grp
+house = -0.65, fc_n_grp
+house = -0.65, fc_ln_grp
+house = -0.65, fc_kn_grp
+house = -0.65, fc_rn_grp
+house = 0, fc_ouk_grp
+house = 0, fc_q_grp
+house = 0, fc_f_grp
+house = 0, gd_im_grp
+house = 0, gd_z_grp
+house = -0.3, gd_bh_grp
+rep_group = br_n_grp
+money = 100000
+num_kills = 0
+num_misn_successes = 0
+num_misn_failures = 0
+
+voice = trent_voice
+costume = trent
+com_costume = trent
+
+system = Br01
+base = Br01_01_Base
+
+ship_archetype = br_fighter
+equip = ge_bf_engine_01, , 1
+equip = br_fighter_power01, , 1
+equip = ge_s_scanner_01, , 1
+equip = ge_s_tractor_01, , 1
+equip = shield01_mark03_lf, HpShield01, 1
+equip = br_gun01_mark01, HpWeapon01, 1
+equip = br_gun01_mark01, HpWeapon02, 1
+equip = LargeWhiteSpecial, HpHeadlight, 1
+equip = SlowSmallYellow, HpRunningLight01, 1
+equip = SlowSmallYellow, HpRunningLight02, 1
+equip = SlowSmallYellow, HpRunningLight03, 1
+equip = contrail01, HpContrail02, 1
+equip = DockingLightRedSmall, HpDockLight01, 1
+equip = DockingLightRedSmall, HpDockLight02, 1
+
+last_base = Br01_01_Base
+
+base_hull_status = 1
+
+base_equip = ge_bf_engine_01, , 1
+base_equip = br_fighter_power01, , 1
+base_equip = ge_s_scanner_01, , 1
+base_equip = ge_s_tractor_01, , 1
+base_equip = shield01_mark03_lf, HpShield01, 1
+base_equip = br_gun01_mark01, HpWeapon01, 1
+base_equip = br_gun01_mark01, HpWeapon02, 1
+base_equip = LargeWhiteSpecial, HpHeadlight, 1
+base_equip = SlowSmallYellow, HpRunningLight01, 1
+base_equip = SlowSmallYellow, HpRunningLight02, 1
+base_equip = SlowSmallYellow, HpRunningLight03, 1
+base_equip = contrail01, HpContrail02, 1
+base_equip = DockingLightRedSmall, HpDockLight01, 1
+base_equip = DockingLightRedSmall, HpDockLight02, 1
+
+interface = 3
+
+[mPlayer]
+can_dock = 1
+can_tl = 1
+total_cash_earned = 0.000000
+total_time_played = 0.000000
