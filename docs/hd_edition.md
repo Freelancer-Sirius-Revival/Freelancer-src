@@ -35,6 +35,7 @@ These fixes correct a defect of the original without a setting.
 | The load menu crashes on a save whose ship the game data does not know. | FLSharp `save_crash_fix` | CB-135 |
 | After a launch, the ship's auto-level and level camera disagree with the HUD toggles. | FLSharp `flight_controls_fix` | CB-136 |
 | The client's position update carries no throttle value; the decomp sends the ship's throttle, 0 under engine kill. | FLSharp `better_updates` (engine state) | CB-137 |
+| The client sends a position update only when its prediction is off, with a backoff that lets many seconds pass; the copies of the ship on the server and on other clients get out of step. The decomp paces the updates: at least every 2 s, on engine kill and turns, at most every 40 ms (750 ms in a trade lane). | FLSharp `better_updates` (update pacing) | CB-202 |
 | The server calls into a DLL of `freelancer.ini` that failed to load. | FLSharp `freelancer_dll_crash_fix` | GA-131 |
 | A dealer clicked while the camera still moves from an earlier click opens at once, during the move. | FLSharp `dealer_menu_open_fix` | CB-160 |
 | A dealer character clicked during a room transition is held, and the held click can crash the game when the transition ends. | FLSharp `dealer_crash_fix` | CB-161 |
@@ -162,7 +163,6 @@ distance_scale`.
 
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
-| `[Network] steady_position_updates` | false | In multiplayer the ship's position goes to the server at a steady rate, against jitter at high or uneven frame rates. | true |
 | `[Dealer] show_reputation_requirement` | false | The dealers' message for a good whose reputation the base does not meet names the required reputation. | installer option (true) |
 | `[Group] formation_with_hostile_members` | false | The player can join the formation of a group member who is hostile to him. | true |
 | `[Group] hostile_members_shown_neutral` | true | Hostile members of the player's group are shown and treated as neutral. | true |
@@ -284,9 +284,6 @@ diagonal_strafe = true
 
 [Inventory]
 extra_equipment_stats = true
-
-[Network]
-steady_position_updates = true
 
 [Group]
 formation_with_hostile_members = true

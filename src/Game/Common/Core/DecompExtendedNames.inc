@@ -360,7 +360,6 @@
 {"NavMap", "tradelane_rings_start_known"},
 {"NavMap", "tradelane_rings_visited"},
 {"NavMap", "star_forces_visit"},
-{"Network", "steady_position_updates"},
 {"Network", "max_server_packet_size"},
 {"Network", "max_client_packet_size"},
 {"NPC", "gun_burst_pauses"},

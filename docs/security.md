@@ -100,7 +100,7 @@ can:
 |---|---|
 | Purchase of a good that is not a ship or a hull, at the player's base, where the base has no price variance and the price is at most 9,999,999 credits | The base's price times the count. A different claim is replaced and logged (`cash_buy`, observed). |
 | Purchase of an item that comes with ammunition (a launcher or dropper with an ammo package) | The item when it is bought; the ammunition when it is added, at most the count bought. |
-| Sale | A stackable item: the base's price times the count. Any other item: the claim, at most the higher of the full price and the used price at full health. A difference is booked and logged (`cash_sale`, observed). |
+| Sale | Paid when the sold item is removed: the client sends the payment request, the sale and the removal together, and the server holds the payment until the removal. A stackable item: the base's price times the count. Any other item: the claim, at most the higher of the full price and the used price at full health. A difference from the claim is logged (`cash_sale`, observed). A payment request that no sale completes (another request comes first, or the player leaves the base or disconnects) is not paid and is logged (`cash_no_sale`, observed). |
 | Ship purchase | The client sets its new balance. The server takes it only right after the purchase of a ship package at the player's base, and at most the old balance plus the full value, at the base's prices, of the old hull, of every item the player holds and of the package's equipment. A higher balance is cut to that value (`set_cash`, observed); a balance set outside a ship purchase is ignored (`set_cash`, impossible). |
 | Mission rewards, bribes, player trades | The server's amount, as in the original. |
 
@@ -112,8 +112,8 @@ Where the client's number still counts:
   above 9,999,999 credits.
 - The used price of an item that is not stackable, up to the cap above, and a ship purchase up to its
   cap.
-- A sale whose item, good or count do not match the sale the client announced: logged
-  (`cash_sale`) and left as claimed.
+- A sale whose removed item, good or count do not match the sale the client announced, or that
+  names another base: logged (`cash_sale`) and paid as claimed.
 - What the player holds: the equipment, cargo, ship and hull health a docked client reports are taken
   as reported. The original cheat detector, below, tests them.
 
@@ -140,8 +140,8 @@ four tests, in order, with the reason each writes:
 | Reason | The test finds |
 |---|---|
 | Equipment exceeds ship specs | A gun, turret or shield of a better class than the ship's hardpoints take. |
-| Ship or Equipment not sold on base | A ship, or more of an item than at base entry, that this base does not sell and that does not come with the ship's package. |
-| Ship Related | The player's worth at this base's prices (cash, items at their resale value, the hull) above the worth at base entry plus the cash the server paid since (mission rewards, trades). |
+| Ship or Equipment not sold on base | A ship, or more of an item than at base entry, that this base does not sell and that comes neither with the ship's package nor, up to their count, with the packages of the ships bought during the visit. |
+| Ship Related | The player's worth at this base's prices (cash, the hull at its resale fraction, items at what the client's dealers credit for them: stackable goods and goods of the dealers' commodity filter at the full price, other items at the used fraction) above the worth at base entry plus the cash the server paid since (mission rewards, trades). |
 | Ship capacity exceeded | More cargo than the hold takes. |
 
 On a finding the server refuses the save, writes `LOG: Possible cheating detected (<reason>) by
@@ -150,8 +150,11 @@ server's user data folder, sends every player a chat message (the text of `Cheat
 `FLServer.exe`, default "Possible cheating detected: ", followed by the character's name), and
 disconnects the player. The decomp adds one line after the original's:
 `LOG: anticheat detector by <character> (<account>) client <id>: <reason>, worth over earned <n>,
-items added since base entry: <archetype> x<count>, ...`. A player who buys the ship he already
-flies again is no longer reported ([retail_bugs_fixed.md](retail_bugs_fixed.md), GA-160).
+items added since base entry: <archetype> x<count>, ...`. The original also reports honest players
+in three cases, which the decomp's detector no longer reports
+([retail_bugs_fixed.md](retail_bugs_fixed.md)): a player who buys the ship he already flies again
+(GA-160), one who buys a second ship in the same visit (GA-209), and one who leaves random-mission
+loot with the ship dealer or sells it (GA-210).
 
 ## Connections that have not logged in
 

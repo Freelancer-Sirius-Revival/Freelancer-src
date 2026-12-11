@@ -267,7 +267,7 @@ namespace
         // nothing writes or reads.
         CRemotePhysicsSimulation Simulation;
 
-        // The pacing of [Network] steady_position_updates (PaceShipUpdate): the time since the
+        // The pacing of the ship's position updates (PaceShipUpdate): the time since the
         // last update was sent, an update due but held back by the shortest interval, whether
         // engine kill was on at the last look, the turn after which an update is due (degrees,
         // worked out on the first frame) and the orientation last sent.
@@ -281,21 +281,6 @@ namespace
 
     // ClientObjDB_Unregister erases the first node whose block's Ship matches.
     std::list<RemotePhysBlock*> g_RemotePhysBlocks;
-
-    // [Network] steady_position_updates: the client paces the position updates of its ship
-    // itself (PaceShipUpdate) instead of sending one whenever the remote-physics sync test asks.
-    bool s_SteadyPositionUpdates = false;
-
-    const DecompExtended::CKey REMOTE_PHYSICS_KEYS[] = {
-        DecompExtended::Bool("Network", "steady_position_updates", &s_SteadyPositionUpdates, false,
-                           DecompExtended::SIDE_CLIENT,
-                           "In multiplayer the game sends its ship's position to the server at "
-                           "least every 2 s, when engine kill is switched and when the ship has "
-                           "turned noticeably, but never more often than every 40 ms (750 ms in "
-                           "a trade lane). Against jitter at high or uneven frame rates."),
-    };
-
-    DecompExtended::CRegistration s_RemotePhysicsKeysRegistration(REMOTE_PHYSICS_KEYS);
 
     // The intervals of PaceShipUpdate in seconds: the shortest between two updates (in a trade
     // lane and elsewhere), the longest, and the time after an update before a turn counts.
@@ -467,7 +452,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     RemotePhysBlock* const block = new RemotePhysBlock;
     block->ElapsedTime = 0.0;
     block->Ship = NarrowShip(go);
-    // With [Network] steady_position_updates the first frame sends an update.
+    // The first frame sends an update.
     block->SinceLastSend = MAX_UPDATE_INTERVAL;
     block->SendPending = true;
     block->EngineKillOn = false;
@@ -851,7 +836,8 @@ namespace
         return acosf(dot) * 2.0f * DEGREES_PER_RADIAN;
     }
 
-    // [Network] steady_position_updates: whether this frame sends the ship's update. An update
+    // Whether this frame sends the ship's position update: the client paces the updates of
+    // its ship itself, where the original sends one whenever the sync test asks. An update
     // is due when the sync test asks for one, when engine kill was switched, when the last one
     // is MAX_UPDATE_INTERVAL old, or when the ship has turned by its turn threshold since then
     // (looked at from TURN_CHECK_DELAY on). Within the shortest interval a due update waits and
@@ -914,10 +900,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         // The position is passed twice.
         bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),
                                                             ship->GetPosition(), orientation);
-        bool const send = s_SteadyPositionUpdates
-                              ? PaceShipUpdate(block, orientation, dt, syncDue)
-                              : syncDue;
-        if (!send)
+        if (!PaceShipUpdate(block, orientation, dt, syncDue))
             continue;
 
         // The throttle is the ship's, 0 under engine kill; the server passes it on to the other

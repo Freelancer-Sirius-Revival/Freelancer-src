@@ -914,6 +914,21 @@ namespace {
         return nullptr;
     }
 
+    // The client's dealers credit an item at its full price when its good is stackable or the
+    // item is of their commodity filter (NNItemFilterMode: an archetype with a name whose
+    // hardpoint type is none, commodity or cargo pod, or beyond the known types; the random
+    // missions' loot is one), and at the used fraction otherwise.
+    bool ValuedAtFullPrice(unsigned int archID) {
+        if (ArchIsCombinable(archID))
+            return true;
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        if (equip == nullptr || equip->IDsName == 0)
+            return false;
+        int const hpType = (int)equip->GetHPType();
+        return hpType < HP_TYPE_INTERNAL || hpType == HP_TYPE_CARGO_POD ||
+               hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
+    }
+
 } // namespace
 
 // The x87 compare makes the cheat strictly-greater.
@@ -926,7 +941,7 @@ bool PlayerData::HoldOverCapacity() const {
 }
 
 // The player's whole NET WORTH: cash plus every equipment item priced at the current base
-// (combinable: Count * (int)price; otherwise
+// as the client's dealers credit it (ValuedAtFullPrice: Count * (int)price; otherwise
 // (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * Count), plus
 // Resale::g_ShipFraction of the hull's price, every add saturating at s_MaxCash. Worth more
 // than TotalEarned is the cheat.
@@ -951,7 +966,7 @@ int PlayerData::TotalEquipmentValue() const {
         pub::Market::GetPrice(CurrentBase, goodID, price);
 
         int value = 0;
-        if (ArchIsCombinable(item.ArchID)) {
+        if (ValuedAtFullPrice(item.ArchID)) {
             value = item.Count * (int)price;
         } else {
             value = (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * item.Count;
@@ -1063,9 +1078,10 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
 // Step 3 -- every survivor must have an archetype (else cheat) and either be sold here
 // (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
 // or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
-// list contains it. With the ship unchanged, a surplus up to the count in the AddonLow list
-// of the base's package of that ship is accounted for (the player bought the ship he flies
-// again).
+// list contains it. A surplus up to the item's count in the AddonLow lists of the ship
+// packages bought during this visit (AntiCheat::PackageCountThisVisit) came with them: the
+// ship dealer carries a package's equipment over to the next ship bought, and to the ship
+// the player flies when he buys it again.
 // Retail: 0x06d4fd20
 bool PlayerData::EquipmentNotSoldOnBase() const {
     if (CurrentBase == 0)
@@ -1122,23 +1138,15 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
         if (onBoard <= accounted)
             continue;
 
-        // Ship unchanged: the surplus has a source only when the player bought the ship he
-        // flies again, from its package here (the AddonLow list, as for a new ship).
-        if (shipUnchanged) {
-            CGoodInfo const* const shipGood =
-                ShipArchetype != 0 ? BaseShipPackage(data, ShipArchetype) : nullptr;
-            if (shipGood == nullptr)
-                return true;
-            std::list<EquipDesc> const packageAddons(shipGood->AddonLow.begin(),
-                                                     shipGood->AddonLow.end());
-            if (onBoard - accounted > CountArchInList(packageAddons, archID))
-                return true;
+        // The ship packages bought during this visit account for the surplus up to their
+        // count.
+        if (onBoard - accounted <= AntiCheat::PackageCountThisVisit(ClientID, archID))
             continue;
-        }
 
-        // Otherwise it has to come out of the new ship's addon list.
-        if (CountArchInList(shipAddons, archID) <= 0)
-            return true;
+        // With the ship changed, an item of the new ship's addon list passes as well.
+        if (!shipUnchanged && CountArchInList(shipAddons, archID) > 0)
+            continue;
+        return true;
     }
 
     return false;

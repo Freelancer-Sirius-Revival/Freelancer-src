@@ -10,8 +10,9 @@
 // A line is written for the first hit of a check in a session and for every 100th after it, and
 // at most a few lines per second and session.
 //
-// The cash functions let the server compute the amount of a purchase and of a sale itself, and
-// cap the balance a ship purchase sets (docs/security.md, "Cash").
+// The cash functions let the server compute the amount of a purchase and of a sale itself, hold
+// a sale's payment until the sold item is removed, and cap the balance a ship purchase sets
+// (docs/security.md, "Cash").
 
 #pragma once
 
@@ -31,7 +32,10 @@ namespace AntiCheat
 void ResetSession(unsigned int sessionID);
 // The session's ship was created at launch.
 void OnLaunch(unsigned int sessionID, CSrvGameObject* ship);
-// The session left its base.
+// The session entered a base: a new visit starts with no ship package bought.
+void OnBaseEnter(unsigned int sessionID);
+// The session left its base: a sale payment still held is dropped and logged. The ship
+// packages of the visit stay counted for the save that follows.
 void OnBaseExit(unsigned int sessionID);
 // The session's ship entered (true) or left (false) a trade lane.
 void OnTradeLane(unsigned int sessionID, bool inLane);
@@ -71,16 +75,22 @@ void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject* ownShip, CSrvG
 // PlayerData::CheckForCheats reported the player: one more line with the worth over the earned
 // cash and the items the player holds more of than at base entry.
 void ReportDetector(PlayerData const& player, char const* reason, long long surplus);
+// PlayerData::EquipmentNotSoldOnBase: how many of archID the ship packages bought during the
+// session's base visit bring together (the count in each package's AddonLow list, once per
+// purchase AcceptSetCash took).
+int PackageCountThisVisit(unsigned int sessionID, unsigned int archID);
 
 // The base trade requests in their order.
 void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID);
 void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID);
-// ReqChangeCash: the amount the server applies in place of delta.
-int CashChange(int delta, unsigned int sessionID);
+// ReqChangeCash: false when the request is a sale's payment, which is held and paid by
+// OnRemoveItem; otherwise true, with delta set to the amount the server applies.
+bool CashChange(int& delta, unsigned int sessionID);
 // ReqSetCash: false when the request is ignored; may lower cash to the cap of a ship purchase.
+// A ship purchase it takes counts for PackageCountThisVisit.
 bool AcceptSetCash(int& cash, unsigned int sessionID);
 // ReqAddItem, after the item was added: charges the ammo of a package just bought.
 void OnAddItem(unsigned int archID, int count, unsigned int sessionID);
-// ReqRemoveItem, before the item is removed: settles the sale the cash request began.
+// ReqRemoveItem, before the item is removed: pays the sale the cash request began.
 void OnRemoveItem(unsigned short equipID, int count, unsigned int sessionID);
 } // namespace AntiCheat

@@ -431,7 +431,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `lod_range_scale` | float | 1 | factor | at least 0 | client | Factor on every LODranges distance of the ship, solar and equipment archetypes as they are read: above 1 the detailed models stay longer and objects are drawn farther away. The level of detail option scales on top of it. | [ArchLod.cpp](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp) |
+| `lod_range_scale` | float | 1 | factor | at least 0 | client | Factor on every LODranges distance of the ship, solar and equipment archetypes as they are read: above 1 the detailed models stay longer and objects are drawn farther away. The level of detail option does not scale these ranges as a whole: it scales only the distance at which a model's first level begins, and the far cut-off. When the option times a model's last range exceeds 15000 m while that range itself is below 15000 m, every range whose product with the option exceeds 15000 m is set to 15000 m, so the model is drawn out to 15000 m. | [ArchLod.cpp](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp) |
 | `low_detail_texture_size` | int | 128 | pixels | at least 0 | client | Largest width and height of a model texture while the high detail textures option is off; a larger texture loads halved until it fits. 0 loads every texture at full size. | [MaterialLib.cpp](../../src/Freelancer/Client/Common/Graphics/MaterialLib.cpp) |
 | `single_lod_draw_distance` | float | 1000000 | m | at least 0 | client | Distance up to which an object with a single level of detail (sphere planets, suns) is drawn. In multiplayer this gives the player planets and suns drawn farther away; servers that forbid it need their own check. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `sphere_detail_by_distance` | bool | false | - | true, false | client | Planets and suns are tessellated less finely the farther away they are; false always uses the finest level. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
@@ -679,7 +679,6 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `steady_position_updates` | bool | false | - | true, false | client | In multiplayer the game sends its ship's position to the server at least every 2 s, when engine kill is switched and when the ship has turned noticeably, but never more often than every 40 ms (750 ms in a trade lane). Against jitter at high or uneven frame rates. | [ClientObjDB.cpp](../../src/Freelancer/Client/Space/Objects/ClientObjDB.cpp) |
 | `max_server_packet_size` | int | 102400 | bytes | 10240 to 16777216 | server | Largest packet the server sends to a client; a larger one (a character with very many cargo or visit entries) is not sent. | [Transport.cpp](../../src/Network/RemoteClient/Transport.cpp) |
 | `max_client_packet_size` | int | 10240 | bytes | 10240 to 16777216 | client | Largest packet the game sends to the server; a larger one is not sent. | [RemoteServerConnection.cpp](../../src/Network/RemoteServer/RemoteServerConnection.cpp) |
 

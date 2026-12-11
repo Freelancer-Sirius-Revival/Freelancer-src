@@ -38,6 +38,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 // The keys of decomp_extended.ini this file reads, and the state of each session.
 namespace
@@ -168,7 +169,8 @@ namespace
         int MaxCount = 0;
     };
 
-    // A sale: the client's cash claim, then GFGoodSell, then the item's removal.
+    // A sale: the client's cash claim, then GFGoodSell, then the item's removal. The claim is
+    // held until the removal pays it.
     struct PendingSale
     {
         bool Active = false;
@@ -220,6 +222,8 @@ namespace
         PendingSale Sale;
         // When the client last sent a cash request in a base.
         double LastPaymentAt = -1.0e9;
+        // The ship packages bought during the current base visit: good id, purchases.
+        std::map<unsigned int, unsigned int> VisitPackages;
     };
 
     std::map<unsigned int, SessionState> s_Sessions;
@@ -524,6 +528,55 @@ namespace
         return bound;
     }
 
+    // What a sale pays when its item is removed. A removal whose item, good or count differ
+    // from the sale GFGoodSell announced, or a sale at another base, is logged and pays the
+    // claim, and so does a sale the server cannot price. Otherwise a stackable item sells at
+    // the full price. Any other item sells at the full price or, when the client counts it as
+    // used, at the used price scaled by its health; the server does not know which, so it pays
+    // the claim up to the higher of the two at full health.
+    int SaleAmount(PlayerData& player, PendingSale const& sale, unsigned short equipID, int count,
+                   unsigned int sessionID)
+    {
+        EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
+        if (item == nullptr || count <= 0 || sale.BaseID != player.CurrentBase ||
+            Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
+        {
+            ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %u at base %u, removed %d of item %u",
+                           sale.Claim, sale.Count, sale.GoodID, sale.BaseID, count, (unsigned int)equipID);
+            return sale.Claim;
+        }
+        int price = 0;
+        if (!ContainedUnitPrice(player, sale.BaseID, sale.GoodID, price))
+            return sale.Claim;
+
+        double const full = (double)(float)price * (double)count;
+        double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
+        double const used = (double)count * usedUnit;
+        if (full > (double)INT_MAX || used > (double)INT_MAX)
+            return sale.Claim;
+        int amount = (int)full;
+        if (!ArchIsCombinable(item->ArchID))
+        {
+            int const most = (int)full > (int)used ? (int)full : (int)used;
+            amount = sale.Claim < most ? sale.Claim : most;
+        }
+        if (amount != sale.Claim)
+            ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %u", sale.Claim, amount, count,
+                           sale.GoodID);
+        return amount;
+    }
+
+    // Ends a held sale payment that no sale completed: it is not paid, and logged with what
+    // ended it.
+    void DropSale(SessionState& state, unsigned int sessionID, char const* cause)
+    {
+        PendingSale const sale = state.Sale;
+        state.Sale = PendingSale();
+        if (!sale.Active)
+            return;
+        ReportObserved(sessionID, "cash_no_sale", "claimed %d, not paid: %s", sale.Claim, cause);
+    }
+
     // The player's own state, or null outside multiplayer or for a session without a player.
     SessionState* MultiplayerState(unsigned int sessionID)
     {
@@ -573,6 +626,14 @@ void OnLaunch(unsigned int sessionID, CSrvGameObject* ship)
         ScanLaunchers(ship, state->Munitions);
 }
 
+void OnBaseEnter(unsigned int sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->VisitPackages.clear();
+}
+
 void OnBaseExit(unsigned int sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
@@ -580,7 +641,7 @@ void OnBaseExit(unsigned int sessionID)
         return;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
-    state->Sale = PendingSale();
+    DropSale(*state, sessionID, "the player left the base");
 }
 
 void OnTradeLane(unsigned int sessionID, bool inLane)
@@ -989,13 +1050,35 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
     WriteLine(player.ClientID, "detector", text);
 }
 
+int PackageCountThisVisit(unsigned int sessionID, unsigned int archID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return 0;
+    long long total = 0;
+    for (std::map<unsigned int, unsigned int>::const_iterator it = state->VisitPackages.begin();
+         it != state->VisitPackages.end(); ++it)
+    {
+        CGoodInfo const* const package = GoodList::FindByID(it->first);
+        if (package == nullptr)
+            continue;
+        for (std::vector<EquipDesc>::const_iterator addon = package->AddonLow.begin();
+             addon != package->AddonLow.end(); ++addon)
+        {
+            if (addon->ArchID == archID && addon->Count > 0)
+                total += (long long)addon->Count * (long long)it->second;
+        }
+    }
+    return total > (long long)INT_MAX ? INT_MAX : (int)total;
+}
+
 void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
     PlayerData& player = g_Players[sessionID];
-    state->Sale = PendingSale();
+    DropSale(*state, sessionID, "a purchase followed");
 
     // The ammo of a package just paid for, bought right after the cash request: its count
     // limits the count to be charged.
@@ -1033,7 +1116,7 @@ void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID)
     state->Ammo = PendingAmmo();
     if (!state->Sale.Active || state->Sale.Sold)
     {
-        state->Sale = PendingSale();
+        DropSale(*state, sessionID, "a second sale followed");
         return;
     }
     state->Sale.Sold = true;
@@ -1042,16 +1125,16 @@ void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID)
     state->Sale.Count = info.Count;
 }
 
-int CashChange(int delta, unsigned int sessionID)
+bool CashChange(int& delta, unsigned int sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
-        return delta;
+        return true;
     PlayerData& player = g_Players[sessionID];
     PendingBuy const buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
-    state->Sale = PendingSale();
+    DropSale(*state, sessionID, "another cash request followed");
     state->LastPaymentAt = Now();
 
     // The cash request right after a purchase the server can price: the unit price times the
@@ -1062,10 +1145,10 @@ int CashChange(int delta, unsigned int sessionID)
     {
         int price = 0;
         if (!ContainedUnitPrice(player, buy.BaseID, buy.GoodID, price))
-            return delta;
+            return true;
         long long const cost = (long long)price * (long long)buy.Count;
         if (cost > (long long)INT_MAX)
-            return delta;
+            return true;
         int const amount = -(int)cost;
         if (buy.Package)
         {
@@ -1073,28 +1156,30 @@ int CashChange(int delta, unsigned int sessionID)
             unsigned int const ammoGood = Arch2Good(good->FreeAmmoArchID);
             int ammoPrice = 0;
             if (!ContainedUnitPrice(player, buy.BaseID, ammoGood, ammoPrice))
-                return delta;
+                return true;
             state->Ammo.Active = true;
             state->Ammo.PaidAt = Now();
             state->Ammo.ArchID = good->FreeAmmoArchID;
             state->Ammo.GoodID = ammoGood;
             state->Ammo.BaseID = buy.BaseID;
             state->Ammo.MaxCount = good->FreeAmmoCount;
-            return amount;
+            delta = amount;
+            return true;
         }
         if (amount != delta)
             ReportObserved(sessionID, "cash_buy", "claimed %d, charged %d for %u of good %u", delta, amount,
                            buy.Count, buy.GoodID);
-        return amount;
+        delta = amount;
+        return true;
     }
 
-    // A gain opens a sale; GFGoodSell and the item's removal follow.
-    if (delta > 0)
-    {
-        state->Sale.Active = true;
-        state->Sale.Claim = delta;
-    }
-    return delta;
+    // A gain is a sale's payment. The client sends GFGoodSell and the sold item's removal right
+    // after it; the removal pays it (OnRemoveItem).
+    if (delta <= 0)
+        return true;
+    state->Sale.Active = true;
+    state->Sale.Claim = delta;
+    return false;
 }
 
 bool AcceptSetCash(int& cash, unsigned int sessionID)
@@ -1106,7 +1191,7 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
     PendingBuy const buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
-    state->Sale = PendingSale();
+    DropSale(*state, sessionID, "a ship purchase followed");
     state->LastPaymentAt = Now();
 
     // The stock client sets its cash only when it buys a ship, right after the purchase of the
@@ -1118,6 +1203,9 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
         ReportImpossible(sessionID, "set_cash", "cash %d outside a ship purchase", cash);
         return false;
     }
+    // The purchase is taken: its package's equipment has a source at this base until the
+    // visit ends (PackageCountThisVisit).
+    ++state->VisitPackages[package->ID];
     double const bound = (double)player.GetCash() + ShipTradeBound(player, *package);
     if ((double)cash <= bound)
         return true;
@@ -1131,7 +1219,10 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
 void OnAddItem(unsigned int archID, int count, unsigned int sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
-    if (state == nullptr || !state->Ammo.Active)
+    if (state == nullptr)
+        return;
+    DropSale(*state, sessionID, "an item add followed");
+    if (!state->Ammo.Active)
         return;
     PendingAmmo const ammo = state->Ammo;
     // The ammo's add follows its purchase at once; any other add ends the package.
@@ -1157,42 +1248,15 @@ void OnRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
+    state->Ammo = PendingAmmo();
+    if (!state->Sale.Sold)
+    {
+        DropSale(*state, sessionID, "a removal followed with no sale");
+        return;
+    }
     PendingSale const sale = state->Sale;
     state->Sale = PendingSale();
-    state->Ammo = PendingAmmo();
-    if (!sale.Active || !sale.Sold)
-        return;
     PlayerData& player = g_Players[sessionID];
-
-    EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
-    if (item == nullptr || count <= 0 || Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
-    {
-        ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %u, removed %d of item %u", sale.Claim,
-                       sale.Count, sale.GoodID, count, (unsigned int)equipID);
-        return;
-    }
-    int price = 0;
-    if (!ContainedUnitPrice(player, sale.BaseID, sale.GoodID, price))
-        return;
-
-    // A stackable item sells at the full price. Any other item sells at the full price or, when
-    // the client counts it as used, at the used price scaled by its health; the server does not
-    // know which, so it pays at most the higher of the two at full health.
-    double const full = (double)(float)price * (double)count;
-    double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
-    double const used = (double)count * usedUnit;
-    if (full > (double)INT_MAX || used > (double)INT_MAX)
-        return;
-    int amount = (int)full;
-    if (!ArchIsCombinable(item->ArchID))
-    {
-        int const most = (int)full > (int)used ? (int)full : (int)used;
-        amount = sale.Claim < most ? sale.Claim : most;
-    }
-    if (amount == sale.Claim)
-        return;
-    ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %u", sale.Claim, amount, count,
-                   sale.GoodID);
-    player.AdjustCash(amount - sale.Claim, false);
+    player.AdjustCash(SaleAmount(player, sale, equipID, count, sessionID), false);
 }
 } // namespace AntiCheat

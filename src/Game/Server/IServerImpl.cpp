@@ -444,18 +444,20 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
 }
 
 // In multiplayer the cash request of a purchase the server can price is replaced by the
-// server's amount (AntiCheat::CashChange).
+// server's amount, and a sale's payment waits for the sold item's removal
+// (AntiCheat::CashChange).
 // Retail: 0x06d175e0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
     // AdjustCash without adding to TotalEarned.
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
-    int const amount = AntiCheat::CashChange(delta, sessionID);
-    g_Players[sessionID].AdjustCash(amount, false);
+    if (!AntiCheat::CashChange(delta, sessionID)) return;
+    g_Players[sessionID].AdjustCash(delta, false);
 }
 
 // IServerImpl::BaseEnter -- the system change is keyed on ExitedBaseID rather than on
 // comparing systems; SYSTEM_ENTER carries the same SystemEnterMessage CharacterSelect and
-// RequestCreateShip send. Outside single player: ResetTotalEarned, then SnapshotEquipment.
+// RequestCreateShip send. Outside single player: ResetTotalEarned, then SnapshotEquipment, and
+// the visit's ship purchases start empty (AntiCheat::OnBaseEnter).
 // Retail: 0x06d17630
 void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
@@ -496,6 +498,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     if (!SinglePlayer()) {
         g_Players[sessionID].ResetTotalEarned();
         g_Players[sessionID].SnapshotEquipment();
+        AntiCheat::OnBaseEnter(sessionID);
     }
 }
 
