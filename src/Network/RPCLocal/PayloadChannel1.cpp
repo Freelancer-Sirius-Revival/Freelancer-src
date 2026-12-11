@@ -30,11 +30,15 @@
 namespace
 {
     // Copies inSize bytes into a block the packet then owns. The original does the same with
-    // an untested operator new, a zero size included, which still hands back a non-null
-    // zero-byte block. Where the original tests the source or the size first (CHATMSG), the
-    // caller carries that test.
+    // an operator new, a zero size included, which still hands back a non-null zero-byte
+    // block. Where the original tests the source or the size first (CHATMSG), the caller
+    // carries that test. Null when the block cannot be allocated (memory exhausted); the
+    // callers then fail the packet.
     void* RPCCopyIntoPacketBlock(const void* source, unsigned int inSize) {
         unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+        if (block == nullptr) {
+            return nullptr;
+        }
         const unsigned char* src = static_cast<const unsigned char*>(source);
         for (unsigned int i = 0; i < inSize; ++i) {
             block[i] = src[i];
@@ -100,10 +104,13 @@ namespace
         // The element count, then a word-by-word copy into a block the packet keeps.
         const unsigned int count = (unsigned int)info->Hardpoints.size();
         if (count != 0) {
-            // As in a vector assignment: an empty destination gets an untested allocation and
-            // the elements copied in.
+            // As in a vector assignment: an empty destination gets an allocation and the
+            // elements copied in.
             unsigned short* block = static_cast<unsigned short*>(
                 RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2));
+            if (block == nullptr) {
+                return false;
+            }
             wire.Hardpoints.Begin = block;
             wire.Hardpoints.End = block + count;
             wire.Hardpoints.Cap = block + count;
@@ -174,6 +181,9 @@ namespace
         if (source != nullptr && size != 0) {
             wire.Size = size;
             wire.Buffer = RPCCopyIntoPacketBlock(source, size);
+            if (wire.Buffer == nullptr) {
+                return false;
+            }
         }
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -310,6 +320,9 @@ namespace
         wire.Pad_0x09[2] = 0;
         if (copy) {
             wire.Buffer = RPCCopyIntoPacketBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+            if (wire.Buffer == nullptr) {
+                return false;
+            }
         }
         return RPCPayloadWrite(payload, wire);
     }
@@ -606,8 +619,16 @@ namespace
         PayloadCommonPopUpDialog wire;
         wire.TitleSize = 0;
         wire.TextSize = 0;
+        // A block that cannot be allocated (memory exhausted) fails the packet.
         wire.TitleData = RPCFlattenFmtStr(*title, wire.TitleSize);
+        if (wire.TitleData == nullptr) {
+            return false;
+        }
         wire.TextData = RPCFlattenFmtStr(*text, wire.TextSize);
+        if (wire.TextData == nullptr) {
+            ::operator delete(wire.TitleData);
+            return false;
+        }
         wire.Buttons = args[3];
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -643,9 +664,12 @@ namespace
 
         const unsigned int count = (unsigned int)info->TargetIDs.size();
         if (count != 0) {
-            // As in a vector assignment: an untested allocation.
+            // As in a vector assignment: an allocation and the elements copied in.
             unsigned int* block = static_cast<unsigned int*>(
                 RPCCopyIntoPacketBlock(info->TargetIDs.data(), count * 4));
+            if (block == nullptr) {
+                return false;
+            }
             wire.TargetIDs.Begin = block;
             wire.TargetIDs.End = block + count;
             wire.TargetIDs.Cap = block + count;

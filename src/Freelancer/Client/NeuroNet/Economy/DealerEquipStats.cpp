@@ -17,7 +17,6 @@
 #include "Common/Explosion.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/DecompStrings.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_SHIELD_INFOCARD_CAPACITY
 #include "Resources/StringIDs.h"
 
 #include <cstdio>
@@ -53,10 +52,27 @@ namespace
                            "charge rates), engines (top speed with the player's ship, cruise "
                            "charge time), scanners (range, cargo scan range), tractor beams "
                            "(range, reach speed) and armour (hull bonus). An item whose name "
-                           "holds a non-breaking space shows n/a for them."),
+                           "holds a non-breaking space shows n/a for them. The text is English "
+                           "in every language version of the game."),
     };
 
     DecompExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
+
+    // A shield generator's card shows the capacity above its offline threshold ([Fixes]
+    // shield_capacity_infocard); off, max_capacity.
+    bool s_FixShieldCapacityInfocard = true;
+
+    const DecompExtended::CKey SHIELD_CARD_KEYS[] = {
+        DecompExtended::Bool("Fixes", "shield_capacity_infocard", &s_FixShieldCapacityInfocard,
+                             true, DecompExtended::SIDE_CLIENT,
+                             "The original gives a shield generator's max_capacity as its "
+                             "capacity in the inventory and dealer windows, while the shield "
+                             "goes offline when it falls to its offline_threshold. On, the card "
+                             "shows the capacity above that threshold, the part the shield can "
+                             "lose before it goes offline."),
+    };
+
+    DecompExtended::CRegistration s_ShieldCardKeysRegistration(SHIELD_CARD_KEYS);
 
     int FtolTrunc(float value)
     {
@@ -256,17 +272,16 @@ namespace
         const HPAttachmentType hp = gen->GetHPType();
         EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
-#if FL_FIX_SHIELD_INFOCARD_CAPACITY
-        // The capacity the shield can lose before it goes offline: max_capacity less its
-        // offline_threshold part cut to whole points.
-        float capacity =
-            gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
-        if (capacity < 0.0f)
-            capacity = 0.0f;
+        // With [Fixes] shield_capacity_infocard the capacity the shield can lose before it goes
+        // offline: max_capacity less its offline_threshold part cut to whole points.
+        float capacity = gen->MaxCapacity;
+        if (s_FixShieldCapacityInfocard)
+        {
+            capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
+            if (capacity < 0.0f)
+                capacity = 0.0f;
+        }
         EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, capacity, emitLabels, emitValues);
-#else
-        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, gen->MaxCapacity, emitLabels, emitValues);
-#endif
         EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->RegenerationRate, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->RebuildPowerDraw, emitLabels, emitValues);
     }

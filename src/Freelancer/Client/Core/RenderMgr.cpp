@@ -23,6 +23,7 @@
 #include "Common/TextRenderContext.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "Decomp/EngineSettings.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 
@@ -43,7 +44,7 @@ bool g_RenderPostCreate = true;
 bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
 int g_RenderDither = 1;
-int g_RenderMipFilter = 1;
+int g_RenderMipFilter = 2;                 // D3DTEXF_LINEAR
 int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
 // Helpers local to this file.
@@ -69,17 +70,205 @@ namespace
         DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, DecompExtended::SIDE_CLIENT,
                              "gamma",
                              "Display gamma with the gamma slider of the options at its lowest "
-                             "setting; the slider adds 0 to 1. Takes effect in full screen.")
+                             "setting; the slider adds 0 to 1. Takes effect in full screen, and "
+                             "in a window with [Display] window_gamma.")
             .AtLeast(0.1),
         DecompExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Frame of the game window when it runs in a window: title_bar (a "
+                           "Frame of the game window when it runs in a framed window ([Display] "
+                           "mode = window, -w): title_bar (a "
                            "title bar with the window menu and the minimize button), none (no "
                            "frame), none_with_menu (no frame; the window keeps its window menu "
                            "and minimize styles)."),
     };
 
     DecompExtended::CRegistration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
+
+    // The display modes [Display] mode names.
+    const int DISPLAY_MODE_FULLSCREEN = 0;
+    const int DISPLAY_MODE_WINDOW = 1;
+    const int DISPLAY_MODE_BORDERLESS = 2;
+
+    const DecompExtended::CEnumName DISPLAY_MODE_NAMES[] = {
+        {"fullscreen", DISPLAY_MODE_FULLSCREEN},
+        {"window", DISPLAY_MODE_WINDOW},
+        {"borderless", DISPLAY_MODE_BORDERLESS},
+    };
+
+    // The display mode the game starts in when the command line names none ([Display] mode).
+    int s_DisplayMode = DISPLAY_MODE_BORDERLESS;
+
+    const DecompExtended::CKey DISPLAY_MODE_KEYS[] = {
+        DecompExtended::Enum("Display", "mode", &s_DisplayMode, DISPLAY_MODE_BORDERLESS,
+                           DISPLAY_MODE_NAMES, DecompExtended::SIDE_CLIENT,
+                           "Display mode at start. borderless: a window without a frame that "
+                           "covers the whole monitor of [Graphics] adapter at the desktop's "
+                           "resolution; the display mode is not switched and other programs are "
+                           "one Alt+Tab away. window: a window with a frame at the resolution "
+                           "of the options. fullscreen: exclusive full screen at the resolution "
+                           "of the options, the original's mode. -w or +f on the command line "
+                           "start in the framed window, -f in full screen. Alt+Enter switches "
+                           "between the framed window and borderless, or between the framed "
+                           "window and full screen when this says fullscreen or the game "
+                           "started in full screen."),
+    };
+
+    DecompExtended::CRegistration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);
+
+    // The style of the borderless window: no frame; the window menu and the minimize style let
+    // the taskbar and Windows minimize it.
+    const DWORD BORDERLESS_WINDOW_STYLE = WS_POPUP | WS_CLIPCHILDREN | WS_SYSMENU | WS_MINIMIZEBOX;
+
+    // A windowed surface is shown in the borderless window; false: in the framed window. Set
+    // at start and by Alt+Enter.
+    bool s_BorderlessWindow = false;
+    // The window is laid out as the borderless window (LayOutBorderlessWindow); every
+    // ApplyGameWindowLayout clears it.
+    bool s_BorderlessLaidOut = false;
+    // Alt+Enter in the framed window goes to exclusive full screen; false: to the borderless
+    // window.
+    bool s_AltEnterToFullscreen = false;
+    // The resolution of the options while the borderless window runs at its monitor's size: the
+    // size of the last framed window or full-screen surface, before that PerfOptions.ini's; 0
+    // when neither is known.
+    int s_ResolutionWidth = 0;
+    int s_ResolutionHeight = 0;
+    // ClipCursor holds the cursor in s_ClipRect, the borderless window's rectangle
+    // (RenderMgrUpdateCursorClip).
+    bool s_CursorClipped = false;
+    RECT s_ClipRect = {0, 0, 0, 0};
+    // The period of the borderless window's timer that checks the confinement again
+    // (CURSOR_CLIP_TIMER_ID).
+    const UINT CURSOR_CLIP_CHECK_MS = 250;
+    // The display settings changed while the borderless window was laid out (WM_DISPLAYCHANGE).
+    bool s_DisplayChanged = false;
+
+    void LogDisplayFallback(const char* text)
+    {
+        g_Fdump(FDUMP_WARNING, "RenderMgr: %s\n", text);
+    }
+
+    // The monitor of the adapter the render pipeline started on ([Graphics] adapter), else the
+    // window's.
+    HMONITOR AdapterMonitor(HWND hwnd)
+    {
+        HMODULE const rp9 = GetModuleHandleA("RP9.dll");
+        if (rp9 != nullptr)
+        {
+            decltype(&Rp9GetAdapterMonitor) const query =
+                reinterpret_cast<decltype(&Rp9GetAdapterMonitor)>(
+                    GetProcAddress(rp9, "Rp9GetAdapterMonitor"));
+            HMONITOR const monitor = query != nullptr ? query() : nullptr;
+            if (monitor != nullptr)
+                return monitor;
+        }
+        return MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+    }
+
+    // False when the monitor's rectangles cannot be read or its rectangle is empty.
+    bool GetAdapterMonitorInfo(HWND hwnd, MONITORINFO* info)
+    {
+        info->cbSize = sizeof(*info);
+        if (!GetMonitorInfoA(AdapterMonitor(hwnd), info))
+            return false;
+        return info->rcMonitor.right > info->rcMonitor.left &&
+               info->rcMonitor.bottom > info->rcMonitor.top;
+    }
+
+    // Records a width x height surface in the borderless window and lays the window out over
+    // the monitor rectangle, below other programs' topmost windows.
+    void LayOutBorderlessWindow(HWND hwnd, const RECT& monitor, int width, int height)
+    {
+        g_RenderSurfaceWidth = (unsigned)width;
+        g_RenderSurfaceHeight = (unsigned)height;
+        g_RenderSurfaceFullscreen = false;
+        s_BorderlessLaidOut = true;
+
+        const LONG visible = GetWindowLongA(hwnd, GWL_STYLE) & WS_VISIBLE;
+        SetWindowLongA(hwnd, GWL_STYLE, (LONG)BORDERLESS_WINDOW_STYLE | visible);
+        SetWindowPos(hwnd, HWND_NOTOPMOST, monitor.left, monitor.top, monitor.right - monitor.left,
+                     monitor.bottom - monitor.top, SWP_FRAMECHANGED | SWP_NOCOPYBITS);
+        ShowWindow(hwnd, SW_SHOWNORMAL);
+        SetTimer(hwnd, CURSOR_CLIP_TIMER_ID, CURSOR_CLIP_CHECK_MS, nullptr);
+    }
+
+    // The size of the framed window the borderless one gives way to: the resolution of the
+    // options when the window with its frame fits the monitor's work area, else three quarters
+    // of the monitor in each direction, made smaller to fit. Without the monitor's rectangles
+    // the size stays as given.
+    void FramedWindowSize(HWND hwnd, int* width, int* height)
+    {
+        MONITORINFO info;
+        if (!GetAdapterMonitorInfo(hwnd, &info))
+            return;
+        RECT frame = {0, 0, 0, 0};
+        AdjustWindowRectEx(&frame, (DWORD)g_GameWindowedStyle, FALSE, 0);
+        const int fitWidth =
+            (info.rcWork.right - info.rcWork.left) - (frame.right - frame.left);
+        const int fitHeight =
+            (info.rcWork.bottom - info.rcWork.top) - (frame.bottom - frame.top);
+        if (s_ResolutionWidth > 0 && s_ResolutionHeight > 0 && s_ResolutionWidth <= fitWidth &&
+            s_ResolutionHeight <= fitHeight)
+        {
+            *width = s_ResolutionWidth;
+            *height = s_ResolutionHeight;
+            return;
+        }
+
+        int framedWidth = (info.rcMonitor.right - info.rcMonitor.left) * 3 / 4;
+        int framedHeight = (info.rcMonitor.bottom - info.rcMonitor.top) * 3 / 4;
+        if (framedWidth > fitWidth && fitWidth > 0)
+        {
+            framedHeight = framedHeight * fitWidth / framedWidth;
+            framedWidth = fitWidth;
+        }
+        if (framedHeight > fitHeight && fitHeight > 0)
+        {
+            framedWidth = framedWidth * fitHeight / framedHeight;
+            framedHeight = fitHeight;
+        }
+        // Even sizes keep the interface's half-size positions on whole pixels.
+        *width = framedWidth & ~1;
+        *height = framedHeight & ~1;
+    }
+
+    // Moves the window to the middle of its monitor's work area.
+    void CentreOnWorkArea(HWND hwnd)
+    {
+        MONITORINFO info;
+        info.cbSize = sizeof(info);
+        RECT window;
+        if (!GetMonitorInfoA(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info) ||
+            !GetWindowRect(hwnd, &window))
+            return;
+        int x = info.rcWork.left +
+                ((info.rcWork.right - info.rcWork.left) - (window.right - window.left)) / 2;
+        int y = info.rcWork.top +
+                ((info.rcWork.bottom - info.rcWork.top) - (window.bottom - window.top)) / 2;
+        if (x < info.rcWork.left)
+            x = info.rcWork.left;
+        if (y < info.rcWork.top)
+            y = info.rcWork.top;
+        SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    // After a change of the display settings the borderless window is laid out again over its
+    // monitor, with buffers of the monitor's new size, when it no longer covers the monitor
+    // exactly.
+    void RefreshBorderlessLayout()
+    {
+        if (!s_DisplayChanged)
+            return;
+        s_DisplayChanged = false;
+        if (!s_BorderlessLaidOut)
+            return;
+        MONITORINFO info;
+        RECT window;
+        if (!GetAdapterMonitorInfo(g_RenderMgrWindow, &info) ||
+            !GetWindowRect(g_RenderMgrWindow, &window) || EqualRect(&window, &info.rcMonitor))
+            return;
+        RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display);
+    }
 
     IRenderPipeline* FramePipeline()
     {
@@ -98,6 +287,9 @@ namespace
         // [Developer] run_when_inactive draw; without that switch it is ClientAppIsActive.
         if (!ClientAppDrawsFrames())
             return false;
+
+        RefreshBorderlessLayout();
+        RenderMgrUpdateCursorClip();
 
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(false);
@@ -227,9 +419,8 @@ void ApplyDitherControlOption(float value)
 // Retail: 0x004246d0
 void ApplyMipFilterControlOption(float value)
 {
-    // 1 whatever the value.
+    // The mip filter stays the one [Graphics] texture_mip_filter sets, whatever the value.
     (void)value;
-    g_RenderMipFilter = 1;
 }
 
 // Create the device buffers for
@@ -246,19 +437,34 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     RenderMode local = *mode;
     g_RenderPostCreate = false;
 
+    // Decomp-only: the borderless window's surface is its whole monitor, whatever size the
+    // mode names.
+    const bool borderless = local.Fullscreen == 0 && s_BorderlessWindow;
+    MONITORINFO monitor = {};
+    if (borderless && !GetAdapterMonitorInfo(hwnd, &monitor))
+        return false;
+
     if (local.Fullscreen == 0)
     {
         // Windowed -- adapter format and depth, and never larger than the desktop.
         local.ColorBpp = -1;
         local.DepthBpp = -1;
-        RECT desktop;
-        GetWindowRect(GetDesktopWindow(), &desktop);
-        const unsigned desktopRight = (unsigned)desktop.right;
-        if (desktopRight < (unsigned)local.Width ||
-            (unsigned)desktop.bottom < (unsigned)local.Height)
+        if (borderless)
         {
-            local.Width = (int)desktopRight;
-            local.Height = (int)((desktopRight * 3) >> 2);
+            local.Width = monitor.rcMonitor.right - monitor.rcMonitor.left;
+            local.Height = monitor.rcMonitor.bottom - monitor.rcMonitor.top;
+        }
+        else
+        {
+            RECT desktop;
+            GetWindowRect(GetDesktopWindow(), &desktop);
+            const unsigned desktopRight = (unsigned)desktop.right;
+            if (desktopRight < (unsigned)local.Width ||
+                (unsigned)desktop.bottom < (unsigned)local.Height)
+            {
+                local.Width = (int)desktopRight;
+                local.Height = (int)((desktopRight * 3) >> 2);
+            }
         }
     }
 
@@ -291,9 +497,16 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         return false;
     }
 
-    if (!laidOut)
+    if (borderless)
+        LayOutBorderlessWindow(hwnd, monitor.rcMonitor, out->Width, out->Height);
+    else if (!laidOut)
         ApplyGameWindowLayout(hwnd, out->Fullscreen != 0, (unsigned)out->Width,
                               (unsigned)out->Height);
+    if (!borderless)
+    {
+        s_ResolutionWidth = out->Width;
+        s_ResolutionHeight = out->Height;
+    }
 
     // Restore the FPU precision the renderer wants if the device changed it.
     const unsigned int control = _control87(0, 0);
@@ -336,7 +549,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
                                        (int)g_RenderSurfaceHeight);
     }
     MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,
-                    (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
+                    (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
+    RenderMgrUpdateCursorClip();
     g_RenderPostCreate = true;
     return true;
 }
@@ -353,6 +567,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
 
     HWND const hwnd = g_RenderMgrWindow;
     g_RenderMgrShuttingDown = true;
+    RenderMgrReleaseCursorClip();
     ApplyGameWindowLayout(hwnd, false, 10, 10);
     if (DALib::g_Pipeline != nullptr && restoreWindowedMode)
     {
@@ -406,6 +621,8 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
     g_RenderSurfaceWidth = width;
     g_RenderSurfaceHeight = height;
     g_RenderSurfaceFullscreen = fullscreen;
+    s_BorderlessLaidOut = false;
+    KillTimer(hwnd, CURSOR_CLIP_TIMER_ID);
 
     if (fullscreen)
     {
@@ -464,21 +681,55 @@ bool RenderMgrFrameReadyToDraw()
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
-// Try the mode; a windowed mode
-// with a non-zero options size then retries with ColorBpp 32/24/16 (DepthBpp any); after that
-// the options object itself; failing all of it, lay the window out at 640x480 windowed.
 bool ToggleRenderFullscreen()
 {
     if (DALib::g_Pipeline == nullptr || g_Display.Width == 0 || g_Display.Height == 0)
         return false;
+    HWND const hwnd = g_ClientGlobals.Window;
     RenderMode mode = g_Display;
-    mode.Fullscreen = (unsigned char)(mode.Fullscreen != 0 ? 0 : 1);
-    // A window runs at the desktop's colour depth; full screen needs one of its own.
-    if (mode.Fullscreen != 0 && mode.ColorBpp <= 0)
-        mode.ColorBpp = 32;
-    return SetRenderModeWithFallback(g_ClientGlobals.Window, &mode);
+
+    // Full screen or the borderless window: to the framed window. The borderless window's
+    // monitor-sized surface gives way to the resolution of the options when it fits.
+    if (mode.Fullscreen != 0 || s_BorderlessWindow)
+    {
+        const bool fromBorderless = mode.Fullscreen == 0;
+        mode.Fullscreen = 0;
+        if (fromBorderless)
+        {
+            FramedWindowSize(hwnd, &mode.Width, &mode.Height);
+            s_BorderlessWindow = false;
+        }
+        const bool switched = SetRenderModeWithFallback(hwnd, &mode);
+        if (fromBorderless)
+            CentreOnWorkArea(hwnd);
+        return switched;
+    }
+
+    // The framed window: to exclusive full screen when the game started in it or [Display]
+    // mode says fullscreen.
+    if (s_AltEnterToFullscreen)
+    {
+        mode.Fullscreen = 1;
+        // A window runs at the desktop's colour depth; full screen needs one of its own.
+        if (mode.ColorBpp <= 0)
+            mode.ColorBpp = 32;
+        return SetRenderModeWithFallback(hwnd, &mode);
+    }
+
+    // Otherwise to the borderless window; one the device refuses gives the framed window back.
+    s_BorderlessWindow = true;
+    if (SetRenderModeWithFallback(hwnd, &mode))
+        return true;
+    s_BorderlessWindow = false;
+    LogDisplayFallback("the borderless window could not be created; the game stays in a framed "
+                       "window");
+    SetRenderModeWithFallback(hwnd, &g_Display);
+    return false;
 }
 
+// Try the mode; a windowed mode
+// with a non-zero options size then retries with ColorBpp 32/24/16 (DepthBpp any); after that
+// the options object itself; failing all of it, lay the window out at 640x480 windowed.
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
@@ -614,4 +865,110 @@ void EndClientRenderFrame()
 {
     EndSceneHalf();
     PresentHalf();
+}
+
+bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
+{
+    // The command line's -w / +f or -f, else [Display] mode.
+    int displayMode = s_DisplayMode;
+    if (mode->Fullscreen == 0)
+        displayMode = DISPLAY_MODE_WINDOW;
+    else if (mode->Fullscreen == 1)
+        displayMode = DISPLAY_MODE_FULLSCREEN;
+    s_AltEnterToFullscreen =
+        displayMode == DISPLAY_MODE_FULLSCREEN || s_DisplayMode == DISPLAY_MODE_FULLSCREEN;
+    s_ResolutionWidth = mode->Width;
+    s_ResolutionHeight = mode->Height;
+
+    // Borderless falls back to the framed window, the framed window to full screen.
+    const char* fallback = nullptr;
+    if (displayMode == DISPLAY_MODE_BORDERLESS)
+    {
+        mode->Fullscreen = 0;
+        s_BorderlessWindow = true;
+        if (SelectInitialRenderMode(hwnd, mode, 0))
+            return true;
+        s_BorderlessWindow = false;
+        if (SelectInitialRenderMode(hwnd, mode, 0))
+        {
+            LogDisplayFallback("the borderless window could not be created; the game runs in a "
+                               "framed window");
+            return true;
+        }
+        fallback = "neither the borderless window nor a framed window could be created; the "
+                   "game runs in full screen";
+    }
+    else if (displayMode == DISPLAY_MODE_WINDOW)
+    {
+        mode->Fullscreen = 0;
+        if (SelectInitialRenderMode(hwnd, mode, 0))
+            return true;
+        fallback = "a framed window could not be created; the game runs in full screen";
+    }
+
+    mode->Fullscreen = 1;
+    if (fallback != nullptr)
+        LogDisplayFallback(fallback);
+    return SelectInitialRenderMode(hwnd, mode, 1);
+}
+
+bool RenderMgrIsBorderless()
+{
+    return s_BorderlessLaidOut;
+}
+
+void RenderMgrGetResolutionSetting(int* width, int* height)
+{
+    *width = g_Display.Width;
+    *height = g_Display.Height;
+    if (!s_BorderlessLaidOut || s_ResolutionWidth <= 0 || s_ResolutionHeight <= 0)
+        return;
+    *width = s_ResolutionWidth;
+    *height = s_ResolutionHeight;
+}
+
+bool RenderMgrHoldsCursor()
+{
+    return g_RenderSurfaceFullscreen || s_BorderlessLaidOut;
+}
+
+void RenderMgrUpdateCursorClip()
+{
+    // Decided from the window's real state, not from the activation messages: a window that is
+    // activated without becoming the foreground window, or loses the clip to Windows, is put
+    // right at the next check.
+    HWND const window = g_RenderMgrWindow;
+    RECT rect;
+    const bool hold = s_BorderlessLaidOut && !g_RenderMgrShuttingDown && window != nullptr &&
+                      GetForegroundWindow() == window && !IsIconic(window) &&
+                      GetWindowRect(window, &rect);
+    if (!hold)
+    {
+        RenderMgrReleaseCursorClip();
+        return;
+    }
+    RECT current;
+    if (s_CursorClipped && EqualRect(&rect, &s_ClipRect) && GetClipCursor(&current) &&
+        EqualRect(&current, &rect))
+        return;
+    ClipCursor(&rect);
+    s_ClipRect = rect;
+    s_CursorClipped = true;
+}
+
+void RenderMgrReleaseCursorClip()
+{
+    if (!s_CursorClipped)
+        return;
+    s_CursorClipped = false;
+    // A confinement another program set after Windows dropped this one stays.
+    RECT current;
+    if (GetClipCursor(&current) && EqualRect(&current, &s_ClipRect))
+        ClipCursor(nullptr);
+}
+
+void RenderMgrNoteDisplayChange()
+{
+    if (s_BorderlessLaidOut)
+        s_DisplayChanged = true;
 }

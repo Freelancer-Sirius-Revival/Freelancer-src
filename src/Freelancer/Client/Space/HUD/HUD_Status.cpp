@@ -81,7 +81,7 @@ bool g_TurretViewKeysTurnCamera = true;
 // The keys of this file.
 namespace
 {
-    float s_RefreshSeconds = 1.0f;
+    float s_RefreshSeconds = 0.1f;
     float s_AnimationSeconds = 0.3f;
     int s_NanobotCountMax = 999;
     int s_BatteryCountMax = 999;
@@ -94,10 +94,10 @@ namespace
     bool s_SpecialModeCaptions = true;
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
-    bool s_ShowRefireDelay = false;
+    bool s_ShowRefireDelay = true;
 
     const DecompExtended::CKey STATUS_KEYS[] = {
-        DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 1.0f,
+        DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two refreshes of the weapon list and the panel's "
                             "states; 0 refreshes every frame.")
@@ -149,7 +149,7 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "In the turret view the steering keys turn the camera; otherwise "
                            "they steer the ship."),
-        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
+        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, true,
                            DecompExtended::SIDE_CLIENT,
                            "The weapon list shows the seconds until each weapon with a refire "
                            "delay of 1 s or more can fire again, after its ammunition count "
@@ -1121,7 +1121,7 @@ void CHUD_Status::Update()
         }
 
         // With a live CHUDItem target, the rest runs once m_RefreshTimer plus the frame time
-        // (kept in double) passes s_RefreshSeconds (1.0); <= and NaN skip. The sum is stored
+        // (kept in double) passes s_RefreshSeconds; <= and NaN skip. The sum is stored
         // before the test and s_RefreshSeconds taken off after it.
         if (WatchedObject(m_Target) != nullptr)
         {

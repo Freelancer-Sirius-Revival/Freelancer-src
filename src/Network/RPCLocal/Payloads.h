@@ -110,6 +110,11 @@ bool RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatCli
 // this; the writers that test `size == 0 || src == 0` first have that test in their callers.
 inline void* RPCCopyBlock(const void* source, unsigned int inSize) {
     unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+    // Null when the block cannot be allocated (memory exhausted); the callers then fail the
+    // packet.
+    if (block == nullptr) {
+        return nullptr;
+    }
     const unsigned char* src = static_cast<const unsigned char*>(source);
     for (unsigned int i = 0; i < inSize; ++i) {
         block[i] = src[i];
@@ -971,7 +976,8 @@ struct RPCRelationList {
     // The node half alone: the insert of a value the caller already allocated -- the
     // original's decoders new(8) the element before reading into it, so a failed read leaks
     // it.
-    void Link(RPCRelation* block);
+    // False when the node cannot be allocated (memory exhausted).
+    bool Link(RPCRelation* block);
 };
 
 // ===========================================================================
@@ -1080,8 +1086,9 @@ struct RPCMissionObjectiveList {
     unsigned int Size;
 
     // Takes ownership of record (the sender hands over the block it just filled, and the
-    // packet destructor frees it).
-    void PushBack(RPCMissionObjectiveRecord* record);
+    // packet destructor frees it). False when the node cannot be allocated (memory exhausted);
+    // the record then stays the caller's.
+    bool PushBack(RPCMissionObjectiveRecord* record);
 };
 
 struct PayloadServerSetMissionObjectives {

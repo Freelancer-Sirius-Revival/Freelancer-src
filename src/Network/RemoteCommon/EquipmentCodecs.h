@@ -21,8 +21,9 @@ public:
     ~RPCServerEquipHandle();
     RPCServerEquipHandle(const RPCServerEquipHandle&) = delete;
     RPCServerEquipHandle& operator=(const RPCServerEquipHandle&) = delete;
-    // Creates the list if absent (allocation failure drops the record), then appends.
-    void PushBack(RPCEquipWireRecord* record);
+    // Creates the list if absent, then appends. False when the list cannot be allocated
+    // (address space exhausted); the record is then not linked and stays the caller's.
+    bool PushBack(RPCEquipWireRecord* record);
     // Appends a deep copy of every record of source; false when a record had to be left out
     // (address space exhausted).
     bool AppendCopy(const RPCServerEquipHandle& source);

@@ -54,7 +54,8 @@ void ClientInputOnFocusLost();
 
 // Called when the device buffers are created and on WM_ACTIVATEAPP. enable needs fullscreen or
 // the window to hold the focus; fullscreen becomes flags bit 0x10 (clamp instead of release).
-// width and height are not read.
+// The callers pass RenderMgrHoldsCursor() for it: exclusive full screen or the borderless
+// window. width and height are not read.
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen);
 
 // Drain the event queue: move events post USER_MOVE through HUDPostCommand, button / wheel

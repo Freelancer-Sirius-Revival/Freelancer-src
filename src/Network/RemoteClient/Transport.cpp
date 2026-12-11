@@ -257,6 +257,9 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
 
 int CClientImpl::Update()
 {
+    // The host is missing when Startup could not allocate it.
+    if (m_Host == nullptr)
+        return 1;
     m_Host->DispatchMsgs();
     return 1;
 }
@@ -264,13 +267,28 @@ int CClientImpl::Update()
 bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
 {
     m_NumClients = 0;
+    // The factory comes before the host: Server.dll's OnConnect already sends through it, so
+    // without it (memory exhausted) nothing is hosted. The host and the factory do not use
+    // each other, and connects reach the factory only through Update.
+    m_PacketFactory = RPCGetRemotePacketFactory();
+    if (m_PacketFactory == nullptr)
+    {
+        g_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        return false;
+    }
     m_Host = CreateRemoteClientHost();
+    // The host can be missing when memory is exhausted; the start-up then fails without
+    // hosting.
+    if (m_Host == nullptr)
+    {
+        g_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        return false;
+    }
     m_Host->SetConnectionSettings(MakeConnectionSettings());
     m_Host->BeginHosting(port);
     m_Host->SetSessionName(L"Freelancer Default Session Name");
     m_Host->SetPassword(L"");
     m_Host->SetMaxPlayers((int)maxPlayers);
-    m_PacketFactory = RPCGetRemotePacketFactory();
 
     const char* failureMessage;
     if (RPCRegisterCommonPackets(m_PacketFactory) != 0)
@@ -339,6 +357,9 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     int serverVersion, const wchar_t* description, unsigned int serverID,
     const char* serverSignature)
 {
+    // Without a host (Startup could not allocate it) there is no response to set.
+    if (g_Client.GetHost() == nullptr)
+        return;
     char buffer[0x400];
     sprintf(buffer, "%d:%d:%d:%d:%s:", (unsigned int)allowPvp,
         (unsigned int)allowNewPlayers, serverVersion, serverID, serverSignature);
@@ -363,6 +384,9 @@ void ForceClientLogout(unsigned int clientID)
 
 void GetRemoteClientPort(std::vector<unsigned long>& ports)
 {
+    // Without a host (Startup could not allocate it) no port is added.
+    if (g_Client.GetHost() == nullptr)
+        return;
     g_Client.GetHost()->GetPort(ports);
 }
 

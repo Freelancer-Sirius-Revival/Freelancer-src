@@ -69,10 +69,10 @@ namespace
 
     // Factor on the level-of-detail switch distances of characters ([Graphics]
     // character_detail_scale).
-    float s_CharacterDetailScale = 1.0f;
+    float s_CharacterDetailScale = 15.0f;
 
     const DecompExtended::CKey CHARACTER_KEYS[] = {
-        DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 1.0f,
+        DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the distances at which the characters of bases and "
                               "cutscenes switch to a coarser level of detail and stop being "

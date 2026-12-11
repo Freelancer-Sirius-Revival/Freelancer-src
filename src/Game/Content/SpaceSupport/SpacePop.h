@@ -25,15 +25,15 @@ struct SpacePopExclusionSphere
     float z;
     float Radius;
     // The system the sphere applies in; 0 = every system (the story missions' spheres and the
-    // spawner's own spheres). Read only with FL_FIX_POP_SPHERE_SYSTEM.
+    // spawner's own spheres). Read only with [Fixes] population_sphere_per_system.
     unsigned int SystemID;
 };
 
 // SpacePop's exclusion spheres.
 extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
-// The exclusion spheres that apply in systemID: with FL_FIX_POP_SPHERE_SYSTEM those of that
-// system and those of no system, otherwise every sphere.
+// The exclusion spheres that apply in systemID: with [Fixes] population_sphere_per_system those
+// of that system and those of no system, otherwise every sphere.
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID);
 
 // SpawnRequest::ZoneList, the zone list of CollectSpacePopZones a heartbeat request serves.

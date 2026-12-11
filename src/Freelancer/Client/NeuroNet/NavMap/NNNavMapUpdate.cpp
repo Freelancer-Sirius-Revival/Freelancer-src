@@ -1858,7 +1858,7 @@ void CNNNavMap::UpdateTimers()
         }
     }
 
-    // In multiplayer the group's positions are asked for every 30 s by default
+    // In multiplayer the group's positions are asked for every g_NavMapGroupPollSeconds
     // (RequestGroupPositions with one zero dword).
     {
         double const poll = GetClientFrameTimeCapped() + (double)m_GroupPollTimer;

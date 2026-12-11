@@ -491,7 +491,11 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
             *out++ = value;
         } while (value != '\0');
         e->HardpointSize = (unsigned short)length;
-        Equipment.PushBack(e);
+        // A record the list cannot take (address space exhausted) is left out and freed.
+        if (!Equipment.PushBack(e)) {
+            ::operator delete(e->Hardpoint);
+            ::operator delete(e);
+        }
     }
     // The second copy's postscript: EquipmentCount = low byte of the equipment list size, or 0.
     EquipmentCount = (Equipment.Records != nullptr)
@@ -782,9 +786,10 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     if (!stream.Get(&count, 1)) return MarshalError;
     // A word counter against the byte count.
     for (unsigned short index = 0; index < (unsigned short)count; ++index) {
-        // new(0x27c); null skips the whole record.
         RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
-        if (record == nullptr) continue;
+        // The record can be missing when memory is exhausted. Its bytes would stay unread, so
+        // the packet fails, as for a missing costume or hardpoint block.
+        if (record == nullptr) return PACKET_NO_MEMORY;
         // The original links the record after its last field and leaks it when one fails; here
         // it is linked first, so the packet frees it.
         Records.push_back(record);
@@ -823,10 +828,11 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         // Word counter against the stored byte, re-read each round.
         for (unsigned short item = 0; item < (unsigned short)record->EquipmentCount;
              ++item) {
-            // A null record skips this element's reads.
             RPCEquipWireRecord* equipRecord = static_cast<RPCEquipWireRecord*>(
                 ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-            if (equipRecord == nullptr) continue;
+            // The record can be missing when memory is exhausted. Its bytes would stay unread,
+            // so the packet fails, as for a missing hardpoint block.
+            if (equipRecord == nullptr) return PACKET_NO_MEMORY;
             equipRecord->ArchID = 0;
             equipRecord->Count = 0;
             equipRecord->Health = 0.0f;
@@ -836,7 +842,12 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             equipRecord->HardpointSize = 0;
             equipRecord->Hardpoint = nullptr;
             // Linked first (the original links it after its last field and leaks it on a failure).
-            record->Equipment.PushBack(equipRecord);
+            // A record the list cannot take (address space exhausted) is freed and the packet
+            // fails.
+            if (!record->Equipment.PushBack(equipRecord)) {
+                ::operator delete(equipRecord);
+                return PACKET_NO_MEMORY;
+            }
             if (!stream.Get(&equipRecord->Count, 4)) return MarshalError;
             if (!stream.Get(&equipRecord->Health, 4)) return MarshalError;            // integer move
             if (!stream.Get(&equipRecord->ArchID, 4)) return MarshalError;

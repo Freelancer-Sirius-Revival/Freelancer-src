@@ -106,6 +106,9 @@ namespace
     bool MarshalServerBlob(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadServerBlob* wire = &packet.Wire;
         wire->Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+        if (wire->Buffer == nullptr) {
+            return false;
+        }
         wire->Size = args[2];
         return true;
     }
@@ -116,6 +119,9 @@ namespace
                                        const unsigned int* args, unsigned int argCount) {
         PayloadServerBlobReversed* wire = &packet.Wire;
         wire->Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+        if (wire->Buffer == nullptr) {
+            return false;
+        }
         wire->Size = args[2];
         return true;
     }
@@ -419,6 +425,9 @@ namespace
             const unsigned int length = RPCStringLength(desc->Hardpoint.Value);
             if (length != 0) {
                 wire.Hardpoint = static_cast<char*>(RPCCopyBlock(desc->Hardpoint.Value, length + 1));
+                if (wire.Hardpoint == nullptr) {
+                    return false;
+                }
                 wire.HardpointSize = length + 1;
             }
         }
@@ -918,10 +927,16 @@ bool MarshalEquipVectorCommon(CRPCEquipListPacket& packet, unsigned int vectorAr
 struct EquipVectorScope {
     EquipDescVector Vector;         // the constructor zeroes the four dwords
     RPCEquipWireHandle Handle;
+    // False when the handle's copy is incomplete or the vector's block could not be allocated
+    // (memory exhausted); the receivers then drop the packet rather than hand on a shortened
+    // list.
+    bool Complete;
 
     explicit EquipVectorScope(const CRPCEquipListPacket& packet) {
-        packet.ExtractEquipHandle(&Handle);
+        const bool copied = packet.ExtractEquipHandle(&Handle);
         RPCEquipVectorFromHandle(&Vector, &Handle);
+        const RPCEquipWireListHeader* const list = Handle.GetList();
+        Complete = copied && (list == nullptr || list->Size == 0 || Vector.begin() != nullptr);
     }
 
 private:
@@ -939,6 +954,9 @@ bool MarshalSetEquipment(CServerSetEquipmentPacket& packet,
 bool DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
                          IChatClient*) {
     EquipVectorScope scope(packet);
+    if (!scope.Complete) {
+        return true;
+    }
     client->SendServerSetEquipment(1, scope.Vector);
     return true;
 }
@@ -952,6 +970,9 @@ bool MarshalSetCargo(CServerSetCargoPacket& packet, const unsigned int* args,
 bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
                      IChatClient*) {
     EquipVectorScope scope(packet);
+    if (!scope.Complete) {
+        return true;
+    }
     client->SendServerSetCargo(1, scope.Vector);
     return true;
 }
@@ -972,6 +993,9 @@ bool MarshalRemoteObjectCargoUpdate(CServerRemoteObjectCargoUpdatePacket& packet
 bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
                                     IClient* client, IChatClient*) {
     EquipVectorScope scope(packet);
+    if (!scope.Complete) {
+        return true;
+    }
     unsigned int one = 1;
     client->SendServerRemoteObjectCargoUpdate(one, packet.ObjectID, scope.Vector, packet.Flag);
     return true;
@@ -988,9 +1012,9 @@ bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
     const std::list<CollisionGroupDesc>& source =
         *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[1]);
-    // Walks the caller's nodes into the list the packet constructor built.
-    packet.AssignGroups(source);
-    return true;
+    // Walks the caller's nodes into the list the packet constructor built; a node that cannot
+    // be allocated (memory exhausted) fails the packet.
+    return packet.AssignGroups(source);
 }
 
 bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
@@ -1149,8 +1173,9 @@ bool DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
 // string, _wcsdup's the new one into Name and stores the value in PlayerID.
 // ===========================================================================
 
-// The setter's copy half: null test, then _wcsdup, result stored untested. The packet's
-// destructor frees with the matching allocator.
+// The setter's copy half: null test, then _wcsdup, null when the copy cannot be allocated
+// (memory exhausted; MarshalPlayerList tests it). The packet's destructor frees with the
+// matching allocator.
 wchar_t* RPCDupWide(const wchar_t* text) {
     if (text == nullptr) {
         return nullptr;
@@ -1173,6 +1198,11 @@ bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args
 
     if (wire.Kind == PLAYER_LIST_KIND_ENTRY) {
         wire.Name = RPCDupWide(reinterpret_cast<const wchar_t*>(args[1]));
+        // A name that cannot be copied (memory exhausted) fails the packet: the receiver hands
+        // the name to the game, which reads it.
+        if (wire.Name == nullptr && args[1] != 0) {
+            return false;
+        }
         wire.PlayerID = args[2];
         wire.AlreadyPresent = (unsigned char)(args[3] & 0xff);
     } else if (wire.Kind == PLAYER_LIST_KIND_DROP) {
@@ -1448,7 +1478,10 @@ namespace
             out.OrientZBits = BitCast<unsigned int>(in.Orientation.z);
             out.MarkedBy = in.MarkedBy;
             out.Temporary = in.Temporary;
-            packet.PushBackLoot(out);
+            // An item that cannot be linked (memory exhausted) fails the packet.
+            if (!packet.PushBackLoot(out)) {
+                return false;
+            }
         }
         return true;
     }
@@ -1679,6 +1712,10 @@ namespace
             wire.Name = nullptr;
         } else {
             wire.Name = static_cast<char*>(RPCCopyBlock(source->Name, length + 1));
+            // A name that cannot be copied (memory exhausted) fails the packet.
+            if (wire.Name == nullptr) {
+                return false;
+            }
             wire.NameSize = length + 1;
         }
         return RPCPayloadWrite(packet.Wire, wire);
@@ -1770,6 +1807,11 @@ namespace
         // Size (6 + the Val sizes), bare operator new, FmtStr::Flatten.
         wire->NameABuffer = RPCFlattenFmtStr(source->NameA, wire->NameASize);
         wire->NameBBuffer = RPCFlattenFmtStr(source->NameB, wire->NameBSize);
+        // A block, name or relation that cannot be allocated (memory exhausted) fails the
+        // packet, which frees what it already holds.
+        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr) {
+            return false;
+        }
 
         // Unbounded wcslen, then the copy: an empty name ships no block. Retail quirk: the
         // block is operator new((len+1)*4) -- four bytes per wchar_t -- but only (len+1)*2 bytes
@@ -1782,6 +1824,9 @@ namespace
         if (nameChars != 0) {
             const unsigned int total = nameChars + 1;
             wchar_t* nameBlock = static_cast<wchar_t*>(::operator new(total * 4, std::nothrow));
+            if (nameBlock == nullptr) {
+                return false;
+            }
             for (unsigned int i = 0; i < total; ++i) {
                 nameBlock[i] = nameSource[i];
             }
@@ -1797,8 +1842,10 @@ namespace
         const unsigned int count = source->RelationCount;
         for (unsigned int i = 0; i < count; ++i) {
             // Reputation::Relation -> its wire view RPCRelation (same two dwords).
-            RPCRelationListPushBack(list,
-                reinterpret_cast<const RPCRelation&>(source->Relations[i]));
+            if (!RPCRelationListPushBack(list,
+                    reinterpret_cast<const RPCRelation&>(source->Relations[i]))) {
+                return false;
+            }
         }
         wire->Attitude = source->Attitude;
         return true;
@@ -1848,6 +1895,10 @@ namespace
             // The walk covers the whole list with a 16-bit index, no bound against size.
             items = static_cast<RPCRelation*>(
                 ::operator new(sizeof(RPCRelation) * size, std::nothrow));
+            // Without the array (memory exhausted) the packet is dropped.
+            if (items == nullptr) {
+                return true;
+            }
             const RPCRelationNode* dummy = list->Head;
             unsigned short at = 0;
             for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next) {
@@ -1892,6 +1943,11 @@ namespace
         }
         const unsigned int total = length + 1;
         char* block = static_cast<char*>(::operator new(total, std::nothrow));
+        // A name or relation that cannot be allocated (memory exhausted) fails the packet,
+        // which frees what it already holds.
+        if (block == nullptr) {
+            return false;
+        }
         for (unsigned int i = 0; i < total; ++i) {
             block[i] = source->Name[i];
         }
@@ -1903,8 +1959,10 @@ namespace
         RPCRelationList* list = &wire->Relations;
         const unsigned int count = source->RelationCount;
         for (unsigned int i = 0; i < count; ++i) {
-            RPCRelationListPushBack(list,
-                reinterpret_cast<const RPCRelation&>(source->Relations[i]));
+            if (!RPCRelationListPushBack(list,
+                    reinterpret_cast<const RPCRelation&>(source->Relations[i]))) {
+                return false;
+            }
         }
         return true;
     }
@@ -1941,6 +1999,10 @@ namespace
             // Whole list, 16-bit index, null values skipped, no bound against size.
             items = static_cast<RPCRelation*>(
                 ::operator new(sizeof(RPCRelation) * size, std::nothrow));
+            // Without the array (memory exhausted) the packet is dropped.
+            if (items == nullptr) {
+                return true;
+            }
             const RPCRelationNode* dummy = list->Head;
             unsigned short at = 0;
             for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next) {
@@ -1973,6 +2035,10 @@ namespace
         wire->MissionID = source->MissionID;
         wire->State = source->ObjectiveIndex;
         wire->TextBuffer = RPCFlattenFmtStr(source->Text, wire->TextSize);
+        // A text block that cannot be allocated (memory exhausted) fails the packet.
+        if (wire->TextBuffer == nullptr) {
+            return false;
+        }
         return true;
     }
 
@@ -2005,6 +2071,10 @@ namespace
             reinterpret_cast<const ServerSetMissionMessageInfo*>(args[1]);
         PayloadServerSetMissionMessage* wire = &packet.Wire;
         wire->TextBuffer = RPCFlattenFmtStr(source->Text, wire->TextSize);
+        // A text block that cannot be allocated (memory exhausted) fails the packet.
+        if (wire->TextBuffer == nullptr) {
+            return false;
+        }
         wire->Type = source->Type;
         return true;
     }
@@ -2044,22 +2114,30 @@ namespace
         live->MissionType = source->MissionType;                   // zero-extended
         live->TextABuffer = RPCFlattenFmtStr(source->Title, live->TextASize);
         live->TextBBuffer = RPCFlattenFmtStr(source->Description, live->TextBSize);
+        // A text block, record or node that cannot be allocated (memory exhausted) fails the
+        // packet, which frees what it already holds.
+        if (live->TextABuffer == nullptr || live->TextBBuffer == nullptr) {
+            return false;
+        }
         // The dword Count is the only bound; the entry array is read untested.
         const unsigned int count = source->Count;
         for (unsigned int i = 0; i < count; ++i) {
-            // The new-expression's null test skips only the zeroing; the stores below go
-            // through the pointer either way.
             RPCMissionObjectiveRecord* record =
                 static_cast<RPCMissionObjectiveRecord*>(
                     ::operator new(sizeof(RPCMissionObjectiveRecord), std::nothrow));
-            if (record != nullptr) {
-                record->TextSize = 0;
-                record->TextBuffer = nullptr;
+            if (record == nullptr) {
+                return false;
             }
+            record->TextSize = 0;
+            record->TextBuffer = nullptr;
             record->State = (unsigned char)(source->Entries[i].State & 0xff);
             record->TextBuffer = RPCFlattenFmtStr(source->Entries[i].Text, record->TextSize);
             // The list size and Count go up together, as in the original.
-            live->Objectives.PushBack(record);
+            if (record->TextBuffer == nullptr || !live->Objectives.PushBack(record)) {
+                ::operator delete(record->TextBuffer);
+                ::operator delete(record);
+                return false;
+            }
             ++live->Count;
         }
         return true;
@@ -2085,9 +2163,11 @@ namespace
         ServerMissionObjectiveEntry* entries = nullptr;
         const unsigned int count = wire->Count;
         if (count != 0) {
-            // The vector-new's null test skips only the element constructors; the loop writes
-            // through the result either way.
             entries = new (std::nothrow) ServerMissionObjectiveEntry[count];
+            // Without the array (memory exhausted) the packet is dropped.
+            if (entries == nullptr) {
+                return true;
+            }
             for (unsigned int i = 0; i < count; ++i) {
                 // Used untested: the sender bumps count and list size together, so retail
                 // never walks past the end.
@@ -2138,9 +2218,14 @@ bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
     // Serialize returns the byte count.
     unsigned char* serialized = nullptr;
     const unsigned int size = source->Serialize(&serialized);
-    // The copy, with no test of either value.
+    // The copy. A block that cannot be allocated (memory exhausted) fails the packet once the
+    // serialized bytes are cleaned up.
     {
         void* block = ::operator new(size, std::nothrow);
+        if (block == nullptr) {
+            source->CleanUp(serialized);
+            return false;
+        }
         unsigned char* dest = static_cast<unsigned char*>(block);
         for (unsigned int i = 0; i < size; ++i) {
             dest[i] = serialized[i];
@@ -2160,14 +2245,17 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
 
     CCostumeHint* hint = nullptr;
     if (wire.Kind == LOAD_HINT_KIND_COSTUME) {
-        // The new-expression's null test skips only the constructor; UnSerialize is then
-        // called through the vtable untested.
         hint = new (std::nothrow) CRPCLocalCostumeHint;
+        // Without the hint (memory exhausted) the packet is dropped.
+        if (hint == nullptr) {
+            return true;
+        }
         hint->UnSerialize(static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // Retail quirk: the hint pointer goes out even when null, and the exe's handler reads
-    // the hint's kind through it untested. The literal 1 travels by reference.
+    // Retail quirk: for a kind other than the costume the hint pointer goes out null, and the
+    // exe's handler reads the hint's kind through it untested. The literal 1 travels by
+    // reference.
     unsigned int one = 1;
     client->SendServerLoadHint(one, hint);
 
@@ -2314,6 +2402,16 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // constructed behind a guard bit, destroyed via atexit, and cleared (not rebuilt) after
 // every client call. A function-local static gives the same lifetime.
 
+// True when the create-object record holds one equipment item per wire record. The record's
+// vector leaves out an item it cannot grow for (memory exhausted); the receivers then drop the
+// packet, as a ship or solar created without the item would differ from the server's.
+bool RPCCreateObjectEquipmentComplete(const CEqObjCreateInfo& dest,
+                                      const RPCCreateObjectWire& wire) {
+    const RPCEquipWireListHeader* const list = wire.Equipment.GetList();
+    const unsigned int expected = (list != nullptr) ? list->Size : 0;
+    return (unsigned int)(dest.Equipment.End - dest.Equipment.begin()) == expected;
+}
+
 bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
                         const unsigned int* args, unsigned int argCount) {
     const CSolarCreateInfo* source = reinterpret_cast<const CSolarCreateInfo*>(args[1]);
@@ -2337,10 +2435,11 @@ bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
     Reputation::Vibe::GetName(wire->Header.VibeGroupID, nameA, nameB, displayName);
-    // CREATESOLAR drops the wide name; only CREATESHIP ships it.
+    // CREATESOLAR drops the wide name; only CREATESHIP ships it. A block that cannot be
+    // allocated (memory exhausted) fails the packet.
     wire->NameABuffer = RPCFlattenFmtStr(nameA, wire->NameASize);
     wire->NameBBuffer = RPCFlattenFmtStr(nameB, wire->NameBSize);
-    return true;
+    return wire->NameABuffer != nullptr && wire->NameBBuffer != nullptr;
 }
 
 bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
@@ -2350,6 +2449,10 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
     // The one-time init is CSolarCreateInfo's constructor.
     static CSolarCreateInfo createSolarStatic;
     RPCCreateObjectHeaderRead(createSolarStatic, &wire->Header);
+    if (!RPCCreateObjectEquipmentComplete(createSolarStatic, wire->Header)) {
+        createSolarStatic.Clear();
+        return true;
+    }
     createSolarStatic.Destructible = wire->Destructible;
     createSolarStatic.MarkedBy = wire->MarkedBy;
     if (!SinglePlayer()) {
@@ -2406,13 +2509,20 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
             ++displayLength;
         }
     }
+    // A block that cannot be allocated (memory exhausted) fails the packet.
     if (displayLength == 0) {
         wire->NameABuffer = RPCFlattenFmtStr(nameA, wire->NameASize);
         wire->NameBBuffer = RPCFlattenFmtStr(nameB, wire->NameBSize);
+        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr) {
+            return false;
+        }
     } else {
         // DisplayNameLength = wcslen, DisplayName = operator new((len*2)+2) + wcscpy.
         wchar_t* copy = static_cast<wchar_t*>(
             ::operator new((displayLength * 2) + 2u, std::nothrow));   // bare new in retail
+        if (copy == nullptr) {
+            return false;
+        }
         for (unsigned int i = 0; i <= displayLength; ++i) {
             copy[i] = displayName[i];
         }
@@ -2434,6 +2544,10 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
     // The one-time init is CShipCreateInfo's constructor.
     static CShipCreateInfo createShipStatic;
     RPCCreateObjectHeaderRead(createShipStatic, &wire->Header);
+    if (!RPCCreateObjectEquipmentComplete(createShipStatic, wire->Header)) {
+        createShipStatic.Clear();
+        return true;
+    }
     createShipStatic.UsingTradelane = wire->UsingTradelane;
     createShipStatic.OwnerPlayer = wire->OwnerPlayer;
     createShipStatic.GroupID = (unsigned int)wire->GroupID;      // zero-extended
@@ -2498,11 +2612,20 @@ bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
                 continue;
             }
         }
-        // The null test of the new-expression skips only the constructor; the conversion
-        // runs on the result either way.
+        // A record that cannot be allocated, built or linked (memory exhausted) fails the
+        // packet, which frees the records it already holds.
         RPCCharacterInfoWireRecord* copy = new (std::nothrow) RPCCharacterInfoWireRecord();
-        RPCCharacterInfoRecordToWire(copy, record);
-        wire->Records.PushBack(copy);
+        if (copy == nullptr) {
+            return false;
+        }
+        if (!RPCCharacterInfoRecordToWire(copy, record)) {
+            delete copy;
+            return false;
+        }
+        if (!wire->Records.PushBack(copy)) {
+            RPCCharacterInfoWireRecordFree(copy);
+            return false;
+        }
         previous = record;
     }
     wire->SaveFailureCount = source->SaveFailureCount;
@@ -2570,15 +2693,15 @@ __declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClie
          node != local.List.Head; node = node->Next) {
         // Used untested (the copy never appends a null value).
         const RPCCharacterInfoWireRecord* source = node->Value;
-        // A null allocation skips the constructor and the conversion, and the node is still
-        // appended with a null value.
+        // The game reads every entry of the set; a character that cannot be allocated (memory
+        // exhausted) is left out.
         CharacterSet::CharacterInfo* record =
             new (std::nothrow) CharacterSet::CharacterInfo();
         if (record != nullptr) {
             RPCCharacterInfoRecordFromWire(record, source);
+            // MetaList::Append.
+            set.Characters.Append(record);
         }
-        // MetaList::Append.
-        set.Characters.Append(record);
         // The copied wire record is torn down on the spot; the node keeps the pointer.
         if (node->Value != nullptr) {
             RPCCharacterInfoWireRecordFree(node->Value);

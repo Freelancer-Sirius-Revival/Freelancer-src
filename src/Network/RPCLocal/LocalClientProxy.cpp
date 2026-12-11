@@ -133,11 +133,12 @@ public:
     // As SendPacket, but with the value retail hands to PushToClient given separately from
     // the dwords the payload codec marshals. FLPACKET_COMMON_PLAYER_TRADE needs that split:
     // its payload starts with a sub-type literal that is not one of the slot's arguments.
-    // The packet factory is used untested, as in every sender of the original.
+    // Without a packet factory (Startup could not allocate it; Server.dll goes on after a
+    // failed client start-up) nothing is sent.
     void SendPacketEx(unsigned int channel, unsigned int opcode, unsigned int pushClientID,
                       const unsigned int* args, unsigned int argCount) {
         CDAPacket* packet = nullptr;
-        if (m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
+        if (m_PacketFactory == nullptr || m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
             return;
         }
         if (!RPCFindPayloadCodec(channel, opcode)->Marshal(packet, args, argCount)) {
@@ -1071,7 +1072,12 @@ public:
     // IServerImpl::DumpPacketStats does.
     // Retail: 0x06d8f480
     void DumpPacketStats(const char* name) override {
-        RPCGetPacketFactory()->DumpStats(name);
+        // Without a factory (memory exhausted) nothing is written.
+        CPacketFactory* const factory = RPCGetPacketFactory();
+        if (factory == nullptr) {
+            return;
+        }
+        factory->DumpStats(name);
     }
 
     // -----------------------------------------------------------------------
@@ -1088,8 +1094,8 @@ public:
     }
 
 private:
-    // The packet-type registry: filled by Startup, read untested by every sender and
-    // tested only by the pump. The original never releases it on this side; the one release is
+    // The packet-type registry: filled by Startup, tested by every sender (SendPacketEx) and
+    // by the pump. The original never releases it on this side; the one release is
     // IServerImpl::Shutdown's, after which this pointer dangles.
     CPacketFactory* m_PacketFactory;
 };

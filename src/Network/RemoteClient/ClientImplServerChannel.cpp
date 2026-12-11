@@ -184,7 +184,11 @@ void CClientImpl::SendServerGFCompleteCharList(unsigned int clientID, unsigned i
 void CClientImpl::SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFScriptBehaviorPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFSCRIPTBEHAVIOR, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -212,7 +216,11 @@ void CClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int clientID, 
 void CClientImpl::SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFUpdateAmbientScriptPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -250,7 +258,11 @@ void CClientImpl::SendServerGFDestroyMissionComputer(unsigned int clientID, unsi
 void CClientImpl::SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFUpdateMissionComputerPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -278,7 +290,11 @@ void CClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsign
 void CClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFUpdateNewsBroadcastPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFUPDATENEWSBROADCAST, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -518,7 +534,11 @@ void CClientImpl::SendServerSetRemoveItem(unsigned int clientID, int removeResul
 void CClientImpl::SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFUpdateCharPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFUPDATECHAR, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -528,7 +548,11 @@ void CClientImpl::SendServerGFUpdateChar(unsigned int clientID, const unsigned c
 void CClientImpl::SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data, unsigned int size) {
     CServerGFMissionVendorAcceptancePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, &packet) == 0) {
-        packet->SetData(data, size);
+        // A blob that cannot be copied (memory exhausted) is not sent.
+        if (!packet->SetData(data, size)) {
+            packet->Release();
+            return;
+        }
         PushToClient(clientID, packet);
     }
 }
@@ -1163,9 +1187,13 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->Body.PartIDs[1] = commCostume.PartIDs[1];
     packet->Body.PartIDs[2] = commCostume.PartIDs[2];
     packet->Body.PartIDs[3] = commCostume.PartIDs[3];
-    // The costume and the packet have the same number of accessory slots.
-    unsigned int const accessoryCount = (commCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
-        ? commCostume.AccessoryCount : COSTUME_ACCESSORY_CAPACITY;
+    // The costume and the packet have the same number of accessory slots; a negative
+    // (high-bit) count gives none.
+    unsigned int accessoryCount = commCostume.AccessoryCount;
+    if ((int)accessoryCount < 0)
+        accessoryCount = 0;
+    else if (accessoryCount > COSTUME_ACCESSORY_CAPACITY)
+        accessoryCount = COSTUME_ACCESSORY_CAPACITY;
     packet->Body.AccessoryCount = accessoryCount;
     for (unsigned int index = 0; index < accessoryCount; ++index) {
         packet->Body.AccessoryIDs[index] = commCostume.AccessoryIDs[index];

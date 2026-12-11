@@ -44,14 +44,14 @@ namespace
     // Whether a typewriter run starts the looped typing sound ([Interface] typing_sound).
     bool s_TypingSound = true;
     // A blinking text pulses smoothly in its off colour ([Interface] smooth_text_blink).
-    bool s_SmoothTextBlink = false;
+    bool s_SmoothTextBlink = true;
 
     const DecompExtended::CKey TEXT_CONTROL_KEYS[] = {
         DecompExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
                            DecompExtended::SIDE_CLIENT,
                            "Typed-out texts (arrival captions, target names) play the looped "
                            "typing sound while they type; false types them silently."),
-        DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, false,
+        DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, true,
                            DecompExtended::SIDE_CLIENT,
                            "A blinking text (such as the highlighted buttons of the menus) "
                            "pulses smoothly like the other highlighted controls instead of "

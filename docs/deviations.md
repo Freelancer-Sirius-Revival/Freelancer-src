@@ -79,7 +79,69 @@ Module: freelancer.exe (`src/Freelancer/Client/Space/SceneObjDraw.cpp`, `StarSys
 **Decomp.** The array holds 8 entries and the count is the key `[Lighting] object_light_count` (1 to 8, default 8). Hardware transform-and-lighting devices commonly report 8 for D3D9's fixed-function lighting (`MaxActiveLights`); the client has no access to the device's figure, so 8 is the upper bound of the key. With 4 the decomp lights objects as retail does.
 **Why.** Dynamic lights of effects (weapon bolts, explosions) light nearby objects also near planets and stations, where retail leaves them out. Stock explosions then light nearby objects in systems with four light sources.
 
+### Client: the game starts in a borderless window that covers the monitor
+
+Status: permanent. Decomp-only keys `[Display] mode` and `[Display] window_gamma` of `decomp_extended.ini`; the default display mode differs from retail. `[Display] mode = fullscreen` restores retail's start in exclusive full screen.
+Module: freelancer.exe (`src/Freelancer/Client/Core/RenderMgr.cpp`, `Window.cpp`, `EngineInit.cpp`, `Widescreen.cpp`, `PerfOptions.cpp`), RP9.dll (`src/Engine/RP9/WindowGamma.cpp`, `RP9.cpp`, `Texture.cpp`).
+
+**Retail.** The game starts in exclusive full screen at the resolution of the options; `-w` (or `+f`) starts a window with a title bar. Alt+Enter switches between the two. In a window the gamma slider has no effect, because Direct3D applies a device gamma ramp only in exclusive full screen.
+**Decomp.** `[Display] mode` has three values. `borderless` (the default): a window without a frame over the whole monitor of `[Graphics] adapter`, its picture at the monitor's own resolution, so the interface is drawn 1:1 and the widescreen code adapts the cameras to the monitor's shape; the display mode is never switched, Alt+Tab is instant and needs no device reset, the taskbar is covered while the game is in front, the cursor is held inside the window (DirectInput's software cursor clamped to the surface, and the Windows cursor confined with `ClipCursor`) while the game is active and released when it is not. `window`: retail's framed window. `fullscreen`: retail's exclusive full screen. `-w` and `+f` still start the framed window and `-f` exclusive full screen, whatever the key says. In the borderless window the options page lists the monitor's resolution alone; the resolution of the options (`PerfOptions.ini [Display] size`) is kept for the framed window and full screen. Alt+Enter switches between the borderless and the framed window; it switches between the framed window and exclusive full screen only when the key says `fullscreen` or the game started in full screen. A borderless window that cannot be created falls back to the framed window, and a framed window to full screen, each with one line in FLSpew.txt. In both kinds of window the picture is drawn once more through the gamma ramp before it is presented (a pixel shader 2.0 pass in RP9), so the gamma slider acts as in full screen; `[Display] window_gamma = false` turns that off. Exclusive full screen keeps the device gamma ramp. A screenshot in a window on a monitor other than the main one is taken from that monitor's area.
+**Why.** A borderless window behaves like full screen without its costs: no display mode switch, instant task switching, no lost device, screenshots and the movies work as in a window.
+
+### Defaults that differ from the original
+
+Status: permanent. Decomp-only keys of `decomp_extended.ini` whose defaults differ from retail.
+Module: freelancer.exe, RP9.dll.
+
+Without a `decomp_extended.ini`, or without these keys in it, the decomp uses the values below. Each line names the key and the value that restores retail's behaviour. The list runs from the most to the least noticeable change.
+
+- Intro movies at start are skipped: `[Startup] play_movies = true` restores them.
+- The picture is drawn with 4 samples per pixel (anti-aliasing): `[Graphics] multisample_count = 0`. A count the card does not offer for the display mode falls back to the highest lower count it offers, or to none; each fallback is logged.
+- Textures are filtered anisotropically when magnified: `[Graphics] texture_mag_filter = linear`.
+- Textures are filtered anisotropically when minified: `[Graphics] texture_min_filter = linear`.
+- The degree of anisotropy is 16, lowered to the card's maximum: `[Graphics] max_anisotropy = 1`. A card without anisotropic filtering uses linear filtering.
+- Mipmap levels are blended (trilinear filtering), on every texture stage: `[Graphics] texture_mip_filter = point`. Retail sets the first stage to point at every frame start and its `MipFilterControlCallback` performance option forces point; in the decomp both follow the key.
+- Planets and suns keep their finest tessellation at any distance: `[Graphics] sphere_detail_by_distance = true`.
+- Bases and their cutscenes are not capped at 20 or 30 frames per second by the performance setting: `[Graphics] base_fps_cap_from_slider = true`.
+- MULTIPLAYER goes to the server list without the online-play notice: `[MainMenu] show_online_notice = true`.
+- Escape also skips the cutscenes the story marks unskippable: `[Cinematics] escape_skips_all = false`.
+- The target panel shows the target's name at once instead of typing it out: `[TargetPanel] name_typewriter = true`.
+- The weapon list refreshes every 0.1 s instead of every second: `[StatusPanel] refresh_interval = 1`.
+- The weapon list shows the seconds until a slow weapon can fire again: `[StatusPanel] show_refire_delay = false`.
+- The contact list is rebuilt every 1.5 s instead of every 3 s: `[ContactList] rebuild_interval = 3`.
+- The Ships filter of the contact list lists other players too: `[ContactList] ships_filter_shows_players = false`.
+- The contact list shows ranges up to 999 km instead of "Far" from 100 km: `[ContactList] range_far_limit = 99999`.
+- The speed read-out shows speeds up to 99999 instead of dashes above 999: `[Gauges] speed_text_max = 999`.
+- The speed read-out in cruise shows speeds above 300: `[Gauges] cruise_speed_text_cap = 300`.
+- The mouse wheel scrolls lists, info cards and the chat history: `[Interface] wheel_scrolls_lists = false`.
+- The mouse wheel zooms the ship previews, 3 m per notch: `[ShipPreview] zoom_speed = 0`.
+- The sub-target buttons show for every ship with sub-targets, not only capital ships: `[TargetPanel] subtarget_buttons_capital_only = true`.
+- Chat messages take up to 127 characters instead of 80: `[Chat] input_max_chars = 80`.
+- The chat history keeps 127 messages instead of 32: `[Chat] history_lines = 32`.
+- Ctrl+Up and Ctrl+Down recall sent chat lines instead of switching the chat target: `[Chat] input_history_keys = false`.
+- Characters in bases and cutscenes keep their detail 15 times farther away: `[Graphics] character_detail_scale = 1`.
+- Screenshots are written as PNG instead of BMP: `[Screenshots] format = bmp`.
+- Highlighted menu texts pulse smoothly instead of blinking: `[Interface] smooth_text_blink = false`.
+- Group mates whose reputation is hostile are shown and treated as neutral: `[Group] hostile_members_shown_neutral = false`.
+- The targeting cursor over a group mate or a player who asked to trade takes the contact list's colour: `[Hud] player_cursor_colours = false`.
+- The information window gives GROUP MEMBER as a group mate's attitude: `[InfoCard] group_member_attitude = false`.
+- The open nav map asks for the group's positions every second instead of every 30 s: `[NavMap] group_position_poll_interval = 30`.
+- The player information page shows the worth in multiplayer too: `[PlayerInfo] show_worth_in_multiplayer = false`.
+- The RADIO key hails the target: `[Controls] radio_key_hails = false`.
+- The buttons of the load and save page take clicks over their whole width: `[Interface] load_save_button_half_width = 0.089`.
+- The total sound elements slider goes up to 120 sounds instead of 32: `[Sound] sound_elements_max = 32`.
+- The first start without saved options rates every CPU as fast and skips the CPU speed test: `[Graphics] defaults_by_cpu_speed = true`.
+
 ## Needed on current Windows
+
+### Client: the frame cap's wait raises the timer resolution to 1 ms
+
+Status: permanent. Needed on current Windows, where a process that does not ask for a finer timer resolution sleeps in steps of the default timer tick of 15.6 ms.
+Module: freelancer.exe (`src/Freelancer/Client/Core/FrameTimer.cpp`, `TickFrameTimer`, retail `FUN_0042d770`).
+
+**Retail.** While the frame-rate cap holds the next frame back, `FUN_0042d770` calls `Sleep(1)` between its checks of the time. No module of the game calls `timeBeginPeriod`, so unless a system component in the process raises the resolution, each `Sleep(1)` lasts a whole timer tick, about 15.6 ms on current Windows.
+**Decomp.** The first time the wait sleeps, it calls `timeBeginPeriod(1)`; the resolution stays raised until the process ends. `Sleep(1)` then lasts about 1 to 2 ms. With `[Graphics] frame_cap_sleep = false` the wait does not sleep and the resolution is not changed.
+**Why.** Without it, a frame that is ready in less than the cap's 5 ms (200 frames per second) waits a whole tick, so the game runs at about 60 frames per second or less wherever the display does not wait for the vertical blank (a window without vsync), and the 20 and 30 frames per second caps of bases land on multiples of the tick.
 
 ### SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)
 

@@ -14,6 +14,7 @@
 #include "LuaProfile/LuaProfile.h"
 #include "Render/IRenderPipeline.h"
 #include "Rp9D3d8Types.h"
+#include "WindowGamma.h"
 
 #include <stddef.h>
 
@@ -625,6 +626,8 @@ private:
     // an argument of every DrawIndexedPrimitive. This is the value the last successful flush of
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).
     INT m_DeviceBaseVertex;
+    // The gamma ramp of a windowed device, drawn before each present (WindowGamma.h).
+    CRp9WindowGamma m_WindowGamma;
     IDAComponent* m_Outer;
     CRp9Inner m_Inner;
 };

@@ -29,7 +29,7 @@ namespace
 
     // Whether MULTIPLAYER asks for the online-play notice first ([MainMenu]
     // show_online_notice).
-    bool s_ShowOnlineNotice = true;
+    bool s_ShowOnlineNotice = false;
 
     // The server list MULTIPLAYER opens ([MainMenu] multiplayer_server_list): the choice of the
     // LAN / INTERNET prompt (0 LAN, 1 internet), or SERVER_LIST_ASK for the prompt.
@@ -45,7 +45,7 @@ namespace
     };
 
     const DecompExtended::CKey TYPE_SELECT_KEYS[] = {
-        DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, true,
+        DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, false,
                            DecompExtended::SIDE_CLIENT,
                            "MULTIPLAYER in the main menu shows the online-play notice until "
                            "it has been accepted once per run; false goes on without it."),

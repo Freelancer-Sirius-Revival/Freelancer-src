@@ -116,7 +116,11 @@ namespace
             GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
             if (copy == nullptr)
                 return false;
-            copy->CopyFrom(newObject);
+            if (copy->CopyFrom(newObject) < 0)
+            {
+                delete copy;
+                return false;
+            }
             copy->ID = newObject->ID;
             if (data->NewItems->Insert(copy))
                 return true;

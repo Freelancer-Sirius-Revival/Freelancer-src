@@ -26,7 +26,6 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
-#include "Decomp/OptionalFixes.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -57,6 +56,9 @@ namespace
     bool s_NpcFireOnlyWhenAimed = true;
     // CanFire refuses while the owning ship cruises.
     bool s_GunsFireInCruise = false;
+    // CJointChannel::AbsDelta folds an unlimited joint's error above pi to the short-way error
+    // 2 pi - delta ([Fixes] turret_aim_wraparound); off, to pi - delta.
+    bool s_FixTurretAimWraparound = false;
 
     const DecompExtended::CKey GUN_KEYS[] = {
         DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
@@ -67,6 +69,15 @@ namespace
         DecompExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: guns fire while the ship cruises."),
+        DecompExtended::Bool("Fixes", "turret_aim_wraparound", &s_FixTurretAimWraparound, false,
+                             DecompExtended::SIDE_BOTH,
+                             "The original counts a turret with an unlimited joint as aimed for "
+                             "any error below 180 degrees while its target is behind the "
+                             "mount. On, the real error is tested: NPC turrets of large ships "
+                             "fire a little less while the player circles behind them, and a "
+                             "missile lock timer stops while the barrel is off target. Each side "
+                             "uses its own value: the server's decides NPC fire, the client's "
+                             "the lock timer of the player's own guns."),
     };
 
     DecompExtended::CRegistration s_GunKeysRegistration(GUN_KEYS);
@@ -97,19 +108,14 @@ double CEGun::CJointChannel::AbsDelta() const
 {
     // The joint's angular error, for Update, CanSeeTargetObject and IsWithin.
     double delta = fabs((double)(m_Current) - m_Desired);
-#if FL_FIX_TURRET_ALIGNED_TEST
-    // The original turns an unlimited joint's delta above pi into pi - delta, a negative value
-    // that every "within angle" test accepts. Here the short-way error 2pi - delta is used, as
-    // CJointChannel::Tick already turns.
-    if (m_Limited == 0 && GUN_PI < delta)
-        delta = (double)(GUN_TWO_PI) - delta;
-#else
-    // As in the original, an unlimited joint turns a delta above pi into pi - delta, not
-    // 2pi - delta.
-    if (m_Limited == 0 && GUN_PI < delta)
-        delta = (double)(GUN_PI) - delta;
-#endif
-    return delta;
+    if (m_Limited != 0 || !(GUN_PI < delta))
+        return delta;
+    // An unlimited joint's delta above pi: with [Fixes] turret_aim_wraparound the short-way
+    // error 2pi - delta, as CJointChannel::Tick turns. The original uses pi - delta, a negative
+    // value that every "within angle" test accepts.
+    if (s_FixTurretAimWraparound)
+        return (double)(GUN_TWO_PI) - delta;
+    return (double)(GUN_PI) - delta;
 }
 
 // Retail: 0x06297560

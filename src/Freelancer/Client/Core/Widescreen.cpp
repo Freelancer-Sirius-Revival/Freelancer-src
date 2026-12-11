@@ -65,11 +65,13 @@ namespace
 void BuildWidescreenModeTable(PrefVideoMode* modes)
 {
     bool const windowed = g_Display.Fullscreen == 0;
+    // The borderless window runs at its monitor's size: the list holds that size alone.
+    bool const borderless = RenderMgrIsBorderless();
 
     std::vector<PrefVideoMode> desktopShape;
     int desktopWidth = 0;
     int desktopHeight = 0;
-    if (WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
+    if (!borderless && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
         desktopWidth * 3 >= desktopHeight * 4)
     {
         double const desktopAspect =
@@ -104,7 +106,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
     // The candidates of groups 2 and 3: the original's five (those that fit), then the
     // running mode when it is not one of them.
     std::vector<PrefVideoMode> extra;
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < 5 && !borderless; ++index)
     {
         int const width = g_PrefClassicResolutions[index][0];
         int const height = g_PrefClassicResolutions[index][1];

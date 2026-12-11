@@ -49,6 +49,10 @@ namespace
     // The frame cap's wait sleeps 1 ms per check ([Graphics] frame_cap_sleep of
     // decomp_extended.ini).
     bool s_FrameCapSleep = true;
+    // Set once the wait has raised the system timer resolution to 1 ms, so that Sleep(1) lasts
+    // about 1 ms instead of a whole timer tick (15.6 ms by default). The resolution stays
+    // raised until the process ends.
+    bool s_TimerResolutionRaised = false;
 
     const DecompExtended::CKey FRAME_TIMER_KEYS[] = {
         DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
@@ -71,8 +75,14 @@ namespace
             dt = g_FrameDelta.CalcDt();
             if (dt >= minFrameSeconds)
                 break;
-            if (s_FrameCapSleep)
-                Sleep(1);
+            if (!s_FrameCapSleep)
+                continue;
+            if (!s_TimerResolutionRaised)
+            {
+                timeBeginPeriod(1);
+                s_TimerResolutionRaised = true;
+            }
+            Sleep(1);
         }
         g_FrameDelta.swap();
 

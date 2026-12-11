@@ -330,7 +330,7 @@ CServerLoadHintPacket::~CServerLoadHintPacket() {
     }
 }
 
-// SendServerLoadHint's setter: no null test; a block already held is not released.
+// SendServerLoadHint's setter; a block already held is not released.
 // Retail: 0x06b42f40
 void CServerLoadHintPacket::SetData(const unsigned char* inData, unsigned int inSize) {
     Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
@@ -463,7 +463,8 @@ CServerPlayerListPacket::~CServerPlayerListPacket() {
     }
 }
 
-// The setter all three senders call; the _wcsdup result is not null-tested.
+// The setter all three senders call. With the address space exhausted _wcsdup gives null and
+// the packet keeps no name, which the encoder sends as a count of 0.
 // Retail: 0x06b466f0
 void CServerPlayerListPacket::SetEntry(const wchar_t* inName, unsigned int inPlayerID) {
     PlayerID = inPlayerID;
@@ -498,8 +499,8 @@ unsigned int CServerPlayerListPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// A zero count leaves Name as it was. No null test of malloc's result, and a Name already
-// held is overwritten, not freed.
+// A zero count leaves Name as it was. A Name already held is overwritten, not freed. A failed
+// malloc fails the packet.
 // Retail: 0x06bfa180 (RemoteServer), 0x06b46900 (RemoteClient)
 unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
@@ -516,6 +517,7 @@ unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
         if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         Name = static_cast<wchar_t*>(std::malloc(bytes));
+        if (Name == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(Name, bytes)) return MarshalError;
         // SendServerPlayerListAdd in freelancer.exe runs wcslen on the name; the original does
         // not terminate it. Here a name whose last character is not 0 fails.

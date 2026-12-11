@@ -1231,11 +1231,11 @@ namespace
 {
     // A hostile player of the player's own group counts as neutral
     // ([Group] hostile_members_shown_neutral).
-    bool s_HostileGroupMembersShownNeutral = false;
+    bool s_HostileGroupMembersShownNeutral = true;
 
     const DecompExtended::CKey GROUP_ATTITUDE_KEYS[] = {
         DecompExtended::Bool("Group", "hostile_members_shown_neutral",
-                           &s_HostileGroupMembersShownNeutral, false, DecompExtended::SIDE_CLIENT,
+                           &s_HostileGroupMembersShownNeutral, true, DecompExtended::SIDE_CLIENT,
                            "Players of the player's group whose reputation makes them hostile "
                            "are shown and treated as neutral: contact and cursor colour, attack "
                            "marks, battle music, the information window and the key that "

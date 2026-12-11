@@ -289,6 +289,8 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
             return MarshalError;
         }
         WideData = static_cast<wchar_t*>(::operator new(width, std::nothrow));
+        // The block can be missing when memory is exhausted; the packet then fails.
+        if (WideData == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Reserve(width, PACKET_DECODE_OVERRUN)) return MarshalError;
         if (width != 0) std::memcpy(WideData, MarshalBuffer(), width);
         stream.CommitReadPointer(width);
@@ -300,6 +302,8 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
             return MarshalError;
         }
         DataA = static_cast<unsigned char*>(::operator new(DataSizeA, std::nothrow));
+        // The block can be missing when memory is exhausted; the packet then fails.
+        if (DataA == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Reserve(DataSizeA, PACKET_DECODE_OVERRUN)) return MarshalError;
         std::memcpy(DataA, MarshalBuffer(), DataSizeA);
         stream.CommitReadPointer(DataSizeA);
@@ -311,6 +315,8 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
             return MarshalError;
         }
         DataB = static_cast<unsigned char*>(::operator new(DataSizeB, std::nothrow));
+        // The block can be missing when memory is exhausted; the packet then fails.
+        if (DataB == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Reserve(DataSizeB, PACKET_DECODE_OVERRUN)) return MarshalError;
         std::memcpy(DataB, MarshalBuffer(), DataSizeB);
         stream.CommitReadPointer(DataSizeB);
@@ -335,6 +341,8 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
             return MarshalError;
         }
         ArrayData = static_cast<unsigned int*>(::operator new(width, std::nothrow));
+        // The block can be missing when memory is exhausted; the packet then fails.
+        if (ArrayData == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Reserve(width, PACKET_DECODE_OVERRUN)) return MarshalError;
         if (width != 0) std::memcpy(ArrayData, MarshalBuffer(), width);
         stream.CommitReadPointer(width);
@@ -369,12 +377,13 @@ unsigned int CDebugLoadSystemPacket::Decode(const unsigned char* buffer,
     if (DataSize != 0) {
         // RemoteClient's original checks the body without moving its cursor; RemoteServer's
         // allocates first. Neither returns on a failed allocation. Here both test the room
-        // before allocating.
+        // before allocating, and a failed allocation fails the packet.
         if (!RPCWireFits(*this, DataSize)) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
         }
         Data = static_cast<char*>(::operator new(DataSize, std::nothrow));
+        if (Data == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Reserve(DataSize, PACKET_DECODE_OVERRUN)) return MarshalError;
         std::memcpy(Data, MarshalBuffer(), DataSize);
         stream.CommitReadPointer(DataSize);

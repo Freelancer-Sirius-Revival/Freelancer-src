@@ -77,11 +77,11 @@ namespace
     float s_TradeRange = 1500.0f;
 
     // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
-    bool s_NameTypewriter = true;
+    bool s_NameTypewriter = false;
 
     // Whether a ship target shows the sub-target arrows only when it is a capital ship
     // ([TargetPanel] subtarget_buttons_capital_only).
-    bool s_SubTargetButtonsCapitalOnly = true;
+    bool s_SubTargetButtonsCapitalOnly = false;
 
     // The length of the panel's minimize / maximize move and scale ([TargetPanel]
     // animation_time).
@@ -94,7 +94,7 @@ namespace
     float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
 
     // Whether the RADIO key hails the target ([Controls] radio_key_hails).
-    bool s_RadioKeyHails = false;
+    bool s_RadioKeyHails = true;
 
     // Whether the switch-to-target key flips the target view between the chase view and the
     // top-down view ([TargetPanel] switch_to_target_toggles_top_down).
@@ -109,12 +109,12 @@ namespace
                             "([AntiCheat] trade_distance_margin); client and server are expected "
                             "to use the same value.")
             .AtLeast(0.0),
-        DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, true,
+        DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, false,
                            DecompExtended::SIDE_CLIENT,
                            "The target panel types the target's name and sub-target name out "
                            "at 20 ms per character; false shows them whole at once."),
         DecompExtended::Bool("TargetPanel", "subtarget_buttons_capital_only",
-                           &s_SubTargetButtonsCapitalOnly, true, DecompExtended::SIDE_CLIENT,
+                           &s_SubTargetButtonsCapitalOnly, false, DecompExtended::SIDE_CLIENT,
                            "The previous and next sub-target buttons of the target panel show "
                            "for capital ships only among ships; false shows them for every "
                            "ship with sub-targets (fighters' weapons and equipment as well)."),
@@ -140,7 +140,7 @@ namespace
                            "The expanded target panel draws the target's wireframe behind the "
                            "contact list and formation list too; the target view button is "
                            "hidden and a double click on a contact no longer switches to it."),
-        DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, false,
+        DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, true,
                            DecompExtended::SIDE_CLIENT,
                            "The RADIO key of keymap.ini (USER_RADIO, P in the stock file) hails "
                            "the target ship as the target panel's comm button does; false leaves "

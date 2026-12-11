@@ -140,6 +140,10 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
     if (g_StartupClient != nullptr) {
         result = g_StartupClient->Startup(info.MaxPlayers, info.Port);
         m_Connection = new (std::nothrow) CRemoteServerConnection;
+        // The connection can be missing when memory is exhausted. Update and every send call
+        // through it, so Startup fails, as for a missing packet factory.
+        if (m_Connection == nullptr)
+            result = false;
         if (result) {
             // Each registration returns 0 on success, and the first failure skips the rest.
             // result is already true here and nothing clears it, so a failed registration does
@@ -312,7 +316,9 @@ void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password
     m_Connection->SetGUID(applicationGUID);
     char* copy = _strdup(serverName);
     char* host = copy;
-    char* separator = std::strrchr(copy, ':');
+    // The copy is null when memory is exhausted; then no attempt is queued, as for a name
+    // without ':'.
+    char* separator = (copy != nullptr) ? std::strrchr(copy, ':') : nullptr;
     // A name whose part before the last ':' is shorter than the prefix (passed by a host program
     // other than freelancer.exe) queues no attempt, as a name without ':' does.
     if (separator != nullptr && separator - copy >= URL_PREFIX_LENGTH) {

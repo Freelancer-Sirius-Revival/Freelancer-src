@@ -41,7 +41,6 @@
 #include "Common/Universe.h"
 #include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
-#include "Decomp/OptionalFixes.h"
 #include "Server/Pub.h"
 #include "Space/PlayerSpawn.h"
 #include "Common/Solar.h"
@@ -78,11 +77,11 @@ namespace
 
     // The attitude line of a player of the player's group reads "GROUP MEMBER"
     // ([InfoCard] group_member_attitude).
-    bool s_GroupMemberAttitude = false;
+    bool s_GroupMemberAttitude = true;
     const unsigned GROUP_MEMBER_ATTITUDE_IDS = 0x60f; // "GROUP MEMBER"
 
     const DecompExtended::CKey INFO_CARD_KEYS[] = {
-        DecompExtended::Bool("InfoCard", "group_member_attitude", &s_GroupMemberAttitude, false,
+        DecompExtended::Bool("InfoCard", "group_member_attitude", &s_GroupMemberAttitude, true,
                            DecompExtended::SIDE_CLIENT,
                            "The information window gives GROUP MEMBER (string 1551) as the "
                            "attitude of a player of the player's group instead of his attitude "
@@ -108,6 +107,29 @@ namespace
 
     DecompExtended::CRegistration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
 
+    // The information window shows "None" for a ship of no faction ([Fixes]
+    // blank_faction_name), and the infocard of a mission-created solar or an archetype for a
+    // solar without one ([Fixes] mission_solar_infocards).
+    bool s_FixBlankFactionName = true;
+    bool s_FixMissionSolarInfocards = true;
+
+    const DecompExtended::CKey INFO_CARD_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "blank_faction_name", &s_FixBlankFactionName, true,
+                             DecompExtended::SIDE_CLIENT,
+                             "The original shows an empty faction in the information window "
+                             "for a ship of no faction (fc_uk_grp, whose name is a blank). On, "
+                             "the faction reads None."),
+        DecompExtended::Bool("Fixes", "mission_solar_infocards", &s_FixMissionSolarInfocards,
+                             true, DecompExtended::SIDE_CLIENT,
+                             "The original shows no infocard in the information window for a "
+                             "solar a mission creates (a story base) or one without a "
+                             "reputation infocard. On, such a solar shows the ids_info of its "
+                             "MissionCreatedSolars.ini section, or else its archetype's infocard "
+                             "or name."),
+    };
+
+    DecompExtended::CRegistration s_InfoCardFixKeysRegistration(INFO_CARD_FIX_KEYS);
+
     // The id of the ship's target, kept by Create between its head and its text; nothing else
     // reads or writes them.
     unsigned g_NNHelpPendingTargetID = 0;
@@ -117,14 +139,12 @@ namespace
     constexpr unsigned IDS_NONE = 0xbce;
 
     // The faction name the information window shows for a ship's group. The group fc_uk_grp
-    // (unknown, no faction) is named with a blank; with FL_FIX_BLANK_FACTION_NAME the window
+    // (unknown, no faction) is named with a blank; with s_FixBlankFactionName the window
     // shows "None" for it.
     unsigned FactionNameIDs(unsigned group)
     {
-#if FL_FIX_BLANK_FACTION_NAME
-        if (group == IDS_SHORT_NAME_BLANK)
+        if (s_FixBlankFactionName && group == IDS_SHORT_NAME_BLANK)
             return IDS_NONE;
-#endif
         return group;
     }
 
@@ -188,57 +208,55 @@ namespace
         _swprintf(out, L"%d\n", value);
     }
 
-    // The visit byte the information window goes by. With FL_FIX_WAYPOINT_NAMES a waypoint
+    // The visit byte the information window goes by. With g_FixWaypointNames a waypoint
     // counts as known, so the window shows its name and data instead of "Unknown Object".
     unsigned char InfoVisitFlags(CSimple const* simple)
     {
         unsigned char visit = HUDObjectVisitFlags(simple);
-#if FL_FIX_WAYPOINT_NAMES
-        if ((simple->GetType() & OBJ_WAYPOINT) != 0)
+        if (g_FixWaypointNames && (simple->GetType() & OBJ_WAYPOINT) != 0)
             visit = (unsigned char)(visit | VISIT_SHOWN);
-#endif
         return visit;
     }
 
-    // The number line of a player waypoint's information text. With FL_FIX_WAYPOINT_NAMES it
-    // is the waypoint's own number after a blank ("PLAYER WAYPOINT 2"); otherwise its place in
-    // the list, straight after the label.
+    // The number line of a player waypoint's information text. With g_FixWaypointNames it is
+    // the waypoint's own number after a blank ("PLAYER WAYPOINT 2"); otherwise its place in the
+    // list, straight after the label.
     void FormatPlayerWaypointNumber(wchar_t* out, int waypointIndex)
     {
-#if FL_FIX_WAYPOINT_NAMES
+        if (!g_FixWaypointNames)
+        {
+            FormatPercentLine(out, waypointIndex + 1);
+            return;
+        }
         PlayerWaypointRecord const* const record = GetPlayerWaypoint(waypointIndex);
         int const number = record != nullptr ? record->AutoID : waypointIndex + 1;
         swprintf(out, g_NNTextScratchCapacity, L" %d\n", number);
-#else
-        FormatPercentLine(out, waypointIndex + 1);
-#endif
     }
 
     // The route stop whose marker the information text of a mission waypoint shows. With
-    // FL_FIX_WAYPOINT_NAMES the first numbered stop of the route, so that a random mission's
+    // g_FixWaypointNames the first numbered stop of the route, so that a random mission's
     // waypoint shows its objective too; otherwise the stop at the waypoint's index.
     BestPathWaypoint* MissionWaypointStop(int waypointIndex)
     {
-#if FL_FIX_WAYPOINT_NAMES
+        if (!g_FixWaypointNames)
+            return BestPathGetWaypoint(waypointIndex);
         for (int index = 0; BestPathWaypoint* const stop = BestPathGetWaypoint(index); ++index)
         {
             if ((stop->ObjectiveState & OBJECTIVE_STATE_MASK) == OBJECTIVE_STATE_NUMBERED)
                 return stop;
         }
-#endif
         return BestPathGetWaypoint(waypointIndex);
     }
 
     // The infocard of an equipped object for the information window: the reputation vibe's.
-    // With FL_FIX_DYNAMIC_SOLAR_INFOCARDS a solar a mission created takes the ids_info of its
+    // With s_FixMissionSolarInfocards a solar a mission created takes the ids_info of its
     // MissionCreatedSolars.ini section (by base, then by nickname), and a solar without an
     // infocard shows its archetype's ids_info, or else the archetype's name.
     unsigned ObjectInfocard(CEqObj const* eqObj)
     {
         int const vibe = (int)eqObj->GetVibe();
         unsigned infocard = 0;
-#if FL_FIX_DYNAMIC_SOLAR_INFOCARDS
-        if (IsObjectClass(eqObj, CObject::CLASS_SOLAR))
+        if (s_FixMissionSolarInfocards && IsObjectClass(eqObj, CObject::CLASS_SOLAR))
         {
             CSolar const* const solar = static_cast<CSolar const*>(eqObj);
             int missionInfo = 0;
@@ -261,7 +279,6 @@ namespace
                 return 0;
             return (unsigned)(arch->IDsInfo != 0 ? arch->IDsInfo : arch->IDsName);
         }
-#endif
         Reputation::Vibe::GetInfocard(vibe, infocard);
         return infocard;
     }

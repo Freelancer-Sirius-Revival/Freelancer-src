@@ -50,14 +50,14 @@ namespace
 
     const char* const SCREEN_SHOT_EXTENSIONS[] = {"BMP", "PNG", "JPG"};
 
-    int s_ScreenShotFormat = SCREEN_SHOT_FORMAT_BMP;
+    int s_ScreenShotFormat = SCREEN_SHOT_FORMAT_PNG;
 
     // Whether a screen shot's file name carries the player's ship, base and system
     // ([Screenshots] name_with_place).
     bool s_ScreenShotNameWithPlace = false;
 
     const DecompExtended::CKey SCREEN_SHOT_KEYS[] = {
-        DecompExtended::Enum("Screenshots", "format", &s_ScreenShotFormat, SCREEN_SHOT_FORMAT_BMP,
+        DecompExtended::Enum("Screenshots", "format", &s_ScreenShotFormat, SCREEN_SHOT_FORMAT_PNG,
                              SCREEN_SHOT_FORMAT_NAMES, DecompExtended::SIDE_CLIENT,
                              "File format of the screen shots: bmp, png or jpg."),
         DecompExtended::Bool("Screenshots", "name_with_place", &s_ScreenShotNameWithPlace, false,

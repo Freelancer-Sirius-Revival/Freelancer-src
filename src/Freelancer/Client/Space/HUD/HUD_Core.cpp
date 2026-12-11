@@ -146,8 +146,8 @@ namespace
     double s_ChipHalfHeight = 0.005208333333333333;
     double s_ChipStep = 0.01068115234375;
     double s_ChipFill = 0.8;
-    int s_SpeedTextMax = 999;
-    float s_CruiseSpeedTextCap = 300.0f;
+    int s_SpeedTextMax = 99999;
+    float s_CruiseSpeedTextCap = 99999.0f;
     // The bar colours DrawBars gets (D3DCOLOR 0xAARRGGBB).
     unsigned long s_PowerBarColour = 0xffa7a15e;
     unsigned long s_ShieldBarColour = 0xff3e3db5;
@@ -177,11 +177,11 @@ namespace
                              "steps",
                              "Width of a gauge chip as a fraction of the step; 1 leaves no gap.")
             .AtLeast(0.0),
-        DecompExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 999,
+        DecompExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 99999,
                           DecompExtended::SIDE_CLIENT, "m/s",
                           "Highest speed the speed read-out shows as a number; above it shows "
                           "dashes."),
-        DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 300.0f,
+        DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 99999.0f,
                             DecompExtended::SIDE_CLIENT, "m/s",
                             "While cruise is active, a forward speed above this shows as this "
                             "value.")
@@ -494,7 +494,7 @@ void CHUD_Core::Draw()
     DrawBars(755.0f, s_HullBarColour, hull);
 
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
-    // lane, capped at s_CruiseSpeedTextCap (300) in cruise, then pushed away from 0 to +-1.
+    // lane, capped at s_CruiseSpeedTextCap in cruise, then pushed away from 0 to +-1.
     float speed = 0.0f;
     bool skipPositive = false;
     if (ship->IsUsingTradelane())

@@ -114,7 +114,7 @@ bool g_NavMapDrawTradeLanes = true;
 float g_NavMapTradeLaneFrameSeconds = 0.06666667f;
 bool g_NavMapClampItemsToMap = true;
 float g_NavMapPlayerMarkerLimit = 112000.0f;
-float g_NavMapGroupPollSeconds = 30.0f;
+float g_NavMapGroupPollSeconds = 1.0f;
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 {
@@ -346,7 +346,7 @@ namespace
                             "marker is pinned to the edge and turns into an arrow.")
             .AtLeast(0.0),
         DecompExtended::Float("NavMap", "group_position_poll_interval", &g_NavMapGroupPollSeconds,
-                            30.0f, DecompExtended::SIDE_CLIENT, "s",
+                            1.0f, DecompExtended::SIDE_CLIENT, "s",
                             "In multiplayer the open nav map asks the server for the group "
                             "members' positions this often.")
             .AtLeast(1.0),

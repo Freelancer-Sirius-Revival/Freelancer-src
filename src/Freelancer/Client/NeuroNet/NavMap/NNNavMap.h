@@ -619,7 +619,7 @@ private:
     unsigned char m_ItemClamped;            // ctor 0; PlaceItems' scratch: the last
                                             // NAV_MAP_ITEM_PLAYER item was clamped to the map edge
     float m_NoBestPathTimer;                // ctor 0; Update: m_NoBestPathText stays 8 s
-    float m_GroupPollTimer;                 // ctor 0; Update: group positions every 30 s
+    float m_GroupPollTimer;                 // ctor 0; Update: group positions every g_NavMapGroupPollSeconds
     int m_TradeLaneFrame;                   // ctor 0; DrawTradeLanes: the m_TradeLaneShapes
                                             // frame, 0..15
     float m_TradeLaneFrameTimer;            // ctor 0; DrawTradeLanes steps the frame each 1/15 s

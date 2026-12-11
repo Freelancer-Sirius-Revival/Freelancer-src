@@ -169,7 +169,8 @@ private:
     GateTunnelCurve m_Brightness;   // [0.5, 1.0], scales the layer colour
     GateTunnelCurve m_ColorOffsetR;
     GateTunnelCurve m_ColorOffsetG;
-    // [min_rgb.z, max_rgb.z]; EmitLayer samples m_ColorOffsetR for blue, as in the original.
+    // [min_rgb.z, max_rgb.z]; EmitLayer samples it for blue with [Fixes] jump_tunnel_blue,
+    // else m_ColorOffsetR, as the original does.
     GateTunnelCurve m_ColorOffsetB;
     Transform m_Frame;               // the path's world frame (the JumpShipEffect sets it)
     CClientShipGameobj* m_Ship;

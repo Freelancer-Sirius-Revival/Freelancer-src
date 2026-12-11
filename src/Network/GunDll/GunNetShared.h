@@ -158,8 +158,8 @@ struct GunEndpointNode
 class GunEndpointList
 {
 public:
-    // The allocator byte, a sentinel (a 12-byte block of operator new, not tested for null)
-    // linked to itself, size 0.
+    // The allocator byte, a sentinel (a 12-byte block of operator new) linked to itself, size
+    // 0. When the sentinel cannot be allocated (memory exhausted) the head stays null.
     void Init(unsigned char allocator);
     // Until the list is empty, the first node's endpoint is deleted (when not null) and the
     // node unlinked.
@@ -167,12 +167,15 @@ public:
     // The nodes left unlinked front first, then the sentinel freed; head null, size 0.
     void Destroy();
     // A node for endpoint behind the last node (or linked to itself when the sentinel has no
-    // predecessor); a 12-byte block of operator new, not tested for null.
-    void PushBack(class CGunClientEndpoint* endpoint);
+    // predecessor); a 12-byte block of operator new. False when the list has no sentinel or
+    // the node cannot be allocated (memory exhausted).
+    bool PushBack(class CGunClientEndpoint* endpoint);
     // Unlinks node, frees it and counts it off.
     void Unlink(GunEndpointNode* node);
 
     GunEndpointNode* GetHead() const { return m_Head; }
+    // True when the list holds no endpoint node (or has no sentinel).
+    bool IsEmpty() const { return m_Head == nullptr || m_Head->Next == m_Head; }
     // The first node's endpoint (the sentinel's own field for an empty list).
     class CGunClientEndpoint* FrontEndpoint() const { return m_Head->Next->Endpoint; }
 
@@ -183,7 +186,7 @@ private:
 };
 
 // A new endpoint (sender, owner, allocator) at the end of list; *out (when given) its
-// send interface. E_OUTOFMEMORY when the endpoint cannot be allocated.
+// send interface. E_OUTOFMEMORY when the endpoint or its node cannot be allocated.
 HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, class CGunDP8Sender* sender,
                                  unsigned long owner, CGunAllocator* allocator);
 // Unlinks and frees the node of endpoint (the sentinel itself when no node holds it),

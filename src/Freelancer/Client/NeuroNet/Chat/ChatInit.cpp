@@ -51,7 +51,7 @@ namespace
 {
     // The number of chat messages the store keeps, preloaded into its pool at ChatInit
     // ([Chat] history_lines of decomp_extended.ini).
-    int s_ChatHistoryLines = 0x20;
+    int s_ChatHistoryLines = 127;
     // The recent chat on screen: the most messages it shows and how long a message stays.
     int s_ChatRecentLines = 0x20 + 1;
     int s_ChatDisplayTimeMs = 10000;
@@ -60,7 +60,7 @@ namespace
     bool s_ShowDepartingPlayerMessages = true;
     // The chat input line's height on screen and its character limit.
     float s_ChatInputY = -0.265f;
-    int s_ChatInputMaxChars = 0x50;
+    int s_ChatInputMaxChars = 127;
     // The text style of the notices (TEXT_STYLE_NOTICE): flags byte 1 and the colour above it
     // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
     TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
@@ -71,7 +71,7 @@ namespace
                              DecompExtended::SIDE_CLIENT,
                              "Colour of the chat notices, such as the joining and departing "
                              "player messages."),
-        DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 32,
+        DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 127,
                           DecompExtended::SIDE_CLIENT, "messages",
                           "Number of chat messages the chat history keeps; a new message "
                           "replaces the oldest. Every entry is allocated at start-up, and the "
@@ -104,7 +104,7 @@ namespace
                             DecompExtended::SIDE_CLIENT, "screen units",
                             "Height of the chat input line.")
             .AtLeast(0.0),
-        DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 80,
+        DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
                           "Most characters a chat message takes. The server joins the sender's "
                           "name and the message in a 1024-byte buffer, which sets the limit.")

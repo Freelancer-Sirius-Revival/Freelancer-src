@@ -71,7 +71,8 @@ struct PrefVideoMode;
 //      it and switch back to it.
 // At most PREF_VIDEO_RESOLUTION_COUNT resolutions; group 1 loses its smallest ones first, and
 // groups 2 and 3 are formed against what group 1 keeps, so a resolution cut from group 1 that
-// belongs to group 2 or 3 is listed there; the running mode is always listed.
+// belongs to group 2 or 3 is listed there; the running mode is always listed. In the borderless
+// window (RenderMgrIsBorderless) the list holds the running mode alone, the monitor's size.
 // Entries 0..PREF_VIDEO_RESOLUTION_COUNT-1 hold the list at 16 bpp, the next
 // PREF_VIDEO_RESOLUTION_COUNT entries the same list at 32 bpp, as in the original's table. The
 // original keeps both halves when 32-bit modes are possible; the decomp then removes the 16-bit

@@ -48,7 +48,7 @@ namespace
     float s_FixedCameraDistance = 14.0f;
     // The mouse wheel zoom of the previews ([ShipPreview] zoom_speed, zoom_inverse,
     // zoom_min_distance, zoom_max_distance); a speed of 0 is no zoom.
-    float s_PreviewZoomSpeed = 0.0f;
+    float s_PreviewZoomSpeed = 3.0f;
     bool s_PreviewZoomInverse = false;
     float s_PreviewZoomMinDistance = 0.0f;
     float s_PreviewZoomMaxDistance = 100.0f;
@@ -64,7 +64,7 @@ namespace
                             "Radius those ship previews frame while fixed_camera_distance is "
                             "on; a larger value moves the camera further out.")
             .AtLeast(0.0),
-        DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 0.0f,
+        DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 3.0f,
                             DecompExtended::SIDE_CLIENT, "m per wheel notch",
                             "Distance one notch of the mouse wheel moves the camera of a ship "
                             "preview (ship dealer, ship trader, inventory) towards the ship, "

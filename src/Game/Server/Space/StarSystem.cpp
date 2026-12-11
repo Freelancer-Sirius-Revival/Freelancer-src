@@ -45,7 +45,6 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_NEAR_SHIP_UPDATE_ONCE
 
 // Helpers local to this file.
 namespace
@@ -68,6 +67,23 @@ namespace
     };
 
     DecompExtended::CRegistration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
+
+    // UpdateNearShips removes every later copy of an object from its list ([Fixes]
+    // near_objects_update_once); off, only the first later copy.
+    bool s_FixNearObjectsUpdateOnce = true;
+
+    const DecompExtended::CKey NEAR_UPDATE_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "near_objects_update_once", &s_FixNearObjectsUpdateOnce,
+                             true, DecompExtended::SIDE_SERVER,
+                             "Each server step updates the objects near the players' ships and "
+                             "the docking solars. The original updates an object listed three "
+                             "or more times (near several players, or a station or planet with "
+                             "several queued dock requests) two or more times per step, which "
+                             "runs its gun refire, AI and other timers faster. On, every object "
+                             "is updated once per step."),
+    };
+
+    DecompExtended::CRegistration s_NearUpdateFixKeysRegistration(NEAR_UPDATE_FIX_KEYS);
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
@@ -711,9 +727,9 @@ void CStarSystem::SendChangedAffiliations()
 // Update's ship-proximity pass, run once per step between the m_GuidedMunitions and m_Loot
 // ticks: every object within s_ObjectUpdateRadius of a player's ship, plus every object of
 // m_DockingSolars (listed once per queued dock request), gets Update(step). With
-// FL_FIX_NEAR_SHIP_UPDATE_ONCE (on by default) the de-duplication removes every later copy of an
-// item, so each object is updated once; at 0 it removes only the first later copy, and an object
-// listed n times is updated (n + 1) / 2 times.
+// s_FixNearObjectsUpdateOnce the de-duplication removes every later copy of an item, so each
+// object is updated once; without it only the first later copy, and an object listed n times is
+// updated (n + 1) / 2 times.
 void CStarSystem::UpdateNearShips(float step)
 {
     ISpatialPartition* const bucket = GetBucket(0xfdff);
@@ -752,6 +768,7 @@ void CStarSystem::UpdateNearShips(float step)
 
     if (scan.Count > 1)
     {
+        bool const removeEveryCopy = s_FixNearObjectsUpdateOnce;
         int const count = (int)scan.Count;
         int kept = 0;
         for (int index = 0; index < count; ++index)
@@ -759,24 +776,15 @@ void CStarSystem::UpdateNearShips(float step)
             IObjRW* const item = static_cast<IObjRW*>(scan.Items[index]);
             if (item == nullptr)
                 continue;
-#if FL_FIX_NEAR_SHIP_UPDATE_ONCE
-            // Every later copy of the item goes.
+            // Every later copy of the item goes, or only the first.
             for (int later = index + 1; later < count; ++later)
             {
-                if (scan.Items[later] == item)
-                    scan.Items[later] = nullptr;
-            }
-#else
-            // Only the first later copy of the item goes.
-            for (int later = index + 1; later < count; ++later)
-            {
-                if (scan.Items[later] == item)
-                {
-                    scan.Items[later] = nullptr;
+                if (scan.Items[later] != item)
+                    continue;
+                scan.Items[later] = nullptr;
+                if (!removeEveryCopy)
                     break;
-                }
             }
-#endif
             scan.Items[kept] = scan.Items[index];
             ++kept;
         }

@@ -190,6 +190,12 @@ void GunEndpointList::Init(unsigned char allocator)
 {
     m_Allocator = allocator;
     GunEndpointNode* const sentinel = static_cast<GunEndpointNode*>(GunAlloc(sizeof(GunEndpointNode)));
+    if (sentinel == nullptr)
+    {
+        m_Head = nullptr;
+        m_Size = 0;
+        return;
+    }
     sentinel->Next = sentinel;
     sentinel->Prev = sentinel;
     m_Head = sentinel;
@@ -209,6 +215,8 @@ void GunEndpointList::DeleteAll()
 
 void GunEndpointList::Destroy()
 {
+    if (m_Head == nullptr)
+        return;
     for (GunEndpointNode* node = m_Head->Next; node != m_Head;)
     {
         GunEndpointNode* const next = node->Next;
@@ -220,16 +228,21 @@ void GunEndpointList::Destroy()
     m_Size = 0;
 }
 
-void GunEndpointList::PushBack(CGunClientEndpoint* endpoint)
+bool GunEndpointList::PushBack(CGunClientEndpoint* endpoint)
 {
+    if (m_Head == nullptr)
+        return false;
     GunEndpointNode* const last = m_Head->Prev;
     GunEndpointNode* const node = static_cast<GunEndpointNode*>(GunAlloc(sizeof(GunEndpointNode)));
+    if (node == nullptr)
+        return false;
     node->Next = m_Head;
     node->Prev = last != nullptr ? last : node;
     m_Head->Prev = node;
     node->Prev->Next = node;
     node->Endpoint = endpoint;
     ++m_Size;
+    return true;
 }
 
 void GunEndpointList::Unlink(GunEndpointNode* node)
@@ -247,7 +260,11 @@ HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGun
     CGunClientEndpoint* const endpoint = new (std::nothrow) CGunClientEndpoint(sender, owner, allocator);
     if (endpoint == nullptr)
         return E_OUTOFMEMORY;
-    list->PushBack(endpoint);
+    if (!list->PushBack(endpoint))
+    {
+        delete endpoint;
+        return E_OUTOFMEMORY;
+    }
     if (out != nullptr)
         *out = static_cast<CGunEndpoint*>(endpoint);
     return S_OK;

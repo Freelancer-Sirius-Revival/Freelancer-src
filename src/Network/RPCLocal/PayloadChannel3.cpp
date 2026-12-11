@@ -526,6 +526,9 @@ namespace
         wire.Hardpoint = nullptr;
         if (length != 0 && hardpoint != nullptr) {
             wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, length));
+            if (wire.Hardpoint == nullptr) {
+                return false;
+            }
             wire.HardpointSize = length;
         }
         return RPCPayloadWrite(packet.Wire, wire);
@@ -556,6 +559,9 @@ namespace
         wire.Hardpoint = nullptr;
         if (length != 0 && hardpoint != nullptr) {
             wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, length));
+            if (wire.Hardpoint == nullptr) {
+                return false;
+            }
             wire.HardpointSize = length;
         }
         return RPCPayloadWrite(packet.Wire, wire);
@@ -605,6 +611,9 @@ namespace
         unsigned int storedCount = 0;
         if (count != 0 && description != nullptr) {
             block = static_cast<wchar_t*>(RPCCopyBlock(description, count * 2));
+            if (block == nullptr) {
+                return false;
+            }
             storedCount = count;
         }
         packet.Wire.Description = block;
@@ -665,8 +674,12 @@ namespace
                               const unsigned int* args, unsigned int argCount) {
         PayloadClientBlob wire;
         wire.Size = args[1];
-        // The blob writer: bare operator new(len) and the copy, no guard at all.
+        // The blob writer: operator new(len) and the copy; a block that cannot be allocated
+        // (memory exhausted) fails the packet.
         wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[0]), args[1]);
+        if (wire.Buffer == nullptr) {
+            return false;
+        }
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
@@ -992,10 +1005,10 @@ namespace
 
         // The local handle is filled, deep-copied into the packet and destroyed, also on a
         // throw.
+        // A list that cannot be copied whole (memory exhausted) fails the packet: the server
+        // takes it as the ship's complete equipment.
         RPCEquipWireHandle handle;
-        RPCEquipHandleFromList(&handle, source);
-        packet.AssignEquipHandle(&handle);
-        return true;
+        return RPCEquipHandleFromList(&handle, source) && packet.AssignEquipHandle(&handle);
     }
 
     bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer* server,
@@ -1005,7 +1018,11 @@ namespace
         // order (also on a throw).
         EquipDescList list;
         RPCEquipWireHandle handle;
-        packet.ExtractEquipHandle(&handle);
+        // A list that cannot be copied whole (memory exhausted) is not delivered: the server
+        // takes it as the ship's complete equipment.
+        if (!packet.ExtractEquipHandle(&handle)) {
+            return true;
+        }
         RPCEquipListFromHandle(list, &handle);
 
         if (cargo) {
@@ -1039,9 +1056,9 @@ namespace
             *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[0]);
 
         // Walks the caller's list directly into the list the packet constructor built; each
-        // value travels as 8 raw bytes.
-        packet.AssignGroups(source);
-        return true;
+        // value travels as 8 raw bytes. A node that cannot be allocated (memory exhausted) fails
+        // the packet.
+        return packet.AssignGroups(source);
     }
 
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,

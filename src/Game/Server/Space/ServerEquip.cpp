@@ -18,7 +18,26 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/Loot.h"
-#include "Decomp/OptionalFixes.h"
+#include "Common/DecompExtended.h"
+
+// Keys local to this file.
+namespace
+{
+    // CSrvLauncher::UseAmmo takes one round per projectile ([Fixes] ammo_per_barrel); off, one
+    // per shot.
+    bool s_FixAmmoPerBarrel = false;
+
+    const DecompExtended::CKey AMMO_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "ammo_per_barrel", &s_FixAmmoPerBarrel, false,
+                             DecompExtended::SIDE_SERVER,
+                             "The original takes one round of ammunition from the player's "
+                             "cargo per shot, however many barrels a launcher fires. On, one "
+                             "round per projectile: multi-barrel launchers use up their "
+                             "ammunition two or more times as fast."),
+    };
+
+    DecompExtended::CRegistration s_AmmoFixKeysRegistration(AMMO_FIX_KEYS);
+} // namespace
 
 // ---------------------------------------------------------------------------
 // CServerEquip family
@@ -301,8 +320,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     }
 
     // A player's current ship with an ammunition-using projectile loses rounds of it from the
-    // player's cargo (no notify): one per shot, or with FL_FIX_LAUNCHER_AMMO_PER_BARREL one per
-    // barrel, as many as the launcher fires.
+    // player's cargo (no notify): one per shot, or with s_FixAmmoPerBarrel one per barrel, as
+    // many as the launcher fires.
     unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
@@ -314,12 +333,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
         Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
         if (projectile->RequiresAmmo)
         {
-#if FL_FIX_LAUNCHER_AMMO_PER_BARREL
-            player.RemoveCargo(projectile->Nickname.ID, (int)launcher->GetProjectilesPerFire(),
-                               1.0f, false);
-#else
-            player.RemoveCargo(projectile->Nickname.ID, 1, 1.0f, false);
-#endif
+            int const rounds = s_FixAmmoPerBarrel ? (int)launcher->GetProjectilesPerFire() : 1;
+            player.RemoveCargo(projectile->Nickname.ID, rounds, 1.0f, false);
         }
     }
     return true;

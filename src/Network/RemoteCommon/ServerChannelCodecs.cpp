@@ -415,10 +415,11 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     // The collision loop below seeds its nodes from this counter, as the original does.
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex) {
-        // A null record skips every read.
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record == nullptr) continue;
+        // The record can be missing when memory is exhausted. Its bytes would stay unread, so
+        // the packet fails, as for a missing accessory or hardpoint block.
+        if (record == nullptr) return PACKET_NO_MEMORY;
         record->ArchID = 0;
         record->Count = 0;
         record->Health = 0.0f;
@@ -428,8 +429,12 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         record->HardpointSize = 0;
         record->Hardpoint = nullptr;
         // The original links the record after its fields and leaks it when one fails; here it
-        // is linked first, so the packet frees it.
-        fields.Equipment.PushBack(record);
+        // is linked first, so the packet frees it. A record the list cannot take (address space
+        // exhausted) is freed and the packet fails.
+        if (!fields.Equipment.PushBack(record)) {
+            ::operator delete(record);
+            return PACKET_NO_MEMORY;
+        }
         const unsigned int error = RPCServerDecodeCreateObjectEquip(*this, stream, record);
         if (error != 0) return error;
     }

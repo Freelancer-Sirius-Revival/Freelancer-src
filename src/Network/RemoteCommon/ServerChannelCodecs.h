@@ -136,12 +136,18 @@ public:
     ~CServerBlobPacket() override {
         if (this->Data != nullptr) ::operator delete(this->Data);
     }
-    // The senders' helper: data = operator new(inSize) without a null test, copy, then
-    // size = inSize. A previous block is not released.
-    void SetData(const void* inData, unsigned int inSize) {
+    // The senders' helper: data = operator new(inSize), copy, then size = inSize. A previous
+    // block is not released. False when the block cannot be allocated (memory exhausted); the
+    // packet then keeps no data and the senders release it unsent.
+    bool SetData(const void* inData, unsigned int inSize) {
         this->Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+        if (this->Data == nullptr) {
+            this->Size = 0;
+            return false;
+        }
         std::memcpy(this->Data, inData, inSize);
         this->Size = inSize;
+        return true;
     }
     // A size of 0 still runs every check.
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,

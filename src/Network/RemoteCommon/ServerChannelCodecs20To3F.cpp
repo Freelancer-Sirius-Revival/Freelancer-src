@@ -858,8 +858,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
 
 // Affiliation is -1 when its bit is clear. In single player: the display name (signed byte
 // length; RemoteClient's original checks the room before allocating, RemoteServer's
-// allocates first; neither tests the allocation), the two FmtStr blocks (results
-// discarded), then the relations (allocations not null-tested). Otherwise Attitude as an
+// allocates first), the two FmtStr blocks (results discarded), then the relations; a failed
+// allocation of the name or of a relation fails the packet. Otherwise Attitude as an
 // integer copy. 0 is stored over MarshalError at the end, so a failed block still decodes
 // as success. Reproduced on purpose.
 // Retail: 0x06bdda60 (RemoteServer), 0x06b3f290 (RemoteClient)
@@ -884,6 +884,7 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             if (MarshalError != 0) return MarshalError;
             DisplayName = static_cast<wchar_t*>(::operator new(
                 (unsigned int)DisplayNameLength * 4 + 4u, std::nothrow));
+            if (DisplayName == nullptr) return PACKET_NO_MEMORY;
             if (!stream.Get(DisplayName, (unsigned int)DisplayNameLength << 1)) {
                 return MarshalError;
             }
@@ -913,6 +914,7 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             for (unsigned int index = 0; index < count; ++index) {
                 Reputation::Relation* relation = static_cast< Reputation::Relation*>(
                     ::operator new(sizeof(Reputation::Relation), std::nothrow));
+                if (relation == nullptr) return PACKET_NO_MEMORY;
                 if (!stream.Get(&relation->Feeling, 4)) return MarshalError;
                 if (!stream.Get(&relation->GroupID, 4)) return MarshalError;
                 Relations.push_back(relation);

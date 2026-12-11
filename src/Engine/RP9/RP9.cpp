@@ -431,15 +431,58 @@ namespace
     bool s_LogStreamSourceErrors = true;
     // The adapter Startup selects (Rp9SetAdapterIndex).
     unsigned long s_AdapterIndex = 0;
+    // The monitor of the adapter Startup selected (Rp9GetAdapterMonitor).
+    HMONITOR s_AdapterMonitor = nullptr;
     // The samples per pixel CreateBuffers asks for (Rp9SetMultiSampleCount); below 2 none.
     unsigned long s_MultiSampleCount = 0;
 
-    // The default of a texture stage state: the override when one is set.
+    // The texture filtering the device of the last ApplyDefaultTextureStages offers.
+    bool s_DeviceFilterCapsKnown = false;
+    unsigned long s_DeviceTextureFilterCaps = 0;
+    unsigned long s_DeviceMaxAnisotropy = 1;
+
+    // An overriding texture stage default as the device can take it: an anisotropic filter the
+    // device lacks becomes linear, a linear mip filter without trilinear support point, and a
+    // degree of anisotropy above the device's maximum that maximum.
+    unsigned long SupportedStageDefault(unsigned long d3d8Type, unsigned long value)
+    {
+        if (!s_DeviceFilterCapsKnown)
+            return value;
+        switch (d3d8Type)
+        {
+        case D3D8_TSS_MAG_FILTER:
+            if (value == D3DTEXF_ANISOTROPIC &&
+                (s_DeviceTextureFilterCaps & D3DPTFILTERCAPS_MAGFANISOTROPIC) == 0)
+                return D3DTEXF_LINEAR;
+            return value;
+        case D3D8_TSS_MIN_FILTER:
+            if (value == D3DTEXF_ANISOTROPIC &&
+                (s_DeviceTextureFilterCaps & D3DPTFILTERCAPS_MINFANISOTROPIC) == 0)
+                return D3DTEXF_LINEAR;
+            return value;
+        case D3D8_TSS_MIP_FILTER:
+            if (value == D3DTEXF_LINEAR &&
+                (s_DeviceTextureFilterCaps & D3DPTFILTERCAPS_MIPFLINEAR) == 0)
+                return D3DTEXF_POINT;
+            return value;
+        case D3D8_TSS_MAX_ANISOTROPY:
+            if (value > s_DeviceMaxAnisotropy)
+                return s_DeviceMaxAnisotropy;
+            return value;
+        default:
+            return value;
+        }
+    }
+
+    // The default of a texture stage state: the override when one is set, as the device can
+    // take it.
     unsigned long StageStateDefault(const Rp9Property& state)
     {
         const std::map<unsigned long, unsigned long>::const_iterator found =
             s_StageDefaultOverrides.find((unsigned long)state.ID);
-        return found != s_StageDefaultOverrides.end() ? found->second : state.DefaultValue;
+        if (found == s_StageDefaultOverrides.end())
+            return state.DefaultValue;
+        return SupportedStageDefault(found->first, found->second);
     }
 } // namespace
 
@@ -448,9 +491,10 @@ void __cdecl Rp9SetTextureStageDefault(unsigned long d3d8Type, unsigned long val
     s_StageDefaultOverrides[d3d8Type] = value;
     if (s_StageDefaultsOwner == nullptr)
         return;
+    const unsigned long supported = SupportedStageDefault(d3d8Type, value);
     const unsigned long stages = s_StageDefaultsOwner->StageCount();
     for (unsigned long stage = 0; stage <= stages; ++stage)
-        s_StageDefaultsOwner->SetTextureStageState((int)stage, (int)d3d8Type, (int)value);
+        s_StageDefaultsOwner->SetTextureStageState((int)stage, (int)d3d8Type, (int)supported);
 }
 
 void __cdecl Rp9SetLogStreamSourceErrors(bool log)
@@ -466,6 +510,11 @@ void __cdecl Rp9SetAdapterIndex(unsigned long index)
 void __cdecl Rp9SetMultiSampleCount(unsigned long count)
 {
     s_MultiSampleCount = count;
+}
+
+HMONITOR __cdecl Rp9GetAdapterMonitor()
+{
+    return s_AdapterMonitor;
 }
 
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
@@ -1791,6 +1840,12 @@ void CDirectX9::ApplyDefaultRenderStates()
 // Apply the per-stage defaults, including the final disabled stage.
 void CDirectX9::ApplyDefaultTextureStages()
 {
+    D3DCAPS9 caps9;
+    memset(&caps9, 0, sizeof(caps9));
+    s_DeviceFilterCapsKnown = m_Device->GetDeviceCaps(&caps9) >= 0;
+    s_DeviceTextureFilterCaps = caps9.TextureFilterCaps;
+    s_DeviceMaxAnisotropy = caps9.MaxAnisotropy >= 1 ? caps9.MaxAnisotropy : 1;
+
     const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                   {0.0f, 0.0f, 0.0f}};
     const unsigned long stages = StageCount();
@@ -1986,6 +2041,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     // The adapter [Graphics] adapter of decomp_extended.ini names, adapter 0 when there is none
     // of that number.
     m_AdapterIndex = s_AdapterIndex < m_Adapters.size() ? s_AdapterIndex : 0;
+    s_AdapterMonitor = m_D3D->GetAdapterMonitor(m_AdapterIndex);
     m_DeviceType = D3DDEVTYPE_HAL;
     m_CreateFlags = 0;
     // Each key defaults to 0. The D3DCREATE_* bits are the same
@@ -2107,6 +2163,7 @@ Genresult DACOM_API CDirectX9::ShutdownPipeline()
         it->Modes = nullptr;
     }
     adapters.resize(0);
+    m_WindowGamma.ReleaseDeviceObjects();
     if (m_Device != nullptr)
     {
         m_Device->Release();
@@ -2433,25 +2490,38 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     }
     else if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
         swapEffect9 = D3DSWAPEFFECT_COPY;
-    // Multisampling (s_MultiSampleCount): a count the adapter offers for the back buffer and the
-    // depth format, with the discard swap effect it needs; a lockable back buffer takes none.
+    // Multisampling (s_MultiSampleCount): the highest count up to it that the adapter offers for
+    // the back buffer and the depth format, with the discard swap effect it needs; a lockable
+    // back buffer takes none.
     D3DMULTISAMPLE_TYPE multiSample = D3DMULTISAMPLE_NONE;
     if (s_MultiSampleCount >= 2 && (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) == 0)
     {
-        const D3DMULTISAMPLE_TYPE wanted = (D3DMULTISAMPLE_TYPE)s_MultiSampleCount;
-        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
-                                              backBuffer, windowed, wanted, nullptr) >= 0 &&
-            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), depth,
-                                              windowed, wanted, nullptr) >= 0)
+        for (unsigned long count = s_MultiSampleCount; count >= 2; --count)
         {
-            multiSample = wanted;
-            swapEffect9 = D3DSWAPEFFECT_DISCARD;
+            const D3DMULTISAMPLE_TYPE candidate = (D3DMULTISAMPLE_TYPE)count;
+            if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+                                                  backBuffer, windowed, candidate, nullptr) >= 0 &&
+                m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+                                                  depth, windowed, candidate, nullptr) >= 0)
+            {
+                multiSample = candidate;
+                break;
+            }
         }
-        else
+        if (multiSample == D3DMULTISAMPLE_NONE)
             g_Fdump(FDUMP_WARNING,
                     "RP9: %lu samples per pixel are not available for this display mode; the "
                     "picture is drawn without multisampling\n",
                     s_MultiSampleCount);
+        else
+        {
+            swapEffect9 = D3DSWAPEFFECT_DISCARD;
+            if ((unsigned long)multiSample != s_MultiSampleCount)
+                g_Fdump(FDUMP_WARNING,
+                        "RP9: %lu samples per pixel are not available for this display mode; "
+                        "%lu are used\n",
+                        s_MultiSampleCount, (unsigned long)multiSample);
+        }
     }
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
@@ -2577,6 +2647,7 @@ Genresult DACOM_API CDirectX9::DestroyGPUResources()
     VBMgrReleaseAll();
     // The inline scratch IB node.
     ReleaseIBGPU(&m_ScratchIB);
+    m_WindowGamma.ReleaseResetObjects();
     m_WindowOverride = nullptr;
     m_DeviceReady &= ~(unsigned long)DEVICE_READY_BUFFERS;
     return GR_OK;
@@ -2639,6 +2710,9 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     }
     // The original's no-override branch also fills two rects from the mode size but passes
     // NULL for both rect pointers; those rects are never read, so they are not kept.
+    // A window has no device gamma ramp: the picture goes through the ramp here.
+    if (m_Mode.Fullscreen == 0)
+        m_WindowGamma.Apply(m_Device);
     HRESULT hr = m_Device->Present(src, dest, presentHwnd, nullptr);
     // D3DERR_DEVICELOST with HANDLE_SWAPLOSS -> TestCooperativeLevel; when that also answers
     // D3DERR_DEVICELOST (the original tests the same constant twice) -> CreateBuffers with the saved
@@ -3785,6 +3859,7 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
         if ((channelMask & RP_GAMMA_BLUE) != 0)
             ramp.blue[index] = (WORD)(word);
     }
+    m_WindowGamma.SetRamp(ramp, channelMask);
     const DWORD flags = (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? 1u : 0u;
     // D3D9 names the swap chain (0, the implicit one); D3DSGR_CALIBRATE is 1 in both.
     m_Device->SetGammaRamp(0, flags, &ramp);
@@ -3812,6 +3887,7 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
         memcpy(ramp.green, rampData, sizeof(ramp.green));
     if ((channelMask & RP_GAMMA_BLUE) != 0)
         memcpy(ramp.blue, rampData, sizeof(ramp.blue));
+    m_WindowGamma.SetRamp(ramp, channelMask);
     const DWORD flags = (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? 1u : 0u;
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;

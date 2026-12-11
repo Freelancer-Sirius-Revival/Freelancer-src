@@ -101,8 +101,7 @@ HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* n
 }
 
 // The list's allocator byte is initialised from the low byte of the allocator argument; the
-// list's sentinel is a 12-byte block of operator new (not tested for null). Field_0x2c and
-// m_Glue are not set.
+// list's sentinel is a 12-byte block of operator new. Field_0x2c and m_Glue are not set.
 // Retail: 0x1002f850
 CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newCallbacks, CGunQueue* newQueue)
 {
@@ -153,6 +152,10 @@ CGunDP8Client::~CGunDP8Client()
 // Retail: 0x1002fa40
 HRESULT __stdcall CGunDP8Client::Init()
 {
+    // The constructor's server endpoint is missing when it or the list could not be allocated
+    // (memory exhausted); the client is then not created.
+    if (m_Endpoints.IsEmpty())
+        return E_OUTOFMEMORY;
     HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_CLIENT, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_CLIENT,
                                       reinterpret_cast<void**>(&m_DirectPlay));
     if (result < 0)

@@ -46,7 +46,6 @@
 #include "Server/IServerTypes.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
-#include "Decomp/OptionalFixes.h"
 
 #include <cfloat>
 #include <cmath>
@@ -76,6 +75,19 @@ namespace
     };
 
     DecompExtended::CRegistration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
+
+    // PlayMuzzleFX plays the flash particle at every barrel ([Fixes]
+    // muzzle_flash_every_barrel); off, at barrel 0 only.
+    bool s_FixMuzzleFlashEveryBarrel = true;
+
+    const DecompExtended::CKey MUZZLE_FLASH_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "muzzle_flash_every_barrel", &s_FixMuzzleFlashEveryBarrel,
+                             true, DecompExtended::SIDE_CLIENT,
+                             "The original plays the muzzle flash of a gun or launcher at its "
+                             "first barrel only. On, every barrel flashes."),
+    };
+
+    DecompExtended::CRegistration s_MuzzleFlashFixKeysRegistration(MUZZLE_FLASH_FIX_KEYS);
 } // namespace
 
 // Retail: 0x0052dde0
@@ -413,9 +425,8 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (companion->FlashParticle.IsEmpty())
         return;
 
-#if FL_FIX_FLASH_EVERY_BARREL
-    PlayBarrelFlashes(companion);
-#endif
+    if (s_FixMuzzleFlashEveryBarrel)
+        PlayBarrelFlashes(companion);
 
     // The previous muzzle effect goes.
     if (m_MuzzleEffect != nullptr)

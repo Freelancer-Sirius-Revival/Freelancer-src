@@ -26,11 +26,26 @@
 #include <cstdlib>
 #include <new>
 #include "Common/ColorRGB.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_GATE_TUNNEL_BLUE
+#include "Common/DecompExtended.h"
 
 // Helpers local to this file.
 namespace
 {
+    // EmitLayer samples the blue offset curve for blue ([Fixes] jump_tunnel_blue); off, it
+    // samples the red curve for blue as well.
+    bool s_FixJumpTunnelBlue = true;
+
+    const DecompExtended::CKey GATE_TUNNEL_KEYS[] = {
+        DecompExtended::Bool("Fixes", "jump_tunnel_blue", &s_FixJumpTunnelBlue, true,
+                             DecompExtended::SIDE_CLIENT,
+                             "The original takes the blue of the jump tunnel's walls from its "
+                             "red colour curve, so the blue range of gate_tunnel.ini has no "
+                             "effect. On, the blue curve is used: the tunnel walls are a "
+                             "brighter blue, and the blue varies along the tunnel."),
+    };
+
+    DecompExtended::CRegistration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
+
     char const* const g_GateTunnelCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
 
     // 1/32767 as a float: rand() onto [0, 1].
@@ -808,6 +823,11 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
     float const end = (float)endSum;
     float const span = (float)fabs((double)end - startSum);
 
+    // The curve of the blue offsets: the blue one with [Fixes] jump_tunnel_blue, else the red
+    // one, as the original samples it for blue as well and never reads the blue curve.
+    GateTunnelCurve const& blueOffsetCurve =
+        s_FixJumpTunnelBlue ? m_ColorOffsetB : m_ColorOffsetR;
+
     float t = start;
     for (;;)
     {
@@ -886,26 +906,13 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         double const alphaBase1 = progress1 * alphaRangeStored + fromAlpha;
         float const alpha1 = (float)(alphaBase1 * alphaBase1 * alphaBase1);
 
-#if FL_FIX_GATE_TUNNEL_BLUE
-        // The colour offsets; the last sample stays unrounded. The original samples the red
-        // curve for blue as well and never reads the blue curve, so min_rgb / max_rgb blue
-        // have no effect there; here the blue curve is sampled.
+        // The colour offsets; the last sample stays unrounded.
         float const offsetR0 = (float)m_ColorOffsetR.Sample(t);
         float const offsetR1 = (float)m_ColorOffsetR.Sample(next);
         float const offsetG0 = (float)m_ColorOffsetG.Sample(t);
         float const offsetG1 = (float)m_ColorOffsetG.Sample(next);
-        float const offsetB0 = (float)m_ColorOffsetB.Sample(t);
-        double const offsetB1 = m_ColorOffsetB.Sample(next);
-#else
-        // The colour offsets. As in the original, blue reads the red curve (the blue one is
-        // built but never sampled); the last sample stays unrounded.
-        float const offsetR0 = (float)m_ColorOffsetR.Sample(t);
-        float const offsetR1 = (float)m_ColorOffsetR.Sample(next);
-        float const offsetG0 = (float)m_ColorOffsetG.Sample(t);
-        float const offsetG1 = (float)m_ColorOffsetG.Sample(next);
-        float const offsetB0 = (float)m_ColorOffsetR.Sample(t);
-        double const offsetB1 = m_ColorOffsetR.Sample(next);
-#endif
+        float const offsetB0 = (float)blueOffsetCurve.Sample(t);
+        double const offsetB1 = blueOffsetCurve.Sample(next);
         ColorRGB colour0;
         ColorRGB colour1;
         colour0.r = (float)((double)layer->Color.x + offsetR0);

@@ -30,11 +30,13 @@ public:
             ::operator delete(handle);
         }
     }
-    // Allocates the handle when there is none (operator new, result untested), then
-    // deep-copies source into it (Containers.cpp).
-    void AssignEquipHandle(const RPCEquipWireHandle* source);
-    // The inverse, a deep copy into dest; no handle, no copy.
-    void ExtractEquipHandle(RPCEquipWireHandle* dest) const;
+    // Allocates the handle when there is none, then deep-copies source into it
+    // (Containers.cpp). False when the handle cannot be allocated or the copy is incomplete
+    // (memory exhausted).
+    bool AssignEquipHandle(const RPCEquipWireHandle* source);
+    // The inverse, a deep copy into dest; no handle, no copy. False when the copy is
+    // incomplete (memory exhausted).
+    bool ExtractEquipHandle(RPCEquipWireHandle* dest) const;
 
     // The heap-allocated handle the list hangs off.
     RPCEquipWireHandle* EquipHandle;
@@ -71,8 +73,8 @@ public:
     }
     // Assigns source to the payload list (std::list::operator=). Called by the two senders,
     // SendServerSetCollisionGroups and IServerImpl::ReqCollisionGroups. Defined in
-    // Containers.cpp.
-    void AssignGroups(const std::list<CollisionGroupDesc>& source);
+    // Containers.cpp. False when a node cannot be allocated (memory exhausted).
+    bool AssignGroups(const std::list<CollisionGroupDesc>& source);
     // The std::list header itself.
     RPCCollisionGroupList Wire;
 };
@@ -845,8 +847,9 @@ public:
     // The constructor's share, for a list not built yet: dummy node pointing at itself,
     // size 0.
     void InitLootList();
-    // Appends one node at the tail holding a copy of record, then increments the size.
-    void PushBackLoot(const RPCLootWireRecord& record);
+    // Appends one node at the tail holding a copy of record, then increments the size. False
+    // when the list has no dummy or the node cannot be allocated (memory exhausted).
+    bool PushBackLoot(const RPCLootWireRecord& record);
     PayloadServerCreateLoot Wire;
 };
 

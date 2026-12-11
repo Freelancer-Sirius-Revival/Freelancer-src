@@ -16,7 +16,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/SystemManager.h"
-#include "Decomp/OptionalFixes.h"        // FL_FIX_NPC_LOOT_SCAN
+#include "Common/DecompExtended.h"
 
 #include <cstring>
 
@@ -94,6 +94,58 @@ namespace
         sys->TractorTargetWatcher.Set(nullptr);
         IObjRW* const owner = sys->TractorOwner->OwnerObject();
         return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, -1) == 0;
+    }
+
+    // AcquireLootTarget skips a crate its pilot does not want and goes on with the scan
+    // ([Fixes] npc_loot_scan_skips_unwanted); off, such a crate ends the scan.
+    bool s_FixNpcLootScanSkipsUnwanted = false;
+
+    const DecompExtended::CKey LOOT_KEYS[] = {
+        DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
+                             &s_FixNpcLootScanSkipsUnwanted, false, DecompExtended::SIDE_SERVER,
+                             "The original ends an NPC's search for loot at the first crate its "
+                             "pilot does not want or cannot take, so the wanted crates after it "
+                             "in the scanner's list stay floating. On, only that crate is "
+                             "skipped: NPCs with a tractor beam collect every wanted crate in "
+                             "range, and the player loses more dropped loot to them."),
+    };
+
+    DecompExtended::CRegistration s_LootKeysRegistration(LOOT_KEYS);
+
+    // Whether the pilot wants and can take the crate: it can be tractored, its kind is one the
+    // loot preference names, a commodity is on the scan_for_cargo list when the personality has
+    // one, and it holds something.
+    bool IsWantedLoot(IObjRW* candidate, CLoot const* loot,
+                      pub::AI::Personality::JobStruct const& job)
+    {
+        if (loot->CanAITractor() == 0)
+            return false;
+
+        int const kind = (int)loot->ContentsArch()->GetClassType();
+        if (kind == Archetype::A_CLASS_COMMODITY)
+        {
+            // Commodities need LOOT_PREF_COMMODITIES and, when the personality lists goods
+            // (ScanForCargoCount, ScanForCargo), the candidate's good among them.
+            if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
+                return false;
+            int const listCount = job.ScanForCargoCount;
+            unsigned goodID = 0;
+            if (listCount > 0 && candidate->GetGoodID(goodID) == 0)
+            {
+                int goodIndex = 0;
+                while (goodIndex < listCount && job.ScanForCargo[goodIndex] != goodID)
+                    ++goodIndex;
+                if (goodIndex >= listCount)
+                    return false;
+            }
+        }
+        else if (kind == Archetype::A_CLASS_REPAIR_KIT || kind == Archetype::A_CLASS_SHIELD_BATTERY)
+        {
+            if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_POTIONS) == 0)
+                return false;
+        }
+
+        return loot->GetUnits() != 0;
     }
 } // namespace
 
@@ -261,6 +313,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     if (list == nullptr)
         return false;
 
+    bool const skipUnwanted = s_FixNpcLootScanSkipsUnwanted;
     for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
         IObjRW* const candidate = WatchedObject(list->GetEntries()[index]);
@@ -269,73 +322,16 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
         if ((candidateType & OBJ_LOOT) == 0)
             continue;
 
-#if FL_FIX_NPC_LOOT_SCAN
-        // The original ends the whole scan at each failed test below, so every crate after an
-        // unwanted one is ignored. This fix skips only that crate, as the original already
-        // does for non-loot and claimed crates.
-#else
-        // As in the original, each failed test below ends the whole scan, not just this
-        // candidate.
-#endif
+        // A crate the pilot does not want ends the whole scan in the original, so every crate
+        // after it is ignored; with [Fixes] npc_loot_scan_skips_unwanted only that crate is
+        // skipped, as non-loot and claimed crates are.
         CLoot const* const loot = static_cast<CLoot const*>(CObjectOfClass(candidate, CObject::CLASS_LOOT));
-        if (loot->CanAITractor() == 0)
-#if FL_FIX_NPC_LOOT_SCAN
-            continue;
-#else
-            break;
-#endif
-
-        int const kind = (int)loot->ContentsArch()->GetClassType();
-        if (kind == Archetype::A_CLASS_COMMODITY)
+        if (!IsWantedLoot(candidate, loot, job))
         {
-            // Commodities need LOOT_PREF_COMMODITIES and, when the personality lists goods
-            // (ScanForCargoCount, ScanForCargo), the candidate's good among them.
-            if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
-#if FL_FIX_NPC_LOOT_SCAN
-                continue;
-#else
+            if (!skipUnwanted)
                 break;
-#endif
-            int const listCount = job.ScanForCargoCount;
-            if (listCount > 0)
-            {
-                unsigned goodID = 0;
-                if (candidate->GetGoodID(goodID) == 0)
-                {
-#if FL_FIX_NPC_LOOT_SCAN
-                    int goodIndex = 0;
-                    while (goodIndex < listCount && job.ScanForCargo[goodIndex] != goodID)
-                        ++goodIndex;
-                    if (goodIndex >= listCount)
-                        continue;
-#else
-                    int goodIndex = 0;
-                    while (job.ScanForCargo[goodIndex] != goodID)
-                    {
-                        ++goodIndex;
-                        if (goodIndex >= listCount)
-                            goto Done;
-                    }
-#endif
-                }
-            }
-        }
-        else if (kind == Archetype::A_CLASS_REPAIR_KIT || kind == Archetype::A_CLASS_SHIELD_BATTERY)
-        {
-            if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_POTIONS) == 0)
-#if FL_FIX_NPC_LOOT_SCAN
-                continue;
-#else
-                break;
-#endif
-        }
-
-        if (loot->GetUnits() == 0)
-#if FL_FIX_NPC_LOOT_SCAN
             continue;
-#else
-            break;
-#endif
+        }
         if (!IsLootUnclaimed(candidate))
             continue;
 
@@ -349,9 +345,6 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
         }
     }
 
-#if !FL_FIX_NPC_LOOT_SCAN
-Done:
-#endif
     // The slot watches the winner (or nothing), undirected.
     slot->Watcher.Set(best);
     slot->Directed = 0;

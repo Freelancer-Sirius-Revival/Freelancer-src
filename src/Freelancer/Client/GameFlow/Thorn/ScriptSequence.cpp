@@ -56,10 +56,10 @@ namespace
 
     // Whether Escape also skips a letterboxed sequence its script marks unskippable
     // ([Cinematics] escape_skips_all).
-    bool s_EscapeSkipsAll = false;
+    bool s_EscapeSkipsAll = true;
 
     const DecompExtended::CKey CINEMATICS_KEYS[] = {
-        DecompExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, false,
+        DecompExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, true,
                            DecompExtended::SIDE_CLIENT,
                            "Escape skips every playing letterboxed sequence, also those the "
                            "story marks unskippable; false skips only the skippable ones."),

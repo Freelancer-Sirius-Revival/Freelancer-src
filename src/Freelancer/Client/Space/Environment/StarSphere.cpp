@@ -35,7 +35,6 @@
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
 
 #include <algorithm>
 #include <cmath>
@@ -69,6 +68,9 @@ namespace
     float s_FlareAlpha = 1.0f;
     bool s_SunHiddenInTradeLane = true;
     bool s_SunHiddenByAsteroidField = true;
+    // Load stores zone_occlusion_fade_in / _out into the zone occlusion fades ([Fixes]
+    // sun_zone_occlusion_fade); off, into the intensity fades.
+    bool s_FixSunZoneOcclusionFade = true;
 
     const DecompExtended::CKey SUN_KEYS[] = {
         DecompExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
@@ -95,6 +97,14 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while an asteroid "
                            "field lies between the camera and the sun."),
+        DecompExtended::Bool("Fixes", "sun_zone_occlusion_fade", &s_FixSunZoneOcclusionFade,
+                             true, DecompExtended::SIDE_CLIENT,
+                             "The original stores zone_occlusion_fade_in and _out of "
+                             "stararch.ini into a sun's intensity fades, so its zone fades stay "
+                             "at 2 s. On, the keys set the zone fades: in 36 of the 38 stock "
+                             "suns the lens flare follows an object that passes in front of the "
+                             "sun at once, and the glare fades in 1 s instead of 2 s in trade "
+                             "lanes, nebulas and asteroid fields."),
     };
 
     DecompExtended::CRegistration s_SunKeysRegistration(SUN_KEYS);
@@ -1574,35 +1584,26 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     }
                     else if (reader.IsValue("zone_occlusion_fade_in"))
                     {
-#if FL_FIX_STAR_ZONE_FADE_KEYS
-                        // The original stores this value into m_IntensityFadeIn and only tests
-                        // m_ZoneOcclusionFadeIn; here it goes into m_ZoneOcclusionFadeIn, which
-                        // the test and the zone fade read.
-                        m_ZoneOcclusionFadeIn = reader.GetValueFloat(0);
+                        // With [Fixes] sun_zone_occlusion_fade the value goes into
+                        // m_ZoneOcclusionFadeIn, which the test and the zone fade read. The
+                        // original stores it into m_IntensityFadeIn and only then tests
+                        // m_ZoneOcclusionFadeIn for 0.
+                        if (s_FixSunZoneOcclusionFade)
+                            m_ZoneOcclusionFadeIn = reader.GetValueFloat(0);
+                        else
+                            m_IntensityFadeIn = reader.GetValueFloat(0);
                         if (m_ZoneOcclusionFadeIn == 0.0f)
                             m_ZoneOcclusionFadeIn = TINY_FADE;
-#else
-                        // As in the original, the value goes into m_IntensityFadeIn, then
-                        // m_ZoneOcclusionFadeIn is tested for 0 and only then gets 1e-7f.
-                        m_IntensityFadeIn = reader.GetValueFloat(0);
-                        if (m_ZoneOcclusionFadeIn == 0.0f)
-                            m_ZoneOcclusionFadeIn = TINY_FADE;
-#endif
                     }
                     else if (reader.IsValue("zone_occlusion_fade_out"))
                     {
-#if FL_FIX_STAR_ZONE_FADE_KEYS
-                        // Likewise: the original stores into m_IntensityFadeOut, here it goes
-                        // into m_ZoneOcclusionFadeOut.
-                        m_ZoneOcclusionFadeOut = reader.GetValueFloat(0);
+                        // Likewise into m_ZoneOcclusionFadeOut, or m_IntensityFadeOut.
+                        if (s_FixSunZoneOcclusionFade)
+                            m_ZoneOcclusionFadeOut = reader.GetValueFloat(0);
+                        else
+                            m_IntensityFadeOut = reader.GetValueFloat(0);
                         if (m_ZoneOcclusionFadeOut == 0.0f)
                             m_ZoneOcclusionFadeOut = TINY_FADE;
-#else
-                        // Likewise into m_IntensityFadeOut, testing m_ZoneOcclusionFadeOut.
-                        m_IntensityFadeOut = reader.GetValueFloat(0);
-                        if (m_ZoneOcclusionFadeOut == 0.0f)
-                            m_ZoneOcclusionFadeOut = TINY_FADE;
-#endif
                     }
                 }
             }

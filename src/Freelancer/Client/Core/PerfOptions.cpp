@@ -67,10 +67,10 @@ namespace
 
     // Whether the graphics level of a first start rates the CPU by its clock speed
     // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
-    bool s_DefaultsByCpuSpeed = true;
+    bool s_DefaultsByCpuSpeed = false;
 
     const DecompExtended::CKey PERF_OPTIONS_KEYS[] = {
-        DecompExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, true,
+        DecompExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, false,
                            DecompExtended::SIDE_CLIENT,
                            "The graphics settings the game picks without saved options (first "
                            "start) are lowered for a CPU of 1000 MHz or less; false rates every "
@@ -642,9 +642,13 @@ void SavePerfOptions(char const* fileName)
             fprintf(file, "%s = %.2f\n", g_Options[index].Name,
                     (double)g_Options[index].Applied);
     }
-    // Always written, straight from the options object.
+    // Always written, from the options object; the size is the resolution of the options, which
+    // the borderless window keeps while it runs at its monitor's size.
+    int width = 0;
+    int height = 0;
+    RenderMgrGetResolutionSetting(&width, &height);
     fprintf(file, "\n[Display]\n");
-    fprintf(file, "size= %d, %d\n", g_Display.Width, g_Display.Height);
+    fprintf(file, "size= %d, %d\n", width, height);
     fprintf(file, "color_bpp= %d\n", g_Display.ColorBpp);
     fprintf(file, "depth_bpp= %d\n", g_Display.DepthBpp);
     fclose(file);

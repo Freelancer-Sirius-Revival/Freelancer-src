@@ -138,9 +138,9 @@ namespace
                            "wheel keeps working."),
         DecompExtended::Bool("Mouse", "confine_cursor", &s_ConfineCursor, false,
                            DecompExtended::SIDE_CLIENT,
-                           "In a window the game's cursor stops at the window's edge; false lets "
-                           "it leave the window for the desktop there. Full screen keeps it "
-                           "inside either way."),
+                           "In a framed window the game's cursor stops at the window's edge; "
+                           "false lets it leave the window for the desktop there. Full screen "
+                           "and the borderless window keep it inside either way."),
     };
 
     DecompExtended::CRegistration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);

@@ -172,11 +172,20 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_POP_UP_DIALOG, &packet) != 0)
         return;
 
+    // A dialog whose title or text block cannot be allocated (memory exhausted) is not sent.
     packet->TitleSize = RPCGetFlattenedFmtStrSize(title);
     packet->TitleData = static_cast<unsigned char*>(::operator new(packet->TitleSize, std::nothrow));
+    if (packet->TitleData == nullptr) {
+        packet->Release();
+        return;
+    }
     title.Flatten(packet->TitleData, packet->TitleSize);
     packet->TextSize = RPCGetFlattenedFmtStrSize(text);
     packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    if (packet->TextData == nullptr) {
+        packet->Release();
+        return;
+    }
     text.Flatten(packet->TextData, packet->TextSize);
     packet->Buttons = buttons;
     PushToClient(clientID, packet);
@@ -324,6 +333,12 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     {
         packet->DataSize = size;
         packet->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+        // A message whose copy cannot be allocated (memory exhausted) is not sent.
+        if (packet->Data == nullptr)
+        {
+            packet->Release();
+            return;
+        }
         memcpy(packet->Data, data, size);
     }
     else

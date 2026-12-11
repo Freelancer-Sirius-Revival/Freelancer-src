@@ -94,13 +94,16 @@ namespace
         g_DrawWhenInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
         // A fullscreen surface re-activated after it was inactive clears g_RenderPostCreate;
-        // then g_AppActive latches the new state and MouseSetEnabled(active, w, h, fullscreen)
-        // takes or releases the mouse.
+        // then g_AppActive latches the new state and MouseSetEnabled(active, w, h, hold)
+        // takes or releases the mouse. Full screen and the borderless window hold the cursor
+        // on the surface; the borderless window also confines the Windows cursor while it is
+        // active. Its device stays as it is.
         if (g_RenderSurfaceFullscreen && !g_AppActive && active)
             g_RenderPostCreate = false;
         g_AppActive = active;
         MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
-                        (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
+                        (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
+        RenderMgrUpdateCursorClip();
     }
 
     bool OnSysCommandClose()
@@ -175,10 +178,24 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     {
     case WM_SETFOCUS:
         ClientInputOnFocusGained();
+        RenderMgrUpdateCursorClip();
         break;
     case WM_KILLFOCUS:
         ClientInputOnFocusLost();
+        RenderMgrUpdateCursorClip();
         break;
+    // The borderless window's cursor confinement follows the foreground and minimised state
+    // (RenderMgrUpdateCursorClip); the timer checks it again while no frame is drawn.
+    case WM_ACTIVATE:
+    case WM_SIZE:
+    case WM_MOVE:
+        RenderMgrUpdateCursorClip();
+        break;
+    case WM_TIMER:
+        if (wparam != CURSOR_CLIP_TIMER_ID)
+            break;
+        RenderMgrUpdateCursorClip();
+        return 0;
     case WM_ERASEBKGND:
         // g_RenderPostCreate set means "the engine owns the surface, do not let GDI erase it".
         if (g_RenderPostCreate)
@@ -224,7 +241,12 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     case WM_CLOSE:
         DestroyWindow(hwnd);
         return 0;
+    case WM_DISPLAYCHANGE:
+        // The borderless window follows a changed desktop resolution.
+        RenderMgrNoteDisplayChange();
+        break;
     case WM_DESTROY:
+        RenderMgrReleaseCursorClip();
         PostQuitMessage(0);
         return 0;
     default:

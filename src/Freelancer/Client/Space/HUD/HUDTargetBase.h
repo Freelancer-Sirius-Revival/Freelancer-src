@@ -159,12 +159,18 @@ int HUDReputationBand(float attitude);
 // (GetPlayerVisitFlags). Callers: CHUD_ContactList, CHUDTarget and others.
 bool HUDIsUnvisitedSolar(CSimple const* object);
 
-// HUDIsUnvisitedSolar for the target view's name: with FL_FIX_WAYPOINT_NAMES a waypoint is
-// never unvisited, so it shows its name instead of "Unknown Object".
+// Whether waypoints are named in the target view and the information window ([Fixes]
+// waypoint_names): known instead of "Unknown Object", "Mission Waypoint" for a mission
+// waypoint, the player waypoint's own number, a random mission waypoint's objective. Defined
+// in HUDTargetBase.cpp; NNHelp.cpp reads it as well.
+extern bool g_FixWaypointNames;
+
+// HUDIsUnvisitedSolar for the target view's name: with g_FixWaypointNames a waypoint is never
+// unvisited, so it shows its name instead of "Unknown Object".
 bool HUDIsUnknownTarget(CSimple const* object);
 
-// With FL_FIX_WAYPOINT_NAMES the name of the active waypoint is "Mission Waypoint" when it is
-// not one of the player's own; every other object keeps name.
+// With g_FixWaypointNames the name of the active waypoint is "Mission Waypoint" when it is not
+// one of the player's own; every other object keeps name.
 unsigned HUDWaypointNameIDs(CObject const* object, unsigned name);
 
 // The visit byte of an object: 1 for null or a non-solar; for a solar,

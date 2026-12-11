@@ -30,7 +30,7 @@
 #include "Space/PlayerBehavior.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "Common/UtilityEquip.h"
-#include "Decomp/OptionalFixes.h"
+#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstdint>
@@ -1314,10 +1314,25 @@ void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
         solar->Activate(activate, shipID);
 }
 
-#if FL_FIX_TRADE_LANE_LIGHTS
 // Helpers local to this file.
 namespace
 {
+    // TradeLaneSolarLaneSwitch switches a ring's lights off and on with its lane ([Fixes]
+    // trade_lane_lights_restore); off, it clears and replays the lane effects, and the lights
+    // stay off.
+    bool s_FixTradeLaneLightsRestore = true;
+
+    const DecompExtended::CKey TRADE_LANE_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "trade_lane_lights_restore", &s_FixTradeLaneLightsRestore,
+                             true, DecompExtended::SIDE_CLIENT,
+                             "The original removes the lights of a trade lane ring when the "
+                             "lane is disrupted and never brings them back. On, the lights go "
+                             "off while the lane is disrupted and on again when it is "
+                             "restored."),
+    };
+
+    DecompExtended::CRegistration s_TradeLaneFixKeysRegistration(TRADE_LANE_FIX_KEYS);
+
     // Switches every light of a lane ring (its CELightEquip) on or off.
     void SetLaneRingLights(CClientGameobj* solarGo, bool on)
     {
@@ -1334,7 +1349,6 @@ namespace
         }
     }
 } // namespace
-#endif
 
 // Called when the ring's shield goes offline (the lane is disrupted) or back online.
 // Retail: 0x00516910
@@ -1362,17 +1376,23 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // The count of ships using the lane.
     CliTradeLaneEquipFXStepShipCount(wrapper, shipLeft != 0);
 
-#if FL_FIX_TRADE_LANE_LIGHTS
-    // The ring's lights go off while the lane is disrupted and on again when it is restored.
-    SetLaneRingLights(solarGo, CliTradeLaneEquipFXShipCount(wrapper) == 0);
-#else
-    // Ships still on it: the host's effect list is cleared of the effects of type 0x28 (EFT_LANE_TUBE);
-    // none left: the lane one-shots again. The lights that the clearing removes do not come back.
-    if (CliTradeLaneEquipFXShipCount(wrapper) != 0)
+    if (s_FixTradeLaneLightsRestore)
+    {
+        // The ring's lights go off while the lane is disrupted and on again when it is
+        // restored.
+        SetLaneRingLights(solarGo, CliTradeLaneEquipFXShipCount(wrapper) == 0);
+    }
+    else if (CliTradeLaneEquipFXShipCount(wrapper) != 0)
+    {
+        // Ships still on it: the host's effect list is cleared of the effects of type 0x28
+        // (EFT_LANE_TUBE). The lights that the clearing removes do not come back.
         wrapper->GetHost()->ClearEffects(0x28);
+    }
     else
+    {
+        // None left: the lane one-shots again.
         CliTradeLaneEquipFXAttachLaneEffects(wrapper);
-#endif
+    }
 
     // For the side-1 node, then the side-0 node, of this ring (looked up, never created):
     // Active = "no ship is using the lane"; while ships use it, the node's tl_ring_active

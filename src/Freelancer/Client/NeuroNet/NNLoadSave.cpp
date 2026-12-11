@@ -57,11 +57,11 @@ namespace
     wchar_t const g_EmptyText[] = L"";
 
     // Half the width of the five page buttons' hit boxes.
-    float s_ButtonHalfWidth = 0.089f;
+    float s_ButtonHalfWidth = 0.13f;
 
     const DecompExtended::CKey LOAD_SAVE_KEYS[] = {
         DecompExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
-                            0.089f, DecompExtended::SIDE_CLIENT, "screen units",
+                            0.13f, DecompExtended::SIDE_CLIENT, "screen units",
                             "Half the width of the area that takes clicks on each button of the "
                             "load and save page.")
             .AtLeast(0.0),

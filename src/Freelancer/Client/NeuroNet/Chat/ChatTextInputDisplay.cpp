@@ -58,10 +58,10 @@ namespace
     }
 
     // Whether Ctrl+Up and Ctrl+Down recall sent lines ([Chat] input_history_keys).
-    bool s_InputHistoryKeys = false;
+    bool s_InputHistoryKeys = true;
 
     const DecompExtended::CKey CHAT_INPUT_KEYS[] = {
-        DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, false,
+        DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, true,
                            DecompExtended::SIDE_CLIENT,
                            "In the chat input line Ctrl+Up and Ctrl+Down step back and forth "
                            "through the lines sent in this session (of two characters or more) "

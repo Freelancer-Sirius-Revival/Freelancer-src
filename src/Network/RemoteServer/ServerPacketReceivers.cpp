@@ -48,8 +48,8 @@ namespace
     // The body of IServerImpl::HandleCharacterInfo; `this` is never read, so the
     // FLPACKET_SERVER_CHARACTERINFO case and the exported member share it. The packet is used
     // without a null test. The packet's list is deep-copied into a local list; for each copy a
-    // new CharacterSet::CharacterInfo is filled (a failed allocation skips the fill but is still
-    // appended to the set), and the copy is then freed on the spot while its node keeps the
+    // new CharacterSet::CharacterInfo is filled and appended to the set (a failed allocation
+    // leaves the character out), and the copy is then freed on the spot while its node keeps the
     // dangling pointer. The original destroys the set before the local list's nodes; the
     // reverse order here only changes the order of frees.
     bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
@@ -63,10 +63,12 @@ namespace
              ++it) {
             const RPCServerCharacterRecord* source = *it;                      // untested
             CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
+            // The game reads every entry of the set; one that cannot be allocated (memory
+            // exhausted) is left out.
             if (info != nullptr) {
                 source->FillInfo(info);
+                set.Characters.Append(info);
             }
-            set.Characters.Append(info);
             if (*it != nullptr) {
                 delete *it;
             }
@@ -101,12 +103,18 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
 // Helpers local to this file.
 namespace {
 // ----- Relation array for FLPACKET_SERVER_SETREPUTATION and FLPACKET_SERVER_SETGROUPFEELINGS -----
-// One Relation per list entry, allocated with no null test; every non-null relation is copied
-// at a 16-bit index and then freed. The list keeps its (now dangling) values; only its nodes are freed later.
+// One Relation per list entry; every non-null relation is copied at a 16-bit index and then
+// freed. The list keeps its (now dangling) values; only its nodes are freed later. When the
+// array cannot be allocated (memory exhausted) the relations are freed and the result is null.
 ::Reputation::Relation* RPCServerRelationArrayFromList(
     std::list< ::Reputation::Relation*>& local) {
     ::Reputation::Relation* array = static_cast< ::Reputation::Relation*>(::operator new(
         (unsigned int)local.size() * sizeof(::Reputation::Relation), std::nothrow));
+    if (array == nullptr) {
+        for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
+            ::operator delete(*it);
+        return nullptr;
+    }
     unsigned short at = 0;
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         ::Reputation::Relation* relation = *it;
@@ -525,6 +533,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.RelationCount = (unsigned char)local.size();
                 if (local.size() > 0) {
                     info.Relations = RPCServerRelationArrayFromList(local);
+                    // Without the array (memory exhausted) the packet is dropped.
+                    if (info.Relations == nullptr)
+                        break;
                 } else {
                     info.Relations = nullptr;
                 }
@@ -568,6 +579,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x15[2] = 0;
                 if (local.size() > 0) {
                     info.Relations = RPCServerRelationArrayFromList(local);
+                    // Without the array (memory exhausted) the packet is dropped.
+                    if (info.Relations == nullptr)
+                        break;
                 }
                 client->SendServerSetGroupFeelings(1, info);
                 ::operator delete(info.Relations);

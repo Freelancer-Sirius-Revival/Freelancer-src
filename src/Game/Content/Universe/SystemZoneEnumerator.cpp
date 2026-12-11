@@ -10,7 +10,7 @@
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
 #include "Common/Universe.h"
-#include "Decomp/OptionalFixes.h"
+#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -24,7 +24,22 @@ namespace
         return ContentMathEngine();
     }
 
-#if FL_FIX_VIGNETTE_EXCLUSION_ZONES
+    // SystemZone::Parse leaves an exclusion zone out of the lawful mission zones ([Fixes]
+    // mission_zones_skip_exclusions); off, every zone with "vignette" in its nickname is one.
+    bool s_FixMissionZonesSkipExclusions = true;
+
+    const DecompExtended::CKey MISSION_ZONE_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "mission_zones_skip_exclusions",
+                             &s_FixMissionZonesSkipExclusions, true, DecompExtended::SIDE_SERVER,
+                             "The original makes every zone with vignette in its nickname a "
+                             "lawful random mission zone, also the 72 asteroid field exclusion "
+                             "zones of the vignettes. On, exclusion zones are left out: lawful "
+                             "random missions no longer sit in the holes cut into asteroid "
+                             "fields. Takes effect when the universe is loaded."),
+    };
+
+    DecompExtended::CRegistration s_MissionZoneFixKeysRegistration(MISSION_ZONE_FIX_KEYS);
+
     // True when text contains word, letters compared without case.
     bool ContainsNoCase(char const* text, char const* word)
     {
@@ -47,7 +62,6 @@ namespace
             return true;
         return ContainsNoCase(nickname, "exclusion");
     }
-#endif
 } // namespace
 
 // Retail: 0x06fa7ff0
@@ -172,13 +186,11 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             }
             else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
-#if FL_FIX_VIGNETTE_EXCLUSION_ZONES
-                // The exclusion zone of a vignette is no mission zone.
-                if (!IsExclusionZone(ZoneID, reader->GetValueString()))
+                // With s_FixMissionZonesSkipExclusions the exclusion zone of a vignette is no
+                // mission zone.
+                if (!s_FixMissionZonesSkipExclusions ||
+                    !IsExclusionZone(ZoneID, reader->GetValueString()))
                     Lawful = true;
-#else
-                Lawful = true;
-#endif
             }
         }
         else if (reader->IsValue("path_label"))

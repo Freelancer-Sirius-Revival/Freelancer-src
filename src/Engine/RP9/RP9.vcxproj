@@ -57,6 +57,8 @@
     <ClInclude Include="Image.h" />
     <ClInclude Include="Rp9D3d8Types.h" />
     <ClInclude Include="Mgsdb.h" />
+    <ClInclude Include="WindowGamma.h" />
+    <ClInclude Include="WindowGammaShader.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\Render\PixelFormat.h" />
     <ClInclude Include="..\..\include\Render\IRenderPipeline.h" />
@@ -72,9 +74,11 @@
     <ClCompile Include="Buffers.cpp" />
     <ClCompile Include="Image.cpp" />
     <ClCompile Include="Mgsdb.cpp" />
+    <ClCompile Include="WindowGamma.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="RP9.rc" />
+    <None Include="WindowGamma.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DACOM\dacom.vcxproj">

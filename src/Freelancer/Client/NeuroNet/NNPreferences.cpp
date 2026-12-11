@@ -77,7 +77,7 @@ namespace
     bool s_InterfaceVolumeFollowsSfx = true;
     bool s_AmbienceVolumeFollowsMusic = true;
     int s_SoundElementsMin = 8;
-    int s_SoundElementsMax = 0x20;
+    int s_SoundElementsMax = 120;
 
     // The string ids the credits page shows one after another ([Credits] text_ids), and how many
     // the list holds.
@@ -107,7 +107,7 @@ namespace
                           "Lowest setting of the total sound elements slider. The mixer plays at "
                           "least 8 and at most 128 sounds.")
             .Range(8.0, 128.0),
-        DecompExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 32,
+        DecompExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 120,
                           DecompExtended::SIDE_CLIENT, "sounds",
                           "Highest setting of the total sound elements slider. The mixer plays "
                           "at least 8 and at most 128 sounds.")
@@ -2814,7 +2814,7 @@ void CNNPreferences::RefreshRows(int id)
         }
         case 0x687:
         {
-            // max_submitted_sounds, 8..32 unless the keys change it.
+            // max_submitted_sounds, sound_elements_min to sound_elements_max.
             if (option == nullptr)
                 break;
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,

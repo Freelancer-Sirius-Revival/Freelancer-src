@@ -253,7 +253,11 @@ bool BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records)
             }
             std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
         }
-        records.PushBack(record);
+        if (!records.PushBack(record)) {
+            ::operator delete(record->Hardpoint);
+            delete record;
+            return false;
+        }
     }
     return true;
 }
@@ -868,6 +872,11 @@ void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* ms
     } else {
         packet->DataSize = size;
         packet->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+        // A message whose copy cannot be allocated (memory exhausted) is not sent.
+        if (packet->Data == nullptr) {
+            packet->Release();
+            return;
+        }
         std::memcpy(packet->Data, msgData, size);
     }
     packet->TargetID = targetID.ID;

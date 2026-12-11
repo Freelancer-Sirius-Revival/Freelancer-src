@@ -47,7 +47,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "Decomp/OptionalFixes.h"
+#include "Common/DecompExtended.h"
 
 #include <windows.h>
 
@@ -76,6 +76,22 @@ namespace
     float g_NebulaDetailEase = 0.707f;
     float g_NebulaDetailMix = 0.35f;
     float g_NebulaDetailFog = 0.5f;
+
+    // A zone shell without an exclusion_tint line starts untinted, white ([Fixes]
+    // nebula_shell_untinted); off, black, which draws no shell.
+    bool s_FixNebulaShellUntinted = false;
+
+    const DecompExtended::CKey NEBULA_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "nebula_shell_untinted", &s_FixNebulaShellUntinted, false,
+                             DecompExtended::SIDE_CLIENT,
+                             "A nebula's exclusion zone shell without an exclusion_tint line "
+                             "gets no colour in the original and is drawn black, so it does not "
+                             "show. On, it is drawn untinted: inside the exclusion zones of five "
+                             "Kusari nebulas (systems Ku02 and Ku04) whitish, mottled wisps "
+                             "cover the view."),
+    };
+
+    DecompExtended::CRegistration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
 
     CI3DMathEngine* AcquireNebulaMath()
     {
@@ -539,12 +555,8 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             newShell->ShellScalar = 1.0f;
             newShell->MaxAlpha = 1.0f;
             // The tint of a section with no exclusion_tint line: black, which draws no
-            // shell; white with FL_FIX_NEBULA_SHELL_TINT, which draws it untinted.
-#if FL_FIX_NEBULA_SHELL_TINT
-            const float defaultTint = 1.0f;
-#else
-            const float defaultTint = 0.0f;
-#endif
+            // shell; white with [Fixes] nebula_shell_untinted, which draws it untinted.
+            const float defaultTint = s_FixNebulaShellUntinted ? 1.0f : 0.0f;
             newShell->Tint.r = defaultTint;
             newShell->Tint.g = defaultTint;
             newShell->Tint.b = defaultTint;

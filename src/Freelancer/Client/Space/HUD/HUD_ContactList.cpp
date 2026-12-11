@@ -73,16 +73,16 @@ double g_PlayerNameDrop = 0.004;
 namespace
 {
     // The keys of [ContactList] (and the HUD keys this file defines).
-    float s_RebuildSeconds = 3.0f;
+    float s_RebuildSeconds = 1.5f;
     float s_SolarQueryRadius = 14000.0f;
     int s_RangeMetresLimit = 2000;
     int s_RangeDecimalLimit = 10000;
-    int s_RangeFarLimit = 99999;
+    int s_RangeFarLimit = 999999;
     bool s_ImportantShowsShips = true;
     bool s_ImportantShowsSolars = true;
     bool s_ImportantShowsHostileFreighters = true;
     bool s_ImportantShowsHostileFighters = true;
-    bool s_ShipsFilterShowsPlayers = false;
+    bool s_ShipsFilterShowsPlayers = true;
     bool s_AllPlayersShowFaction = false;
     int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
 
@@ -105,7 +105,7 @@ namespace
                              DecompExtended::SIDE_CLIENT, "interface units",
                              "How far a player's name sits lower than other names, in the contact "
                              "list rows and in the target window's name lines."),
-        DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 3.0f,
+        DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 1.5f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two rebuilds of the contact list (which objects it "
                             "lists, their order and range); 0 rebuilds every frame.")
@@ -127,7 +127,7 @@ namespace
                           "A kilometre range below this shows one decimal (5.2K); from it on "
                           "whole kilometres (12K).")
             .AtLeast(0.0),
-        DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 99999,
+        DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 999999,
                           DecompExtended::SIDE_CLIENT, "m",
                           "A range from this on shows as the far text instead of a number.")
             .AtLeast(0.0),
@@ -145,7 +145,7 @@ namespace
                            "The Important filter lists hostile fighters (ships that are not "
                            "freighters, miners, transports, capital ships or nomads)."),
         DecompExtended::Bool("ContactList", "ships_filter_shows_players", &s_ShipsFilterShowsPlayers,
-                           false, DecompExtended::SIDE_CLIENT,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The Ships filter lists other players too (Important and All always "
                            "do)."),
         DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
@@ -1822,7 +1822,7 @@ void CHUD_ContactList::Draw()
     m_AllButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_ALL ? 1 : 0, 0);
     m_LootButton->SetProperty(WIN_PROP_LIT, m_FilterMode == CONTACT_FILTER_LOOT ? 1 : 0, 0);
 
-    // Rebuild every s_RebuildSeconds (3 s), or when dirty. The sum stays unrounded for the
+    // Rebuild every s_RebuildSeconds, or when dirty. The sum stays unrounded for the
     // compare and the subtraction; a NaN falls to the dirty test.
     bool rebuilt = false;
     double const timer = GetClientFrameTimeCapped() + m_RebuildTimer;
@@ -2143,7 +2143,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
     // The range text -- metres under s_RangeMetresLimit (2000), "N.NK" under
-    // s_RangeDecimalLimit (10000), "NK" under s_RangeFarLimit (99999), else IDS_RANGE_FAR.
+    // s_RangeDecimalLimit (10000), "NK" under s_RangeFarLimit (999999), else IDS_RANGE_FAR.
     int const metres = (int)entry.Distance;
     char rangeText[0x2000];
     CNNTextControl* const rangeControl = m_RangeTexts[row];

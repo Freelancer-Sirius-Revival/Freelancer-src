@@ -125,6 +125,14 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareI
         m_Buckets = &m_InlineBucket;
     else
         m_Buckets = static_cast<Node*>(GunAlloc(m_BucketCount * sizeof(Node)));
+    // The bucket array can be missing when memory is exhausted; the table then works with its
+    // one inline bucket.
+    if (m_Buckets == nullptr)
+    {
+        m_BucketCount = 1;
+        m_Mask = 0;
+        m_Buckets = &m_InlineBucket;
+    }
     for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
         Node* const head = &m_Buckets[index];

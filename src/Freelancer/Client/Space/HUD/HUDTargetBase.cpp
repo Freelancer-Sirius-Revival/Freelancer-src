@@ -45,13 +45,14 @@
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 #include "Space/HUD/HUD_Waypoint.h"
-#include "Decomp/OptionalFixes.h"
 #include "Common/FLIDMaker.h"
 
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+
+bool g_FixWaypointNames = true;
 
 // Types and helpers local to this file.
 namespace
@@ -115,6 +116,20 @@ namespace
     };
 
     DecompExtended::CRegistration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
+
+    const DecompExtended::CKey WAYPOINT_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "waypoint_names", &g_FixWaypointNames, true,
+                             DecompExtended::SIDE_CLIENT,
+                             "The original calls a waypoint Unknown Object in the target view "
+                             "and the information window, names a mission waypoint Waypoint, "
+                             "numbers a player waypoint by its place in the list and shows a "
+                             "random mission's waypoint without its objective. On, waypoints "
+                             "show their names, a mission waypoint is Mission Waypoint, a player "
+                             "waypoint shows its own number and a random mission's waypoint its "
+                             "objective."),
+    };
+
+    DecompExtended::CRegistration s_WaypointFixKeysRegistration(WAYPOINT_FIX_KEYS);
 
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.
@@ -668,16 +683,15 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
 
 bool HUDIsUnknownTarget(CSimple const* object)
 {
-#if FL_FIX_WAYPOINT_NAMES
-    if ((object->GetType() & OBJ_WAYPOINT) != 0)
+    if (g_FixWaypointNames && (object->GetType() & OBJ_WAYPOINT) != 0)
         return false;
-#endif
     return HUDIsUnvisitedSolar(object);
 }
 
 unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
 {
-#if FL_FIX_WAYPOINT_NAMES
+    if (!g_FixWaypointNames)
+        return name;
     if (name != IDS_WAYPOINT || object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
         return name;
     if ((static_cast<CSimple const*>(object)->GetType() & OBJ_WAYPOINT) == 0)
@@ -687,9 +701,6 @@ unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
     int index = 0;
     if (waypoint != nullptr && waypoint->GetWaypointEntry(&user, &index) && user == 0)
         return IDS_MISSION_WAYPOINT;
-#else
-    (void)object;
-#endif
     return name;
 }
 

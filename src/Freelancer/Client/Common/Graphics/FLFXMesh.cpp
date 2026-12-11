@@ -16,7 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_FX_MESH_NAME
+#include "Common/DecompExtended.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -53,11 +53,25 @@ namespace
 
     char const g_FXMeshPathFormat[] = "fx\\misc\\%s.3db";
 
-#if FL_FIX_FX_MESH_NAME
     // The longest mesh name whose path, with its terminator, fits the 32 characters of
     // FXMeshPathFormat's buffer: 19.
     const size_t FX_MESH_NAME_MAX = sizeof(FXMeshPath::Text) - (sizeof(g_FXMeshPathFormat) - 2);
-#endif
+
+    // CreateMesh loads the mesh the appearance names ([Fixes] effect_mesh_name); off, it
+    // formats the path with a null name, and every load fails.
+    bool s_FixEffectMeshName = true;
+
+    const DecompExtended::CKey FX_MESH_KEYS[] = {
+        DecompExtended::Bool("Fixes", "effect_mesh_name", &s_FixEffectMeshName, true,
+                             DecompExtended::SIDE_CLIENT,
+                             "The original never passes an effect's mesh name to the mesh "
+                             "loader, so the mesh appearances of effects show nothing. On, the "
+                             "named mesh is loaded (names of up to 19 characters). Nothing "
+                             "changes in the stock game, whose only such effect is unused; "
+                             "modded effects show their meshes."),
+    };
+
+    DecompExtended::CRegistration s_FxMeshKeysRegistration(FX_MESH_KEYS);
 
     // vsprintf into a 0x20-byte local (unbounded).
     // Retail: 0x004f6ac0
@@ -278,8 +292,8 @@ namespace
                                                Vector const* position, IFxMesh** out)
     {
         // meshID and meshName are the appearance's MeshApp_MeshId and the text of its
-        // MeshApp_MeshName. meshID is never read; meshName only with FL_FIX_FX_MESH_NAME. The
-        // mesh is missing when memory is exhausted; that returns as a failed load does.
+        // MeshApp_MeshName. meshID is never read; meshName only with [Fixes] effect_mesh_name.
+        // The mesh is missing when memory is exhausted; that returns as a failed load does.
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
         if (mesh == nullptr)
             return GR_OK;
@@ -287,29 +301,31 @@ namespace
         FXMeshPath path;
         path.Length = 0;
         path.Text[0] = '\0';
-#if FL_FIX_FX_MESH_NAME
-        // "fx\misc\%s.3db" is formatted with the appearance's mesh name: "TLRtube" gives
-        // "fx\misc\TLRtube.3db". A null name, or one longer than FX_MESH_NAME_MAX characters,
-        // formats as a null pointer, "(null)", and its load fails.
-        char const* name = static_cast<char const*>(meshName);
-        if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
-            name = nullptr;
-        FXMeshPathFormat(&path, g_FXMeshPathFormat, name);
-
-        // CMeshHolder::Load resolves the file's material library before it creates the mesh
-        // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
-        // up its face groups' materials once, while it loads. A file that does not open, or
-        // one that gives no instance, returns 0 with *out untouched; the new mesh is released.
-        if (!mesh->Load(path.Text, nullptr) || !mesh->HasInstance())
+        if (s_FixEffectMeshName)
         {
-            mesh->Release();
+            // "fx\misc\%s.3db" is formatted with the appearance's mesh name: "TLRtube" gives
+            // "fx\misc\TLRtube.3db". A null name, or one longer than FX_MESH_NAME_MAX
+            // characters, formats as a null pointer, "(null)", and its load fails.
+            char const* name = static_cast<char const*>(meshName);
+            if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
+                name = nullptr;
+            FXMeshPathFormat(&path, g_FXMeshPathFormat, name);
+
+            // CMeshHolder::Load resolves the file's material library before it creates the mesh
+            // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
+            // up its face groups' materials once, while it loads. A file that does not open, or
+            // one that gives no instance, returns 0 with *out untouched; the new mesh is released.
+            if (!mesh->Load(path.Text, nullptr) || !mesh->HasInstance())
+            {
+                mesh->Release();
+                return GR_OK;
+            }
+
+            *out = mesh;
+            mesh->SetPosition(position);
             return GR_OK;
         }
 
-        *out = mesh;
-        mesh->SetPosition(position);
-        return GR_OK;
-#else
         // As in the original, "fx\misc\%s.3db" is formatted with the empty path object itself
         // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
         // always "(null)".
@@ -331,7 +347,6 @@ namespace
         mesh->SetPosition(position);
         DALib::g_Engine->ReleaseHandle(loaded);
         return GR_OK;
-#endif
     }
 } // namespace
 

@@ -57,6 +57,18 @@ namespace
 {
     char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
 
+    // Lets the mouse pick control and everything under it, or no part of it. The flag is
+    // consulted by picking only (Win3DPick, Win3DPickWithin), so drawing is unaffected.
+    void SetPickableWithChildren(CWin3D* control, bool pickable)
+    {
+        if (pickable)
+            control->Flags = (unsigned char)(control->Flags | WIN3D_PICKABLE);
+        else
+            control->Flags = (unsigned char)(control->Flags & ~WIN3D_PICKABLE);
+        for (CWin3D* child = control->GetChildHead(); child != nullptr; child = child->GetNextSibling())
+            SetPickableWithChildren(child, pickable);
+    }
+
     // MakeScaledBackground's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_NavBarMath = nullptr;
 
@@ -648,12 +660,17 @@ void CNavBar::Update()
     // The children first.
     CWin3D::Update();
 
-    // The frame, the tab and the buttons stay shown; Draw holds the whole bar back while the
-    // cursor is off, a fade runs or a NeuroNet screen is up, so they do not flicker when a
-    // dealer opens with the transition scripts off. The tab mesh needs an enabled tab;
-    // disabled buttons are re-greyed.
+    // The bar is up unless the cursor is off, a fade runs or a NeuroNet screen is up. The
+    // frame, the tab and the buttons stay shown either way and Draw alone holds the bar back,
+    // so a state that changes between this update and the draw cannot draw the bar without
+    // them (the flicker when a dealer opens with the transition scripts off). While the bar is
+    // not up they cannot be picked: no hover, tool tip, room text or click. The tab mesh needs
+    // an enabled tab; disabled buttons are re-greyed.
+    bool const barUp = GetClientMouseCursorDrawFlag() != 0 && m_FadingOut == 0 &&
+                       m_FadingIn == 0 && !g_NNScreenUp;
     uintptr_t const hide = 0;
     m_ManeuverFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
+    SetPickableWithChildren(m_ManeuverFrame, barUp);
     int enabledTabs = 0;
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
@@ -662,16 +679,17 @@ void CNavBar::Update()
             ++enabledTabs;
     }
     m_ManeuverTab->SetProperty(WIN_PROP_HIDE, enabledTabs != 0 ? 0 : 1, 0);
+    SetPickableWithChildren(m_ManeuverTab, barUp);
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
         it->Control->SetProperty(WIN_PROP_HIDE, hide, 0);
+        SetPickableWithChildren(it->Control, barUp);
         if (it->Disabled != 0)
             it->Control->Disable();
     }
 
     // With the bar up, the return to the desk tab and the animations.
-    if (GetClientMouseCursorDrawFlag() != 0 && m_FadingOut == 0 && m_FadingIn == 0 &&
-        !g_NNScreenUp)
+    if (barUp)
     {
         if (m_ReturnToDesk != 0)
         {

@@ -94,12 +94,15 @@ struct RPCCollisionGroupList {
 
     // The header-level primitive for the retail-image
     // collision lists that still exist (SETCOLLISIONGROUPS / REQCOLLISIONGROUPS payloads and
-    // the CHARACTERINFO record).
-    void Init();
+    // the CHARACTERINFO record). False when the dummy node cannot be allocated (memory
+    // exhausted); Head then stays null.
+    bool Init();
 
     // The retail std::list::operator= in its three phases, generic over the SOURCE (below).
+    // False when a node cannot be allocated (memory exhausted); the list then holds the values
+    // assigned so far.
     template<typename IteratorType>
-    void AssignRange(IteratorType first, IteratorType last);
+    bool AssignRange(IteratorType first, IteratorType last);
 };
 
 // ===========================================================================
@@ -150,8 +153,10 @@ public:
     void ClearList() { m_List = nullptr; }
 
     // push_back(record). Creates the header and its dummy node on the first call, then links
-    // one new node at the tail and bumps size. The list takes ownership of record.
-    void PushBack(RPCEquipWireRecord* record);
+    // one new node at the tail and bumps size. The list takes ownership of record. False when
+    // the header, the dummy or the node cannot be allocated (memory exhausted); the record then
+    // stays the caller's.
+    bool PushBack(RPCEquipWireRecord* record);
 
     // The handle's destructor. For every node: free record->Hardpoint,
     // then the record; then unlink and free every node, the dummy node and the header.
@@ -159,8 +164,9 @@ public:
     void Destroy();
 
     // Deep copy of one handle into another. Allocates a fresh record per element, including
-    // a fresh copy of the hardpoint string.
-    void Copy(const RPCEquipWireHandle* source);
+    // a fresh copy of the hardpoint string. A record that cannot be allocated, copied or
+    // linked (memory exhausted) is left out and the result is false.
+    bool Copy(const RPCEquipWireHandle* source);
 
 private:
     // Builds the list (header and self-linked dummy) and stores it in m_List; retail inlines
@@ -189,14 +195,16 @@ private:
 // (PacketClasses.h).
 
 // Fills handle from a retail std::vector<EquipDesc>. all false keeps only the items whose
-// EquipDesc::Equipped is 0 (the cargo filter).
+// EquipDesc::Equipped is 0 (the cargo filter). A record that cannot be allocated, copied or
+// linked (memory exhausted) is left out.
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all);
 
 // The inverse: rebuilds a std::vector<EquipDesc> out of a handle. The
 // storage behind Begin comes from one operator new; release it with
-// RPCEquipDescVectorRelease.
+// RPCEquipDescVectorRelease. When that block cannot be allocated (memory exhausted) dest
+// stays empty with a null Begin.
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
                               const RPCEquipWireHandle* source);
 
@@ -210,8 +218,9 @@ void RPCEquipDescVectorRelease(EquipDescVector* vector);
 __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source);
 
 // The marshal direction of the same pair: one wire record per element
-// (IServerImpl::ReqEquipment's own loop).
-void RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source);
+// (IServerImpl::ReqEquipment's own loop). False when a record cannot be allocated, copied or
+// linked (memory exhausted).
+bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source);
 
 // ===========================================================================
 // Collision groups
@@ -277,8 +286,9 @@ __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* 
 // Every list these reach was built by its packet's constructor, so none of them builds or
 // tests the dummy; the packet destructors free the lists.
 
-// One new block for the value, one for the node, link at the tail, ++size.
-void RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
+// One new block for the value, one for the node, link at the tail, ++size. False when either
+// cannot be allocated (memory exhausted); nothing is linked then.
+bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
 
 // ===========================================================================
 // The mission-objective record list (ch2 0x35 SETMISSIONOBJECTIVES)
@@ -406,7 +416,7 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
 // source and destination are never the same object. The destination's dummy node exists
 // already (RPCCollisionGroupList::Init, the stand-in for the packet constructor).
 template<typename IteratorType>
-void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
+bool RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
     RPCCollisionGroupNode* dummy = Head;
 
     // Phase 1: overwrite the values of the nodes already there, stopping at whichever of
@@ -429,11 +439,15 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
         node = next;
     }
 
-    // Phase 3: append the rest. The node allocation is untested.
+    // Phase 3: append the rest. A node that cannot be allocated (memory exhausted) ends the
+    // assignment with false.
     while (first != last) {
         RPCCollisionGroupNode* newNode =
             static_cast<RPCCollisionGroupNode*>(::operator new(sizeof(RPCCollisionGroupNode),
                                                                 std::nothrow));
+        if (newNode == nullptr) {
+            return false;
+        }
         RPCCollisionGroupNode* tail = dummy->Prev;
         newNode->Next = dummy;
         if (tail == nullptr) {
@@ -447,6 +461,7 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
         ++Size;
         ++first;
     }
+    return true;
 }
 
 // Marshal and deliver of the create-object header, on the shared CEqObjCreateInfo. Both sides' containers
@@ -654,8 +669,9 @@ struct RPCCharacterInfoWireList {
     // builds the deep copy twice (once into a stack list, then again into the packet, each
     // hop allocating fresh records); every hop re-allocates, so one copy here produces
     // identical packet contents. The dummy node already stands: the packet constructor built
-    // it (CDAPCharacterInfo's constructor, PacketRegistry.cpp).
-    void PushBack(RPCCharacterInfoWireRecord* record);
+    // it (CDAPCharacterInfo's constructor, PacketRegistry.cpp). False when the node cannot be
+    // allocated (memory exhausted); the record then stays the caller's.
+    bool PushBack(RPCCharacterInfoWireRecord* record);
 
     // Frees every record (its equipment handle, its collision list, its two id blocks and
     // their arrays), every node and the dummy. Retail's packet destructor does this.
@@ -679,8 +695,9 @@ struct PayloadServerCharacterInfo {
 void RPCCharacterInfoWireRecordFree(RPCCharacterInfoWireRecord* record);
 
 // The two record conversions, i.e. the body of the sender's loop and the body of the
-// receiver's.
-void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
+// receiver's. RPCCharacterInfoRecordToWire is false when the record's collision list cannot be
+// built (memory exhausted); the record then owns nothing and is freed with delete.
+bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
                                   const CharacterSet::CharacterInfo* source);
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire);

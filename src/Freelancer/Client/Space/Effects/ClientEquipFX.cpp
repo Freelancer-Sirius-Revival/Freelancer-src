@@ -32,7 +32,6 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/DecompExtended.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_PLAYER_SHIP_LIGHTS
 #include "Common/Csys.h"
 #include "ClientFuse.h"
 #include "Common/Constants.h"
@@ -240,12 +239,38 @@ namespace
                            "what is near it (a spot light with lightsource_cone, else a point "
                            "light; the light source does not blink). False leaves the light "
                            "equipment of the other ships as flares only; the player's ship "
-                           "lights its surroundings only in a build with the player ship lights "
-                           "fix (FL_FIX_PLAYER_SHIP_LIGHTS), as the original never recognises it "
-                           "in time."),
+                           "lights its surroundings only with [Fixes] player_ship_lights, as the "
+                           "original never recognises it in time."),
     };
 
     DecompExtended::CRegistration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
+
+    // CCliLightEquipFX::Activate recognises the player's ship by its id ([Fixes]
+    // player_ship_lights); off, by comparing it with GetPlayerObjRW, which never matches while
+    // the ship is created.
+    bool s_FixPlayerShipLights = true;
+
+    const DecompExtended::CKey SHIP_LIGHT_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "player_ship_lights", &s_FixPlayerShipLights, true,
+                             DecompExtended::SIDE_CLIENT,
+                             "The original never recognises the player's ship when its light "
+                             "equipment is activated, so its lights do not light what is near "
+                             "it. On, the ship is recognised and its lights (spot lights with "
+                             "lightsource_cone, else point lights) light their surroundings."),
+    };
+
+    DecompExtended::CRegistration s_ShipLightFixKeysRegistration(SHIP_LIGHT_FIX_KEYS);
+
+    // Whether host is the player's ship. With s_FixPlayerShipLights by its id: while the ship is
+    // created, which is when its lights are activated, GetPlayerObjRW does not answer it yet.
+    // Otherwise by comparing it with GetPlayerObjRW.
+    bool IsPlayerShipHost(IObjRW* host)
+    {
+        if (!s_FixPlayerShipLights)
+            return host == GetPlayerObjRW();
+        unsigned const hostID = host->GetID();
+        return hostID != 0 && hostID == GetPlayerCharacterID();
+    }
 
     // Init's colour byte: floor(c * 255.0 + 0.5) in double, truncated, low byte kept.
     unsigned char LightColorByte(float component)
@@ -622,20 +647,13 @@ namespace
     unsigned char CCliLightEquipFX::Activate()
     {
         // The light becomes a light source on the player's ship (a raw pointer compare, which
-        // never matches while the ship is created; by id with FL_FIX_PLAYER_SHIP_LIGHTS), with
+        // never matches while the ship is created; by id with [Fixes] player_ship_lights), with
         // s_LightSourcesOnEveryShip on every ship.
         void* const mem = EffectAlloc(sizeof(CCliEquipLight));
         CCliEquipLight* light = nullptr;
         if (mem != nullptr)
         {
-#if FL_FIX_PLAYER_SHIP_LIGHTS
-            // The player's ship is recognised by its id: while it is created, which is when its
-            // lights are activated, GetPlayerObjRW does not answer it yet.
-            unsigned const hostID = static_cast<IObjRW*>(m_Host)->GetID();
-            bool const playerShip = hostID != 0 && hostID == GetPlayerCharacterID();
-#else
-            bool const playerShip = static_cast<IObjRW*>(m_Host) == GetPlayerObjRW();
-#endif
+            bool const playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
             unsigned char const lightSource =
                 (unsigned char)(s_LightSourcesOnEveryShip || playerShip ? 1 : 0);
             light = ::new (mem) CCliEquipLight(lightSource);

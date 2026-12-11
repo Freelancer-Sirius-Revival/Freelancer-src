@@ -29,15 +29,16 @@ RPCServerEquipHandle::~RPCServerEquipHandle() {
     delete Records;
 }
 
-// The list is created on the first push_back; when that allocation fails the record is
-// dropped.
+// The list is created on the first push_back; when that allocation fails the record is not
+// linked and the result is false.
 // Retail: 0x06b3a820
-void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
+bool RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
     if (Records == nullptr) {
         Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
-        if (Records == nullptr) return;
+        if (Records == nullptr) return false;
     }
     Records->push_back(record);
+    return true;
 }
 
 // A record whose allocation or hardpoint copy fails is left out, and the result is then false
@@ -136,7 +137,11 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
                 *out++ = value;
             } while (value != '\0');
         }
-        handle->PushBack(record);
+        // A record the list cannot take (address space exhausted) is left out and freed.
+        if (!handle->PushBack(record)) {
+            if (record->Hardpoint != nullptr) ::operator delete(record->Hardpoint);
+            ::operator delete(record);
+        }
     }
 }
 
@@ -263,8 +268,9 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) 
 }
 
 // The decoded records are appended to whatever handle the packet already has. A record whose
-// allocation fails is skipped; the original links a record only after its last field and leaks
-// it when a field fails; here it is linked first, so the packet frees it. Hardpoint body:
+// allocation fails fails the packet (PACKET_NO_MEMORY); the original links a record only after
+// its last field and leaks it when a field fails; here it is linked first, so the packet frees
+// it. Hardpoint body:
 // RemoteClient's original bounds-checks it before the cursor moves and returns PACKET_NO_MEMORY
 // on a failed allocation; RemoteServer's allocates first, with no prior check and no null test;
 // here both follow RemoteClient.
@@ -280,7 +286,9 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
     for (unsigned short index = 0; index < count; ++index) {
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record == nullptr) continue;
+        // The record can be missing when memory is exhausted. Its bytes would stay unread, so
+        // the packet fails, as for a missing hardpoint block.
+        if (record == nullptr) return PACKET_NO_MEMORY;
         record->ArchID = 0;
         record->Count = 0;
         record->Health = 0.0f;
@@ -290,8 +298,12 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         record->HardpointSize = 0;
         record->Hardpoint = nullptr;
         // The original links the record after its last field and leaks it when one fails; here
-        // it is linked first, so the packet frees it.
-        Equipment->PushBack(record);
+        // it is linked first, so the packet frees it. A record the list cannot take (address
+        // space exhausted) is freed and the packet fails.
+        if (!Equipment->PushBack(record)) {
+            ::operator delete(record);
+            return PACKET_NO_MEMORY;
+        }
         if (!stream.Get(&record->Count, 4)) return MarshalError;
         if (!stream.Get(&record->Health, 4)) return MarshalError;
         if (!stream.Get(&record->ArchID, 4)) return MarshalError;

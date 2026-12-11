@@ -141,8 +141,8 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The equipment and ship dealers' message for a good or ship whose "
                            "required reputation the base does not meet names that reputation "
-                           "(-100 to 100) in an English text, in place of "
-                           "reputation_too_low_ids."),
+                           "(-100 to 100), in place of reputation_too_low_ids. The text is "
+                           "English in every language version of the game."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Under the weapons and equipment filters a good no hardpoint of the "

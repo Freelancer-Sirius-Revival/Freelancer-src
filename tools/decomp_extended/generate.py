@@ -377,7 +377,9 @@ def doc_text(keys):
         "",
         "`decomp_extended.ini` holds values that the original game keeps in its code: distances, "
         "speeds, times and limits that modders change by patching the binaries. Only the decomp "
-        "reads it. Without the file or without a key every value is the original one.",
+        "reads it. Without the file or without a key every value is the default the tables below "
+        "give. Most defaults are the original's values; the section \"Defaults that differ from "
+        "the original\" of [deviations.md](../deviations.md) lists the others.",
         "",
         "*File location:* `decomp_extended.ini` in the data folder, beside the EXE "
         "(`freelancer.exe`, `FLServer.exe`), or both. When both exist both are read: the data "

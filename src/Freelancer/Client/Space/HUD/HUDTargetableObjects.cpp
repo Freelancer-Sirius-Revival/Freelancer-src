@@ -228,10 +228,10 @@ namespace
 
     // Whether the targeting cursor over a player who asked to trade or a player of the group takes
     // the contact list's colour of such a player ([Hud] player_cursor_colours).
-    bool s_PlayerCursorColours = false;
+    bool s_PlayerCursorColours = true;
 
     const DecompExtended::CKey PLAYER_CURSOR_KEYS[] = {
-        DecompExtended::Bool("Hud", "player_cursor_colours", &s_PlayerCursorColours, false,
+        DecompExtended::Bool("Hud", "player_cursor_colours", &s_PlayerCursorColours, true,
                            DecompExtended::SIDE_CLIENT,
                            "The targeting cursor over another player's ship takes the colour the "
                            "contact list gives him: purple when he has asked to trade, pink when "

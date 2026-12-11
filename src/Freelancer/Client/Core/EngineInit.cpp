@@ -74,10 +74,10 @@ namespace
     const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
 
     // Whether the [Startup] movies of freelancer.ini play ([Startup] play_movies).
-    bool s_PlayStartupMovies = true;
+    bool s_PlayStartupMovies = false;
 
     const DecompExtended::CKey STARTUP_KEYS[] = {
-        DecompExtended::Bool("Startup", "play_movies", &s_PlayStartupMovies, true,
+        DecompExtended::Bool("Startup", "play_movies", &s_PlayStartupMovies, false,
                            DecompExtended::SIDE_CLIENT,
                            "The movies that the [Startup] movie_file lines of freelancer.ini "
                            "name (the intro movies) play at start; false skips them."),
@@ -444,8 +444,11 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
         }
     }
 
+    // A window or full-screen letter on the command line sets Fullscreen; without one,
+    // [Display] mode decides.
+    mode.Fullscreen = FULLSCREEN_FROM_DISPLAY_MODE_KEY;
     mode.ApplyCmdlineOverrides(commandLine);
-    if (!SelectInitialRenderMode(g_ClientGlobals.Window, &mode, mode.Fullscreen))
+    if (!SelectStartRenderMode(g_ClientGlobals.Window, &mode))
         ShowEngineFatalError(IDS_ERR_NO_3D_VIDEO_CARD);
 
     if (!perfOptionsCurrent)

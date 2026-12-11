@@ -328,7 +328,7 @@ namespace AlchemyImpl
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
         // construction). The only implementation, in freelancer.exe, reads the name only with
-        // FL_FIX_FX_MESH_NAME.
+        // [Fixes] effect_mesh_name.
         CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void* const meshNameArg = set->MeshName.Buffer;

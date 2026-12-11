@@ -117,6 +117,9 @@ namespace
         if (args[2] != 0 && args[1] != 0) {
             wire.Size = args[1];
             wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
+            if (wire.Buffer == nullptr) {
+                return false;
+            }
         }
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -134,6 +137,9 @@ namespace
                                         unsigned int argCount) {
         PayloadCommonBuffer wire;
         wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+        if (wire.Buffer == nullptr) {
+            return false;
+        }
         wire.Size = args[2];
         wire.OwnsBuffer = 1;
         wire.Pad_0x09[0] = 0;
@@ -183,8 +189,8 @@ namespace
     // Allocate, marshal, push. marshalOverride is the IServer-direction marshaller where one
     // is needed; nullptr takes the codec table's (all of channel 3, most of channel 1). Every
     // (channel, opcode) an IServerImpl slot allocates has a marshal, so the codec lookups are
-    // not null-tested. The marshal-refused branch is the RPCMarshalFn contract (unreachable
-    // given the Payloads.h static_asserts).
+    // not null-tested. A marshal that fails (a block it cannot allocate when memory is
+    // exhausted) releases the packet.
     // -----------------------------------------------------------------------
     void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
                          const unsigned int* args, unsigned int argCount, RPCMarshalFn marshalOverride) {
@@ -224,6 +230,20 @@ namespace
     void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int a1, unsigned int a2) {
         const unsigned int args[3] = { subType, a1, a2 };
         RPCSendToServer(self, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), args, 3, nullptr);
+    }
+
+    // The Server.dll half of IServerImpl::Shutdown: the real IServer::Shutdown, then
+    // FreeLibrary (clearing the HMODULE and the chat server) and g_ServerInterface = 0.
+    void RPCShutdownServerDll() {
+        g_ServerInterface->Shutdown();
+
+        if (g_ServerDll != nullptr) {
+            FreeLibrary(g_ServerDll);
+            g_ServerDll = nullptr;
+            g_ChatServerInterface = nullptr;
+        }
+
+        g_ServerInterface = nullptr;
     }
 } // namespace
 
@@ -326,8 +346,14 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // created it already through the client proxy's startup, which registers channels 2
     // and 1.
     m_PacketFactory = RPCGetPacketFactory();
-    // Channel 3, then channel 1. Every path returns true.
-    if (m_PacketFactory != nullptr && RPCRegisterClientPackets(m_PacketFactory) == 0) {
+    // Without the factory (memory exhausted) no packet can be sent: Server.dll is shut down
+    // and freed again, as Shutdown does, and the start-up fails.
+    if (m_PacketFactory == nullptr) {
+        RPCShutdownServerDll();
+        return false;
+    }
+    // Channel 3, then channel 1. A failed registration does not fail the start-up.
+    if (RPCRegisterClientPackets(m_PacketFactory) == 0) {
         RPCRegisterCommonPackets(m_PacketFactory);
     }
     return true;
@@ -348,15 +374,7 @@ void IServerImpl::Shutdown() {
         return;
     }
 
-    g_ServerInterface->Shutdown();
-
-    if (g_ServerDll != nullptr) {
-        FreeLibrary(g_ServerDll);
-        g_ServerDll = nullptr;
-        g_ChatServerInterface = nullptr;
-    }
-
-    g_ServerInterface = nullptr;
+    RPCShutdownServerDll();
 
     // Only this copy is cleared; g_RPCConnection and the IClient proxy's copy keep the freed
     // pointer, as in retail (see Transport.h). Retail tests the pointer again here; on this
@@ -945,9 +963,13 @@ const char* IServerImpl::GetServerSig() {
 // Retail: 0x06d8f480
 void IServerImpl::DumpPacketStats(const char* name) {
     // DumpStats on the singleton (RPCGetPacketFactory), not this->m_PacketFactory -- asked
-    // afresh (a dump before Startup builds an empty registry) and untested; never forwarded
-    // to Server.dll.
-    RPCGetPacketFactory()->DumpStats(name);
+    // afresh (a dump before Startup builds an empty registry); never forwarded to Server.dll.
+    // Without a factory (memory exhausted) nothing is written.
+    CPacketFactory* const factory = RPCGetPacketFactory();
+    if (factory == nullptr) {
+        return;
+    }
+    factory->DumpStats(name);
 }
 // Retail: 0x06d8dbb0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID) {

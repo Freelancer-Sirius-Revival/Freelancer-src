@@ -33,7 +33,9 @@ extern bool g_RenderSurfaceFullscreen;
 extern bool g_RenderMgrShuttingDown;   // ShutdownRenderMgr's re-entry latch
 extern float g_RenderGamma;             // starts 1.3f; "gamma_ramp" option + [Graphics] gamma_min
 extern int g_RenderDither;             // starts 1; "DitherControl" option >= 0.3
-extern int g_RenderMipFilter;           // starts 1; "MipFilterControlCallback"
+// The mip filter of the first texture stage, set at each frame start; a D3DTEXTUREFILTERTYPE
+// ([Graphics] texture_mip_filter, which also sets the other stages' default).
+extern int g_RenderMipFilter;
 // Starts true. Cleared by RenderMgrCreateBuffers on entry and by the activation latch when a
 // fullscreen surface is re-activated; set at the end of a successful RenderMgrCreateBuffers;
 // PresentClientRenderFrame stores (SwapBuffers == 0) into it.
@@ -68,14 +70,52 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
 // 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
 // (EngineInit.cpp) and CNNPreferences::TryApplyVideoMode.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
-// Switch between full screen and a window of the current size (USER_FULLSCREEN, Alt+Enter),
-// through SetRenderModeWithFallback; a full-screen mode the device refuses leaves the game as
-// it was. False without a pipeline or a mode.
+// Alt+Enter (USER_FULLSCREEN), through SetRenderModeWithFallback: exclusive full screen or the
+// borderless window go to the framed window (from borderless at the resolution of the options
+// when it fits the monitor's work area, centred there); the framed window goes to exclusive full
+// screen when the game started in it or [Display] mode says fullscreen, else to the borderless
+// window. A mode the device refuses leaves the game in the framed window it was in. False
+// without a pipeline or a mode.
 bool ToggleRenderFullscreen();
 // InitializeEngine's first mode: a ladder of three sizes and formats
 // from mode (or, without a size, from the adapter's video memory), each tried until one
 // creates the buffers.
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
+
+// Decomp-only, the display modes.
+//
+// mode->Fullscreen as InitializeEngine passes it to SelectStartRenderMode: the command line
+// named neither a window nor full screen.
+const unsigned char FULLSCREEN_FROM_DISPLAY_MODE_KEY = 0xff;
+// InitializeEngine's display mode: mode->Fullscreen 0 (-w, +f) starts the framed window, 1 (-f)
+// exclusive full screen, FULLSCREEN_FROM_DISPLAY_MODE_KEY what [Display] mode says (borderless
+// by default). The borderless window falls back to the framed window and that to full screen,
+// each with one log line. Writes the mode it tried last to mode->Fullscreen. False when no mode
+// could be created.
+bool SelectStartRenderMode(HWND hwnd, RenderMode* mode);
+// The surface is the borderless window: a frameless window over the whole monitor of
+// [Graphics] adapter, at the monitor's size.
+bool RenderMgrIsBorderless();
+// The resolution of the options (PerfOptions.ini [Display] size): the surface size, or while
+// the borderless window runs the size of the last framed window or full-screen surface.
+void RenderMgrGetResolutionSetting(int* width, int* height);
+// The cursor stays on the surface while the game is active: exclusive full screen or the
+// borderless window. MouseSetEnabled's last argument.
+bool RenderMgrHoldsCursor();
+// The borderless window confines the Windows cursor to its rectangle (ClipCursor) exactly while
+// it is the foreground window and not minimised; otherwise a confinement it set is released. A
+// confinement Windows dropped is set again. Decided from GetForegroundWindow and IsIconic at each
+// call: when the buffers are created, on the activation, focus, size and move messages, at each
+// frame start and on the borderless window's timer (CURSOR_CLIP_TIMER_ID).
+void RenderMgrUpdateCursorClip();
+// The id of the borderless window's WM_TIMER that calls RenderMgrUpdateCursorClip, so that a
+// missed message cannot leave the confinement wrong while no frame is drawn.
+const UINT_PTR CURSOR_CLIP_TIMER_ID = 0x4442; // decomp-only
+// Releases a cursor confinement RenderMgrUpdateCursorClip set (shutdown, WM_DESTROY).
+void RenderMgrReleaseCursorClip();
+// WM_DISPLAYCHANGE: the next frame lays the borderless window out again when it no longer
+// covers its monitor exactly.
+void RenderMgrNoteDisplayChange();
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 // WinMain only presents a frame while this is set. WM_ACTIVATEAPP

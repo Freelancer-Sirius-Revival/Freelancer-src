@@ -116,11 +116,11 @@ namespace
 
     // The mouse wheel scrolls the list or text under the cursor ([Interface]
     // wheel_scrolls_lists), by WHEEL_SCROLL_LINES lines a notch.
-    bool s_WheelScrollsLists = false;
+    bool s_WheelScrollsLists = true;
     constexpr int WHEEL_SCROLL_LINES = 2;
 
     const DecompExtended::CKey WIN3D_WHEEL_KEYS[] = {
-        DecompExtended::Bool("Interface", "wheel_scrolls_lists", &s_WheelScrollsLists, false,
+        DecompExtended::Bool("Interface", "wheel_scrolls_lists", &s_WheelScrollsLists, true,
                            DecompExtended::SIDE_CLIENT,
                            "The mouse wheel scrolls the list or text under the cursor by two "
                            "lines a notch (dealer and inventory lists, the job board, info "

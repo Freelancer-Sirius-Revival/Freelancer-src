@@ -242,13 +242,17 @@ HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
     return SetAttribute(name, text);
 }
 
-// The copy is made first; when it cannot be allocated a null value is inserted.
+// The copy is made first. When it or its node cannot be allocated (memory exhausted) the
+// result is false, which ends the walk; the table's lookups read every value, so no null value
+// is linked.
 // Retail: 0x10006570
 bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* node, void* destinationIn)
 {
     (void)node;
     GunAttributeTable* const destination = static_cast<GunAttributeTable*>(destinationIn);
     GunAttribute* const copy = new (std::nothrow) GunAttribute(*attribute);
+    if (copy == nullptr)
+        return false;
 
     Node* const head = &destination->m_Buckets[destination->m_Hash(attribute->Name) & destination->m_Mask];
     Node* current = head->Next;
@@ -281,7 +285,11 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
         current = next;
     }
 
-    destination->LinkFront(copy, destination->m_Hash(copy != nullptr ? copy->Name : nullptr) & destination->m_Mask);
+    if (!destination->LinkFront(copy, destination->m_Hash(copy->Name) & destination->m_Mask))
+    {
+        delete copy;
+        return false;
+    }
     return true;
 }
 
@@ -369,11 +377,21 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     // test their ForEach report the failure.
     if (copy == nullptr)
         return false;
-    item->ForEach(GunAttributeTable::CopyAttribute, copy);
+    // An attribute or a node that cannot be allocated ends the walk the same way; the copy is
+    // freed.
+    if (!item->ForEach(GunAttributeTable::CopyAttribute, copy))
+    {
+        delete copy;
+        return false;
+    }
     copy->ID = item->ID;
     GunAttributeTable* const old = destination->Remove(item->ID);
     if (old != nullptr)
         delete old;
-    destination->LinkFront(copy, destination->m_Hash(copy->ID) & destination->m_Mask);
+    if (!destination->LinkFront(copy, destination->m_Hash(copy->ID) & destination->m_Mask))
+    {
+        delete copy;
+        return false;
+    }
     return true;
 }

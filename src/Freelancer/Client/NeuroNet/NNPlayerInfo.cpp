@@ -65,7 +65,7 @@ namespace
         "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
     // Outside single player the worth row is shown (the next-level row stays hidden).
-    bool s_ShowWorthInMultiplayer = false;
+    bool s_ShowWorthInMultiplayer = true;
 
     // The groups the constructor gives visit flags 0x41, separated by commas
     // ([PlayerInfo] always_listed_factions).
@@ -73,7 +73,7 @@ namespace
 
     const DecompExtended::CKey PLAYER_INFO_KEYS[] = {
         DecompExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
-                           false, DecompExtended::SIDE_CLIENT,
+                           true, DecompExtended::SIDE_CLIENT,
                            "The player information page shows the player's worth in "
                            "multiplayer too."),
         DecompExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,

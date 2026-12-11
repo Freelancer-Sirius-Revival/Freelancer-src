@@ -797,9 +797,6 @@
     <ClInclude Include="..\..\include\Common\StrafeDir.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\Decomp\OptionalFixes.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\include\Common\RoomData.h">
       <Filter>Public Headers</Filter>
     </ClInclude>

@@ -22,7 +22,6 @@
 #include "Common/INIReader.h"
 #include "Common/PlayerStartStates.h"
 #include "Common/DecompExtended.h"
-#include "Decomp/OptionalFixes.h" // FL_FIX_CAMERA_MOTION_FRAME_RATE
 #include "Core/FrameTimer.h"
 #include "Space/Letterbox.h"
 #include "DACOM/DACOM.h"
@@ -72,6 +71,21 @@ namespace
     };
 
     DecompExtended::CRegistration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
+
+    // TurnAndPlace scales the camera's turn limits to the frame time ([Fixes]
+    // camera_motion_any_frame_rate); off, they apply per frame.
+    bool s_FixCameraMotionAnyFrameRate = true;
+
+    const DecompExtended::CKey CAMERA_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "camera_motion_any_frame_rate",
+                             &s_FixCameraMotionAnyFrameRate, true, DecompExtended::SIDE_CLIENT,
+                             "The original limits the turn of the third-person camera per frame, "
+                             "so the camera follows the ship faster at a higher frame rate. On, "
+                             "the limits are scaled to the frame time: the camera sways at every "
+                             "frame rate as it does at 60 frames per second."),
+    };
+
+    DecompExtended::CRegistration s_CameraFixKeysRegistration(CAMERA_FIX_KEYS);
 
     // The math engine the cockpit cameras share, acquired on first use; the original repeats
     // the test before every engine call in Solve().
@@ -884,15 +898,15 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
     // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
     // in m_PrevAngularRate.
-#if FL_FIX_CAMERA_MOTION_FRAME_RATE
-    // Both limits are per frame at 60 frames per second; scaled to this frame's length.
-    const float frameScale = 60.0f * deltaSeconds;
-    const float angularAcceleration = m_AngularAcceleration * frameScale;
-    const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
-#else
-    const float angularAcceleration = m_AngularAcceleration;
-    const float angularSlerpMultiplier = m_AngularSlerpMultiplier;
-#endif
+    float angularAcceleration = m_AngularAcceleration;
+    float angularSlerpMultiplier = m_AngularSlerpMultiplier;
+    if (s_FixCameraMotionAnyFrameRate)
+    {
+        // Both limits are per frame at 60 frames per second; scaled to this frame's length.
+        const float frameScale = 60.0f * deltaSeconds;
+        angularAcceleration = m_AngularAcceleration * frameScale;
+        angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
+    }
     const double invDt = 1.0f / static_cast<double>(deltaSeconds);
     const float invDtStored = static_cast<float>(invDt);
     double rate = invDt * angle;

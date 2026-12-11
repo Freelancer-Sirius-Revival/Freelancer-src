@@ -714,7 +714,9 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
     // Windowed (m_Mode.Fullscreen == 0): the source rect is the window's client area in screen
     // coordinates: SetRect from the mode size with m_Hwnd, or from m_WindowX/Y/W/H with
     // m_WindowOverride when that is set; then GetClientRect overwrites it and
-    // MapWindowPoints(window, 0, rect, 2) maps it. Fullscreen passes no rect.
+    // MapWindowPoints(window, 0, rect, 2) maps it. The front buffer copy holds the adapter's
+    // monitor only, so the rect is moved by that monitor's top left corner (0, 0 on the main
+    // monitor). Fullscreen passes no rect.
     RECT clientRect;
     RECT* sourceRect = nullptr;
     if (m_Mode.Fullscreen == 0)
@@ -733,6 +735,10 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
         }
         GetClientRect(window, sourceRect);
         MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(sourceRect), 2);
+        MONITORINFO monitor;
+        monitor.cbSize = sizeof(monitor);
+        if (GetMonitorInfoA(m_D3D->GetAdapterMonitor(m_AdapterIndex), &monitor))
+            OffsetRect(sourceRect, -monitor.rcMonitor.left, -monitor.rcMonitor.top);
     }
     hr = Rp9SaveSurfaceToFileA(fileName,
                                (D3DXIMAGE_FILEFORMAT)(formats[formatIndex].Format),

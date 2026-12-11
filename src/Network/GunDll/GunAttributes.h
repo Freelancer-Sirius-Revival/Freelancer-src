@@ -76,10 +76,11 @@ public:
     HRESULT SetAttributeInt(const char* name, int value);
 
     // A ForEach visitor that copies attribute into the table destination, replacing
-    // an attribute of the same name. Always true.
+    // an attribute of the same name. False when the copy or its node cannot be allocated,
+    // which ends the walk; true otherwise.
     static bool __stdcall CopyAttribute(GunAttribute* attribute, Node* node, void* destination);
     // Copies every attribute of source into this table (CopyAttribute over source). E_FAIL
-    // when a copy stops the walk, which CopyAttribute never does.
+    // when a copy stops the walk (memory exhausted).
     HRESULT CopyFrom(GunAttributeTable* source);
 
     // The lookup the attribute functions inline: the first value
@@ -115,7 +116,7 @@ public:
     bool Insert(GunAttributeTable* item);
 
     // A ForEach visitor of an item list that copies item, all its attributes included, into
-    // the list destination, replacing the item of the same id. False when the copy cannot be
-    // allocated, which ends the walk; true otherwise.
+    // the list destination, replacing the item of the same id. False when the copy, one of its
+    // attributes or a node cannot be allocated, which ends the walk; true otherwise.
     static bool __stdcall CopyItem(GunAttributeTable* item, Node* node, void* destination);
 };

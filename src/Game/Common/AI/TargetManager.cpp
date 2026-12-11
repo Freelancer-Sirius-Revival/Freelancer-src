@@ -19,7 +19,6 @@
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "Common/DecompExtended.h"
-#include "Decomp/OptionalFixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 
 #include <cstdlib>
 #include <cstring>
@@ -171,6 +170,9 @@ namespace
     // Whether a player candidate matches an attack preference tier as FIGHTER | FREIGHTER
     // whatever ship he flies.
     bool s_PlayerMatchesAsFighterFreighter = true;
+    // SelectAttackCandidate examines the candidate that slides into the slot of a dropped
+    // player ([Fixes] npc_attack_candidate_check); off, it steps past it.
+    bool s_FixNpcAttackCandidateCheck = false;
 
     // The radius of UpdateAttackTargetOverride's neighbour scans, and its two-thirds and
     // one-third parts that JobParams.RangeThreshold selects.
@@ -214,6 +216,13 @@ namespace
                            "A player's ship matches an NPC's attack_preference entries as a "
                            "fighter or freighter whatever it is; false matches it by its own "
                            "ship type."),
+        DecompExtended::Bool("Fixes", "npc_attack_candidate_check", &s_FixNpcAttackCandidateCheck,
+                             false, DecompExtended::SIDE_SERVER,
+                             "When an NPC passes over a player that more than "
+                             "player_enemy_clamp_max enemies target, the original does not "
+                             "examine the next candidate, so that player escapes both clamp "
+                             "limits. On, he is examined: in multiplayer with several players, "
+                             "attackers spread a little more evenly between them."),
     };
 
     DecompExtended::CRegistration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
@@ -661,15 +670,15 @@ AITarget* CTargetManager::SelectAttackCandidate(
                                  (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
                     --matchCount;
                     m_PlayerOverClampDropped = true;
-#if FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
                     // The original steps i forward after the shift, so the candidate moved into
-                    // slot i escapes the clamp test. This re-examines it.
-                    --i;
-                    continue;
-#else
-                    // Retail: i is not stepped back, so the candidate shifted into slot i is
-                    // skipped.
-#endif
+                    // slot i escapes the clamp test, and the minimum test below sees the
+                    // dropped player's count. [Fixes] npc_attack_candidate_check examines the
+                    // moved candidate instead.
+                    if (s_FixNpcAttackCandidateCheck)
+                    {
+                        --i;
+                        continue;
+                    }
                 }
             }
 

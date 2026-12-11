@@ -73,8 +73,8 @@ private:
     EffectArch* m_ConstEffectArch;              // munition companion's const effect, AddRef'd
     Archetype::Explosion* m_MunitionExplosion;   // munition explosion_arch, AddRef'd
     CParticleEffect* m_MuzzleEffect;             // live particle (PlayMuzzleFX)
-    // With FL_FIX_FLASH_EVERY_BARREL the live particles of barrels 1 and up (PlayBarrelFlashes),
-    // null where none plays; empty otherwise.
+    // With [Fixes] muzzle_flash_every_barrel the live particles of barrels 1 and up
+    // (PlayBarrelFlashes), null where none plays; empty otherwise.
     std::vector<CParticleEffect*> m_BarrelFlashes;
     EffectArch* m_DefaultEffectArch;            // "multi_sparks02"
     // The effect companion {arch, sound source, effect, light} the Update fills with
@@ -132,7 +132,7 @@ public:
     void PlayMuzzleFX();
 
 private:
-    // FL_FIX_FLASH_EVERY_BARREL: the flash particle at barrels 1 and up as well, each
+    // [Fixes] muzzle_flash_every_barrel: the flash particle at barrels 1 and up as well, each
     // replacing the one that barrel showed before.
     void PlayBarrelFlashes(Archetype::CCliLauncherArchetype* companion);
     // The barrel flashes stopped and released (attached to nothing first when detach is set).

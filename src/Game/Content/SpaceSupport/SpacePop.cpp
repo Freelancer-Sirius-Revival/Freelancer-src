@@ -22,7 +22,6 @@
 #include "Server/Controller.h"
 #include "X86Math/X86Math.h"
 #include "Decomp/BitCast.h"
-#include "Decomp/OptionalFixes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -72,6 +71,23 @@ namespace
     };
 
     DecompExtended::CRegistration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
+
+    // An exclusion sphere applies only in its system ([Fixes] population_sphere_per_system);
+    // off, at its coordinates in every system.
+    bool s_FixPopulationSpherePerSystem = true;
+
+    const DecompExtended::CKey POP_SPHERE_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "population_sphere_per_system",
+                             &s_FixPopulationSpherePerSystem, true, DecompExtended::SIDE_SERVER,
+                             "The original keeps random NPC traffic out of a 10 km sphere around "
+                             "a random mission's targets at those coordinates in every system. "
+                             "On, the sphere applies only in the mission's system: in "
+                             "multiplayer, players in other systems near the same coordinates "
+                             "get traffic again. Story missions' spheres apply everywhere "
+                             "either way."),
+    };
+
+    DecompExtended::CRegistration s_PopSphereFixKeysRegistration(POP_SPHERE_FIX_KEYS);
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;
@@ -879,17 +895,13 @@ bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* pos
 namespace
 {
     // The record test of SpacePopAddExclusionSphere and SpacePopRemoveExclusionSphere: each
-    // coordinate within 0.01, then the radius within 1. With FL_FIX_POP_SPHERE_SYSTEM the
-    // system has to match as well.
+    // coordinate within 0.01, then the radius within 1. With s_FixPopulationSpherePerSystem
+    // the system has to match as well.
     bool SphereMatches(SpacePopExclusionSphere const& sphere, unsigned int systemID, float x,
                        float y, float z, float radius)
     {
-#if FL_FIX_POP_SPHERE_SYSTEM
-        if (sphere.SystemID != systemID)
+        if (s_FixPopulationSpherePerSystem && sphere.SystemID != systemID)
             return false;
-#else
-        (void)systemID;
-#endif
         double const deltaX = (double)sphere.x - (double)x;
         if (!(deltaX * deltaX <= (double)0.0001f))
             return false;
@@ -906,7 +918,8 @@ namespace
 
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID)
 {
-#if FL_FIX_POP_SPHERE_SYSTEM
+    if (!s_FixPopulationSpherePerSystem)
+        return g_SpacePopExclusionSpheres;
     std::vector<SpacePopExclusionSphere> spheres;
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
@@ -915,10 +928,6 @@ std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int system
             spheres.push_back(sphere);
     }
     return spheres;
-#else
-    (void)systemID;
-    return g_SpacePopExclusionSpheres;
-#endif
 }
 
 // Retail: 0x06f5a840

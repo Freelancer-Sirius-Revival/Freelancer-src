@@ -91,7 +91,6 @@
     <ClInclude Include="..\..\include\Common\ThornScript.h" />
     <ClInclude Include="..\..\include\Common\Hardpoint.h" />
     <ClInclude Include="..\..\include\Common\StrafeDir.h" />
-    <ClInclude Include="..\..\include\Decomp\OptionalFixes.h" />
     <ClInclude Include="..\..\include\Common\RoomData.h" />
     <ClInclude Include="..\..\include\Common\BaseProperties.h" />
     <ClInclude Include="..\..\include\Common\EquipDesc.h" />

@@ -94,11 +94,11 @@ namespace
 
     // Whether a base caps the frame rate by the performance slider ([Graphics]
     // base_fps_cap_from_slider).
-    bool s_BaseFpsCapFromSlider = true;
+    bool s_BaseFpsCapFromSlider = false;
 
     const DecompExtended::CKey GAMEFLOW_KEYS[] = {
         DecompExtended::Bool("Graphics", "base_fps_cap_from_slider", &s_BaseFpsCapFromSlider,
-                           true, DecompExtended::SIDE_CLIENT,
+                           false, DecompExtended::SIDE_CLIENT,
                            "In a base, and in its cutscenes, the frame rate is capped at 20 or "
                            "30 frames per second while the performance setting fps_20_cap or "
                            "fps_30_cap of rtcslider.ini is in force; false keeps max_fps there "
