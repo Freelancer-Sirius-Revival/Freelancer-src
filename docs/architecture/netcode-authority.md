@@ -26,7 +26,11 @@ In a multiplayer game of Freelancer each player's game (the *client*) flies its 
 
 The split makes the player's own flying and shooting take effect at once on his screen, and it spares the server the rounds of every player's guns. Its costs are lag effects (the shooter's picture decides a hit, NPCs shoot at where the server last heard a ship was) and trust: the original server acts on whatever a client reports. The decomp's server tests each report against its own data, ignores reports that a stock client cannot send, and logs reports whose rates, ranges or speeds exceed what the server computes. It keeps the original's cheat detector, which runs when a player leaves a base.
 
-<!-- media: fight-deciders -->
+:::media media/netcode-authority/fight_deciders.png
+caption: Multiplayer, Li01: the player fires at a hostile weapons platform under the game's camera. The player's rounds (green, 12 in view) exist only on his client, which decides their hits and reports them; the platform's rounds (red, 3 in view) are simulated on the server, which decides their hits, and the client draws copies of them
+alt: A chase view of the player's ship firing; green circles mark its rounds flying ahead, red circles mark the platform's rounds on the left, with a callout on one of each
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
+:::
 
 ## The split at a glance
 
@@ -226,7 +230,11 @@ The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The
 
 Docking is the server's decision in multiplayer. The client's dock request goes to `Content.dll`, which grants a port and puts the ship in the solar's dock queue ([Docking at a base](#/trail/docking-at-a-base)); the server lands the ship when its mount point is inside the port's docking sphere. A docking ring's ports are spheres of 40 m around `HpDockMountA` and `HpDockMountB` (`dock_ring` in `DATA/SOLAR/solararch.ini`). The stock client sends its own landing report only in single player; the decomp's server takes one in multiplayer only from a ship that is in a dock queue and inside the docking sphere, and lands it at that solar's base ([[Server::IServerImpl::Dock]]).
 
-<!-- media: dock-sphere -->
+:::media media/netcode-authority/dock_sphere.png
+caption: Planet Manhattan's docking ring from the side, the player's ship 153 m from the landing port on its approach after a dock request (single player; the geometry is the same in multiplayer). The docking spheres of 40 m around HpDockMountA and HpDockMountB lie side by side between the ring's arms; in multiplayer the server lands a ship of its dock queue once the ship's mount point is inside the sphere of its port
+alt: A docking ring seen from the side with two overlapping cyan circles between its arms, and a small ship marked you to the left with a yellow arrow labelled 153 m pointing into the circles
+recipe: tools/harnesses/fl_probe/scenarios/scene_dock_sphere.ini
+:::
 
 Launching is the server's as well: [[Server::IServerImpl::PlayerLaunch]] takes the launch point from the base, creates the ship from the character the server holds and gives it launch invincibility. A trade lane trip starts with the client's announcement; the server checks that the ship is the sender's, passes the lane on to the other players and stops measuring the ship's speed while it is in the lane.
 
@@ -269,7 +277,11 @@ Every client sees the other ships where they were a moment ago: at least the tim
 - **An NPC shooting a player** aims and hits on the server, at the server's copy of the ship, which trails the ship on the player's screen. On the player's screen an NPC's round can pass the ship while the server counts a hit, or touch it while the server counts a miss. The player's own screen has no say: the client's copy of an NPC round only plays effects.
 - **Zones and tractor beams** use the server's copy as well, so a ship that has just left a radiation field on its own screen can still take its damage until the next position report reaches the server.
 
-<!-- media: server-copy-lag -->
+:::media media/netcode-authority/server_copy_lag.png
+caption: The server's copy of the player's ship (red) 61 m from the ship as the player's client flies it (green), while the hostile platform's rounds (orange) fly at the ship. For the picture only one of the client's position reports a second is let through; with every report sent the gap in the same manoeuvre stays under 2 m at loopback latency. The platform aims at and hits the server's copy
+alt: A chase view of a small ship on the right with a green box, a red box 61 m to its left joined by a red line, the weapons platform between them and a bright round flying past
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
+:::
 
 ### The client's word
 

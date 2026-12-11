@@ -29,7 +29,11 @@ pipeline_test: false
 - A client sees NPCs within 2500 m of its ship, other players within 5000 m and group mates within 10000 m. Beyond that the server removes the object from the client.
 - In single player none of this runs: the client and the server share the same objects.
 
-<!-- media: server-and-client-view -->
+:::media media/netcode-ship-updates/server_and_client_view.png
+caption: One moment as the client draws it and as the server has it: two NPC ships near Planet Manhattan, multiplayer on one machine with 250 ms added to every message the client receives. The client draws each ship (green) 27 m and 35 m behind the position the server holds for it at the same moment (red); at loopback latency without the added delay the two boxes lie 2 to 4 m apart
+alt: Two small ships flying right past a planet, each with a green box on the ship and a red box some way ahead of it, joined by red lines labelled 27 m and 35 m
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
+:::
 
 ## Who flies which ship
 
@@ -125,7 +129,11 @@ What this means in flight:
 - A ship that accelerates, slows or turns sends an update as soon as the prediction is 2 m or 29 degrees off. The test runs every frame, so the frame rate decides how soon after the threshold the update leaves, and two updates can be one frame apart.
 - A newly created ship has no sample in its prediction, which then stands at the origin of the system, so the client sends its first update on the first frame.
 
-<!-- media: update-timeline -->
+:::media media/netcode-ship-updates/update_timeline_pair.png
+caption: When the client sends an update, from above: the same 50 s of flight south from Planet Manhattan (15 s straight, 10 s with a steering key held, 15 s straight, engine kill on and off 5 s apart), a dot where each update left. Left, a build without pacing: 19 updates, up to 9.9 s apart in straight flight and bunched where the course changes. Right, the decomp's paced client: 34 updates, 2.0 s apart in straight flight
+alt: Two top-down views of the same dotted track; on the left few yellow dots labelled 5.0 s and 9.9 s with clusters at the bends, on the right evenly spaced dots labelled 2.0 s with clusters at the bends
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
+:::
 
 ### Paced updates
 
@@ -201,7 +209,11 @@ caption: Phase 3: out of view, owned by a player, or tested against the client's
 
 An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. With `[Visibility] object_events_in_view_only = true` (the default) the client hears of damage, comms, explosions, jumps and group changes only for objects within these distances.
 
-<!-- media: view-distances-overview -->
+:::media media/netcode-ship-updates/view_distances_overview.png
+caption: Near Planet Manhattan from above, 6 km around the player's ship, about 30 s after the launch with random population on: the 8 NPC ships within 2,500 m exist on the client (green); 5 more ships the server has farther out are not created on it (grey). The 5,000 m sphere is the distance for other players' ships
+alt: A top-down view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player; green boxes inside the yellow circle, grey boxes labelled server only outside it
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
+:::
 
 ### Near and far
 
@@ -238,7 +250,16 @@ caption: The client's handler of UPDATEOBJECT
 
 The server's observer runs the same code for each of its records, so it knows how far each client's picture of an NPC has drifted.
 
-<!-- media: trailing-marker-clip -->
+:::media media/netcode-ship-updates/trailing_marker.mp4
+caption: The server's copy of the player's ship (red) between updates, with the client's updates held back to one a second for the demonstration: the player steers left and right at full throttle while a hostile weapons platform fires, and the copy runs on its curve, away from the ship (green), until the next update pulls it back
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
+:::
+
+:::media media/netcode-ship-updates/trailing_pair.png
+caption: The same manoeuvre in two runs, 4 s into it: with the updates as the client sends them the server's copy is 1.6 m from the ship, with one update a second let through 61 m
+alt: Two chase views of a small ship; on the left the green and red boxes overlap, on the right a red line of 61 m joins the ship to a red box far to its left
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
+:::
 
 ## Latency and lost packets
 
@@ -249,7 +270,11 @@ The server's observer runs the same code for each of its records, so it knows ho
 
 The player's own ship is not affected: it moves by the client's own physics, and the server corrects nothing.
 
-<!-- media: latency-pair -->
+:::media media/netcode-ship-updates/latency_pair.png
+caption: The same scene in two runs: left at loopback latency, where the client draws NPC ships 2 to 4 m behind the server's positions; right with 250 ms added to every message the client receives, where two ships at about 110 m/s are drawn 25 m and 31 m behind
+alt: Two views of NPC ships near a planet; on the left the green and red boxes nearly coincide, on the right red lines of 25 m and 31 m lead from each ship to its red box ahead
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
+:::
 
 ## Launch, trade lanes, docking, jumps and death
 

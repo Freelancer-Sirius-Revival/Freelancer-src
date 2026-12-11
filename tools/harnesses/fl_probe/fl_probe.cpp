@@ -521,6 +521,15 @@ struct ProbeConfig {
     // ship_position_log = <ms>: `ship_pos` trace lines with the player ship's position every
     // that many real milliseconds, stamped with the wall clock (ShipPositionLogTick).
     int shipPositionLogMs = 0;
+    // server_objects = true: the server writes the position of every ship into shared memory
+    // each tick (ServerObjectsTick), which the client's markers and places read.
+    bool serverObjects = false;
+    // hold_updates = <s> (client): an UPDATEOBJECT is dropped unless the last one sent is at
+    // least that old (HookDpClientSend).
+    double holdUpdatesSeconds = 0.0;
+    // receive_delay_ms = <ms> (client): every received DirectPlay message reaches the game that
+    // much later, in order (HookDpnMessageHandler, ReceiveDelayThread).
+    int receiveDelayMs = 0;
     // server_window_capture = <s>: FLServer's window and status bar every that many real
     // seconds (ServerWindowWatchThread).
     double serverWindowCaptureSeconds = 0.0;
@@ -960,6 +969,14 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
     } else if (key == "ship_position_log") {
         const int ms = std::atoi(val.c_str());
         cfg.shipPositionLogMs = ms > 0 ? ms : 0;
+    } else if (key == "server_objects") {
+        cfg.serverObjects = ParseBool(val, false);
+    } else if (key == "hold_updates") {
+        const double seconds = std::atof(val.c_str());
+        cfg.holdUpdatesSeconds = seconds > 0.0 ? seconds : 0.0;
+    } else if (key == "receive_delay_ms") {
+        const int ms = std::atoi(val.c_str());
+        cfg.receiveDelayMs = ms > 0 ? ms : 0;
     } else if (key == "server_window_capture") {
         const double seconds = std::atof(val.c_str());
         cfg.serverWindowCaptureSeconds = seconds > 0.0 ? seconds : 0.0;
@@ -2808,6 +2825,83 @@ void CountGameEvent(const std::string& name);
 // Logs the session-level DirectPlay messages as `dplay_message` and counts each under
 // `dplay.<kind>` for wait_event. The answers to the client's host enumeration reach a handler the
 // probe does not wrap; HookOnAddHost counts them.
+// receive_delay_ms (client): DPN_MSGID_RECEIVE messages are copied and handed to the game's
+// handler by ReceiveDelayThread that much later, in the order they came. DirectPlay keeps its
+// own buffer (the hook returns S_OK); the game's handler gets a copy of the data without a buffer
+// handle, so DALib returns no buffer for it. The copies are kept until the process ends. Delivery
+// stops once the quit is posted.
+constexpr DWORD kDpnMsgReceive = 0xFFFF0011;
+double WallClockMs();
+struct DelayedReceive {
+    double dueMs;
+    void* context;
+    FnDpnMessageHandler handler;
+    unsigned char header[64];
+};
+SRWLOCK g_DelayedReceiveLock = SRWLOCK_INIT;
+std::deque<DelayedReceive> g_DelayedReceives;
+HANDLE g_DelayedReceiveThread = nullptr;
+volatile LONG g_DelayedReceiveCount = 0;
+
+DWORD WINAPI ReceiveDelayThread(void*) {
+    for (;;) {
+        DelayedReceive item = {};
+        bool due = false;
+        AcquireSRWLockExclusive(&g_DelayedReceiveLock);
+        if (!g_DelayedReceives.empty() && g_DelayedReceives.front().dueMs <= WallClockMs()) {
+            item = g_DelayedReceives.front();
+            g_DelayedReceives.pop_front();
+            due = true;
+        }
+        ReleaseSRWLockExclusive(&g_DelayedReceiveLock);
+        if (g_QuitPosted) {
+            return 0;
+        }
+        if (!due) {
+            Sleep(1);
+            continue;
+        }
+        __try {
+            item.handler(item.context, kDpnMsgReceive, item.header);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        }
+    }
+}
+
+bool DelayReceive(void* context, FnDpnMessageHandler original, const void* message) {
+    const auto* words = static_cast<const DWORD*>(message);
+    const DWORD headerSize = (std::min)(static_cast<DWORD>(64), words[0]);
+    // DPNMSG_RECEIVE: dwSize, dpnidSender, pvPlayerContext, pReceiveData, dwReceiveDataSize,
+    // hBufferHandle, ...
+    if (headerSize < 24) {
+        return false;
+    }
+    DelayedReceive item = {};
+    item.dueMs = WallClockMs() + g_Config.receiveDelayMs;
+    item.context = context;
+    item.handler = original;
+    std::memcpy(item.header, message, headerSize);
+    const DWORD dataSize = words[4];
+    auto* copy = new unsigned char[dataSize > 0 ? dataSize : 1];
+    if (dataSize > 0) {
+        std::memcpy(copy, reinterpret_cast<const void*>(static_cast<uintptr_t>(words[3])), dataSize);
+    }
+    unsigned char* const data = copy;
+    std::memcpy(item.header + 12, &data, sizeof(data));
+    const DWORD noHandle = 0;
+    std::memcpy(item.header + 20, &noHandle, sizeof(noHandle));
+    AcquireSRWLockExclusive(&g_DelayedReceiveLock);
+    g_DelayedReceives.push_back(item);
+    if (g_DelayedReceiveThread == nullptr) {
+        g_DelayedReceiveThread = CreateThread(nullptr, 0, &ReceiveDelayThread, nullptr, 0, nullptr);
+    }
+    ReleaseSRWLockExclusive(&g_DelayedReceiveLock);
+    if (InterlockedIncrement(&g_DelayedReceiveCount) == 1) {
+        WriteLogLine("\"event\":\"receive_delay\",\"ms\":" + std::to_string(g_Config.receiveDelayMs));
+    }
+    return true;
+}
+
 HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
     FnDpnMessageHandler original = nullptr;
     AcquireSRWLockShared(&g_DpnHandlerLock);
@@ -2817,6 +2911,10 @@ HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
         }
     }
     ReleaseSRWLockShared(&g_DpnHandlerLock);
+    if (type == kDpnMsgReceive && original != nullptr && g_Config.receiveDelayMs > 0 && g_ProbeRole == "client" &&
+        message != nullptr && DelayReceive(context, original, message)) {
+        return S_OK;
+    }
     const HRESULT result = original != nullptr ? original(context, type, message) : E_FAIL;
     const auto* words = static_cast<const DWORD*>(message);
     char msg[640];
@@ -3297,20 +3395,146 @@ uint32_t Fnv1a(const unsigned char* data, unsigned long size) {
     return hash;
 }
 
+// UPDATEOBJECT (packet id 0x0101): the state byte, then the object id (bytes 3 to 6) and the
+// position (three floats, bytes 7 to 18).
+constexpr unsigned int kPacketUpdateObject = 0x0101;
+
+unsigned int PacketId(const unsigned char* bytes, unsigned long size) {
+    return (bytes != nullptr && size >= 2) ? static_cast<unsigned int>(bytes[0] | (bytes[1] << 8)) : 0u;
+}
+
+unsigned int PacketObjectId(const unsigned char* bytes, unsigned long size) {
+    unsigned int obj = 0;
+    if (size >= 7) {
+        std::memcpy(&obj, bytes + 3, sizeof(obj));
+    }
+    return obj;
+}
+
+// UTC milliseconds (GetSystemTimePreciseAsFileTime, which the virtual clock leaves alone).
+double WallClockMs() {
+    FILETIME ft = {};
+    GetSystemTimePreciseAsFileTime(&ft);
+    const unsigned long long ticks = (static_cast<unsigned long long>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+    return static_cast<double>(ticks / 10ULL - 11644473600000000ULL) / 1000.0;
+}
+
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
-    const unsigned int id = (bytes != nullptr && size >= 2) ? static_cast<unsigned int>(bytes[0] | (bytes[1] << 8)) : 0u;
-    char body[160];
-    std::snprintf(body, sizeof(body),
-                  "\"event\":\"packet\",\"side\":\"%s\",\"to\":%d,\"id\":%u,\"size\":%lu,\"hash\":\"%08x\"",
-                  side, receiver, id, size, bytes != nullptr ? Fnv1a(bytes, size) : 0u);
+    const unsigned int id = PacketId(bytes, size);
+    char body[200];
+    int n = std::snprintf(body, sizeof(body),
+                          "\"event\":\"packet\",\"side\":\"%s\",\"to\":%d,\"id\":%u,\"size\":%lu,\"hash\":\"%08x\"",
+                          side, receiver, id, size, bytes != nullptr ? Fnv1a(bytes, size) : 0u);
+    if (id == kPacketUpdateObject && size >= 7 && n > 0 && n < static_cast<int>(sizeof(body))) {
+        std::snprintf(body + n, sizeof(body) - n, ",\"obj\":%u", PacketObjectId(bytes, size));
+    }
     WriteTraceLine(body);
 }
 
+// The client's own position reports as sent (marker sent_updates; the id of the client's ship
+// for the places and markers of a multiplayer client).
+struct SentUpdate {
+    ULONGLONG ms;  // ProbeClockMs at the send
+    float pos[3];
+};
+SRWLOCK g_SentUpdatesLock = SRWLOCK_INIT;
+std::vector<SentUpdate> g_SentUpdates;
+volatile LONG g_SentUpdatesHeld = 0;
+unsigned int g_ClientOwnShip = 0;
+double g_LastUpdateSentWallMs = 0.0;
+ULONGLONG ProbeClockMs();
+
 bool __fastcall HookDpClientSend(void* self, void* unused, unsigned char* data, unsigned long size) {
+    if (PacketId(data, size) == kPacketUpdateObject && size >= 19) {
+        const double now = WallClockMs();
+        // hold_updates: the update is dropped (the caller sees a sent message) unless the last
+        // one sent is at least that old.
+        if (g_Config.holdUpdatesSeconds > 0.0 && g_LastUpdateSentWallMs > 0.0 &&
+            now - g_LastUpdateSentWallMs < g_Config.holdUpdatesSeconds * 1000.0) {
+            InterlockedIncrement(&g_SentUpdatesHeld);
+            return true;
+        }
+        g_LastUpdateSentWallMs = now;
+        SentUpdate u = {ProbeClockMs(), {}};
+        std::memcpy(u.pos, data + 7, sizeof(u.pos));
+        AcquireSRWLockExclusive(&g_SentUpdatesLock);
+        g_ClientOwnShip = PacketObjectId(data, size);
+        if (g_SentUpdates.size() < 100000) {
+            g_SentUpdates.push_back(u);
+        }
+        ReleaseSRWLockExclusive(&g_SentUpdatesLock);
+    }
     TracePacket("client", 0, data, size);
     return g_RealDpClientSend(self, unused, data, size);
+}
+
+// server_objects = true: the server's ships in shared memory (a named file mapping of this
+// session, no socket). The server writes every tick; the client reads the newest block. A
+// writer makes `seq` odd while it writes and even when done.
+struct SharedServerObject {
+    unsigned int id;
+    unsigned int typeBits;
+    float pos[3];
+    float vel[3];  // m/s, pub::SpaceObj::GetMotion
+};
+constexpr int kSharedServerObjectsMax = 2048;
+struct SharedServerObjects {
+    volatile LONG seq;
+    LONG count;
+    double wallMs;  // WallClockMs at the write
+    unsigned int playerShip;
+    unsigned int tick;
+    SharedServerObject objects[kSharedServerObjectsMax];
+};
+constexpr const char* kSharedServerObjectsName = "Local\\fl_probe_server_objects";
+
+SharedServerObjects* OpenSharedServerObjects(bool create) {
+    static SharedServerObjects* s_View = nullptr;
+    static bool s_Tried = false;
+    if (s_View != nullptr || (s_Tried && !create)) {
+        return s_View;
+    }
+    s_Tried = true;
+    HANDLE mapping = create ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                                 sizeof(SharedServerObjects), kSharedServerObjectsName)
+                            : OpenFileMappingA(FILE_MAP_READ, FALSE, kSharedServerObjectsName);
+    if (mapping == nullptr) {
+        if (!create) {
+            s_Tried = false;  // the client tries again until the server has made the mapping
+        }
+        return nullptr;
+    }
+    s_View = static_cast<SharedServerObjects*>(
+        MapViewOfFile(mapping, create ? FILE_MAP_WRITE : FILE_MAP_READ, 0, 0, sizeof(SharedServerObjects)));
+    return s_View;
+}
+
+// A consistent copy of the newest block; false without one.
+bool ReadSharedServerObjects(SharedServerObjects& out) {
+    SharedServerObjects* view = OpenSharedServerObjects(false);
+    if (view == nullptr) {
+        return false;
+    }
+    for (int attempt = 0; attempt < 8; ++attempt) {
+        const LONG before = view->seq;
+        if ((before & 1) != 0) {
+            Sleep(0);
+            continue;
+        }
+        MemoryBarrier();
+        out.count = (std::min)(view->count, static_cast<LONG>(kSharedServerObjectsMax));
+        out.wallMs = view->wallMs;
+        out.playerShip = view->playerShip;
+        out.tick = view->tick;
+        std::memcpy(out.objects, view->objects, sizeof(SharedServerObject) * (std::max)(0L, out.count));
+        MemoryBarrier();
+        if (view->seq == before) {
+            return before != 0;
+        }
+    }
+    return false;
 }
 
 bool __fastcall HookDpProxySend(void* self, void* unused, void* data, unsigned long size) {
@@ -3332,6 +3556,7 @@ bool __fastcall HookDpProxySend(void* self, void* unused, void* data, unsigned l
 using FnGiveClientRunPermission = void(__cdecl*)();
 FnGiveClientRunPermission g_RealGiveClientRunPermission = nullptr;
 void ServerTick();
+void ServerObjectsTick();
 
 void __cdecl HookGiveClientRunPermission() {
     ServerTick();
@@ -10430,6 +10655,7 @@ void ServerTick() {
     }
     MissileTick();
     ServerSideTick();
+    ServerObjectsTick();
     if (g_Config.serverBusyMs > 0.0 && (g_TotalFrames % 2) == 0) {
         LARGE_INTEGER start = {};
         LARGE_INTEGER now = {};
@@ -15095,7 +15321,253 @@ std::string NicknameForId(unsigned int id) {
     return it == g_SceneNicknames.end() ? std::string() : it->second;
 }
 
+// ---- Objects of Common.dll (a multiplayer client's own objects; the server's ships) ----
+//
+// CObject::FindFirst and FindNext (Common.dll exports) walk the list of one object class. The
+// fields read are fixed by the layout asserts of src/include/Common/Object.h and Simple.h: the
+// orientation at +0x08, the position at +0x2c, the id at +0xb0 and the type bits at +0xe0. The
+// owner of a gun round or missile comes from CProjectile::GetOwner. In a multiplayer client
+// these are the objects the client draws; in the server's process the server's objects.
+struct CommonObjectEntry {
+    unsigned int id;
+    unsigned int objectClass;
+    unsigned int typeBits;
+    unsigned int owner;
+    float pos[3];
+    float rot[9];
+};
+using FnObjectFindFirst = void*(__cdecl*)(int objectClass);
+using FnObjectFindNext = void*(__cdecl*)();
+using FnProjectileGetOwner = const unsigned int*(__fastcall*)(const void* self, void* edx);
+struct CommonObjectAccess {
+    bool resolved = false;
+    FnObjectFindFirst findFirst = nullptr;
+    FnObjectFindNext findNext = nullptr;
+    FnProjectileGetOwner getOwner = nullptr;
+};
+CommonObjectAccess g_CommonObjects;
+constexpr unsigned int kClassShip = 0x503;
+constexpr unsigned int kClassSolar = 0x303;
+constexpr unsigned int kClassLoot = 0x803;
+constexpr unsigned int kClassGuided = 0xa7;
+constexpr unsigned int kClassBeam = 0x67;
+
+bool IsMultiplayerClient() {
+    return g_ProbeRole == "client";
+}
+
+void ResolveCommonObjectAccess() {
+    CommonObjectAccess& a = g_CommonObjects;
+    if (a.resolved) {
+        return;
+    }
+    HMODULE common = GetModuleHandleA("common.dll");
+    if (common == nullptr) {
+        return;
+    }
+    a.resolved = true;
+    a.findFirst = reinterpret_cast<FnObjectFindFirst>(GetProcAddress(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
+    a.findNext = reinterpret_cast<FnObjectFindNext>(GetProcAddress(common, "?FindNext@CObject@@SAPAU1@XZ"));
+    a.getOwner = reinterpret_cast<FnProjectileGetOwner>(GetProcAddress(common, "?GetOwner@CProjectile@@QBEABIXZ"));
+    WriteLogLine(std::string("\"event\":\"common_objects_access\",\"find_first\":") +
+                 (a.findFirst != nullptr ? "true" : "false") + ",\"find_next\":" +
+                 (a.findNext != nullptr ? "true" : "false") + ",\"get_owner\":" +
+                 (a.getOwner != nullptr ? "true" : "false") + ",\"role\":\"" + g_ProbeRole + "\"");
+}
+
+int ListCommonObjectsGuarded(unsigned int objectClass, const uint8_t** out, int max) {
+    const CommonObjectAccess& a = g_CommonObjects;
+    int count = 0;
+    __try {
+        for (void* object = a.findFirst(static_cast<int>(objectClass)); object != nullptr && count < max;
+             object = a.findNext()) {
+            out[count++] = static_cast<const uint8_t*>(object);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return count;
+}
+
+bool ReadCommonObjectGuarded(const uint8_t* object, unsigned int objectClass, CommonObjectEntry& e) {
+    __try {
+        e.objectClass = objectClass;
+        std::memcpy(e.rot, object + 0x08, sizeof(e.rot));
+        std::memcpy(e.pos, object + 0x2c, sizeof(e.pos));
+        e.id = *reinterpret_cast<const unsigned int*>(object + 0xb0);
+        e.typeBits = *reinterpret_cast<const unsigned int*>(object + 0xe0);
+        e.owner = 0;
+        if ((objectClass == kClassBeam || objectClass == kClassGuided) && g_CommonObjects.getOwner != nullptr) {
+            const unsigned int* owner = g_CommonObjects.getOwner(object, nullptr);
+            e.owner = owner != nullptr ? *owner : 0;
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+void CollectCommonObjects(unsigned int objectClass, std::vector<CommonObjectEntry>& out) {
+    ResolveCommonObjectAccess();
+    if (g_CommonObjects.findFirst == nullptr || g_CommonObjects.findNext == nullptr) {
+        return;
+    }
+    static const uint8_t* s_Objects[8192];
+    const int count = ListCommonObjectsGuarded(objectClass, s_Objects, 8192);
+    for (int i = 0; i < count; ++i) {
+        CommonObjectEntry e = {};
+        if (ReadCommonObjectGuarded(s_Objects[i], objectClass, e)) {
+            out.push_back(e);
+        }
+    }
+}
+
+// A multiplayer client's ships, solars, loot, missiles and gun rounds, read once per frame.
+const std::vector<CommonObjectEntry>& ClientObjects() {
+    static std::vector<CommonObjectEntry> s_Objects;
+    static int s_Frame = -1;
+    if (s_Frame != g_TotalFrames) {
+        s_Frame = g_TotalFrames;
+        s_Objects.clear();
+        for (unsigned int objectClass : {kClassShip, kClassSolar, kClassLoot, kClassGuided, kClassBeam}) {
+            CollectCommonObjects(objectClass, s_Objects);
+        }
+    }
+    return s_Objects;
+}
+
+// The gun rounds and missiles of this process (any role), read once per frame.
+const std::vector<CommonObjectEntry>& SceneRounds() {
+    static std::vector<CommonObjectEntry> s_Rounds;
+    static int s_Frame = -1;
+    if (s_Frame != g_TotalFrames) {
+        s_Frame = g_TotalFrames;
+        s_Rounds.clear();
+        CollectCommonObjects(kClassBeam, s_Rounds);
+        CollectCommonObjects(kClassGuided, s_Rounds);
+    }
+    return s_Rounds;
+}
+
+const CommonObjectEntry* FindClientObject(unsigned int id) {
+    if (id == 0) {
+        return nullptr;
+    }
+    for (const CommonObjectEntry& e : ClientObjects()) {
+        if (e.id == id) {
+            return &e;
+        }
+    }
+    return nullptr;
+}
+
+bool ObjectMotionGuarded(unsigned int id, float vel[3], float angular[3]) {
+    __try {
+        return g_TraceFns.getMotion != nullptr && g_TraceFns.getMotion(id, vel, angular) == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// server_objects (a multiplayer client): the newest block of the server's ships, read once per
+// frame (in the frame's SwapBuffers before the scenario's captures), and the wall clock of the
+// read.
+double g_ServerObjectsReadWallMs = 0.0;
+
+const SharedServerObjects* ServerObjectsNow() {
+    static SharedServerObjects s_Copy;
+    static int s_Frame = -1;
+    static bool s_Valid = false;
+    if (s_Frame != g_TotalFrames) {
+        s_Frame = g_TotalFrames;
+        s_Valid = ReadSharedServerObjects(s_Copy);
+        g_ServerObjectsReadWallMs = WallClockMs();
+    }
+    return s_Valid ? &s_Copy : nullptr;
+}
+
+// The server's position of a ship (id 0: the server's first player's ship), carried forward along
+// the ship's velocity from the server's tick to the moment of the frame's read; `ageMs` is the
+// time carried (at most 250 ms).
+bool ServerShipPosition(unsigned int id, float pos[3], double* ageMs = nullptr) {
+    const SharedServerObjects* s = ServerObjectsNow();
+    if (s == nullptr) {
+        return false;
+    }
+    if (id == 0) {
+        id = s->playerShip;
+    }
+    for (int i = 0; i < s->count; ++i) {
+        const SharedServerObject& o = s->objects[i];
+        if (o.id != id) {
+            continue;
+        }
+        const double age = (std::max)(0.0, (std::min)(250.0, g_ServerObjectsReadWallMs - s->wallMs));
+        for (int k = 0; k < 3; ++k) {
+            pos[k] = o.pos[k] + o.vel[k] * static_cast<float>(age / 1000.0);
+        }
+        if (ageMs != nullptr) {
+            *ageMs = age;
+        }
+        return true;
+    }
+    return false;
+}
+
+// server_objects = true, the server's process, every tick: every ship of the server with its
+// position and velocity, and the first player's ship, into the shared block.
+void ServerObjectsTick() {
+    if (!g_Config.serverObjects || g_ProbeRole != "server") {
+        return;
+    }
+    SharedServerObjects* view = OpenSharedServerObjects(true);
+    if (view == nullptr) {
+        return;
+    }
+    static std::vector<CommonObjectEntry> s_Ships;
+    s_Ships.clear();
+    CollectCommonObjects(kClassShip, s_Ships);
+    unsigned int player = 0;
+    const bool haveExports = ResolveTraceExports();
+    if (haveExports && g_TraceFns.getShip(GamePlayerId(), player) != 0) {
+        player = 0;
+    }
+    InterlockedIncrement(&view->seq);
+    MemoryBarrier();
+    const int count = (std::min)(static_cast<int>(s_Ships.size()), kSharedServerObjectsMax);
+    for (int i = 0; i < count; ++i) {
+        SharedServerObject& o = view->objects[i];
+        o.id = s_Ships[i].id;
+        o.typeBits = s_Ships[i].typeBits;
+        std::memcpy(o.pos, s_Ships[i].pos, sizeof(o.pos));
+        float angular[3] = {};
+        if (!haveExports || !ObjectMotionGuarded(o.id, o.vel, angular)) {
+            o.vel[0] = o.vel[1] = o.vel[2] = 0.0f;
+        }
+    }
+    view->count = count;
+    view->playerShip = player;
+    view->tick = static_cast<unsigned int>(g_TotalFrames);
+    view->wallMs = WallClockMs();
+    MemoryBarrier();
+    InterlockedIncrement(&view->seq);
+    static bool s_Logged = false;
+    if (!s_Logged && count > 0) {
+        s_Logged = true;
+        WriteLogLine("\"event\":\"server_objects\",\"ships\":" + std::to_string(count) + ",\"player\":" +
+                     std::to_string(player));
+    }
+}
+
 bool ObjectLocationGuarded(unsigned int id, float pos[3], float rot[9]) {
+    if (IsMultiplayerClient()) {
+        const CommonObjectEntry* e = FindClientObject(id);
+        if (e == nullptr) {
+            return false;
+        }
+        std::memcpy(pos, e->pos, sizeof(e->pos));
+        std::memcpy(rot, e->rot, sizeof(e->rot));
+        return true;
+    }
     __try {
         return g_TraceFns.getLocation(id, pos, rot) == 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -15104,6 +15576,9 @@ bool ObjectLocationGuarded(unsigned int id, float pos[3], float rot[9]) {
 }
 
 unsigned int ScenePlayerShip() {
+    if (IsMultiplayerClient()) {
+        return g_ClientOwnShip;
+    }
     if (!ResolveTraceExports()) {
         return 0;
     }
@@ -15149,6 +15624,15 @@ unsigned int ScanObjectsGuarded(unsigned int system, unsigned int mask, unsigned
 // The objects of the player's system whose type has a bit of mask (pub::System::ScanObjects).
 std::vector<unsigned int> SceneScan(unsigned int mask) {
     std::vector<unsigned int> ids;
+    if (IsMultiplayerClient()) {
+        // A multiplayer client: the objects the client has.
+        for (const CommonObjectEntry& e : ClientObjects()) {
+            if ((e.typeBits & mask) != 0) {
+                ids.push_back(e.id);
+            }
+        }
+        return ids;
+    }
     const unsigned int system = ScenePlayerSystem();
     if (system == 0 || g_TraceFns.scanObjects == nullptr) {
         return ids;
@@ -15264,6 +15748,21 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr)
         }
         return true;
     }
+    // "server:player" / "server:<id>": the position the server holds (server_objects).
+    const std::string lower = ToLower(Trim(spec));
+    if (lower.rfind("server:", 0) == 0) {
+        const std::string which = Trim(lower.substr(7));
+        const unsigned int id =
+            which == "player" ? 0u : static_cast<unsigned int>(std::strtoul(which.c_str(), nullptr, 0));
+        float pos[3] = {};
+        if (!ServerShipPosition(id, pos)) {
+            return false;
+        }
+        out[0] = pos[0];
+        out[1] = pos[1];
+        out[2] = pos[2];
+        return true;
+    }
     std::string objectSpec = spec;
     std::string hardpoint;
     const size_t at = spec.find('@');
@@ -15274,7 +15773,8 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr)
     const unsigned int id = SceneObjectOf(objectSpec);
     float pos[3] = {};
     float rot[9] = {};
-    if (id == 0 || g_TraceFns.getLocation == nullptr || !ObjectLocationGuarded(id, pos, rot)) {
+    if (id == 0 || (!IsMultiplayerClient() && g_TraceFns.getLocation == nullptr) ||
+        !ObjectLocationGuarded(id, pos, rot)) {
         // A multiplayer client: its own ship from the ship object.
         if (ToLower(Trim(objectSpec)) == "player" && hardpoint.empty() && ReadClientShipPosition(pos)) {
             out[0] = pos[0];
@@ -15329,6 +15829,7 @@ struct SceneCameraSpec {
     double yaw = 0.0;
     double pitch = 15.0;
     double spin = 0.0;  // degrees per second (orbit)
+    bool targetFrame = false;  // orbit with frame = target: yaw and pitch in the target's frame
     double height = 15.0;
     double fov = 0.0;  // the half horizontal angle in degrees (4:3), 0 = the camera's own
     ULONGLONG startMs = 0;
@@ -15440,9 +15941,13 @@ bool SceneCameraTransform(float halfFovXDeg, float rot[9], float pos[3]) {
         const double seconds = static_cast<double>(ProbeClockMs() - c.startMs) / 1000.0;
         const double yaw = (c.yaw + c.spin * seconds) * 3.14159265358979 / 180.0;
         const double pitch = c.pitch * 3.14159265358979 / 180.0;
-        from[0] = target[0] + c.distance * std::cos(pitch) * std::sin(yaw);
-        from[1] = target[1] + c.distance * std::sin(pitch);
-        from[2] = target[2] + c.distance * std::cos(pitch) * std::cos(yaw);
+        const double offset[3] = {c.distance * std::cos(pitch) * std::sin(yaw), c.distance * std::sin(pitch),
+                                  c.distance * std::cos(pitch) * std::cos(yaw)};
+        for (int i = 0; i < 3; ++i) {
+            from[i] = target[i] + (c.targetFrame ? targetRot[i * 3 + 0] * offset[0] + targetRot[i * 3 + 1] * offset[1] +
+                                                       targetRot[i * 3 + 2] * offset[2]
+                                                 : offset[i]);
+        }
     } else if (c.mode == "follow") {
         // Behind the object (its +z) and above it (its +y), looking at a point ahead of it.
         double ahead[3] = {};
@@ -16141,6 +16646,11 @@ struct SceneMarker {
     // the line width; keyColors by hardpoint or part name (color_<name>).
     std::string file;
     std::string part;
+    // kind server_ships: the player's own ship too, only the ships the client lacks, lines from
+    // the client's position.
+    bool player = false;
+    bool missing = false;
+    bool lines = false;
 };
 
 struct SceneLegendItem {
@@ -17570,6 +18080,28 @@ void DrawSceneSurface(ScenePainter& p, const SceneMarker& m) {
     }
 }
 
+// "round:player" / "round:other": the gun round or missile of that owner in view nearest the
+// middle of the screen (marker places only).
+bool SceneRoundPoint(const std::string& spec, const ScenePainter& p, double out[3]) {
+    const bool wantMine = ToLower(Trim(spec.substr(6))) == "player";
+    const unsigned int player = ScenePlayerShip();
+    double best = 1e30;
+    bool found = false;
+    for (const CommonObjectEntry& e : SceneRounds()) {
+        const bool mine = player != 0 && e.owner == player;
+        double x = 0.0, y = 0.0;
+        const double w[3] = {e.pos[0], e.pos[1], e.pos[2]};
+        if (mine != wantMine || !ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+        const double d = (x - p.width / 2.0) * (x - p.width / 2.0) + (y - p.height / 2.0) * (y - p.height / 2.0);
+        if (d < best) {
+            best = d;
+            std::memcpy(out, w, sizeof(w));
+            found = true;
+        }
+    }
+    return found;
+}
+
 void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     const std::string kind = m.kind;
     if (kind == "surface") {
@@ -17747,6 +18279,112 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         }
         return;
     }
+    if (kind == "sent_updates") {
+        // A multiplayer client: a dot where the client's ship was in each UPDATEOBJECT it sent
+        // since the marker was set; with labels = true the seconds since the previous one.
+        // Counts {<id>} (in view) and {<id>_all}.
+        std::vector<SentUpdate> sent;
+        AcquireSRWLockShared(&g_SentUpdatesLock);
+        for (const SentUpdate& u : g_SentUpdates) {
+            if (u.ms >= m.setMs) sent.push_back(u);
+        }
+        ReleaseSRWLockShared(&g_SentUpdatesLock);
+        int shown = 0;
+        const int r = (std::max)(2, m.size / 2);
+        for (size_t i = 0; i < sent.size(); ++i) {
+            const double w[3] = {sent[i].pos[0], sent[i].pos[1], sent[i].pos[2]};
+            if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+            ++shown;
+            SelectObject(p.dc, GetStockObject(BLACK_PEN));
+            HBRUSH brush = CreateSolidBrush(m.color);
+            HGDIOBJ oldBrush = SelectObject(p.dc, brush);
+            Ellipse(p.dc, static_cast<int>(x) - r, static_cast<int>(y) - r, static_cast<int>(x) + r + 1,
+                    static_cast<int>(y) + r + 1);
+            SelectObject(p.dc, oldBrush);
+            DeleteObject(brush);
+            if (m.labels && i > 0) {
+                char gap[32];
+                std::snprintf(gap, sizeof(gap), "%.1f s", static_cast<double>(sent[i].ms - sent[i - 1].ms) / 1000.0);
+                p.Label(static_cast<int>(x) + r + 3, static_cast<int>(y) - 8, gap, m.color, p.smallFont);
+            }
+        }
+        g_SceneCounts[m.id] = shown;
+        g_SceneCounts[m.id + "_all"] = static_cast<int>(sent.size());
+        return;
+    }
+    if (kind == "server_ships") {
+        // server_objects (a multiplayer client): a box of `size` at the position the server holds
+        // for each of its ships (carried forward to this moment), the player's own ship only with
+        // `player = true`. With `missing = true` only the ships the client does not have, with
+        // `label`; otherwise, with `lines = true`, a line from where the client draws the ship to
+        // the server's position, labelled with the distance in metres. Counts {<id>} (drawn),
+        // {<id>_all} (the server's ships), {<id>_missing} (of them not on the client), {<id>_age}
+        // (ms carried forward).
+        const SharedServerObjects* s = ServerObjectsNow();
+        if (s == nullptr) return;
+        const unsigned int player = s->playerShip;
+        int shown = 0;
+        int all = 0;
+        int missing = 0;
+        double age = 0.0;
+        for (int i = 0; i < s->count; ++i) {
+            const unsigned int id = s->objects[i].id;
+            if (id == player && !m.player) continue;
+            float pos[3] = {};
+            if (!ServerShipPosition(id, pos, &age)) continue;
+            ++all;
+            const CommonObjectEntry* client = FindClientObject(id);
+            if (client == nullptr) ++missing;
+            if (m.missing && client != nullptr) continue;
+            const double w[3] = {pos[0], pos[1], pos[2]};
+            if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+            ++shown;
+            p.Box(x, y, m.size / 2, m.color);
+            if (m.missing) {
+                if (!m.text.empty()) {
+                    p.Label(static_cast<int>(x) + m.size / 2 + 4, static_cast<int>(y) - 9, ExpandSceneText(m.text), m.color,
+                            p.smallFont);
+                }
+                continue;
+            }
+            double cx = 0.0, cy = 0.0;
+            const double c[3] = {client != nullptr ? client->pos[0] : 0.0, client != nullptr ? client->pos[1] : 0.0,
+                                 client != nullptr ? client->pos[2] : 0.0};
+            if (m.lines && client != nullptr && ProjectScenePoint(c, cx, cy)) {
+                const double d = std::sqrt((c[0] - w[0]) * (c[0] - w[0]) + (c[1] - w[1]) * (c[1] - w[1]) +
+                                           (c[2] - w[2]) * (c[2] - w[2]));
+                p.Line(cx, cy, x, y, m.color, 2);
+                char text[32];
+                std::snprintf(text, sizeof(text), d < 10.0 ? "%.1f m" : "%.0f m", d);
+                p.Label(static_cast<int>((cx + x) / 2) + 6, static_cast<int>((cy + y) / 2) + 4, text, m.color, p.smallFont);
+            }
+        }
+        g_SceneCounts[m.id] = shown;
+        g_SceneCounts[m.id + "_all"] = all;
+        g_SceneCounts[m.id + "_missing"] = missing;
+        g_SceneCounts[m.id + "_age"] = static_cast<int>(age + 0.5);
+        return;
+    }
+    if (kind == "rounds") {
+        // Every gun round (CBeam) and missile (CGuided) of this process in view, by the owner
+        // (CProjectile::GetOwner): the player's ship's in color_player (default green), any
+        // other's in `color`; a dot of `size` pixels. Counts {<id>_player}, {<id>_other}.
+        const unsigned int player = ScenePlayerShip();
+        const auto own = m.keyColors.find("player");
+        const COLORREF playerColor = own != m.keyColors.end() ? own->second : RGB(80, 230, 100);
+        int ownShown = 0;
+        int otherShown = 0;
+        for (const CommonObjectEntry& e : SceneRounds()) {
+            const double w[3] = {e.pos[0], e.pos[1], e.pos[2]};
+            if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+            const bool mine = player != 0 && e.owner == player;
+            (mine ? ownShown : otherShown) += 1;
+            p.Circle(x, y, (std::max)(3, m.size / 2), mine ? playerColor : m.color, 3);
+        }
+        g_SceneCounts[m.id + "_player"] = ownShown;
+        g_SceneCounts[m.id + "_other"] = otherShown;
+        return;
+    }
     if (kind == "effects") {
         // Every live effect in view of the listed types (all types without a list): a circle of
         // `size` pixels, or with `scaled = true` of its radius on the screen (10 to 160 pixels),
@@ -17899,7 +18537,8 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         }
         return;
     }
-    if (!ScenePoint(m.at, world)) {
+    const bool atRound = ToLower(Trim(m.at)).rfind("round:", 0) == 0;
+    if (atRound ? !SceneRoundPoint(Trim(m.at), p, world) : !ScenePoint(m.at, world)) {
         return;
     }
     double depth = 0.0;
@@ -17931,8 +18570,18 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             p.Line(x, y, x1, y1, m.color, 3);
         }
         if (!m.text.empty()) {
-            p.Text(static_cast<int>((x + x1) / 2) + 8, static_cast<int>((y + y1) / 2) - 10, m.text, m.color,
-                   p.labelFont);
+            // "{m}" in the label: the distance between the two places in metres.
+            std::string text = m.text;
+            const size_t metres = text.find("{m}");
+            if (metres != std::string::npos) {
+                const double d = std::sqrt((to[0] - world[0]) * (to[0] - world[0]) + (to[1] - world[1]) * (to[1] - world[1]) +
+                                           (to[2] - world[2]) * (to[2] - world[2]));
+                char value[32];
+                std::snprintf(value, sizeof(value), d < 10.0 ? "%.1f" : "%.0f", d);
+                text.replace(metres, 3, value);
+            }
+            p.Text(static_cast<int>((x + x1) / 2) + 8, static_cast<int>((y + y1) / 2) - 10, ExpandSceneText(text),
+                   m.color, p.labelFont);
         }
         return;
     } else if (kind != "label") {
@@ -18901,6 +19550,14 @@ void RunSceneStep(const ProbeStep& step) {
         c.height = std::atof(StepValue(step, "height", "15").c_str());
         c.fov = std::atof(StepValue(step, "fov", "0").c_str());
         c.startMs = ProbeClockMs();
+        c.targetFrame = ToLower(StepValue(step, "frame", "world")) == "target";
+        // lock_target = true: the object the target names now (nearest:ship) stays the target.
+        if (ToLower(StepValue(step, "lock_target", "false")) == "true" && !c.target.empty()) {
+            const unsigned int id = SceneObjectOf(c.target);
+            if (id != 0) {
+                c.target = "obj:" + std::to_string(id);
+            }
+        }
         if (c.mode == "overview" && !c.hasCenter && c.target.empty()) {
             c.target = "player";
         }
@@ -18958,6 +19615,9 @@ void RunSceneStep(const ProbeStep& step) {
             m.hardpoints = SplitCommaList(StepValue(step, "only"));
         }
         m.part = StepValue(step, "part", "Root");
+        m.player = ToLower(StepValue(step, "player", "false")) == "true";
+        m.missing = ToLower(StepValue(step, "missing", "false")) == "true";
+        m.lines = ToLower(StepValue(step, "lines", "false")) == "true";
         m.filter = StepValue(step, "filter");
         for (const auto& kv : step.rawKeys) {
             if (kv.first.rfind("color_", 0) == 0 && kv.first != "color_by") {
@@ -19815,6 +20475,10 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     TraceTick();
     ServerSideTick();
     TickClientState();
+    if (g_Config.serverObjects && IsMultiplayerClient()) {
+        // The server's ships as of this frame, before a capture takes its time.
+        ServerObjectsNow();
+    }
     AdvanceScenarioPreSwap(self);
     OverlayTick();
     MaybeCaptureVideoFrame(self);
