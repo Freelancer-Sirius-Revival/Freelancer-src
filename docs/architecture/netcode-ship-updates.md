@@ -256,8 +256,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
 :::media media/netcode-ship-updates/trailing_pair.png
-caption: The same manoeuvre in two runs, 4 s into it: with the updates as the client sends them the server's copy is 1.6 m from the ship, with one update a second let through 61 m
-alt: Two chase views of a small ship; on the left the green and red boxes overlap, on the right a red line of 61 m joins the ship to a red box far to its left
+caption: The same manoeuvre in two runs, 5 s into it: with the updates as the client sends them the server's copy is 0.7 m from the ship, with one update a second let through 98 m
+alt: Two chase views of a small ship below the weapons platform; on the left the green and red boxes overlap, on the right a red line of 98 m joins the ship to a red box far to its right
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 

@@ -547,6 +547,10 @@ struct ProbeConfig {
     double solarSpawnWait = 20.0;           // real seconds after the launch at the latest
     double solarSpawnSeconds = 30.0;        // real seconds from the spawn to solar_test_done
     double solarSpawnAttitude = -1.0;       // the solar's attitude towards the player
+    double solarWatchSeconds = 1.0;         // real seconds between `solar_state` lines (0: none)
+    // solar_spawn_at = x, y, z: the solar at this place of the system instead of ahead of the ship.
+    bool solarSpawnAtSet = false;
+    float solarSpawnAt[3] = {};
     // watch_object = <label>, <object> (repeatable; server role and single player): the hull
     // and position of an object, logged as `watch` at every change (WatchObjectsTick). <object>
     // is `player` (the first player's ship), `id:<nickname>` or a number.
@@ -1013,6 +1017,11 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.solarSpawnSeconds = std::atof(val.c_str());
     } else if (key == "solar_spawn_attitude") {
         cfg.solarSpawnAttitude = std::atof(val.c_str());
+    } else if (key == "solar_watch") {
+        cfg.solarWatchSeconds = std::atof(val.c_str());
+    } else if (key == "solar_spawn_at") {
+        cfg.solarSpawnAtSet = std::sscanf(val.c_str(), " %f , %f , %f", &cfg.solarSpawnAt[0], &cfg.solarSpawnAt[1],
+                                          &cfg.solarSpawnAt[2]) == 3;
     } else if (key == "group_feeling") {
         std::vector<std::string> parts;
         size_t start = 0;
@@ -8218,6 +8227,11 @@ struct SolarSpawnTest {
     unsigned int objectId = 0;
     float hullAtSpawn = -1.0f;
     float shieldAtSpawn = -1.0f;
+    int rep = 0;
+    int playerRep = 0;
+    ULONGLONG lastWatchMs = 0;
+    volatile ULONGLONG firstShotMs = 0;
+    unsigned int lastTarget = 0xFFFFFFFFu;
 };
 SolarSpawnTest g_SolarSpawn;
 
@@ -8337,6 +8351,13 @@ void NoteSolarPacket(const unsigned char* bytes, unsigned long size) {
     }
     const LONG count = InterlockedIncrement(&g_Projectiles.solarFireWeapon);
     CountGameEvent("solar_fireweapon");
+    if (count == 1 && g_SolarSpawn.spawnMs != 0) {
+        g_SolarSpawn.firstShotMs = GetTickCount64();
+        char msg[160];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"solar_first_shot\",\"after_spawn_s\":%.2f,\"frame\":%d",
+                      static_cast<double>(g_SolarSpawn.firstShotMs - g_SolarSpawn.spawnMs) / 1000.0, g_TotalFrames);
+        WriteGameEvent(msg);
+    }
     if (count <= 5) {
         WriteLogLine("\"event\":\"solar_fireweapon\",\"object\":" + std::to_string(objectId) + ",\"n\":" +
                      std::to_string(count) + ",\"size\":" + std::to_string(size) + ",\"frame\":" +
@@ -8419,8 +8440,10 @@ bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int syste
     info.loadoutId = createId(g_Config.solarSpawnLoadout.c_str());
     info.systemId = system;
     for (int axis = 0; axis < 3; ++axis) {
-        info.position[axis] = static_cast<float>(shipPos[axis] + g_Config.solarSpawnDistance * forward[axis] +
-                                                 g_Config.solarSpawnSide * side[axis]);
+        info.position[axis] = g_Config.solarSpawnAtSet
+                                  ? g_Config.solarSpawnAt[axis]
+                                  : static_cast<float>(shipPos[axis] + g_Config.solarSpawnDistance * forward[axis] +
+                                                       g_Config.solarSpawnSide * side[axis]);
     }
     info.orientation[0] = info.orientation[4] = info.orientation[8] = 1.0f;
     info.vibeGroupId = rep;
@@ -8443,23 +8466,107 @@ bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int syste
         stateResult = submitState(objectId, params);
     }
     g_SolarSpawn.objectId = createResult == 0 ? objectId : 0;
+    g_SolarSpawn.rep = rep;
+    g_SolarSpawn.playerRep = playerRep;
     ReadShipHealth(ship, g_SolarSpawn.hullAtSpawn, g_SolarSpawn.shieldAtSpawn);
     const bool ok = allocResult == 0 && affiliationResult == 0 && attitudeResult == 0 && createResult == 0 &&
                     stateResult == 0;
-    char msg[640];
+    const double distance = std::sqrt(std::pow(info.position[0] - shipPos[0], 2.0) +
+                                      std::pow(info.position[1] - shipPos[1], 2.0) +
+                                      std::pow(info.position[2] - shipPos[2], 2.0));
+    char msg[900];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"solar_spawn\",\"ok\":%s,\"object\":%u,\"expected_id\":%u,\"arch\":\"%s\",\"loadout\":\"%s\","
-                  "\"pos\":[%.1f,%.1f,%.1f],\"ship_pos\":[%.1f,%.1f,%.1f],\"rep\":%d,\"player_rep\":%d,\"alloc\":%d,"
+                  "\"pos\":[%.1f,%.1f,%.1f],\"ship_pos\":[%.1f,%.1f,%.1f],\"ship_vel\":[%.1f,%.1f,%.1f],"
+                  "\"forward\":[%.3f,%.3f,%.3f],\"fixed_place\":%s,\"distance\":%.1f,\"rep\":%d,\"player_rep\":%d,\"alloc\":%d,"
                   "\"group\":%d,\"affiliation\":%d,\"get_rep\":%d,\"attitude\":%d,\"create\":%d,\"state_graph\":%d,\"submit_state\":%d,"
                   "\"hull\":%.1f,\"shield\":%.1f,\"frame\":%d",
                   ok ? "true" : "false", objectId, SolarSpawnObjectId(), g_Config.solarSpawnArch.c_str(),
                   g_Config.solarSpawnLoadout.c_str(), info.position[0], info.position[1], info.position[2], shipPos[0],
-                  shipPos[1], shipPos[2], rep, playerRep, allocResult, groupResult, affiliationResult, getRepResult, attitudeResult,
+                  shipPos[1], shipPos[2], linear[0], linear[1], linear[2], forward[0], forward[1], forward[2],
+                  g_Config.solarSpawnAtSet ? "true" : "false", distance, rep, playerRep, allocResult, groupResult,
+                  affiliationResult, getRepResult, attitudeResult,
                   createResult, stateGraph, stateResult, g_SolarSpawn.hullAtSpawn, g_SolarSpawn.shieldAtSpawn,
                   g_TotalFrames);
     WriteGameEvent(msg);
     CountGameEvent("solar_spawn");
     return ok;
+}
+
+// solar_watch = <s>: every that many real seconds after the spawn, `solar_state` with what the
+// server knows about the solar and the first player's ship: their distance, the ship's speed,
+// the solar's target (pub::SpaceObj::GetTarget), the solar's attitude towards the player's
+// reputation and back (pub::Reputation::GetAttitude), whether the solar is alive, its beams and
+// FIREWEAPON packets so far and the seconds of the first shot. A change of the solar's target is
+// logged at once as `solar_target`.
+void SolarWatchTick(unsigned int ship, ULONGLONG nowMs) {
+    if (g_Config.solarWatchSeconds <= 0.0 || g_SolarSpawn.objectId == 0) {
+        return;
+    }
+    using FnGetAttitude = int(__cdecl*)(const int& a, const int& b, float& out);
+    using FnExistsAndAlive = int(__cdecl*)(unsigned int obj);
+    static FnGetAttitude getAttitude = nullptr;
+    static FnExistsAndAlive existsAndAlive = nullptr;
+    static bool resolved = false;
+    if (!resolved) {
+        HMODULE server = GetModuleHandleA("server.dll");
+        getAttitude = reinterpret_cast<FnGetAttitude>(GetProcAddress(server, "?GetAttitude@Reputation@pub@@YAHABH0AAM@Z"));
+        existsAndAlive = reinterpret_cast<FnExistsAndAlive>(GetProcAddress(server, "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z"));
+        resolved = true;
+    }
+    const unsigned int solar = g_SolarSpawn.objectId;
+    unsigned int target = 0;
+    if (g_TraceFns.getTarget(solar, target) != 0) {
+        target = 0;
+    }
+    const bool targetChanged = target != g_SolarSpawn.lastTarget;
+    const bool due = nowMs - g_SolarSpawn.lastWatchMs >= static_cast<ULONGLONG>(g_Config.solarWatchSeconds * 1000.0);
+    if (!targetChanged && !due) {
+        return;
+    }
+    float solarPos[3] = {};
+    float shipPos[3] = {};
+    float rot[9] = {};
+    const bool haveSolar = g_TraceFns.getLocation(solar, solarPos, rot) == 0;
+    const bool haveShip = ship != 0 && g_TraceFns.getLocation(ship, shipPos, rot) == 0;
+    double distance = -1.0;
+    if (haveSolar && haveShip) {
+        distance = std::sqrt(std::pow(solarPos[0] - shipPos[0], 2.0) + std::pow(solarPos[1] - shipPos[1], 2.0) +
+                             std::pow(solarPos[2] - shipPos[2], 2.0));
+    }
+    float linear[3] = {};
+    float angular[3] = {};
+    double speed = -1.0;
+    if (ship != 0 && g_TraceFns.getMotion(ship, linear, angular) == 0) {
+        speed = std::sqrt(linear[0] * linear[0] + linear[1] * linear[1] + linear[2] * linear[2]);
+    }
+    float attitude = 0.0f;
+    float reverse = 0.0f;
+    const int attitudeResult = getAttitude != nullptr ? getAttitude(g_SolarSpawn.rep, g_SolarSpawn.playerRep, attitude) : -99;
+    const int reverseResult = getAttitude != nullptr ? getAttitude(g_SolarSpawn.playerRep, g_SolarSpawn.rep, reverse) : -99;
+    const int alive = existsAndAlive != nullptr ? existsAndAlive(solar) : -99;
+    EnterCriticalSection(&g_Lock);
+    const auto beamsIt = g_Projectiles.perOwner.find(solar);
+    const int beams = beamsIt == g_Projectiles.perOwner.end() ? 0 : beamsIt->second;
+    LeaveCriticalSection(&g_Lock);
+    const ULONGLONG firstShot = g_SolarSpawn.firstShotMs;
+    char msg[640];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"%s\",\"after_spawn_s\":%.2f,\"distance\":%.1f,\"ship_pos\":[%.1f,%.1f,%.1f],"
+                  "\"ship_speed\":%.1f,\"target\":%u,\"target_is_ship\":%s,\"attitude\":%.2f,\"attitude_result\":%d,"
+                  "\"reverse_attitude\":%.2f,\"alive\":%d,\"beams\":%d,\"fireweapon\":%ld,\"first_shot_s\":%.2f,\"frame\":%d",
+                  targetChanged ? "solar_target" : "solar_state",
+                  static_cast<double>(nowMs - g_SolarSpawn.spawnMs) / 1000.0, distance, shipPos[0], shipPos[1], shipPos[2],
+                  speed, target, (target != 0 && target == ship) ? "true" : "false", attitude, attitudeResult, reverse, alive,
+                  beams, g_Projectiles.solarFireWeapon,
+                  firstShot != 0 ? static_cast<double>(firstShot - g_SolarSpawn.spawnMs) / 1000.0 : -1.0, g_TotalFrames);
+    (void)reverseResult;
+    WriteGameEvent(msg);
+    if (targetChanged) {
+        CountGameEvent("solar_target");
+    }
+    g_SolarSpawn.lastTarget = target;
+    g_SolarSpawn.lastWatchMs = nowMs;
 }
 
 void SolarSpawnTick() {
@@ -8510,6 +8617,7 @@ void SolarSpawnTick() {
         break;
     }
     case SolarSpawnState::Spawned: {
+        SolarWatchTick(ship, nowMs);
         if (nowMs - g_SolarSpawn.spawnMs < static_cast<ULONGLONG>(g_Config.solarSpawnSeconds * 1000.0)) {
             break;
         }
@@ -14150,6 +14258,15 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                                  : (annotateMode == "only" || annotateMode == "true") ? 1
                                                                                       : 0;
             const CaptureStats stats = CaptureScreenshot(pipeline, resolved, annotate);
+            if (g_Config.lightCount) {
+                // The value of {lights} in this picture, so that the log and the summary hold it
+                // even when no once-a-second line falls between the moment and the capture.
+                char lightMsg[160];
+                std::snprintf(lightMsg, sizeof(lightMsg),
+                              "\"event\":\"light_count\",\"at\":\"screenshot\",\"max_on\":%d,\"step\":%d,\"frame\":%d",
+                              g_LightsMaxSinceCapture, step.order, g_TotalFrames);
+                WriteLogLine(lightMsg);
+            }
             g_LightsMaxSinceCapture = 0;
             char msg[1024];
             std::snprintf(

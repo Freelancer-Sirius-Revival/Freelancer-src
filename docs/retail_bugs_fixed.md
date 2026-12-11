@@ -229,9 +229,9 @@ CB-141: a mission waypoint as the target, `waypoint_names` false (left) and true
 
 CB-175 has no picture: no ship loadout of the stock game carries a light equipment with an `intensity`, the value that makes a light a light source, so the fix changes nothing visible with the stock data.
 
-![Inside a nebula exclusion zone of Ku02: the left view is a plain purple haze, the right one has whitish shell wisps over the whole view](media/retail_bugs_fixed/cb177_nebula_shell_pair.png)
+![Inside a nebula exclusion zone of Ku02: the left view is a plain purple haze, the middle one has whitish shell wisps over the whole view, and the third panel shows the wisps alone in grey](media/retail_bugs_fixed/cb177_nebula_shell_pair.png)
 
-CB-177: inside `ZONE_Ku02_Keiun_exclusion_1`, `nebula_shell_untinted` false (left) and true (right).
+CB-177: inside `ZONE_Ku02_Keiun_exclusion_1`, `nebula_shell_untinted` false (left) and true (middle), and their difference four times brighter (right).
 
 ## Pictures of fixes that are always on
 
