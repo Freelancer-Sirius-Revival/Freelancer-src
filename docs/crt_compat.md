@@ -85,11 +85,11 @@ It is not known whether each difference can be reached with the shipped data and
 
 The measurements compare two runtimes on one machine: the system 32-bit `C:\Windows\SysWOW64\msvcrt.dll` (7.0.19041.x), `msvcp60.dll` and `crtdll.dll`, against MSVC 19.44 / UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The system MSVCRT is updated together with Windows, so it is not identical to the one of 2003.
 
-To check a new CRT or STL function that a module of the original calls:
+A CRT or STL function that a module of the original calls, and that this page does not cover yet, is checked in three steps:
 
-1. Write a separate Win32 exe (a real MSBuild project, not `cl /Zs`). It loads the system MSVCRT/MSVCP60 only as a reference and compares it with the current runtime on test vectors: boundary values, `errno`, `endptr`, state. Do not pass objects of one side to the other, and do not mix their `FILE` or heap.
-2. Check the code in the original that uses the result. A difference that this code cannot reach is not a defect of the game.
-3. If the code depends on the difference, add a helper in `src/include/Decomp/Msvcrt*.h` (or `src/Game/Common/Core`) and check the call again against the original.
+1. A separate Win32 executable, built as an MSBuild project, loads the system MSVCRT and MSVCP60 as the reference and compares them with the current runtime on test vectors: boundary values, `errno`, `endptr` and state. Objects of one runtime are never passed to the other, and their `FILE` objects and heaps stay apart.
+2. The code of the original that uses the result decides whether a difference matters. A difference that this code cannot reach is not a defect of the game.
+3. Where the code depends on the difference, a helper in `src/include/Decomp/Msvcrt*.h` or `src/Game/Common/Core` reproduces the original's behaviour, and the call is compared with the original again.
 
 ## Limits of the coverage
 

@@ -108,10 +108,6 @@ What follows is stated from the code. A ship without collisions is not in the ph
 
 Nothing reads these entries; a value set for them has no effect: `[OUTLINES]`, `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `PHANTOMS`, `HOTSPOTS`, `BUTTONS`, `AUTO OPEN TARGET WINDOW`, `DISPLAY SHIP IDS`, `DISPLAY INTERFACE TIMING`, `DISPLAY PLAYER STATS`, `SWITCHING TARGETS CLEARS MANEUVER`, `VOL_MUSIC`, `VOL_VOICE`, `VOL_SFX`, `VOL_INTERFACE`, `VOL_AMBIENCE`, `VOICE PROFILE OFFSET`, `[MISC]`, `DETAIL_LEVELS`, `CHAR_PLACES`, `LIGHTS_DEBUG`, `COMM_LOG`, `[ALCHEMY_DEBUG]`.
 
-## Tried in a running game
-
-These switches have been tried in a running game (single player unless stated): `allow_multiple_instances` (two clients at once), `menu_layout_frames`, `missions_cannot_fail` (the first story mission does not fail), `option = INVERSE MOUSE, 1`, `option = AMBIENT, 60` (brighter lighting), `nav_map_teleport` (in single player, and in multiplayer on a decomp server), `nav_map_zone_outlines`, `option = DISABLE_COLLIDE, 1` (the ship flies through a station) and `run_when_inactive` (the simulation keeps running while the window is inactive). Not tried: the picture updating while inactive under `run_when_inactive`, and `server_traffic_panes`. Everything else on this page is stated from the code and the original's machine code.
-
 ## Source
 
 | Part | File |
