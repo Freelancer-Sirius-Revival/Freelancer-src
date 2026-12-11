@@ -40,6 +40,22 @@ python -m tools.explorer.generator validate-guides
 
 (`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
+## Atlas: subjects, trails, family trees and module texts
+
+The Atlas section of the explorer browses the code by subject. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
+
+- `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Start here` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Where it lives` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
+- `trails/<slug>.md`: a walk along a run-time path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
+- `trees/<slug>.md`: a class family tree (front matter `title`, `summary`, `icon`, `root`, `subjects`, optional `max_depth` and `exclude`). The tree is built from the extracted inheritance below `root`; `## Classes` holds one line per class, `- [[Class]] (icon): what it adds over its parent`. A note for a class outside the tree is an error; a class without a note is a warning.
+- `modules/<Module>.md`: the "start here" text of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
+
+Inline `[[...]]` references work as in the guides. Icons are the SVG files in `web/src/icons/` (24x24, strokes in `currentColor`, the accent detail in a group of class `a`); a name that is not a file there is an error. Every symbol, file, line range, guide slug, subject slug, module and INI section the content names is resolved; an error names the content file and line. `extract` runs the check and fails on an error; the fast check against the extracted data is:
+
+```powershell
+python -m tools.explorer.generator validate-atlas            # check only
+python -m tools.explorer.generator validate-atlas --write    # check and rewrite data/atlas/
+```
+
 ## Running unit tests
 
 ```powershell
@@ -74,9 +90,11 @@ tools/explorer/
     ini_extract.py             Mechanical INIReader / IProfileParser key extractor
     model_builder.py           Sharded versioned JSON model assembler
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
-    cli.py                     CLI entry point (`extract`, `validate-guides`, `serve`)
+    atlas.py                   Atlas content parser and validator (docs/atlas/) and its data/atlas/ output
+    cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source
+    src/icons/                 The explorer's own line icons (SVG, drawn for the explorer)
 ```
 
 ## Added packages

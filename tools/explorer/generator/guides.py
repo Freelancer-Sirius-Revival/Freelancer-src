@@ -207,7 +207,11 @@ class AnchorResolver:
         return None, None, f"unresolved anchor '{anchor}'"
 
 
-def _parse_front_matter(text: str, guide_rel: str) -> tuple[dict, str, int, list[ValidationError]]:
+def _parse_front_matter(
+    text: str,
+    guide_rel: str,
+    required: tuple[str, ...] = ("title", "summary", "audience", "symbols"),
+) -> tuple[dict, str, int, list[ValidationError]]:
     """Parse simple YAML front matter (key: value and key:\\n  - item or key: [a, b])."""
     errors: list[ValidationError] = []
     lines = text.splitlines()
@@ -256,7 +260,7 @@ def _parse_front_matter(text: str, guide_rel: str) -> tuple[dict, str, int, list
         else:
             errors.append(ValidationError(guide_rel, idx + 1, "front-matter", f"invalid line '{stripped}'"))
 
-    for req in ("title", "summary", "audience", "symbols"):
+    for req in required:
         if req not in meta or not meta[req]:
             errors.append(ValidationError(guide_rel, 1, "front-matter", f"missing required field '{req}'"))
 

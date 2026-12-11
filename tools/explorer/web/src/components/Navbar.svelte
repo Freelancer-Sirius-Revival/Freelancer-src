@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
+  import { searchItemIcon } from '../lib/atlas';
+  import { loadAtlasSymbolIcons } from '../lib/data';
   import { navigate, fileHref, symbolHref, moduleHref, routeToHash, type Route } from '../lib/router';
   import { isRetailAddressQuery, searchEngine } from '../lib/search';
-  import type { RetailMatchResult, SearchItem } from '../lib/types';
+  import type { AtlasSymbolIcons, RetailMatchResult, SearchItem } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -24,6 +27,7 @@
   let inputEl: HTMLInputElement | undefined = $state();
   // Narrow windows show the search field only after the search button is pressed.
   let searchShown = $state(false);
+  let symbolIcons = $state<AtlasSymbolIcons>({});
 
   function toggleSearch() {
     searchShown = !searchShown;
@@ -39,6 +43,9 @@
       retailHits = [];
       open = false;
       return;
+    }
+    if (Object.keys(symbolIcons).length === 0) {
+      loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
     }
     await searchEngine.ensureCore();
     if (isRetailAddressQuery(q)) {
@@ -126,13 +133,19 @@
 </script>
 
 <header class="navbar">
-  <div class="navbar-inner" class:wide={route.view === 'file'}>
+  <div class="navbar-inner" class:wide={route.view === 'file' || route.view === 'tree'}>
     <a href="#/overview" class="brand" aria-label="Freelancer Code Explorer: architecture overview">
       <Logo size={36} />
     </a>
     <nav class="nav-links" aria-label="Main navigation">
       <a href="#/overview" class:active={route.view === 'overview' || route.view === 'module' || route.view === 'subsystem'}>
         Architecture
+      </a>
+      <a
+        href="#/atlas"
+        class:active={route.view === 'atlas' || route.view === 'subject' || route.view === 'trail' || route.view === 'tree'}
+      >
+        Atlas
       </a>
       <a href="#/search" class:active={route.view === 'search'}>
         Search / INI / Retail
@@ -189,6 +202,7 @@
                   href={itemHref(item)}
                   onmousedown={(e) => { e.preventDefault(); open = false; window.location.hash = itemHref(item); }}
                 >
+                  <span class="dd-icon"><Icon name={searchItemIcon(item, symbolIcons)} size={16} /></span>
                   <span class="badge badge-neutral">{item.kind}</span>
                   <span class="dd-name mono">{item.name}</span>
                   <span class="dd-sub">{item.module} · {item.sub}</span>
@@ -385,6 +399,10 @@
     background: var(--accent-soft);
     color: var(--text-heading);
     text-decoration: none;
+  }
+  .dd-icon {
+    display: inline-flex;
+    color: var(--accent);
   }
   .dd-name {
     font-weight: 600;

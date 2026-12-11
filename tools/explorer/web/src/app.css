@@ -823,6 +823,33 @@ details > summary {
   cursor: pointer;
 }
 
+/* ---------- Icons ---------- */
+
+/* Line icons (components/Icon.svelte): the stroke keeps its width in screen pixels at every
+   size; the accent detail is amber. */
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+  color: inherit;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: var(--icon-stroke, 1.5px);
+}
+
+.icon svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.icon svg .a {
+  stroke: var(--amber);
+}
+
 /* ---------- Graphs ---------- */
 
 /* A graph or diagram while it is panned with the middle mouse button (lib/graph-pan.ts). */

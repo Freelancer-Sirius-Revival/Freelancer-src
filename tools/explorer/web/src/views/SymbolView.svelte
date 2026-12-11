@@ -1,9 +1,11 @@
 <script lang="ts">
   import HierarchyGraph from '../components/HierarchyGraph.svelte';
-  import { loadFileDetail, loadSymbol } from '../lib/data';
+  import Icon from '../components/Icon.svelte';
+  import { kindIcon } from '../lib/icons';
+  import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadSymbol } from '../lib/data';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
-  import { fileHref, guideHref, moduleHref, navigate, symbolHref } from '../lib/router';
-  import type { FieldMember, MethodMember, SymbolRecord } from '../lib/types';
+  import { fileHref, guideHref, moduleHref, navigate, subjectHref, symbolHref } from '../lib/router';
+  import type { AtlasIndex, AtlasSymbolIcons, FieldMember, MethodMember, SymbolRecord } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -21,6 +23,17 @@
   let bodyLines = $state<string[]>([]);
   let bodyLoading = $state(false);
   let bodyError = $state<string | null>(null);
+  let symbolIcons = $state<AtlasSymbolIcons>({});
+  let atlasIndex = $state<AtlasIndex | null>(null);
+  loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
+  loadAtlasIndex().then((d) => { atlasIndex = d; }).catch(() => {});
+
+  // Atlas icon and subject of the symbol, or of the class it belongs to.
+  let atlasEntry = $derived(sym ? symbolIcons[sym.id] ?? (sym.parentId ? symbolIcons[sym.parentId] : undefined) : undefined);
+  let symIcon = $derived(sym ? (symbolIcons[sym.id]?.[0] ?? kindIcon(sym.kind)) : 'class');
+  let subject = $derived(
+    atlasEntry && atlasEntry[1] && atlasIndex ? atlasIndex.subjects.find((s) => s.slug === atlasEntry![1]) : undefined
+  );
 
   const FUNCTION_KINDS = new Set([
     'function',
@@ -165,7 +178,12 @@
       <div class="sym-head">
         <div>
           <div class="badges" style="margin-bottom: 0.75rem;">
-            <span class="badge badge-dll">{sym.kind}</span>
+            <span class="badge badge-dll kind-badge"><Icon name={symIcon} size={15} />{sym.kind}</span>
+            {#if subject}
+              <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Atlas subject">
+                <Icon name={subject.icon} size={14} />{subject.title}
+              </a>
+            {/if}
             <a class="badge badge-neutral mono" href={moduleHref(sym.module)}>{sym.module}</a>
             {#if sym.access}<span class="badge badge-{sym.access}">{sym.access}</span>{/if}
             {#if sym.virtual}<span class="badge badge-virtual">virtual</span>{/if}
@@ -508,6 +526,9 @@
 {/if}
 
 <style>
+  .kind-badge {
+    gap: 0.35rem;
+  }
   .badges {
     display: flex;
     flex-wrap: wrap;

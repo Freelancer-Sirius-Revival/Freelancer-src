@@ -1,4 +1,10 @@
 import type {
+  AtlasIndex,
+  AtlasModuleIntro,
+  AtlasSubject,
+  AtlasSymbolIcons,
+  AtlasTrail,
+  AtlasTree,
   FileDetail,
   FrameCaptureData,
   IniIndex,
@@ -141,4 +147,30 @@ export function loadFrameCapture(src: string): Promise<FrameCaptureData> {
     .map((seg) => encodeURIComponent(seg))
     .join('/');
   return fetchJson<FrameCaptureData>(`guides/${encoded}`);
+}
+
+export function loadAtlasIndex(): Promise<AtlasIndex> {
+  return fetchJson<AtlasIndex>('atlas/index.json');
+}
+
+export function loadAtlasSubject(slug: string): Promise<AtlasSubject> {
+  return fetchJson<AtlasSubject>(`atlas/subject/${encodeURIComponent(slug)}.json`);
+}
+
+export function loadAtlasTrail(slug: string): Promise<AtlasTrail> {
+  return fetchJson<AtlasTrail>(`atlas/trail/${encodeURIComponent(slug)}.json`);
+}
+
+export function loadAtlasTree(slug: string): Promise<AtlasTree> {
+  return fetchJson<AtlasTree>(`atlas/tree/${encodeURIComponent(slug)}.json`);
+}
+
+/** The start-here text of a module, or null when the module has none. */
+export function loadAtlasModuleIntro(moduleName: string): Promise<AtlasModuleIntro | null> {
+  return fetchJson<AtlasModuleIntro>(`atlas/module/${encodeURIComponent(moduleName)}.json`).catch(() => null);
+}
+
+/** Icon and subject per symbol; empty when the atlas data is absent. */
+export function loadAtlasSymbolIcons(): Promise<AtlasSymbolIcons> {
+  return fetchJson<AtlasSymbolIcons>('atlas/symbols.json').catch(() => ({}));
 }

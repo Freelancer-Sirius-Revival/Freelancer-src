@@ -540,3 +540,109 @@ export interface GuideDetail {
   linkedSymbols: string[];
   blocks: GuideBlock[];
 }
+
+// ---------- Atlas (docs/atlas/, written by the generator into data/atlas/) ----------
+
+export interface AtlasRef {
+  kind: 'symbol' | 'file';
+  target: string;
+  name: string;
+  module: string;
+  symbolKind: string;
+  icon?: string;
+  /** Markdown with links resolved. */
+  note: string;
+}
+
+export interface AtlasSubjectRef {
+  slug: string;
+  title: string;
+  icon: string;
+}
+
+export interface AtlasLinkRef extends AtlasSubjectRef {
+  summary: string;
+}
+
+export interface AtlasIndex {
+  schemaVersion: number;
+  subjects: { slug: string; title: string; summary: string; icon: string; trailCount: number; startCount: number }[];
+  trails: { slug: string; title: string; summary: string; icon: string; stepCount: number; subjects: AtlasSubjectRef[] }[];
+  trees: {
+    slug: string;
+    title: string;
+    summary: string;
+    icon: string;
+    nodeCount: number;
+    rootName: string;
+    subjects: AtlasSubjectRef[];
+  }[];
+  modules: string[];
+}
+
+export interface AtlasSubject {
+  slug: string;
+  sourcePath: string;
+  title: string;
+  summary: string;
+  icon: string;
+  intro: string;
+  startHere: AtlasRef[];
+  places: { module: string; text: string }[];
+  dataFiles: { path: string; sections: { name: string; id: string }[]; text: string }[];
+  guides: { slug: string; title: string }[];
+  trails: AtlasLinkRef[];
+  trees: AtlasLinkRef[];
+}
+
+export interface AtlasTrailStep {
+  title: string;
+  text: string;
+  excerpt: GuideExcerptBlock | null;
+}
+
+export interface AtlasTrail {
+  slug: string;
+  sourcePath: string;
+  title: string;
+  summary: string;
+  icon: string;
+  intro: string;
+  subjects: AtlasSubjectRef[];
+  steps: AtlasTrailStep[];
+}
+
+export interface AtlasTreeNode {
+  symbolId: string;
+  name: string;
+  qualifiedName: string;
+  module: string;
+  file: string;
+  line: number;
+  icon: string;
+  note: string;
+  children: AtlasTreeNode[];
+}
+
+export interface AtlasTree {
+  slug: string;
+  sourcePath: string;
+  title: string;
+  summary: string;
+  icon: string;
+  intro: string;
+  subjects: AtlasSubjectRef[];
+  root: AtlasTreeNode;
+  nodeCount: number;
+}
+
+export interface AtlasModuleIntro {
+  module: string;
+  sourcePath: string;
+  intro: string;
+  entries: AtlasRef[];
+  subjects: AtlasSubjectRef[];
+}
+
+/** Icon and subject slug per symbol id. */
+export type AtlasSymbolIcons = Record<string, [string, string | null]>;

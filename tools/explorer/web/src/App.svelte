@@ -9,6 +9,10 @@
   import SearchView from './views/SearchView.svelte';
   import GuidesIndexView from './views/GuidesIndexView.svelte';
   import GuideView from './views/GuideView.svelte';
+  import AtlasView from './views/AtlasView.svelte';
+  import SubjectView from './views/SubjectView.svelte';
+  import TrailView from './views/TrailView.svelte';
+  import TreeView from './views/TreeView.svelte';
   import { loadOverview } from './lib/data';
   import { parseHash, type Route } from './lib/router';
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
@@ -38,8 +42,9 @@
       // Moving within one file or one guide keeps the scroll position; the view scrolls itself.
       const sameFile = route.view === 'file' && next.view === 'file' && route.path === next.path;
       const sameGuide = route.view === 'guide' && next.view === 'guide' && route.slug === next.slug;
+      const sameTrail = route.view === 'trail' && next.view === 'trail' && route.slug === next.slug;
       route = next;
-      if (!sameFile && !sameGuide) {
+      if (!sameFile && !sameGuide && !sameTrail) {
         window.scrollTo({ top: 0 });
       }
     };
@@ -55,7 +60,7 @@
 
 <Navbar {route} {theme} onToggleTheme={toggleTheme} />
 
-<main class="container" class:wide={route.view === 'file'}>
+<main class="container" class:wide={route.view === 'file' || route.view === 'tree'}>
   {#if route.view === 'overview'}
     {#if overviewError}
       <div class="notice-banner">
@@ -77,6 +82,8 @@
       highlightEndLine={route.endLine}
       fromGuide={route.guide}
       fromSection={route.section}
+      fromTrail={route.trail}
+      fromStep={route.step}
       {theme}
     />
   {:else if route.view === 'symbol'}
@@ -87,5 +94,13 @@
     <GuidesIndexView />
   {:else if route.view === 'guide'}
     <GuideView slug={route.slug} section={route.section} {theme} />
+  {:else if route.view === 'atlas'}
+    <AtlasView />
+  {:else if route.view === 'subject'}
+    <SubjectView slug={route.slug} />
+  {:else if route.view === 'trail'}
+    <TrailView slug={route.slug} step={route.step} {theme} />
+  {:else if route.view === 'tree'}
+    <TreeView slug={route.slug} />
   {/if}
 </main>

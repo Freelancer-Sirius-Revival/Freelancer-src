@@ -2,11 +2,29 @@ export type Route =
   | { view: 'overview'; process?: string }
   | { view: 'module'; module: string }
   | { view: 'subsystem'; module: string; path: string }
-  | { view: 'file'; path: string; line?: number; endLine?: number; guide?: string; section?: string }
+  | {
+      view: 'file';
+      path: string;
+      line?: number;
+      endLine?: number;
+      guide?: string;
+      section?: string;
+      trail?: string;
+      step?: number;
+    }
   | { view: 'symbol'; symbolId: string }
   | { view: 'search'; query: string; tab?: string; ini?: string }
   | { view: 'guides' }
-  | { view: 'guide'; slug: string; section?: string };
+  | { view: 'guide'; slug: string; section?: string }
+  | { view: 'atlas' }
+  | { view: 'subject'; slug: string }
+  | { view: 'trail'; slug: string; step: number }
+  | { view: 'tree'; slug: string };
+
+function stepParam(raw: string | null): number {
+  const n = raw ? parseInt(raw, 10) : 1;
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
 
 export function parseHash(hash: string): Route {
   const cleaned = hash.replace(/^#\/?/, '');
@@ -57,6 +75,8 @@ export function parseHash(hash: string): Route {
       endLine,
       guide: params.get('guide') || undefined,
       section: params.get('section') || undefined,
+      trail: params.get('trail') || undefined,
+      step: params.get('trail') ? stepParam(params.get('step')) : undefined,
     };
   }
   if (path.startsWith('symbol/')) {
@@ -79,6 +99,18 @@ export function parseHash(hash: string): Route {
       slug: decodeURIComponent(path.slice('guide/'.length)),
       section: params.get('section') || undefined,
     };
+  }
+  if (path === 'atlas') {
+    return { view: 'atlas' };
+  }
+  if (path.startsWith('atlas/')) {
+    return { view: 'subject', slug: decodeURIComponent(path.slice('atlas/'.length)) };
+  }
+  if (path.startsWith('trail/')) {
+    return { view: 'trail', slug: decodeURIComponent(path.slice('trail/'.length)), step: stepParam(params.get('step')) };
+  }
+  if (path.startsWith('tree/')) {
+    return { view: 'tree', slug: decodeURIComponent(path.slice('tree/'.length)) };
   }
   if (path.startsWith('story/')) {
     return { view: 'guide', slug: decodeURIComponent(path.slice('story/'.length)) };
@@ -111,6 +143,10 @@ export function routeToHash(route: Route): string {
       }
       if (route.guide) sp.set('guide', route.guide);
       if (route.section) sp.set('section', route.section);
+      if (route.trail) {
+        sp.set('trail', route.trail);
+        sp.set('step', String(route.step ?? 1));
+      }
       const qs = sp.toString();
       return qs ? `#/file/${encoded}?${qs}` : `#/file/${encoded}`;
     }
@@ -130,6 +166,16 @@ export function routeToHash(route: Route): string {
       return route.section
         ? `#/guide/${encodeURIComponent(route.slug)}?section=${encodeURIComponent(route.section)}`
         : `#/guide/${encodeURIComponent(route.slug)}`;
+    case 'atlas':
+      return '#/atlas';
+    case 'subject':
+      return `#/atlas/${encodeURIComponent(route.slug)}`;
+    case 'trail':
+      return route.step > 1
+        ? `#/trail/${encodeURIComponent(route.slug)}?step=${route.step}`
+        : `#/trail/${encodeURIComponent(route.slug)}`;
+    case 'tree':
+      return `#/tree/${encodeURIComponent(route.slug)}`;
   }
 }
 
@@ -140,14 +186,35 @@ export function navigate(route: Route): void {
   }
 }
 
-/** A link to a file; `from` names the guide and section it is opened from. */
+/** A link to a file; `from` names the guide and section, or the trail and step, it is opened from. */
 export function fileHref(
   path: string,
   line?: number,
   endLine?: number,
-  from?: { guide: string; section?: string }
+  from?: { guide?: string; section?: string; trail?: string; step?: number }
 ): string {
-  return routeToHash({ view: 'file', path, line, endLine, guide: from?.guide, section: from?.section });
+  return routeToHash({
+    view: 'file',
+    path,
+    line,
+    endLine,
+    guide: from?.guide,
+    section: from?.section,
+    trail: from?.trail,
+    step: from?.step,
+  });
+}
+
+export function subjectHref(slug: string): string {
+  return routeToHash({ view: 'subject', slug });
+}
+
+export function trailHref(slug: string, step = 1): string {
+  return routeToHash({ view: 'trail', slug, step });
+}
+
+export function treeHref(slug: string): string {
+  return routeToHash({ view: 'tree', slug });
 }
 
 export function symbolHref(symbolId: string): string {

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { loadFileDetail, loadGuideDetail } from '../lib/data';
+  import { loadAtlasTrail, loadFileDetail, loadGuideDetail } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
-  import { fileHref, guideHref, moduleHref, subsystemHref, symbolHref } from '../lib/router';
-  import type { FileDetail, GuideDetail } from '../lib/types';
+  import { fileHref, guideHref, moduleHref, subsystemHref, symbolHref, trailHref } from '../lib/router';
+  import type { AtlasTrail, FileDetail, GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -13,6 +13,8 @@
     highlightEndLine,
     fromGuide,
     fromSection,
+    fromTrail,
+    fromStep,
     theme,
   }: {
     filePath: string;
@@ -21,6 +23,9 @@
     /** Slug of the guide the file was opened from, and the id of its section. */
     fromGuide?: string;
     fromSection?: string;
+    /** Slug of the atlas trail and the step the file was opened from. */
+    fromTrail?: string;
+    fromStep?: number;
     theme: Theme;
   } = $props();
 
@@ -49,12 +54,30 @@
     };
   });
 
+  let sourceTrail = $state<AtlasTrail | null>(null);
+
+  $effect(() => {
+    const slug = fromTrail;
+    sourceTrail = null;
+    if (!slug) return;
+    let cancelled = false;
+    loadAtlasTrail(slug)
+      .then((t) => {
+        if (!cancelled) sourceTrail = t;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  });
+
   let sourceSection = $derived(
     sourceGuide && fromSection ? guideHeadings(sourceGuide).find((h) => h.id === fromSection) : undefined
   );
   let otherGuides = $derived((detail?.guides ?? []).filter((g) => g.slug !== fromGuide));
 
   function lineHref(line: number): string {
+    if (fromTrail) return fileHref(filePath, line, undefined, { trail: fromTrail, step: fromStep });
     return fileHref(filePath, line, undefined, fromGuide ? { guide: fromGuide, section: fromSection } : undefined);
   }
 
@@ -212,6 +235,16 @@
     </div>
   </section>
 
+  {#if fromTrail}
+    <div class="guide-strip">
+      <a class="guide-back" href={trailHref(fromTrail, fromStep ?? 1)}>
+        ← Back to the trail{#if sourceTrail}: {sourceTrail.title}, step {fromStep ?? 1} of {sourceTrail.steps.length}{/if}
+      </a>
+      {#if sourceTrail && (fromStep ?? 1) < sourceTrail.steps.length}
+        <a class="chip guide-chip" href={trailHref(fromTrail, (fromStep ?? 1) + 1)}>Next step: {sourceTrail.steps[fromStep ?? 1].title.replace(/`/g, "")} →</a>
+      {/if}
+    </div>
+  {/if}
   {#if fromGuide || otherGuides.length > 0}
     <div class="guide-strip">
       {#if fromGuide}

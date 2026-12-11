@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { loadModuleDetail } from '../lib/data';
-  import { fileHref, moduleHref, subsystemHref, symbolHref } from '../lib/router';
-  import type { ModuleDetail } from '../lib/types';
+  import Icon from '../components/Icon.svelte';
+  import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
+  import { loadAtlasModuleIntro, loadModuleDetail } from '../lib/data';
+  import { fileHref, moduleHref, subjectHref, subsystemHref, symbolHref } from '../lib/router';
+  import type { AtlasModuleIntro, ModuleDetail } from '../lib/types';
 
   let { moduleName }: { moduleName: string } = $props();
 
@@ -9,13 +11,19 @@
   let error = $state<string | null>(null);
   let symFilter = $state('');
   let symKindFilter = $state('all');
+  let intro = $state<AtlasModuleIntro | null>(null);
 
   $effect(() => {
     detail = null;
     error = null;
-    loadModuleDetail(moduleName)
+    intro = null;
+    const name = moduleName;
+    loadModuleDetail(name)
       .then((d) => { detail = d; })
       .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+    loadAtlasModuleIntro(name).then((d) => {
+      if (name === moduleName) intro = d;
+    });
   });
 
   let filteredSymbols = $derived.by(() => {
@@ -63,6 +71,40 @@
       </div>
     </div>
   </section>
+
+  {#if intro}
+    <section class="card start-card">
+      <div class="card-header">
+        <h2>Start here</h2>
+        {#if intro.subjects.length > 0}
+          <div class="start-subjects">
+            {#each intro.subjects as sub}
+              <a class="chip subject-chip" href={subjectHref(sub.slug)}><Icon name={sub.icon} size={14} />&nbsp;{sub.title}</a>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <div class="card-body start-body">
+        <div class="start-intro prose">{@html atlasMarkdown(intro.intro)}</div>
+        {#if intro.entries.length > 0}
+          <div class="entry-col">
+            <span class="eyebrow">Entry points</span>
+            <ul class="entry-list">
+              {#each intro.entries as ref}
+                <li>
+                  <span class="entry-icon"><Icon name={refIcon(ref)} size={18} /></span>
+                  <div>
+                    <a class="mono entry-name" href={refHref(ref)}>{ref.name}</a>
+                    <div class="entry-note prose">{@html atlasInline(ref.note)}</div>
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+      </div>
+    </section>
+  {/if}
 
   <div class="two-col">
     <section class="card">
@@ -259,6 +301,82 @@
 {/if}
 
 <style>
+  .start-card {
+    margin-bottom: 1.5rem;
+  }
+  .start-subjects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .subject-chip {
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+  }
+  .start-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 1.25rem 2.5rem;
+  }
+  @media (max-width: 1100px) {
+    .start-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .start-intro {
+    max-width: 44em;
+    font-size: var(--fs-prose);
+    line-height: var(--lh-prose);
+  }
+  .start-intro :global(p) {
+    margin: 0 0 0.75rem;
+  }
+  .entry-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+  .entry-list li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 0.55rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .entry-list li:last-child {
+    border-bottom: none;
+  }
+  .entry-icon {
+    color: var(--accent);
+    padding-top: 2px;
+  }
+  .entry-name {
+    font-weight: 600;
+    font-size: var(--fs-sm);
+    overflow-wrap: anywhere;
+  }
+  .entry-note {
+    font-size: var(--fs-body);
+    color: var(--text-lead);
+  }
+  .prose :global(code) {
+    padding: 0.06em 0.3em;
+    background: var(--code-literal-bg);
+    color: var(--code-literal);
+    font-size: 0.86em;
+  }
+  .prose :global(a:has(> code)) {
+    color: var(--code-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .prose :global(a code) {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
   .mod-head {
     display: flex;
     justify-content: space-between;

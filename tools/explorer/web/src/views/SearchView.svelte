@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { loadIniIndex, loadRetailIndex } from '../lib/data';
+  import Icon from '../components/Icon.svelte';
+  import { searchItemIcon } from '../lib/atlas';
+  import { loadAtlasSymbolIcons, loadIniIndex, loadRetailIndex } from '../lib/data';
   import { fileHref, moduleHref, navigate, symbolHref } from '../lib/router';
   import { isRetailAddressQuery, searchEngine } from '../lib/search';
-  import type { IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
+  import type { AtlasSymbolIcons, IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
 
   let {
     initialQuery,
@@ -18,6 +20,8 @@
   let tab = $state<string>('all');
   let selectedIniId = $state<string | null>(null);
   let textResults = $state<SearchItem[]>([]);
+  let symbolIcons = $state<AtlasSymbolIcons>({});
+  loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
   let retailResults = $state<RetailMatchResult[]>([]);
   let iniIndex = $state<IniIndex | null>(null);
   let retailIndex = $state<RetailIndex | null>(null);
@@ -308,7 +312,7 @@
           <tbody>
             {#each textResults as item}
               <tr>
-                <td><span class="badge badge-neutral">{item.kind}</span></td>
+                <td><span class="badge badge-neutral kind-badge"><Icon name={searchItemIcon(item, symbolIcons)} size={14} />{item.kind}</span></td>
                 <td class="mono">
                   <a href={itemHref(item)}>{item.name}</a>
                   {#if item.retail}<span class="badge badge-exe mono" style="margin-left: 0.4rem;">{item.retail}</span>{/if}
@@ -325,6 +329,9 @@
 {/if}
 
 <style>
+  .kind-badge {
+    gap: 0.35rem;
+  }
   .page-title {
     margin: 0.35rem 0 1rem;
     font-size: var(--fs-title);

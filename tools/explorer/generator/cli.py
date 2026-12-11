@@ -3,6 +3,7 @@
 Usage (from repository root):
   python -m tools.explorer.generator extract [--jobs N] [--out DIR] [--cache DIR]
   python -m tools.explorer.generator validate-guides [--data DIR] [--cache DIR]
+  python -m tools.explorer.generator validate-atlas [--data DIR] [--write]
   python -m tools.explorer.generator serve [--port PORT] [--no-browser] [--extract-if-missing]
 """
 
@@ -20,6 +21,7 @@ import urllib.parse
 import webbrowser
 from pathlib import Path
 
+from .atlas import build_and_validate_atlas, icon_names, write_atlas_shards
 from .clang_extract import extract_all_tus
 from .guides import build_and_validate_guides
 from .model_builder import assemble_model, write_model_shards
@@ -45,6 +47,72 @@ def _load_existing_symbols_for_validation(data_dir: Path) -> dict[str, dict] | N
         except Exception:
             return None
     return symbols if symbols else None
+
+
+def _build_atlas(
+    repo_root: Path,
+    explorer_root: Path,
+    symbols: dict[str, dict],
+    files: dict,
+    modules: dict,
+    guides_bundle: dict,
+    ini_index: dict | None,
+    atlas_dir: Path | None,
+) -> tuple[dict, list]:
+    """Build and check docs/atlas/; prints errors and warnings and returns (bundle, errors)."""
+    bundle, errors, warnings = build_and_validate_atlas(
+        repo_root=repo_root,
+        symbols=symbols,
+        files=files,
+        modules=set(modules),
+        guide_titles={g["slug"]: g["title"] for g in guides_bundle["guides"]},
+        icons=icon_names(explorer_root / "web" / "src" / "icons"),
+        ini_index=ini_index,
+        atlas_dir=atlas_dir,
+    )
+    for warn in warnings:
+        print("  warning: " + warn.format(), flush=True)
+    if errors:
+        print(f"\n[atlas] VALIDATION FAILED with {len(errors)} error(s):", file=sys.stderr)
+        for err in errors:
+            print("  " + err.format(), file=sys.stderr)
+        return bundle, errors
+    idx = bundle["index"]
+    print(
+        f"[atlas] validated {len(idx['subjects'])} subjects, {len(idx['trails'])} trails, "
+        f"{len(idx['trees'])} trees, {len(idx['modules'])} module texts "
+        f"with 0 errors and {len(warnings)} warning(s)",
+        flush=True,
+    )
+    return bundle, errors
+
+
+def cmd_validate_atlas(args: argparse.Namespace) -> int:
+    repo_root, explorer_root = _find_roots()
+    data_dir = Path(args.data).resolve() if args.data else (explorer_root / "web" / "public" / "data")
+    modules, files = parse_solution_projects(repo_root, explorer_root, config="Release")
+    symbols = _load_existing_symbols_for_validation(data_dir)
+    ini_path = data_dir / "ini_index.json"
+    if symbols is None or not ini_path.is_file():
+        print(
+            "[validate-atlas] no extracted model found; run `python -m tools.explorer.generator extract` first.",
+            file=sys.stderr,
+        )
+        return 1
+    ini_index = json.loads(ini_path.read_text(encoding="utf-8"))
+    guides_bundle, guide_errors = build_and_validate_guides(repo_root, symbols, files)
+    if guide_errors:
+        print(f"[validate-atlas] note: {len(guide_errors)} guide error(s); run validate-guides", file=sys.stderr)
+    atlas_dir = Path(args.atlas_dir).resolve() if args.atlas_dir else None
+    bundle, errors = _build_atlas(
+        repo_root, explorer_root, symbols, files, modules, guides_bundle, ini_index, atlas_dir
+    )
+    if errors:
+        return 1
+    if args.write:
+        write_atlas_shards(data_dir, bundle)
+        print(f"[validate-atlas] wrote {data_dir / 'atlas'}")
+    return 0
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
@@ -86,6 +154,12 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
     print(f"[guides] validated {len(guides_bundle['guides'])} guide file(s) with 0 errors", flush=True)
 
+    atlas_bundle, atlas_errors = _build_atlas(
+        repo_root, explorer_root, model["symbols"], files, modules, guides_bundle, model["iniIndex"], None
+    )
+    if atlas_errors:
+        return 2
+
     write_stats = write_model_shards(
         repo_root=repo_root,
         out_data_dir=out_dir,
@@ -94,6 +168,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
         guides_bundle=guides_bundle,
         verbose=True,
     )
+    write_stats["atlasBytes"] = write_atlas_shards(out_dir, atlas_bundle)
 
     summary = {
         "totalSeconds": round(time.time() - t0, 2),
@@ -256,6 +331,15 @@ def main(argv: list[str] | None = None) -> int:
     p_val.add_argument("--jobs", type=int, default=None, help="Parallel libclang workers if reparse is needed")
     p_val.add_argument("--reparse", action="store_true", help="Ignore existing symbols dir and run cached libclang extraction")
     p_val.set_defaults(func=cmd_validate_guides)
+
+    p_atl = sub.add_parser(
+        "validate-atlas",
+        help="Check docs/atlas/ (subjects, trails, family trees, module texts) against the extracted model",
+    )
+    p_atl.add_argument("--data", type=str, default=None, help="Path to existing extracted data dir")
+    p_atl.add_argument("--atlas-dir", type=str, default=None, help="Override atlas content directory")
+    p_atl.add_argument("--write", action="store_true", help="Also rewrite data/atlas/ from the content")
+    p_atl.set_defaults(func=cmd_validate_atlas)
 
     p_srv = sub.add_parser("serve", help="Serve the prebuilt UI shell and extracted data locally (no Node/npm required)")
     p_srv.add_argument("--port", type=int, default=0, help="Localhost port (0 = choose a free port automatically)")
