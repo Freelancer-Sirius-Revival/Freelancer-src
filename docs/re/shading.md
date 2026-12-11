@@ -57,7 +57,7 @@ Main lifecycle:
 - Slots 20..28 are `__thiscall` in the original (`this` in ECX), and the header declares them that way. They are: class name, destructor, `InitializeFromDescriptor`, `ApplyInitialRenderStates`, `Setup`, property range check, value write, parameter table, property address.
 - Slots 29..31 are the internal QI, AddRef and Release of the aggregate.
 
-The conventions were determined from the calling side, because `RET n` alone does not distinguish them. Do not assume the convention of a slot that no call confirms. `ResolveTextures(float Delta)` takes `float` by value.
+The conventions follow from the calling side, because `RET n` alone does not distinguish them. `ResolveTextures(float Delta)` takes `float` by value.
 
 **Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`FShadingPropertyRecord`: four service dwords and three typed values of `0x14` bytes each, for current, default and saved).
 
@@ -104,5 +104,5 @@ The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
 
 ## Known limits
 
-- Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The RS/TSS values of each family have not been compared with a real render.
+- Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The render state and texture stage values of each family are not compared with a render of the original.
 - The component-factory base that this module shares with other modules is `FDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.

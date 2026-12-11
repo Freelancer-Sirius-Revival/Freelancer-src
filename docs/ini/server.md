@@ -109,7 +109,7 @@ A missing initial-world file is not reported at the open call.
 | `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. | [L240](../../src/Game/Server/Space/SrvAsteroid.cpp#L240) |
 | `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. | [L248](../../src/Game/Server/Space/SrvAsteroid.cpp#L248) |
 
-If either value is empty the section is silently skipped. An unknown zone logs "AsteroidField linked to missing Zone (%s)" and the server then dereferences it (retail behaviour).
+If either value is empty the section is silently skipped. A field whose zone does not exist in the system is left out with an error in the log.
 
 `FSrvAsteroidField::load` ([SrvAsteroid.cpp:334](../../src/Game/Server/Space/SrvAsteroid.cpp#L334)) then opens the field file and makes a first pass over its `[Field]` section(s), reading these keys as **integers** (the number is parsed as a float and truncated, so `0.5` becomes 0):
 

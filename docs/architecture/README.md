@@ -120,15 +120,15 @@ stage: s03
 - Validation checks that `kind` is `"fl-frame-capture"`, `schemaVersion` is `1`, `capture.drawCount` and `capture.stageCount` match `draws` and `stages`, every referenced asset (`capture.final`, `capture.assemblyVideo` when non-null, each `stage.image`, and each `draw.thumb` and `draw.mask`) is relative inside the bundle directory and exists on disk, and no string in `frame.json` contains an absolute or drive-letter host path.
 - At build time, the generator resolves stack frame `function` names (falling back to `file` and `line` when needed) and stage `dominantCallers` against the extracted symbol model, publishes an enriched copy of `frame.json` with `symbolId` links to the output `guides/` directory without modifying the source file, copies all bundle assets, and adds resolved symbols to guide backlinks.
 
-## Recommended article template (Phase 2)
+## Article template
 
-Every guide in Phase 2 follows this five-section structure:
+Every guide follows this five-section structure:
 
 1. **Purpose** — What the mechanism is for and which processes or modules participate.
 2. **How it works** — Control flow and data flow with one Mermaid flow or sequence diagram whose code nodes carry symbol anchors.
 3. **Where it lives** — Key classes, interfaces, and files, illustrated with `:::excerpt` blocks for the concrete code paths.
 4. **Data files and modding hooks** — Which INI sections, keys, or resource files influence the mechanism, with conditions and effects.
-5. **Differences from the original** — Where the decomp behaves differently from the original game (if it does), linking to `docs/deviations.md` or `docs/retail_bugs_fixed.md`. Omit or state explicitly when behaviour matches the original.
+5. **Differences from the original** — Where the decomp behaves differently from the original game (if it does), with the `decomp_extended.ini` key that switches the difference where there is one, linking to `docs/deviations.md` or `docs/retail_bugs_fixed.md`. Omit or state explicitly when behaviour matches the original.
 
 ### Prose rules
 
@@ -148,4 +148,4 @@ Before committing a guide change, validate all guides without rebuilding the web
 python -m tools.explorer.generator validate-guides
 ```
 
-(`validate-stories` remains accepted as a compatibility alias.) The command exits with code 0 when every front-matter symbol, inline `[[...]]` link, `:::excerpt` block, `:::media` block, `:::frame` bundle, inline image, `recipe:` path, and Mermaid `%% anchor` resolves without error.
+The command exits with code 0 when every front-matter symbol, inline `[[...]]` link, `:::excerpt` block, `:::media` block, `:::frame` bundle, inline image, `recipe:` path, and Mermaid `%% anchor` resolves without error.

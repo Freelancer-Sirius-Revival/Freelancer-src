@@ -7,7 +7,7 @@ other data files point at.
 For every place where the code reads such a file, this folder documents which sections and keys
 are read, with their type, default and allowed values, and which source file reads them.
 
-The pages were written from the source in `src/`. Where the code does not validate a value, the
+The pages describe the source in `src/`. Where the code does not validate a value, the
 page says *not validated*. Meanings that could only be inferred from names or from the surrounding
 code are marked as such. The game data that ships with the game is not reproduced. Examples are
 short and made up.
@@ -23,7 +23,7 @@ All other pages assume it.
 | Parsing | [parsers.md](parsers.md) | `INI_Reader` and the DACOM `IProfileParser`; value parsing rules; path resolution |
 | Engine | [engine-dacom.md](engine-dacom.md) | `DACOM.INI` / `dacomsrv.ini`: `[Libraries]`, `DllPath`, `DACOM` env var, and the sections of every engine module |
 | Master file | [freelancer-ini.md](freelancer-ini.md) | `freelancer.ini`: every section/key and the `[Data]` file lists |
-| Decomp | [decomp_extended.md](decomp_extended.md) | `decomp_extended.ini`: the decomp's own settings for values the original keeps in its code |
+| Decomp | [decomp_extended.md](decomp_extended.md) | `decomp_extended.ini`: the decomp's own settings: values the original keeps in its code, the `[Fixes]` keys, display and interface options |
 | State | [saves-and-initial-world.md](saves-and-initial-world.md) | `InitialWorld.ini`, `.fl` save games, new-character templates |
 | Discovery | [data-driven-files.md](data-driven-files.md) | INI files that are only found because another INI names them |
 | World | [world-data.md](world-data.md) | `universe.ini`, systems (Common side), bases, rooms, markets, costumes, new character, fuses, reputation |
@@ -54,4 +54,4 @@ All other pages assume it.
 ## Keeping it current
 
 When you add or change an INI read in `src/`, update the page of its area in the same change.
-The pages were written by reading the code. They were not checked by running the game against every data file.
+The pages describe what the code does. They are not checked against every data file in a running game.

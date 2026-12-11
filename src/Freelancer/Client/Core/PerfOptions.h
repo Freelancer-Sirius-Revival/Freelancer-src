@@ -19,7 +19,8 @@ struct RenderMode;
 // callback. Here the vtable is dropped: the original's generic option class forwards its apply
 // function to the callback, and every other option's apply function is that option's own apply
 // body, so one function pointer covers both. The "value parsed" function is a no-op for every
-// option, so that hook is dropped too. See docs/deviations.md, PerfOptions.
+// option, so that hook is dropped too. The result is the same (docs/code_style.md, "Forms that
+// give the same result").
 struct PerfOption
 {
     char const* Name;

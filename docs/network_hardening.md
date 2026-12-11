@@ -1,46 +1,30 @@
 # Network input hardening
 
-This page lists the checks the decomp makes on network input that the original does not make: the
-places where a value a remote peer sends (a length, a count, a size, a string, a pointer-sized
-field) is used without the test that makes the use safe. The standard for every check: every packet
-a stock client or server sends is accepted and handled exactly as before (the same bytes, the same
-values reaching the game, the same calls in the same order); invalid input is rejected the way the
-code already rejects bad input at that place (a decoder's error return); the packet format and
-the `IServer` / `IClient` interfaces are unchanged, and no exported function changes (Common.dll has
-two more: one for the log line described below, and `StringCacheGetSource`, which tells Server.dll
-which client sent the packet it is handling); single player hands packets over in
-memory (`rpclocal.dll`), so the checks in the decoders and receive loops do not run there. The checks
-inside Common.dll, Server.dll and freelancer.exe functions run in single player too; their tables say
-why the values of the stock game pass them. What happens after a decoder's error return depends on
-the process: the client drops the packet and the rest of the received block; the server disconnects
-the client that sent it, as the original does, releases the packet and decodes nothing more from that
-client. The decoders are shared by both remote DLLs, so the tables cover packets in both directions.
-Both receive loops refuse the packet types that only the other side sends before decoding them: the
-client drops such a packet and the rest of the received block; the server disconnects the client
-that sent it. The server also disconnects a client that sends one of the eight client packet types
-no client sends, and, until it has accepted the connection's login, a client that sends anything but
-the login packet. The plain ship commands of a logged-in client (fire, equipment on and off, cruise,
-thrusters, target, tractor, jettison, use of a repair kit or shield battery, the dock, formation and
-trade-lane requests and their cancellation, maneuver, cargo scan) act only on the ship the server
-launched for that client (the Server.dll table lists them). What a logged-in client reports about
-collisions, hits, mining, its position and docking, and the cash of a purchase, a sale or a ship
-purchase, is tested in multiplayer as the section "Reports of logged-in clients" describes. Not
-covered: its claims about equipment and cargo and the cash of repairs beyond the original's
-detector, which stays.
+This page is the reference of the checks the decomp makes on network input that the original does
+not make: the places where a value a remote peer sends (a length, a count, a size, a string, a
+pointer-sized field) is used without the test that makes the use safe, and the reports of logged-in
+clients that the server tests. The standard every check meets, what happens to a packet that fails,
+the server's cash handling, the connection limits, the log and what is not covered are described in
+[security.md](security.md). Each row below gives the original's behaviour, the decomp's check, what
+happens to a packet that fails it, and why a stock client or server is not affected.
 
-Also not covered: a peer can fill the process's string pool (Common `StringAlloc`, 0x180000 bytes)
-with invented hardpoint names. When the pool is full, the original logs "StringCache overflow!" and
-returns the empty name for every new name from then on; names already in the pool keep working and
-nothing is overwritten. This is left as in the original because a server and its clients may run
-different data, so unknown names must be accepted. The first time the pool is found full in a
-process, one more line in the log says how many bytes the game's own data and the clients put into
-it and, on a server, which clients (by connection id) put the most.
+A decoder that rejects input returns its error, the way it rejects any bad input. The decoders are
+shared by both remote DLLs, so the tables cover packets in both directions. No exported function
+changes; Common.dll has two more: one for the string pool's log line (below), and
+`StringCacheGetSource`, which tells Server.dll which client sent the packet it is handling. The
+tables of Common.dll, Server.dll and Content.dll, and freelancer.exe say why the values of single
+player pass their checks.
 
 The connection to the list server has its own protocol and library (`gundll.dll`, see
 [re/gundll.md](re/gundll.md)); the checks on what a list server sends are in the last table.
 
-The server also limits the connections that have not logged in yet, so that idle connections
-cannot hold every player slot; see the last section.
+A peer can fill the process's string pool (Common `StringAlloc`, 0x180000 bytes) with invented
+hardpoint names; no check limits this. When the pool is full, the original logs "StringCache
+overflow!" and returns the empty name for every new name from then on; names already in the pool
+keep working and nothing is overwritten. This is left as in the original because a server and its
+clients may run different data, so unknown names must be accepted. The first time the pool is found
+full in a process, one more line in the log says how many bytes the game's own data and the clients
+put into it and, on a server, which clients (by connection id) put the most.
 
 Retail addresses: RS = remoteserver.dll, RC = remoteclient.dll, DALib = dalib.dll, Common =
 common.dll, GUN = gundll.dll. Error 0x17 is the decoders' overrun error, 0x16 the encoders'
@@ -148,27 +132,11 @@ addresses: Server = server.dll, Content = content.dll, FL = freelancer.exe.
 
 In multiplayer Server.dll tests what a logged-in client reports before it acts on it
 (`src/Game/Server/AntiCheat.cpp`, called from the `IServer` slots in `IServerS.cpp` and
-`IServerImpl.cpp`); single player is unchanged. A finding is one of three kinds. *Impossible*: an id
-or ownership test against the server's own data that a stock client cannot fail; the report is
-ignored. *Measured*: a rate, range, speed or distance more than a margin over what the server
-computes; the report is kept. *Observed*: the report is kept and recorded. Each finding writes the
-line `LOG: anticheat <check> by <character> (<account>) client <id>: <kind>, hit <n>: <detail>` to
-the server log for the first hit of a check in a session and for every 100th after it, at most five
-lines per second and session across all checks; the lines held back are counted in one
-`log_limit ... <n> lines suppressed` line, written at the session's first finding in a later second.
-Names in the line keep printable ASCII only; every other character, line breaks included, is
-written as `?`. The original's lines that name a player (the detector's line in the log and in
-`cheaters.log`, login, logout, and the creation and deletion of accounts and characters) write each
-control character and line separator of a name, and each character the narrowing to one byte turns
-into a control character, as `?` (`Server_LogName`, `PlayerDB.cpp`). The counters start again
-when a client logs in or selects a character. The server never disconnects a client for a finding;
-kicking and banning are left to server tools that read the log. The keys are in `[AntiCheat]` of
-`decomp_extended.ini`: `log_measured` switches the measured lines off; one margin key per measure
-(default 100 percent); `mining_report_distance` (2000 m). Commands without a session id (hail,
-comm, launch and jump-in completion) name their sender through `StringCacheGetSource`, which
-RemoteClient.dll's receive loop sets for each message. Two client keys have defaults the server
-uses as fixed values: `[Market] max_good_price` (purchase prices) and `[Trade] max_distance` (the
-trade distance); client and server are expected to use the same values.
+`IServerImpl.cpp`); single player is unchanged. The kinds of finding (impossible, measured,
+observed), the log line, the keys and the client keys the server assumes are described in
+[security.md](security.md). Commands without a session id (hail, comm, launch and jump-in
+completion) name their sender through `StringCacheGetSource`, which RemoteClient.dll's receive loop
+sets for each message.
 
 | Report | Module, source file | Original | Decomp checks | A report that fails | Effect on a stock client |
 |---|---|---|---|---|---|
@@ -239,8 +207,8 @@ under `src/Freelancer/Client/`.
 What a list server sends reaches the game through `gundll.dll` and, on the client, through
 `CLoginMgr::Read`. A message the library refuses is dropped without a trace: nothing reaches the
 game's reader, the connection stays, and the status does not change. The protocol is in
-[re/list_server_protocol.md](re/list_server_protocol.md); the library's checks are described in
-[deviations.md](deviations.md) under the gundll.dll safety fixes.
+[re/list_server_protocol.md](re/list_server_protocol.md); the library's own fixes are entries
+EN-200 to EN-204 of [retail_bugs_fixed.md](retail_bugs_fixed.md).
 
 | Message or function | Module, source file | Original with bad input | Decomp checks | A message that fails | Effect on a stock list server |
 |---|---|---|---|---|---|
@@ -249,45 +217,3 @@ game's reader, the connection stays, and the status does not change. The protoco
 | Any message: `CXmlLexer::EndTag` | gundll.dll, `src/Network/GunDll/XMLParser.cpp` | An end tag followed by `"` or `/>` makes the handler write its terminator up to about 250 bytes behind the text (GUN `0x1002eeb4`, `0x1001cf13`). | The write stays inside the text block. | Refused as a tag mismatch (`0xC1121C02`); the message is dropped. | None: well-formed XML has no such end tag. |
 | Any message: `GunParseMessage` | gundll.dll, `src/Network/GunDll/MessageFactory.cpp` | Parses as many characters as the message has bytes; with a NUL byte inside or characters of several bytes, a value or text that runs to the end reads the unwritten rest of the block (GUN `0x10008eb8`). | The rest of the block is cleared before the parse. | Parsed as before; the cleared characters end the text. | None: a well-formed message ends before the rest of the block. |
 | HostData received by a client: `CGunAttributeTable::SetAttribute` | gundll.dll, `src/Network/GunDll/GunAttributes.cpp` | A property named twice in one item, the second time with a value of 128 characters or more, is freed twice (GUN `0x1001b2fd`, `0x1002c970`). | The refused value leaves the property as it was. | The message is dropped as in the original (the value is refused). | None: a list server does not send HostData to a client. |
-
-## Connections that have not logged in
-
-Every connection the server's DirectPlay session accepts holds a player slot until it ends, and the original server closes none that stays silent: a sender that completes DirectPlay's join and then sends nothing keeps its slot for as long as DirectPlay keeps the link. The decomp's server limits such connections. A connection is *pending* from DirectPlay's connect indication until the server accepts its login (`CClientImpl::SendServerLoginResponse` with status 3, the same point that opens the connection to every client packet type); an address is the remote IP address without the port, for IPv6 its /64 prefix (below). DALib's `CDPServer` keeps the pending connections in a table (`src/Engine/DALib/ConnectionTable.cpp`, `DPServer.cpp`). The `[Connections]` keys of `decomp_extended.ini` set the limits; RemoteClient.dll declares them (`src/Network/RemoteClient/Transport.cpp`) and hands them to the host before it starts hosting. A limit of 0 is off.
-
-| Rule | Key (default) | What happens |
-|---|---|---|
-| Login time | `login_seconds` (15) | A pending connection is closed when the server answered its connect this long ago. The time starts when the server handles DirectPlay's player creation and queues the connect response. |
-| Pending per address | `max_pending_per_address` (3) | A connect from an address that has this many pending connections is refused. |
-| Connections per address | `max_connections_per_address` (16) | A connect from an address that has this many connections, pending or logged in, is refused. |
-| Pending in all | `max_pending` (16) | A connect while this many connections are pending is accepted, and the oldest pending connection of the address with the most pending connections is closed (among addresses with equally many, the oldest connection of them). |
-| Block | `block_after_timeouts` (3), `block_seconds` (60) | When this many connections of one address are closed by the login time within 60 s, the address's connects are refused for `block_seconds`. Connections closed to make room do not count. Blocks are kept in memory only. |
-| Signing | `signed_session` (true) | The session is DirectPlay's fast-signed session (`DPNSESSION_FAST_SIGNED`). |
-
-- A refused connect gets a failure from the connect handler: DirectPlay creates no player, RemoteClient and Server.dll never see the connection, and the client's connect fails (the stock client shows its connect-failed message).
-- The login time and the closes run on the server's thread in `CDPServer::DispatchMsgs`, which `IServer::Update` calls on every server tick, after the messages of that tick, so a login that has arrived counts first. A close is `CDPClientProxy::Disconnect`, the path of every other drop: DirectPlay destroys the player, RemoteClient lowers the client count and calls `IServer::DisConnect`.
-- Only a connection whose player DirectPlay has created can be closed. One that DirectPlay has not created yet counts toward the limits; DirectPlay ends it itself when its join does not complete.
-- The address is the `hostname` component of the connect's player address (`DPNMSG_INDICATE_CONNECT::pAddressPlayer`). DirectPlay fills it from the source address of the link's datagrams; in a client/server session the connecting client's own data does not set it. Players behind one NAT router therefore share one address, and so do the users of a carrier's shared address. DirectPlay on a client binds a socket on each network adapter and sends its connect from them; on the server's own machine every DirectPlay client appears under one of the machine's adapter addresses, the same for all of them, also when it connects to `127.0.0.1`. The server's DirectPlay also listens on IPv6 (it joins the IPv6 enumeration group `ff02::130`).
-- An IPv6 address counts by its /64 prefix: every address of one /64 is the same address for the per-address limits and the block. An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) counts as its IPv4 address; a zone stays with the prefix (`fe80::1%4` counts as `fe80::%4/64`); an IPv4 address, and text that does not read as an IP address, count whole. `ConnectionAddressKey` (`ConnectionTable.cpp`) forms this address where `DPServer.cpp` reads the connect's address; the table compares the resulting text only. Hosts that reach the server by link-local IPv6 addresses on one LAN share `fe80::/64`. A sender with a larger IPv6 network of its own (a /56 or /48) still has more /64 prefixes than the limits can count.
-- Signing: in a fast-signed session DirectPlay answers a connect frame once, with a signed answer, and keeps no state for the sender until the sender returns the signature; every later frame of a link carries a value of that link. A sender with a forged source address therefore gets no connection, and the per-address limits count real senders. The game packets are unchanged; DirectPlay's own frames carry the signature. Clients need DirectPlay of DirectX 9 or later, which every current Windows has; freelancer.exe uses the system's `dpnet.dll`, as `gundll.dll` does for the decomp's list server, which is signed as well ([listserver.md](listserver.md), "The session"). Whether clients that run on Wine's DirectPlay connect to a signed session is not known; `signed_session = false` gives the unsigned session of the original.
-
-The server log (through FDUMP) gets these lines, each starting with `Connections: `:
-
-- the values in effect, once when the server starts hosting;
-- `connect from A refused: blocked`, `... refused: max_pending_per_address`, `... refused: max_connections_per_address`;
-- `connection from A closed: no login within S s`;
-- `connection from A closed: pending limit, oldest of the address with the most`;
-- `address A blocked for S s after K connections without login`, `address A unblocked`.
-
-A is the address the connect counts under: an IPv4 address, or for IPv6 its prefix (`2001:db8:1:2::/64`).
-
-At most 20 of these event lines are written in a second; the lines over that are counted, and one line per second gives their number.
-
-Effect on a stock client and on single player:
-
-- A stock client sends its LOGIN once the connect response has arrived and the server list page has left (`CLoginMgr::Login`, after the page's leave animation), well within 15 s, and is logged in from then on for the life of the connection: the character selection, the bases and space are not affected. A refused login ends the connection as before.
-- A client that is held between connect and login for longer than `login_seconds` (a stalled process) is closed. The stock client then loses the connection as when a server goes away, and the player can connect again.
-- Players behind one shared address: three can connect in the same moment, a fourth is refused and can connect a moment later. More than 16 players behind one address need a higher `max_connections_per_address`; for a LAN party behind one public address the key descriptions suggest `max_connections_per_address` the number of players plus 4, `max_pending_per_address` 8 and `block_after_timeouts` 0. A player who shares an address with a sender whose connections time out is blocked together with it for `block_seconds`; the log names the address. A block refuses connects only: players of the address who are logged in stay, but one who drops and connects again during the block is refused. A refused player sees the client's general connect-failed message.
-- A server reachable only on a LAN: the key descriptions suggest `login_seconds` 15 and the other limits 0 (`block_seconds` has no effect then).
-- Single player hands packets over in memory (`rpclocal.dll`) and hosts no DirectPlay session: none of this runs there.
-
-Not covered: a sender that also sends LOGIN is no longer pending. With "Allow New Players" set, every invented account name it logs in with creates an account folder.

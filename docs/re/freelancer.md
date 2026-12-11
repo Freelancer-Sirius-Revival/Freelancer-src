@@ -12,7 +12,7 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 
 ## Startup and the main loop
 
-- `WinMain` (`Main.cpp`) does these steps in order: instance mutex, DATA check, `LoadStartupConfig` (`Config.cpp`), window creation, `InitializeEngine` (`EngineInit.cpp`), and the loop (`MessagePump.cpp`).
+- `WinMain` (`Main.cpp`) does these steps in order: instance mutex, DATA check, licence dialog, `LoadStartupConfig` (`Config.cpp`), the decomp's settings file (`DecompExtended::LoadAtStart`, see [decomp_extended.md](../ini/decomp_extended.md)), the logs, window creation, `InitializeEngine` (`EngineInit.cpp`), and the loop (`MessagePump.cpp`).
 - `InitializeEngine` brings up `DALib`, the render pipeline and the buffers. It calls `DataConfig::startup` with an `ICliObjFactory` and a `ProgressCB` (`DataConfigProgress.cpp`). The client handles the `[Data]` keys that Common does not know as they are read: fonts, sounds, voices, effects, HUD and `intro`. Then it shows the splash screen and plays the `[Startup]` movies through the statically imported `movie.dll` (`MediaPlayer::*`).
 - **Client states** are objects `IEnvironment : IInputEvent` (15 slots, `IEnvironment.h`): `GF` (the base game flow, `GF.cpp`), `SpaceApp` (`SpaceApp.h`), `IntroFocus` (`MenuNavState.cpp`) and `MissionBriefing` (`MissionBriefing.cpp`).
 - `EnterClientState(id, prev)` (`ClientState.cpp`) takes these ids: 1 exit, 2 space, 3 base (GF), 4 and 5 slot 10 of GF and SpaceApp (empty), 6 menu, 7 game load, 8 mission briefing. Other ids return the previous state. The next transition is set by `G_PendingClientStateId`.
@@ -85,7 +85,7 @@ The server answers `RequestCreateShip` by a direct call of `REQUESTCREATESHIPRES
 
 The cameras work as "Hor+". The stored half horizontal angle is the angle on a 4:3 surface of the same height. With a full-width viewport and a surface wider than 4:3, the frustum is widened by the factor `WidescreenHorPlusScale`. The vertical angle and the whole Win3D interface stay as on 4:3, and the extra width is added at the sides (`Widescreen.h`, `WidescreenHUDShiftScope.*`).
 
-Deviations from retail are in [deviations.md](../deviations.md). See also [../hd_edition.md](../hd_edition.md).
+The differences from the original are in the WIDESCREEN entry of [deviations.md](../deviations.md).
 
 ## Original code ranges without a function entry
 

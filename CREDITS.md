@@ -14,12 +14,96 @@ at high reasoning effort.
 The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and to a
 small extent Gemini 4 Neon, all at high or extra-high reasoning effort.
 
+## Freelancer: HD Edition
+
+The decomp contains the functions of the byte patches and plugins of the community mod
+"Freelancer: HD Edition", written as the decomp's own code; [docs/hd_edition.md](docs/hd_edition.md)
+lists them. The names below are written as the mod's credits file, its list of byte patches
+(`FLDOCS/BinaryEdits.patch`) and the plugins' licences write them. The byte patches carry no
+licence: the mod's repository has no licence file.
+
+| Author | What the decomp draws on | Licence of the source |
+|---|---|---|
+| BC46 (C.S. Melis in FLSharp's licence) | The FLSharp plugin: its fixes and settings. Most byte patches of the mod, among them the machine speed test, the frame wait, the nav bar and trade button flicker, the clickable areas of the main menu and the load and save page, the sub-target buttons, the large address space and the DPI awareness. With others: the gamma range (with adoxa), linear mipmaps (with Claude), countermeasures (with Venemon), the cutscene frame rate (with FriendlyFire), the server's asteroid cubes (with Aingar) and the cyrillic_chat plugin (with DF and OutCast). | FLSharp: MIT; cyrillic_chat: MIT |
+| Jason Hood (adoxa) | `jflp.dll` 1.27: Alt+Enter, server information of other versions, sector letter first, roll in mouse flight, diagonal strafing, extra equipment stats, level of detail in widescreen. The plugins Call Sign, Console (word editing), Hail, HUDless, Story Factions, Territory, Turret Zoom, Wheel Scroll and Zone. Byte patches: turning planets, the sound elements slider, unencrypted saves, worth in multiplayer, the target name typing effect, the online notice, sphere detail, the level requirements, anti-aliasing, sound while inactive; with others the borderless window (with Laz) and running while inactive (with Cannon). | plugins: "These plugins may be freely used by any mod." (the author's plugin page); `jflp.dll`: none stated |
+| Callum McGing and flplusplus contributors | The flplusplus plugin: distance scales, folders, screenshots, `Restart.fl`, console log, ship preview zoom, touchpad, cursor confinement, frame-rate cap, direct servers, fonts of the data, the saves folder message. | BSD-3-Clause |
+| M0tah | The DelayDisplay plugin (refire delay); the MultiIntro plugin (more intro scenes; the decomp's version contains none of its code); the chat input length and chat history patches; the explosion damage patch. | DelayDisplay: none stated; MultiIntro: GPL-3.0 |
+| Venemon | The Dynamic Target Screen plugin (top-down target view), in the mod's reimplementation; the group position refresh patch; the countermeasure patch with BC46. | Dynamic Target Screen: MIT |
+| DF and OutCast | The rus_chat plugin, reimplemented as cyrillic_chat with BC46 (Cyrillic typing). | cyrillic_chat: MIT |
+| Aingar | The server's asteroid cube fix, with BC46. | - |
+| Cannon | Running while the window is inactive, with adoxa. | - |
+| Claude | Linear mipmap filtering, with BC46. | - |
+| Dev | The contact list's Far range and refresh time. | - |
+| Fox | The weapon list's refresh time. | - |
+| FriendlyFire | The cutscene frame rate, with BC46. | - |
+| Laz | The borderless window, with adoxa. | - |
+| Schmackbolzen | The low-detail texture size. | - |
+| Stone-D | The limits of the speed read-out. | - |
+
+The mod's credits file also names people whose work the decomp does not contain: art, game data,
+the installer, tools, support and testing. They are Bidza, Bolte, Buck Danny, Caenen, DAVENAT0R,
+dmutlu, DragonFire, FireFlyEx, Freestalker.fl, IrateRedKite, Jeider, Keenan Weaver, Raikkonen,
+Skotty, Thaddeus, Whiskas T-Mech, and The Starport and the FLHook contributors (FLHook). The list
+of byte patches also names Rimshot and Whiskas, for patches the decomp does not take.
+
+## The Starport wiki lists
+
+Two pages of The Starport's knowledge base, written by many members of the community, are sources
+of the decomp. The names are those of the pages' author columns, in the pages' spelling; names
+that differ only in spelling stay separate where the pages do not show that they belong to one
+person.
+
+### Crash Offsets
+
+<https://the-starport.com/wiki/fl-binaries/crash-offsets/>: offsets at which the original game
+crashes, with their causes. The page collates the offsets of a thread of The Starport forum
+(<https://the-starport.net/freelancer/forum/viewtopic.php?topic_id=2987>).
+[docs/crash_offsets.md](docs/crash_offsets.md) maps each offset to the decomp's code.
+
+Authors named on the page: adoxa, Aingar, Alex, BC46, Beaglerush, Caenen, Cellulanus,
+Cpt_Rei_Fukai, Darklighter, drakohen, EngiN33R, FriendlyFire, Gold_Sear, HeIIoween, Helloween,
+Huor, IrateRedKite, Jammi, Jeider, Jos_Naabal, JosByte, Katzenkebap, Laz, Livsi, Lord of the Hell,
+Louva-Deus, McDyson, Nightstalker, Nova, Raikkonen, robocop, Tiger_MU, Ven.
+
+### Limit Breaking 101 V2
+
+<https://the-starport.com/wiki/fl-binaries/limit-breaking-v2>: offsets of limits and fixed values
+in the original program files, and patches that change them. Many settings keys of
+`decomp_extended.ini` expose the values of its entries. The page states: "This list was
+originally compiled by Dev in the Lancers Reactor topic Limit Breaking 101. Credit for finding the
+original offsets and otherwise starting this list go to Dev."
+
+Authors named on the page: adoxa, Adoxa, Aingar, BC46, Bejaymac, Cannon, Cheese on Toast, Crazy,
+Dev, DiscountMarkiplier, fox, Fox, foxUnit01, FriendlyFire, FuryFreelancer, Gold_Sear, HeIIoween,
+He||oween, Jeider, Jolly_Roger, josbyte, Laz, Legion, Lord of Lunacy, M0tah, OutCast, Rimshot,
+Schmackbolzen, Sethernis, Skotty., Stone-D, Syd, Ven, Venemon, viper, Vital, w0dk4, WhiskasTM,
+Xerx, Zephyer.
+
+## Reports
+
+- Skotty [FLSR] reported the two defects of the random missions that the fixes
+  `population_sphere_per_system` and `mission_zones_skip_exclusions` of `[Fixes]` correct
+  (entries GA-054 and GA-055 of [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md)).
+
+## Libraries and fonts
+
+[docs/third_party.md](docs/third_party.md) describes each of them, with its licence notice.
+
+- zlib 1.3.1, by Jean-loup Gailly and Mark Adler, with MiniZip by Gilles Vollant, Even Rouault and
+  Mathias Svensson: the network compression of `DALib.dll`.
+- Qhull, by The Geometry Center of the University of Minnesota: convex hulls of the physics.
+- Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
+- Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
+- The code explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
+  JetBrains Mono (The JetBrains Mono Project Authors), and the libraries Svelte, Cytoscape.js,
+  cytoscape-elk, elkjs, Mermaid, Marked, Shiki and MiniSearch.
+
 ## Indirect contributions
 
 The AI models used for this project were trained on public material. That material includes
 what the Freelancer community has published over more than twenty years. The people in the first
-four subsections below built a large part of that knowledge through four community projects. They
-are named in recognition of that work. None of them took part in this project. The last
+three subsections below built a large part of that knowledge through three community projects.
+They are named in recognition of that work. None of them took part in this project. The last
 subsection names the public sources on the list server protocol.
 
 The names are taken from each project's own credits and from the contributor lists of its
@@ -38,13 +122,6 @@ The extension framework for the Freelancer server.
 - Contributors to the Discovery Freelancer fork: araxestroy, danswann, dd84ai, dsydalziel,
   ItsRaisu, JohnWildkins, lnvoker, PhoenixxClaw, VibrantClouds.
 - Thanked in the README files of its forks: Nen, Niwo, and the Hamburg City Server admin team.
-
-### Freelancer: HD Edition
-
-From its credits file: BC46, Bidza, Bolte, Buck Danny, Caenen, Callum McGing, DAVENAT0R, DF,
-dmutlu, DragonFire, FireFlyEx, Freestalker.fl, IrateRedKite, Jason Hood, Jeider, Keenan Weaver,
-M0tah, OutCast, Raikkonen, Skotty, Thaddeus, Venemon, Whiskas T-Mech, Why485, Worldwave,
-XxSARGExX.
 
 ### JFLP (Jason's Freelancer Patch)
 

@@ -579,7 +579,7 @@ SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& out
     if (!obj) return -2;
     // The original calls through the CObject even when the class check zeroed it (a null
     // dereference); here -2 is returned instead, without writing outCenter
-    // (retail_bugs_fixed.md).
+    // (docs/retail_bugs_fixed.md, GA-204).
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return -2;
     outCenter = cobj->GetCenterOfMass();

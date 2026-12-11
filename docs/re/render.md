@@ -6,7 +6,7 @@ Materials, textures and their factories are described in [shading.md](shading.md
 
 Facts about single functions, and their addresses in the original, are in the comments at each function in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage`. The slot headers are in `src/include/Render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
-The pipeline built from `src/` is the Direct3D 9 port of the `rp8.dll` of the original (`RP9.dll`, described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
+The pipeline built from `src/` is `RP9.dll`, which does the work of the original's `rp8.dll` on Direct3D 9 (described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
 
 ## Composition
 

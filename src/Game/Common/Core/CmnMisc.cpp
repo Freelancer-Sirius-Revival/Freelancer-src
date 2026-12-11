@@ -337,7 +337,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 
     // Decomp-only: the original also copies the rest of the string into a stack buffer here and
     // never reads it back, so a long tail overruns the frame; here the copy is left out
-    // (docs/deviations.md, "ParseGUID").
+    // (docs/deviations.md, "All modules: guards against faults the original also has").
     cursor += 1;
 
     char const* field = cursor;

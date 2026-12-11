@@ -19,8 +19,7 @@
 //       CScriptCamera  (derives from CGameCamera, not CHUDCamera)
 //
 // The camera interface mixes two calling conventions, and the code keeps the mix (SpaceCamera.h:
-// DACOM_API for the first eighteen methods, plain virtual for GetVelocity and SetProperty;
-// docs/deviations.md "Cameras: mixed calling convention").
+// DACOM_API for the first eighteen methods, plain virtual for GetVelocity and SetProperty).
 
 #include "SpaceCamera.h"
 #include "Interface/EventHandler.h"

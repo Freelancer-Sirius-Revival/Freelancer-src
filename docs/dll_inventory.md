@@ -1,10 +1,10 @@
 # Freelancer DLL inventory
 
-This page lists the modules of the client and server: what each original DLL does, where its code lives in the decomp, and whether the decomp rebuilds it at all. Use it to find the `src/` directory for a module and to see which original DLLs the decomp does not rebuild.
+This page lists the modules of the client and server: what each original DLL does, where its code is in the decomp, and whether the decomp rebuilds it.
 
-Details of a module are in `docs/re/<module>.md`, where such a page exists. Facts about single functions are in the comments at the functions in `src/<module>/`. Progress figures are not kept here. Calls through the vtable of another module are described in [cross_dll_protocol.md](cross_dll_protocol.md).
+Details of a module are in `docs/re/<module>.md`, where such a page exists. Facts about single functions are in the comments at the functions. Calls through the vtable of another module are described in [cross_dll_protocol.md](cross_dll_protocol.md).
 
-Status: **decomp** means `src/<module>/` exists and builds into `bin\`. **none** means the decomp does not rebuild it. How complete a module is, is not recorded here. See the source comments and [deviations.md](deviations.md).
+Status: **decomp** means the module is built from the sources named in its row. **none** means the decomp does not rebuild it.
 
 The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository. The list server library `gundll.dll` is not in `[Libraries]`: both programs load it by the path `..\exe\gundll.dll`. Every configuration builds `gundll.dll` into its own output folder (`bin\`, `bin_debug\`, `binasan\`). For a game started from one of these folders the path names the repository's `EXE\` folder, to which the Release build copies its library; the Debug and DebugASan games load that Release copy. In a game installation, where the program folder is itself named `EXE`, the path names the program folder, and the library is there with the other files of `bin\`.
 
@@ -46,7 +46,7 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 | `FLServer.exe` | dedicated server | `src/FLServer` | decomp |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` | decomp |
 | `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | decomp; built into `bin\`, copied to `EXE\` by the Release build |
-| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | project-only program; built into `bin\` |
+| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | decomp-only program; built into `bin\` |
 
 ## Resource DLLs
 
@@ -68,7 +68,7 @@ A module built for the original game's program files does not work with the deco
 Three things differ, and each alone is enough:
 
 - **Code addresses.** Such modules patch bytes at fixed addresses of the original program files and replace entries of its tables. The decomp's files have other addresses, so a patch overwrites unrelated code.
-- **Export names and ordinals.** The decomp's modules export most of the original's function names, but not all: of the 3859 names of the original `Common.dll` 3636 exist in the decomp, of the 524 names of `Server.dll` 490. The missing names have a `wchar_t`, `bool` or `float` type that the decomp declares differently, or a standard library type. In `Common.dll`, `Server.dll`, `rpclocal.dll` and `imeui.dll` nearly all ordinals differ as well, because an ordinal follows from the alphabetical order of the module's own name list. A module that imports a missing name is not loaded. A module that imports by ordinal is loaded and calls another function.
+- **Export names and ordinals.** The decomp's modules export other names than the original's. Functions and classes follow the decomp's naming rules (`PlayerDB::Logout`, where the original exports `PlayerDB::logout`), and several parameter types are declared differently (`wchar_t`, `bool`, `float` and standard library types). Of the 3859 names that the original `Common.dll` exports, 1155 exist in the decomp's `Common.dll`; of the 524 names of `Server.dll`, 377. The ordinals differ as well, because an ordinal follows from the alphabetical order of the module's own name list. A module that imports a missing name is not loaded. A module that imports by ordinal is loaded and calls another function.
 - **Standard library objects.** Strings, lists, vectors and maps of the original's 1998 standard library have another size and layout than those of the current one (a string has 16 bytes there and 28 here; a list iterator 4 and 12). A function that takes or returns such an object cannot be called correctly from a module built for the original, whatever its name.
 
 For the same reasons the decomp's modules and the original's cannot be mixed: all of them come from one build.
@@ -84,18 +84,14 @@ The client starts in this order:
 5. The Content modules are loaded.
 6. The client connects through `rpclocal`.
 
-See [substitutions.md](substitutions.md) for what counts as `freelancer.exe` doing a module's work itself.
-
 ## Address ranges of the retail modules
 
-These are the load ranges of the original program files, taken from their PE headers. When you meet an address in the comments, find the row whose range contains it to see which module it belongs to.
+These are the address ranges of the original program files at their preferred load addresses (image bases), taken from their PE headers. An address in the comments and documents is an address in this range of its module; find the row whose range contains it. The ranges of some modules overlap, because the original's image bases collide: Windows loads such a module at another address, but the addresses in the comments are always those of the image base.
 
 | Module | ImageBase | End | Size |
 |--------|-----------|-----|------|
 | `FLServer.exe` | `0x00400000` | `0x00432000` | 200 KiB |
-| `Freelancer_Original.EXE` | `0x00400000` | `0x0068d000` | 2612 KiB |
 | `freelancer.exe` | `0x00400000` | `0x00686000` | 2584 KiB |
-| `implib.exe` | `0x00400000` | `0x00445000` | 276 KiB |
 | `alchemy.dll` | `0x06200000` | `0x06260000` | 384 KiB |
 | `Common.dll` | `0x06260000` | `0x065a4000` | 3344 KiB |
 | `dacom.dll` | `0x065b0000` | `0x065bb000` | 44 KiB |
@@ -122,6 +118,7 @@ These are the load ranges of the original program files, taken from their PE hea
 | `rp8.dll` | `0x06d00000` | `0x06d7b000` | 492 KiB |
 | `rpclocal.dll` | `0x06d80000` | `0x06dc1000` | 260 KiB |
 | `serverresources.dll` | `0x06e90000` | `0x06eaa000` | 104 KiB |
+| `content.dll` | `0x06ea0000` | `0x06fe5000` | 1300 KiB |
 | `shading.dll` | `0x06eb0000` | `0x06edb000` | 172 KiB |
 | `soundmanager.dll` | `0x06ee0000` | `0x06eef000` | 60 KiB |
 | `soundstreamer.dll` | `0x06ef0000` | `0x06f05000` | 84 KiB |

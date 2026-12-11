@@ -28,4 +28,4 @@ The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` have 12, 
 
 These are not replaced by defensive checks: shallow copying of buffers and of the font pointer in `CInputBox`, fixed array limits, and the `DeleteObject` call on a DC.
 
-Operation with installed CJK IMEs has not been tested. The code exists and builds.
+The code is not tested with an installed input method editor for Chinese, Japanese or Korean.

@@ -18,7 +18,7 @@ Binary compatibility with the original DLLs is not a goal. The `std::string` lay
 
 Where they are used:
 
-- `MsvcrtAtoi`, `MsvcrtWtoi`: every direct decimal integer parse in the game sources. A ported call of the old runtime's `atoi` / `atol` / `_wtoi` / `_wtol` is written as `MsvcrtAtoi` / `MsvcrtWtoi`; `atoi` and `std::atoi` are forbidden. Where the original calls something else at that place (`strtoul`, its own parser), exactly that is ported. `src/Game/Content` and `src/Engine/IMEUI` contain no bare `atoi` / `atol` / `_wtoi`; `src/Engine/RP9` has not been checked for them.
+- `MsvcrtAtoi`, `MsvcrtWtoi`: every place where the original calls the old runtime's `atoi` / `atol` / `_wtoi` / `_wtol`. Where the original calls something else (`strtoul`, its own parser), the decomp calls the same. The current `atoi` appears only in decomp-only code whose values stay far from the overflow: the keyboard code page test in `KeyMap.cpp` and the territory caption ranges in `NNArrivalText.cpp`.
 - `MsvcrtAtof`: Common `ValueNum`, the decimal branch of `ParseNumber`, and the conversion of BINI strings to float.
 - `MsvcrtFormatLuaNumber`: `luaV_tostring` in Thorn and luaprofile (`lvm.c`).
 - `MsvcrtNumericVsnprintf`: `NumberStringChild::Printf` and `FormatFloat` (`FontString.cpp`).
@@ -60,10 +60,10 @@ These match, and must not be changed: `rand`/`srand` (4 seeds x 100,000 values),
 
 ## STL and C++ runtime
 
-Selected bodies of the statically compiled STL and of MSVCP60 were compared with the current `std::`. The results that matter for maintenance:
+Selected bodies of the statically compiled STL and of MSVCP60, compared with the current `std::`, give these results that matter for maintenance:
 
 - **`vector<T>` growth.** The original takes `size + max(size, 1)`. The current STL takes `max(new, cap + cap/2)`. Contents and insertion of an element of the same vector match. Capacity and the size of the allocator request differ. Capacity on its own does not change game logic. Code that depends on the `c_str()` or `data()` address after growth must be checked separately.
-- **Allocation failure.** The original `operator new` (MSVCRT) returns null. The current one throws `bad_alloc`. The original's compiler therefore tests the result of every `new` expression for null before it runs the constructor, and stores null when the allocation failed. The decomp does not reproduce these tests: with the current `operator new` the null case does not occur, and the process ends at the failed allocation. On an exception, VC6 `string::_Grow` repeats the allocation with `(request+2)*width`. A vector of the original in the empty state, with a null from the allocator, skips the store and leaves wrong bounds. This state is not reproduced. Any other failure policy is a deliberate deviation.
+- **Allocation failure.** The original `operator new` (MSVCRT) returns null. The current one throws `bad_alloc`. The original's compiler therefore tests the result of every `new` expression for null before it runs the constructor, and stores null when the allocation failed. The decomp does not reproduce these tests: with the current `operator new` the null case does not occur, and the process ends at the failed allocation. Where a failed allocation must be survived, for example for a size that comes from network input, the code allocates with `new (std::nothrow)` and tests the result. On an exception, VC6 `string::_Grow` repeats the allocation with `(request+2)*width`. A vector of the original in the empty state, with a null from the allocator, skips the store and leaves wrong bounds. This state is not reproduced. Any other failure policy is a deliberate deviation.
 - **`filebuf::setbuf`.** `setbuf(nullptr, 0)` returns null with `EINVAL` in the original (`_IOFBF` mode) and returns `this` (unbuffered) in the current STL. `setbuf(buf, 16)` keeps ownership of the borrowed `FILE` in the original, and the current STL closes it in the destructor. `setbuf(buf, 1)` invokes the invalid-parameter handler (by default the process is terminated).
 - **Imported data.** For `npos` and `_Nullstr` the numeric sentinel matches. The address of the empty string differs in the current STL. This is string storage and has no effect on behaviour.
 - **Exceptions.** No behavioural differences were found in the selected areas: constructors, copying and destructors of `logic_error`/`runtime_error`/`out_of_range`, MSVCRT `exception`, `_Xran`/`_Xlen`, RTTI casts and `type_info`, `CxxFrameHandler`, `except_handler3`, `_EH_prolog`, `_CxxThrowException`.
@@ -83,7 +83,7 @@ It is not known whether each difference can be reached with the shipped data and
 
 ## How the differences were measured
 
-The comparison used two runtimes on the same machine: the system 32-bit `C:\Windows\SysWOW64\msvcrt.dll` (7.0.19041.x), `msvcp60.dll` and `crtdll.dll`, against MSVC 19.44 / UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The system MSVCRT is updated together with Windows, so it is not identical to the one of 2003.
+The measurements compare two runtimes on one machine: the system 32-bit `C:\Windows\SysWOW64\msvcrt.dll` (7.0.19041.x), `msvcp60.dll` and `crtdll.dll`, against MSVC 19.44 / UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The system MSVCRT is updated together with Windows, so it is not identical to the one of 2003.
 
 To check a new CRT or STL function that a module of the original calls:
 

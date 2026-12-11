@@ -5,7 +5,7 @@
 // folder at process start, the EXE's values taking precedence; [Data] decomp_extended in freelancer.ini can name another file or switch it off
 // (LoadAtStart). A module declares its keys in a table next to the code that
 // reads them and registers the table with a CRegistration object at file scope. Each variable
-// holds the original value from static initialisation and keeps it without the file or without
+// holds its key's default from static initialisation and keeps it without the file or without
 // its key; a table registered after the file was read gets its values at registration. A value
 // outside its range, of the wrong type, or under an unknown section or key is logged once through
 // FDUMP and the variable keeps its value.

@@ -1312,9 +1312,8 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     // after the path objectives; it ends at an NNOBJ_COUNT or NNOBJ_PATH objective.
     std::list<CMissionObjective*>::iterator first = list.begin();
     bool replaced = false;
-    // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/deviations.md): the original has no end
-    // check and steps through the list's head node (on an empty list, onto itself);
-    // std::list forbids ++end(), so here the iterator stays at end().
+    // The original has no end check: on an empty list it steps from the list's head node onto
+    // itself. std::list forbids ++end(), so here the iterator stays at end(), the same position.
     if (player->PlayerState->GetShipObject() == nullptr && first != list.end())
         ++first;
     while (first != list.end() && (*first)->GetType() == NNOBJ_PATH)

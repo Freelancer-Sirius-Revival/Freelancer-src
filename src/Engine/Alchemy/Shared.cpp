@@ -213,9 +213,9 @@ namespace AlchemyImpl
     }
 
 
-    // Deviation from the original (docs/deviations.md): the original keeps one lazily
-    // filled engine pointer per source file, each filled by its own Create3DMathEngine call
-    // the first time that file needs it. Here there is one.
+    // The original keeps one lazily filled engine pointer per source file, each filled by its
+    // own Create3DMathEngine call the first time that file needs it. Here there is one, with the
+    // same result (docs/code_style.md, "Forms that give the same result").
     CI3DMathEngine* Shared3DMath()
     {
         static CI3DMathEngine* engine = nullptr;

@@ -1,20 +1,22 @@
-# RP9.dll: Direct3D 9 render pipeline (a port of rp8.dll)
+# RP9.dll: the Direct3D 9 render pipeline in place of rp8.dll
 
 ## Purpose
 
-`RP9.dll` exists only in the decomp. It is the Direct3D 9 port of `rp8.dll` of the original, and it is the only render pipeline in `src/`. It answers the same IIDs as `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`kRp9ComponentName`, priority `0x40000000`). The users (exe, Shading, flmaterials, alchemy, Deformable2, RendComp, ximage) look up interfaces by IID and do not know which Direct3D version is behind them.
+`RP9.dll` exists only in the decomp. It does the work of `rp8.dll`, the Direct3D 8 render pipeline of the original, on Direct3D 9, and it is the only render pipeline in `src/`. It answers the same IIDs as `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`g_Rp9ComponentName`, priority `0x40000000`). The users (exe, Shading, flmaterials, alchemy, Deformable2, RendComp, ximage) look up interfaces by IID and do not know which Direct3D version is behind them.
 
-Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. RP9 offers nothing that `rp8.dll` does not offer. The client has no code specific to Direct3D 9 and draws what it draws through the pipeline of the original.
+Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. The client has no code specific to Direct3D 9 and draws through the interfaces of the original pipeline.
+
+Decomp-only settings: `freelancer.exe` passes keys of [decomp_extended.ini](../ini/decomp_extended.md) to RP9 through exported setters (`src/include/Decomp/EngineSettings.h`): the display adapter (`[Graphics] adapter`), multisampling (`[Graphics] multisample_count`), the gamma ramp in a window (`[Display] window_gamma`), the default magnification and minification filters and the anisotropy of every texture stage (`[Graphics] texture_mag_filter`, `texture_min_filter`, `max_anisotropy`) and the logging of failed stream source calls (`[Log] stream_source_errors`). With multisampling the swap effect is `DISCARD`.
 
 Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. No module in the tree registers the name `DirectX8` of the component of the original.
 
 ## Relation to rp8.dll
 
-- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` is the port of its database of hardware quirks.
+- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` holds its database of hardware quirks.
 - On this page "RP8" means `rp8.dll` of the original.
 - Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
-- [deviations.md](../deviations.md) lists the safety fixes in this module (`Mgsdb.cpp`, the generic vertex conversions in `VertexConvert.cpp`). Differences that come from D3D9 are the `RP9-GAP` places below.
+- The guards in this module (`Mgsdb.cpp`, the generic vertex conversions in `VertexConvert.cpp`) belong to the group [All modules: guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has) in deviations.md. Differences that come from D3D9 are the `RP9-GAP` places below.
 
 ## Build and dependencies
 

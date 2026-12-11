@@ -2,7 +2,7 @@
 
 This document describes the INI-style mission scripts that `Content.dll` loads when a story mission, a "GenericMission", or a scripted scene starts: the `[Mission]` header, the mission-local NPC/ship/solar/loot tables, objectives, dialogs, meta-behaviors and the `[Trigger]` engine. Trigger conditions (`Cnd_*`), trigger actions (`Act_*`) and the `[ObjList]` directives have their own files (see [Related files](#related-files)).
 
-Everything below was checked against the ported source in `src/Game/Content/`. Where the code does not validate a value this is stated; allowed-value lists are only given where the code compares against them.
+Everything below describes the source in `src/Game/Content/`. Where the code does not validate a value this is stated; allowed-value lists are only given where the code compares against them.
 
 ## File location / how it is found
 
@@ -228,7 +228,7 @@ The mission's rule engine. **One `[Trigger]` section defines one trigger.** Pars
 | `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:286](../../src/Game/Content/Missions/MissionScript.cpp#L286) |
 | `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:293](../../src/Game/Content/Missions/MissionScript.cpp#L293) |
 | `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:325](../../src/Game/Content/Missions/MissionScript.cpp#L325) |
-| `Cnd_*` | per condition | | | **The trigger's condition.** Exactly one is used: a later `Cnd_*` line replaces the earlier one (the earlier object is leaked, not deleted). A trigger without `Cnd_*` has no condition: events never wake it, and activating it dereferences the missing condition (not guarded, as in retail), so every trigger must have one. The condition decides which game events wake the trigger (heartbeat, object destroyed, ...). | [conditions](missions-conditions.md) |
+| `Cnd_*` | per condition | | | **The trigger's condition.** Exactly one is used: a later `Cnd_*` line replaces the earlier one (the earlier object is leaked, not deleted). A trigger without `Cnd_*` is left out with an error in the log, so every trigger needs one. The condition decides which game events wake the trigger (heartbeat, object destroyed, ...). | [conditions](missions-conditions.md) |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
 
 Action and condition names are matched with `stricmp`, in a fixed order, the first match wins (lists at [MissionScript.cpp:90](../../src/Game/Content/Missions/MissionScript.cpp#L90) and [MissionScript.cpp:147](../../src/Game/Content/Missions/MissionScript.cpp#L147)). A key that is neither of those nor one of the entries above is ignored silently. Parameters of a `Cnd_*` or `Act_*` line are read with the positional getters of that entry's `Parse`; extra values are ignored, missing values read as empty/0.

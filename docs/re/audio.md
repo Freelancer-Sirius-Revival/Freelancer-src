@@ -77,9 +77,9 @@ The object (`0x7C` bytes) provides `IStreamer2` (15 slots; `IStreamer` is the sa
 
 ## Client layer and data
 
-In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the decomp it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls interface methods, not slot numbers.
+In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the decomp it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls the interfaces through their declared methods.
 
-Thorn asks scene objects for `ISoundControl`. The client implements it, not these DLLs.
+Thorn asks scene objects for `ISoundControl`. The client implements it.
 
 The catalogs of sounds and voice-over are listed in `freelancer.ini` (`[Startup] sounds = audio\*.ini`, `voices = audio\voices_*.ini`) and are in `DATA\AUDIO\`.
 

@@ -311,7 +311,7 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `[Freelancer]` | `data path` | string | `..\Data` | Root of all game data. Truncated to 259 characters. | [Config.cpp:81](../../src/Freelancer/Client/Core/Config.cpp#L81) |
-| `[Startup]` | `movie_file` | string, **repeated, at most 3** | none | Start-up movies, played in file order. A fourth and later `movie_file` is ignored; the counter runs across all `[Startup]` sections. | [Config.cpp:106](../../src/Freelancer/Client/Core/Config.cpp#L106) |
+| `[Startup]` | `movie_file` | string, **repeated, at most 3** | none | Start-up movies, played in file order when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). A fourth and later `movie_file` is ignored; the counter runs across all `[Startup]` sections. | [Config.cpp:106](../../src/Freelancer/Client/Core/Config.cpp#L106) |
 | `[Data]` | `gate_tunnels` | string | empty | File with the jump-tunnel layer definitions (`[gate_tunnel]`, see [client-world-fx.md](client-world-fx.md)). | [Config.cpp:130](../../src/Freelancer/Client/Core/Config.cpp#L130) |
 | `[Data]` | `jump_effect` | string | empty | File with the jump gate / jump ship effects (see [client-world-fx.md](client-world-fx.md)). | [Config.cpp:144](../../src/Freelancer/Client/Core/Config.cpp#L144) |
 

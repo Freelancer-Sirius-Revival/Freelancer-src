@@ -1,30 +1,25 @@
 # Retail bugs kept in the decomp
 
 This page lists defects and oddities of the original game that the decomp reproduces on purpose.
-Everything described here is the behaviour of the original game, and the default build of the
-decomp does the same. Defects that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
+Everything described here is the behaviour of the original game, and the decomp with its default
+settings does the same. Defects that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
 Places where the decomp defines what the original leaves undefined, or behaves differently from it for
 another reason, are in [deviations.md](deviations.md). Quirks of the packet format are in
 [re/packet_format_quirks.md](re/packet_format_quirks.md). Defects that nothing in the game can
 reach, and code that behaves correctly although it looks wrong, are not listed.
 
 The entries are grouped by the reason they are kept. The identifiers are of the same series as
-those on [retail_bugs_fixed.md](retail_bugs_fixed.md).
+those on [retail_bugs_fixed.md](retail_bugs_fixed.md); each identifier has one entry on the two pages.
 
 ## Kept by default: a `[Fixes]` key switches the fix on
 
-Each of these fixes has a key in the `[Fixes]` section of `decomp_extended.ini` that is off by
-default; `true` switches the fix on at the next start. [retail_bugs_fixed.md](retail_bugs_fixed.md#fixes-with-a-key-in-fixes)
-describes each fix and what it changes. The other fixes of that table are on by default; `false` for
-their key gives the original's behaviour.
+Five fixes of [retail_bugs_fixed.md](retail_bugs_fixed.md) have a key in the `[Fixes]` section of `decomp_extended.ini` that is off by default; `true` switches the fix on at the next start. The table of that page describes each defect and fix.
 
-| Id | Module, function | Original | When it shows | Why kept |
-|---|---|---|---|---|
-| CO-001 | Common.dll, `LootBehavior::AcquireLootTarget` (`src/Game/Common/AI/Behaviors/LootBehavior.cpp`) | `FUN_062ce870` jumps past the loop (`062ceb0f`) at the first crate its pilot cannot or does not want to take (tractor-proof, the wrong kind for the loot preference, not in `scan_for_cargo`, empty), so every later crate in the scanner's list is ignored. | Stock game, on the server: after a fight, NPCs with a tractor beam leave wanted crates floating when an unwanted crate (a commodity for an `lt_potions` pilot, tractor-proof mission loot) comes earlier in the list. | The fix lets NPCs collect every wanted crate in range, so the player loses more dropped loot to NPCs; it changes NPC behaviour and is not checked in a game. Key: `npc_loot_scan_skips_unwanted`, off by default. |
-| CO-011 | Common.dll, `TargetManager::SelectAttackCandidate` (`src/Game/Common/AI/TargetManager.cpp`) | `FUN_062ee600` (`062ee8a5`) steps the index forward after it removed a player candidate with more attackers than the clamp maximum, so the candidate that slid into that slot is not examined. | Multiplayer with several players, on the server: the player listed after such a player escapes the attacker clamp for that selection. Attackers spread slightly less evenly between players than with the fix. | The fix changes how NPCs spread their attacks between players and is not checked in a game. Key: `npc_attack_candidate_check`, off by default. |
-| CO-015 | Common.dll, `JointAbsDelta` (inlined in `CEGun::Update`, `CEGun::CanSeeTargetObject`) (`src/Game/Common/Equipment/EGun.cpp`) | `062985ec..06298662` (`FSUBR pi` at `06298611`) folds the angle difference of an unlimited turret joint above pi to `pi - delta`, a negative value that every "within angle" test accepts. | Stock game: NPC turrets with an unlimited yaw joint (freighters, battleships, dreadnoughts, the rear turret of several heavy fighters) while the player crosses behind the mount: the turret fires while its barrel is still up to 40 degrees (the muzzle cone) away from the target. | The fix reduces the fire of such turrets and is not checked in a game. Key: `turret_aim_wraparound`, off by default. |
-| GA-132 | Server.dll, `CSrvLauncher::UseAmmo` (`src/Game/Server/Space/ServerEquip.cpp`) | `06ced840` (`06ced913`) takes one round from the player's cargo per shot, whatever the number of projectiles. | A multi-barrel launcher that uses ammunition. | Ammunition would run out faster: a change of balance. Key: `ammo_per_barrel`, off by default. |
-| CB-177 | freelancer.exe, `CNebulaEffect::Load`, `[Exclusion Zones]` section (`src/Freelancer/Client/Space/Environment/NebulaEffect.cpp`) | `00504e60` gives the tint of a `zone_shell` no value when the section has no `exclusion_tint` line; the shell is drawn black and does not show. The decomp starts the tint at black. | Inside the exclusion zones of five stock nebulas in Ku02 and Ku04: the dark pocket shows no shell. | The stock shells have always been invisible; drawn untinted they lay whitish, mottled wisps over the whole view. Key: `nebula_shell_untinted`, off by default. |
+- CO-001, `npc_loot_scan_skips_unwanted`: NPCs with a tractor beam would collect every wanted crate in range, so the player would lose more dropped loot to NPCs. It changes NPC behaviour and has not been tried in a running game.
+- CO-011, `npc_attack_candidate_check`: in multiplayer with several players, NPCs would spread their attacks slightly more evenly between players. It changes NPC behaviour and has not been tried in a running game.
+- CO-015, `turret_aim_wraparound`: NPC turrets with an unlimited yaw joint would fire less while the player crosses behind their mount; the original fires while the barrel is still up to 40 degrees (the muzzle cone) off the target. It changes combat and has not been tried in a running game.
+- GA-132, `ammo_per_barrel`: multi-barrel launchers would use their ammunition two or more times as fast, a change of balance.
+- CB-177, `nebula_shell_untinted`: the exclusion zone shells of five stock nebulas in Ku02 and Ku04 have always been invisible; drawn untinted they lay whitish, mottled wisps over the whole view.
 
 ## Kept because a fix changes how the game looks or plays
 

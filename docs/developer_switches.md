@@ -108,21 +108,9 @@ What follows is stated from the code. A ship without collisions is not in the ph
 
 Nothing reads these entries; a value set for them has no effect: `[OUTLINES]`, `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `PHANTOMS`, `HOTSPOTS`, `BUTTONS`, `AUTO OPEN TARGET WINDOW`, `DISPLAY SHIP IDS`, `DISPLAY INTERFACE TIMING`, `DISPLAY PLAYER STATS`, `SWITCHING TARGETS CLEARS MANEUVER`, `VOL_MUSIC`, `VOL_VOICE`, `VOL_SFX`, `VOL_INTERFACE`, `VOL_AMBIENCE`, `VOICE PROFILE OFFSET`, `[MISC]`, `DETAIL_LEVELS`, `CHAR_PLACES`, `LIGHTS_DEBUG`, `COMM_LOG`, `[ALCHEMY_DEBUG]`.
 
-## Seen in the running game and stated from the code
+## Tried in a running game
 
-These effects were seen in the running game (single player unless stated):
-
-- `allow_multiple_instances`: two clients running at once.
-- `menu_layout_frames`: the red frames round the elements of the menu screens.
-- `missions_cannot_fail`: the first story mission does not fail.
-- `option = INVERSE MOUSE, 1`: mouse flight with the vertical axis inverted.
-- `option = AMBIENT, 60`: brighter lighting.
-- `nav_map_teleport`: the teleport, in single player and in multiplayer on a server running the decomp's FLServer.exe.
-- `nav_map_zone_outlines`: the zone outlines on the nav map.
-- `option = DISABLE_COLLIDE, 1`: the ship flies through a station.
-- `run_when_inactive`: the simulation keeps running while the window is inactive, with the picture frozen, as the original's flag alone does. The picture updating while inactive, the decomp's addition, was not tried.
-
-Everything else on this page is stated from the code and the original's machine code and was not tried in the running game. This includes everything said about `server_traffic_panes`: it was not tried in a running server.
+These switches have been tried in a running game (single player unless stated): `allow_multiple_instances` (two clients at once), `menu_layout_frames`, `missions_cannot_fail` (the first story mission does not fail), `option = INVERSE MOUSE, 1`, `option = AMBIENT, 60` (brighter lighting), `nav_map_teleport` (in single player, and in multiplayer on a decomp server), `nav_map_zone_outlines`, `option = DISABLE_COLLIDE, 1` (the ship flies through a station) and `run_when_inactive` (the simulation keeps running while the window is inactive). Not tried: the picture updating while inactive under `run_when_inactive`, and `server_traffic_panes`. Everything else on this page is stated from the code and the original's machine code.
 
 ## Source
 
@@ -130,9 +118,9 @@ Everything else on this page is stated from the code and the original's machine 
 |---|---|
 | Client reader (all client keys but `allow_multiple_instances`) | [DeveloperSwitches.cpp](../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
 | `allow_multiple_instances` | [Main.cpp](../src/Freelancer/Client/Core/Main.cpp), `ClientAllowsMultipleInstances` and `WinMain` |
-| `run_when_inactive` | [Window.cpp](../src/Freelancer/Client/Core/Window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`; [RenderMgr.cpp](../src/Freelancer/Client/Core/RenderMgr.cpp), `RenderMgrFrameReadyToDraw`; their callers `TryBeginFrame` (RenderMgr.cpp) and [LoadingScreen.cpp](../src/Freelancer/Client/Interface/LoadingScreen.cpp) (`LoadingScreen::Update`) |
+| `run_when_inactive` | [Window.cpp](../src/Freelancer/Client/Core/Window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`; [RenderMgr.cpp](../src/Freelancer/Client/Core/RenderMgr.cpp), `RenderMgrFrameReadyToDraw`; their callers `TryBeginFrame` (RenderMgr.cpp) and [LoadingScreen.cpp](../src/Freelancer/Client/Interface/LoadingScreen.cpp) (`CLoadingScreen::Update`) |
 | `missions_cannot_fail` | [Developer.cpp](../src/Game/Content/Core/Developer.cpp) |
 | `server_traffic_panes` | [MainFrame.cpp](../src/FLServer/MainFrame.cpp), `ReadServerTrafficPanesSwitch`, `CMainFrame::OnCreate` and the message map; the notice in `WriteServerTrafficPanesNotice`, called from `CFLServerApp::InitInstance` in [FLServerApp.cpp](../src/FLServer/FLServerApp.cpp) |
 | The option table | [GameOptions.cpp](../src/Freelancer/Client/Core/GameOptions.cpp) |
-| `DISABLE_COLLIDE` | [ClientShipGameobj.cpp](../src/Freelancer/Client/Space/Objects/ClientShipGameobj.cpp), `FClientShipGameobj::update` |
-| Layout frames | [UIPage.cpp](../src/Freelancer/Client/Interface/UIPage/UIPage.cpp), `UiPageDrawLayoutFrame`, and the `Draw` functions of the `UI*.cpp` files beside it |
+| `DISABLE_COLLIDE` | [ClientShipGameobj.cpp](../src/Freelancer/Client/Space/Objects/ClientShipGameobj.cpp), `CClientShipGameobj::Update` |
+| Layout frames | [UIPage.cpp](../src/Freelancer/Client/Interface/UIPage/UIPage.cpp), `g_UIPageLayoutFrames`, and the `Draw` functions of the `UI*.cpp` files beside it |

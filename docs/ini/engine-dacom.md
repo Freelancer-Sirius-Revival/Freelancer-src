@@ -182,7 +182,7 @@ Every name below is read and applied as the initial value of the Direct3D render
 Notes:
 
 * `LIGHTING` is **read twice by name**: once as a pipeline property (8.2, default 1) and once as the render state (default 0). A single `LIGHTING =` line therefore sets both. `TEXTURE`, `TEXTURE_LOD` etc. are not render-state names and appear only once.
-* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults in the decomp but are **not read from the INI** (the stage maps are filled only with their defaults).
+* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults and are **not read from this file** (the stage maps are filled only with their defaults). The default magnification and minification filters and the anisotropy of every stage come from `[Graphics]` keys of [decomp_extended.ini](decomp_extended.md) (`texture_mag_filter`, `texture_min_filter`, `max_anisotropy`).
 * Keys that are listed in the retail `DACOM.INI` as comments, for example `DEVICE_GAMMA`, are not read by this code.
 
 ### 8.5 `[TextureFormatClasses]` (optional)

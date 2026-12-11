@@ -33,7 +33,6 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 
 - `DllPath` comes from `[DACOM]` in the INI. An absolute value (`\`, `/`, `X:`) is used as it is. A relative value is built from the exe directory, and leading `..\` go up. `DllPath = .\` gives the exe directory. If `IgnoreDACOMEnv` is not `true`, the `DACOM` environment variable overrides `DllPath`.
 - `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. A name that is not found gives an error through `FDUMP` and `-1`. A `LoadLibrary` error gives `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
-- A name that is not found in `bin\` must therefore fail with an error, and must not be loaded from another folder.
 
 ## Component registry
 

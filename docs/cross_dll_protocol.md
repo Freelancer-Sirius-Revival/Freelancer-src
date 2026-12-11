@@ -2,7 +2,7 @@
 
 The Freelancer client is about 30 modules. They talk to each other through COM-like DACOM interfaces, that is, through objects with a table of virtual functions. This page gives the rules for declaring such an interface and for calling it.
 
-The facts about single interfaces and slots (names, number of arguments, calling convention, which vtable belongs to which class) are in the declarations and slot comments in `src/include/`, not here.
+The facts about single interfaces and slots (names, number of arguments, calling convention, which vtable belongs to which class) are in the declarations and slot comments in `src/include/`.
 
 To find out which module an original address belongs to, see the table in [dll_inventory.md](dll_inventory.md#address-ranges-of-the-retail-modules).
 
@@ -14,7 +14,7 @@ To find out which module an original address belongs to, see the table in [dll_i
 - **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw calls and typed calls use the same table, the indices in the header must match the numbers in the raw lines. Convert an interface all at once.
 - **The public interface** consists of interfaces, descriptor structures and IIDs. Names that only the module needs are not exported. This avoids constant name collisions between DLLs.
 - **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling, so some exported names differ from the original's (see [dll_inventory.md](dll_inventory.md), "Plugins and mods built for the original").
-- **A module is not finished** while a virtual type that other modules use is still declared privately inside `src/<Module>/`, or while one type has two declarations with different slot counts. A type declared only inside `src/<Module>/` is private to that module.
+- **A virtual type that other modules use** is declared in `src/include/`, once. A type declared only inside `src/<Module>/` is private to that module.
 
 ## 2. IID strings: only `Iids::`
 
@@ -24,13 +24,13 @@ The constant name is the IID without `1.11_` and without the leading `I`: `Objec
 
 Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). The build does not catch a refused `QueryInterface` at run time.
 
-Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are not collected in one header; `src/include/Render/FactoryNames.h` (`Render::Factory`) holds only ximage's `"BigImage"`.
+Factory registration names (`"VMeshLibrary"`, `"DirectX9"`) are a different set of strings. They are not collected in one header; `src/include/Render/FactoryNames.h` (`Render::Factory`) holds only ximage's `"BigImage"`.
 
 In comments an IID is written as a string.
 
 ## 3. Argument counts and calling conventions
 
-These are mistakes that have occurred in the decomp.
+These rules tell how a call of the original is read correctly.
 
 - **`RET imm16` gives the number of bytes the callee pops.** `__thiscall` (object in `ECX`) also pops its arguments in the callee. With the object as an explicit argument on the stack, the number of arguments is `imm/4 - 1`. With `__thiscall`, it is `imm/4`. The calling side decides, and within one interface the conventions can differ per slot. The first instructions of a function are not enough to tell.
 - **A balanced stack does not prove that a call is right.** `__stdcall(a, b)` and `__thiscall(a, b)` pop the same 8 bytes. The receiver in `ECX` does not show in the argument count. If the original reloads `ECX` right before `CALL [vtable+N]` and reads it nowhere else, the call is `__thiscall`. MSVC makes an indirect `__thiscall` call through a virtual function declared `__thiscall`, not through a function pointer. Helpers written in assembly are not needed.

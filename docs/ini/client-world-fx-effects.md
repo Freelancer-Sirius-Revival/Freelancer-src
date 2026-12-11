@@ -172,7 +172,7 @@ If `num_spline_control_points` is above 0 the random paths (radius, rotation, co
 | `num_s_steps` | float | 12 | Segments around the circumference. | [L1078](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1078) |
 | `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). | [L1080](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1080) |
 | `max_rotation` | float | +pi | Upper bound. | [L1082](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1082) |
-| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `get_value_int`. As in retail the blue offset is sampled from the red curve, so the third value has no effect; the optional fix `FL_FIX_GATE_TUNNEL_BLUE` ([retail_bugs_fixed.md](../retail_bugs_fixed.md)) samples the blue curve. | [L1084](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1084) |
+| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `get_value_int`. With `[Fixes] jump_tunnel_blue` of [decomp_extended.ini](decomp_extended.md) on (the default) the blue offset is sampled from the blue curve. Off, it is sampled from the red curve, as in the original, and the third value has no effect. | [L1084](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1084) |
 | `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. | [L1095](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1095) |
 
 ### 3.2 `[layer]`

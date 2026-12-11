@@ -29,7 +29,7 @@ In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collisi
 | `ivp_compact_builder` | compact hull builders (pointsoup, ledgesoup, polygon_convex) |
 | `ivp_utility` | hashes, vectors, memory, active values, message router |
 
-These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Friction_System. The contact point is `IVP_Contact_Point`, and its contact frame is `IVP_Impact_Solver_Long_Term` (0xd8). Both are declared in `ivp_mindist.h`. `IVP_Linear_Constraint_Solver` and `IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) are the linear friction solver (Dantzig-like). The sources do not mark any part of IVP as unported.
+These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Friction_System. The contact point is `IVP_Contact_Point`, and its contact frame is `IVP_Impact_Solver_Long_Term` (0xd8). Both are declared in `ivp_mindist.h`. `IVP_Linear_Constraint_Solver` and `IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) are the linear friction solver (Dantzig-like).
 
 ## Known differences
 

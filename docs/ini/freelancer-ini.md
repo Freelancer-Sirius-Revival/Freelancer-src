@@ -49,7 +49,7 @@ Decomp-only; the original has no such section. `bin\freelancer.ini` carries it c
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start. Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) |
+| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) |
 
 ## `[ListServer]`
 
@@ -131,7 +131,7 @@ Loading happens in two passes over the same section:
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDB_load` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::Database::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::load` | [world-data.md](world-data.md) |
-| `decomp_extended` | 0 (a commented-out line) | both | Decomp-only: values the original keeps in its code (distances, speeds, times, limits) | `DecompExtended::Load` | [decomp_extended.md](decomp_extended.md) |
+| `decomp_extended` | 0 (a commented-out line) | both | Decomp-only, optional: names the settings file to read in place of `decomp_extended.ini`; `none` or an empty value reads none. Read once at start, before every other `[Data]` entry; the last such line counts | `DecompExtended::LoadAtStart` | [decomp_extended.md](decomp_extended.md) |
 | `fonts` | 1 | client | Font definitions | `LoadFonts` | [client-ui-config.md](client-ui-config.md) |
 | `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromIni` | [client-ui-config.md](client-ui-config.md) |
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchIni` | [client-audio-misc.md](client-audio-misc.md) |

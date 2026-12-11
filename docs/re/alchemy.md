@@ -19,9 +19,9 @@ Process attach does these steps in order:
 
 The INI parser is built into dacom and is obtained through `IProfileParser`. luaprofile is not involved. A separate Alchemy Initialize obtains the pipeline interfaces and links the initial node. Moving the INI reading and the pools into Initialize changes the order of side effects.
 
-Process detach frees the pools in the order Oriented, Mesh, Rect, Perp, Particle, Basic, Dust, Beam. The cleanup of the pipeline, the effects and the drawing belongs to other owners. Do not add it to the DLL detach for convenience.
+Process detach frees the pools in the order Oriented, Mesh, Rect, Perp, Particle, Basic, Dust, Beam. The cleanup of the pipeline, the effects and the drawing belongs to other owners and is not part of the DLL detach.
 
-Callbacks, runtime bindings, the pipeline cache, draw flags and batch lists belong to the DLL, not to an individual Alchemy instance. Independent binding parameters keep independent values, even if one caller passes identical pointers. To change the ownership of such state, check every place that creates it, uses it and frees it.
+Callbacks, runtime bindings, the pipeline cache, draw flags and batch lists belong to the DLL; an Alchemy instance holds none of them. Independent binding parameters keep independent values, even if one caller passes identical pointers. A change of the ownership of such state touches every place that creates it, uses it and frees it.
 
 Local 3DMath caches keep independent state. An identical service name does not mean that instances can be merged, or that the number of `CreateInstance` calls can change.
 
@@ -77,7 +77,7 @@ The node property stream is a sequence of records. Each record starts with a uin
 | 0x105 | AnimatedTransform and its nested tracks |
 | 0x200–0x202 | Nested ramp/animation data, version-dependent |
 
-The remapping of hashes and kinds from older files is applied before the typed accessor is chosen. An unknown type takes an error path. Do not guess the payload size and continue reading.
+The remapping of hashes and kinds from older files is applied before the typed accessor is chosen. An unknown type takes an error path; the reader does not guess its payload size to read on.
 
 The format includes how short reads, resets, the order of changes and cleanup after exceptions are handled. Loading reads the chunk directly. Reset, setters and key additions are interleaved with the file reads. Temporary references to targets and children are released on normal exits and on a short read. Cleanup on exceptions matches the exception handling chain of the original.
 
@@ -87,7 +87,7 @@ Basic, Particle, Rect, Perp, Mesh, Oriented, Dust and Beam have separate pools. 
 
 Issuing and returning pool memory does not release the COM references of the record. The eraser first breaks the list and cleans up the objects of the record, then returns the memory to the pool. Temporary owners of these references keep the cleanup order when a callback throws an exception. The memory of the COM object itself is freed after a successful destructor.
 
-The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph. The math dispatch was checked against the actual users, not against the generic name "x87".
+The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph.
 
 Small numeric operations are in `MathKernels.cpp`. In all configurations it is built with `/O2 /Oi /fp:fast /arch:IA32`. The compiler then emits direct x87 instructions and a single final `float` store. The rest of the arithmetic keeps the precise floating-point mode of the project. A conversion to integer changes only the x87 rounding to truncation for the moment, and restores it after a successful conversion. MXCSR is not touched.
 

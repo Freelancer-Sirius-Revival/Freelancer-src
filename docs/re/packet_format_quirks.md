@@ -41,7 +41,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-Where retail leaves padding or the tail of a field uninitialised, the decomp writes zeros. This is a safety fix, described in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), which lists the places where such bytes reach the wire, and not a wire quirk. The wire size and the bytes that retail does write are the same.
+Where retail leaves padding or the tail of a field uninitialised, the decomp writes zeros. It is described in [deviations.md](../deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros), which lists the places where such bytes reach the wire. The wire size and the bytes that retail does write are the same.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
@@ -143,4 +143,4 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 
 ## How source comments refer to this page
 
-A comment next to code that reproduces one of these quirks states what retail does at the address and that the decomp matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Add a newly found quirk of the same kind to the section of its channel and packet type.
+A comment next to code that reproduces one of these quirks states what retail does at the address and that the decomp matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Each quirk is listed in the section of its channel and packet type.

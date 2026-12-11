@@ -1,10 +1,10 @@
-# Proposed Architecture Guides (Phase 2)
+# Planned architecture guides
 
-This document lists the candidate architecture guides for Phase 2 of the Freelancer Code Explorer. A guide is written only after the owner approves its entry.
+This page lists the architecture guides planned for the code explorer, written and unwritten. The format of a guide is described in [README.md](README.md).
 
-Topics 1 to 20 are ranked in reading order by how much each helps a newcomer understand the codebase. Topics 21 to 36 follow in groups: netcode, simulation, events followed through the code, game world, and contributor workflow. The last section gives a recommended order of writing.
+Topics 1 to 20 are ranked in reading order by how much each helps a newcomer understand the codebase. Topics 21 to 36 follow in groups: netcode, simulation, events followed through the code, game world, and contributor workflow. The last section gives the order of writing.
 
-Written so far: topic 9 (`d3d8-to-d3d9-pipeline-rp9.md`) and the frame half of topic 10 (`scene-rendering-frame-anatomy.md`). `pipeline-test-engine-equip.md` is the build pipeline's test guide and is replaced by topic 7. Every entry lists the target audience, rough size (`S` ≈ 1–2 screens, `M` ≈ 2–4 screens, `L` ≈ 4–6 screens), prerequisite guides, main symbols, and main files. All symbol and file names match the current repository tree.
+Written: topic 9 (`d3d8-to-d3d9-pipeline-rp9.md`) and the frame half of topic 10 (`scene-rendering-frame-anatomy.md`). `pipeline-test-engine-equip.md` is the build pipeline's test guide and is replaced by topic 7. Every entry lists the target audience, rough size (`S` ≈ 1–2 screens, `M` ≈ 2–4 screens, `L` ≈ 4–6 screens), prerequisite guides, main symbols, and main files. All symbol and file names match the current repository tree.
 
 ## Dependency overview (topics 1 to 20)
 
@@ -96,7 +96,7 @@ Traces the shared object inheritance hierarchy in `Common.dll` (`CObject` -> `CS
 - **Main symbols:** `CEquip`, `EquipManager`, `CInternalEquip`, `CExternalEquip`, `CPhysControllerEquip`, `CEEngine`, `CEPower`, `CEGun`, `CEShield`
 - **Main files:** `src/include/Common/Equip.h`, `src/include/Common/EngineEquip.h`, `src/Game/Common/Equipment/Equip.cpp`, `src/Game/Common/Equipment/EEngine.cpp`, `src/Game/Common/Equipment/EGun.cpp`, `src/Game/Common/Equipment/EShield.cpp`
 
-Explains how ships mount internal and external equipment onto model hardpoints, how `EquipManager` updates and queries items, how sub-object destruction disables attached equipment, and how propulsion equipment (`CEEngine`, thrusters, steering, strafe) registers as `PhySys::CController` instances. (Supersedes the Phase 1 pipeline test fixture.)
+Explains how ships mount internal and external equipment onto model hardpoints, how `EquipManager` updates and queries items, how sub-object destruction disables attached equipment, and how propulsion equipment (`CEEngine`, thrusters, steering, strafe) registers as `PhySys::CController` instances. (Replaces the build pipeline's test guide `pipeline-test-engine-equip.md`.)
 
 ### 8. Virtual file systems and UTF archives (`ReadFile.dll`)
 - **Audience:** modders, contributors
@@ -245,9 +245,9 @@ Follows a ship's position from one cockpit to the other screens. The client send
 - **Size:** L
 - **Depends on:** #3, #21
 - **Main symbols:** `IServerImpl::FireWeapon`, `IServerImpl::SPMunitionCollision`, `IServerImpl::SPObjCollision`, `CSrvGun::FireUnchecked`, `CStarSystem::MunitionCollision`, `CSrvBullet::OnCollision`, `CSrvGuided::OnCollision`, `CClientBeamGameobj::ReportCollisionToServer`, `CClientGuidedGameobj::ReportCollisionToServer`, `IServerImpl::ReqSetCash`
-- **Main files:** `src/Game/Server/Space/IServerS.cpp`, `src/Game/Server/Space/ServerEquip.cpp`, `src/Game/Server/Space/StarSystemObjects.cpp`, `src/Game/Server/Space/Guided.cpp`, `src/Game/Server/Space/SrvGameObject.cpp`, `src/Freelancer/Client/Space/Objects/Munition.cpp`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`, `src/Game/Server/IServerImpl.cpp`, `docs/network_hardening.md`
+- **Main files:** `src/Game/Server/Space/IServerS.cpp`, `src/Game/Server/Space/ServerEquip.cpp`, `src/Game/Server/Space/StarSystemObjects.cpp`, `src/Game/Server/Space/Guided.cpp`, `src/Game/Server/Space/SrvGameObject.cpp`, `src/Freelancer/Client/Space/Objects/Munition.cpp`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`, `src/Game/Server/IServerImpl.cpp`, `docs/security.md`, `docs/network_hardening.md`
 
-A table of every gameplay decision with the side that makes it, the call that carries it and the check on the receiving side. A player's ship is moved by its own client; the server follows the samples. A player's gun shots exist only on clients: the shooter's client detects the hit and reports it, and the server applies the damage. NPC shots are server objects resolved on the server against its copy of each ship. Missiles are always server objects; a hit on a player ship is reported by that player's client. Collisions between a player and an NPC are decided once on each side. Cash, cargo and equipment changes on a base are requests the server applies. The second half shows where this split causes trouble: targets drawn one transit time late on the side that tests the hit, values the server accepts unchecked, and the cases `docs/network_hardening.md` lists as not covered.
+A table of every gameplay decision with the side that makes it, the call that carries it and the check on the receiving side. A player's ship is moved by its own client; the server follows the samples. A player's gun shots exist only on clients: the shooter's client detects the hit and reports it, and the server applies the damage. NPC shots are server objects resolved on the server against its copy of each ship. Missiles are always server objects; a hit on a player ship is reported by that player's client. Collisions between a player and an NPC are decided once on each side. Cash, cargo and equipment changes on a base are requests the server applies. The second half shows where this split causes trouble: targets drawn one transit time late on the side that tests the hit, the checks the server makes on the reports of its clients, and the cases that `docs/security.md` lists under "What the decomp does not do".
 
 ### Simulation
 
@@ -370,9 +370,9 @@ How the chatter between ships, bases and the player is chosen and assembled from
 - **Size:** S
 - **Depends on:** #1
 - **Main symbols:** none
-- **Main files:** `docs/deviations.md`, `docs/retail_bugs_fixed.md`, `docs/retail_bugs_kept.md`, `docs/network_hardening.md`, `docs/hd_edition.md`, `docs/substitutions.md`
+- **Main files:** `docs/deviations.md`, `docs/retail_bugs_fixed.md`, `docs/retail_bugs_kept.md`, `docs/security.md`, `docs/network_hardening.md`, `docs/hd_edition.md`, `docs/third_party.md`, `docs/ini/decomp_extended.md`
 
-A map of the deliberate differences with a link to the code of each: the Direct3D 9 renderer, widescreen, the replaced third-party parts, the fixed and the kept defects, and the hardened network input.
+A map of the deliberate differences with a link to the code of each: the settings with modern defaults and the `[Fixes]` keys, the Direct3D 9 renderer, the functions of HD Edition, the replaced third-party parts, the fixed and the kept defects, and the server's checks.
 
 ### 36. Testing with the `fl_probe` harness
 - **Audience:** contributors
@@ -385,9 +385,9 @@ How a scenario drives the game: the injected probe, its steps and control lookup
 
 ---
 
-## Recommended order of writing
+## Order of writing
 
-1. Orientation: #1, #3 (cut as noted), #23.
+1. Orientation: #1, #3 (with the scope given in its entry), #23.
 2. Netcode: #21, #22, then #14.
 3. One event each: #25 with #24, #27, #26.
 4. For modders: #4, #5, #7, #29, #30, #18a.

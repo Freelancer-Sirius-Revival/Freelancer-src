@@ -317,7 +317,8 @@ namespace ErrorHandler
 
                 // Formatted per node into 0x400 bytes. Decomp-only: the original calls an
                 // unbounded vsprintf into its 0x400-byte buffer; here it truncates
-                // (docs/deviations.md "error log hook").
+                // (docs/deviations.md, "All modules: guards against faults the original also
+                // has").
                 char line[0x400];
                 va_list args;
                 va_start(args, format);

@@ -148,7 +148,7 @@ A `[Good]` whose `nickname` already exists in the global list is abandoned at th
 | `equipment` | id (whole value) | 0 | Nickname of the `Commodity` / equipment archetype the good stands for. Required for categories `Commodity` and `Equipment`; the archetype is looked up with no null check. After the section the good's `ids_name` / `ids_info` default to the archetype's, and for attached equipment `attachment_archetype` and `HP_child` default to the archetype's. | [L328](../../src/Game/Common/Archetypes/GoodList.cpp#L328) |
 | `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown (0xFFFFFFFF) | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. | [L345](../../src/Game/Common/Archetypes/GoodList.cpp#L345) |
 | `ship` | id (whole value) | 0 | Ship archetype (for `Ship` goods). | [L367](../../src/Game/Common/Archetypes/GoodList.cpp#L367) |
-| `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must already be loaded; a miss crashes (retail behaviour). | [L430](../../src/Game/Common/Archetypes/GoodList.cpp#L430) |
+| `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must come earlier in the goods files; a ship good whose hull good is not loaded yet is left out with an error in the log. | [L430](../../src/Game/Common/Archetypes/GoodList.cpp#L430) |
 | `price` | int | 0 | Base price. See the order note above. | [L372](../../src/Game/Common/Archetypes/GoodList.cpp#L372) |
 | `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Multiplier of `price`. | [L389](../../src/Game/Common/Archetypes/GoodList.cpp#L389), [L394](../../src/Game/Common/Archetypes/GoodList.cpp#L394), [L398](../../src/Game/Common/Archetypes/GoodList.cpp#L398), [L402](../../src/Game/Common/Archetypes/GoodList.cpp#L402) |
 | `jump_dist` | int | 50 | Jump distance used by jump-related checks. | [L406](../../src/Game/Common/Archetypes/GoodList.cpp#L406) |
@@ -186,7 +186,7 @@ A loadout is a named list of equipment and cargo, referenced by id from solar ar
 Rules ([Loadout.cpp:159](../../src/Game/Common/Archetypes/Loadout.cpp#L159)):
 
 * Only the **first** `nickname` of a section counts; later `nickname` lines are ignored. A second `[Loadout]` with an already-used nickname **replaces** the earlier content (the item list is cleared and refilled).
-* `equip` and `cargo` before `nickname` dereference a missing loadout (a crash, as in retail).
+* `equip` and `cargo` lines before `nickname` are left out with an error in the log.
 * Items receive consecutive ids in file order.
 * The key `archetype` is tested and ignored. All other keys are ignored.
 

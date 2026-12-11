@@ -11,7 +11,7 @@
 // at most a few lines per second and session.
 //
 // The cash functions let the server compute the amount of a purchase and of a sale itself, and
-// cap the balance a ship purchase sets (see docs/network_hardening.md).
+// cap the balance a ship purchase sets (docs/security.md, "Cash").
 
 #pragma once
 

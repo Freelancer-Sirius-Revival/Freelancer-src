@@ -1,6 +1,6 @@
 # Third-party libraries
 
-This page lists the code of other parties in the game: the libraries built into or shipped with the retail program files, where each one is in the decomp, which version each side has, how the decomp's copy differs from the upstream release, and how it differs from retail's copy where such a difference could reach a packet, a file, the physics state or a script result. Module details are on the pages under [re/](re/). Differences that a run can observe are recorded in [deviations.md](deviations.md).
+This page lists the code of other parties in the game: the libraries built into or shipped with the retail program files, where each one is in the decomp, which version each side has, how the decomp's copy differs from the upstream release, and how it differs from retail's copy where such a difference could reach a packet, a file, the physics state or a script result. It also lists the libraries and system parts that the decomp uses in place of the original's, the binaries of other parties that it uses as shipped, and the outside code of the code explorer. Module details are on the pages under [re/](re/). Differences that a run can observe are recorded in [deviations.md](deviations.md).
 
 ## Summary
 
@@ -122,7 +122,7 @@ Upstream (Lua 3.2.2), Thorn's copy:
 
 Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as retail does. The other files of luaprofile's copy are unchanged from 3.2.2.
 
-Retail's copy: the floating-point differences that remain are in [deviations.md](deviations.md), "Thorn, Shading, IVP, network codecs, sound: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce" (`lobject.c`, `lvm.c`, `math_sqrt` in `lmathlib.c`). The number formatting is in [crt_compat.md](crt_compat.md), "Behaviour that is reproduced", and Lua's `io_date` under "Places where a difference can matter".
+Retail's copy: the floating-point differences that remain are in [deviations.md](deviations.md#thorn-shading-ivp-network-codecs-sound-floating-point-code-in-c-that-differs-only-on-inputs-or-x87-modes-the-game-does-not-produce) (`lobject.c`, `lvm.c`, `math_sqrt` in `lmathlib.c`). The number formatting is in [crt_compat.md](crt_compat.md), "Behaviour that is reproduced", and Lua's `io_date` under "Places where a difference can matter".
 
 ### Licence notice
 
@@ -148,7 +148,7 @@ Built into `common.dll`. The library's class names appear in the RTTI and in the
 
 ### Differences
 
-The decomp's IVP is rebuilt from retail's code, so there is no upstream release to compare it with. Its differences from retail are in [deviations.md](deviations.md) under "All modules: indeterminate stack bytes are written as zeros" (`IVP_Contact_Point`), "Common.dll, rpclocal: freed memory is not used again" (`IVP_ListManager::SplitOffCoreGroup`), "EngBase, Deformable2, RendComp, IVP: empty interface slots and unused results return a defined value", "Common.dll physics step: x87 intermediates held in a `double`, angles can differ in the last bits" and "Thorn, Shading, IVP, network codecs, sound: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce". In short: the decomp defines values where retail leaves memory or registers undefined, frees a friction record once, and can differ from retail in the last bits of a trigonometric result inside the physics step, so a physics run does not reproduce retail's values bit for bit. One fault of retail is corrected ([retail_bugs_fixed.md](retail_bugs_fixed.md), CO-042) and one is kept ([retail_bugs_kept.md](retail_bugs_kept.md), CO-041).
+The decomp's IVP is rebuilt from retail's code, so there is no upstream release to compare it with. Its differences from retail are in [deviations.md](deviations.md): [indeterminate stack bytes are written as zeros](deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros) (`IVP_Contact_Point`); [guards against faults the original also has](deviations.md#all-modules-guards-against-faults-the-original-also-has) (freed memory in `IVP_ListManager::SplitOffCoreGroup`, empty interface slots and unused results); [x87 intermediates held in a `double`](deviations.md#commondll-physics-step-x87-intermediates-held-in-a-double-angles-can-differ-in-the-last-bits); and [floating-point code in C++ that differs only on inputs or x87 modes the game does not produce](deviations.md#thorn-shading-ivp-network-codecs-sound-floating-point-code-in-c-that-differs-only-on-inputs-or-x87-modes-the-game-does-not-produce). In short: the decomp defines values where retail leaves memory or registers undefined, frees a friction record once, and can differ from retail in the last bits of a trigonometric result inside the physics step, so a physics run does not reproduce retail's values bit for bit. One fault of retail is corrected ([retail_bugs_fixed.md](retail_bugs_fixed.md), CO-042) and one is kept ([retail_bugs_kept.md](retail_bugs_kept.md), CO-041).
 
 ### Licence notice
 
@@ -158,25 +158,50 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no no
 
 - The version of the library in retail and its origin beyond the names in `common.dll` are not established.
 
-## Other outside code, SDK headers and binaries used as shipped
+## Libraries and system parts that replace the original's
 
+- **Direct3D 9 in place of Direct3D 8.** Retail's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` does the same work on Direct3D 9 and answers the same interfaces; see [re/rp9.md](re/rp9.md).
 - **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** Retail's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX brings the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
 - **C runtime and standard library.** Retail's modules import `MSVCRT.dll` and `MSVCP60.dll`, the runtime and standard library of Visual C++ 6. The decomp uses the current UCRT and standard library; [crt_compat.md](crt_compat.md) lists where it reproduces the old behaviour.
+- **MFC.** Retail's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
+- **Regular expressions of the server's chat commands.** Retail's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
+- **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` stands in for the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
+
+## Outside code and binaries used as shipped
+
 - **MP3 decoding.** `soundmanager.dll` and `soundstreamer.dll` import `MSACM32.dll` and name the Windows codec `Fraunhofer IIS MPEG Layer-3 Codec (advanced)`; the codec is part of Windows and is not shipped with the game. See [deviations.md](deviations.md), "SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)".
-- **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800.
 - **`ebueula.dll`.** The EULA dialog (version resource: FileDescription `EulaDll`, FileVersion `1, 2001, 7, 3001`, CompanyName `Microsoft Corporation`). `freelancer.exe` calls the retail binary as shipped; see [dll_inventory.md](dll_inventory.md).
-- **`unicows.dll` and `dw15.exe`.** Shipped with retail: the Microsoft Layer for Unicode (FileVersion `1.0.3665.0`) and Microsoft Application Error Reporting (FileVersion `10.0.3005`). The decomp has no counterpart of either.
+- **`dw15.exe`.** Microsoft Application Error Reporting (FileVersion `10.0.3005`), shipped with retail. The crash filters of the decomp's `freelancer.exe` (`src/Freelancer/Client/Core/Main.cpp`) and `FLServer.exe` (`src/FLServer/CrashReport.cpp`) start the shipped binary as retail's do and hand it the shared block of `DwSharedMem.h`.
+- **`unicows.dll`.** The Microsoft Layer for Unicode (FileVersion `1.0.3665.0`), shipped with retail for Windows 9x. The decomp has no counterpart.
 - **MD5.** `DALib.dll` exports its own class `MD5Hash` (for example `?CalcValue@MD5Hash@@QAE_NXZ`); neither its code nor its strings carry a notice of another party. The decomp's class is `CMD5Hash` in `src/Engine/DALib/MD5Hash.cpp`, used by `CPlayerAccount` (`src/Game/Common/Core/PlayerAccount.cpp`).
 - **CryptoAPI.** `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The decomp calls the same functions in `src/Network/GunDll/Crypto.cpp`.
 
-## Fonts of the code explorer
+## Code explorer
 
-The code explorer (`tools/explorer`) is not part of the game. Its web interface ships three font families, bundled from the Fontsource npm packages (`tools/explorer/web/package.json`) into `tools/explorer/ui/assets/` as latin subsets in woff2 and woff. The page loads no font from another site.
+The code explorer (`tools/explorer`) is not part of the game. Its compiled web interface is in the repository under `tools/explorer/ui/`; the build (`tools/explorer/web/vite.config.ts`) bundles the npm packages of `tools/explorer/web/package.json` into it. The versions below are those of `tools/explorer/web/package-lock.json`. The page loads no code or font from another site.
+
+### Fonts
+
+Three font families, bundled from the Fontsource packages into `tools/explorer/ui/assets/` as latin subsets in woff2 and woff.
 
 | Family | Use in the explorer | Package | Licence | Copyright |
 |---|---|---|---|---|
-| Barlow Semi Condensed | headings, navigation, panel titles, stat numbers | `@fontsource/barlow-semi-condensed` 5.3 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
-| Barlow | interface text and guide text | `@fontsource/barlow` 5.3 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
-| JetBrains Mono | code listings, paths, symbol names | `@fontsource/jetbrains-mono` 5.3 | SIL Open Font License 1.1 | 2020 The JetBrains Mono Project Authors (`github.com/JetBrains/JetBrainsMono`) |
+| Barlow Semi Condensed | headings, navigation, panel titles, stat numbers | `@fontsource/barlow-semi-condensed` 5.3.1 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
+| Barlow | interface text and guide text | `@fontsource/barlow` 5.3.1 | SIL Open Font License 1.1 | 2017 The Barlow Project Authors (`github.com/jpt/barlow`) |
+| JetBrains Mono | code listings, paths, symbol names | `@fontsource/jetbrains-mono` 5.3.1 | SIL Open Font License 1.1 | 2020 The JetBrains Mono Project Authors (`github.com/JetBrains/JetBrainsMono`) |
 
-The font files are the packages' files without changes. The build (`tools/explorer/web/vite.config.ts`) copies each package's licence text to `tools/explorer/ui/assets/licenses/<package>-LICENSE.txt`.
+The font files are the packages' files without changes. The build copies each package's licence text to `tools/explorer/ui/assets/licenses/<package>-LICENSE.txt`.
+
+### Libraries
+
+| Package | Use in the explorer | Version | Licence |
+|---|---|---|---|
+| `svelte` | the interface's components and their runtime | 5.60.2 | MIT |
+| `cytoscape`, `cytoscape-elk` | graphs of modules and class hierarchies | 3.35.0, 2.4.0 | MIT |
+| `elkjs` | layout of those graphs | 0.9.3 | EPL-2.0 |
+| `mermaid` | diagrams in the guides | 11.17.2 | MIT |
+| `marked` | Markdown of the guides | 15.0.12 | MIT |
+| `shiki` | syntax highlighting of code listings | 1.29.2 | MIT |
+| `minisearch` | the search | 7.2.0 | MIT |
+
+The packages' own dependencies are bundled with them, among them `d3` 7.9.2 (ISC), `katex` 0.16.47 (MIT) and `dompurify` 3.5.1 (MPL-2.0 or Apache-2.0), all three through `mermaid`. The bundle keeps the licence comments that the packages' code marks for keeping (`/*!`), such as DOMPurify's; the packages' licence files are not copied into `tools/explorer/ui/`.

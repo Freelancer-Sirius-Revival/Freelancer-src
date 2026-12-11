@@ -86,13 +86,13 @@ Binding connects an entity created by the script to a DACOM object supplied by t
 - Smooth, Step, Ramp, Bump and FreeForm use Hermite data.
 - `ThornParamCurve` and `ThornLPCurve` change the rebuild policy and leave the polynomial as it is.
 
-Curve data is in three places: a map by signed ID (`FParamKeyStorage`), a key list for traversal and sorting (`EvaluationKeys_`), and derived Hermite knots (`Knots_`). Do not merge them into one array without checking the order of publication and deletion.
+Curve data is in three places: a map by signed ID (`FParamKeyStorage`), a key list for traversal and sorting (`EvaluationKeys_`), and derived Hermite knots (`Knots_`).
 
-The calling event sets the wrapping period, not the curve. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
+The wrapping period comes from the calling event. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
 
 `CSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 
-The MOTION_PATH entity stores the saved persist descriptor and the runtime `IMotionPath` reference separately. Do not merge them. They have different QI paths and different lifetimes.
+The MOTION_PATH entity stores the saved persist descriptor and the runtime `IMotionPath` reference separately: they have different QI paths and different lifetimes.
 
 ## Known limits
 

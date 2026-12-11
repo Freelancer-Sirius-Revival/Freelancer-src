@@ -238,7 +238,7 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
 // the player and OnDisconnect runs. The original lowers the count and calls DisConnect in both
 // passes, and frees the slot in the first, so its second pass acts on whichever client holds
 // the id by then. Here each client is counted and reported once, and the slot stays taken until
-// the proxy is destroyed (docs/retail_bugs_fixed.md).
+// the proxy is destroyed (docs/retail_bugs_fixed.md, GA-202).
 // Retail: 0x06b39a00
 void CClientImpl::DisconnectClient(unsigned int clientID)
 {

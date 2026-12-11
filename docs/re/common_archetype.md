@@ -99,7 +99,7 @@ The companion is the client part of a record (materials, LOD, hit effects, camer
 
 `[Motor]` and `[Explosion]` do not call the factory.
 
-The companion is copied or inherited together with the record. `Root::operator=` calls `AddRef` on the new companion and `Release` on the old one. `inherit =` failed for equipment when the pointer was assigned without `AddRef`.
+The companion is copied or inherited together with the record. `Root::operator=` calls `AddRef` on the new companion and `Release` on the old one; `inherit =` relies on this for equipment.
 
 ## Mesh and physical parts
 

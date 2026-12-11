@@ -220,7 +220,7 @@ unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* s
 } // namespace
 
 // Every [Asteroids] section with both a "file" and a "zone" becomes a field entry. A
-// missing zone FDUMPs and is then called through anyway, as in the original.
+// section whose zone the system does not have is logged and left out.
 // Retail: 0x06d038c0
 void SrvAsteroidSystem::Load(const char* path) {
     INIReader reader;

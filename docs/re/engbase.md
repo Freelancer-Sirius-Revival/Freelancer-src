@@ -94,7 +94,7 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 
 ## Differences from the original and known gaps
 
-- Containers are modern `std::map`, `std::list` and `std::set`, not MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
+- Containers are modern `std::map`, `std::list` and `std::set` in place of the MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `I3DMathEngine`, the vectors are copied without transformation.
 - Other modules provide these parts: the nested UTF `CreateInstance` is ReadFile, the mesh part is the `IEngineComponent` of the nested file system, and the post-spawn of the Thorn menu is the client.

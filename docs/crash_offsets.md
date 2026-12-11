@@ -2,7 +2,8 @@
 
 The community keeps a list of offsets at which the original game crashes, each given as a module and
 the offset from the Windows error dialog, with the cause as far as players and modders know it; the
-source is the Starport wiki page "Crash Offsets". This document maps each offset to the decomp's code
+source is the Starport wiki page "Crash Offsets". A row that says "Not on the community page" is a crash of the
+original that the page does not list. This document maps each offset to the decomp's code
 and states the cause the code shows and what the decomp does in that case: in most cases it leaves
 the bad item out and logs a line in `FLSpew.txt` that names the file, section or id to fix; where
 the game cannot go on it stops with a message that names the cause.
@@ -108,6 +109,7 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 | 22567 | `CSrvShip::ToggleThrusters` (`src/Game/Server/Space/SrvShip.cpp`) | A ship without engine switches its thrusters. | Already handled: the request is refused. | |
 | f988 | `IServerImpl::SystemSwitchOutComplete` (`src/Game/Server/Space/IServerS.cpp`) | A gate's `goto` names an arrival object that the destination system does not hold. | Carries on and logs: the ship arrives at the system's origin. | `Gate <id> names arrival object <id> in system <id>, which does not exist; the ship arrives at the system's origin` |
 | 1b221 | `pub::System::EnumerateConnections` (`src/Game/Server/Pub.cpp`) | A system with more than 10 jump gates and holes writes past the connection list. The list is built for the shortest-path tables and for random missions. | Carries on and logs: the connections past the tenth are left out. | `System <nickname> has more than 10 jump gates and jump holes; the ones past the 10th are left out of its connection list` |
+| 2874c | `CStarSystem::RemovePlayer` (original `06d08740`), caller `PlayerDB_LeaveSystem` (`src/Game/Server/Space/ObjectLookup.cpp`) | Not on the community page. A player whose system id names no system of `universe.ini` (a base whose `system` key names a system the universe does not list) leaves the system at logout or cleanup, and the player is removed through the missing system. | Carries on and logs: the steps that need the system are skipped; the system exit is still reported. | `Player <n> leaves system <id>, which does not exist; check the base's system key in universe.ini` |
 
 ## freelancer.exe
 
@@ -121,7 +123,7 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 | 46909 | `CObjectProp::AttachEquipment` (`src/Freelancer/Client/GameFlow/ObjectProp.cpp`), guard in `CObjectProp::LoadLoadout` | A loadout item of a room prop names equipment that no equipment file has. | Carries on and logs: the item is left out. | `Loadout <name> names equipment <id>, which is not an equipment archetype; the item is left out` |
 | e53ed | `CHUDTarget::DrawScanSweep` (`src/Freelancer/Client/Space/HUD/HUDTarget.cpp`) | The scan sweep's trail count is negative; only this function writes it and keeps it between 0 and 10. | Unchanged: the value needs a stray write into the target display or a freed display (see the open rows). | |
 | 8381a | `CNNDealer::GetMaxBuyCount` (`src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp`) | A division by a price of 0. | Already handled: a price of 0 sets no credit limit. | |
-| 1531ef | `PreloadObjectArchetype` (`src/Freelancer/Client/Space/Environment/StarSys.cpp`) | An `[Object]` archetype that no solar file defines. | Already handled: the object is skipped; the log now names the system file. | `<system file>: [Object] archetype = <name> names no solar archetype; it is not preloaded` |
+| 1531ef | `PreloadObjectArchetype` (`src/Freelancer/Client/Space/Environment/StarSys.cpp`) | An `[Object]` archetype that no solar file defines. | Already handled: the object is skipped, and the log names the system file. | `<system file>: [Object] archetype = <name> names no solar archetype; it is not preloaded` |
 | 25640 | `TextureRef::GetGPUHandle` (`src/Freelancer/Client/Common/Graphics/ShapeDB.cpp`), caller `CNebulaEffect::DrawExteriorBits` | The nebula's exterior shape is missing: the nebula file does not exist, has no `[Exterior]` shape, or names a shape in none of its texture panels. | Carries on and logs: the nebula has no exterior bits (the guard of 108853). | as 108853 |
 | 1efa9 | `MouseDispatchEvents` (`src/Freelancer/Client/Common/Mouse.cpp`) | DirectInput 8 or its system mouse device cannot be created. | Stops with a message. | `DirectInput 8 cannot be created (error <hr>); the game cannot go on without the mouse` / `DirectInput 8 has no system mouse device (error <hr>); the game cannot go on without the mouse` |
 | d1744 | `CHUD_ContactList::AddSolarContacts` (`src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp`) | A system with no solar has no spatial index, and the contact list queries it. A missing system file is reported by the system loader. | Carries on: the system adds no solar contacts. An empty system is no data error, so nothing is logged. | |
@@ -227,70 +229,6 @@ the text after it. `<id>` stands for a hashed nickname printed as `0x%08x`.
 - shading 12f1e: no path to a bad texture record found.
 - ntdll 11689, 101b3: the heap damage the community ties to equipment lines and NPC chatter is not found on the paths checked.
 
-## Further places guarded in the same pass
+## Other guards
 
-common.dll:
-- `RedefineLiveRecord` (`src/Game/Common/Archetypes/ArchetypeLoader.cpp`): a `[Simple]`, `[Ship]`, `[Solar]` or equipment section without nickname is left out.
-- `GetLootableZone` (`src/Game/Common/Objects/AsteroidField.cpp`): a field without zone has no loot zone.
-- `CEqObj::LoadArchGroups` (`src/Game/Common/Objects/EqObj.cpp`): a collision group id the archetype does not have (server and client data differ) is left out.
-- `ArchGroup::AttachDamageObjs` (`src/Game/Common/Objects/ArchGroupManager.cpp`): a `dmg_obj` or `group_dmg_obj` that names no `[Simple]` is left out.
-- `BaseData::SetMarketGood` (`src/Game/Common/Bases/BaseData.cpp`): an unknown good leaves the market unchanged.
-- `CDockBehavior::RecomputeApproach` (`src/Game/Common/AI/Behaviors/DockBehavior.cpp`): a lane ring whose model lacks `HpRightLane` or `HpLeftLane` refuses the dock.
-- PhySys queries and impulses (`src/Game/Common/Physics/PhySysQuery.cpp`): an object without physics body answers zero and ignores changes.
-- `CSolar::InitPhysics` (`src/Game/Common/Objects/Solar.cpp`): a `.sph` solar without positive `solar_radius` is logged.
-- `CEqObj::LaunchPos` (`src/Game/Common/Objects/EqObj.cpp`): a `docking_sphere` whose hardpoint the model lacks launches from the object's own position.
-
-content.dll:
-- `CGcsDockHailHandler::HandleMessage` (`src/Game/Content/Comms/Gcs.cpp`): a system without record hails nobody.
-- `EncounterParameters::Load` (`src/Game/Content/Encounters/EncounterParameters.cpp`): a `feeling_to_formation` index past the formations is ignored.
-- `CSpaceSupport::PrepareLoot` (`src/Game/Content/SpaceSupport/SpaceSupport.cpp`): a system without record leaves the loot as it is.
-- `CRandomMissionLoader::CollectZonesThroughJumps` (`src/Game/Content/RandomMissions/RandomMission.cpp`): a jump whose `goto` names no system is skipped.
-- `PlaceCruising` (`src/Game/Content/SpaceSupport/SpawnPlacement.cpp`): a zone whose path has no segment in it places no patrol on a path.
-- `CSystemInfo` `[EncounterParameters]` loader (`src/Game/Content/Universe/SystemInfo.cpp`): a file that cannot be opened is logged.
-- `CGcsLineCombatRetreatTowards` (`src/Game/Content/Comms/GcsLines.cpp`): a fleeing leader without guide drops the conversation.
-- `CMissionObject::SpawnMissionShipGroup` (`src/Game/Content/Missions/MissionObjectSpawn.cpp`): a `random_name` ship whose affiliation has no `[FactionProps]` takes the `[NPC]`'s name.
-- `CSystemInfo::SpawnTradeLaneAttack` (`src/Game/Content/Universe/SystemInfoTradeLanes.cpp`): no lane attack when the encounter has no faction with props, no formation, no hostile faction with a weight, or no encounter left.
-- `BuildRmShips` (`src/Game/Content/RandomMissions/RandomMissionGen.cpp`): a faction without props or fighters formation offers no random missions; `CRmRuntimeMachine::SpawnShipGroup` relies on it.
-- `CRandEncTLParams::SpawnLaneFormation`, `CRandEncTLPopulator::Accept` (`src/Game/Content/Encounters/RandomEncounters.cpp`): no lane formation without a path segment or ship; a docked player arms no attack.
-- `CContentBase::Load` (`src/Game/Content/Bases/BaseDB.cpp`): a `[GF_NPC]` without nickname, body, voice or `individual_name` is left out.
-- `CActDockRequest::Execute`, `CActPlayerForm::Execute` (`src/Game/Content/Missions/MissionAct.cpp`): the act does nothing without the player's ship (or the NPC).
-
-server.dll:
-- `pub::SpaceObj::Create`, `pub::SpaceObj::CreateSolar` (`src/Game/Server/Space/PubSpace.cpp`): a ship or solar archetype that does not exist creates nothing.
-- `CopyLoadout` (`src/Game/Server/Space/StarSystemObjects.cpp`): an object whose loadout does not exist is created without it.
-- `pub::SpaceObj::CreateLoot` (`src/Game/Server/Space/PubSpace.cpp`): loot contents that are no equipment create nothing.
-- `pub::SpaceObj::InstantDock` (`src/Game/Server/Space/PubSpace.cpp`): a request with an object that is no ship, a host in transit or a port past the docking spheres is refused.
-- `pub::SpaceObj::Dock` (`src/Game/Server/Space/PubSpace.cpp`): a requester that is no ship gets no answer.
-- `SrvAsteroidSystem::Load` (`src/Game/Server/Space/SrvAsteroid.cpp`): a field without zone is left out.
-- `Server_GetLaunchPosition` (`src/Game/Server/Space/ObjectLookup.cpp`): a `starting_ring` that names no solar launches at the saved position.
-- `CSrvEqObj::ApplyGroupEntry` (`src/Game/Server/Space/SrvEqObjDamage.cpp`): a damage entry for a group that is gone is skipped.
-- `CTumbleAction::Trigger` (`src/Game/Server/ServerFuse.cpp`): `engine_kill` on a ship without engine deactivates nothing.
-- `IServerImpl::SystemSwitchOutComplete` (`src/Game/Server/Space/IServerS.cpp`): a gate whose `goto` names a system not in `universe.ini` disconnects the player in multiplayer and stops single player with a message.
-
-freelancer.exe:
-- `StarSysLoadINI` (`src/Freelancer/Client/Space/Environment/StarSys.cpp`): a `[Nebula]` whose zone the system does not have is left out.
-- `CliAsteroid::DrawNearField`, `CliAsteroidCreateAndLoad` (`src/Freelancer/Client/Space/Environment/CliAsteroid.cpp`): a field without zone is left out of the client.
-- `CHUDTargetableObjects::SetTarget` (`src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp`): a watched object that is no ship has no scanner.
-- `HUDCameraScanVisits` (`src/Freelancer/Client/Space/Cameras/GameCam.cpp`): a system without solar skips the solar pass.
-- `CClientSolarGameobj::Find` (`src/Freelancer/Client/Space/Objects/GameObj.cpp`): a solar the server destroyed before its creation is dropped.
-- `CCliLauncherFX::PlayMuzzleFX` (`src/Freelancer/Client/Space/Effects/CliLauncher.cpp`): a launcher without client companion shows no muzzle effect.
-- `CCliLauncherFX::FireBarrelAim`, `CCliMedAsteroidGameobj::ReportCollision`, `CCliDynamicAsteroidGameobj` mining, `CSpaceApp::UpdateSpaceDocking`, `ProcessPendingSystemSwitch` (`src/Freelancer/Client/Space`): nothing is sent once the server connection is shut down.
-- `MultiplayerCreateSolar` (`src/Freelancer/Client/Space/IClientS.cpp`): a solar archetype the client does not have is logged.
-- `NebulaClouds::Construct` (`src/Freelancer/Client/Space/Environment/NebulaClouds.cpp`): a `[Clouds]` section without `puff_shape` draws no clouds.
-- `EnterClientLocationBase`, `SetClientLocationBase` (`src/Freelancer/Client/GameFlow/LocationController.cpp`): a player base without base ini file stops the game with a message.
-
-alchemy.dll:
-- `CRampColorRamp::EvalRGB`, `EvalPacked` (`src/Engine/Alchemy/Ramp.cpp`): the guard of 701b.
-- `CFXEffectObject::BindRec8Associates`, `InstantiateNodesFromArchetype`, `AttachAlchemyTree` (`src/Engine/Alchemy/FXEffectObject.cpp`): an emitter paired with a node that is no appearance, a transform node the effect does not have and a node under a missing parent are logged and left out.
-
-rendcomp.dll:
-- `CFVMeshPart::TriangleCount`, `CFVMeshPartRenderable::CopyIndices`, `CFVMeshPart::Claim` (`src/Engine/RendComp/FVMeshPart.cpp`): a part without mesh data answers no geometry; a part without readable `VMeshRef` is left out.
-
-engbase.dll:
-- `AnimPlayback::EvalStoredTyped` (`src/Engine/EngBase/Anim.cpp`): the guard of 29f3.
-
-thorn.dll:
-- `ForeachEvent` (`src/Engine/Thorn/ThornLuaLoadParser.cpp`): a positioned sound with a missing primary entity is left out.
-
-shading.dll:
-- `CTextureLibrary::LoadTGATexture` (`src/Engine/Shading/TextureLibrary.cpp`): a mip name past `MIP9`, a texture without readable `MIP0` and a texture with too many mips are refused without stale state.
+The decomp guards many more places where the original reads through a missing object, a failed lookup or an out-of-range index, also where no crash offset is known. They are one group entry in [deviations.md](deviations.md#all-modules-guards-against-faults-the-original-also-has).

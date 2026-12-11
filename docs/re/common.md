@@ -175,7 +175,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Parsing and matrix helpers
 
-- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the decomp does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
+- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the decomp does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not rebuilt; it belongs to the [guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has).
 - **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Game/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
 - **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
 
@@ -218,7 +218,7 @@ Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Ser
 
 `Timing::*` is a QPC clock (`read`, `seconds`, global time). `Timing::Delta` is the frame delta (0x28 bytes, no vtable). When QPC and `GetTickCount` differ by more than 50 ms, `GetTickCount` is used.
 
-## Known gaps
+## Physics and differences from the original
 
-- Physics: IVP is ported in `src/ThirdParty/IVP`. No part of it is marked as unported in the sources (see [common_physys.md](common_physys.md)).
+- Physics: the Ipion physics library (IVP), which the original links statically into `Common.dll`, is rebuilt from the original's code in `src/ThirdParty/IVP` (see [common_physys.md](common_physys.md)).
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

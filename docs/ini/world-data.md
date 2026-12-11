@@ -340,7 +340,7 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `switch` | float, float | none | Repeatable `switch = distance, level`; appended to the table in file order. Retail requires the keys in descending order (the evaluator assumes it); an empty table faults at use. Not validated. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L299) |
+| `switch` | float, float | none | Repeatable `switch = distance, level`; appended to the table in file order. The keys must be in descending order (the evaluator assumes it); a table without lines evaluates to 1 at every distance. Not validated. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L299) |
 | `fovx` | float | 40 (stored as 20.0 = half) | `[0]` full horizontal FOV in degrees; stored halved. | same |
 | `sizex` | float | 1280 | `[0]` reference screen width in pixels. | same |
 

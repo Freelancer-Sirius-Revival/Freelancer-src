@@ -44,8 +44,7 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
     if (acmDriverDetailsA(driverID, &details, 0) != 0)
         return TRUE;
     // SOUND-ACM-DECODE-ONLY (docs/deviations.md): the original accepts only the requested name;
-    // here the decode-only codec is accepted too. Owner-requested; remove only on owner
-    // instruction.
+    // here the decode-only codec of current Windows is accepted too.
     if (std::strcmp(search->LongName, details.szLongName) != 0 &&
         std::strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
         return TRUE;

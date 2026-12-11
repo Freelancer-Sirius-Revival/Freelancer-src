@@ -119,7 +119,7 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [StarSys.cpp:233](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L233) |
-| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A zone that does not exist is dereferenced without a check. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); see [client-ui-config.md](client-ui-config.md). | [L1108](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1108) |
+| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A ring whose zone the system does not have is left out with an error in the log. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); see [client-ui-config.md](client-ui-config.md). | [L1108](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1108) |
 | `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L1118](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1118) |
 | `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L1130](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1130) |
 | `voice` | id (`str`) | 0 | Voice nickname stored on the solar object. | [L1134](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1134) |
@@ -183,8 +183,8 @@ Selected by the `star =` nickname of the object.
 | `spines` | str (whole value) | empty | Nickname of a `[spines]` block. Applied once. | [L1517](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1517) |
 | `intensity_fade_in` | float | 1.0 | Seconds for the star to fade in; exactly 0 is replaced by 1e-7. | [L1523](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1523) |
 | `intensity_fade_out` | float | 1.0 | Seconds to fade out; exactly 0 becomes 1e-7. | [L1530](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1530) |
-| `zone_occlusion_fade_in` | float | 2.0 | As implemented (as in the original) the value is stored into the **intensity** fade-in field; only the zone-occlusion field is tested for 0 and set to 1e-7. The zone-occlusion field itself keeps 2.0. The optional fix `FL_FIX_STAR_ZONE_FADE_KEYS` ([retail_bugs_fixed.md](../retail_bugs_fixed.md)) stores the value into the zone-occlusion field instead. | [L1537](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1537) |
-| `zone_occlusion_fade_out` | float | 2.0 | Same quirk for the fade-out fields (and the same optional fix). | [L1554](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1554) |
+| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time of the sun's zone occlusion. With `[Fixes] sun_zone_occlusion_fade` of [decomp_extended.ini](decomp_extended.md) on (the default) the value is stored into the zone-occlusion fade-in field. Off, it is stored into the **intensity** fade-in field, as in the original, and the zone-occlusion field keeps 2.0. The zone-occlusion field is then tested for 0 and set to 1e-7. | [L1537](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1537) |
+| `zone_occlusion_fade_out` | float | 2.0 | The same for the fade-out fields, with the same key. | [L1554](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1554) |
 
 ### 2.2 `[star_glow]`
 
@@ -494,7 +494,7 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1383](../../src/Freelancer/C
 | `zone_shell` | str (whole value) | none | Mesh name (model archetype) of the shell drawn around the zone. A shell mesh already loaded for this nebula is reused; a mesh that cannot be loaded leaves no shell. | [L1300](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1300) |
 | `shell_scalar` | float | 1.0 | Scale of the shell; values below 1.0 are raised to 1.0. | [L1345](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1345) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the shell; values above 1.0 are lowered to 1.0. | [L1354](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1354) |
-| `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell; each channel is capped at 1.0. | [L1363](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1363) |
+| `exclusion_tint` | float x3 (/255) | `0, 0, 0`; `1, 1, 1` with `[Fixes] nebula_shell_untinted` of [decomp_extended.ini](decomp_extended.md) (default off) | Tint of the shell; each channel is capped at 1.0. A black shell is not seen, so a shell without this key shows only with the fix on. | [L1363](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1363) |
 
 Example (synthetic):
 

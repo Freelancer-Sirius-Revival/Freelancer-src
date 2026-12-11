@@ -103,7 +103,7 @@ Population keys (read only when encounters are loaded; any of them marks the zon
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `encounter` | id, float, float | none | Repeatable. Value 0 an encounter id from `[EncounterParameters]` (an unknown id is **not** checked and faults), value 1 the difficulty level (truncated to int; it adds the `diff<level>` ship class to the encounter's class lines, see [ai-and-encounters.md](ai-and-encounters.md#31-encounterformation)), value 2 the selection chance (weight among the zone's encounters). Each `encounter` line works on its own copy of the system's parameters. |
+| `encounter` | id, float, float | none | Repeatable. Value 0 an encounter id from `[EncounterParameters]` (an id without such an entry in the system leaves the encounter out, together with the `faction` lines that follow it), value 1 the difficulty level (truncated to int; it adds the `diff<level>` ship class to the encounter's class lines, see [ai-and-encounters.md](ai-and-encounters.md#31-encounterformation)), value 2 the selection chance (weight among the zone's encounters). Each `encounter` line works on its own copy of the system's parameters. |
 | `faction` (after `encounter`) | string, float | none | Directly following lines `faction = group, weight` are consumed by the preceding `encounter` key (the first non-`faction` line ends the run and is processed normally). They give the encounter its faction weights. |
 | `density_restriction` | int, id | none | Repeatable; maximum count (value 0) of ships of a type (value 1, hashed id) allowed near the zone. |
 | `population_additive` | bool | true | |
@@ -205,7 +205,7 @@ fixture = example_npc, placement_name, fidget_script, role
 
 ### 5.4 `[GF_NPC]` (pass 2, [BaseDB.cpp:47](../../src/Game/Content/Bases/BaseDB.cpp#L47))
 
-A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc-npcarchetypescpp157): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
+A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc-npcarchetypescpp158): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
