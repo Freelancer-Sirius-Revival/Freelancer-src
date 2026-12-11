@@ -64,14 +64,14 @@ A callback may change the scene during traversal. The selected node, its payload
 
 Stop and restart keep the loaded scene. A full clear destroys events and entities. Pause, reset and loop are separate state transitions.
 
-The concrete descriptor owner type (`DescriptorOwnerType`) stays as it was set at creation, even if the public field `Snap.Type` changes when a descriptor is applied. Descriptor packets are initialised before the Lua fields are parsed (the content of the uninitialised heap in the original is not reproduced). The USER field is passed to the context without interpretation. PATH_MOTION publishes a live `FThornPathEventDesc`. The loader, the playback and the serializer use a single owner of these fields.
+The concrete descriptor owner type (`m_DescriptorOwnerType`) stays as it was set at creation, even if the public field `Snap.Type` changes when a descriptor is applied. Descriptor packets are initialised before the Lua fields are parsed (the content of the uninitialised heap in the original is not reproduced). The USER field is passed to the context without interpretation. PATH_MOTION publishes a live `ThornPathEventDesc`. The loader, the playback and the serializer use a single owner of these fields.
 
 ### Entity binding
 
 Binding connects an entity created by the script to a DACOM object supplied by the client.
 
 - `ThornScene::Attach` finds the entity and requests the needed controls (`Controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
-- `DescriptorOwnerType` chooses the set of controls.
+- `m_DescriptorOwnerType` chooses the set of controls.
 - A repeated bind releases the previous reference immediately before the QI. The references belong to the entity. A bind may be partial: one control present and the others absent.
 - `ATTACH_ENTITY` changes the link and the relative transform of entities that already exist. `CONNECT_HARDPOINTS` passes the names of two hardpoints through the compound control. These are different operations. `parent_hardpoint` belongs to CONNECT.
 - `Detach` does the specific unbind. `Attach(null)` does not replace it.
@@ -80,15 +80,15 @@ Binding connects an entity created by the script to a DACOM object supplied by t
 
 ## Curves and paths
 
-`FParamCurve` (`ParamCurve.cpp`) unifies the curve families. `FCurveSpec` selects the evaluator and the rebuild policy:
+`CParamCurve` (`ParamCurve.cpp`) unifies the curve families. `CurveSpec` selects the evaluator and the rebuild policy:
 
 - Catmull-Rom and linear interpolation have their own evaluators.
 - Smooth, Step, Ramp, Bump and FreeForm use Hermite data.
 - `ThornParamCurve` and `ThornLPCurve` change the rebuild policy and leave the polynomial as it is.
 
-Curve data is in three places: a map by signed ID (`FParamKeyStorage`), a key list for traversal and sorting (`EvaluationKeys_`), and derived Hermite knots (`Knots_`).
+Curve data is in three places: a map by signed ID (`ParamKeyStorage`), a key list for traversal and sorting (`m_EvaluationKeys`), and derived Hermite knots (`Knots_`).
 
-The wrapping period comes from the calling event. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
+The wrapping period comes from the calling event. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`ThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
 
 `CSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 

@@ -21,7 +21,7 @@ Where they are used:
 - `MsvcrtAtoi`, `MsvcrtWtoi`: every place where the original calls the old runtime's `atoi` / `atol` / `_wtoi` / `_wtol`. Where the original calls something else (`strtoul`, its own parser), the decomp calls the same. The current `atoi` appears only in decomp-only code whose values stay far from the overflow: the keyboard code page test in `KeyMap.cpp` and the territory caption ranges in `NNArrivalText.cpp`.
 - `MsvcrtAtof`: Common `ValueNum`, the decimal branch of `ParseNumber`, and the conversion of BINI strings to float.
 - `MsvcrtFormatLuaNumber`: `luaV_tostring` in Thorn and luaprofile (`lvm.c`).
-- `MsvcrtNumericVsnprintf`: `NumberStringChild::Printf` and `FormatFloat` (`FontString.cpp`).
+- `MsvcrtNumericVsnprintf`: `CNumberStringChild::Printf` and `FormatFloat` (`FontString.cpp`).
 
 ## Behaviour that is reproduced
 
@@ -74,7 +74,7 @@ Selected bodies of the statically compiled STL and of MSVCP60, compared with the
 
 These are known uses of a function whose behaviour differs. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md), those it keeps are in [retail_bugs_kept.md](retail_bugs_kept.md), and the intended differences are in [deviations.md](deviations.md).
 
-- `RichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true. The original goes on to the filter and the insertion.
+- `CRichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true. The original goes on to the filter and the insertion.
 - Thorn's Lua `io_date` (`liolib.c`, original `06f55f30`): `strftime("%c")` gives a different format by default.
 - Common `FUN_06328f20` / `SplitTextAtSize`: `iswspace(U+0085)` changes the wrap boundary.
 - `setlocale` in Thorn accepts current aliases (`en-US`, `.UTF8`). The old runtime refuses them.

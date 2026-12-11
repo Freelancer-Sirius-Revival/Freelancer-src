@@ -14,11 +14,11 @@ In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collisi
 
 ## Objects and bodies
 
-- `CObject` (`0x9c`) holds the class (`Class`), the archetype, a reference counter, a pointer to the IVP body, the part map (`PartMap`: part id to engine instance), a list of phantoms, `PhyCollisionStateManager*` and advisors (`advise`). The object registry is a list per class. `Alloc(class)` creates an object of the required type (`0x503` is `CShip`, `0x2001` is `CEquipmentObj`, `0x67` is `CBeam`, `0xa7` is `CGuided`, and so on). `Find`, `FindFirst` and `FindNext` walk the list. The destructor detaches advisors and phantoms, and calls `PhySys::DeactivatePhysics` and `Root::Release`.
-- `PhySys::BuildIVP_Real(object, CreateParms)` creates a body (a hull from `.sur`, `IVP_Real_Object` through the builders in `src/ThirdParty/IVP/ivp_compact_builder`). `BuildIVP_Sphere` creates a sphere body. `CreateParms` is 13 dwords. Mass, inertia, damping, impulses, `Attach` and `Detach` (compound cores), `BeamR`, collision groups and states go through the methods of `IVP_Real_Object` and `IVP_Core`.
-- Phantoms (`PhySys::Phantom`) are an IVP body and a `CObjectCB` listener. The queries are `FindRayCollisions`, `FindRayIntersect` and `FindSphereCollisions` (`IVP_Ray_Solver_Min_Hash`, `IVP_Sphere_Object_Query`), and `GenerateCollisions` for rays (`PhysicalSystem::GenerateCollisions`).
-- Controllers (`PhySys::Controller`, `RCBegin`, `RCSet` and `RCEnd` for remote correction) work with the first registered core. `CRemotePhysicsSimulation` is the network part.
-- `PhyArch` stores the parts from `.sur` (extents, `!fxd`, the hardpoint list). `Root::get_phy_part(id)` looks up a part, and `GetDefaultPart()` returns the unit box.
+- `CObject` (`0x9c`) holds the class (`Class`), the archetype, a reference counter, a pointer to the IVP body, the part map (`PartMap`: part id to engine instance), a list of phantoms, `PhyCollisionStateManager*` and advisors (`advise`). The object registry is a list per class. `Alloc(class)` creates an object of the required type (`0x503` is `CShip`, `0x2001` is `CEquipmentObj`, `0x67` is `CBeam`, `0xa7` is `CGuided`, and so on). `Find`, `FindFirst` and `FindNext` walk the list. The destructor detaches advisors and phantoms, and calls `PhySys::DeactivatePhysics` and `CRootArchetype::Release`.
+- `PhySys::BuildIVPReal(object, CreateParms)` creates a body (a hull from `.sur`, `IVP_Real_Object` through the builders in `src/ThirdParty/IVP/ivp_compact_builder`). `BuildIVPSphere` creates a sphere body. `CreateParms` is 13 dwords. Mass, inertia, damping, impulses, `Attach` and `Detach` (compound cores), `BeamR`, collision groups and states go through the methods of `IVP_Real_Object` and `IVP_Core`.
+- Phantoms (`PhySys::CPhantom`) are an IVP body and a `CObjectCB` listener. The queries are `FindRayCollisions`, `FindRayIntersect` and `FindSphereCollisions` (`IVP_Ray_Solver_Min_Hash`, `IVP_Sphere_Object_Query`), and `GenerateCollisions` for rays (`CPhysicalSystem::GenerateCollisions`).
+- Controllers (`PhySys::CController`, `RCBegin`, `RCSet` and `RCEnd` for remote correction) work with the first registered core. `CRemotePhysicsSimulation` is the network part.
+- `PhyArch` stores the parts from `.sur` (extents, `!fxd`, the hardpoint list). `CRootArchetype::GetPhyPart(id)` looks up a part, and `GetDefaultPart()` returns the unit box.
 
 ## IVP in the decomp (`src/ThirdParty/IVP`)
 
@@ -34,5 +34,5 @@ These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Fr
 ## Known differences
 
 - There is no home-made solver beside IVP. Only IVP moves objects.
-- The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `CEquipManager` stores its lists by pointer.
+- The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `EquipManager` stores its lists by pointer.
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

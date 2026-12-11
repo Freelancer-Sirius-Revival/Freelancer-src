@@ -48,7 +48,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 - Retry executes `INT3`.
 - Ignore at level 2 stops showing warnings.
 
-Common.dll (`ErrorHandler::activate`) then replaces `FDUMP` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
+Common.dll (`ErrorHandler::Activate`) then replaces `FDUMP` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
 
 ## The `RegExp` component
 

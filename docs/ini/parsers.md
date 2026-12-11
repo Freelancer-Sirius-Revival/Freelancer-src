@@ -9,7 +9,7 @@ The project never calls the Win32 profile API (`GetPrivateProfileString` and fri
 | Parser | Used for | Implemented in |
 |---|---|---|
 | `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [INIReader.cpp](../../src/Game/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Game/Common/INI/TextFile.cpp), declared in [INIReader.h](../../src/include/Common/INIReader.h) |
-| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp) |
+| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `INILexer` / `INIDatabase` in [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp) |
 
 Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
 
@@ -22,8 +22,8 @@ Two more INI-shaped inputs are *not* read by either parser:
 
 ### Opening a file and detecting the format
 
-* `open(path, bFatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader switches to the binary half; anything else is read as text. There is no extension check and no separate "open as text" call. The `Version` field is not validated (retail data files carry `1`).
-* A file that cannot be opened returns `false`; with `bFatal = true` the reader first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
+* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader switches to the binary half; anything else is read as text. There is no extension check and no separate "open as text" call. The `Version` field is not validated (retail data files carry `1`).
+* A file that cannot be opened returns `false`; with `fatal = true` the reader first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
 * `open_memory(buffer, bytes)` opens a copy of a memory block and is **always text**; BINI data is never recognised there. It is used for `.fl` save/template contents after they have been decoded (see [saves-and-initial-world.md](saves-and-initial-world.md)). A null buffer or zero length returns `false`.
 * One reader object can be rewound with `reset()`, searched with `find_header(name)` (which rewinds first), and its position can be saved and restored with `get_state` / `set_state`. Server code uses the latter to scan a save for `[Time]` and then continue from where it was.
 * In the whole data set, 1251 of the 1252 INI files in the retail `DATA` folder are BINI; only `InitialWorld.ini` is text. `DATA` is not part of this repository.
@@ -42,8 +42,8 @@ if (Reader.open(Path, false))
                     ... Reader.get_value_*(index) ...
 ```
 
-* `read_header()` advances to the next section and returns `false` at end of file. Values of the previous section that were not consumed are skipped.
-* `read_value()` advances to the next key of the current section and returns `false` when the section ends. In text mode the section ends at the next line whose first non-blank character is `[`, which is left for the following `read_header()`.
+* `ReadHeader()` advances to the next section and returns `false` at end of file. Values of the previous section that were not consumed are skipped.
+* `read_value()` advances to the next key of the current section and returns `false` when the section ends. In text mode the section ends at the next line whose first non-blank character is `[`, which is left for the following `ReadHeader()`.
 * Some readers do not test the section name or key name at all and read **positionally**: "first value line is X, second is Y". Those places are called out in the per-file pages (for example the `[Group]` blocks of `InitialWorld.ini`).
 * Matching with `is_header` / `is_value` is **case-insensitive** (DACOM's `stricmp`). Repeated sections and repeated keys are all delivered, in file order; whether a later one overrides an earlier one or they accumulate is decided by each reader and noted on the page for that file. There is no built-in default mechanism: "default when missing" means whatever the destination variable was initialised to.
 * Keys that no reader recognises are silently ignored in most readers (a few log "unknown ini parameter", which is compiled out in the retail binary and in the decomp).
@@ -67,20 +67,20 @@ Parameters are comma separated; the getters take a zero-based position. Leading 
 
 | Call | Text file | BINI file |
 |---|---|---|
-| `get_num_parameters()` | 0 for an empty parameter string, otherwise 1 + number of commas | stored parameter count |
+| `GetNumParameters()` | 0 for an empty parameter string, otherwise 1 + number of commas | stored parameter count |
 | `is_value_empty(i)` | field `i` is empty or absent | no value or `i` out of range |
-| `get_value_string(i)` | field `i` as text | parameter `i` formatted as text (ints as `%d`, floats as `%g`) |
-| `get_value_string()` | the whole parameter string | all parameters joined with `", "` |
+| `GetValueString(i)` | field `i` as text | parameter `i` formatted as text (ints as `%d`, floats as `%g`) |
+| `GetValueString()` | the whole parameter string | all parameters joined with `", "` |
 | `get_value_int(i)` | MSVCRT `atoi` of the field | byte/int as is, float truncated, string through `atoi` |
 | `get_value_float(i)` / `value_num(i)` | `ParseNumber` of the field (below), returned as `double` | byte/int/float converted, string through `atof` |
 | `get_value_bool(i)` | see below | byte/int non-zero, float non-zero, string `true`/`false` else `atoi != 0` |
-| `get_value_wstring()` | whole parameter string widened with `mbstowcs` | joined parameters widened |
-| `get_vector()` | `get_value_float(0..2)` | same |
-| `get_line_ptr()` | `"key = params"` | `"key = joined params"` |
+| `GetValueWstring()` | whole parameter string widened with `mbstowcs` | joined parameters widened |
+| `GetVector()` | `get_value_float(0..2)` | same |
+| `GetLinePtr()` | `"key = params"` | `"key = joined params"` |
 
 Notes:
 
-* `get_value_string` returns a pointer into a shared static buffer; callers must copy before the next getter call. Several readers rely on this (for example the `[Error] log` reader copies the name first).
+* `GetValueString` returns a pointer into a shared static buffer; callers must copy before the next getter call. Several readers rely on this (for example the `[Error] log` reader copies the name first).
 * `get_value_int` uses an `atoi` that **wraps modulo 2^32** like the 2003 MSVCRT, so hashed IDs written as large decimals (for example `2926089285`) round-trip into an `unsigned int`. It does not understand hex (`0x10` reads as 0) and ignores a fractional part (`1.5` reads as 1).
 * The BINI file header lets typed values round-trip: integer, float and string parameters are stored with their type, so none of the text-number rules below apply to BINI data.
 
@@ -94,7 +94,7 @@ Notes:
 * A trailing `d` (decimal) or `b` (binary) after a run of digits, or a single hex digit followed by a lowercase `h`, selects another base. Otherwise the field is parsed as a decimal with the C `atof`, so `.5`, `-2` and `1e3` work.
 * Out-of-range digits for a chosen base produce a warning and stop the parse.
 
-The standalone function `ValueNum(text, index)` in the same file is different: it uses plain `atof` (so `0x10` reads as 0). Reader code that needs `ParseNumber` behaviour goes through `INI_Reader::get_value_float`.
+The standalone function `ValueNum(text, index)` in the same file is different: it uses plain `atof` (so `0x10` reads as 0). Reader code that needs `ParseNumber` behaviour goes through `INIReader::GetValueFloat`.
 
 ### Boolean parsing (text)
 
@@ -103,7 +103,7 @@ The standalone function `ValueNum(text, index)` in the same file is different: i
 ### Known hazards
 
 * Retail's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names); retail overruns them on very long values. The decomp enlarges or bounds some of them, so extremely long values are an unsupported area rather than a contract.
-* On a BINI reader, `is_value`, `get_name_ptr` and `get_num_parameters` called while no value is current (before the first `read_value`, or after it returned `false`) dereference null, in retail and in the decomp. The typed getters (`get_value_*`) return a neutral value instead.
+* On a BINI reader, `is_value`, `get_name_ptr` and `GetNumParameters` called while no value is current (before the first `read_value`, or after it returned `false`) dereference null, in retail and in the decomp. The typed getters (`get_value_*`) return a neutral value instead.
 
 ## DACOM `IProfileParser`
 
@@ -135,7 +135,7 @@ If loading fails, start-up stops with "ERROR: creating DACOM with INI file". Aft
 | Data path | `[Freelancer] data path` of `freelancer.ini` (client default `..\Data`, the server key is spelled `Data path`; keys are case-insensitive). `DALib::OpenData(path)` creates the *Data file system*, a DACOM file system rooted at that directory. The string is used as given (a trailing `\` is ensured); a relative value is therefore interpreted by the operating system against the working directory of the process. |
 | `GetFileSysPath(out, rel, fs)` | If `rel` is absolute (starts with `\`, or has `:` as its second character) it is copied unchanged. Otherwise `rel` is joined to the root of `fs`; `fs == nullptr` means the Data file system. This is how every file named in `[Data]` is found. |
 | `GetFullFilename(rel)` | Same join against the Data file system, then expanded to a full path. Used by the shape/texture-panel loaders. |
-| `OpenContentDataIni(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INI_Reader::open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Game/Content`). |
+| `OpenContentDataINI(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INIReader::Open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Game/Content`). |
 | Universe-relative files | `Universe::Startup` creates a second file system rooted at the directory of `universe.ini`; system files named by `[System] file` are joined to that root (`Systems\<Sys>\<Sys>.ini`). Other references (base files, room files, asteroid fields ...) are written relative to the Data root. See [systems-and-bases.md](systems-and-bases.md) and [data-driven-files.md](data-driven-files.md). |
 | User data | Saves live under `<My Documents>\My Games\Freelancer` (`GetUserDataPath`), local per-user data under the local application-data folder (`GetUserLocalDataPath`). |
 | Beside the executable | Some files are read from the directory of the running executable rather than from Data: the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) and `flconfigdatabase.txt`. |

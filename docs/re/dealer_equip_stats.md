@@ -2,13 +2,13 @@
 
 When the player selects an item in the buy or sell window (equipment, ship), the window updates the description panel: name, IDS text and a block of statistics.
 
-`NnInventory::ShowInfoCard(ArchId, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+`CNNInventory::ShowInfoCard(ArchID, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 ## Panel layout
 
 The panels are `RichTextWin` objects. `+0x398`, `+0x39c` and `+0x3a0` are `InfoCard_Facts`, `InfoCard_Stats` and `InfoCard_Values`. `+0x4bc` is `InfoCard_Info`.
 
-The statistics generator is called for the same `ArchId` in three modes. The flags `(bEmitLabels, bEmitValues)` select the mode:
+The statistics generator is called for the same `ArchID` in three modes. The flags `(emitLabels, emitValues)` select the mode:
 
 | Mode | Flags | Purpose |
 |---|---|---|
@@ -24,7 +24,7 @@ For ships (`+0x4e0 != 0`), the description comes from `IdsInfo1/2/3` of the ship
 
 ## Statistics generator
 
-The class is `Equipment::get_class_type()`. Values outside the listed classes give a single empty line. All labels are IDS strings. The module is found by the high word (like `FUN_004347e0`). Numbers are printed truncated toward zero (`_ftol`) in the formats `%d`, `%0.2f` and `%d%%`. Energy damage is always recomputed through `ShieldEquipConsts::HULL_DAMAGE_FACTOR`.
+The class is `CEquipmentArchetype::GetClassType()`. Values outside the listed classes give a single empty line. All labels are IDS strings. The module is found by the high word (like `FUN_004347e0`). Numbers are printed truncated toward zero (`_ftol`) in the formats `%d`, `%0.2f` and `%d%%`. Energy damage is always recomputed through `ShieldEquipConsts::HULL_DAMAGE_FACTOR`.
 
 | Class | Lines |
 |---|---|
@@ -33,7 +33,7 @@ The class is `Equipment::get_class_type()`. Values outside the listed classes gi
 | Gun | class and level (by the maximum of the hardpoint type), hull damage, energy damage, two ranges, refire rate `1/RefireDelay`, energy usage or homing turn rate |
 | MineDropper | hull and energy damage, maximum mine speed; the lines end there |
 | CounterMeasureDropper, CounterMeasure | range, diversion percentage |
-| RepairKit, ShieldBattery | `Root::HitPts` |
+| RepairKit, ShieldBattery | `CRootArchetype::HitPts` |
 | Munition, Mine (as a commodity) | hull and energy damage, explosion radius |
 
 The hardpoint type gives the class and level of a weapon or shield. The ranges GunSpecial1–10, TurretSpecial1–10, FighterShieldSpecial1–10, EliteShieldSpecial1–10 and FreighterShieldSpecial1–10 give the class (IDS `0x395`…`0x399`) and the level `type − range start + 1`. Other types skip both lines.

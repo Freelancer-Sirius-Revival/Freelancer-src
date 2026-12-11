@@ -4,9 +4,9 @@ This page documents the parts of system files and the fixed-name tables that `Co
 
 **File location / how it is found.** A system file is `Systems\<Xx##>\<Xx##>.ini` inside the universe directory. The `file` key of the system's `[system]` section in `universe\universe.ini` names it (`universe` key of `[Data]` in `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md) and [world-data.md](world-data.md)).
 
-Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:546](../../src/Game/Server/PubMisc.cpp#L546)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:351](../../src/Game/Server/Pub.cpp#L351)).
+Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:568](../../src/Game/Server/PubMisc.cpp#L568)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:376](../../src/Game/Server/Pub.cpp#L376)).
 
-All other files on this page have fixed names and are opened with `OpenContentDataIni` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
+All other files on this page have fixed names and are opened with `OpenContentDataINI` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
 
 [parsers.md](parsers.md) describes the grammar, the case rules, the `get_value_*` accessors and the text and BINI formats. The conventions of the key tables (types, "not validated", "first definition wins", hashed ids) are the same as in [ai-and-encounters.md](ai-and-encounters.md#conventions-used-by-every-table-below).
 
@@ -15,12 +15,12 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 | Step | Trigger | What is read |
 |---|---|---|
 | Game tables | `GameSupport` controller constructor | The fixed-name tables of [ai-and-encounters.md](ai-and-encounters.md) and `missions\news.ini` (section 6). |
-| Load game | `LoadGame` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:402](../../src/Game/Content/Bases/BaseDB.cpp#L402)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
-| Player enters a base | `BaseEnter` message (`FContentBase::Load`, [BaseDB.cpp:240](../../src/Game/Content/Bases/BaseDB.cpp#L240)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
-| System with encounters | `SystemLoaded` message (`FSystemInfo::LoadFull`, [SystemInfo.cpp:347](../../src/Game/Content/Universe/SystemInfo.cpp#L347)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
-| System without encounters | route planning and random missions (`FSystemInfo::Load(false)`) | The same file with encounters off: only `[System]`/`[SystemInfo]`, `[Object]` and the zone keys that do not belong to the population block. |
+| Load game | `LOAD_GAME` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:425](../../src/Game/Content/Bases/BaseDB.cpp#L425)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
+| Player enters a base | `BASE_ENTER` message (`CContentBase::Load`, [BaseDB.cpp:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
+| System with encounters | `SYSTEM_LOADED` message (`CSystemInfo::LoadFull`, [SystemInfo.cpp:360](../../src/Game/Content/Universe/SystemInfo.cpp#L360)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
+| System without encounters | route planning and random missions (`CSystemInfo::Load(false)`) | The same file with encounters off: only `[System]`/`[SystemInfo]`, `[Object]` and the zone keys that do not belong to the population block. |
 
-`FSystemInfo::LoadFromReader` is reference counted: the file is only read on the 0 to 1 transition.
+`CSystemInfo::LoadFromReader` is reference counted: the file is only read on the 0 to 1 transition.
 
 ---
 
@@ -32,7 +32,7 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 
 ### 3.1 `[EncounterParameters]`
 
-Read by `FSystemInfo::LoadFromReader` ([SystemInfo.cpp:51](../../src/Game/Content/Universe/SystemInfo.cpp#L51)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
+Read by `CSystemInfo::LoadFromReader` ([SystemInfo.cpp:54](../../src/Game/Content/Universe/SystemInfo.cpp#L54)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
 
 ```
 [EncounterParameters]
@@ -43,7 +43,7 @@ filename = missions\encounters\example_enc_01.ini
 | Line | Key (not checked) | Type | Meaning |
 |---|---|---|---|
 | 1 | `nickname` | id | Encounter id: `CreateID(value 0)`. Zones refer to it with `encounter = id, level, chance` (section 3.4). |
-| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataIni`; if it cannot be opened the section is skipped silently. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
+| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataINI`; if it cannot be opened the section is skipped silently. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
 
 A repeated id keeps its slot and replaces the parameters. The parameter objects only live while the zones are enumerated (a zone copies what it needs), so changing the file after the system has been loaded has no effect.
 
@@ -51,18 +51,18 @@ A repeated id keeps its slot and replaces the parameters. The parameter objects 
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:81](../../src/Game/Content/Universe/SystemInfo.cpp#L81) |
-| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:338](../../src/Game/Content/Universe/SystemInfo.cpp#L338) |
+| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:84](../../src/Game/Content/Universe/SystemInfo.cpp#L84) |
+| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:351](../../src/Game/Content/Universe/SystemInfo.cpp#L351) |
 
 ### 3.3 `[Object]` sections: solar NPC keys
 
 Two independent passes read every `[Object]` section.
 
-**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:51](../../src/Game/Content/Universe/SystemInfo.cpp#L51)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
+**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:54](../../src/Game/Content/Universe/SystemInfo.cpp#L54)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | string | 0 | Object nickname, converted with `GetNicknameId`. |
+| `nickname` | string | 0 | Object nickname, converted with `GetNicknameID`. |
 | `pos` | 3 floats | 0, 0, 0 | Position. |
 | `rotate` | 3 floats | 0, 0, 0 | Euler angles in degrees (values 0, 1, 2 = x, y, z), converted to a rotation matrix. |
 | `archetype` | string | none | `Trade_Lane_Ring`, `jumpgate` or `jumphole` (case-insensitive). Others end the section. A ring is recorded with nickname, position, rotation, `prev_ring`, `next_ring`, `reputation`; a gate or hole as a jump (type 1 / 2) with `goto`. |
@@ -70,7 +70,7 @@ Two independent passes read every `[Object]` section.
 | `goto` | string system, string object | 0, 0 | Destination system nickname (value 0) and destination object nickname (value 1). |
 | `reputation` | string | uninitialised in retail | Reputation group nickname of the ring. |
 
-**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:298](../../src/Game/Content/Universe/SystemInfo.cpp#L298), keys in [SolarNpc.cpp:19](../../src/Game/Content/NPCs/SolarNpc.cpp#L19)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
+**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:312](../../src/Game/Content/Universe/SystemInfo.cpp#L312), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Two independent passes read every `[Object]` section.
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
-For every zone the server enumerates, the reader is placed on that zone's section and `FSystemZone::Parse` ([SystemZoneEnumerator.cpp:125](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L125)) reads the rest of it. Keys it does not know are passed to the population parser `FZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:225](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L225)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
+For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:165](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L165)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:268](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L268)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -121,9 +121,9 @@ Three tables answer "how many jumps from system A to system B":
 - `Universe\shortest_legal_path.ini`: jump gates only.
 - `Universe\shortest_illegal_path.ini`: jump holes only.
 
-`LoadSystemPathTables` ([SystemConnections.cpp:320](../../src/Game/Content/Universe/SystemConnections.cpp#L320)) reads them on `LoadGame`. The game normally generates them itself.
+`LoadSystemPathTables` ([SystemConnections.cpp:335](../../src/Game/Content/Universe/SystemConnections.cpp#L335)) reads them on `LOAD_GAME`. The game normally generates them itself.
 
-`InitSystemPathTables` ([SystemConnections.cpp:355](../../src/Game/Content/Universe/SystemConnections.cpp#L355)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([:432](../../src/Game/Content/Universe/SystemConnections.cpp#L432)).
+`InitSystemPathTables` ([SystemConnections.cpp:371](../../src/Game/Content/Universe/SystemConnections.cpp#L371)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([:449](../../src/Game/Content/Universe/SystemConnections.cpp#L449)).
 
 The writer opens the files with the paths `..\data\Universe\<name>.ini` (text mode), which are relative to the working directory. It does not use the Data path. Where the files land therefore depends on the working directory of the process.
 
@@ -138,7 +138,7 @@ Path = from_system, to_system, system_1, system_2
 
 ```
 
-One `[SystemConnections]` section per source system, one `Path` line per destination ([SystemConnections.cpp:291](../../src/Game/Content/Universe/SystemConnections.cpp#L291)):
+One `[SystemConnections]` section per source system, one `Path` line per destination ([SystemConnections.cpp:305](../../src/Game/Content/Universe/SystemConnections.cpp#L305)):
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -177,8 +177,8 @@ nickname = Bar
 fixture = example_npc, placement_name, fidget_script, role
 ```
 
-* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:402](../../src/Game/Content/Bases/BaseDB.cpp#L402); `FContentBase::LoadFactions`, [:165](../../src/Game/Content/Bases/BaseDB.cpp#L165)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
-* **Pass 2** (`FContentBase::Load`, [:240](../../src/Game/Content/Bases/BaseDB.cpp#L240)): the file is opened again, the `[MBase]` whose `nickname` matches (case-insensitive) is found, and `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections are read until the next `[MBase]`. The section kinds the pass does not know (`[BaseFaction]`) are skipped.
+* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:425](../../src/Game/Content/Bases/BaseDB.cpp#L425); `CContentBase::LoadFactions`, [:168](../../src/Game/Content/Bases/BaseDB.cpp#L168)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
+* **Pass 2** (`CContentBase::Load`, [:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)): the file is opened again, the `[MBase]` whose `nickname` matches (case-insensitive) is found, and `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections are read until the next `[MBase]`. The section kinds the pass does not know (`[BaseFaction]`) are skipped.
 
 ### 5.1 `[MBase]` (pass 1, rest of the section after the nickname line)
 
@@ -203,16 +203,16 @@ fixture = example_npc, placement_name, fidget_script, role
 |---|---|---|---|
 | `num_offers` | int min, int max | 0, 0 | Number of mission offers shown by the mission vendor. |
 
-### 5.4 `[GF_NPC]` (pass 2, [BaseDB.cpp:47](../../src/Game/Content/Bases/BaseDB.cpp#L47))
+### 5.4 `[GF_NPC]` (pass 2, [BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52))
 
 A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc-npcarchetypescpp158): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to 0..100. |
-| `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below 0.6 ([BaseNpcRecords.cpp:25](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L25)). |
-| `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0-3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:55](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L55)). |
-| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 43 names that run `base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; an unknown name keeps the previous value. Tier values are used as an index into a four-entry threshold table (0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:65](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L65), table at [ContentStageNames.cpp:10](../../src/Game/Content/Core/ContentStageNames.cpp#L10)). |
+| `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below 0.6 ([BaseNpcRecords.cpp:64](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L64)). |
+| `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0-3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:95](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L95)). |
+| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 43 names that run `base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; an unknown name keeps the previous value. Tier values are used as an index into a four-entry threshold table (0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:105](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L105), table at [ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). |
 | `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
 
 ### 5.5 `[mRoom]` (pass 2)
@@ -227,7 +227,7 @@ A bar/base character. Stored under `CreateID(nickname)` (first definition wins).
 
 ## 6. `missions\news.ini`
 
-Read by `LoadNewsItems` ([BaseSupport.cpp:155](../../src/Game/Content/Bases/BaseSupport.cpp#L155)); each `[NewsItem]` section is appended to the list in file order (no duplicate check). Which items a base shows depends on `base` and `rank`.
+Read by `LoadNewsItems` ([BaseSupport.cpp:158](../../src/Game/Content/Bases/BaseSupport.cpp#L158)); each `[NewsItem]` section is appended to the list in file order (no duplicate check). Which items a base shows depends on `base` and `rank`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -248,7 +248,7 @@ The three template keys are stored in the slots listed above in the decomp's dat
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LoadGame` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:434](../../src/Game/Content/Bases/BaseDB.cpp#L434)) and `LoadDynSysInfo` ([SystemInfo.cpp:1314](../../src/Game/Content/Universe/SystemInfo.cpp#L1314)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:457](../../src/Game/Content/Bases/BaseDB.cpp#L457)) and `LoadDynSysInfo` ([SystemInfo.cpp:1391](../../src/Game/Content/Universe/SystemInfo.cpp#L1391)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

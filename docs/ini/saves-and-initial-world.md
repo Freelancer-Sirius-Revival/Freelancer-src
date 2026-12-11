@@ -21,7 +21,7 @@ A save or template file is one of three things, told apart by its first four byt
 | `FLSG` | rejected: the file is treated as unreadable. |
 | anything else | the file is plain INI text from byte 0. Hand-written templates such as `MPNewCharacter.fl` use this form. |
 
-After decoding, the text is parsed with `INI_Reader::open_memory`, so everything in [parsers.md](parsers.md) applies (this means `.fl` files can never be BINI). The `[Player]` reader additionally treats the value names `/*` and `*/` as a nested block-comment pair: while the depth is above zero all keys are skipped. Names and descriptions are stored as hexadecimal (see `name`, below).
+After decoding, the text is parsed with `INIReader::OpenMemory`, so everything in [parsers.md](parsers.md) applies (this means `.fl` files can never be BINI). The `[Player]` reader additionally treats the value names `/*` and `*/` as a nested block-comment pair: while the depth is above zero all keys are skipped. Names and descriptions are stored as hexadecimal (see `name`, below).
 
 ## `InitialWorld.ini`
 
@@ -34,7 +34,7 @@ It is read in four places:
 | `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at start-up, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
 | `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server start-up; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is handed to all controllers as the *LoadGame* message |
 | Content `GameSupport` (message *LoadGame*) | right after the above | `[DynBaseInfo]`, `[locked_gates]`, `[DynSysInfo]` (see below) |
-| `PlayerDB::create_restart_file` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
+| `PlayerDB::CreateRestartFile` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
 
 ### `[Group]` (repeated, one per faction group)
 
@@ -42,7 +42,7 @@ Group identity is read **positionally** by `Reputation::Startup`: the reader doe
 
 | Line (in this order) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| 1. `nickname` | string (max 15 characters) | none | Group nickname. Its 16-bit group ID is a lower-cased CRC of the name (`MakeId`), so two nicknames with equal CRC would collide. The key name is not checked. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp) (`ReadGroupBlock`) |
+| 1. `nickname` | string (max 15 characters) | none | Group nickname. Its 16-bit group ID is a lower-cased CRC of the name (`MakeID`), so two nicknames with equal CRC would collide. The key name is not checked. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp) (`ReadGroupBlock`) |
 | 2. `ids_name` | int | 0 | String-resource ID of the group's name. The key name is not checked. | same |
 | 3. `ids_info` | int | 0 | String-resource ID of the group's info card. Only taken if this line's key is `ids_info`; otherwise 0 (the line is consumed either way). | same |
 | 4. `ids_short_name` | int | 0 | String-resource ID of the short name. Same rule as `ids_info`. | same |
@@ -81,7 +81,7 @@ Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)
 
 ## Character save files (`[Player]`)
 
-A character file starts with a `[Player]` section; the single-player writer then appends `[mPlayer]`, mission sections, `[Time]` and `[Group]` blocks. Parsed by `PlayerData::load_save_record` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) into a record that is later copied onto the live player. Several `[Player]` sections in one file are all read (the per-section defaults are reset for each) and the last values win. Keys unknown to the reader are skipped. Names are case-insensitive. A `[Player]` section is required: a file without one is rejected.
+A character file starts with a `[Player]` section; the single-player writer then appends `[mPlayer]`, mission sections, `[Time]` and `[Group]` blocks. Parsed by `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) into a record that is later copied onto the live player. Several `[Player]` sections in one file are all read (the per-section defaults are reset for each) and the last values win. Keys unknown to the reader are skipped. Names are case-insensitive. A `[Player]` section is required: a file without one is rejected.
 
 Per-section defaults set at the start of every `[Player]`: position `0,0,0`, identity orientation, no system/base/location, empty description, `money = 1968`, `interface = 3`, empty weapon groups and visit table.
 
@@ -131,12 +131,12 @@ When the server saves in single-player it writes, after `[Player]`: the sections
 |---|---|---|
 | `[mPlayer]` | `locked_gate` (id, repeated), `vnpc` `[4 ints]` (repeated), `can_dock` (bool), `dock_exception` (int, repeated), `can_tl` (bool), `tlr_exception` `[int, int]` (repeated), `rumor` `[int, int]` (repeated); the statistics keys `ship_type_killed` `[type, count]`, `rm_completed` / `rm_aborted` / `rm_failed` `[mission type, count]`, `total_cash_earned` (float), `total_time_played` (float), `sys_visited`, `base_visited`, `holes_visited` (id, repeated) | `CContentPlayerState::Load`, `ContentPlayerStats::LoadValue` in [ContentPlayerStateLoad.cpp](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp) |
 | `[RandomMission]` | `type` (string; selects the random-mission loader, which then reads its own keys) | `CContentPlayerState::Load` |
-| `[StoryInfo]` | `Mission` `[story mission name, generic-mission file]` (`No_Mission` = none; the second value only for `GenericMission`), `MissionNum` (int), `delta_worth` (float), `ship_bought` (bool), `debug` (bool) | `FStory::OnLoad` in [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
+| `[StoryInfo]` | `Mission` `[story mission name, generic-mission file]` (`No_Mission` = none; the second value only for `GenericMission`), `MissionNum` (int), `delta_worth` (float), `ship_bought` (bool), `debug` (bool) | `CStory::OnLoad` in [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
 | `[Mission01aSave]`, `[Mission01bSave]` | `MissionStateNum` (int) | [StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp) |
-| `[MissionState]` | `rtc` `[script path, bool]`, `ambi_scene` `[path, room id, base id]`, `friendly_fire_excused` (label), `mission_accepted` (bool), `att_clamp`, `tradelane_attacks`, `scan_clamp`, `gcs_clamp`, `random_pop`, `hostile_clamp` (bool each), `msn_offer`, `msn_title` (int), `nnpath` (compound line). The writer also emits `story_cue`, which no reader consumes. Reading stops at a `[BStoryMissionDone]` marker. | `FMissionScript::LoadMissionState` in [MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp) |
+| `[MissionState]` | `rtc` `[script path, bool]`, `ambi_scene` `[path, room id, base id]`, `friendly_fire_excused` (label), `mission_accepted` (bool), `att_clamp`, `tradelane_attacks`, `scan_clamp`, `gcs_clamp`, `random_pop`, `hostile_clamp` (bool each), `msn_offer`, `msn_title` (int), `nnpath` (compound line). The writer also emits `story_cue`, which no reader consumes. Reading stops at a `[BStoryMissionDone]` marker. | `CMissionScript::LoadMissionState` in [MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp) |
 | `[TriggerSave]` | `trigger` (id, repeated): an active trigger. After it, the trigger's condition reads its own saved state from the same reader; the condition writers emit lines such as `Cnd_Timer` or `Cnd_DistShip` (see [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp)) | same |
 | `[NNObjective]` | `nickname` (id), `type` (number or `navmarker`, `base`, `ids`, `rep_inst`, followed by that objective type's own parameters), `state` (number, or `ACTIVE` / `HIDDEN`), `hidden` (bool). Only read after a `[MissionState]` was seen. | `LoadNNObjective` in [MissionObjective.cpp](../../src/Game/Content/Missions/MissionObjective.cpp) |
-| `[RandomEncounter]` | `nickname` (string), `enabled` `[bool, npc count]`, `encounter_type` (`TL_Attack` or `SP_Attack`, only for the entry named `RandomMission`; the encounter's own parameters follow) | `FMissionObject::LoadRandEncsSave` in [MissionObjectSave.cpp](../../src/Game/Content/Missions/MissionObjectSave.cpp) |
+| `[RandomEncounter]` | `nickname` (string), `enabled` `[bool, npc count]`, `encounter_type` (`TL_Attack` or `SP_Attack`, only for the entry named `RandomMission`; the encounter's own parameters follow) | `CMissionObject::LoadRandEncsSave` in [MissionObjectSave.cpp](../../src/Game/Content/Missions/MissionObjectSave.cpp) |
 | `[MObjective]`, `[MetaBehavior]` | objective/behaviour lists in the mission-script directive format | `LoadObjList`, `LoadMetaBehavior` |
 | `[MsnShipSave]` | `nickname` (string), `npc` (id), `random_name`, `jumper`, `original_jump_flag` (bool), `label` (id, repeated), `ol_priority`, `hit_pts` (int), `radius` (float) | `LoadMissionSave` in [MissionObjectSave.cpp](../../src/Game/Content/Missions/MissionObjectSave.cpp) |
 | `[MsnWingSave]` | `nickname`, `position` `[3 floats]`, `orientation` `[9 floats]`, `arrival_obj` (id), `formation` (id); the writer's `ship` lines are not read here (the ships come from the preceding `[MsnShipSave]` blocks) | same |
@@ -145,11 +145,11 @@ When the server saves in single-player it writes, after `[Player]`: the sections
 | `[MarkObj]` | `name` (string, repeated) | same |
 | `[Invulnerables]` | `invulnerable` `[name, seconds float, bool]` (repeated) | same |
 | `[Decloaked]` | `decloaked` (name, repeated) | same |
-| `[MsnVibeInfo]` | `vibe` `[name A, name B, rep A id, rep B id, attitude float]` (repeated); the name `empty` leaves that side unnamed | `FMissionObject::LoadVibeInfos` |
+| `[MsnVibeInfo]` | `vibe` `[name A, name B, rep A id, rep B id, attitude float]` (repeated); the name `empty` leaves that side unnamed | `CMissionObject::LoadVibeInfos` |
 
 ## New-character templates
 
-`PlayerData::create_new_character` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) creates a new character by streaming a template (`NewCharacter.fl` in single-player, `MPNewCharacter.fl` in multiplayer) into the new save file, section by section, substituting placeholders on the way. The output file is named `<hash of the character name>.fl` in the account folder and is then encoded like any save. The character's faction, package, home base and pilot come from the `NewCharDB` table (see [world-data.md](world-data.md)); if all four lookups fail, no file is created, and if only some fail the output is an empty file and creation fails.
+`PlayerData::CreateNewCharacter` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) creates a new character by streaming a template (`NewCharacter.fl` in single-player, `MPNewCharacter.fl` in multiplayer) into the new save file, section by section, substituting placeholders on the way. The output file is named `<hash of the character name>.fl` in the account folder and is then encoded like any save. The character's faction, package, home base and pilot come from the `NewCharDB` table (see [world-data.md](world-data.md)); if all four lookups fail, no file is created, and if only some fail the output is an empty file and creation fails.
 
 * Every line is copied as `key = value1, value2, ...`; a line with no value repeats the previous line's joined text (a retail quirk).
 * A **value** that starts with `%` and equals one of the placeholders below (case-insensitive) is replaced; anything else is copied unchanged.
@@ -179,13 +179,13 @@ house = 0.5, grp_a
 
 ## `Restart.fl` and `AutoSave.fl`
 
-* `Restart.fl` is created in an account folder by `PlayerDB::create_restart_file`: the decoded `NewPlayer.fl` template, followed by the full text of the initial-world file (`initial_world`), written as a normal encoded save.
+* `Restart.fl` is created in an account folder by `PlayerDB::CreateRestartFile`: the decoded `NewPlayer.fl` template, followed by the full text of the initial-world file (`initial_world`), written as a normal encoded save.
 * `AutoSave.fl` is the name under which the single-player auto-save writes the current state; multiplayer auto-save writes the selected character's own file.
 * Both names are reserved: they are recognised by name (case-insensitively) when the character list is built.
 
 ## Writers
 
-The only code that writes these formats is in the server and Content: `PlayerData::serialize_to_file` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) for `[Player]`, `Server_SaveSinglePlayerState` for `[Time]` and `[Group]`, the `Save` routines of the Content controllers for the other sections, and `PlayerData::create_new_character` and `PlayerDB::create_restart_file` for templates. Every save is written to a text file first and then re-read, XOR-encoded and rewritten with the `FLS1` prefix; if the write reports an error the half-written file is deleted.
+The only code that writes these formats is in the server and Content: `PlayerData::SerializeToFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) for `[Player]`, `Server_SaveSinglePlayerState` for `[Time]` and `[Group]`, the `Save` routines of the Content controllers for the other sections, and `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` for templates. Every save is written to a text file first and then re-read, XOR-encoded and rewritten with the `FLS1` prefix; if the write reports an error the half-written file is deleted.
 
 ## See also
 

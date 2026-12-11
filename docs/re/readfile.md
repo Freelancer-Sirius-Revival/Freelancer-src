@@ -7,7 +7,7 @@
 
 Almost all reading of `DATA` goes through it, starting with `DALib::OpenData`.
 
-This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The decomp is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
+This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The decomp is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
 
 ## Registration
 
@@ -76,7 +76,7 @@ The offsets must be smaller than the file size, and the file size must be greate
 
 ## Differences in the decomp and gaps
 
-- Containers are `std::map` and `std::vector` instead of VC6 trees. MEM uses `FMemDataBuffer` composition instead of multiple-inheritance adaptors.
+- Containers are `std::map` and `std::vector` instead of VC6 trees. MEM uses `CMemDataBuffer` composition instead of multiple-inheritance adaptors.
 - The UTF allocator of the `0x0C` walker is not reproduced exactly. The installed data has no `0x0C` format.
 - Where the original's result is undefined, the decomp gives a fixed one. The mask comparison reads the 128 bytes before its folding table for characters `0x80…0xFF`, as described above. The copies the original makes without a bound into a stack buffer (the directory part of a search pattern, the name of a found node) stop at the end of the buffer, and the path buffer whose `_fullpath` result the original does not test starts zero-filled; these belong to the [guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has). The comments at those places in `src/Engine/ReadFile/` describe each one.
 - Changing the calling convention of an interface breaks the ABI for every caller. Modules built at different times (for example `Shading`, `freelancer` and `ReadFile`) then crash into a null vtable slot, which looks like a missing slot; a full rebuild of the solution avoids it.

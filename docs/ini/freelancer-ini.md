@@ -8,15 +8,15 @@
 
 | Section | Read by | Notes |
 |---|---|---|
-| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig`, client `CLoginMgr::LoadConfig`, server `CFLServerApp::ReadFreelancerIni`, `Server_ReadWorldIni` | one key each, see below |
+| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig`, client `CLoginMgr::LoadConfig`, server `CFLServerApp::ReadFreelancerINI`, `Server_ReadWorldIni` | one key each, see below |
 | `[Startup]` | client `DisplaySettings::LoadStartupConfig` | intro movies |
-| `[ListServer]` | client `CLoginMgr::LoadConfig`, server `ReadFreelancerIni` | list-server (GUN) address |
+| `[ListServer]` | client `CLoginMgr::LoadConfig`, server `ReadFreelancerINI` | list-server (GUN) address |
 | `[Login]` | client `CLoginMgr::LoadConfig` | optional auto-login values |
-| `[Server]` | server `ReadFreelancerIni` | read and discarded |
+| `[Server]` | server `ReadFreelancerINI` | read and discarded |
 | `[Initial SP DLLs]` / `[Initial MP DLLs]` | server `Server_LoadInitialDlls` | controllers to start |
-| `[Resources]` | client `LoadClientIniData`, server `ReadFreelancerIni` | resource DLLs |
-| `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
-| `[Error]` | client `ErrorHandler::activate` | log channels |
+| `[Resources]` | client `LoadClientINIData`, server `ReadFreelancerINI` | resource DLLs |
+| `[Data]` | `DataConfig::Startup` (both sides), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
+| `[Error]` | client `ErrorHandler::Activate` | log channels |
 | `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
 
 Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
@@ -107,8 +107,8 @@ Every key of `[Data]` names a file (or, for `bases`, a loading step). The values
 
 Loading happens in two passes over the same section:
 
-1. `DataConfig::startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
-2. The client then runs `LoadClientIniData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
+1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
+2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
 | Key | Count in `bin\freelancer.ini` | Side | What the file holds | Loader | Documented in |
 |---|---|---|---|---|---|
@@ -122,30 +122,30 @@ Loading happens in two passes over the same section:
 | `loadouts` | 4 | both | Default ship and solar loadouts | `Loadout::Load` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
 | `bodyparts` | 1 | both | Character body-part definitions | `LoadBodypartDescriptions` | [world-data.md](world-data.md) |
 | `costumes` | 1 | both | Character costume definitions | `LoadCostumeDescriptions` | [world-data.md](world-data.md) |
-| `bases` | 1, **no value** | both | Not a file: the key's position sets *when* the base files named by `universe.ini` are loaded. | `BaseDataList_load` | [world-data.md](world-data.md) |
-| `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodList_load` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
-| `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataList_load_market_data` | [world-data.md](world-data.md) |
-| `PetalDB` | 1 | both | Petal (interface) database | `PetalDB_load` | [world-data.md](world-data.md) |
+| `bases` | 1, **no value** | both | Not a file: the key's position sets *when* the base files named by `universe.ini` are loaded. | `BaseDataListLoad` | [world-data.md](world-data.md) |
+| `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
+| `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
 | `Groups` | 1 | both | Faction groups and their reputation matrix: points at `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
 | `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [world-data.md](world-data.md) |
-| `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDB_load` | [world-data.md](world-data.md) |
-| `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::Database::Load` | [world-data.md](world-data.md) |
-| `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::load` | [world-data.md](world-data.md) |
+| `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDBLoad` | [world-data.md](world-data.md) |
+| `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::CDatabase::Load` | [world-data.md](world-data.md) |
+| `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::Load` | [world-data.md](world-data.md) |
 | `decomp_extended` | 0 (a commented-out line) | both | Decomp-only, optional: names the settings file to read in place of `decomp_extended.ini`; `none` or an empty value reads none. Read once at start, before every other `[Data]` entry; the last such line counts | `DecompExtended::LoadAtStart` | [decomp_extended.md](decomp_extended.md) |
 | `fonts` | 1 | client | Font definitions | `LoadFonts` | [client-ui-config.md](client-ui-config.md) |
-| `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromIni` | [client-ui-config.md](client-ui-config.md) |
-| `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchIni` | [client-audio-misc.md](client-audio-misc.md) |
-| `voices` | 18 | client | Voice profiles and dialogue line tables | `LoadClientVoicesIni` | [client-audio-misc.md](client-audio-misc.md) |
-| `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadIni` | [client-world-fx.md](client-world-fx.md) |
+| `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromINI` | [client-ui-config.md](client-ui-config.md) |
+| `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md) |
+| `voices` | 18 | client | Voice profiles and dialogue line tables | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md) |
+| `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx.md](client-world-fx.md) |
 | `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine start-up | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
-| `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromIni` | [client-ui-config.md](client-ui-config.md) |
-| `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHudIniPath` | [client-ui-config.md](client-ui-config.md) |
+| `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
+| `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config.md](client-ui-config.md) |
 | `igraph` | 1 | client | Named keyframe curves (`[IGraph]` sections) that light sources refer to by nickname | `GraphLibraryLoad` | [client-audio-misc.md](client-audio-misc.md) |
-| `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `GateTunnelIniLoad` | [client-world-fx.md](client-world-fx.md) |
-| `jump_effect` | 1 | client | Jump effect parameters | `JumpEffectIniLoad` | [client-world-fx.md](client-world-fx.md) |
+| `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `CGateTunnel::LoadINI` | [client-world-fx.md](client-world-fx.md) |
+| `jump_effect` | 1 | client | Jump effect parameters | `JumpEffectINILoad` | [client-world-fx.md](client-world-fx.md) |
 
-The client passes an object factory to `DataConfig::startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `ReadUnknown`); the server passes none. See [archetypes-and-equipment.md](archetypes-and-equipment.md).
+The client passes an object factory to `DataConfig::Startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `Read`); the server passes none. See [archetypes-and-equipment.md](archetypes-and-equipment.md).
 
 ### Keys in the retail file that the decomp ignores
 

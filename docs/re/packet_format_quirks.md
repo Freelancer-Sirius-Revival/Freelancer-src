@@ -15,7 +15,7 @@ Conventions:
 
 ### 1.1 Routing header without bounds checking
 
-`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp uses `CRPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
+`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp uses `RPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
 
 ### 1.2 Delivery: always through the queue, some from file-level statics
 
@@ -59,7 +59,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 **Retail, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) borrows the pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
 
-**Decomp.** The flag is `ownsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
+**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
 
 ### 2.4 `0x12 PLAYER_TRADE`
 
@@ -85,7 +85,7 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 
 - The literal-hardpoint length and the wide-name length go out as the low byte of a dword (`06da3d79`, `06d97f7f`) while the body goes with the full length (`06da3da1`, `06d97fbf`) — names of 128/256 bytes and more desynchronise the two sides.
 - Bit `0x04` of the flags is built from `payload+0x9c != 0` (`06d97d96`) regardless of the sender's choice (`06d895ef`); `payload+0x6c..0x78` is serialized by nobody.
-- After the slot call, the CREATESHIP/CREATESOLAR statics are cleared by `CEqObjCreateInfo::clear` (`src/include/Server/CreateInfo.h`) ↔ the inline code `06d82f60..06d8300d` (dummy list nodes and the vector block are kept).
+- After the slot call, the CREATESHIP/CREATESOLAR statics are cleared by `CEqObjCreateInfo::Clear` (`src/include/Server/CreateInfo.h`) ↔ the inline code `06d82f60..06d8300d` (dummy list nodes and the vector block are kept).
 
 ### 3.3 `0x08 CHARSELECTVERIFIED`
 

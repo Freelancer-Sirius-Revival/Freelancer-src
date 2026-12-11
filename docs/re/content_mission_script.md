@@ -22,7 +22,7 @@ The mission class is a descendant of `IDLL` with a 31-slot table:
 
 The descendants (`Mission_*`) differ in the destructor. For `01a` and `01b` they also differ in the message handler of slot 21. Each constructor opens its own INI (`Missions\M0N\m0N.ini`; for `GenericMission` the path comes from `CreateParms`) through `pub::GetDataPath` and `INI_Reader`, and calls the parser.
 
-`DestroyMission` (a random mission) shares only the base controller with the story missions (slot 0, the object maps). It has no triggers. It has a `StateMachineGroup` and a generator.
+`DestroyMission` (a random mission) shares only the base controller with the story missions (slot 0, the object maps). It has no triggers. It has a `CStateMachineGroup` and a generator.
 
 ## INI parsing
 

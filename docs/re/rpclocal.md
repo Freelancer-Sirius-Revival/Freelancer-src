@@ -34,14 +34,14 @@ The packet base class is exactly `0x20` bytes (`CDAPacket`, `src/include/RPC/Pac
 | `+0x00` | `vptr`, 4 slots: destructor, Encode (codec A), Decode (codec B), dump |
 | `+0x04` | use counter (the constructor sets 1) |
 | `+0x08` | reserved for the queue link |
-| `+0x0C` | **`m_PacketID` = `Channel << 16 \| Opcode`**; the dispatchers read exactly this |
+| `+0x0C` | **`PacketID` = `Channel << 16 \| Opcode`**; the dispatchers read exactly this |
 | `+0x20` | start of the type-specific payload |
 
 The total object size differs per type (the argument of its `operator new`, from `0x24` to `0xEC`).
 
-In single player, packets are not turned into bytes. The queue stores pointers (`CPacketQueue`, `CRPCConnection`), and no copies are made. Only the network transport needs the Encode and Decode slots. Destruction is slot 0 (`scalar deleting destructor`).
+In single player, packets are not turned into bytes. The queue stores pointers (`PacketQueue`, `CRPCConnection`), and no copies are made. Only the network transport needs the Encode and Decode slots. Destruction is slot 0 (`scalar deleting destructor`).
 
-`Channel = m_PacketID >> 16` and `Opcode = m_PacketID & 0xFFF`. The dispatcher drops an unknown channel.
+`Channel = PacketID >> 16` and `Opcode = PacketID & 0xFFF`. The dispatcher drops an unknown channel.
 
 | Channel | Direction | Types | Opcode | Handled by |
 |-------|-------------|------:|--------|---------------|
@@ -55,7 +55,7 @@ The table from opcode to `IClient` or `IServer` slot is not stored separately. I
 
 ## Delivery
 
-- **Queues.** `CDAConnection` (`CRPCConnection`, `Transport.h`) holds pointer queues (`CPacketQueue`). `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue). `PushToServer` without a connection drops the packet without a message.
+- **Queues.** `CDAConnection` (`CRPCConnection`, `Transport.h`) holds pointer queues (`PacketQueue`). `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue). `PushToServer` without a connection drops the packet without a message.
 - **Queued packets.** Every packet is queued by pointer, as in the original, `SET_WEAPON_GROUP` (0x11) included. The packet carries its payload in the layout of its type in the original (`RPCPayloadCodec` in `Payloads.h`: payload size, `marshal` and `deliver`). Packets that own their blocks free them in their destructor. These are the "buffer family" of channel 1, `POP_UP_DIALOG` and the lists. Where the original stores the caller's pointer in the payload, the decomp does the same.
 - **Containers.** `Containers.cpp` serializes lists (equipment, collision groups, names, missions, and others). The packet owns the nodes, the records and the strings.
   - rpclocal links `Common.lib` (`src/Network/RPCLocal/rpclocal.vcxproj:55`) and works with the real Common types. The `rpclocal.dll` of the original imports 417 symbols from COMMON.DLL by name (`.rdata:06db3004`, `06db3070..06db308c`, `06db30d8`, `06db30ac`), among them `EquipDesc::is_internal`, `make_internal`, `set_hardpoint`, `set_*` and `StringAlloc`.

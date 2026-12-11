@@ -14,7 +14,7 @@ The decomp is `src/Engine/EngBase/`:
 
 The public interfaces are in `src/include/EngBase/EngBase.h`.
 
-`DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls into other DLLs through `I3DMathEngine` (x86math) and `IFileSystem` (ReadFile).
+`DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls into other DLLs through `CI3DMathEngine` (x86math) and `IFileSystem` (ReadFile).
 
 ## Components and their registration
 
@@ -54,16 +54,16 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 
 ## Archetypes and the instance hierarchy
 
-- An archetype is identified by the CRC of its name (`FArchetypeName{Text, Crc}`; `Crc == 0` makes the lookup return `-1`). The archetype map is `std::map<unsigned long, FArchetypeHandle*>` keyed by CRC. Handle `0x38`: name +4, CRC +0x10, `RefCount` +0x14, children +0x1C. The free-block pools (`{size, head, limit 0x40, count}`) for handles (0x38), instances (0xEC) and own transforms (0x48) are as in the original.
+- An archetype is identified by the CRC of its name (`ArchetypeName{Text, Crc}`; `Crc == 0` makes the lookup return `-1`). The archetype map is `std::map<unsigned long, ArchetypeHandle*>` keyed by CRC. Handle `0x38`: name +4, CRC +0x10, `RefCount` +0x14, children +0x1C. The free-block pools (`{size, head, limit 0x40, count}`) for handles (0x38), instances (0xEC) and own transforms (0x48) are as in the original.
 - `CreateCompoundArchetype`: when `Crc == 0`, the name is generated as `anonymous-%d` until the CRC is unique. Loading a compound archetype (slot 12) creates a nested `FileSystem` with `DataPath = "Cmpnd"` and reads `Root`, `Part*` and `Cons` through nested UTF file systems of ReadFile. If `Cmpnd` fails, the node is loaded as a `.3db` leaf through `IEngineComponent`.
-- Instance tree: `IEngine::CreateJoint` and `DestroyJoint` link parent and child. They maintain the map of hierarchy roots (`std::map<long, FEngineInstance*>`, keyed by handle), the lookup cache and the hit counters. A lone instance is not inserted into the map. World computation (`FUN_0661f250`): the local matrix of the joint is multiplied by the world matrix of the parent through `I3DMathEngine`. The world matrix is written only to `transform+4`.
+- Instance tree: `IEngine::CreateJoint` and `DestroyJoint` link parent and child. They maintain the map of hierarchy roots (`std::map<long, EngineInstance*>`, keyed by handle), the lookup cache and the hit counters. A lone instance is not inserted into the map. World computation (`FUN_0661f250`): the local matrix of the joint is multiplied by the world matrix of the parent through `CI3DMathEngine`. The world matrix is written only to `transform+4`.
 - There are exactly seven joint types, all FK: Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose. EngBase has no IK solver (it has no strings or code for one). The angular parameters `0.5` in the jump table are a half-angle and not a degree conversion.
 - `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
 - The string `".."` at `DAT_0662a03c` is the argument of `OpenNode` with which the original climbs back out of the `Hardpoints/<type>` hierarchy directory and while walking the animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
 
 ## Hardpoint
 
-Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache and counters (+0x08 / +0x0C). A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform through `I3DMathEngine` (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
+Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache and counters (+0x08 / +0x0C). A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform through `CI3DMathEngine` (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
 
 ## ChannelArchetype (format)
 
@@ -88,7 +88,7 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 
 ## Animation and the mixer
 
-- Playback: `std::map<long, FAnimPlayback>` (`Animation+0x14`). The playback identifier starts at `0xED` from the counter `Animation+0x10`. The `IAnimation2` methods that take a "script" (duration, `DestroyScript`, `FilterObjects`) work on the playback identifier. Animation names are a list sorted by CRC.
+- Playback: `std::map<long, AnimPlayback>` (`Animation+0x14`). The playback identifier starts at `0xED` from the counter `Animation+0x10`. The `IAnimation2` methods that take a "script" (duration, `DestroyScript`, `FilterObjects`) work on the playback identifier. Animation names are a list sorted by CRC.
 - Mixer: `Animation+0x3C` is a map keyed by binding. It holds lists of nodes of the types leaf (0x18), blend (0x48) and overlay (0x34). Nodes are ticked through the vtable of the node. The time step is `Dt*Weight`. The scale of the type-6 family is `Scale*Field_0x30`, without the weight. The easing table index (256 values `(1-cos(i*pi/255))*0.5`) is `ftol(floor(InvDuration*Time*255))`, taken from the time of the blend node. Details of the numeric paths are in the comments in `src/Engine/EngBase/Mixer.cpp`.
 - Passing over the end of a clip (wrap): `LoopFlags & 2` and a time position outside `[0, Duration]` are taken into account. The step is `(EndA - Now) + (L*F - EndB)`.
 
@@ -96,6 +96,6 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 
 - Containers are modern `std::map`, `std::list` and `std::set` in place of the MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
-- `IEngine` slot 34 (bounding volume): without `I3DMathEngine`, the vectors are copied without transformation.
+- `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - Other modules provide these parts: the nested UTF `CreateInstance` is ReadFile, the mesh part is the `IEngineComponent` of the nested file system, and the post-spawn of the Thorn menu is the client.
 - `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.

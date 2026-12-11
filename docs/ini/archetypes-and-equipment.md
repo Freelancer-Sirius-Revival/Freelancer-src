@@ -2,7 +2,7 @@
 
 The archetype loader (`Archetype::LoadEquipment`, `LoadSolar`, `LoadShips`, `LoadAsteroids`, `LoadSimples` in Common.dll) reads the "template" records that every game object is created from. This page describes how those files are walked, the keys shared by every record (`Root`), and the sections that describe non-weapon equipment plus `[Motor]` and `[Explosion]`. Weapons are in [archetypes-weapons.md](archetypes-weapons.md), ships/solars/asteroids in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md), goods/loadouts/constants in [goods-loadouts-constants.md](goods-loadouts-constants.md).
 
-**File location / how it is found.** All files are listed in `freelancer.ini` `[Data]` and resolved against the data path (`GetFileSysPath(.., nullptr)`), see [freelancer-ini.md](freelancer-ini.md). The `[Data]` key selects the loader ([DataConfig.cpp:47](../../src/Game/Common/Core/DataConfig.cpp#L47)); repeated keys are loaded in file order, and the order matters (see "Cross-record references" below).
+**File location / how it is found.** All files are listed in `freelancer.ini` `[Data]` and resolved against the data path (`GetFileSysPath(.., nullptr)`), see [freelancer-ini.md](freelancer-ini.md). The `[Data]` key selects the loader ([DataConfig.cpp:55](../../src/Game/Common/Core/DataConfig.cpp#L55)); repeated keys are loaded in file order, and the order matters (see "Cross-record references" below).
 
 | `[Data]` key | Loader | Sections understood |
 |---|---|---|
@@ -12,7 +12,7 @@ The archetype loader (`Archetype::LoadEquipment`, `LoadSolar`, `LoadShips`, `Loa
 | `asteroids` | `LoadAsteroids` | `Asteroid`, `AsteroidMine`, `DynamicAsteroid` |
 | `explosions` (and `debris`, the same file) | `LoadSimples` | `Simple`, `Explosion` |
 
-Any other section name in these files is skipped without a message ([ArchetypeLoader.cpp:436](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L436)). The files are read as BINI or text by `INI_Reader` ([parsers.md](parsers.md)); section and key names are case-insensitive.
+Any other section name in these files is skipped without a message ([ArchetypeLoader.cpp:453](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L453)). The files are read as BINI or text by `INI_Reader` ([parsers.md](parsers.md)); section and key names are case-insensitive.
 
 ## Value notation used on these pages
 
@@ -21,8 +21,8 @@ Any other section name in these files is skipped without a message ([ArchetypeLo
 | `int` | `get_value_int(i)` | MSVCRT `atoi` of the parameter: decimal only, wraps modulo 2^32, no hex. |
 | `float` | `get_value_float(i)` / `value_num(i)` | `ParseNumber` (accepts `0x` hex etc. in text files); stored as `float` unless noted. |
 | `bool` | `get_value_bool(i)` | Text files accept exactly `true`/`1`/`false`/`0` (case-insensitive); anything else logs "Invalid bool value" and gives `false`. |
-| `str` (whole value) | `get_value_string()` | The entire right-hand side, commas included, as one string. |
-| `str[i]` | `get_value_string(i)` | One comma-separated parameter, trimmed. |
+| `str` (whole value) | `GetValueString()` | The entire right-hand side, commas included, as one string. |
+| `str[i]` | `GetValueString(i)` | One comma-separated parameter, trimmed. |
 | `id` | `CreateID(string)` | 32-bit hash of the text (lower-cased first, text truncated at 255 chars, null gives 0). Records are stored and looked up by this hash, so nicknames are case-insensitive and two names with the same hash collide. Used for every "nickname" and every reference to another record. |
 | `cstr` | `StringAlloc(text, flag)` | Text interned in the process string pool; no interpretation. |
 
@@ -30,9 +30,9 @@ Any other section name in these files is skipped without a message ([ArchetypeLo
 
 ## Loader behaviour (all archetype files)
 
-* A record is created at its `[Section]` header and filled by calling `read()` on every key in order. Keys the record class does not know are offered to the **client companion** object (`ICliObj::ReadUnknown`, client only; the keys it consumes are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md)). Whether an unknown key is reported is decided there; on the server (no companion) it is silently ignored for `Ship`/`Solar` and equipment (`SinglePlayer()` is called and its result dropped), and for `Asteroid`/`DynamicAsteroid`/`Motor`/`Explosion` the result is not examined at all.
+* A record is created at its `[Section]` header and filled by calling `read()` on every key in order. Keys the record class does not know are offered to the **client companion** object (`ICliObj::Read`, client only; the keys it consumes are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md)). Whether an unknown key is reported is decided there; on the server (no companion) it is silently ignored for `Ship`/`Solar` and equipment (`SinglePlayer()` is called and its result dropped), and for `Asteroid`/`DynamicAsteroid`/`Motor`/`Explosion` the result is not examined at all.
 * `[LOD]` sections after a record are handed to the companion of the **last successfully inserted** record; they are not read by Common.
-* A record needs a `nickname`. Without one the insert fails ("Loaded '%s' has no nickname .. not adding to database"). Duplicate nicknames: `Equipment`, `Asteroid`, `DynamicAsteroid`: the first record wins, the later section is dropped silently. `Ship`: the first wins and a warning "nickname = %s value is not unique" is logged. `Solar`: the existing record is updated from the duplicate through `Root::redefine` plus `toughness` (ids_name, ids_info, hit_pts, explosion_arch, explosion_resistance, mass, rotation_inertia, toughness), the rest of the duplicate is ignored. `Simple`: first wins plus a warning. (The "reload" arm that redefines duplicates is never selected by `DataConfig`.)
+* A record needs a `nickname`. Without one the insert fails ("Loaded '%s' has no nickname .. not adding to database"). Duplicate nicknames: `Equipment`, `Asteroid`, `DynamicAsteroid`: the first record wins, the later section is dropped silently. `Ship`: the first wins and a warning "nickname = %s value is not unique" is logged. `Solar`: the existing record is updated from the duplicate through `CRootArchetype::Redefine` plus `toughness` (ids_name, ids_info, hit_pts, explosion_arch, explosion_resistance, mass, rotation_inertia, toughness), the rest of the duplicate is ignored. `Simple`: first wins plus a warning. (The "reload" arm that redefines duplicates is never selected by `DataConfig`.)
 * An empty result ("contains no new definitions") logs a warning naming the file for `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`.
 * `Archetype::LoadEquipment` also creates the shared `BEAM_ARCH` engine archetype after every file, whether or not the file opened.
 
@@ -40,37 +40,37 @@ Any other section name in these files is skipped without a message ([ArchetypeLo
 
 `inherit = <nickname>` copies a previously loaded record of the same kind into the record being read and must come **before** the keys that should override it. The nickname of the record being read is preserved. Details that differ per kind:
 
-* **Equipment** ([ArchetypeEquipment.cpp:59](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L59)): the donor is looked up in the equipment database; if the donor's class differs from the record's class nothing is copied (no message). A missing donor logs "'inherit' failed. couldn't find %s". `Armor` donors are not copied at all (that class falls to the empty arm of the copy switch). `Gun`, `ShieldGenerator`, `Munition`, `Mine`, `CounterMeasure`, the droppers and all leaf classes copy their own fields.
-* **Ship**, **Solar**, **Asteroid**: handled by the loader before `read()` is called ([ArchetypeLoader.cpp:285](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L285), [:350](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L350), [:392](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L392)); see the ship page for exactly which fields are copied. A missing donor logs a warning (Ship, Asteroid) or is silently ignored (Solar).
+* **Equipment** ([ArchetypeEquipment.cpp:111](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L111)): the donor is looked up in the equipment database; if the donor's class differs from the record's class nothing is copied (no message). A missing donor logs "'inherit' failed. couldn't find %s". `Armor` donors are not copied at all (that class falls to the empty arm of the copy switch). `Gun`, `ShieldGenerator`, `Munition`, `Mine`, `CounterMeasure`, the droppers and all leaf classes copy their own fields.
+* **Ship**, **Solar**, **Asteroid**: handled by the loader before `read()` is called ([ArchetypeLoader.cpp:301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301), [:366](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L366), [:408](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L408)); see the ship page for exactly which fields are copied. A missing donor logs a warning (Ship, Asteroid) or is silently ignored (Solar).
 
 ### Cross-record references
 
 References are resolved when the key is read, not afterwards: `inherit`, `loot_appearance`, `pod_appearance` (equipment) and `inherit` (ships/solars/asteroids) look the target up in what has been loaded so far. A target defined later in the same file, or in a later `[Data]` entry, is not found (the lookup logs `ArchDB::Get(...) failed` and the reference stays empty). References that are only stored as an `id` (`explosion_arch`, `projectile_archetype`, `motor`, `loadout`, ...) are resolved later at use time.
 
-## Keys of every record (`Root::read`)
+## Keys of every record (`CRootArchetype::Read`)
 
-Every section of every archetype file accepts these ([Archetype.cpp:441](../../src/Game/Common/Archetypes/Archetype.cpp#L441)).
+Every section of every archetype file accepts these ([Archetype.cpp:453](../../src/Game/Common/Archetypes/Archetype.cpp#L453)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (`str[0]`) | none (record rejected) | Record key. | [L443](../../src/Game/Common/Archetypes/Archetype.cpp#L443) |
-| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the shipped data uses `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. | [L449](../../src/Game/Common/Archetypes/Archetype.cpp#L449) |
-| `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). | [L455](../../src/Game/Common/Archetypes/Archetype.cpp#L455) |
-| `ids_name` | int | 0 | String-resource id of the display name. | [L461](../../src/Game/Common/Archetypes/Archetype.cpp#L461) |
-| `ids_info` | int | 0 | String-resource id of the infocard. | [L467](../../src/Game/Common/Archetypes/Archetype.cpp#L467) |
-| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. | [L473](../../src/Game/Common/Archetypes/Archetype.cpp#L473) |
-| `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. | [L479](../../src/Game/Common/Archetypes/Archetype.cpp#L479) |
-| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Hit points. | [L485](../../src/Game/Common/Archetypes/Archetype.cpp#L485) |
-| `mass` | float | 1.0 | Mass. | [L491](../../src/Game/Common/Archetypes/Archetype.cpp#L491) |
-| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none (flag off) | Moment of inertia X, Y, Z; presence sets the "has rotation inertia" flag. | [L497](../../src/Game/Common/Archetypes/Archetype.cpp#L497) |
-| `phantom_physics` | bool | false | Phantom-physics flag (consumed by the physics code). | [L506](../../src/Game/Common/Archetypes/Archetype.cpp#L506) |
-| `mission_property` | none | - | Recognised and ignored. | [L512](../../src/Game/Common/Archetypes/Archetype.cpp#L512) |
+| `nickname` | id (`str[0]`) | none (record rejected) | Record key. | [L455](../../src/Game/Common/Archetypes/Archetype.cpp#L455) |
+| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the shipped data uses `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. | [L461](../../src/Game/Common/Archetypes/Archetype.cpp#L461) |
+| `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). | [L467](../../src/Game/Common/Archetypes/Archetype.cpp#L467) |
+| `ids_name` | int | 0 | String-resource id of the display name. | [L473](../../src/Game/Common/Archetypes/Archetype.cpp#L473) |
+| `ids_info` | int | 0 | String-resource id of the infocard. | [L479](../../src/Game/Common/Archetypes/Archetype.cpp#L479) |
+| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. | [L485](../../src/Game/Common/Archetypes/Archetype.cpp#L485) |
+| `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. | [L491](../../src/Game/Common/Archetypes/Archetype.cpp#L491) |
+| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Hit points. | [L497](../../src/Game/Common/Archetypes/Archetype.cpp#L497) |
+| `mass` | float | 1.0 | Mass. | [L503](../../src/Game/Common/Archetypes/Archetype.cpp#L503) |
+| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none (flag off) | Moment of inertia X, Y, Z; presence sets the "has rotation inertia" flag. | [L509](../../src/Game/Common/Archetypes/Archetype.cpp#L509) |
+| `phantom_physics` | bool | false | Phantom-physics flag (consumed by the physics code). | [L518](../../src/Game/Common/Archetypes/Archetype.cpp#L518) |
+| `mission_property` | none | - | Recognised and ignored. | [L524](../../src/Game/Common/Archetypes/Archetype.cpp#L524) |
 
 Constructor-preset object types (a later `type` key overrides them; for a `Munition` a later `seeker` key resets the type again): `LootCrate`, `Commodity` = `LOOT`; `Munition` = `BULLET` (becomes `GUIDED` as soon as `seeker` is `dumb` or `lock`, back to `BULLET` for any other `seeker` value); `Mine` = `MINE`; `Asteroid` = `ASTEROID`; `DynamicAsteroid` = internal value `0x40000000` (no name in the table).
 
 ### Object-type names (`type =`)
 
-Table `GObjectTypes` ([Archetype.cpp:299](../../src/Game/Common/Archetypes/Archetype.cpp#L299)); the value is the object-type bit mask. Matching is case-insensitive; the first match wins.
+Table `g_ObjectTypes` ([Archetype.cpp:308](../../src/Game/Common/Archetypes/Archetype.cpp#L308)); the value is the object-type bit mask. Matching is case-insensitive; the first match wins.
 
 | Name | Bits | Name | Bits | Name | Bits |
 |---|---|---|---|---|---|
@@ -87,37 +87,37 @@ Table `GObjectTypes` ([Archetype.cpp:299](../../src/Game/Common/Archetypes/Arche
 
 The same table is used by `[CollisionConsts] damage` in `constants.ini` ([goods-loadouts-constants.md](goods-loadouts-constants.md)).
 
-## Keys of every equipment record (`Equipment::read`)
+## Keys of every equipment record (`CEquipmentArchetype::Read`)
 
-Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp:59](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L59)). `Root` keys are tried first.
+Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp:111](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L111)). `Root` keys are tried first.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `inherit` | nickname (`str`) | - | See "inherit" above. | [L64](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L64) |
-| `use_count` | bool | true | Item is counted (stackable) in cargo. | [L295](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L295) |
-| `units_per_container` | int | 1 | Units per cargo container. | [L301](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L301) |
-| `volume` | float | 0.0 | Cargo volume. | [L314](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L314) |
-| `tractored_explosion` | id | 0 | Explosion played when tractored. | [L321](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L321) |
-| `lootable` | bool | true | Can drop as loot. | [L327](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L327) |
+| `inherit` | nickname (`str`) | - | See "inherit" above. | [L116](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L116) |
+| `use_count` | bool | true | Item is counted (stackable) in cargo. | [L348](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L348) |
+| `units_per_container` | int | 1 | Units per cargo container. | [L354](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L354) |
+| `volume` | float | 0.0 | Cargo volume. | [L367](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L367) |
+| `tractored_explosion` | id | 0 | Explosion played when tractored. | [L374](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L374) |
+| `lootable` | bool | true | Can drop as loot. | [L380](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L380) |
 
-(`hit_pts` is tested again in `Equipment::read` but can never be reached because `Root::read` consumes it first.)
+(`hit_pts` is tested again in `CEquipmentArchetype::Read` but can never be reached because `CRootArchetype::Read` consumes it first.)
 
-## Attached equipment keys (`AttachedEquipment::read`)
+## Attached equipment keys (`CAttachedEquipmentArchetype::Read`)
 
-Shared by `Shield`, `ShieldGenerator`, `Thruster`, `CargoPod`, `CloakingDevice` and every weapon launcher ([ArchetypeEquipment.cpp:432](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L432)). Applied after `Equipment` keys.
+Shared by `Shield`, `ShieldGenerator`, `Thruster`, `CargoPod`, `CloakingDevice` and every weapon launcher ([ArchetypeEquipment.cpp:487](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L487)). Applied after `Equipment` keys.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `separation_explosion` | id (`str[0]`) | 0 | Explosion when the part breaks off. | [L437](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L437) |
-| `debris_type` | id (`str[0]`) | 0 | Debris archetype of the part. | [L443](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L443) |
-| `child_impulse` | float | 0.0 | Impulse given to the detached part. | [L449](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L449) |
-| `parent_impulse` | float | 0.0 | Impulse given to the parent. | [L455](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L455) |
-| `HP_child` | cstr (`str[0]`) | empty | Child hardpoint name. | [L461](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L461) |
-| `toughness` | int | 0 | Toughness rank. | [L467](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L467) |
+| `separation_explosion` | id (`str[0]`) | 0 | Explosion when the part breaks off. | [L492](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L492) |
+| `debris_type` | id (`str[0]`) | 0 | Debris archetype of the part. | [L498](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L498) |
+| `child_impulse` | float | 0.0 | Impulse given to the detached part. | [L504](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L504) |
+| `parent_impulse` | float | 0.0 | Impulse given to the parent. | [L510](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L510) |
+| `HP_child` | cstr (`str[0]`) | empty | Child hardpoint name. | [L516](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L516) |
+| `toughness` | int | 0 | Toughness rank. | [L522](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L522) |
 
 ## Equipment sections
 
-The section name selects the class. The table below is the loader's dispatch table ([ArchetypeLoader.cpp:31](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L31)); all names are matched case-insensitively and each section may appear any number of times.
+The section name selects the class. The table below is the loader's dispatch table ([ArchetypeLoader.cpp:35](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L35)); all names are matched case-insensitively and each section may appear any number of times.
 
 | Section | Class | Reads | Notes |
 |---|---|---|---|
@@ -157,145 +157,145 @@ power_usage = 20
 linear_drag = 0.4
 ```
 
-### `[Commodity]`  ([L1300](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1300))
+### `[Commodity]`  ([L1391](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1391))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `decay_per_second` | float | 0.0 | Hit points lost per second in space; the runtime value is capped at 25 % of `hit_pts`. | [L1314](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1314) |
-| `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown as loot. Resolved at read time (see cross-record references). | [helper L151](../../src/Game/Common/Archetypes/Archetype.cpp#L151), [call L1320](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1320) |
-| `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored silently. | [L1323](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1323) |
+| `decay_per_second` | float | 0.0 | Hit points lost per second in space; the runtime value is capped at 25 % of `hit_pts`. | [L1405](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1405) |
+| `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown as loot. Resolved at read time (see cross-record references). | [helper L155](../../src/Game/Common/Archetypes/Archetype.cpp#L155), [call L1411](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1411) |
+| `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored silently. | [L1414](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1414) |
 
-### `[Power]`  ([L517](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L517))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `capacity` | float | 0.0 | Energy capacity. | [L531](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L531) |
-| `charge_rate` | float | 0.0 | Recharge rate. | [L537](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L537) |
-| `thrust_capacity` | float | 0.0 | Thruster energy capacity. | [L543](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L543) |
-| `thrust_charge_rate` | float | 0.0 | Thruster recharge rate. | [L549](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L549) |
-
-### `[Engine]`  ([L584](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L584))
+### `[Power]`  ([L573](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L573))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `power_usage` | float | 0.0 | Power draw factor. | [L602](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L602) |
-| `cruise_power_usage` | float | 0.0 | Power draw in cruise. | [L608](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L608) |
-| `cruise_charge_time` | float | 0.0 | Seconds to charge cruise. | [L614](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L614) |
-| `max_force` | float | 0.0 | Thrust force. | [L620](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L620) |
-| `linear_drag` | float | 0.0 | Linear drag added by the engine. | [L626](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L626) |
-| `indestructible` | bool | false | Engine cannot be destroyed. | [L632](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L632) |
-| `reverse_fraction` | float | 0.0 | Fraction of thrust available in reverse. | [L638](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L638) |
+| `capacity` | float | 0.0 | Energy capacity. | [L587](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L587) |
+| `charge_rate` | float | 0.0 | Recharge rate. | [L593](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L593) |
+| `thrust_capacity` | float | 0.0 | Thruster energy capacity. | [L599](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L599) |
+| `thrust_charge_rate` | float | 0.0 | Thruster recharge rate. | [L605](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L605) |
 
-### `[Armor]`  ([L674](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L674))
+### `[Engine]`  ([L640](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L640))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `hit_pts_scale` | float | 1.0 | Multiplier applied to the ship's hit points. | [L686](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L686) |
+| `power_usage` | float | 0.0 | Power draw factor. | [L658](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L658) |
+| `cruise_power_usage` | float | 0.0 | Power draw in cruise. | [L664](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L664) |
+| `cruise_charge_time` | float | 0.0 | Seconds to charge cruise. | [L670](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L670) |
+| `max_force` | float | 0.0 | Thrust force. | [L676](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L676) |
+| `linear_drag` | float | 0.0 | Linear drag added by the engine. | [L682](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L682) |
+| `indestructible` | bool | false | Engine cannot be destroyed. | [L688](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L688) |
+| `reverse_fraction` | float | 0.0 | Fraction of thrust available in reverse. | [L694](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L694) |
 
-### `[ShieldGenerator]`  ([L733](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L733))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** | [L841](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L841) |
-| `shield_type` | id | 0 | Shield type record (used by the shield-link table of a ship). | [L853](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L853) |
-| `regeneration_rate` | float | 0.0 | Shield regeneration per second. | [L859](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L859) |
-| `max_capacity` | float | 0.0 | Shield capacity. | [L865](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L865) |
-| `constant_power_draw` | float | 0.0 | Power draw while online. | [L871](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L871) |
-| `rebuild_power_draw` | float | 0.0 | Power draw while rebuilding. | [L877](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L877) |
-| `offline_rebuild_time` | float | 0.0 | Seconds to rebuild after going offline. | [L883](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L883) |
-| `offline_threshold` | float | 0.0 | Capacity fraction at which the shield goes offline. | [L889](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L889) |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped silently. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). | [L895](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L895) |
-
-### `[Thruster]`  ([L940](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L940))
+### `[Armor]`  ([L731](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L731))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `power_usage` | float | 0.0 | Power draw. | [L964](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L964) |
-| `max_force` | float | 0.0 | Thrust force. | [L970](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L970) |
+| `hit_pts_scale` | float | 1.0 | Multiplier applied to the ship's hit points. | [L743](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L743) |
 
-### `[Scanner]`  ([L990](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L990))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `power_usage` | float | 0.0 | Stored as the power threshold. | [L1005](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1005) |
-| `range` | float | 1000.0 | Radar range. | [L1011](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1011) |
-| `cargo_scan_range` | float | 0.0 | Cargo scan range. | [L1017](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1017) |
-
-### `[Light]`  ([L1047](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1047))
+### `[ShieldGenerator]`  ([L799](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L799))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `always_on` | bool | true | Light is permanently lit. | [L1060](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1060) |
-| `docking_light` | bool | false | Light is a docking light. | [L1066](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1066) |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** | [L909](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L909) |
+| `shield_type` | id | 0 | Shield type record (used by the shield-link table of a ship). | [L921](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L921) |
+| `regeneration_rate` | float | 0.0 | Shield regeneration per second. | [L927](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L927) |
+| `max_capacity` | float | 0.0 | Shield capacity. | [L933](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L933) |
+| `constant_power_draw` | float | 0.0 | Power draw while online. | [L939](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L939) |
+| `rebuild_power_draw` | float | 0.0 | Power draw while rebuilding. | [L945](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L945) |
+| `offline_rebuild_time` | float | 0.0 | Seconds to rebuild after going offline. | [L951](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L951) |
+| `offline_threshold` | float | 0.0 | Capacity fraction at which the shield goes offline. | [L957](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L957) |
+| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped silently. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). | [L963](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L963) |
 
-### `[Tractor]`  ([L1078](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1078))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `max_length` | float | 0.0 | Maximum beam length. | [L1090](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1090) |
-| `reach_speed` | float | 100.0 | Speed at which the beam extends. | [L1095](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1095) |
-
-### `[InternalFX]`  ([L1156](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1156))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `use_animation` | cstr (whole value) | empty | Animation script played when the equipment is used. | [L1168](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1168) |
-
-### `[RepairDroid]`  ([L1189](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1189))
+### `[Thruster]`  ([L1011](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1011))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `repair_rate` | float | 0.0 | Repair rate. | [L1201](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1201) |
+| `power_usage` | float | 0.0 | Power draw. | [L1035](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1035) |
+| `max_force` | float | 0.0 | Thrust force. | [L1041](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1041) |
 
-### `[RepairKit]` and `[ShieldBattery]`  ([L1366](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1366), [L1390](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1390))
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `loot_appearance` | equipment nickname | none (the item itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L151](../../src/Game/Common/Archetypes/Archetype.cpp#L151), calls [L1371](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1371), [L1395](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1395) |
-
-### `[CloakingDevice]`  ([L1227](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1227))
+### `[Scanner]`  ([L1062](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1062))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `power_usage` | float | 0.0 | Power draw. | [L1243](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1243) |
-| `cloakin_time` | float | 0.0 | Seconds to cloak. | [L1249](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1249) |
-| `cloakout_time` | float | 0.0 | Seconds to decloak. | [L1255](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1255) |
-| `cloakin_fx` | id | 0 | Effect played when cloaking. | [L1261](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1261) |
-| `cloakout_fx` | id | 0 | Effect played when decloaking. | [L1267](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1267) |
+| `power_usage` | float | 0.0 | Stored as the power threshold. | [L1076](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1076) |
+| `range` | float | 1000.0 | Radar range. | [L1082](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1082) |
+| `cargo_scan_range` | float | 0.0 | Cargo scan range. | [L1088](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1088) |
+
+### `[Light]`  ([L1118](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1118))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `always_on` | bool | true | Light is permanently lit. | [L1131](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1131) |
+| `docking_light` | bool | false | Light is a docking light. | [L1137](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1137) |
+
+### `[Tractor]`  ([L1154](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1154))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `max_length` | float | 0.0 | Maximum beam length. | [L1166](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1166) |
+| `reach_speed` | float | 100.0 | Speed at which the beam extends. | [L1171](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1171) |
+
+### `[InternalFX]`  ([L1239](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1239))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `use_animation` | cstr (whole value) | empty | Animation script played when the equipment is used. | [L1251](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1251) |
+
+### `[RepairDroid]`  ([L1272](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1272))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `repair_rate` | float | 0.0 | Repair rate. | [L1284](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1284) |
+
+### `[RepairKit]` and `[ShieldBattery]`  ([L1459](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1459), [L1483](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1483))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `loot_appearance` | equipment nickname | none (the item itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L155](../../src/Game/Common/Archetypes/Archetype.cpp#L155), calls [L1464](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1464), [L1488](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1488) |
+
+### `[CloakingDevice]`  ([L1311](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1311))
+
+| Key | Type | Default | Meaning | Source |
+|---|---|---|---|---|
+| `power_usage` | float | 0.0 | Power draw. | [L1327](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1327) |
+| `cloakin_time` | float | 0.0 | Seconds to cloak. | [L1333](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1333) |
+| `cloakout_time` | float | 0.0 | Seconds to decloak. | [L1339](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1339) |
+| `cloakin_fx` | id | 0 | Effect played when cloaking. | [L1345](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1345) |
+| `cloakout_fx` | id | 0 | Effect played when decloaking. | [L1351](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1351) |
 
 ## `[Motor]` (in equipment files)
 
-Defines a missile/torpedo motor referenced by `motor =` of a `Munition`. Parsed in `LoadEquipment` only ([ArchetypeLoader.cpp:140](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L140), [ArchetypeMisc.cpp:113](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L113)). A duplicate nickname updates the existing motor's `accel`, `lifetime`, `delay`.
+Defines a missile/torpedo motor referenced by `motor =` of a `Munition`. Parsed in `LoadEquipment` only ([ArchetypeLoader.cpp:154](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L154), [ArchetypeMisc.cpp:110](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L110)). A duplicate nickname updates the existing motor's `accel`, `lifetime`, `delay`.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none | Motor key. | [L116](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L116) |
-| `accel` | float | 15.0 | Acceleration. | [L122](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L122) |
-| `lifetime` | float | 1.5 | Burn time in seconds. | [L128](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L128) |
-| `delay` | float | 0.0 | Delay before ignition. | [L134](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L134) |
+| `nickname` | id (whole value) | none | Motor key. | [L120](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L120) |
+| `accel` | float | 15.0 | Acceleration. | [L126](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L126) |
+| `lifetime` | float | 1.5 | Burn time in seconds. | [L132](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L132) |
+| `delay` | float | 0.0 | Delay before ignition. | [L138](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L138) |
 
 ## `[Explosion]` (equipment, solar, ship and explosion files)
 
-Explosion records are stored by nickname in a map ([ArchetypeLoader.cpp:701](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L701), [ArchetypeMisc.cpp:169](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L169)). Only the **first** `nickname` in a section counts (later ones are ignored); keys that appear before it are ignored. If the nickname already exists, the existing record is reused and the new keys overwrite its fields (a reset happens only on reload). Unknown keys are ignored.
+Explosion records are stored by nickname in a map ([ArchetypeLoader.cpp:723](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L723), [ArchetypeMisc.cpp:176](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L176)). Only the **first** `nickname` in a section counts (later ones are ignored); keys that appear before it are ignored. If the nickname already exists, the existing record is reused and the new keys overwrite its fields (a reset happens only on reload). Unknown keys are ignored.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none | Explosion key. | [loader L709](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L709) |
-| `radius` | float | 0.0 | Damage radius. | [L171](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L171) |
-| `impulse` | float | 0.0 | Impulse applied to objects in range. | [L176](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L176) |
-| `hull_damage` | float | 0.0 | Hull damage. | [L181](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L181) |
-| `energy_damage` | float | 0.0 | Energy damage. | [L186](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L186) |
-| `lifetime` | float `[0]`, optional float `[1]` | 0.0 / 10000.0 | `[0]` = minimum life; `[1]` = maximum life, defaults to `[0]` when given as `lifetime = x` (empty second parameter). | [L191](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L191) |
-| `effect` | id `[0]`, optional float `[1]` | - / -1.0 | Effect nickname and optional strength (-1 when omitted). Repeated keys append. | [L200](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L200) |
-| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What happens to the exploding object (stored as 2 / 0 / 1). Case-insensitive; any other value leaves the previous setting. | [L211](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L211) |
-| `debris_type` | id `[0]`, optional int `[1]` | - / count 0 | Debris archetype and how many. Repeated keys append. | [L223](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L223) |
-| `num_child_pieces` | int (truncated float) | 0 | Number of child pieces. | [L233](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L233) |
-| `debris_impulse` | float | 5.0 | Impulse given to debris. | [L239](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L239) |
-| `innards_debris_object` | id (whole value) | - | Interior debris object. Repeated keys append. | [L244](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L244) |
-| `innards_debris_radius` | float | 0.0 | Spawn radius of interior debris. | [L249](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L249) |
-| `innards_debris_start_time` | float | -1.0 | Start time of interior debris. | [L254](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L254) |
-| `innards_debris_num` | float | 0.0 | Number of interior debris pieces. | [L259](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L259) |
+| `nickname` | id (whole value) | none | Explosion key. | [loader L731](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L731) |
+| `radius` | float | 0.0 | Damage radius. | [L178](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L178) |
+| `impulse` | float | 0.0 | Impulse applied to objects in range. | [L183](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L183) |
+| `hull_damage` | float | 0.0 | Hull damage. | [L188](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L188) |
+| `energy_damage` | float | 0.0 | Energy damage. | [L193](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L193) |
+| `lifetime` | float `[0]`, optional float `[1]` | 0.0 / 10000.0 | `[0]` = minimum life; `[1]` = maximum life, defaults to `[0]` when given as `lifetime = x` (empty second parameter). | [L198](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L198) |
+| `effect` | id `[0]`, optional float `[1]` | - / -1.0 | Effect nickname and optional strength (-1 when omitted). Repeated keys append. | [L207](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L207) |
+| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What happens to the exploding object (stored as 2 / 0 / 1). Case-insensitive; any other value leaves the previous setting. | [L218](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L218) |
+| `debris_type` | id `[0]`, optional int `[1]` | - / count 0 | Debris archetype and how many. Repeated keys append. | [L230](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L230) |
+| `num_child_pieces` | int (truncated float) | 0 | Number of child pieces. | [L240](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L240) |
+| `debris_impulse` | float | 5.0 | Impulse given to debris. | [L246](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L246) |
+| `innards_debris_object` | id (whole value) | - | Interior debris object. Repeated keys append. | [L251](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L251) |
+| `innards_debris_radius` | float | 0.0 | Spawn radius of interior debris. | [L256](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L256) |
+| `innards_debris_start_time` | float | -1.0 | Start time of interior debris. | [L261](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L261) |
+| `innards_debris_num` | float | 0.0 | Number of interior debris pieces. | [L266](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L266) |
 
 ## `[Simple]` records
 
-`[Simple]` (in `ships\shiparch.ini` and `fx\explosions.ini`) is a plain `Root` record: it accepts the `Root` keys above only (plus whatever the client companion reads). Duplicates: the first wins and a warning is logged ([ArchetypeLoader.cpp:157](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L157)).
+`[Simple]` (in `ships\shiparch.ini` and `fx\explosions.ini`) is a plain `Root` record: it accepts the `Root` keys above only (plus whatever the client companion reads). Duplicates: the first wins and a warning is logged ([ArchetypeLoader.cpp:171](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L171)).

@@ -2,7 +2,7 @@
 
 `luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2. It registers a single component, `"ILua"`. In the original it takes no part in the game: it is not in `[Libraries]`, no module of the original creates `"ILua"`, and INI loading goes through the built-in parser of dacom.
 
-This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The decomp is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
+This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The decomp is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `SectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
 
 ## Role and boundaries
 

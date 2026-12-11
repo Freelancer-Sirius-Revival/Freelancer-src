@@ -25,7 +25,7 @@ The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface`
 - `Transform`: 48 bytes, a `Matrix` and the translation at `+0x24`.
 - `Quaternion`: 16 bytes `{W,X,Y,Z}` (scalar first).
 
-The slot order of `I3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The decomp's interface has the original's 26 slots; `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot, as in the original. The decomp's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `X86Math.h`, which is not part of the interface.
+The slot order of `CI3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The decomp's interface has the original's 26 slots; `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot, as in the original. The decomp's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `X86Math.h`, which is not part of the interface.
 
 ## Numeric behaviour that must not be simplified
 
@@ -39,7 +39,7 @@ The slot order of `I3DMathEngine` does not match the reconstruction in the Liber
 ## Differences in the decomp
 
 1. There is no CRT `_initterm` or onexit. `DllMain` builds the table explicitly after a successful `new`.
-2. The FastDot kernels are naked `thiscall` members of `FFastDot`. As in the original, each kernel returns its result unrounded in ST0, and `StoreKernelAdd` adds the translation to that value before the single `float` store. A C++ return would round the result to `float` before the addition. The thresholds and the layout are the same. Slots 16 and 17 stay `DACOM_API` stdcall.
+2. The FastDot kernels are naked `thiscall` members of `FastDot`. As in the original, each kernel returns its result unrounded in ST0, and `StoreKernelAdd` adds the translation to that value before the single `float` store. A C++ return would round the result to `float` before the addition. The thresholds and the layout are the same. Slots 16 and 17 stay `DACOM_API` stdcall.
 3. The object is created with `::operator new(8, nothrow)` and placement new. MSVC writes the vfptr itself, and the original does it by hand. `sizeof == 8`.
 4. `QueryInterface` and `CreateInstance` of the decomp check the output pointer for NULL. The original writes without a check.
 5. Some methods are not completely checked with respect to the preparation of arguments on the FP stack.

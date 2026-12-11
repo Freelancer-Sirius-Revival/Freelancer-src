@@ -60,7 +60,7 @@ In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contai
 - a count and an array of 16-byte node records,
 - a count and an array of 8-byte associations.
 
-The public `FAleRec16` and `FAleRec8` describe the record values: IDs, links and prototype keys. The permutation of fields between the file and the accessor API must be kept.
+The public `ALERec16` and `ALERec8` describe the record values: IDs, links and prototype keys. The permutation of fields between the file and the accessor API must be kept.
 
 A string is a uint16 length with NUL, then the bytes. An odd length is padded with one byte. Numeric fields are little-endian.
 

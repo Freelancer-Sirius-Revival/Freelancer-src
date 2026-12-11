@@ -27,8 +27,8 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 
 ## The object and the data it hands out
 
-- The object layout differs from the original. There are no `0x230C` static_asserts. The raw offsets of RP8 became named fields (`ScratchIb_` is node +0x14C, `PipelineStates_[14]` is slots +0x354, `VbList_` and `IbList_` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `Ability_[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
-- Everything goes out in the D3D8 form: the 0x520-byte `GetDeviceInfo` record (`FRp9Identifier8`, `D3DDISPLAYMODE`, `FRp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
+- The object layout differs from the original. There are no `0x230C` static_asserts. The raw offsets of RP8 became named fields (`m_ScratchIB` is node +0x14C, `PipelineStates_[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `Ability_[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
+- Everything goes out in the D3D8 form: the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
 - The caches of the render states (256) and the texture stages (8×29) use D3D8 numbering. `Get*` answers exactly as RP8. The translation happens only when sending to the device.
 
 ## D3D8 to D3D9 translation table
@@ -36,8 +36,8 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 | RP8 (D3D8) | RP9 (D3D9) |
 |---|---|
 | `Direct3DCreate8(0x78)` | `Direct3DCreate9(D3D_SDK_VERSION)` |
-| `GetAdapterIdentifier(i, 2 = NO_WHQL)` | `GetAdapterIdentifier(i, 0)` → `FRp9Identifier8` (without `DeviceName`) |
-| `GetDeviceCaps` (D3DCAPS8) | `D3DCAPS9` → `FRp9Caps8`: the prefix is copied, `RasterCaps`: `ZBIAS` ← `DEPTHBIAS`, `ANTIALIASEDGES` ← `D3DLINECAPS_ANTIALIAS`, D3D9 bits cleared; `Caps2`: `CANRENDERWINDOWED` set, D3D9 bits cleared |
+| `GetAdapterIdentifier(i, 2 = NO_WHQL)` | `GetAdapterIdentifier(i, 0)` → `Rp9Identifier8` (without `DeviceName`) |
+| `GetDeviceCaps` (D3DCAPS8) | `D3DCAPS9` → `Rp9Caps8`: the prefix is copied, `RasterCaps`: `ZBIAS` ← `DEPTHBIAS`, `ANTIALIASEDGES` ← `D3DLINECAPS_ANTIALIAS`, D3D9 bits cleared; `Caps2`: `CANRENDERWINDOWED` set, D3D9 bits cleared |
 | `GetAdapterModeCount/EnumAdapterModes(i, n)` | walks formats `R5G6B5`, then `X8R8G8B8` as one index list |
 | `D3DSWAPEFFECT_COPY_VSYNC` (4) | `COPY` + `PresentationInterval`: `ONE` windowed, RP8's interval full-screen |
 | windowed, `COPY` | `COPY` + `INTERVAL_IMMEDIATE` (windowed D3D8 does not wait for VBlank) |
@@ -45,7 +45,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 | `CreateDevice` flags | the same `D3DCREATE_*` bits; without `FPU_PRESERVE` D3D9 also drops x87 to 24 bits |
 | `SetVertexShader(FVF)` | `SetFVF(FVF)` (shaders are never set) |
 | `SetStreamSource(0, vb, stride)` | `SetStreamSource(0, vb, 0, stride)` |
-| `SetIndices(ib, Base)` | `SetIndices(ib)`; `Base` is remembered (`DeviceBaseVertex_`, 0 after create/reset) and goes into every `DrawIndexedPrimitive` |
+| `SetIndices(ib, Base)` | `SetIndices(ib)`; `Base` is remembered (`m_DeviceBaseVertex`, 0 after create/reset) and goes into every `DrawIndexedPrimitive` |
 | `Lock(..., BYTE**, ...)` | `Lock(..., void**, ...)` |
 | `Create{Vertex,Index}Buffer`, `CreateTexture` | + `HANDLE* = nullptr` |
 | `D3DTSS_ADDRESSU/V/W, BORDERCOLOR, MAG/MIN/MIPFILTER, MIPMAPLODBIAS, MAXMIPLEVEL, MAXANISOTROPY` (13–21, 25) | `Set/GetSamplerState(stage, D3DSAMP_*)`, same values |

@@ -8,22 +8,22 @@ All files are read through `INI_Reader` (grammar and getter semantics in [parser
 
 * Section names and key names are compared **case-insensitively** (DACOM `stricmp`), except where a row says otherwise (the `PerfOptions.ini` option names are an exact `strcmp`).
 * There is no default mechanism in the reader: the "Default" column is the value the destination variable holds before the file is read (static initialiser or constructor). A key that is absent keeps that value.
-* "Type" names the getter the code uses: *string* = `get_value_string`, *int* = `get_value_int` (`atoi`-style), *number* = `get_value_float` (accepts `0x..`, decimal, fractions) and often converted to an integer afterwards, *bool* = `get_value_bool` (`true`/`1`/`false`/`0`; anything else logs an error and reads as false). "Flag" means the code tests `get_value_float(0) != 0`, so only numeric `0` (or an empty value) is false; the words `true`/`false` are **not** understood by flag keys.
+* "Type" names the getter the code uses: *string* = `GetValueString`, *int* = `get_value_int` (`atoi`-style), *number* = `get_value_float` (accepts `0x..`, decimal, fractions) and often converted to an integer afterwards, *bool* = `get_value_bool` (`true`/`1`/`false`/`0`; anything else logs an error and reads as false). "Flag" means the code tests `get_value_float(0) != 0`, so only numeric `0` (or an empty value) is false; the words `true`/`false` are **not** understood by flag keys.
 * Where the code does not check a value, the Meaning column says *not validated*.
 * Text files: a line whose first non-blank character is `;` is a comment, a trailing `; text` is cut off (so a value can never contain `;`), `[` at the start of a line begins a section, blank lines are skipped. The files shipped under `DATA\` are binary `BINI` files; the reader accepts the same content as text, so a text file with the same sections and keys works identically.
-* Paths: the **Data path** is the `data path` key of `[Freelancer]` in `Freelancer.ini` (default `..\Data`, see [section 4](#4-freelancerini-client-keys)); "relative to Data" means joined to it with `GetFileSysPath` ([CmnMisc.cpp:840](../../src/Game/Common/Core/CmnMisc.cpp#L840)). The **user directory** is `<My Documents>\My Games\Freelancer`, created on demand by `GetUserDataPath` ([CmnMisc.cpp:901](../../src/Game/Common/Core/CmnMisc.cpp#L901)).
+* Paths: the **Data path** is the `data path` key of `[Freelancer]` in `Freelancer.ini` (default `..\Data`, see [section 4](#4-freelancerini-client-keys)); "relative to Data" means joined to it with `GetFileSysPath` ([CmnMisc.cpp:931](../../src/Game/Common/Core/CmnMisc.cpp#L931)). The **user directory** is `<My Documents>\My Games\Freelancer`, created on demand by `GetUserDataPath` ([CmnMisc.cpp:992](../../src/Game/Common/Core/CmnMisc.cpp#L992)).
 
 | File | Location | Read by | Section |
 |---|---|---|---|
 | `Freelancer.ini` | current directory | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp) | 4 |
-| `interface\KeyMap.ini` | relative to Data | `LoadKeyMapIni` | 1 |
-| `UserKeyMap.ini` | user directory | `LoadUserKeyMapIni` / `SaveUserKeyMapIni` | 1 |
-| `../Data/interface/keylist.ini`, `../Data/interface/optlist.ini` | relative to the **current directory** | `NnPreferences` | 2 |
+| `interface\KeyMap.ini` | relative to Data | `LoadKeyMapINI` | 1 |
+| `UserKeyMap.ini` | user directory | `LoadUserKeyMapINI` / `SaveUserKeyMapINI` | 1 |
+| `../Data/interface/keylist.ini`, `../Data/interface/optlist.ini` | relative to the **current directory** | `CNNPreferences` | 2 |
 | `PerfOptions.ini` | user directory | `LoadPerfOptions` / `SavePerfOptions` | 3 |
-| files named by `[Data]` `fonts`, `rich_fonts` | relative to Data | `LoadFonts`, `LoadRichFontsFromIni` | 5 |
+| files named by `[Data]` `fonts`, `rich_fonts` | relative to Data | `LoadFonts`, `LoadRichFontsFromINI` | 5 |
 | `mouse.ini` | relative to Data | `MouseInitCursors` | 6 |
-| `cameras.ini`, per-ship cockpit `.ini` | relative to Data | `SpaceAppLoadCamerasIni`, four camera loaders | 7 |
-| `[Data] intro` file | relative to Data | `LoadIntroConfigFromIni` | 8 |
+| `cameras.ini`, per-ship cockpit `.ini` | relative to Data | `CSpaceApp::LoadCamerasINI`, four camera loaders | 7 |
+| `[Data] intro` file | relative to Data | `LoadIntroConfigFromINI` | 8 |
 
 ---
 
@@ -31,14 +31,14 @@ All files are read through `INI_Reader` (grammar and getter semantics in [parser
 
 The key map is two files with the same format: the base map `interface\KeyMap.ini` (shipped, defines every command and its default keys) and the user map `UserKeyMap.ini` (written by the in-game Key page, replaces the key bindings of the base map). Sources: [KeyMap.cpp](../../src/Freelancer/Client/Interface/KeyMap.cpp), constants in [KeyMap.h](../../src/Freelancer/Client/Interface/KeyMap.h), name table [KeyMapNicknames.inc](../../src/Freelancer/Client/Interface/KeyMapNicknames.inc).
 
-Loading order ([KeyMap.cpp:505](../../src/Freelancer/Client/Interface/KeyMap.cpp#L505)): on the first request for an accelerator group the base map is loaded with `bFatal = true` (a missing base map is a fatal error, the only reader in the client that passes `bFatal = true`), then the user map is loaded on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
+Loading order ([KeyMap.cpp:523](../../src/Freelancer/Client/Interface/KeyMap.cpp#L523)): on the first request for an accelerator group the base map is loaded with `fatal = true` (a missing base map is a fatal error, the only reader in the client that passes `fatal = true`), then the user map is loaded on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
 
 ### 1.1 Header line
 
 The **first section header** of both files must be exactly `[KeyMap=1.1]` (the version is part of the section name).
 
-* Base map: a missing or different first header logs `KeyMap file (...) is not version 1.1` and loading **continues** ([KeyMap.cpp:238](../../src/Freelancer/Client/Interface/KeyMap.cpp#L238)).
-* User map: without the exact first header the file is ignored (load returns 0, nothing changes) ([KeyMap.cpp:294](../../src/Freelancer/Client/Interface/KeyMap.cpp#L294)).
+* Base map: a missing or different first header logs `KeyMap file (...) is not version 1.1` and loading **continues** ([KeyMap.cpp:252](../../src/Freelancer/Client/Interface/KeyMap.cpp#L252)).
+* User map: without the exact first header the file is ignored (load returns 0, nothing changes) ([KeyMap.cpp:308](../../src/Freelancer/Client/Interface/KeyMap.cpp#L308)).
 
 ### 1.2 `[KeyCmd]` (repeated section)
 
@@ -46,17 +46,17 @@ One command with its key bindings. Every `[KeyCmd]` section of the base map is a
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string | none | Command name, one of the 204 names in the [nickname table](#13-nickname-table) (case-insensitive, first match wins). A name that is not in the table resolves to `USER_NONE` and the **whole section is dropped**. A section without `nickname` is dropped as well. | [KeyMap.cpp:142](../../src/Freelancer/Client/Interface/KeyMap.cpp#L142) |
-| `ids_name` | number → int | `0` | String-resource id of the command's label on the Key page. `0` = no label (the row then shows an empty caption). Not validated. | [KeyMap.cpp:149](../../src/Freelancer/Client/Interface/KeyMap.cpp#L149) |
-| `ids_info` | number → int | `0` | String-resource id of the help text. Not validated. | [KeyMap.cpp:154](../../src/Freelancer/Client/Interface/KeyMap.cpp#L154) |
-| `state` | comma list of words | `keydown` | Which key events trigger the command. Words (case-insensitive): `keydown`, `keyup`, `repeat`, `shift_ignore`. They are OR-ed together; unknown words add nothing; an empty value or a result of zero means `keydown`. `repeat` is required for auto-repeat key-downs to fire; `shift_ignore` makes the command match whatever modifier keys are held. | [KeyMap.cpp:158](../../src/Freelancer/Client/Interface/KeyMap.cpp#L158), [KeyMap.cpp:207](../../src/Freelancer/Client/Interface/KeyMap.cpp#L207) |
-| `key` | **repeated**; see key syntax below | none | Adds one binding to the command, in file order. Bindings that fail to parse are skipped silently. A command can hold any number of bindings from a file; the in-game Key page shows the first two (primary and alternate) and refuses to add a third. | [KeyMap.cpp:185](../../src/Freelancer/Client/Interface/KeyMap.cpp#L185) |
+| `nickname` | string | none | Command name, one of the 204 names in the [nickname table](#13-nickname-table) (case-insensitive, first match wins). A name that is not in the table resolves to `USER_NONE` and the **whole section is dropped**. A section without `nickname` is dropped as well. | [KeyMap.cpp:155](../../src/Freelancer/Client/Interface/KeyMap.cpp#L155) |
+| `ids_name` | number → int | `0` | String-resource id of the command's label on the Key page. `0` = no label (the row then shows an empty caption). Not validated. | [KeyMap.cpp:162](../../src/Freelancer/Client/Interface/KeyMap.cpp#L162) |
+| `ids_info` | number → int | `0` | String-resource id of the help text. Not validated. | [KeyMap.cpp:167](../../src/Freelancer/Client/Interface/KeyMap.cpp#L167) |
+| `state` | comma list of words | `keydown` | Which key events trigger the command. Words (case-insensitive): `keydown`, `keyup`, `repeat`, `shift_ignore`. They are OR-ed together; unknown words add nothing; an empty value or a result of zero means `keydown`. `repeat` is required for auto-repeat key-downs to fire; `shift_ignore` makes the command match whatever modifier keys are held. | [KeyMap.cpp:171](../../src/Freelancer/Client/Interface/KeyMap.cpp#L171), [KeyMap.cpp:220](../../src/Freelancer/Client/Interface/KeyMap.cpp#L220) |
+| `key` | **repeated**; see key syntax below | none | Adds one binding to the command, in file order. Bindings that fail to parse are skipped silently. A command can hold any number of bindings from a file; the in-game Key page shows the first two (primary and alternate) and refuses to add a third. | [KeyMap.cpp:198](../../src/Freelancer/Client/Interface/KeyMap.cpp#L198) |
 
 Commands with the same nickname may appear several times; lookups by nickname use the **first** one.
 
 #### Key value syntax (`key = <code>[, <modifier>]`)
 
-Parsed by `ParseKeyValue` ([KeyMap.cpp:81](../../src/Freelancer/Client/Interface/KeyMap.cpp#L81)); the same parser is used for the user map.
+Parsed by `ParseKeyValue` ([KeyMap.cpp:93](../../src/Freelancer/Client/Interface/KeyMap.cpp#L93)); the same parser is used for the user map.
 
 | Form of the first parameter | Result |
 |---|---|
@@ -64,7 +64,7 @@ Parsed by `ParseKeyValue` ([KeyMap.cpp:81](../../src/Freelancer/Client/Interface
 | starts with `0` (`0x41`, `041`, `0`) | parsed as **hexadecimal** with `sscanf("%X")`; a parse failure drops the binding |
 | anything else | decimal integer (`MsvcrtAtoi`); a value outside `-8 ... 255` only logs `invalid KeyMap key value` — the binding is still stored |
 
-Codes `0 ... 255` are Windows virtual-key codes. Negative codes are mouse events: `-1` ... `-8` = mouse button index 0 ... 7, `-9` = mouse-wheel notch ([Mouse.cpp:235](../../src/Freelancer/Client/Common/Mouse.cpp#L235), [KeyMap.cpp:717](../../src/Freelancer/Client/Interface/KeyMap.cpp#L717)).
+Codes `0 ... 255` are Windows virtual-key codes. Negative codes are mouse events: `-1` ... `-8` = mouse button index 0 ... 7, `-9` = mouse-wheel notch ([Mouse.cpp:336](../../src/Freelancer/Client/Common/Mouse.cpp#L336), [KeyMap.cpp:823](../../src/Freelancer/Client/Interface/KeyMap.cpp#L823)).
 
 Second parameter (optional): a modifier word. It is matched by **prefix**, case-insensitively: `shift`, `control`, `alt`. Each recognised word *replaces* the previous modifier (only one modifier per binding survives; the last wins). Any other word (for example `ctrl`) makes the whole binding invalid and it is dropped. Internal modifier masks: Shift = 1, Control = 4, Alt = 0x10; a binding fires only when the live modifier state equals its mask exactly (unless the command has `shift_ignore`).
 
@@ -122,12 +122,12 @@ Defines an *accelerator group*: a named set of commands that is switched on and 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string (whole value) | empty | Group name, looked up case-insensitively by the code. The first group with a matching name is used. | [KeyMap.cpp:266](../../src/Freelancer/Client/Interface/KeyMap.cpp#L266) |
-| `key` | **repeated**, string | none | **A `[KeyCmd]` nickname, not a key code.** Adds that command (the first `[KeyCmd]` with this nickname) to the group; unknown names are ignored. A group registered later is consulted before older ones. | [KeyMap.cpp:270](../../src/Freelancer/Client/Interface/KeyMap.cpp#L270) |
+| `nickname` | string (whole value) | empty | Group name, looked up case-insensitively by the code. The first group with a matching name is used. | [KeyMap.cpp:279](../../src/Freelancer/Client/Interface/KeyMap.cpp#L279) |
+| `key` | **repeated**, string | none | **A `[KeyCmd]` nickname, not a key code.** Adds that command (the first `[KeyCmd]` with this nickname) to the group; unknown names are ignored. A group registered later is consulted before older ones. | [KeyMap.cpp:283](../../src/Freelancer/Client/Interface/KeyMap.cpp#L283) |
 
 ### 1.5 `UserKeyMap.ini` (user directory)
 
-Written by `SaveUserKeyMapIni` ([KeyMap.cpp:331](../../src/Freelancer/Client/Interface/KeyMap.cpp#L331)) when the player confirms the Key page; file name is `<user directory>/UserKeyMap.ini` ([KeyMap.cpp:390](../../src/Freelancer/Client/Interface/KeyMap.cpp#L390)). Layout produced by the game:
+Written by `SaveUserKeyMapINI` ([KeyMap.cpp:346](../../src/Freelancer/Client/Interface/KeyMap.cpp#L346)) when the player confirms the Key page; file name is `<user directory>/UserKeyMap.ini` ([KeyMap.cpp:406](../../src/Freelancer/Client/Interface/KeyMap.cpp#L406)). Layout produced by the game:
 
 ```ini
 ; Freelancer - User Key Commands
@@ -143,14 +143,14 @@ nickname = USER_PAUSE
 key = 19
 ```
 
-Only commands that still have at least one binding are written, and `key` is always written as a decimal code with an optional `,SHIFT`, `,CONTROL` or `,ALT` suffix. When the game reads the file back (`LoadUserKeyMapIni`, [KeyMap.cpp:283](../../src/Freelancer/Client/Interface/KeyMap.cpp#L283)):
+Only commands that still have at least one binding are written, and `key` is always written as a decimal code with an optional `,SHIFT`, `,CONTROL` or `,ALT` suffix. When the game reads the file back (`LoadUserKeyMapINI`, [KeyMap.cpp:297](../../src/Freelancer/Client/Interface/KeyMap.cpp#L297)):
 
 | Key | Type | Meaning | Source |
 |---|---|---|---|
-| `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [KeyMap.cpp:312](../../src/Freelancer/Client/Interface/KeyMap.cpp#L312) |
-| `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [KeyMap.cpp:316](../../src/Freelancer/Client/Interface/KeyMap.cpp#L316) |
+| `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [KeyMap.cpp:326](../../src/Freelancer/Client/Interface/KeyMap.cpp#L326) |
+| `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [KeyMap.cpp:330](../../src/Freelancer/Client/Interface/KeyMap.cpp#L330) |
 
-As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([NNPreferences.cpp:694](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L694)).
+As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([NNPreferences.cpp:737](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L737)).
 
 Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([NNPreferences.cpp:70](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L70)).
 
@@ -158,24 +158,24 @@ Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `NnPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72), [NNPreferences.cpp:2129](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2129)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72), [NNPreferences.cpp:1985](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1985)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
-Read by `NnPreferences::LoadKeyList` ([NNPreferences.cpp:1650](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1650)): the three row lists are cleared, then the file is read.
+Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1514](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1514)): the three row lists are cleared, then the file is read.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1671](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1671) |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1673](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1673) |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1704](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1704) |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1718](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1718) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1534](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1534) |
+| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1536](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1536) |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1567](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1567) |
+| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1581](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1581) |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1728](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1728)).
+Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1592](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1592)).
 
 ### 2.2 `optlist.ini`
 
-Read by `NnPreferences::LoadOptList` ([NNPreferences.cpp:1969](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1969)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2186](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2186)). Three sections, each a list of `option` lines:
+Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1821](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1821)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2044](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2044)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -185,7 +185,7 @@ Read by `NnPreferences::LoadOptList` ([NNPreferences.cpp:1969](../../src/Freelan
 
 Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
 
-`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1904](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1904)):
+`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1754](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1754)):
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -197,13 +197,13 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 | 5 | int | `-1` | Preset range lower bound (only used for rows driven by the graphics preset, id `0x767`). |
 | 6 | int | `-1` | Preset range upper bound. |
 
-A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2264](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2264)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
+A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2124](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2124)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
 
 ---
 
 ## 3. `PerfOptions.ini` (user directory)
 
-Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp:462](../../src/Freelancer/Client/Core/PerfOptions.cpp#L462), called from [EngineInit.cpp:709](../../src/Freelancer/Client/Core/EngineInit.cpp#L709)) and rewritten by `SavePerfOptions` ([PerfOptions.cpp:574](../../src/Freelancer/Client/Core/PerfOptions.cpp#L574)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
+Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp:507](../../src/Freelancer/Client/Core/PerfOptions.cpp#L507), called from [EngineInit.cpp:403](../../src/Freelancer/Client/Core/EngineInit.cpp#L403)) and rewritten by `SavePerfOptions` ([PerfOptions.cpp:620](../../src/Freelancer/Client/Core/PerfOptions.cpp#L620)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
 
 The file is trusted only as a whole. It is rejected — all options revert to defaults and the first-run seeding (`optlist.ini` defaults plus the hardware probe) runs again — when:
 
@@ -237,38 +237,38 @@ depth_bpp= 24
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [PerfOptions.cpp:493](../../src/Freelancer/Client/Core/PerfOptions.cpp#L493) |
-| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [PerfOptions.cpp:495](../../src/Freelancer/Client/Core/PerfOptions.cpp#L495) |
-| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [PerfOptions.cpp:508](../../src/Freelancer/Client/Core/PerfOptions.cpp#L508) |
-| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [PerfOptions.cpp:526](../../src/Freelancer/Client/Core/PerfOptions.cpp#L526) |
-| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [PerfOptions.cpp:548](../../src/Freelancer/Client/Core/PerfOptions.cpp#L548) |
-| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [PerfOptions.cpp:553](../../src/Freelancer/Client/Core/PerfOptions.cpp#L553) |
-| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [PerfOptions.cpp:555](../../src/Freelancer/Client/Core/PerfOptions.cpp#L555) |
+| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [PerfOptions.cpp:538](../../src/Freelancer/Client/Core/PerfOptions.cpp#L538) |
+| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [PerfOptions.cpp:540](../../src/Freelancer/Client/Core/PerfOptions.cpp#L540) |
+| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [PerfOptions.cpp:553](../../src/Freelancer/Client/Core/PerfOptions.cpp#L553) |
+| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [PerfOptions.cpp:571](../../src/Freelancer/Client/Core/PerfOptions.cpp#L571) |
+| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [PerfOptions.cpp:593](../../src/Freelancer/Client/Core/PerfOptions.cpp#L593) |
+| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [PerfOptions.cpp:598](../../src/Freelancer/Client/Core/PerfOptions.cpp#L598) |
+| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [PerfOptions.cpp:600](../../src/Freelancer/Client/Core/PerfOptions.cpp#L600) |
 
-The defaults of `[Display]` are the values `InitializeEngine` sets before loading ([EngineInit.cpp:694](../../src/Freelancer/Client/Core/EngineInit.cpp#L694)). Command-line display switches are applied after the file ([Config.cpp:193](../../src/Freelancer/Client/Core/Config.cpp#L193)).
+The defaults of `[Display]` are the values `InitializeEngine` sets before loading ([EngineInit.cpp:393](../../src/Freelancer/Client/Core/EngineInit.cpp#L393)). Command-line display switches are applied after the file ([Config.cpp:194](../../src/Freelancer/Client/Core/Config.cpp#L194)).
 
 ### 3.2 Performance option keys
 
-The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). "Applied by" describes what the value does as implemented; the registry is [PerfOptions.cpp:288](../../src/Freelancer/Client/Core/PerfOptions.cpp#L288). Written back only for options that have been applied at least once; written with two decimals (`name = 0.50`).
+The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). "Applied by" describes what the value does as implemented; the registry is [PerfOptions.cpp:327](../../src/Freelancer/Client/Core/PerfOptions.cpp#L327). Written back only for options that have been applied at least once; written with two decimals (`name = 0.50`).
 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
-| `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([Mouse.cpp:1208](../../src/Freelancer/Client/Common/Mouse.cpp#L1208)) |
-| `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:456](../../src/Freelancer/Client/Core/RenderMgr.cpp#L456)) |
-| `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:465](../../src/Freelancer/Client/Core/RenderMgr.cpp#L465)) |
-| `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([RenderMgr.cpp:473](../../src/Freelancer/Client/Core/RenderMgr.cpp#L473)) |
-| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:172](../../src/Freelancer/Client/Core/PerfOptions.cpp#L172)) |
+| `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([Mouse.cpp:1456](../../src/Freelancer/Client/Common/Mouse.cpp#L1456)) |
+| `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:401](../../src/Freelancer/Client/Core/RenderMgr.cpp#L401)) |
+| `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:411](../../src/Freelancer/Client/Core/RenderMgr.cpp#L411)) |
+| `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([RenderMgr.cpp:420](../../src/Freelancer/Client/Core/RenderMgr.cpp#L420)) |
+| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:209](../../src/Freelancer/Client/Core/PerfOptions.cpp#L209)) |
 | `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
 | `Nebula` | 0x57d | Global nebula detail (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)) |
-| `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([PerfOptions.cpp:135](../../src/Freelancer/Client/Core/PerfOptions.cpp#L135)) |
+| `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([PerfOptions.cpp:172](../../src/Freelancer/Client/Core/PerfOptions.cpp#L172)) |
 | `Asteroids` | 0x57c | Global asteroid-field detail (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)) |
 | `space_dust_detail` | 0x57a | Stored unchanged (default `1.0`) as the space-dust detail |
-| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L716)) |
+| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)) |
 | `AtmosphereMaterialConfig` | 0x5c9 | Material-library global record 1 is enabled when `v > 0.999` |
 | `HUDAnimConfig` | 0x65e | Material-library global record 4 is enabled when `v > 0.999` |
-| `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([PerfOptions.cpp:255](../../src/Freelancer/Client/Core/PerfOptions.cpp#L255)) |
+| `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([PerfOptions.cpp:296](../../src/Freelancer/Client/Core/PerfOptions.cpp#L296)) |
 | `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability; otherwise forced to `0` |
-| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 ([PerfOptions.cpp:204](../../src/Freelancer/Client/Core/PerfOptions.cpp#L204)) |
+| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 ([PerfOptions.cpp:244](../../src/Freelancer/Client/Core/PerfOptions.cpp#L244)) |
 | `sound_max_dist_scale` | 0x77a | Stored (sound distance scale slot) |
 | `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))` |
 | `USE_3D_SOUNDS` | 0x77e | Stored (3D-sound slot) |
@@ -277,7 +277,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `audio_sfx` | 0x538 | Effects volume |
 | `audio_interface` | 0x583 | Interface-sound volume |
 | `audio_voice` | 0x581 | Voice volume |
-| `rtc_performance` | 0x656 | Passed to `RtcSlider::set_slider` (real-time-cutscene performance) |
+| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance) |
 | `general_graphics` | – | Stored as an integer (`ftol`); follows the graphics preset slider |
 | `advanced_graphics` | – | Flag: `v != 0` |
 | `default_graphics` | – | Stored as an integer (`ftol`); machine-probe result (see below) |
@@ -292,10 +292,10 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 ### 3.3 First-run seeding
 
-Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2186](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2186), retail `FUN_004a9380`), in this order:
+Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2044](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2044), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `PrefOption::ParseLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2193](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2193)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2051](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2051)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
 Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.
@@ -304,7 +304,7 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 
 ## 4. `Freelancer.ini` client keys
 
-`Freelancer.ini` is opened from the **current directory** by name; there is no command-line override of the path ([Config.cpp:47](../../src/Freelancer/Client/Core/Config.cpp#L47)). The same file also carries server, resource and data sections documented in [freelancer-ini.md](freelancer-ini.md); this section lists only what the client's start-up code reads. The client reads the file at least three times, in this order: `DisplaySettings::LoadStartupConfig`, `CLoginMgr::LoadConfig` (both in `WinMain`), then `LoadClientIniData` during engine initialisation.
+`Freelancer.ini` is opened from the **current directory** by name; there is no command-line override of the path ([Config.cpp:47](../../src/Freelancer/Client/Core/Config.cpp#L47)). The same file also carries server, resource and data sections documented in [freelancer-ini.md](freelancer-ini.md); this section lists only what the client's start-up code reads. The client reads the file at least three times, in this order: `DisplaySettings::LoadStartupConfig`, `CLoginMgr::LoadConfig` (both in `WinMain`), then `LoadClientINIData` during engine initialisation.
 
 ### 4.1 Start-up (`DisplaySettings::LoadStartupConfig`, [Config.cpp:40](../../src/Freelancer/Client/Core/Config.cpp#L40))
 
@@ -317,34 +317,34 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 
 Command-line tokens `+Q`/`-Q` (quick start) and `+X`/`-X` (floating-point exception trap) are read in the same function; they are not INI keys.
 
-### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [LoginMgr.cpp:1495](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1495))
+### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [LoginMgr.cpp:1530](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1530))
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [LoginMgr.cpp:1513](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1513) |
-| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [LoginMgr.cpp:1527](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1527) |
-| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [LoginMgr.cpp:1538](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1538) |
-| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | UDP port of the list server (DirectPlay 8). Not validated; the library uses its low 16 bits. | [LoginMgr.cpp:1542](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1542) |
-| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [LoginMgr.cpp:1554](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1554) |
-| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [LoginMgr.cpp:1558](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1558) |
-| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [LoginMgr.cpp:1562](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1562) |
+| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [LoginMgr.cpp:1548](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1548) |
+| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [LoginMgr.cpp:1562](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1562) |
+| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [LoginMgr.cpp:1573](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1573) |
+| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | UDP port of the list server (DirectPlay 8). Not validated; the library uses its low 16 bits. | [LoginMgr.cpp:1577](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1577) |
+| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [LoginMgr.cpp:1589](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1589) |
+| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [LoginMgr.cpp:1593](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1593) |
+| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [LoginMgr.cpp:1597](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1597) |
 
 `[Login]` is not present in the stock `Freelancer.ini`; it exists for auto-login. If the file cannot be read at all, `LoadConfig` returns silently and every default stays.
 
 ### 4.3 Data file loads
 
-Read by `LoadClientIniData` ([DataConfigProgress.cpp:172](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L172)). For each `[Data]` line below the value is a path. All of them except `fonts`, `rich_fonts` and `intro` (resolved by their own loader) are resolved with `GetFileSysPath(value, Data root)` first. Each key is read once per occurrence; **repeating a key loads another file** into the same registry (they accumulate). Other `[Data]` keys (archetypes, universe, ...) are handled by other modules ([freelancer-ini.md](freelancer-ini.md)).
+Read by `LoadClientINIData` ([DataConfigProgress.cpp:174](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L174)). For each `[Data]` line below the value is a path. All of them except `fonts`, `rich_fonts` and `intro` (resolved by their own loader) are resolved with `GetFileSysPath(value, Data root)` first. Each key is read once per occurrence; **repeating a key loads another file** into the same registry (they accumulate). Other `[Data]` keys (archetypes, universe, ...) are handled by other modules ([freelancer-ini.md](freelancer-ini.md)).
 
 | Section | Key | Loader | Format documented in |
 |---|---|---|---|
 | `[Data]` | `fonts` | `LoadFonts` | [section 5.1](#51-fonts-file-truetype) |
-| `[Data]` | `rich_fonts` | `LoadRichFontsFromIni` | [section 5.2](#52-rich-fonts-file) |
-| `[Data]` | `sounds` | `LoadClientSoundArchIni` | [client-audio-misc.md](client-audio-misc.md#1-sound-archetypes-sound) |
-| `[Data]` | `voices` | `LoadClientVoicesIni` | [client-audio-misc.md](client-audio-misc.md#2-voice-profiles-voice-sound) |
-| `[Data]` | `effects` | `EffectArchLoadIni` | [client-world-fx.md](client-world-fx.md); `[EffectType]`/`[EffectLOD]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod) |
+| `[Data]` | `rich_fonts` | `LoadRichFontsFromINI` | [section 5.2](#52-rich-fonts-file) |
+| `[Data]` | `sounds` | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md#1-sound-archetypes-sound) |
+| `[Data]` | `voices` | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md#2-voice-profiles-voice-sound) |
+| `[Data]` | `effects` | `EffectArchLoadINI` | [client-world-fx.md](client-world-fx.md); `[EffectType]`/`[EffectLOD]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod) |
 | `[Data]` | `effect_shapes` | queued, loaded at the end of engine start-up as a shape DB | [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape) |
 | `[Data]` | `debris` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md#6-debris-debris) |
-| `[Data]` | `intro` | `LoadIntroConfigFromIni` | [section 8](#8-intro-screen-configuration-data-intro) |
+| `[Data]` | `intro` | `LoadIntroConfigFromINI` | [section 8](#8-intro-screen-configuration-data-intro) |
 | `[Data]` | `HUD` | path stored; elements created when the player enters space | [client-ui-config-windows.md](client-ui-config-windows.md#4-hudini) |
 | `[Data]` | `igraph` | `GraphLibraryLoad` | [client-audio-misc.md](client-audio-misc.md#8-graph-library-igraph) |
 | `[Resources]` | `DLL` (repeated) | `LoadLibraryA` of each resource DLL, in order | [freelancer-ini.md](freelancer-ini.md) |
@@ -357,25 +357,25 @@ For `[Resources] DLL` a failed `LoadLibrary` logs an error but the slot is kept 
 
 ### 5.1 Fonts file (`[TrueType]`)
 
-`[Data] fonts = ...` (for example `fonts\fonts.ini`). Loaded by `LoadFonts` ([FontImp.cpp:542](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L542)). One `[TrueType]` section per named font (other sections ignored).
+`[Data] fonts = ...` (for example `fonts\fonts.ini`). Loaded by `LoadFonts` ([FontImp.cpp:577](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L577)). One `[TrueType]` section per named font (other sections ignored).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string (≤127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins ([FontImp.cpp:628](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L628)). | [FontImp.cpp:567](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L567) |
-| `font` | string (≤127 chars) | empty | GDI face name. | [FontImp.cpp:580](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L580) |
-| `fixed_height` | number | `0.0` | Font height; the font is created non-bold, non-italic, non-underlined. Meaning of `0` is up to the font code; not validated. | [FontImp.cpp:593](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L593) |
+| `nickname` | string (≤127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins ([FontImp.cpp:665](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L665)). | [FontImp.cpp:603](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L603) |
+| `font` | string (≤127 chars) | empty | GDI face name. | [FontImp.cpp:616](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L616) |
+| `fixed_height` | number | `0.0` | Font height; the font is created non-bold, non-italic, non-underlined. Meaning of `0` is up to the font code; not validated. | [FontImp.cpp:629](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L629) |
 
 A font that cannot be created logs `failed to create FONT font <nickname>` and is skipped from the count; loading continues.
 
 ### 5.2 Rich fonts file
 
-`[Data] rich_fonts = ...`. Loaded by `LoadRichFontsFromIni` ([RichFonts.cpp:49](../../src/Freelancer/Client/Common/Fonts/RichFonts.cpp#L49)); defines the 32 numbered fonts and the text styles used by rich-text windows.
+`[Data] rich_fonts = ...`. Loaded by `LoadRichFontsFromINI` ([RichFonts.cpp:50](../../src/Freelancer/Client/Common/Fonts/RichFonts.cpp#L50)); defines the 32 numbered fonts and the text styles used by rich-text windows.
 
 `[TrueType]` (repeated; each `font` line defines one numbered font):
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index `0 ... 31` is accepted; larger indices are silently ignored. Size is an integer. Always non-bold, non-italic, non-underlined. | [RichFonts.cpp:81](../../src/Freelancer/Client/Common/Fonts/RichFonts.cpp#L81) |
+| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index `0 ... 31` is accepted; larger indices are silently ignored. Size is an integer. Always non-bold, non-italic, non-underlined. | [RichFonts.cpp:80](../../src/Freelancer/Client/Common/Fonts/RichFonts.cpp#L80) |
 
 `[Style]` (repeated; one text style per section; the style is registered at the end of the section):
 
@@ -395,21 +395,21 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 ## 6. Mouse cursors: `mouse.ini`
 
-Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp:839](../../src/Freelancer/Client/Common/Mouse.cpp#L839)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are parsed but not stored. Cursor names are looked up case-insensitively; the code asks for `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral` ([Mouse.cpp:1147](../../src/Freelancer/Client/Common/Mouse.cpp#L1147)). A cursor that does not exist logs `missing cursor`.
+Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp:1013](../../src/Freelancer/Client/Common/Mouse.cpp#L1013)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are parsed but not stored. Cursor names are looked up case-insensitively; the code asks for `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral` ([Mouse.cpp:1388](../../src/Freelancer/Client/Common/Mouse.cpp#L1388)). A cursor that does not exist logs `missing cursor`.
 
 `[Cursor]` (repeated). Keys that come **before** `nickname` in a section are skipped, and a section without `nickname` is dropped, so write `nickname` first.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string | none | Cursor name. | [Mouse.cpp:867](../../src/Freelancer/Client/Common/Mouse.cpp#L867) |
-| `shape` | string (≤23 chars) | empty | Name of a shape from the `[Shape]` entries of the same file. | [Mouse.cpp:892](../../src/Freelancer/Client/Common/Mouse.cpp#L892) |
-| `hotspot` | number, number | `0, 0` | Offset of the click point in pixels. | [Mouse.cpp:906](../../src/Freelancer/Client/Common/Mouse.cpp#L906) |
-| `blend` | number → int | `1` | Blend mode: `0` = alpha blending off; `1 ... 5` choose one of five source/destination blend-factor pairs; any other value uses the default pair. | [Mouse.cpp:912](../../src/Freelancer/Client/Common/Mouse.cpp#L912), [Mouse.cpp:781](../../src/Freelancer/Client/Common/Mouse.cpp#L781) |
-| `color` | number ×4 | `255,255,255,255` | R, G, B, A, each clamped to `0 ... 255`; an alpha of `0` is replaced by `255`. | [Mouse.cpp:916](../../src/Freelancer/Client/Common/Mouse.cpp#L916) |
-| `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. Not validated (a frame count of `0` with a non-zero fps divides by zero). | [Mouse.cpp:929](../../src/Freelancer/Client/Common/Mouse.cpp#L929), [Mouse.cpp:636](../../src/Freelancer/Client/Common/Mouse.cpp#L636) |
-| `angle` | number | `0` | Initial rotation in radians. | [Mouse.cpp:944](../../src/Freelancer/Client/Common/Mouse.cpp#L944) |
-| `spin` | number | `0` | Rotation speed in radians per second; when non-zero the angle becomes `time * spin`. | [Mouse.cpp:948](../../src/Freelancer/Client/Common/Mouse.cpp#L948) |
-| `scale` | number | `1.0` | Size multiplier. | [Mouse.cpp:952](../../src/Freelancer/Client/Common/Mouse.cpp#L952) |
+| `nickname` | string | none | Cursor name. | [Mouse.cpp:1041](../../src/Freelancer/Client/Common/Mouse.cpp#L1041) |
+| `shape` | string (≤23 chars) | empty | Name of a shape from the `[Shape]` entries of the same file. | [Mouse.cpp:1066](../../src/Freelancer/Client/Common/Mouse.cpp#L1066) |
+| `hotspot` | number, number | `0, 0` | Offset of the click point in pixels. | [Mouse.cpp:1080](../../src/Freelancer/Client/Common/Mouse.cpp#L1080) |
+| `blend` | number → int | `1` | Blend mode: `0` = alpha blending off; `1 ... 5` choose one of five source/destination blend-factor pairs; any other value uses the default pair. | [Mouse.cpp:1086](../../src/Freelancer/Client/Common/Mouse.cpp#L1086), [Mouse.cpp:954](../../src/Freelancer/Client/Common/Mouse.cpp#L954) |
+| `color` | number ×4 | `255,255,255,255` | R, G, B, A, each clamped to `0 ... 255`; an alpha of `0` is replaced by `255`. | [Mouse.cpp:1090](../../src/Freelancer/Client/Common/Mouse.cpp#L1090) |
+| `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. Not validated (a frame count of `0` with a non-zero fps divides by zero). | [Mouse.cpp:1103](../../src/Freelancer/Client/Common/Mouse.cpp#L1103), [Mouse.cpp:806](../../src/Freelancer/Client/Common/Mouse.cpp#L806) |
+| `angle` | number | `0` | Initial rotation in radians. | [Mouse.cpp:1118](../../src/Freelancer/Client/Common/Mouse.cpp#L1118) |
+| `spin` | number | `0` | Rotation speed in radians per second; when non-zero the angle becomes `time * spin`. | [Mouse.cpp:1122](../../src/Freelancer/Client/Common/Mouse.cpp#L1122) |
+| `scale` | number | `1.0` | Size multiplier. | [Mouse.cpp:1126](../../src/Freelancer/Client/Common/Mouse.cpp#L1126) |
 
 ---
 
@@ -417,7 +417,7 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 
 ### 7.1 `cameras.ini`
 
-Fixed name `cameras.ini` ([SpaceApp.cpp:502](../../src/Freelancer/Client/Space/SpaceApp.cpp#L502)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
+Fixed name `cameras.ini` ([SpaceApp.cpp:528](../../src/Freelancer/Client/Space/SpaceApp.cpp#L528)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
 
 | Section | Camera |
 |---|---|
@@ -428,78 +428,78 @@ Fixed name `cameras.ini` ([SpaceApp.cpp:502](../../src/Freelancer/Client/Space/S
 | `[RearViewCamera]` | rear-view camera |
 | `[DeathCamera]` | camera used after the player's ship is destroyed |
 
-An unknown section name logs `Unknown camera type?` and the section is skipped. Every key goes to `SetProperty(name, value)`; a key that is not recognised logs `unknown property` and loading continues. Recognised keys (the same four for every camera; only the first parameter of the value is used and it is converted with `atof`, [SpaceCamera.cpp:840](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L840)):
+An unknown section name logs `Unknown camera type?` and the section is skipped. Every key goes to `SetProperty(name, value)`; a key that is not recognised logs `unknown property` and loading continues. Recognised keys (the same four for every camera; only the first parameter of the value is used and it is converted with `atof`, [SpaceCamera.cpp:901](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L901)):
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `fovx` | number | camera-specific | **Full** horizontal field of view in degrees; the code halves it. Recomputes the vertical field for the current aspect ratio. | [SpaceCamera.cpp:843](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L843) |
-| `fovy` | number | camera-specific | **Full** vertical field of view in degrees (halved by the code); the horizontal angle follows from the aspect ratio. | [SpaceCamera.cpp:863](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L863) |
-| `znear` | number | camera-specific | Near clipping distance. | [SpaceCamera.cpp:882](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L882) |
-| `zfar` | number | camera-specific | Far clipping distance. | [SpaceCamera.cpp:887](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L887) |
+| `fovx` | number | camera-specific | **Full** horizontal field of view in degrees; the code halves it. Recomputes the vertical field for the current aspect ratio. | [SpaceCamera.cpp:904](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L904) |
+| `fovy` | number | camera-specific | **Full** vertical field of view in degrees (halved by the code); the horizontal angle follows from the aspect ratio. | [SpaceCamera.cpp:925](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L925) |
+| `znear` | number | camera-specific | Near clipping distance. | [SpaceCamera.cpp:944](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L944) |
+| `zfar` | number | camera-specific | Far clipping distance. | [SpaceCamera.cpp:949](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L949) |
 
-Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) additionally remember the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp:1039](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp#L1039)).
+Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) additionally remember the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp:1153](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp#L1153)).
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1825](../../src/Freelancer/Client/Common/CliArch.cpp#L1825), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:84](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L84)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
+The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1105](../../src/Freelancer/Client/Common/CliArch.cpp#L1105), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
 
-**First person** — `FFirstPersonCamera::Load` ([FirstPersonCamera.cpp:490](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L490)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
+**First person** — `CFirstPersonCamera::Load` ([FirstPersonCamera.cpp:470](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L470)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. | [FirstPersonCamera.cpp:516](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L516) |
-| `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. | [FirstPersonCamera.cpp:531](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L531) |
-| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Maximum head turn: horizontal and vertical angle (degrees; not validated). These two values are global to the cockpit camera. | [FirstPersonCamera.cpp:545](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L545) |
+| `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. | [FirstPersonCamera.cpp:495](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L495) |
+| `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. | [FirstPersonCamera.cpp:510](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L510) |
+| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Maximum head turn: horizontal and vertical angle (degrees; not validated). These two values are global to the cockpit camera. | [FirstPersonCamera.cpp:524](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L524) |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
-**Third person** — `FThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:879](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L879)). No key is read. A `[ThirdPerson]` section logs `obsolete`; the chase-camera parameters come from the ship archetype (section 7.3). The same 4:3 check applies.
+**Third person** — `CThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:960](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L960)). No key is read. A `[ThirdPerson]` section logs `obsolete`; the chase-camera parameters come from the ship archetype (section 7.3). The same 4:3 check applies.
 
-**Turret** — `FTurretCamera::Load` ([TurretCamera.cpp:322](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L322)). `[Turret]` logs `obsolete`.
-
-| Section | Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `[TurretCamera]` | `tether` | number ×3 | `0, 5, 25` | Camera offset from the turret mount (x, y, z). | [TurretCamera.cpp:350](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L350) |
-| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Yaw rotation speed. | [TurretCamera.cpp:358](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L358) |
-| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Pitch rotation speed. | [TurretCamera.cpp:362](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L362) |
-| `[TurretCamera]` | `accel_speed` | number | `5.0` | Smoothing/acceleration rate of the camera follow. | [TurretCamera.cpp:366](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L366) |
-
-**Rear view** — `FRearViewCamera::Load` ([RearViewCamera.cpp:101](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp#L101)). `[RearView]` logs `obsolete`.
+**Turret** — `CTurretCamera::Load` ([TurretCamera.cpp:439](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L439)). `[Turret]` logs `obsolete`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[RearViewCamera]` | `view_position` | number ×3 | `0, 5, 20` | Camera position behind the ship (x, y, z). A missing component reads as `0`. | [RearViewCamera.cpp:129](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp#L129) |
+| `[TurretCamera]` | `tether` | number ×3 | `0, 5, 25` | Camera offset from the turret mount (x, y, z). | [TurretCamera.cpp:467](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L467) |
+| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Yaw rotation speed. | [TurretCamera.cpp:475](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L475) |
+| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Pitch rotation speed. | [TurretCamera.cpp:479](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L479) |
+| `[TurretCamera]` | `accel_speed` | number | `5.0` | Smoothing/acceleration rate of the camera follow. | [TurretCamera.cpp:483](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L483) |
+
+**Rear view** — `CRearViewCamera::Load` ([RearViewCamera.cpp:97](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp#L97)). `[RearView]` logs `obsolete`.
+
+| Section | Key | Type | Default | Meaning / allowed values | Source |
+|---|---|---|---|---|---|
+| `[RearViewCamera]` | `view_position` | number ×3 | `0, 5, 20` | Camera position behind the ship (x, y, z). A missing component reads as `0`. | [RearViewCamera.cpp:125](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp#L125) |
 
 ### 7.3 Ship archetype camera keys
 
-The chase (third-person) camera is tuned per ship in the ship archetype (`shiparch.ini` entries, read by the client's `FCliShip::ReadUnknown`, [CliArch.cpp:1808](../../src/Freelancer/Client/Common/CliArch.cpp#L1808)). The angle clamp is in [CliArch.cpp:47](../../src/Freelancer/Client/Common/CliArch.cpp#L47) (`ShipCameraClampTurnAngle`, called from `FCliShip::ReadUnknown`).
+The chase (third-person) camera is tuned per ship in the ship archetype (`shiparch.ini` entries, read by the client's `CCliShipArchetype::Read`, [CliArch.cpp:1088](../../src/Freelancer/Client/Common/CliArch.cpp#L1088)). The angle clamp is in [CliArch.cpp:43](../../src/Freelancer/Client/Common/CliArch.cpp#L43) (`ShipCameraClampTurnAngle`, called from `CCliShipArchetype::Read`).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `cockpit` | string | empty | Cockpit file for the ship (section 7.2). | [CliArch.cpp:1825](../../src/Freelancer/Client/Common/CliArch.cpp#L1825) |
-| `camera_offset` | number, number | `0, 0` | Two parameters, stored as `camera_offset[0]`, `camera_offset[1]`; the chase camera builds its look offset as `{0, camera_offset[0], camera_offset[1]}` (y and z). Not validated. | [CliArch.cpp:1837](../../src/Freelancer/Client/Common/CliArch.cpp#L1837), [ThirdPersonCamera.h:60](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.h#L60) |
-| `camera_angular_slerp_multiplier` | number | `0.04` | Orientation-follow multiplier. | [CliArch.cpp:1844](../../src/Freelancer/Client/Common/CliArch.cpp#L1844) |
-| `camera_angular_acceleration` | number | `0.07` | Orientation-follow acceleration. | [CliArch.cpp:1850](../../src/Freelancer/Client/Common/CliArch.cpp#L1850) |
-| `camera_horizontal_turn_angle` | number (degrees) | `0.2` (stored value, radians) | Clamped to `0 ... 90` (a negative value becomes `0`, above 90 becomes `90`), then converted to radians. | [CliArch.cpp:1856](../../src/Freelancer/Client/Common/CliArch.cpp#L1856), [CliArch.cpp:47](../../src/Freelancer/Client/Common/CliArch.cpp#L47) |
-| `camera_vertical_turn_up_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1862](../../src/Freelancer/Client/Common/CliArch.cpp#L1862) |
-| `camera_vertical_turn_down_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1868](../../src/Freelancer/Client/Common/CliArch.cpp#L1868) |
-| `camera_turn_look_ahead_slerp_amount` | number | `0.5` | Stored unchanged. | [CliArch.cpp:1874](../../src/Freelancer/Client/Common/CliArch.cpp#L1874) |
+| `cockpit` | string | empty | Cockpit file for the ship (section 7.2). | [CliArch.cpp:1105](../../src/Freelancer/Client/Common/CliArch.cpp#L1105) |
+| `camera_offset` | number, number | `0, 0` | Two parameters, stored as `camera_offset[0]`, `camera_offset[1]`; the chase camera builds its look offset as `{0, camera_offset[0], camera_offset[1]}` (y and z). Not validated. | [CliArch.cpp:1117](../../src/Freelancer/Client/Common/CliArch.cpp#L1117), [ThirdPersonCamera.h:42](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.h#L42) |
+| `camera_angular_slerp_multiplier` | number | `0.04` | Orientation-follow multiplier. | [CliArch.cpp:1124](../../src/Freelancer/Client/Common/CliArch.cpp#L1124) |
+| `camera_angular_acceleration` | number | `0.07` | Orientation-follow acceleration. | [CliArch.cpp:1130](../../src/Freelancer/Client/Common/CliArch.cpp#L1130) |
+| `camera_horizontal_turn_angle` | number (degrees) | `0.2` (stored value, radians) | Clamped to `0 ... 90` (a negative value becomes `0`, above 90 becomes `90`), then converted to radians. | [CliArch.cpp:1136](../../src/Freelancer/Client/Common/CliArch.cpp#L1136), [CliArch.cpp:43](../../src/Freelancer/Client/Common/CliArch.cpp#L43) |
+| `camera_vertical_turn_up_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1142](../../src/Freelancer/Client/Common/CliArch.cpp#L1142) |
+| `camera_vertical_turn_down_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1148](../../src/Freelancer/Client/Common/CliArch.cpp#L1148) |
+| `camera_turn_look_ahead_slerp_amount` | number | `0.5` | Stored unchanged. | [CliArch.cpp:1154](../../src/Freelancer/Client/Common/CliArch.cpp#L1154) |
 
-Defaults are the values set by the `FCliShip` constructor ([CliArch.cpp:1789](../../src/Freelancer/Client/Common/CliArch.cpp#L1789)). The other client ship keys read in the same function (`bay_doors_open_snd`, `bay_doors_close_snd`, `pilot_mesh`) are IDs created from a name with `CreateID`.
+Defaults are the values set by the `CCliShipArchetype` constructor ([CliArch.cpp:1069](../../src/Freelancer/Client/Common/CliArch.cpp#L1069)). The other client ship keys read in the same function (`bay_doors_open_snd`, `bay_doors_close_snd`, `pilot_mesh`) are IDs created from a name with `CreateID`.
 
 ---
 
 ## 8. Intro screen configuration: `[Data] intro`
 
-`LoadIntroConfigFromIni` ([DataConfigProgress.cpp:60](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L60)); path resolved against Data. A missing file leaves everything empty. Only `[Images]` is read.
+`LoadIntroConfigFromINI` ([DataConfigProgress.cpp:61](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L61)); path resolved against Data. A missing file leaves everything empty. Only `[Images]` is read.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TgaPath` | string (≤63 chars) | empty | Directory/prefix of the intro images. | [DataConfigProgress.cpp:77](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L77) |
-| `ScreenType` | string (≤63) | empty | Image name for the type screen. | [DataConfigProgress.cpp:79](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L79) |
-| `ScreenExit` | string (≤63) | empty | Exit screen image. | [DataConfigProgress.cpp:81](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L81) |
-| `ScreenReset` | string (≤63) | empty | Reset screen image. | [DataConfigProgress.cpp:83](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L83) |
-| `Screen1` ... `Screen4` | string (≤63) | empty | The four selectable intro screens (the code picks a base index 0, 1 or 2 at random after loading). | [DataConfigProgress.cpp:85](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L85) |
-| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. | [DataConfigProgress.cpp:93](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L93) |
+| `TgaPath` | string (≤63 chars) | empty | Directory/prefix of the intro images. | [DataConfigProgress.cpp:78](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L78) |
+| `ScreenType` | string (≤63) | empty | Image name for the type screen. | [DataConfigProgress.cpp:80](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L80) |
+| `ScreenExit` | string (≤63) | empty | Exit screen image. | [DataConfigProgress.cpp:82](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L82) |
+| `ScreenReset` | string (≤63) | empty | Reset screen image. | [DataConfigProgress.cpp:84](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L84) |
+| `Screen1` ... `Screen4` | string (≤63) | empty | The four selectable intro screens (the code picks a base index 0, 1 or 2 at random after loading). | [DataConfigProgress.cpp:86](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L86) |
+| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. | [DataConfigProgress.cpp:94](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L94) |
 
 Any other key logs `unknown ini parameter`. A key that is absent keeps its previous value, so the file can be loaded more than once.

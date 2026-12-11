@@ -29,7 +29,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 
 ### The dedicated server
 
-`FLServer.exe` runs a list thread (`GunThreadProc`, `0x0040afc0`) only when the server is published on the Internet. Once a second, under the application lock `GAppMutex`, it:
+`FLServer.exe` runs a list thread (`GunThreadProc`, `0x0040afc0`) only when the server is published on the Internet. Once a second, under the application lock `g_AppMutex`, it:
 
 1. creates the wrapper when there is none, with the library path `..\exe\gundll.dll`, the `AppGUID` of `freelancer.ini`, the `[ListServer]` host and port, and the server version as decimal text;
 2. calls `Update` and `DispatchQueue` (DALib's wrapper is the reader);

@@ -35,11 +35,11 @@ Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`
 2. It calls `DataConfig::Startup`, which loads the `[Data]` files of `freelancer.ini`. When that succeeds, it reads the world settings, creates the controllers of `[Initial SP DLLs]` or `[Initial MP DLLs]` (GameSupport, SpaceSupport, BaseSupport and others in `Content.dll`), loads the saved world state in multiplayer and starts its subsystems.
 3. On both paths it calls `IClient::Startup` (slot 10) with the maximum players and the port. In rpclocal this loads the exe and fetches the real `IClient`. The result is not tested: `IServerImpl::Startup` returns whether `DataConfig::Startup` succeeded.
 
-Important fields of `SStartupInfo` (size `0x214`): `+0x000` module path (`0x104` bytes), `+0x208` maximum players, `+0x210` `bAllowPvp` and `+0x211` `bAllowNewPlayers`. The server uses them for damage between players and for account creation.
+Important fields of `SStartupInfo` (size `0x214`): `+0x000` module path (`0x104` bytes), `+0x208` maximum players, `+0x210` `AllowPvp` and `+0x211` `AllowNewPlayers`. The server uses them for damage between players and for account creation.
 
 `Update` in Server is only a heartbeat. `ElapseTime` pushes the physics.
 
-Initial state in single player: `Restart.fl` is assembled from the `NewPlayer.fl` template next to the exe and the `initialworld.ini` of the current `DATA`. It is then reused. Changing the DATA set does not recreate it. Jump-hole locks are stored in `[locked_gates]` and `[mPlayer]` and belong to a particular set of missions. Static objects are indestructible because of their `SUBOBJ_ID_ROOT` hull, which comes from `CEqObj::inst_to_subobj_id`.
+Initial state in single player: `Restart.fl` is assembled from the `NewPlayer.fl` template next to the exe and the `initialworld.ini` of the current `DATA`. It is then reused. Changing the DATA set does not recreate it. Jump-hole locks are stored in `[locked_gates]` and `[mPlayer]` and belong to a particular set of missions. Static objects are indestructible because of their `SUBOBJ_ID_ROOT` hull, which comes from `CEqObj::InstToSubobjID`.
 
 ## Single player: how the client connects to the server
 
@@ -100,9 +100,9 @@ Rules for network packets:
 
 - Only the field codecs define the wire format. The VC6 container layout, the structure padding and the pointers do not reach the network. The decomp's containers are modern STL, with serialisation per element.
 - Quirks of the original that are kept on purpose:
-  - The length of the second block of the dialog (`FmtStr::flatten`) is declared, but the copy uses the length of the first.
+  - The length of the second block of the dialog (`FmtStr::Flatten`) is declared, but the copy uses the length of the first.
   - When a deal is accepted, the identifier is written into the incoming buffer and not read from it.
-  - The capacity of the character name differs: 24 characters in `RemoteClient`, 64 in `RemoteServer`. The decomp's packet has the 64 characters the client's sender fills; the decoder, which runs on the server, copies at most 24, as `RemoteClient` does (`SCreateCharacterInfo::Name`).
+  - The capacity of the character name differs: 24 characters in `RemoteClient`, 64 in `RemoteServer`. The decomp's packet has the 64 characters the client's sender fills; the decoder, which runs on the server, copies at most 24, as `RemoteClient` does (`CreateCharacterInfo::Name`).
   - In the receive loop of `RemoteClient` the pointer advances only by the header.
 - Buffer COMMON packets distinguish borrowing, transfer of ownership and copying. The length and the content go on the wire.
 
@@ -115,14 +115,14 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 - **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, …). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
 - **Threads.**
   - The start-up thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
-  - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `GServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
+  - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `g_ServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
   - The "gun" thread drives `CGunWrapper` (the registration with the list server) once a second. It runs only if publishing is enabled. See [gundll.md](gundll.md).
   - The shutdown thread runs `IServerImpl::Shutdown` while a modal wait dialog is shown.
   - `LockServer` and `UnlockServer` serialise the access of the UI thread to the Server.dll data.
 - **Configuration.** The settings dialog stores `FLServer.cfg` in the user directory (binary, no padding): the version (3 is written), server name (UTF-16), description, password, "Allow New Players", "Internet Accessible", maximum players 1..128, and "Allow Players to Harm Other Players" (since version 3). The `/C` command-line switch accepts the saved settings without showing the dialog.
 - **Log.** `ServerLogf(ErrorCode, fmt, …)` filters by level (low nibble) and category. It writes to `OutputDebugString`, the console, an optional file and, for levels 0 and 1, to `c:\fl-server-errors.log`. It is installed as the DACOM `FDUMP` hook for the lifetime of the console, and it is passed to `RemoteClient` through `SetServerLogFunction`.
 - **Crash report.** An unhandled exception closes the DP session and starts `dw15.exe` with a shared block. The client filter in `freelancer.exe` does the same. The code exists twice, with no shared library.
-- **Chat.** The chat windows (account, system, the whole universe) send `IServerImpl::SubmitChat` with a two-node rich-text list in `BinaryRDLWriter`. The receive hooks are installed at initialisation.
+- **Chat.** The chat windows (account, system, the whole universe) send `IServerImpl::SubmitChat` with a two-node rich-text list in `CBinaryRDLWriter`. The receive hooks are installed at initialisation.
 - **Code that the original builds but never calls** is not rebuilt, or is rebuilt as a class only. This covers the "Server Settings" dialog (130), the second `motd.dat` loader and two `CFLServerApp` functions. `CCreateAccountDlg` and `CServerInfoDlg` exist as classes with no constructors in the call graph.
 - **Header split.** `IServer.h` (`IServer`, `IChatServer`, chat hooks) and `IServerImpl.h` (the `IServerImpl` of Server.dll) are separate, so that MFC code does not pull in Freelancer's `CObject` and the DX8 headers. `Pub.h` must not include `IServerImpl.h`, because rpclocal declares its own `IServerImpl`.
 

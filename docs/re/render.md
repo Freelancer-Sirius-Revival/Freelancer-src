@@ -76,10 +76,10 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 Things to know before editing RP9 code:
 
-- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`FRp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The decomp needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
+- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`Rp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The decomp needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
 - **States.** Requests for render and texture-stage states are deferred and merged in `FlushDrawState` before every draw, as in the original. `GetPipelineState` reads a separate mirror and does not read the queue. The light manager (`StateCache`) works as in the original: light entries, a pool of 64 indices and a deferred `LightEnable`.
-- **Vertex buffers.** `CreateVb` with the pool flag returns buffers by FVF from the shared pool of `IVertexBufferManager` (a `DISCARD` / `NOOVERWRITE` ring). The index buffer for `DrawIndexedPrimitiveVb` is an internal scratch IB. It is not the one `CreateIb` creates.
-- **Draw.** Slots 69–72 (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVb`, `DrawIndexedPrimitiveVb`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
+- **Vertex buffers.** `CreateVB` with the pool flag returns buffers by FVF from the shared pool of `IVertexBufferManager` (a `DISCARD` / `NOOVERWRITE` ring). The index buffer for `DrawIndexedPrimitiveVB` is an internal scratch IB. It is not the one `CreateIB` creates.
+- **Draw.** Slots 69–72 (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVB`, `DrawIndexedPrimitiveVB`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
 
 ## RendComp: renderer and meshes
 
@@ -91,13 +91,13 @@ Mesh drawing is a single chain: `IRenderer` slot 7, then `IRenderComponent` slot
 
 Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIGHTS`) is zero, it calls `SetWorld(world)`. Otherwise it computes `view × world` through `3DMathEngine` (`x86math.dll`) and calls `SetModelview`.
 
-The material is found by the CRC of its name in `IMaterialLibrary` (`FindMaterialByCrc`, which does not create one). When the plugin claims an archetype, it loads `Texture library` and `Material library` from the same UTF.
+The material is found by the CRC of its name in `IMaterialLibrary` (`FindMaterialByCRC`, which does not create one). When the plugin claims an archetype, it loads `Texture library` and `Material library` from the same UTF.
 
 Who draws GPU primitives:
 
-- `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to pipeline slot 72 (`DrawIndexedPrimitiveVb`). If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
+- `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to pipeline slot 72 (`DrawIndexedPrimitiveVB`). If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
-- The submit context is the structure `FMaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
+- The submit context is the structure `MaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
 
 ### Mesh formats read by RendComp
 
@@ -125,7 +125,7 @@ The module does not decode files. Shading reads TGA and DDS, and the decoded ras
 
 `Draw` computes UVs for a pair of rectangles. For each tile it calls the cdecl callback of the client (`FBigImageDrawTile`: handle, packed ARGB, 4 screen coordinates with a shift of `-0.5`, 8 UVs). The 2D batcher of the client does the drawing.
 
-The creation descriptor is `FBigImageDesc` (0x2C bytes). It is not the common 0x14-byte `AGGDESC`. See `src/include/XImage/XImage.h`. `IBigImage2` has 12 slots, and `IBigImage` is the same object. In the client, `Intro` (logo) and `RichDisplay` use it.
+The creation descriptor is `BigImageDesc` (0x2C bytes). It is not the common 0x14-byte `AGGDESC`. See `src/include/XImage/XImage.h`. `IBigImage2` has 12 slots, and `IBigImage` is the same object. In the client, `Intro` (logo) and `RichDisplay` use it.
 
 ## Known limits
 

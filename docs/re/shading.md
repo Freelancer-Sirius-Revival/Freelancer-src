@@ -49,7 +49,7 @@ Main lifecycle:
 
 `ApplyVerify` (6) wraps bind and the pipeline state check (`VerifyState`).
 
-`Submit` takes a context, the primitive type, the vertex start and count, the index start and length, and flags (7 arguments). The flag `0x100` sends drawing to `IRPDraw`. Without it, drawing goes to the pipeline slot `DrawIndexedPrimitiveVb`. The context is `FMaterialSubmitContext` (0x24 bytes), declared in `IMaterial.h`.
+`Submit` takes a context, the primitive type, the vertex start and count, the index start and length, and flags (7 arguments). The flag `0x100` sends drawing to `IRPDraw`. Without it, drawing goes to the pipeline slot `DrawIndexedPrimitiveVB`. The context is `MaterialSubmitContext` (0x24 bytes), declared in `IMaterial.h`.
 
 **Calling conventions differ within one table.**
 
@@ -59,7 +59,7 @@ Main lifecycle:
 
 The conventions follow from the calling side, because `RET n` alone does not distinguish them. `ResolveTextures(float Delta)` takes `float` by value.
 
-**Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`FShadingPropertyRecord`: four service dwords and three typed values of `0x14` bytes each, for current, default and saved).
+**Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`ShadingPropertyRecord`: four service dwords and three typed values of `0x14` bytes each, for current, default and saved).
 
 - The type tag of a value: 1, 8, 9 and 10 are a 32-bit word. 2 is a float. 3 and 4 are a vector of three or four floats. 5 and 7 are an owned string (process heap). 6 is `IDAComponent*` with `AddRef` and `Release`.
 - Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.
@@ -83,7 +83,7 @@ The entries of one load form a group with an increasing number. An entry can be 
 
 A table chooses the pixel format. It is filled with 8 default rows and the `TextureFormatMaps` section from the INI (FourCC and mask pairs give an internal format id; `DXT1–5`, `DAOP`, `DAOT`, `DAAA`, `DAAL`, `DAA1`, `DAA4`, `DAA8`). The keys `[TextureLibrary] TEXTURE_LOD_LOAD` and `TEXTURE_LOD_LOAD_MIN` limit the loaded levels.
 
-Lookup is by name CRC. `FindTextureByCrc` returns an entry with a reference. `GetTextureFrame` returns the GPU handle and the frame UVs.
+Lookup is by name CRC. `FindTextureByCRC` returns an entry with a reference. `GetTextureFrame` returns the GPU handle and the frame UVs.
 
 ## MaterialBatcher and MaterialAnimation
 
@@ -105,4 +105,4 @@ The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
 ## Known limits
 
 - Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The render state and texture stage values of each family are not compared with a render of the original.
-- The component-factory base that this module shares with other modules is `FDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.
+- The component-factory base that this module shares with other modules is `CDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.

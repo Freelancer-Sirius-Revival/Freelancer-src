@@ -13,9 +13,9 @@ This page describes how `freelancer.exe` reaches the game loop, and in which ord
 7. `InitializeEngine` (`FUN_005b1300`):
    - `DALib::Startup` and `OpenData(data_path)` (loading `[Libraries]` from `DACOM.INI`).
    - A check that the required components are present (`FDUMP` on failure).
-   - `Async::Startup`, `Timing::init`, `Pipeline::Init`, `PerfOptions.ini`.
+   - `Async::Startup`, `Timing::Init`, `Pipeline::Init`, `PerfOptions.ini`.
    - The display parameters of the command line (`DisplaySettings::ApplyCmdlineOverrides`, applied to the mode that `PerfOptions.ini` filled).
-   - Render device check, `DataConfig::startup`.
+   - Render device check, `DataConfig::Startup`.
 8. Game loop: `UpdateClientTiming` (`FUN_005b2360`) and `PumpMessages` (`FUN_005b0b60`).
 
 ## Command line

@@ -2,7 +2,7 @@
 
 The client texts (IDS, infocard HTML, versions) are stored in resource DLLs that contain no code. The decomp builds them from resource scripts. This page describes the scripts, their encoding and the resource projects of the solution. The scripts and the shared property sheet `ResourceDll.props` are in `src/Game/Resources/`.
 
-The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientIniData`, `DataConfigProgress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
+The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientINIData`, `DataConfigProgress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
 
 ## The scripts
 
