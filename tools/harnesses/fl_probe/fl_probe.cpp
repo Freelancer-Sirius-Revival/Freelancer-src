@@ -9111,8 +9111,86 @@ struct ServerWindowRequest {
     LONG height;
     LONG scrollEnd;  // the console scrolled to its last line
     LONG tries;      // captures taken; the brightest is kept
+    LONG command;    // a WM_COMMAND id posted to the frame before the capture; 0: none
+    LONG commandWaitMs;
     char path[520];  // absolute, without the extension .png
 };
+
+// The visible top-level windows of this process.
+std::vector<HWND> ProcessTopWindows() {
+    std::vector<HWND> windows;
+    EnumWindows(
+        [](HWND hwnd, LPARAM param) -> BOOL {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(hwnd, &pid);
+            if (pid == GetCurrentProcessId() && IsWindowVisible(hwnd)) {
+                reinterpret_cast<std::vector<HWND>*>(param)->push_back(hwnd);
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&windows));
+    return windows;
+}
+
+// `command` of a server_window request: the menu item's state after the frame has run its
+// update handlers for the item's popup (WM_INITMENUPOPUP, as when the menu opens), then the
+// command posted to the frame (MFC routes it to the active view first), then every top-level
+// window of the process that is new after `commandWaitMs`: logged with class and title, the
+// first saved as `<path>_command.png` (PrintWindow) and closed (WM_CLOSE), so that a dialog does
+// not stay open. Logs `server_window_command`.
+void RunServerWindowCommand(HWND frame, LONG command, LONG waitMs, const std::string& path) {
+    std::string menuState = "\"not_found\"";
+    HMENU menu = GetMenu(frame);
+    const int popups = menu != nullptr ? GetMenuItemCount(menu) : 0;
+    for (int index = 0; index < popups; ++index) {
+        HMENU popup = GetSubMenu(menu, index);
+        if (popup == nullptr || GetMenuState(popup, static_cast<UINT>(command), MF_BYCOMMAND) == static_cast<UINT>(-1)) {
+            continue;
+        }
+        DWORD_PTR ignored = 0;
+        SendMessageTimeoutA(frame, WM_INITMENUPOPUP, reinterpret_cast<WPARAM>(popup), MAKELPARAM(index, FALSE),
+                            SMTO_ABORTIFHUNG, 1000, &ignored);
+        const UINT state = GetMenuState(popup, static_cast<UINT>(command), MF_BYCOMMAND);
+        char popupName[64] = {};
+        GetMenuStringA(menu, static_cast<UINT>(index), popupName, sizeof(popupName), MF_BYPOSITION);
+        menuState = std::string("{\"popup\":\"") + JsonEscape(popupName) + "\",\"grayed\":" +
+                    ((state & (MF_GRAYED | MF_DISABLED)) != 0 ? "true" : "false") + "}";
+        break;
+    }
+    const std::vector<HWND> before = ProcessTopWindows();
+    PostMessageA(frame, WM_COMMAND, static_cast<WPARAM>(command), 0);
+    Sleep(static_cast<DWORD>((std::max)(100L, waitMs)));
+    std::string opened;
+    HWND first = nullptr;
+    for (HWND hwnd : ProcessTopWindows()) {
+        if (std::find(before.begin(), before.end(), hwnd) != before.end()) {
+            continue;
+        }
+        char cls[64] = {};
+        char title[256] = {};
+        GetClassNameA(hwnd, cls, sizeof(cls));
+        GetWindowTextA(hwnd, title, sizeof(title));
+        RECT rect = {};
+        GetWindowRect(hwnd, &rect);
+        opened += std::string(opened.empty() ? "" : ",") + "{\"class\":\"" + JsonEscape(cls) + "\",\"title\":\"" +
+                  JsonEscape(title) + "\",\"width\":" + std::to_string(rect.right - rect.left) +
+                  ",\"height\":" + std::to_string(rect.bottom - rect.top) + "}";
+        if (first == nullptr) {
+            first = hwnd;
+        }
+    }
+    bool captured = false;
+    if (first != nullptr) {
+        unsigned int hash = 0;
+        double mean = 0.0;
+        captured = CaptureWindowPicture(first, false, path + "_command", hash, mean);
+        PostMessageA(first, WM_CLOSE, 0, 0);
+    }
+    WriteLogLine("\"event\":\"server_window_command\",\"command\":" + std::to_string(command) + ",\"menu\":" + menuState +
+                 ",\"wait_ms\":" + std::to_string(waitMs) + ",\"opened\":[" + opened + "],\"captured\":" +
+                 (captured ? "true" : "false") + ",\"frame\":" + std::to_string(g_TotalFrames));
+    CountGameEvent("server_window_command");
+}
 struct SharedServerWindowRequests {
     volatile LONG seq;  // the number of requests written; request n is in slot n % 8
     ServerWindowRequest requests[SERVER_WINDOW_REQUESTS];
@@ -9187,6 +9265,10 @@ DWORD WINAPI ServerWindowRequestThread(LPVOID) {
                 if (edit != nullptr) {
                     SendMessageTimeoutW(edit, WM_VSCROLL, SB_BOTTOM, 0, SMTO_ABORTIFHUNG, 1000, &ignored);
                 }
+            }
+            if (wanted.command != 0) {
+                RunServerWindowCommand(find.frame, wanted.command, wanted.commandWaitMs,
+                                       std::string(wanted.path, strnlen(wanted.path, sizeof(wanted.path))));
             }
             const LONG after =
                 (GetWindowLongA(find.frame, GWL_STYLE) & WS_THICKFRAME) != 0 ? SERVER_VIEW_CONSOLE : SERVER_VIEW_SUMMARY;
@@ -9271,6 +9353,8 @@ void RunServerWindowStep(const ProbeStep& step) {
             std::sscanf(StepValue(step, "size").c_str(), "%ld , %ld", &slot.width, &slot.height);
             slot.scrollEnd = ToLower(StepValue(step, "scroll")) == "end" ? 1 : 0;
             slot.tries = std::atol(StepValue(step, "tries", "1").c_str());
+            slot.command = std::strtol(StepValue(step, "command", "0").c_str(), nullptr, 0);
+            slot.commandWaitMs = std::atol(StepValue(step, "command_wait", "1500").c_str());
             std::memset(slot.path, 0, sizeof(slot.path));
             std::memcpy(slot.path, path.data(), path.size());
             MemoryBarrier();

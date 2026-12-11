@@ -103,10 +103,10 @@ to: m_DebugText->Hide\(\);
 caption: The teleport: the map point divided by the map scale, the ship beamed there, the mode ended
 :::
 
-Nothing tests the target: the ship can land inside a planet, a station or a sun. A map that shows another system gives a point that is used in the current system. In multiplayer the client moves its own ship and the new position reaches the server as an ordinary position update, so on someone else's server the switch is cheating; the decomp's server logs a jump beyond cruise speed (`[AntiCheat] teleport_margin` of `decomp_extended.ini`).
+The ship lands where the click points on the map: the map's north is -z, both axes have the map's own scale, and the height is 0, the plane of the map. Nothing tests the target: the ship can land inside a planet, a station or a sun. A map that shows another system gives a point that is used in the current system. In multiplayer the client moves its own ship and the new position reaches the server as an ordinary position update, so on someone else's server the switch is cheating; the decomp's server logs a jump beyond cruise speed (`[AntiCheat] teleport_margin` of `decomp_extended.ini`).
 
 :::media media/dormant-features/teleport.mp4
-caption: [Developer] nav_map_teleport in motion: F6 opens the nav map with TELEPORT TO?, a click on empty space of the system map north-east of Planet Manhattan, and the ship is 30 km away when the map closes
+caption: [Developer] nav_map_teleport in motion: F6 opens the nav map with TELEPORT TO?, a click on empty space of the system map east of Planet Manhattan, and the ship is 30 km away when the map closes
 alt: A clip: the ship near Planet Manhattan, the nav map opens, a click on the map, the map closes and the ship is in open space
 symbols: [CNNNavMap::MouseEvent]
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
@@ -178,7 +178,7 @@ The client keeps a table of 71 rows of developer options: a name, a default, and
 | Entry | Default | What another value does |
 |---|---|---|
 | `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. The stock Controls screen has no such option. |
-| `HUD` | 1 | 0: the flight HUD is not drawn (for screenshots). |
+| `HUD` | 1 | 0: the gauges, the contact list's rows, the target brackets and the cruise bar are not drawn; the corner panels, the weapons list and the NeuroNet buttons stay. With `[INTERFACE]` also 0 the space view shows no interface (the tube clip below). |
 | `TARGET WINDOW LOCK` | 0 | 1: the target view looks at the target in the target's own frame. |
 | `AMBIENT` | 0 | n: n is added to each channel of the system's ambient light (cut at 255). |
 | `LIKE_PETAL` | 0 | 1: base rooms without characters and ships. |
@@ -187,9 +187,19 @@ The client keeps a table of 71 rows of developer options: a name, a default, and
 
 The table of every entry with a reader, and the list of entries that nothing reads, are in [developer_switches.md](../developer_switches.md#the-developer-option-table). `DISABLE_COLLIDE` needs more than a changed default: the original's reader acts only on a change after its first call, so the decomp's reader applies the value whenever the ship's collisions come on again.
 
-<!-- media: option-ambient-pair -->
+:::media media/dormant-features/option_ambient_pair.png
+caption: option = AMBIENT, 100: 100 added to each channel of New York's ambient light. Planet Manhattan's night side from 17 km, the sun behind the planet; with the option the surface and the debris in front of it show
+alt: The same dark view of Planet Manhattan twice; on the left the planet is a dim blue disc, on the right its seas, clouds and continents are clearly visible and the debris around it is brighter
+symbols: [GetGameOption]
+recipe: tools/harnesses/fl_probe/scenarios/scene_option_ambient.ini
+:::
 
-<!-- media: option-like-petal-pair -->
+:::media media/dormant-features/option_like_petal_pair.png
+caption: Manhattan's bar: left stock, right with option = LIKE_PETAL, 1. The room, its lights and its interface stay; the characters are not drawn
+alt: The bar of Planet Manhattan twice; on the left patrons stand at the bar and sit at the tables, on the right the same room is empty
+symbols: [GetGameOption]
+recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
+:::
 
 ## Reachable with added data
 
@@ -245,7 +255,12 @@ symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
 recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube.ini
 :::
 
-<!-- media: tube-loop -->
+:::media media/dormant-features/tube_orbit.mp4
+caption: One orbit around ring 147 in 8 s, 1200 m away: the tube's animated texture through both lane openings, with the staged data above and [Developer] option = HUD, 0 and [INTERFACE], 0 for a view without interface
+alt: A clip circling a trade lane ring; two translucent yellow and violet tubes run through its upper and lower openings, with Planet Manhattan and the sun passing behind
+symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
+recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube_orbit.ini
+:::
 
 The effect file `intro_volcanoplanet.ale` also has mesh appearances; they are described under the unfinished features below.
 
@@ -259,11 +274,16 @@ caption: The server takes the scale in single player only, clamped to 0 to 2
 
 Three ways reach it:
 
-- `optlist.ini`: move the line `option = 1407, -1, 2, true, false` into the first 14 rows of `[video]`, for example in place of the blank line `option = -1` that follows the first row. The row then appears on the video page.
+- `optlist.ini`: move the line `option = 1407, -1, 2, true, false` into the first 14 rows of `[video]`, for example in place of the blank line `option = -1` that follows the first row. The row then appears on the Options screen's Performance page, the page of `[video]`.
 - `PerfOptions.ini` in the user folder: `DIFFICULTY_SCALE = 0.00` for God Mode, up to `2.00` for double damage.
 - The command line flag `+G` (or `-G`): [[CLoginMgr::Login]] sends 0.0 at every single-player login, whatever the options hold.
 
-<!-- media: difficulty-row -->
+:::media media/dormant-features/difficulty_row.png
+caption: The Performance page with the difficulty row moved into row 1 of [video], set to God Mode with two clicks on its left arrow
+alt: The Options screen's Performance page; a yellow frame marks the second row, DIFFICULTY, whose slider reads God Mode, with a callout DIFFICULTY_SCALE
+symbols: [Server::IServerImpl::ReqDifficultyScale]
+recipe: tools/harnesses/fl_probe/scenarios/scene_difficulty_row.ini
+:::
 
 ### Key commands without a key
 
@@ -333,7 +353,11 @@ to: return;
 caption: The lightning draw returns while nothing has loaded its texture
 :::
 
-<!-- media: intro-volcano -->
+:::media media/dormant-features/intro_volcano.png
+caption: The main menu's volcano planet scene as shipped: the script creates the three asteroid ring effects on the planet and starts only the volcanic glows, the storm and the sun
+alt: The main menu with its five buttons on the left and a dark volcanic planet with orange lava fields at the lower right, a small moon and a bright sun above
+recipe: tools/harnesses/fl_probe/scenarios/scene_intro_volcano.ini
+:::
 
 ## What you can change
 

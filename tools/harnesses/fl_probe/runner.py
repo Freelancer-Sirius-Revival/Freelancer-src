@@ -2183,12 +2183,24 @@ def run_scenario(
     # --set freelancer_ini=off: the run without the scenario's freelancer_ini lines.
     if probe_meta.get("freelancer_ini", "").strip().lower() == "off":
         ini_lines = []
-    # --set freelancer_ini_drop=<key>,<key>: the run without the scenario's lines of those keys.
+    # --set freelancer_ini_drop=<key>,<key>: the run without the scenario's lines of those keys;
+    # <key>:<text> drops only the lines of that key whose value starts with the text
+    # (option:AMBIENT drops `option = AMBIENT, 60` and keeps the other option lines).
     drop = {k.strip().lower() for k in probe_meta.get("freelancer_ini_drop", "").split(",") if k.strip()}
     if drop:
         def ini_key(spec: str) -> str:
             return spec.partition("]")[2].partition("=")[0].strip().lstrip("-").rstrip("+").strip().lower()
-        ini_lines = [(kind, spec) for kind, spec in ini_lines if ini_key(spec) not in drop]
+
+        def ini_value(spec: str) -> str:
+            return spec.partition("]")[2].partition("=")[2].strip().lower()
+
+        def dropped(spec: str) -> bool:
+            for entry in drop:
+                key, _, prefix = entry.partition(":")
+                if ini_key(spec) == key.strip() and ini_value(spec).startswith(prefix.strip()):
+                    return True
+            return False
+        ini_lines = [(kind, spec) for kind, spec in ini_lines if not dropped(spec)]
     for _, spec in ini_lines:
         parse_ini_line(spec)
     exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
