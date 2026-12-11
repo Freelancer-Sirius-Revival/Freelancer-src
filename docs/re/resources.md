@@ -1,37 +1,125 @@
-# PE resources (string / HTML / VERSIONINFO)
+# Resource DLLs
 
-The client texts (IDS, infocard HTML, versions) are stored in resource DLLs that contain no code. The decomp builds them from resource scripts. This page describes the scripts, their encoding and the resource projects of the solution. The scripts and the shared property sheet `ResourceDll.props` are in `src/Game/Resources/`.
+The texts of the game are stored in resource DLLs that contain no code: string tables, the
+infocards as HTML resources, and the menus and dialogs of the dedicated server. The programs use
+the eight resource DLLs of the original game as they are; the solution does not build them. The
+texts that the decomp adds are in a ninth DLL of its own, `DecompResources.dll`, which the
+solution builds.
 
-The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientINIData`, `DataConfigProgress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
+## The original's resource DLLs
 
-## The scripts
+| DLL | Loaded by | Index | Holds |
+|---|---|---|---|
+| `resources.dll` | `WinMain` of `freelancer.exe` and `InitInstance` of `FLServer.exe`, by name | 0 | interface texts, messages, mission objectives, news |
+| `infocards.dll` | `[Resources]` of `freelancer.ini` | 1 | infocards |
+| `misctext.dll` | `[Resources]` | 2 | rumours, mission offers, other texts |
+| `nameresources.dll` | `[Resources]` | 3 | names of objects, bases, systems and characters |
+| `equipresources.dll` | `[Resources]` | 4 | names and infocards of equipment |
+| `offerbriberesources.dll` | `[Resources]` | 5 | random mission offers and bribes |
+| `misctextinfo2.dll` | `[Resources]` | 6 | multiplayer interface texts and other texts |
+| `serverresources.dll` | `InitInstance` of `FLServer.exe`, by name | - | the menus, dialogs and strings of the server's window |
 
-Each resource DLL has a script `src/Game/Resources/<module>/<module>.rc` with sidecar HTML, ICO and BMP files beside it. The scripts hold the resources of the original DLLs and are maintained as source.
+A string id is the index of its DLL times 65536 plus the id inside the DLL. The client keeps the
+loaded DLLs in the order of the table (`RegisterIDsResourceModule`, `src/Freelancer/Client/Common/Fonts/IDsStrings.cpp`);
+a DLL that fails to load keeps its index with a null handle, so the ids of the DLLs after it stay
+the same. A text is looked up with `FindResourceExA` in the string table of the DLL, and an
+infocard as a resource of type 23 (`RT_HTML`) with the same id. The server keeps its own list in
+the same order (`AddResourceDll`, `src/FLServer/ResourceStrings.cpp`) and installs
+`serverresources.dll` as the resource handle of its MFC window.
 
-## Encoding
+### Where they come from
 
-The scripts are UTF-8. `ResourceDll.props` sets `rc.exe /c65001` for all resource DLLs and all configurations.
+The eight DLLs are files of the game installation's `EXE` folder. A game installation that
+carries other versions of them, such as those of Jason's Freelancer Patch or Freelancer: HD
+Edition, shows that version's texts.
 
-The scripts hold characters outside ASCII directly in UTF-8 (for example the `ü` of Saarbrücken, U+00FC). They do not use single-byte octal escapes, because `rc.exe` decodes those through the code page, and under UTF-8 this gives U+FFFD.
+- **Repository build.** The set-up copies the eight DLLs from the `EXE` folder of a Freelancer
+  installation into `bin\` (see the README, "Installing and running"). The Debug and DebugASan
+  builds copy them from `bin\` into `bin_debug\` and `binasan\` together with the settings files
+  (`src/copy_dev_ini.py`); a DLL that is not in `bin\` is skipped.
+- **Release archive.** The archive carries none of the eight. Its programs are copied into the
+  `EXE` folder of an installation, where the installation's own resource DLLs stay in place.
 
-In the built PE, `RT_STRING` stores length-prefixed UTF-16. The client reads these words directly, and there is no UTF-8 conversion on this path. `RT_HTML` comes from UTF-16LE sidecar files with a BOM. The compiler includes them as binary data and does not change the encoding.
+Two texts of the stock game depend on the version of the DLLs:
 
+- The mission log shows the waypoint hint after the objective of 101 story mission steps,
+  because the objective's text in the original's `resources.dll` ends in the placeholder `%M`,
+  which the log replaces with the waypoint's text (`FormatFmtStrMadLib`,
+  `src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`); DLLs made from the texts of Jason's
+  Freelancer Patch lack the placeholder and show the objective alone.
+- The original's DLLs hold the news item with the headline 15263 and the text 15264
+  (`resources.dll`) and the bar rumour 131460 (`misctext.dll`); DLLs made from the texts of
+  Jason's Freelancer Patch lack these entries. The stock data lists no base for the news item,
+  so no base shows it.
 
-## Solution
+When `resources.dll` is not in the program's folder, `freelancer.exe` and `FLServer.exe` end the
+start with a message box that names the file, the folder and the set-up step;
+`FLServer.exe` does the same for `serverresources.dll`
+(`DecompStrings::RequireResourceDll`). The other six DLLs are loaded through `[Resources]`: the
+texts of a missing one stay empty, and the client writes the failed load to its log.
 
-The solution is flat. Folders in Visual Studio are created by hand. Do not name a folder `Resources`, because Visual Studio confuses it with the `resources` project.
+## DecompResources.dll
 
-- **Resource DLLs** (`src/Game/Resources/`, `/NOENTRY`) build into `bin\`: `resources`, `InfoCards`, `MiscText`, `NameResources`, `EquipResources`, `OfferBribeResources`, `MiscTextInfo2`, `serverresources`.
-- **Code:** the DLLs, `Common.lib` and the exe. Most code modules have their own `.rc` with a VERSIONINFO. Common also has a debug MENU and DIALOGEX, and its VERSIONINFO is removed so that it does not duplicate the one of the exe.
-- **freelancer** is the client exe. `src/Freelancer/Resources/freelancer.rc` holds ICON 103 and VERSIONINFO.
+`src/Game/Resources/DecompResources/DecompResources.rc` holds the texts of the decomp's own
+features, such as the extra equipment stats, the zone captions, the dealers' reputation message
+and the decomp's version in the main menu. The project builds the DLL with no entry point into
+`bin\`, `bin_debug\` and `binasan\`. The shared property sheet
+`src/Game/Resources/ResourceDll.props` sets the resource compiler to UTF-8 (`rc.exe /c65001`),
+so a script holds characters outside ASCII directly.
 
-`Content.dll` has no VERSIONINFO.
+The DLL is not listed in `[Resources]`: the next free index there, 7, is the one that mods such
+as Freelancer: HD Edition give their own resource DLL. The programs load `DecompResources.dll` by name, as a data file, from the
+folder of their own exe file at start (`DecompStrings::LoadAtStart`, called by `WinMain` and by
+the server's `InitInstance`, which shows one of its texts when a resource DLL is missing).
 
-`serverresources`: `rc.exe` does not accept the binary `RT_TOOLBAR` (type 241 plus `.bin`) as a TOOLBAR script. The resource is skipped, and the rest is in the DLL.
+### The lookup
 
+Each text is a constant in `src/include/Decomp/DecompStrings.h`: its id in the DLL and its
+English text. The code shows a text through one function, `DecompStrings::Get`
+(`src/Game/Common/Core/DecompStrings.cpp` in `Common.dll`):
 
-## What the resource DLLs provide
+```cpp
+    swprintf(g_NNTextScratchB, 0x1000,
+             DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
+             (int)(feelingRequired * 100.0f));
+```
 
-Resource DLLs provide STRINGTABLE, HTML and VERSIONINFO. They are loaded from the program folder.
+`Get` returns the DLL's text, or the built-in English text when the DLL is missing, when the
+entry is missing or empty, or when the DLL's text has other printf placeholders than the English
+one. Placeholders are compared in their order, each from its `%` to its conversion letter;
+`%%` is a literal percent sign and no placeholder. A translation with a wrong `%` therefore shows
+the English text and never makes the formatting read an argument that is not there. Each text
+is looked up once and kept until the process ends. Without the DLL the game shows the same
+English texts.
 
-The client and Common interpret RDL, build NeuroNet controls and display text. A text in a resource DLL does not show that these parts are correct.
+| Id | Constant | Shown |
+|---|---|---|
+| 1 | `DEALER_REPUTATION_TOO_LOW` | dealer: a good or ship whose required reputation the base does not meet (`[Dealer] show_reputation_requirement`) |
+| 2 | `SAVES_FOLDER_FAILED` | error box when the folder of the saved games cannot be set up |
+| 3-9 | `STAT_CHARGE_RATE`, `STAT_THRUST_CAPACITY`, `STAT_THRUST_CHARGE_RATE`, `STAT_CRUISE_CHARGE_TIME`, `STAT_CARGO_SCAN_RANGE`, `STAT_REACH_SPEED`, `STAT_HULL_BONUS` | labels of the extra equipment stats (`[Inventory] extra_equipment_stats`) |
+| 10-12 | `STAT_UNIT_PER_SECOND`, `STAT_UNIT_SECONDS`, `STAT_NOT_AVAILABLE` | units and the n/a value of those stats |
+| 13, 14 | `ZONE_ENTERING`, `ZONE_LEAVING` | arrival caption at a named zone (`[ArrivalText] show_zone_names`) |
+| 15 | `MENU_VERSION_SUFFIX` | the decomp's version after the game's in the main menu |
+| 16 | `RESOURCE_DLL_MISSING` | message box when a resource DLL of the original is missing |
+
+A new text gets a constant with the next id in `DecompStrings.h` and an entry with the same id
+and text in the script.
+
+### Adding a translation
+
+A translation is a further `LANGUAGE` block in `DecompResources.rc` with a string table of the
+same ids:
+
+```
+LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
+
+STRINGTABLE
+{
+    13, "Eintritt in %s"
+    14, "Austritt aus %s"
+}
+```
+
+Windows takes the block of the user's display language and otherwise the English one. An id that
+the translated block leaves out shows the built-in English text. The translated text keeps the
+placeholders of the English one in the same order.

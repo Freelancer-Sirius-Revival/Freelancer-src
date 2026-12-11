@@ -6,7 +6,7 @@ Details of a module are in `docs/re/<module>.md`, where such a page exists. Fact
 
 Status: **decomp** means the module is built from the sources named in its row. **none** means the decomp does not rebuild it.
 
-The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository. The list server library `gundll.dll` is not in `[Libraries]`: both programs load it by the path `..\exe\gundll.dll`. Every configuration builds `gundll.dll` into its own output folder (`bin\`, `bin_debug\`, `binasan\`). For a game started from one of these folders the path names the repository's `EXE\` folder, to which the Release build copies its library; the Debug and DebugASan games load that Release copy. In a game installation, where the program folder is itself named `EXE`, the path names the program folder, and the library is there with the other files of `bin\`.
+The original DLLs with code are never loaded; the original's resource DLLs, which hold only texts and dialogs, are used as shipped (see [Resource DLLs](#resource-dlls)). `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository. The list server library `gundll.dll` is not in `[Libraries]`: both programs load it by the path `..\exe\gundll.dll`. Every configuration builds `gundll.dll` into its own output folder (`bin\`, `bin_debug\`, `binasan\`). For a game started from one of these folders the path names the repository's `EXE\` folder, to which the Release build copies its library; the Debug and DebugASan games load that Release copy. In a game installation, where the program folder is itself named `EXE`, the path names the program folder, and the library is there with the other files of `bin\`.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
@@ -50,7 +50,12 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 
 ## Resource DLLs
 
-`resources`, `InfoCards`, `MiscText`, `MiscTextInfo2`, `NameResources`, `EquipResources`, `OfferBribeResources`, `serverresources` are purely resource DLLs (`/NOENTRY`: STRINGTABLE, RT_HTML, menus), rebuilt by `rc.exe` from `src/Game/Resources/` into `bin\`; status **decomp**. More in [resources.md](re/resources.md).
+| DLL | Role | Sources | Status |
+|-----|------|-----------|--------|
+| `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`, `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll`, `serverresources.dll` | the texts, infocards, menus and dialogs of the original game; DLLs without code | the game installation's `EXE` folder; the set-up copies them into `bin\` | none; used as shipped |
+| `DecompResources.dll` | the texts of the decomp's own features; without it the programs show the built-in English texts | `src/Game/Resources/DecompResources` | decomp-only DLL; built into `bin\` |
+
+More in [resources.md](re/resources.md).
 
 ## Not rebuilt by the decomp
 

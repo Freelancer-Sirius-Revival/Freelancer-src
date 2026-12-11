@@ -488,7 +488,8 @@ namespace
         }
         else if (hidden)
         {
-            _snwprintf(valueBuf, 255, L"%ls\n", DecompStrings::STAT_NOT_AVAILABLE);
+            _snwprintf(valueBuf, 255, L"%ls\n",
+                       DecompStrings::Get(DecompStrings::STAT_NOT_AVAILABLE));
             valueBuf[255] = L'\0';
         }
         else
@@ -545,13 +546,14 @@ namespace
                 static_cast<Archetype::CPowerArchetype*>(equip);
             EmitExtraStat(outRdl, {IDS_ENERGY_CAPACITY, nullptr, power->Capacity, 0, 0, nullptr},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_CHARGE_RATE, power->ChargeRate, 0, 0,
-                                   STAT_UNIT_PER_SECOND},
+            EmitExtraStat(outRdl, {0, Get(STAT_CHARGE_RATE), power->ChargeRate, 0, 0,
+                                   Get(STAT_UNIT_PER_SECOND)},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_THRUST_CAPACITY, power->ThrustCapacity, 0, 0, nullptr},
+            EmitExtraStat(outRdl, {0, Get(STAT_THRUST_CAPACITY), power->ThrustCapacity, 0, 0,
+                                   nullptr},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_THRUST_CHARGE_RATE, power->ThrustChargeRate, 0, 0,
-                                   STAT_UNIT_PER_SECOND},
+            EmitExtraStat(outRdl, {0, Get(STAT_THRUST_CHARGE_RATE), power->ThrustChargeRate, 0, 0,
+                                   Get(STAT_UNIT_PER_SECOND)},
                           hidden, emitLabels, emitValues);
             return true;
         }
@@ -562,8 +564,8 @@ namespace
             EmitExtraStat(outRdl, {IDS_TOP_SPEED, nullptr, EngineTopSpeed(engine), 0,
                                    IDS_UNIT_METERS_PER_SECOND, nullptr},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_CRUISE_CHARGE_TIME, engine->CruiseChargeTime, 2, 0,
-                                   STAT_UNIT_SECONDS},
+            EmitExtraStat(outRdl, {0, Get(STAT_CRUISE_CHARGE_TIME), engine->CruiseChargeTime, 2, 0,
+                                   Get(STAT_UNIT_SECONDS)},
                           hidden, emitLabels, emitValues);
             return true;
         }
@@ -574,7 +576,7 @@ namespace
             EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, scanner->RadarRange, 0,
                                    IDS_UNIT_METERS, nullptr},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_CARGO_SCAN_RANGE, scanner->CargoScanRange, 0,
+            EmitExtraStat(outRdl, {0, Get(STAT_CARGO_SCAN_RANGE), scanner->CargoScanRange, 0,
                                    IDS_UNIT_METERS, nullptr},
                           hidden, emitLabels, emitValues);
             return true;
@@ -586,7 +588,7 @@ namespace
             EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, tractor->MaxLength, 0,
                                    IDS_UNIT_METERS, nullptr},
                           hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, STAT_REACH_SPEED, tractor->ReachSpeed, 0,
+            EmitExtraStat(outRdl, {0, Get(STAT_REACH_SPEED), tractor->ReachSpeed, 0,
                                    IDS_UNIT_METERS_PER_SECOND, nullptr},
                           hidden, emitLabels, emitValues);
             return true;
@@ -596,8 +598,8 @@ namespace
             Archetype::CArmorArchetype const* const armor =
                 static_cast<Archetype::CArmorArchetype*>(equip);
             // hit_pts_scale 1.5 is a bonus of 50 %.
-            EmitExtraStat(outRdl, {0, STAT_HULL_BONUS, (armor->HitPtsScale - 1.0f) * 100.0f, 0, 0,
-                                   L"%"},
+            EmitExtraStat(outRdl, {0, Get(STAT_HULL_BONUS), (armor->HitPtsScale - 1.0f) * 100.0f,
+                                   0, 0, L"%"},
                           hidden, emitLabels, emitValues);
             return true;
         }

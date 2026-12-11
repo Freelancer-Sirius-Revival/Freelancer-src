@@ -12,12 +12,13 @@ Documentation: [docs/README.md](docs/README.md).
 
 ## What you need
 
-- An installed copy of Freelancer, for its `DATA` folder (a modded `DATA` folder works as well).
+- An installed copy of Freelancer, for its `DATA` folder (a modded `DATA` folder works as well)
+  and the eight resource DLLs of its `EXE` folder, which hold the game's texts.
 - Visual Studio 2026 (platform toolset v145) with the *Desktop development with C++* workload,
   the *C++ MFC for latest v145 build tools (x86 & x64)* component (the dedicated server's window
   uses MFC) and a Windows 10 or 11 SDK. No DirectX SDK is needed. Everything builds as 32-bit.
 - For the Debug and DebugASan configurations, Python 3 on the `PATH`: a build step copies the
-  settings files from `bin\` into their output folders.
+  settings files and the resource DLLs from `bin\` into their output folders.
 - For multiplayer and the list server, the Windows feature DirectPlay (Windows Features,
   "Legacy Components").
 
@@ -39,7 +40,8 @@ msbuild src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
 `bin\` also holds the settings files the programs start with: `DACOM.INI`, `dacomsrv.ini`,
 `freelancer.ini`, `flconfigdatabase.txt`, `NewPlayer.fl`, `MPNewCharacter.fl` and the
 template `decomp_extended.ini`. These are the files to edit; the Debug and DebugASan builds copy
-them, with the paths adjusted.
+them, with the paths adjusted, and with them the original's resource DLLs that the set-up puts
+into `bin\` (see below).
 
 ## Installing and running
 
@@ -47,15 +49,22 @@ The programs find the game data at `..\DATA`, relative to their own folder. Ther
 set this up:
 
 - **In the repository.** Copy the `DATA` folder of an installed Freelancer into the repository
-  root, next to `src` and `bin`. Start `bin\freelancer.exe` (the game) or `bin\FLServer.exe` (the
-  dedicated server) from inside `bin\`.
+  root, next to `src` and `bin`. Copy the eight resource DLLs from the installation's `EXE`
+  folder into `bin\`: `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`,
+  `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll` and
+  `serverresources.dll`. Start `bin\freelancer.exe` (the game) or `bin\FLServer.exe` (the
+  dedicated server) from inside `bin\`. Without `resources.dll` the programs stop at start with
+  a message that names the missing file.
 - **In a game installation.** Copy the contents of `bin\` into the `EXE` folder of a copy of the
-  Freelancer installation, replacing the original program files there. The installation's
-  `DATA` folder is then `..\DATA`.
+  Freelancer installation, replacing the original program files there. The installation's own
+  resource DLLs stay in place, and its `DATA` folder is then `..\DATA`.
 
-Every module the programs load is built from `src\`, apart from `EBUEula.dll`, the licence
-dialog of the original, which is used unchanged (from the repository root, or the installation
-root). The multiplayer server list library `gundll.dll` is loaded from `..\EXE\gundll.dll`: in a
+Every module the programs load is built from `src\`, apart from two parts of the original that
+are used unchanged: the eight resource DLLs, which hold the game's texts, infocards, menus and
+dialogs and come from the installation's `EXE` folder, and `EBUEula.dll`, the licence dialog
+(from the repository root, or the installation root). The texts of the decomp's own features are
+in `DecompResources.dll`, which the solution builds; without it the programs show the same texts
+in English ([docs/re/resources.md](docs/re/resources.md)). The multiplayer server list library `gundll.dll` is loaded from `..\EXE\gundll.dll`: in a
 game installation that is the program folder; for the repository, the Release build copies the
 library to `EXE\`.
 
@@ -120,7 +129,7 @@ of the original, and architecture guides. It runs locally with Python
 
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
-bin\          the Release build and the settings files
+bin\          the Release build, the settings files and the resource DLLs of the set-up
 EXE\          gundll.dll, copied here by the Release build
 docs\         documentation
 tools\        the code explorer, the settings file generator and the test harness

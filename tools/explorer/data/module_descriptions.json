@@ -156,45 +156,10 @@
       "isThirdParty": true,
       "summary": "Third-party qhull convex-hull static library linked into Common.dll for generating built-in IVP physics collision shapes."
     },
-    "resources": {
+    "DecompResources": {
       "group": "resources",
       "isResource": true,
-      "summary": "Resource-only DLL containing core UI string tables, dialogs, and client resources."
-    },
-    "InfoCards": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing XML/HTML infocard descriptions for ships, systems, factions, and commodities."
-    },
-    "MiscText": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing rumors, news items, mission text, and miscellaneous string tables."
-    },
-    "NameResources": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing display names for objects, bases, systems, and characters."
-    },
-    "EquipResources": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing equipment names and equipment infocards."
-    },
-    "OfferBribeResources": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing random mission offer and faction bribe text resources."
-    },
-    "MiscTextInfo2": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing multiplayer UI strings and supplementary text."
-    },
-    "serverresources": {
-      "group": "resources",
-      "isResource": true,
-      "summary": "Resource-only DLL containing string resources used by FLServer.exe."
+      "summary": "Resource-only DLL holding the texts of the decomp's own features; the programs fall back to the built-in English texts without it. The original game's resource DLLs come from the game installation."
     }
   }
 }

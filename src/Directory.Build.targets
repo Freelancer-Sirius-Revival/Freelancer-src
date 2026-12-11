@@ -55,7 +55,8 @@
     </Lib>
   </ItemDefinitionGroup>
   <!-- Debug output is bin_debug\, not bin\ where the dev *.ini live: copy them over with the
-       absolute bin\ paths rewritten. FlDebugOutDir has no trailing slash, as FlASanOutDir. -->
+       absolute bin\ paths rewritten, and the original's eight resource DLLs where bin\ has them
+       (copy_dev_ini.py). FlDebugOutDir has no trailing slash, as FlASanOutDir. -->
   <Target Name="CopyDebugDevIni" AfterTargets="Build"
           Condition="'$(Configuration)'=='Debug' and '$(MSBuildProjectName)'=='Freelancer'">
     <PropertyGroup>

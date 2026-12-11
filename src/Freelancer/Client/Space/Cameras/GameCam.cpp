@@ -514,12 +514,12 @@ namespace
     DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
 
     // Shows the caption format (one %s) with the name of zone nameIDs.
-    void ShowZoneCaption(wchar_t const* format, int nameIDs)
+    void ShowZoneCaption(DecompStrings::Text const& format, int nameIDs)
     {
         wchar_t name[0x80];
         GetIDsStringWWithRawFallback((unsigned)nameIDs, name, 0x80);
         wchar_t text[0x100];
-        _snwprintf(text, 0xff, format, name);
+        _snwprintf(text, 0xff, DecompStrings::Get(format), name);
         text[0xff] = L'\0';
         if (s_ZoneNamesCaps)
             CharUpperW(text);

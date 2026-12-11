@@ -84,6 +84,9 @@
     <ClCompile Include="Core\DecompExtended.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\DecompStrings.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>

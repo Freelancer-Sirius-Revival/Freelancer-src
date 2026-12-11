@@ -37,6 +37,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <fstream>
 #include <map>
 #include <regex>
 #include <set>
@@ -1155,7 +1156,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
-                         act == "pair" || act == "client_report" || act == "window") {
+                         act == "pair" || act == "client_report" || act == "window" || act == "ids_text") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -19525,6 +19526,99 @@ void RunClientReport(const ProbeStep& step) {
     }
 }
 
+// ids_text: the texts of string ids as the client finds them. The modules are the resource DLLs
+// the client has loaded, in the order of its list (the high word of an id indexes it), and each
+// text is read as
+// GetIDsStringWWithRawFallback reads it: the string table entry, else the resource of type 23
+// with the same number. Logs `ids_text` per id with `module` (index), `kind` (`string`, `html`,
+// `none`), `length` and `text` (UTF-8, cut at 2000 characters); counts `ids_text.empty` for each
+// id with no text.
+void RunIdsTextStep(const ProbeStep& step) {
+    // The client's list: resources.dll (WinMain), then the DLL lines of freelancer.ini's
+    // [Resources] in their order; a DLL that is not loaded keeps its index with no module.
+    static std::vector<std::string> s_ModuleNames;
+    static bool s_Resolved = false;
+    if (!s_Resolved) {
+        s_Resolved = true;
+        s_ModuleNames.push_back("resources.dll");
+        std::ifstream ini(GetExeDir() + "\\freelancer.ini");
+        std::string line;
+        bool inResources = false;
+        while (std::getline(ini, line)) {
+            const std::string trimmed = Trim(line.substr(0, line.find(';')));
+            if (!trimmed.empty() && trimmed[0] == '[') {
+                inResources = ToLower(trimmed) == "[resources]";
+                continue;
+            }
+            const size_t eq = trimmed.find('=');
+            if (inResources && eq != std::string::npos && ToLower(Trim(trimmed.substr(0, eq))) == "dll") {
+                s_ModuleNames.push_back(Trim(trimmed.substr(eq + 1)));
+            }
+        }
+        std::string names;
+        for (const std::string& name : s_ModuleNames) {
+            names += (names.empty() ? "\"" : ",\"") + JsonEscape(name) + "\"";
+        }
+        WriteLogLine("\"event\":\"ids_text_access\",\"modules\":[" + names + "]");
+    }
+    std::vector<std::string> ids;
+    for (const std::string& value : StepValues(step, "ids")) {
+        size_t start = 0;
+        while (start <= value.size()) {
+            const size_t comma = value.find(',', start);
+            const std::string part = Trim(value.substr(start, comma == std::string::npos ? std::string::npos : comma - start));
+            if (!part.empty()) ids.push_back(part);
+            if (comma == std::string::npos) break;
+            start = comma + 1;
+        }
+    }
+    const size_t moduleCount = s_ModuleNames.size();
+    for (const std::string& idText : ids) {
+        const unsigned int id = static_cast<unsigned int>(std::strtoul(idText.c_str(), nullptr, 0));
+        const unsigned int index = id >> 16;
+        const unsigned int local = id & 0xffff;
+        HMODULE module = index < moduleCount ? GetModuleHandleA(s_ModuleNames[index].c_str()) : nullptr;
+        std::wstring text;
+        std::string kind = "none";
+        if (module != nullptr) {
+            HRSRC info = FindResourceExA(module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA((local >> 4) + 1), 0);
+            const unsigned short* cursor = info != nullptr
+                ? static_cast<const unsigned short*>(LockResource(LoadResource(module, info))) : nullptr;
+            if (cursor != nullptr) {
+                for (unsigned int entry = local & 0xf; entry != 0; --entry) cursor += cursor[0] + 1;
+                if (cursor[0] != 0) {
+                    text.assign(reinterpret_cast<const wchar_t*>(cursor + 1), cursor[0]);
+                    kind = "string";
+                }
+            }
+            if (text.empty()) {
+                HRSRC raw = FindResourceExA(module, MAKEINTRESOURCEA(0x17), MAKEINTRESOURCEA(local), 0);
+                if (raw != nullptr) {
+                    const wchar_t* data = static_cast<const wchar_t*>(LockResource(LoadResource(module, raw)));
+                    const DWORD words = SizeofResource(module, raw) / 2;
+                    if (data != nullptr && words != 0) {
+                        text.assign(data, words);
+                        kind = "html";
+                    }
+                }
+            }
+        }
+        const size_t length = text.size();
+        if (text.size() > 2000) text.resize(2000);
+        char moduleFile[MAX_PATH] = {};
+        if (module != nullptr) GetModuleFileNameA(module, moduleFile, MAX_PATH);
+        const char* moduleName = std::strrchr(moduleFile, '\\');
+        moduleName = moduleName != nullptr ? moduleName + 1 : moduleFile;
+        WriteLogLine("\"event\":\"ids_text\",\"id\":" + std::to_string(id) + ",\"module\":" + std::to_string(index) +
+                     ",\"module_count\":" + std::to_string(moduleCount) + ",\"module_file\":\"" + JsonEscape(moduleName) +
+                     "\",\"module_loaded\":" + (module != nullptr ? "true" : "false") + ",\"kind\":\"" + kind +
+                     "\",\"length\":" + std::to_string(length) + ",\"text\":\"" + JsonEscape(WideToUtf8(text.c_str())) +
+                     "\",\"step\":" + std::to_string(step.order) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("ids_text");
+        if (length == 0) CountGameEvent("ids_text.empty");
+    }
+}
+
 void RunSceneStep(const ProbeStep& step) {
     if (step.sceneAction == "client_report") {
         RunClientReport(step);
@@ -19684,6 +19778,10 @@ void RunSceneStep(const ProbeStep& step) {
     }
     if (action == "pair") {
         RunPairStep(step);
+        return;
+    }
+    if (action == "ids_text") {
+        RunIdsTextStep(step);
         return;
     }
     if (action == "pop_sphere") {

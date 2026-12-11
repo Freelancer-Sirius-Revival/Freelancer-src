@@ -18,8 +18,8 @@
       <AdditionalOptions>/NOENTRY %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <ResourceCompile>
-      <!-- The imported .rc scripts are UTF-8; the host ANSI code page corrupts
-           punctuation and non-ASCII names before they reach the UTF-16 resources. -->
+      <!-- The .rc scripts are UTF-8; the host ANSI code page would corrupt
+           non-ASCII characters (a translation's) before they reach the UTF-16 resources. -->
       <AdditionalOptions>/c65001 %(AdditionalOptions)</AdditionalOptions>
       <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>

@@ -14,6 +14,7 @@
 #include "NeuroNet/Chat/MsgWin.h"
 #include "Network/ConnectFlow.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/DecompStrings.h"
 #include "Decomp/DecompVersion.h"
 #include "Core/DataConfigProgress.h"
 #include "Common/Graphics/FadeToBlack.h"
@@ -564,7 +565,8 @@ void MenuNavState::EnterMainMenu()
         // The decomp's version follows the game's.
         size_t const gameVersionLength = wcslen(text);
         swprintf(text + gameVersionLength, 0x100 - gameVersionLength,
-                 DecompVersion::MENU_SUFFIX_FORMAT, DecompVersion::MAJOR, DecompVersion::MINOR);
+                 DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
+                 DecompVersion::MINOR);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
     }
 

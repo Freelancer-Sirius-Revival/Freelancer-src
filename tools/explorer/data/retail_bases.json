@@ -49,12 +49,6 @@
       "end": "0x0662e000",
       "aliases": ["engbase.dll"]
     },
-    "EquipResources": {
-      "retailBinary": "equipresources.dll",
-      "imageBase": "0x06630000",
-      "end": "0x066f0000",
-      "aliases": ["equipresources.dll"]
-    },
     "flmaterials": {
       "retailBinary": "flmaterials.dll",
       "imageBase": "0x066f0000",
@@ -67,29 +61,11 @@
       "end": "0x06720000",
       "aliases": ["imeui.dll"]
     },
-    "InfoCards": {
-      "retailBinary": "infocards.dll",
-      "imageBase": "0x06720000",
-      "end": "0x067ff000",
-      "aliases": ["infocards.dll"]
-    },
     "luaprofile": {
       "retailBinary": "luaprofile.dll",
       "imageBase": "0x06800000",
       "end": "0x06811000",
       "aliases": ["luaprofile.dll"]
-    },
-    "MiscText": {
-      "retailBinary": "misctext.dll",
-      "imageBase": "0x06820000",
-      "end": "0x06a57000",
-      "aliases": ["misctext.dll"]
-    },
-    "MiscTextInfo2": {
-      "retailBinary": "misctextinfo2.dll",
-      "imageBase": "0x06a60000",
-      "end": "0x06ab7000",
-      "aliases": ["misctextinfo2.dll"]
     },
     "movie": {
       "retailBinary": "movie.dll",
@@ -97,23 +73,11 @@
       "end": "0x06ae7000",
       "aliases": ["movie.dll"]
     },
-    "NameResources": {
-      "retailBinary": "nameresources.dll",
-      "imageBase": "0x06af0000",
-      "end": "0x06b3b000",
-      "aliases": ["nameresources.dll"]
-    },
     "RemoteClient": {
       "retailBinary": "RemoteClient.dll",
       "imageBase": "0x06b30000",
       "end": "0x06b79000",
       "aliases": ["remoteclient.dll"]
-    },
-    "OfferBribeResources": {
-      "retailBinary": "offerbriberesources.dll",
-      "imageBase": "0x06b40000",
-      "end": "0x06b62000",
-      "aliases": ["offerbriberesources.dll"]
     },
     "ReadFile": {
       "retailBinary": "readfile.dll",
@@ -133,12 +97,6 @@
       "end": "0x06c3b000",
       "aliases": ["rendcomp.dll"]
     },
-    "resources": {
-      "retailBinary": "resources.dll",
-      "imageBase": "0x06c40000",
-      "end": "0x06cf7000",
-      "aliases": ["resources.dll"]
-    },
     "Server": {
       "retailBinary": "Server.dll",
       "imageBase": "0x06ce0000",
@@ -156,12 +114,6 @@
       "imageBase": "0x06d80000",
       "end": "0x06dc1000",
       "aliases": ["rpclocal.dll"]
-    },
-    "serverresources": {
-      "retailBinary": "serverresources.dll",
-      "imageBase": "0x06e90000",
-      "end": "0x06eaa000",
-      "aliases": ["serverresources.dll"]
     },
     "Content": {
       "retailBinary": "Content.dll",

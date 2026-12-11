@@ -35,6 +35,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
 
@@ -489,6 +490,17 @@ BOOL CFLServerApp::InitInstance()
 		build = 0xb;
 	}
 	g_ServerVersion = (((minor & 0xff) | (major << 8)) << 16) | (build & 0xffff);
+
+	// Decomp-only: the decomp's own texts, then the test for the original's two resource DLLs
+	// the server loads below, which are taken from the game installation. Without
+	// ServerResources.dll the window has no menus and dialogs, without resources.dll the game
+	// texts the server shows are empty; the start ends here with a message that names the file.
+	DecompStrings::LoadAtStart();
+	if (!DecompStrings::RequireResourceDll(L"ServerResources.dll") ||
+		!DecompStrings::RequireResourceDll(L"resources.dll"))
+	{
+		return FALSE;
+	}
 
 	HMODULE resourceModule = LoadLibraryA("ServerResources.dll");
 	if (resourceModule != NULL)

@@ -36,13 +36,7 @@
         "Content",
         "RemoteServer",
         "gundll",
-        "resources",
-        "InfoCards",
-        "MiscText",
-        "NameResources",
-        "EquipResources",
-        "OfferBribeResources",
-        "MiscTextInfo2"
+        "DecompResources"
       ],
       "staticLibraries": [
         "qhull"
@@ -76,7 +70,7 @@
       "runtimeLoadedModules": [
         "Content",
         "gundll",
-        "serverresources"
+        "DecompResources"
       ],
       "staticLibraries": [
         "qhull"

@@ -212,6 +212,7 @@
     <ClCompile Include="Core\ErrorHandler.cpp" />
     <ClCompile Include="Core\DataConfig.cpp" />
     <ClCompile Include="Core\DecompExtended.cpp" />
+    <ClCompile Include="Core\DecompStrings.cpp" />
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp" />
     <ClCompile Include="AI\TargetManager.cpp" />
     <ClCompile Include="AI\PathfindManager.cpp" />

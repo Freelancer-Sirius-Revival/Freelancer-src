@@ -24,6 +24,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/CrashReportKeys.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Space/Objects/Debris.h"
@@ -832,6 +833,13 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             }
             return 1;
         }
+
+        // Decomp-only: the decomp's own texts, then the test for the original's resources.dll,
+        // which is taken from the game installation. Without it the interface texts are empty, so
+        // the start ends here with a message that names the file.
+        DecompStrings::LoadAtStart();
+        if (!DecompStrings::RequireResourceDll(L"resources.dll"))
+            return 1;
 
         if (!RunEulaGate())
             return 1;

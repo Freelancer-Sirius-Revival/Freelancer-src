@@ -169,8 +169,8 @@
     <ProjectReference Include="..\Network\RemoteClient\RemoteClient.vcxproj">
       <Project>{C1111111-2222-3333-4444-555555555555}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Game\Resources\serverresources\serverresources.vcxproj">
-      <Project>{E1A10001-5E50-4A01-9C01-000000000008}</Project>
+    <ProjectReference Include="..\Game\Resources\DecompResources\DecompResources.vcxproj">
+      <Project>{98aa8cc5-e607-424f-b04e-c40961815479}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
   </ItemGroup>

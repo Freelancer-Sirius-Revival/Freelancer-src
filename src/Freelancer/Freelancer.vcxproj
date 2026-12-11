@@ -590,6 +590,10 @@
     <Image Include="Resources\ICON103_1.ico" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Game\Resources\DecompResources\DecompResources.vcxproj">
+      <Project>{98aa8cc5-e607-424f-b04e-c40961815479}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="..\Engine\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>

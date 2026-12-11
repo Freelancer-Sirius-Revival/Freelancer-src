@@ -33,6 +33,7 @@ bin/Server.dll              EXE/Server.dll              # project Server
 bin/RemoteClient.dll        EXE/RemoteClient.dll        # project RemoteClient
 bin/remoteserver.dll        EXE/remoteserver.dll        # project RemoteServer
 bin/gundll.dll              EXE/gundll.dll              # project gundll
+bin/DecompResources.dll     EXE/DecompResources.dll     # project DecompResources (the decomp's own texts)
 
 # Settings files: the template of this project, and the original's files as this project
 # changed them (the programs do not start correctly with the original's versions).
@@ -63,7 +64,8 @@ tools/release/licenses/flplusplus-LICENSE.txt         LICENSES/flplusplus-LICENS
 tools/release/licenses/DynamicTargetScreen-LICENSE.txt LICENSES/DynamicTargetScreen-LICENSE.txt
 tools/release/licenses/cyrillic_chat-LICENSE.txt      LICENSES/cyrillic_chat-LICENSE.txt
 
-# Not shipped (owner's decisions, 2026-12-11): the eight resource DLLs, flconfigdatabase.txt,
-# NewPlayer.fl and MPNewCharacter.fl (the installation's own files are used), EBUEula.dll and
+# Not shipped (owner's decisions, 2026-12-11): the eight resource DLLs of the original, which the
+# solution does not build, flconfigdatabase.txt, NewPlayer.fl and MPNewCharacter.fl (for all of
+# these the installation's own files are used), EBUEula.dll and
 # EULA.RTF (every installation has them), the debug symbols, the Visual C++ runtime (README.txt
 # links the redistributable), and the .exp and .lib files of bin\.

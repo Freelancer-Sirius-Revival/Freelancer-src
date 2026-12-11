@@ -120,14 +120,9 @@ class CCharacterRecord : public CBroadcastRecord  // retail: CharacterRecord
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return m_Props.GetKey() == key; }
+    bool Matches(unsigned int const& key) const override { return Props.GetKey() == key; }
 
-    CharacterProperties const& GetProps() const { return m_Props; }
-    CharacterProperties& GetProps() { return m_Props; }
-    void SetProps(CharacterProperties const& value) { m_Props = value; }
-
-private:
-    CharacterProperties m_Props;
+    CharacterProperties Props;
 };
 
 // A character's script behaviour in a room.
@@ -136,14 +131,9 @@ class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.BehaviorID == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.BehaviorID == key; }
 
-    ScriptBehavior const& GetProps() const { return m_Props; }
-    ScriptBehavior& GetProps() { return m_Props; }
-    void SetProps(ScriptBehavior const& value) { m_Props = value; }
-
-private:
-    ScriptBehavior m_Props;
+    ScriptBehavior Props;
 };
 
 // An ambient script in a room.
@@ -152,14 +142,9 @@ class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRe
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
 
-    AmbientScriptProperties const& GetProps() const { return m_Props; }
-    AmbientScriptProperties& GetProps() { return m_Props; }
-    void SetProps(AmbientScriptProperties const& value) { m_Props = value; }
-
-private:
-    AmbientScriptProperties m_Props;
+    AmbientScriptProperties Props;
 };
 
 // A mission-vendor offer at a base.
@@ -168,14 +153,9 @@ class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComput
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
 
-    MissionVendorProperties const& GetProps() const { return m_Props; }
-    MissionVendorProperties& GetProps() { return m_Props; }
-    void SetProps(MissionVendorProperties const& value) { m_Props = value; }
-
-private:
-    MissionVendorProperties m_Props;
+    MissionVendorProperties Props;
 };
 
 // A news broadcast at a base.
@@ -184,14 +164,9 @@ class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRe
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
 
-    NewsBroadcastProperties const& GetProps() const { return m_Props; }
-    NewsBroadcastProperties& GetProps() { return m_Props; }
-    void SetProps(NewsBroadcastProperties const& value) { m_Props = value; }
-
-private:
-    NewsBroadcastProperties m_Props;
+    NewsBroadcastProperties Props;
 };
 
 // ----------------------------------------------------------------------------

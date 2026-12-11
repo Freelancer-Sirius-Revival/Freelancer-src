@@ -14,7 +14,7 @@ ipch/
 # DirectX 8.1 SDK (download it yourself, see README.md)
 dx8/
 
-# Build outputs (rebuilt from src/)
+# Build outputs (rebuilt from src/), and the original's resource DLLs the set-up copies into bin/
 bin/*.exe
 bin/*.dll
 bin/*.pdb

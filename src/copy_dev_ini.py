@@ -2,7 +2,11 @@
 
 *.ini files are copied with absolute bin\\ paths rewritten to the output dir; MPNewCharacter.fl,
 NewPlayer.fl and flconfigdatabase.txt (read from beside the exe) are copied verbatim. The output
-dirs are siblings of bin\\, so relative paths (..\\DATA, ..\\EXE) are kept as is."""
+dirs are siblings of bin\\, so relative paths (..\\DATA, ..\\EXE) are kept as is.
+
+The eight resource DLLs of the original game, which the solution does not build, are copied
+verbatim as well when they are in bin\\ (the set-up copies them there from the EXE folder of a
+game installation); a missing one is skipped."""
 
 from __future__ import print_function
 
@@ -11,6 +15,9 @@ import shutil
 import sys
 
 VERBATIM_FILES = ("mpnewcharacter.fl", "newplayer.fl", "flconfigdatabase.txt")
+RESOURCE_DLLS = ("resources.dll", "infocards.dll", "misctext.dll", "nameresources.dll",
+                 "equipresources.dll", "offerbriberesources.dll", "misctextinfo2.dll",
+                 "serverresources.dll")
 
 
 def main():
@@ -23,6 +30,7 @@ def main():
     out_abs = os.path.normpath(os.path.abspath(out_dir)) + os.sep
     bin_abs = os.path.normpath(os.path.abspath(repo_bin)) + os.sep
     copied = 0
+    resource_dlls = 0
     if not os.path.isdir(repo_bin):
         print("copy_dev_ini: missing " + repo_bin, file=sys.stderr)
         return 1
@@ -40,10 +48,14 @@ def main():
                 handle.write(text)
         elif name.lower() in VERBATIM_FILES:
             shutil.copyfile(src_path, dest_path)
+        elif name.lower() in RESOURCE_DLLS:
+            shutil.copyfile(src_path, dest_path)
+            resource_dlls += 1
         else:
             continue
         copied += 1
-    print("copy_dev_ini: wrote %d files to %s" % (copied, out_abs))
+    print("copy_dev_ini: wrote %d files to %s (%d of the %d resource DLLs)" % (
+        copied, out_abs, resource_dlls, len(RESOURCE_DLLS)))
     return 0
 
 

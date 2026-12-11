@@ -186,7 +186,8 @@ bool DealerRankRequirementApplies()
 
 void SetReputationRequirementText(CWinControl* text, float feelingRequired)
 {
-    swprintf(g_NNTextScratchB, 0x1000, DecompStrings::DEALER_REPUTATION_TOO_LOW,
+    swprintf(g_NNTextScratchB, 0x1000,
+             DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
              (int)(feelingRequired * 100.0f));
     text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 }

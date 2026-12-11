@@ -1,0 +1,83 @@
+// DecompResources.dll: the texts of the decomp's own features. The ids are those of the
+// constants in src/include/Decomp/DecompStrings.h, named in the comment above each entry; the
+// programs fall back to the English text of the constant when the DLL or an entry is missing.
+// A text keeps the printf placeholders (%d, %s, %u, %ls) of the English one in the same order;
+// a text with other placeholders is not used.
+//
+// A translation is a further LANGUAGE block with its own STRINGTABLE and the same ids; Windows
+// takes the block of the user's display language.
+//
+// The script is UTF-8 (ResourceDll.props).
+//
+// Decomp-only: no retail counterpart.
+
+#include <windows.h>
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+STRINGTABLE
+{
+    // DEALER_REPUTATION_TOO_LOW
+    1, "You must be on friendlier terms to purchase this. Required reputation: %d%%."
+    // SAVES_FOLDER_FAILED
+    2, "The game could not set up the folder for its saved games. Make sure that this folder (normally My Games\\Freelancer in your Documents folder) can be written to, then start the game again."
+    // STAT_CHARGE_RATE
+    3, "Charge Rate:"
+    // STAT_THRUST_CAPACITY
+    4, "Thrust Capacity:"
+    // STAT_THRUST_CHARGE_RATE
+    5, "Thrust Charge Rate:"
+    // STAT_CRUISE_CHARGE_TIME
+    6, "Cruise Charge Time:"
+    // STAT_CARGO_SCAN_RANGE
+    7, "Cargo Scan Range:"
+    // STAT_REACH_SPEED
+    8, "Reach Speed:"
+    // STAT_HULL_BONUS
+    9, "Hull Bonus:"
+    // STAT_UNIT_PER_SECOND
+    10, "/s"
+    // STAT_UNIT_SECONDS
+    11, " s"
+    // STAT_NOT_AVAILABLE
+    12, "n/a"
+    // ZONE_ENTERING
+    13, "Entering %s"
+    // ZONE_LEAVING
+    14, "Leaving %s"
+    // MENU_VERSION_SUFFIX
+    15, " DECOMP %u.%u"
+    // RESOURCE_DLL_MISSING
+    16, "%ls is missing from the folder %ls.\n\nCopy the eight resource DLLs of Freelancer (resources.dll, infocards.dll, misctext.dll, nameresources.dll, equipresources.dll, offerbriberesources.dll, misctextinfo2.dll and serverresources.dll) from the EXE folder of a Freelancer installation into that folder, then start the program again."
+}
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+VS_VERSION_INFO VERSIONINFO
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x2
+BEGIN
+BLOCK "StringFileInfo"
+BEGIN
+	BLOCK "040904b0"
+	BEGIN
+		VALUE "CompanyName", "Freelancer Decomp"
+		VALUE "FileDescription", "Freelancer Decomp texts"
+		VALUE "FileVersion", "1, 0, 0, 0"
+		VALUE "InternalName", "DecompResources"
+		VALUE "LegalCopyright", "Reimplementation by the Freelancer Decomp authors. Released under the Unlicense."
+		VALUE "OriginalFilename", "DecompResources.dll"
+		VALUE "ProductName", "Freelancer Decomp"
+		VALUE "ProductVersion", "1, 0, 0, 0"
+	END
+END
+
+BLOCK "VarFileInfo"
+BEGIN
+	VALUE "Translation", 0x0409, 0x04B0
+END
+END

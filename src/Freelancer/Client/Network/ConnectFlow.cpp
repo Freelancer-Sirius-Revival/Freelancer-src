@@ -105,7 +105,8 @@ bool LoginToServer()
             // A single player login fails when the saves folder cannot be set up; that case
             // gets a message of its own in place of the multiplayer account text.
             if (SinglePlayer())
-                CNNError::RunModalText(DecompStrings::SAVES_FOLDER_FAILED, true, nullptr);
+                CNNError::RunModalText(DecompStrings::Get(DecompStrings::SAVES_FOLDER_FAILED), true,
+                                       nullptr);
             else
                 CNNError::RunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
         }
