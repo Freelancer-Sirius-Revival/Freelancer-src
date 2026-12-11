@@ -82,7 +82,7 @@ namespace
     float s_MouseSpeedMin = 0.25f;
     float s_MouseSpeedSpan = 1.75f;
 
-    const DecompExtended::CKey MOUSE_KEYS[] = {
+    const DecompExtended::Key MOUSE_KEYS[] = {
         DecompExtended::Float("Mouse", "speed_min", &s_MouseSpeedMin, 0.25f,
                             DecompExtended::SIDE_CLIENT, "factor",
                             "Mouse speed multiplier with the mouse speed slider of the options at "
@@ -102,13 +102,13 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_MouseKeysRegistration(MOUSE_KEYS);
+    DecompExtended::Registration s_MouseKeysRegistration(MOUSE_KEYS);
 
     // Whether the game's cursor is hidden outside a windowed game's client area and the Windows
     // cursor shown only there ([Mouse] hide_cursor_outside_window).
     bool s_HideCursorOutsideWindow = false;
 
-    const DecompExtended::CKey MOUSE_WINDOW_KEYS[] = {
+    const DecompExtended::Key MOUSE_WINDOW_KEYS[] = {
         DecompExtended::Bool("Mouse", "hide_cursor_outside_window", &s_HideCursorOutsideWindow,
                            false, DecompExtended::SIDE_CLIENT,
                            "In a window the game's cursor is not drawn while it is outside the "
@@ -116,7 +116,7 @@ namespace
                            "it flickering at the window's edges."),
     };
 
-    DecompExtended::CRegistration s_MouseWindowKeysRegistration(MOUSE_WINDOW_KEYS);
+    DecompExtended::Registration s_MouseWindowKeysRegistration(MOUSE_WINDOW_KEYS);
 
     // Whether the game window's WM_MOUSEWHEEL deltas count as wheel movement besides
     // DirectInput's ([Mouse] touchpad_scrolling), and those deltas since the last frame.
@@ -130,7 +130,7 @@ namespace
     // confine_cursor).
     bool s_ConfineCursor = false;
 
-    const DecompExtended::CKey MOUSE_WHEEL_KEYS[] = {
+    const DecompExtended::Key MOUSE_WHEEL_KEYS[] = {
         DecompExtended::Bool("Mouse", "touchpad_scrolling", &s_TouchpadScrolling, false,
                            DecompExtended::SIDE_CLIENT,
                            "The game also takes the wheel messages of its window, which carry "
@@ -143,7 +143,7 @@ namespace
                            "and the borderless window keep it inside either way."),
     };
 
-    DecompExtended::CRegistration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
+    DecompExtended::Registration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
 
     // The wheel scale (float, 1/120).
     float const WHEEL_SCALE = 0.008333333767950535f;

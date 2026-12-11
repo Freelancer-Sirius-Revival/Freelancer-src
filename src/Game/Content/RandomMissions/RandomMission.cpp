@@ -44,7 +44,7 @@ namespace
     // ([RandomMission] excluded_enemy_groups).
     char s_RmExcludedEnemyGroups[0x200] = "fc_n_grp";
 
-    const DecompExtended::CKey RANDOM_MISSION_ZONE_KEYS[] = {
+    const DecompExtended::Key RANDOM_MISSION_ZONE_KEYS[] = {
         DecompExtended::Float("RandomMission", "zone_range_scale", &s_RmZoneRangeScale, 300.0f,
                             DecompExtended::SIDE_SERVER, "m per range unit",
                             "Metres per unit of the range (90, plus 30 per other player in "
@@ -58,7 +58,7 @@ namespace
             .List(),
     };
 
-    DecompExtended::CRegistration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
+    DecompExtended::Registration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
 
     // Whether groupID is one of s_RmExcludedEnemyGroups.
     bool IsExcludedEnemyGroup(unsigned int groupID)

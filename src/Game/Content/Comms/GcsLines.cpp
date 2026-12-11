@@ -51,7 +51,7 @@ namespace
     int s_PlayerNumber = -1;
     int s_PlayerSecondNumber = 1;
 
-    const DecompExtended::CKey GCS_LINE_KEYS[] = {
+    const DecompExtended::Key GCS_LINE_KEYS[] = {
         DecompExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
                            DecompExtended::SIDE_SERVER,
                            "Appended to a base's msg_id_prefix where NPC voice lines name the "
@@ -93,7 +93,7 @@ namespace
             .Range(0.0, 20.0),
     };
 
-    DecompExtended::CRegistration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
+    DecompExtended::Registration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
 } // namespace
 
 // =======================================================================================

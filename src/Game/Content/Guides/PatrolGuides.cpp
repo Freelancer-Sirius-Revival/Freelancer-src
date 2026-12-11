@@ -41,7 +41,7 @@ namespace
     // The time a scanned ship has to jettison the demanded cargo.
     float s_CargoScanAnswerTime = 20.0f;
 
-    const DecompExtended::CKey CARGO_SCAN_KEYS[] = {
+    const DecompExtended::Key CARGO_SCAN_KEYS[] = {
         DecompExtended::Int("CargoScan", "scan_range", &s_CargoScanRange, 500,
                           DecompExtended::SIDE_SERVER, "m",
                           "Range at which NPCs scan a ship's cargo; an NPC scans only when the "
@@ -59,7 +59,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
+    DecompExtended::Registration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
 
     // The ship of id in ship's system, as a CContentShipBase.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)

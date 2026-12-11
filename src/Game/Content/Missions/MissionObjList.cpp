@@ -40,7 +40,7 @@ namespace
     // trail_as_follow).
     bool s_TrailAsFollow = false;
 
-    const DecompExtended::CKey OBJ_LIST_KEYS[] = {
+    const DecompExtended::Key OBJ_LIST_KEYS[] = {
         DecompExtended::Bool("AI", "trail_as_follow", &s_TrailAsFollow, false,
                            DecompExtended::SIDE_SERVER,
                            "Trail directives (mission ObjList Trail lines, the approach of a "
@@ -49,7 +49,7 @@ namespace
                            "instead of trailing it."),
     };
 
-    DecompExtended::CRegistration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
+    DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // The objects in a system's space-object list are NPC ships.
     CContentNpcShip* AsNpcShip(CContentSpaceObj* object)

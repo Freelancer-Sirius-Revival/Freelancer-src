@@ -39,7 +39,7 @@ namespace
     // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
     int s_MaxServerPacketSize = 0x19000;
 
-    const DecompExtended::CKey PACKET_KEYS[] = {
+    const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
                           DecompExtended::SIDE_SERVER, "bytes",
                           "Largest packet the server sends to a client; a larger one (a character "
@@ -47,7 +47,7 @@ namespace
             .Range(10240.0, 16777216.0),
     };
 
-    DecompExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+    DecompExtended::Registration s_PacketKeysRegistration(PACKET_KEYS);
 
     // The limits on connections that have not logged in yet and the session's signing, handed
     // to the host before it starts hosting (CDPServer::SetConnectionSettings).
@@ -59,7 +59,7 @@ namespace
     int s_BlockSeconds = 60;
     bool s_SignedSession = true;
 
-    const DecompExtended::CKey CONNECTION_KEYS[] = {
+    const DecompExtended::Key CONNECTION_KEYS[] = {
         DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
                           "Time a new connection has to log in, counted from the server's answer to its "
                           "connect; a connection that has not logged in by then is closed. A stock "
@@ -107,7 +107,7 @@ namespace
                            "cannot connect."),
     };
 
-    DecompExtended::CRegistration s_ConnectionKeysRegistration(CONNECTION_KEYS);
+    DecompExtended::Registration s_ConnectionKeysRegistration(CONNECTION_KEYS);
 
     // The [Connections] keys as the host takes them.
     CConnectionSettings MakeConnectionSettings()

@@ -26,7 +26,7 @@ namespace
     // stock_from_market_file).
     bool s_StockFromMarketFile = false;
 
-    const DecompExtended::CKey MARKET_KEYS[] = {
+    const DecompExtended::Key MARKET_KEYS[] = {
         DecompExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
                             DecompExtended::SIDE_CLIENT, "credits",
                             "Highest unit price of a good at a base; a higher price (base price "
@@ -48,7 +48,7 @@ namespace
                            "the server does not count stock."),
     };
 
-    DecompExtended::CRegistration s_MarketKeysRegistration(MARKET_KEYS);
+    DecompExtended::Registration s_MarketKeysRegistration(MARKET_KEYS);
 } // namespace
 
 // Retail: 0x00437de0

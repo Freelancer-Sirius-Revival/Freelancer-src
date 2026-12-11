@@ -49,7 +49,7 @@ namespace
     // AddEquippedItem warns about internal equipment given a hardpoint.
     bool s_WarnInternalOnHardpoint = true;
 
-    const DecompExtended::CKey EQOBJ_KEYS[] = {
+    const DecompExtended::Key EQOBJ_KEYS[] = {
         DecompExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
                            &s_CloakCountsInTotalHitPoints, true, DecompExtended::SIDE_SERVER,
                            "On: a cloaking device's hit points count in a ship's total hit "
@@ -61,7 +61,7 @@ namespace
                            "writes a warning to the log."),
     };
 
-    DecompExtended::CRegistration s_EqObjKeysRegistration(EQOBJ_KEYS);
+    DecompExtended::Registration s_EqObjKeysRegistration(EQOBJ_KEYS);
 
     // The walk mask of the GetTotal* family.
     int TotalHitPointsMask()

@@ -1233,7 +1233,7 @@ namespace
     // ([Group] hostile_members_shown_neutral).
     bool s_HostileGroupMembersShownNeutral = true;
 
-    const DecompExtended::CKey GROUP_ATTITUDE_KEYS[] = {
+    const DecompExtended::Key GROUP_ATTITUDE_KEYS[] = {
         DecompExtended::Bool("Group", "hostile_members_shown_neutral",
                            &s_HostileGroupMembersShownNeutral, true, DecompExtended::SIDE_CLIENT,
                            "Players of the player's group whose reputation makes them hostile "
@@ -1242,7 +1242,7 @@ namespace
                            "targets the nearest enemy; false shows them hostile."),
     };
 
-    DecompExtended::CRegistration s_GroupAttitudeKeysRegistration(GROUP_ATTITUDE_KEYS);
+    DecompExtended::Registration s_GroupAttitudeKeysRegistration(GROUP_ATTITUDE_KEYS);
 
     CShip const* ShipOfObject(IObjInspect const* object)
     {

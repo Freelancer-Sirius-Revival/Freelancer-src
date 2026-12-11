@@ -36,7 +36,7 @@ namespace
     // ([Group] formation_with_hostile_members).
     bool s_FormationWithHostileGroupMembers = false;
 
-    const DecompExtended::CKey FORMATION_KEYS[] = {
+    const DecompExtended::Key FORMATION_KEYS[] = {
         DecompExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
                             DecompExtended::SIDE_BOTH, "m",
                             "Distance within which a ship accepts its target as the leader of "
@@ -66,7 +66,7 @@ namespace
                            "leader as the original does."),
     };
 
-    DecompExtended::CRegistration s_FormationKeysRegistration(FORMATION_KEYS);
+    DecompExtended::Registration s_FormationKeysRegistration(FORMATION_KEYS);
 } // namespace
 
 // The original leaves m_FaceAxis unset; here it starts at zero.

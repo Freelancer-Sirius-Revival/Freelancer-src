@@ -23,7 +23,7 @@ unsigned long g_NNPaletteViolet = 0xFFFF5ACE;
 // Helpers local to this file.
 namespace
 {
-    const DecompExtended::CKey PALETTE_KEYS[] = {
+    const DecompExtended::Key PALETTE_KEYS[] = {
         DecompExtended::Colour("Interface", "hud_colour", &g_HUDChromeColorRGBA,
                              DecompExtended::Rgba(135, 195, 224, 192), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
@@ -45,7 +45,7 @@ namespace
                              "Colour of inactive buttons and texts of the NeuroNet interface."),
     };
 
-    DecompExtended::CRegistration s_PaletteKeysRegistration(PALETTE_KEYS);
+    DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);
 
     // Phase in seconds and direction; zero until the first NNUIPulseReset().
     float g_PulsePhase = 0.0f;

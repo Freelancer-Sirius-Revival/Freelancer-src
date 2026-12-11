@@ -56,7 +56,7 @@ namespace
     // ([AntiCheat] mining_report_distance).
     float s_MiningReportDistance = 2000.0f;
 
-    const DecompExtended::CKey ANTI_CHEAT_KEYS[] = {
+    const DecompExtended::Key ANTI_CHEAT_KEYS[] = {
         DecompExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
                            DecompExtended::SIDE_SERVER,
                            "Logs a client whose hit rate, hit range, mining rate, speed, position "
@@ -104,7 +104,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_AntiCheatKeysRegistration(ANTI_CHEAT_KEYS);
+    DecompExtended::Registration s_AntiCheatKeysRegistration(ANTI_CHEAT_KEYS);
 
     // Seconds over which hit and mining reports are counted.
     const double RATE_WINDOW = 10.0;

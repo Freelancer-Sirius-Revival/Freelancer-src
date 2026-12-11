@@ -50,14 +50,14 @@ namespace
     // first record of the character at any base is its record everywhere.
     bool s_BarNpcRecordsPerBase = true;
 
-    const DecompExtended::CKey PLAYER_STATE_KEYS[] = {
+    const DecompExtended::Key PLAYER_STATE_KEYS[] = {
         DecompExtended::Bool("Bar", "npc_records_per_base", &s_BarNpcRecordsPerBase, true,
                            DecompExtended::SIDE_SERVER,
                            "A bar character's talk count and mission state are kept per base; "
                            "false shares them across every base the character stands in."),
     };
 
-    DecompExtended::CRegistration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
+    DecompExtended::Registration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
 
     // The record is the bar character npcID's record at baseID.
     bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)

@@ -23,13 +23,13 @@ namespace
     // The ship types of a target the buzz runs are made at ([NPC] buzz_target_types).
     unsigned int s_BuzzTargetTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
 
-    const DecompExtended::CEnumName SHIP_TYPE_NAMES[] = {
+    const DecompExtended::EnumName SHIP_TYPE_NAMES[] = {
         {"fighter", OBJ_FIGHTER},     {"freighter", OBJ_FREIGHTER}, {"gunboat", OBJ_GUNBOAT},
         {"cruiser", OBJ_CRUISER},     {"transport", OBJ_TRANSPORT}, {"capital", OBJ_CAPITAL},
         {"mining", OBJ_MINING},
     };
 
-    const DecompExtended::CKey BUZZ_KEYS[] = {
+    const DecompExtended::Key BUZZ_KEYS[] = {
         DecompExtended::Flags("NPC", "buzz_target_types", &s_BuzzTargetTypes,
                             OBJ_FIGHTER | OBJ_FREIGHTER, SHIP_TYPE_NAMES,
                             DecompExtended::SIDE_SERVER,
@@ -37,7 +37,7 @@ namespace
                             "buzz behaviour); nothing turns the runs off."),
     };
 
-    DecompExtended::CRegistration s_BuzzKeysRegistration(BUZZ_KEYS);
+    DecompExtended::Registration s_BuzzKeysRegistration(BUZZ_KEYS);
 } // namespace
 
 // The five ideas are constructed in declaration order.

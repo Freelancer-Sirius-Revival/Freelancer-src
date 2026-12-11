@@ -101,7 +101,7 @@ namespace
     };
     int s_ArrivalRegionSource = REGION_SOURCE_TABLE;
 
-    const DecompExtended::CEnumName REGION_SOURCE_NAMES[] = {
+    const DecompExtended::EnumName REGION_SOURCE_NAMES[] = {
         {"table", REGION_SOURCE_TABLE},
         {"system_name_plus_one", REGION_SOURCE_SYSTEM_NAME_PLUS_ONE},
     };
@@ -110,7 +110,7 @@ namespace
     // ([ArrivalText] system_name_ids_offset).
     int s_ArrivalSystemNameOffset = 0;
 
-    const DecompExtended::CKey ARRIVAL_TEXT_KEYS[] = {
+    const DecompExtended::Key ARRIVAL_TEXT_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "typewriter", &s_ArrivalTypewriter, true,
                            DecompExtended::SIDE_CLIENT,
                            "The arrival caption types itself out letter by letter; off, it "
@@ -137,7 +137,7 @@ namespace
             .Range(-1048575.0, 1048575.0),
     };
 
-    DecompExtended::CRegistration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
+    DecompExtended::Registration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
 
     // The system arrival captions of universe\territory.ini, a file of the data folder that only
     // mods have: [Systems] format = <caption with one %s for the system name>, then systems =

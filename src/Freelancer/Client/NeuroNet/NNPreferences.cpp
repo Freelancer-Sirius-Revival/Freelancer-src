@@ -86,7 +86,7 @@ namespace
                                                0x60044, 0x60045, 0x60046, 0x60047, 0x60048};
     unsigned int s_CreditsTextCount = 10;
 
-    const DecompExtended::CKey PREFERENCES_KEYS[] = {
+    const DecompExtended::Key PREFERENCES_KEYS[] = {
         DecompExtended::IntList("Credits", "text_ids", s_CreditsTextIds, &s_CreditsTextCount,
                               "393279, 393280, 393281, 393282, 393283, 393284, 393285, 393286, "
                               "393287, 393288",
@@ -114,7 +114,7 @@ namespace
             .Range(8.0, 128.0),
     };
 
-    DecompExtended::CRegistration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
+    DecompExtended::Registration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
 
     // The ids text (0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)

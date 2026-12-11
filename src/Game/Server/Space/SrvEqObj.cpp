@@ -126,7 +126,7 @@ namespace
     // left over is above this fraction of it ([Equipment] heal_item_round_up_fraction).
     float s_HealItemRoundUpFraction = 0.05f;
 
-    const DecompExtended::CKey DAMAGE_KEYS[] = {
+    const DecompExtended::Key DAMAGE_KEYS[] = {
         DecompExtended::Double("Damage", "weapons_offline_recovery_time",
                              &s_WeaponsOfflineRecoveryTime, 60.0, DecompExtended::SIDE_SERVER, "s",
                              "Time after its last damage that a hull at zero health or a disabled "
@@ -141,7 +141,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_DamageKeysRegistration(DAMAGE_KEYS);
+    DecompExtended::Registration s_DamageKeysRegistration(DAMAGE_KEYS);
 
     // The CServerEquip listening to equip, found by a walk of serverEquips. End of
     // list -> nullptr and the "not found" flag.

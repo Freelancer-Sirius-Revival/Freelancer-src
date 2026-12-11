@@ -74,7 +74,7 @@ namespace
     float const AFFILIATION_KEEP_FEELING = 0.65f;
     float s_AffiliationJoinFeeling = 0.9f;
 
-    const DecompExtended::CKey AFFILIATION_KEYS[] = {
+    const DecompExtended::Key AFFILIATION_KEYS[] = {
         DecompExtended::Float("Reputation", "affiliation_join_feeling", &s_AffiliationJoinFeeling,
                             0.9f, DecompExtended::SIDE_BOTH, "feeling (-1 to 1)",
                             "Feeling towards a faction (not a story faction) above which it "
@@ -83,7 +83,7 @@ namespace
             .Range(-1.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
+    DecompExtended::Registration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
 
     // As in the original, static-store keys are compared by subtraction (in the sort and in the
     // bsearch comparator). The 32-bit difference wraps for keys more than

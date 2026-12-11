@@ -73,7 +73,7 @@ namespace
     // The reputation change of destroying a destroyable depot's cargo pod.
     float s_DepotDestroyedChange = -0.1f;
 
-    const DecompExtended::CKey COMBAT_REPUTATION_KEYS[] = {
+    const DecompExtended::Key COMBAT_REPUTATION_KEYS[] = {
         DecompExtended::Float("NpcReputation", "ally_hostility_range", &s_AllyHostilityRange,
                             5000.0f, DecompExtended::SIDE_SERVER, "m",
                             "Reach of the scan that turns NPCs hostile to whoever is hostile to "
@@ -103,7 +103,7 @@ namespace
             .Range(-2.0, 2.0),
     };
 
-    DecompExtended::CRegistration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
+    DecompExtended::Registration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
 
     void SendDamageReputation(unsigned int provoked, ObjectDamagedMessage const& event,
                               CSystemInfo const* system)

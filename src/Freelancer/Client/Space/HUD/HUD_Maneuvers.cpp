@@ -158,7 +158,7 @@ namespace
     // diagonally ([Controls] diagonal_strafe).
     bool s_DiagonalStrafe = false;
 
-    const DecompExtended::CKey MANEUVER_KEYS[] = {
+    const DecompExtended::Key MANEUVER_KEYS[] = {
         DecompExtended::Bool("Controls", "diagonal_strafe", &s_DiagonalStrafe, false,
                              DecompExtended::SIDE_CLIENT,
                              "A left or right strafe key held together with an up or down "
@@ -168,7 +168,7 @@ namespace
                              "allow."),
     };
 
-    DecompExtended::CRegistration s_ManeuverKeysRegistration(MANEUVER_KEYS);
+    DecompExtended::Registration s_ManeuverKeysRegistration(MANEUVER_KEYS);
 
     // The strafe direction of one axis: the key just pressed when it belongs to the axis, else
     // the first of the axis' two keys still held (a key just released does not count).

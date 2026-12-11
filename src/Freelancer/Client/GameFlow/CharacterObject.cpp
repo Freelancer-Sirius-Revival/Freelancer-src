@@ -71,7 +71,7 @@ namespace
     // character_detail_scale).
     float s_CharacterDetailScale = 15.0f;
 
-    const DecompExtended::CKey CHARACTER_KEYS[] = {
+    const DecompExtended::Key CHARACTER_KEYS[] = {
         DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the distances at which the characters of bases and "
@@ -80,7 +80,7 @@ namespace
             .AtLeast(0.01),
     };
 
-    DecompExtended::CRegistration s_CharacterKeysRegistration(CHARACTER_KEYS);
+    DecompExtended::Registration s_CharacterKeysRegistration(CHARACTER_KEYS);
 
     // The dealer screen a role opens (CNavBar::OpenButton); the bartender and no role open
     // nothing.

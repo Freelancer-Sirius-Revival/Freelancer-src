@@ -124,7 +124,7 @@ namespace
     // Whether mouse flight keeps the roll of the roll keys ([Controls] roll_in_mouse_flight).
     bool s_RollInMouseFlight = false;
 
-    const DecompExtended::CKey PLAYER_BEHAVIOR_KEYS[] = {
+    const DecompExtended::Key PLAYER_BEHAVIOR_KEYS[] = {
         DecompExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
                            DecompExtended::SIDE_CLIENT,
                            "In the turret view mouse flight steers the ship and the mouse no "
@@ -142,7 +142,7 @@ namespace
                            "mouse, which the stock game does not allow."),
     };
 
-    DecompExtended::CRegistration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
+    DecompExtended::Registration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);
 } // namespace
 
 // Retail: 0x0054baf0

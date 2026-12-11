@@ -65,7 +65,7 @@ namespace
     // hit points ([Repair] hull_cost_from_ship_price).
     bool s_HullCostFromShipPrice = false;
 
-    const DecompExtended::CKey REPAIR_KEYS[] = {
+    const DecompExtended::Key REPAIR_KEYS[] = {
         DecompExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
                            DecompExtended::SIDE_CLIENT,
                            "Hull repair costs the ship's price (the first good whose ship is the "
@@ -86,7 +86,7 @@ namespace
                            "ids_name, with an empty name."),
     };
 
-    DecompExtended::CRegistration s_RepairKeysRegistration(REPAIR_KEYS);
+    DecompExtended::Registration s_RepairKeysRegistration(REPAIR_KEYS);
 
     // The original has three floats here (-0.6, -0.6, 0.6), this file's copies of a header
     // constant that nothing reads.

@@ -76,14 +76,14 @@ namespace
     // Whether the [Startup] movies of freelancer.ini play ([Startup] play_movies).
     bool s_PlayStartupMovies = false;
 
-    const DecompExtended::CKey STARTUP_KEYS[] = {
+    const DecompExtended::Key STARTUP_KEYS[] = {
         DecompExtended::Bool("Startup", "play_movies", &s_PlayStartupMovies, false,
                            DecompExtended::SIDE_CLIENT,
                            "The movies that the [Startup] movie_file lines of freelancer.ini "
                            "name (the intro movies) play at start; false skips them."),
     };
 
-    DecompExtended::CRegistration s_StartupKeysRegistration(STARTUP_KEYS);
+    DecompExtended::Registration s_StartupKeysRegistration(STARTUP_KEYS);
 
     // The message loop InitializeEngine inlines after every stage: the body of PumpMessages
     // except that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.

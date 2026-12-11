@@ -56,7 +56,7 @@ namespace Archetype
         int s_LightHPType = HP_TYPE_NONE;
         int s_AttachedFXHPType = HP_TYPE_NONE;
 
-        const DecompExtended::CEnumName HP_TYPE_NAMES[] = {
+        const DecompExtended::EnumName HP_TYPE_NAMES[] = {
             {"none", HP_TYPE_NONE},
             {"internal", HP_TYPE_INTERNAL},
             {"hp_gun", HP_TYPE_GUN},
@@ -68,7 +68,7 @@ namespace Archetype
             {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
         };
 
-        const DecompExtended::CKey EQUIPMENT_ARCHETYPE_KEYS[] = {
+        const DecompExtended::Key EQUIPMENT_ARCHETYPE_KEYS[] = {
             DecompExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
                                DecompExtended::SIDE_CLIENT,
                                "On: armour counts as attached equipment, so a good of armour "
@@ -94,7 +94,7 @@ namespace Archetype
                                "and the inventory, as armor_hp_type."),
         };
 
-        DecompExtended::CRegistration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
+        DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
     CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)

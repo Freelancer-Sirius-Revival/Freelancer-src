@@ -24,7 +24,7 @@ namespace
     // has large ship names).
     bool s_FreightersNamedLikeFighters = true;
 
-    const DecompExtended::CKey NPC_NAME_KEYS[] = {
+    const DecompExtended::Key NPC_NAME_KEYS[] = {
         DecompExtended::Bool("NpcNames", "freighters_named_like_fighters",
                            &s_FreightersNamedLikeFighters, true, DecompExtended::SIDE_SERVER,
                            "NPC freighters get pilot names like fighters; false gives them the "
@@ -32,7 +32,7 @@ namespace
                            "ships (only in factions with large_ship_names)."),
     };
 
-    DecompExtended::CRegistration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
+    DecompExtended::Registration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
 } // namespace
 
 // Retail: 0x06f31650

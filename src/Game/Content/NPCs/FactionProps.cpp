@@ -195,7 +195,7 @@ namespace
     // The bound of ApplyFactionReputationChange: the float 1.0 less the double margin 0.1.
     double s_ReputationChangeLimit = (double)1.0f - 0.1;
 
-    const DecompExtended::CKey REPUTATION_LIMIT_KEYS[] = {
+    const DecompExtended::Key REPUTATION_LIMIT_KEYS[] = {
         DecompExtended::Double("Reputation", "max_reputation", &s_ReputationChangeLimit, 0.9,
                              DecompExtended::SIDE_SERVER, "reputation",
                              "Highest reputation (and, negated, lowest) that kills, damage, "
@@ -204,7 +204,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
+    DecompExtended::Registration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
 
     // The reputation clamp of ApplyFactionReputationChange to -s_ReputationChangeLimit ..
     // s_ReputationChangeLimit (x87). The original tests the upper bound twice, once on the

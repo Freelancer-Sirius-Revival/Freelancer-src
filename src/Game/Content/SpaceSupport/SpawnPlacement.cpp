@@ -88,7 +88,7 @@ namespace
             s_ArrivalRadiusSpan = 0.0;
     }
 
-    const DecompExtended::CKey NPC_SPAWN_KEYS[] = {
+    const DecompExtended::Key NPC_SPAWN_KEYS[] = {
         DecompExtended::Double("NpcSpawn", "arrival_radius_min", &s_ArrivalRadiusMin, 100.0,
                              DecompExtended::SIDE_SERVER, "m",
                              "Nearest distance from the player at which an arriving cruise "
@@ -155,7 +155,7 @@ namespace
                            "false makes them fly to a point near where they appear."),
     };
 
-    DecompExtended::CRegistration s_NpcSpawnKeysRegistration(NPC_SPAWN_KEYS,
+    DecompExtended::Registration s_NpcSpawnKeysRegistration(NPC_SPAWN_KEYS,
                                                            UpdateArrivalRadiusSpan);
     // The clearance added to an object's squared radius (IsClearOfObjects).
     float const OBJECT_CLEARANCE_SQ = 90000.0f;

@@ -28,7 +28,7 @@ namespace
 	// The string of the dialog's legal notice ([FLServer] legal_notice_ids).
 	int s_LegalNoticeIds = 0xf02d;
 
-	const DecompExtended::CKey SERVER_CONFIG_KEYS[] = {
+	const DecompExtended::Key SERVER_CONFIG_KEYS[] = {
 		DecompExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, 0xf02d,
 		                  DecompExtended::SIDE_SERVER, "string id",
 		                  "Text of ServerResources.dll shown as the legal notice in FLServer's "
@@ -36,7 +36,7 @@ namespace
 			.Range(0.0, 65535.0),
 	};
 
-	DecompExtended::CRegistration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
+	DecompExtended::Registration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
 
 	// FLServer.cfg — written and read field by field in this order (binary, "wb" / "rb").
 	// Version 2 files lack the trailing allowPvp byte. Retail keeps every field as a separate

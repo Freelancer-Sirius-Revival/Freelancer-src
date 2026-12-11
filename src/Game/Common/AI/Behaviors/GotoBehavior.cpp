@@ -24,7 +24,7 @@ namespace
     // The clearance above which a goto wants cruise (ChooseCruise).
     float s_GotoCruiseMinClearance = 1750.0f;
 
-    const DecompExtended::CKey GOTO_KEYS[] = {
+    const DecompExtended::Key GOTO_KEYS[] = {
         DecompExtended::Float("Goto", "cruise_min_distance", &s_GotoCruiseMinClearance, 1750.0f,
                             DecompExtended::SIDE_BOTH, "m",
                             "Clearance to the destination above which a goto, a dock approach "
@@ -32,7 +32,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_GotoKeysRegistration(GOTO_KEYS);
+    DecompExtended::Registration s_GotoKeysRegistration(GOTO_KEYS);
 } // namespace
 
 // How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.

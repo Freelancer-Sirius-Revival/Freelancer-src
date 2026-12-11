@@ -1028,7 +1028,7 @@ namespace
     // ([Visibility] object_events_in_view_only); off, it lets every event through.
     bool s_ObjectEventsInViewOnly = true;
 
-    const DecompExtended::CKey VISIBILITY_KEYS[] = {
+    const DecompExtended::Key VISIBILITY_KEYS[] = {
         DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees an object no player "
@@ -1056,7 +1056,7 @@ namespace
                            "system's population."),
     };
 
-    DecompExtended::CRegistration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
+    DecompExtended::Registration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
 } // namespace
 
 // Retail: 0x06cf7260

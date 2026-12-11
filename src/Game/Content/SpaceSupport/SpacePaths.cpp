@@ -74,7 +74,7 @@ namespace
     // ([Wander] random_directions).
     bool s_WanderRandomDirections = false;
 
-    const DecompExtended::CKey SPACE_PATHS_KEYS[] = {
+    const DecompExtended::Key SPACE_PATHS_KEYS[] = {
         DecompExtended::Bool("Wander", "random_directions", &s_WanderRandomDirections, false,
                            DecompExtended::SIDE_SERVER,
                            "The candidate points a ship with behavior = wander picks from lie "
@@ -83,7 +83,7 @@ namespace
                            "degrees apart."),
     };
 
-    DecompExtended::CRegistration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);
+    DecompExtended::Registration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);
 
     // A random unit vector in the x-z plane (one rand() call).
     Vector RandomLevelDirection()

@@ -38,13 +38,13 @@ namespace
     const int SERVER_LIST_INTERNET = 1;
     int s_ServerList = SERVER_LIST_ASK;
 
-    const DecompExtended::CEnumName SERVER_LIST_NAMES[] = {
+    const DecompExtended::EnumName SERVER_LIST_NAMES[] = {
         {"ask", SERVER_LIST_ASK},
         {"lan", SERVER_LIST_LAN},
         {"internet", SERVER_LIST_INTERNET},
     };
 
-    const DecompExtended::CKey TYPE_SELECT_KEYS[] = {
+    const DecompExtended::Key TYPE_SELECT_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, false,
                            DecompExtended::SIDE_CLIENT,
                            "MULTIPLAYER in the main menu shows the online-play notice until "
@@ -55,7 +55,7 @@ namespace
                            "or internet (without the prompt)."),
     };
 
-    DecompExtended::CRegistration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
+    DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
     // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
     // passes.

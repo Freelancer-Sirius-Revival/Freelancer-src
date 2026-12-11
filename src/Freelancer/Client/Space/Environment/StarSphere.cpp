@@ -72,7 +72,7 @@ namespace
     // sun_zone_occlusion_fade); off, into the intensity fades.
     bool s_FixSunZoneOcclusionFade = true;
 
-    const DecompExtended::CKey SUN_KEYS[] = {
+    const DecompExtended::Key SUN_KEYS[] = {
         DecompExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
                              DecompExtended::SIDE_CLIENT, "factor",
                              "Size factor of a sun's lens flare while nothing hides the sun; "
@@ -107,7 +107,7 @@ namespace
                              "lanes, nebulas and asteroid fields."),
     };
 
-    DecompExtended::CRegistration s_SunKeysRegistration(SUN_KEYS);
+    DecompExtended::Registration s_SunKeysRegistration(SUN_KEYS);
 
     // Enable gates, all on.
     unsigned char g_StarBillboardEnabled = 1;

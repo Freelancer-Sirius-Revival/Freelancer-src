@@ -162,7 +162,7 @@ def array_size(variable, text, path):
 
 
 def name_table(argument, text, path):
-    """The (name, value expression) pairs of a DecompExtended::CEnumName array defined in text."""
+    """The (name, value expression) pairs of a DecompExtended::EnumName array defined in text."""
     match = re.search(r"\b" + re.escape(argument.strip()) + r"\s*\[[^\]]*\]\s*=\s*\{(.*?)\};",
                       text, re.S)
     if not match:

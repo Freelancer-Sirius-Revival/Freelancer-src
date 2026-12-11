@@ -51,7 +51,7 @@ namespace
     float s_LaunchExitBayThrottleScale = 15.0f;
     float s_LaunchBerthExitThrottle = 0.5f;
 
-    const DecompExtended::CKey LAUNCH_KEYS[] = {
+    const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBayThrottleScale,
                             15.0f, DecompExtended::SIDE_SERVER, "factor",
                             "Throttle scale of an NPC flying out of a bay on a launch path that "
@@ -64,7 +64,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
+    DecompExtended::Registration s_LaunchKeysRegistration(LAUNCH_KEYS);
 } // namespace
 
 // Retail: 0x062cd640

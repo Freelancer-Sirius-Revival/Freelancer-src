@@ -82,7 +82,7 @@ namespace
     unsigned char s_JumpLinkColour[4] = {0x00, 0x40, 0x80, 0xff};
     unsigned char s_JumpLinkEdgeColour[4] = {0x00, 0x10, 0x20, 0x00};
 
-    const DecompExtended::CKey NAV_MAP_DRAW_KEYS[] = {
+    const DecompExtended::Key NAV_MAP_DRAW_KEYS[] = {
         DecompExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
                              DecompExtended::Rgba(0, 64, 128, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
@@ -95,7 +95,7 @@ namespace
                              "its band."),
     };
 
-    DecompExtended::CRegistration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
+    DecompExtended::Registration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
 
     // The route bands' half-width (a plain jump link's is g_NavMapJumpLinkWidth).
     float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;

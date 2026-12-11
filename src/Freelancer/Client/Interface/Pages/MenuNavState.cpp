@@ -132,7 +132,7 @@ namespace
     int s_IntroBaseCount = 3;
     bool s_NewIntroEachVisit = false;
 
-    const DecompExtended::CKey MAIN_MENU_KEYS[] = {
+    const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows NEW GAME and LOAD GAME; false leaves their "
@@ -158,7 +158,7 @@ namespace
                            "false keeps the one picked at start-up for the whole session."),
     };
 
-    DecompExtended::CRegistration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
+    DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
 
     // Whether the main column shows the entry of command.
     bool MainColumnSlotShown(int command)

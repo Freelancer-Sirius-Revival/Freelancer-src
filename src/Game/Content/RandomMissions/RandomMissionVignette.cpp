@@ -54,7 +54,7 @@ namespace
         g_RmVignetteOuterRadius = g_RmCombatAreaRadius + RM_MAIN_BATTLE_AREA_EXTRA;
     }
 
-    const DecompExtended::CKey RANDOM_MISSION_VIGNETTE_KEYS[] = {
+    const DecompExtended::Key RANDOM_MISSION_VIGNETTE_KEYS[] = {
         DecompExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance from a random mission's pre-battle or main battle at which "
@@ -83,7 +83,7 @@ namespace
             .AtLeast(0.1),
     };
 
-    DecompExtended::CRegistration s_RandomMissionVignetteKeysRegistration(
+    DecompExtended::Registration s_RandomMissionVignetteKeysRegistration(
         RANDOM_MISSION_VIGNETTE_KEYS, UpdateRmVignetteOuterRadius);
 
     // The cookie counter of OnStateEvent's function-local statics; every cookie is the

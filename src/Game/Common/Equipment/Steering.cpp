@@ -265,7 +265,7 @@ namespace
     // The per-axis change below which SetNudgeVec keeps the current nudge vector.
     float s_NudgeChangeThreshold = 0.0001f;
 
-    const DecompExtended::CKey NUDGE_KEYS[] = {
+    const DecompExtended::Key NUDGE_KEYS[] = {
         DecompExtended::Float("Steering", "nudge_change_threshold", &s_NudgeChangeThreshold,
                             0.0001f, DecompExtended::SIDE_BOTH, "fraction of the full nudge",
                             "Change on every axis below which a ship's nudge engine keeps its "
@@ -273,7 +273,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_NudgeKeysRegistration(NUDGE_KEYS);
+    DecompExtended::Registration s_NudgeKeysRegistration(NUDGE_KEYS);
 
     // Share of each axis in a diagonal strafe direction: 1 / sqrt(2).
     const float DIAGONAL_AXIS_SHARE = 0.70710677f;

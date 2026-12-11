@@ -40,7 +40,7 @@ namespace
     // ([Inventory] extra_equipment_stats).
     bool s_ExtraEquipmentStats = false;
 
-    const DecompExtended::CKey EQUIPMENT_STAT_KEYS[] = {
+    const DecompExtended::Key EQUIPMENT_STAT_KEYS[] = {
         DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
                            "An item's info card in the inventory and dealer windows lists the "
@@ -56,13 +56,13 @@ namespace
                            "in every language version of the game."),
     };
 
-    DecompExtended::CRegistration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
+    DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
 
     // A shield generator's card shows the capacity above its offline threshold ([Fixes]
     // shield_capacity_infocard); off, max_capacity.
     bool s_FixShieldCapacityInfocard = true;
 
-    const DecompExtended::CKey SHIELD_CARD_KEYS[] = {
+    const DecompExtended::Key SHIELD_CARD_KEYS[] = {
         DecompExtended::Bool("Fixes", "shield_capacity_infocard", &s_FixShieldCapacityInfocard,
                              true, DecompExtended::SIDE_CLIENT,
                              "The original gives a shield generator's max_capacity as its "
@@ -72,7 +72,7 @@ namespace
                              "lose before it goes offline."),
     };
 
-    DecompExtended::CRegistration s_ShieldCardKeysRegistration(SHIELD_CARD_KEYS);
+    DecompExtended::Registration s_ShieldCardKeysRegistration(SHIELD_CARD_KEYS);
 
     int FtolTrunc(float value)
     {

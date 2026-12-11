@@ -20,7 +20,7 @@ namespace PlayerStart
     // Whether the player's ship starts with the level camera on.
     inline bool g_LevelCamera = true;
 
-    inline const DecompExtended::CKey KEYS[] = {
+    inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Bool("Player", "auto_level", &g_AutoLevel, true, DecompExtended::SIDE_CLIENT,
                            "The player's ship starts with auto-level on, and the HUD's "
                            "auto-level toggle with it."),
@@ -30,5 +30,5 @@ namespace PlayerStart
                            "on."),
     };
 
-    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::Registration s_KeysRegistration(KEYS);
 } // namespace PlayerStart

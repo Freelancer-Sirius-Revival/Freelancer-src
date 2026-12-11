@@ -65,7 +65,7 @@ namespace
     // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
     TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
 
-    const DecompExtended::CKey CHAT_KEYS[] = {
+    const DecompExtended::Key CHAT_KEYS[] = {
         DecompExtended::Colour("Chat", "notice_colour", &g_ChatStyleAttrsNotice.Packed,
                              DecompExtended::Rgb(191, 29, 29), DecompExtended::COLOUR_XRGB,
                              DecompExtended::SIDE_CLIENT,
@@ -111,7 +111,7 @@ namespace
             .Range(1.0, 400.0),
     };
 
-    DecompExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
+    DecompExtended::Registration s_ChatKeysRegistration(CHAT_KEYS);
 
     // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
     // byte in its low byte and the RGB colour above it (flags | RGB << 8);

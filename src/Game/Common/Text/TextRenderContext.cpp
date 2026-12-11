@@ -379,14 +379,14 @@ namespace
 
     // The file is read after the static initializer and before fonts.ini, so the changed
     // callback applies the defaults again.
-    const DecompExtended::CKey FONT_KEYS[] = {
+    const DecompExtended::Key FONT_KEYS[] = {
         DecompExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
                            DecompExtended::SIDE_CLIENT,
                            "Font face of the text styles that fonts.ini does not set, in the "
                            "two of every four styles that do not use Arial Unicode MS."),
     };
 
-    DecompExtended::CRegistration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
+    DecompExtended::Registration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
 } // namespace
 
 // Eight rows of {bold, italic, underline} flags, indexed bold | italic<<1 | underline<<2.

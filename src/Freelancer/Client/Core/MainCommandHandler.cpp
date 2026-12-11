@@ -42,7 +42,7 @@ namespace
         SCREEN_SHOT_FORMAT_JPG = 2
     };
 
-    const DecompExtended::CEnumName SCREEN_SHOT_FORMAT_NAMES[] = {
+    const DecompExtended::EnumName SCREEN_SHOT_FORMAT_NAMES[] = {
         {"bmp", SCREEN_SHOT_FORMAT_BMP},
         {"png", SCREEN_SHOT_FORMAT_PNG},
         {"jpg", SCREEN_SHOT_FORMAT_JPG},
@@ -56,7 +56,7 @@ namespace
     // ([Screenshots] name_with_place).
     bool s_ScreenShotNameWithPlace = false;
 
-    const DecompExtended::CKey SCREEN_SHOT_KEYS[] = {
+    const DecompExtended::Key SCREEN_SHOT_KEYS[] = {
         DecompExtended::Enum("Screenshots", "format", &s_ScreenShotFormat, SCREEN_SHOT_FORMAT_PNG,
                              SCREEN_SHOT_FORMAT_NAMES, DecompExtended::SIDE_CLIENT,
                              "File format of the screen shots: bmp, png or jpg."),
@@ -67,7 +67,7 @@ namespace
                              "York); false names it screen12 only."),
     };
 
-    DecompExtended::CRegistration s_ScreenShotKeysRegistration(SCREEN_SHOT_KEYS);
+    DecompExtended::Registration s_ScreenShotKeysRegistration(SCREEN_SHOT_KEYS);
 
     // Appends " - " and the text of a string id to name, without the characters a file name
     // cannot hold; nothing for id 0 or a missing string. name holds size bytes.

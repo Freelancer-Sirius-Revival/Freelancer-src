@@ -41,8 +41,8 @@ namespace DecompExtended
 
         struct KeyName
         {
-            char const* m_Section;
-            char const* m_Name;
+            char const* Section;
+            char const* Name;
         };
 
         // The section and name of every key the tables of all modules declare.
@@ -53,39 +53,39 @@ namespace DecompExtended
         // One "name = value" line of the file.
         struct Entry
         {
-            std::string m_File;
-            std::string m_Section;
-            std::string m_Name;
-            std::string m_Value;
+            std::string File;
+            std::string Section;
+            std::string Name;
+            std::string Value;
             // A message about the line was logged.
-            bool m_Reported;
+            bool Reported;
         };
 
         struct Table
         {
-            CKey const* m_Keys;
-            unsigned int m_Count;
-            void (*m_Changed)();
+            Key const* Keys;
+            unsigned int Count;
+            void (*Changed)();
         };
 
         // A message kept until the game's FDUMP handler is in place.
         struct PendingLine
         {
-            int m_Severity;
-            std::string m_Text;
+            int Severity;
+            std::string Text;
         };
 
         // The registered tables and the lines of the files read so far.
         struct Registry
         {
-            std::mutex m_Lock;
-            std::vector<Table> m_Tables;
-            std::vector<Entry> m_Entries;
+            std::mutex Lock;
+            std::vector<Table> Tables;
+            std::vector<Entry> Entries;
             // Messages written before the game's FDUMP handler was in place (ReportCollected).
-            std::vector<PendingLine> m_Pending;
-            bool m_HandlerReady = false;
+            std::vector<PendingLine> Pending;
+            bool HandlerReady = false;
             // LoadAtStart has run.
-            bool m_ConfigRead = false;
+            bool ConfigRead = false;
         };
 
         // A module registers its tables from its static initialisers, possibly before this
@@ -107,10 +107,10 @@ namespace DecompExtended
             line[sizeof(line) - 1] = '\0';
 
             Registry& registry = GetRegistry();
-            if (registry.m_HandlerReady)
+            if (registry.HandlerReady)
                 g_Fdump(severity, "%s", line);
             else
-                registry.m_Pending.push_back(PendingLine{severity, line});
+                registry.Pending.push_back(PendingLine{severity, line});
         }
 
         // Writes an error line (WriteLine).
@@ -135,24 +135,24 @@ namespace DecompExtended
         // loader computes (a square, a value a changed function derives) is the double the
         // compiler folds from the same constants. The client's main thread runs at 24 bits
         // after Direct3D creates its device.
-        class CDoublePrecision
+        class DoublePrecision
         {
         public:
-            CDoublePrecision()
+            DoublePrecision()
             {
                 _controlfp_s(&m_Saved, 0, 0);
                 unsigned int ignored = 0;
                 _controlfp_s(&ignored, _PC_53, _MCW_PC);
             }
 
-            ~CDoublePrecision()
+            ~DoublePrecision()
             {
                 unsigned int ignored = 0;
                 _controlfp_s(&ignored, m_Saved, _MCW_PC);
             }
 
-            CDoublePrecision(CDoublePrecision const&) = delete;
-            CDoublePrecision& operator=(CDoublePrecision const&) = delete;
+            DoublePrecision(DoublePrecision const&) = delete;
+            DoublePrecision& operator=(DoublePrecision const&) = delete;
 
         private:
             unsigned int m_Saved = 0;
@@ -162,7 +162,7 @@ namespace DecompExtended
         {
             for (KeyName const& known : KEY_NAMES)
             {
-                if (_stricmp(known.m_Section, section) == 0)
+                if (_stricmp(known.Section, section) == 0)
                     return true;
             }
             return false;
@@ -172,7 +172,7 @@ namespace DecompExtended
         {
             for (KeyName const& known : KEY_NAMES)
             {
-                if (_stricmp(known.m_Section, section) == 0 && _stricmp(known.m_Name, name) == 0)
+                if (_stricmp(known.Section, section) == 0 && _stricmp(known.Name, name) == 0)
                     return true;
             }
             return false;
@@ -260,72 +260,72 @@ namespace DecompExtended
 
         // The whole numbers of an IntList value, each in the key's range, as many as the key
         // takes.
-        bool ParseIntList(CKey const& key, char const* text, std::vector<int>& out)
+        bool ParseIntList(Key const& key, char const* text, std::vector<int>& out)
         {
             std::vector<std::string> items;
             if (!SplitList(text, items))
                 return false;
-            if (key.m_Count == nullptr ? items.size() != key.m_Capacity
-                                       : items.size() > key.m_Capacity)
+            if (key.Count == nullptr ? items.size() != key.Capacity
+                                       : items.size() > key.Capacity)
                 return false;
             out.clear();
             for (std::string const& item : items)
             {
                 int value = 0;
-                if (!ParseInt(item.c_str(), value) || value < key.m_Min || value > key.m_Max)
+                if (!ParseInt(item.c_str(), value) || value < key.Min || value > key.Max)
                     return false;
                 out.push_back(value);
             }
             return true;
         }
 
-        CEnumName const* FindName(CKey const& key, char const* name)
+        EnumName const* FindName(Key const& key, char const* name)
         {
-            for (unsigned int index = 0; index < key.m_NameCount; ++index)
+            for (unsigned int index = 0; index < key.NameCount; ++index)
             {
-                if (_stricmp(key.m_Names[index].m_Name, name) == 0)
-                    return &key.m_Names[index];
+                if (_stricmp(key.Names[index].Name, name) == 0)
+                    return &key.Names[index];
             }
             return nullptr;
         }
 
-        CEnumName const* FindValue(CKey const& key, int value)
+        EnumName const* FindValue(Key const& key, int value)
         {
-            for (unsigned int index = 0; index < key.m_NameCount; ++index)
+            for (unsigned int index = 0; index < key.NameCount; ++index)
             {
-                if (key.m_Names[index].m_Value == value)
-                    return &key.m_Names[index];
+                if (key.Names[index].Value == value)
+                    return &key.Names[index];
             }
             return nullptr;
         }
 
         // The names of a Flags value, separated by ", ": each name whose value's bits are all
         // set. Empty when no name's bits are set.
-        std::string FlagNames(CKey const& key, unsigned int value)
+        std::string FlagNames(Key const& key, unsigned int value)
         {
             std::string names;
-            for (unsigned int index = 0; index < key.m_NameCount; ++index)
+            for (unsigned int index = 0; index < key.NameCount; ++index)
             {
-                unsigned int const bits = (unsigned int)key.m_Names[index].m_Value;
+                unsigned int const bits = (unsigned int)key.Names[index].Value;
                 if (bits == 0 || (value & bits) != bits)
                     continue;
                 if (!names.empty())
                     names += ", ";
-                names += key.m_Names[index].m_Name;
+                names += key.Names[index].Name;
             }
             return names;
         }
 
         // A colour as red, green, blue and alpha bytes from the low byte up; the default's
         // alpha when the file gives three components.
-        bool ParseColour(CKey const& key, char const* text, unsigned int& out)
+        bool ParseColour(Key const& key, char const* text, unsigned int& out)
         {
             std::vector<std::string> items;
             if (!SplitList(text, items))
                 return false;
-            if (items.size() != 3 && !(items.size() == 4 && key.m_HasAlpha))
+            if (items.size() != 3 && !(items.size() == 4 && key.AlphaInFile))
                 return false;
-            unsigned int packed = (unsigned int)key.m_Default & 0xff000000u;
+            unsigned int packed = (unsigned int)key.Default & 0xff000000u;
             for (unsigned int index = 0; index < items.size(); ++index)
             {
                 int component = 0;
@@ -341,16 +341,16 @@ namespace DecompExtended
 
         // The four bytes of a colour (red in the low byte) in the key's layout, and the mask of
         // the bytes the key owns; the other bytes keep the variable's value.
-        unsigned int ColourInLayout(CKey const& key, unsigned int rgba, unsigned int& mask)
+        unsigned int ColourInLayout(Key const& key, unsigned int rgba, unsigned int& mask)
         {
             unsigned int const red = rgba & 0xff;
             unsigned int const green = rgba >> 8 & 0xff;
             unsigned int const blue = rgba >> 16 & 0xff;
             unsigned int const alpha = rgba >> 24 & 0xff;
-            mask = key.m_HasAlpha ? 0xffffffffu : 0x00ffffffu;
-            if (key.m_Form == COLOUR_BGRA)
+            mask = key.AlphaInFile ? 0xffffffffu : 0x00ffffffu;
+            if (key.Form == COLOUR_BGRA)
                 return blue | green << 8 | red << 16 | alpha << 24;
-            if (key.m_Form == COLOUR_XRGB)
+            if (key.Form == COLOUR_XRGB)
             {
                 mask = 0xffffff00u;
                 return red << 8 | green << 16 | blue << 24;
@@ -358,25 +358,25 @@ namespace DecompExtended
             return rgba;
         }
 
-        unsigned int ReadColourBytes(CKey const& key)
+        unsigned int ReadColourBytes(Key const& key)
         {
             unsigned int bytes = 0;
-            memcpy(&bytes, key.m_Variable, sizeof(bytes));
+            memcpy(&bytes, key.Variable, sizeof(bytes));
             return bytes;
         }
 
         // The variable's bytes with the key's bytes set to the colour.
-        unsigned int MergeColour(CKey const& key, unsigned int rgba)
+        unsigned int MergeColour(Key const& key, unsigned int rgba)
         {
             unsigned int mask = 0;
             unsigned int const value = ColourInLayout(key, rgba, mask);
             return (ReadColourBytes(key) & ~mask) | (value & mask);
         }
 
-        std::string FormatColour(CKey const& key, unsigned int rgba)
+        std::string FormatColour(Key const& key, unsigned int rgba)
         {
             char text[0x20];
-            if (key.m_HasAlpha)
+            if (key.AlphaInFile)
                 snprintf(text, sizeof(text), "%u, %u, %u, %u", rgba & 0xff, rgba >> 8 & 0xff,
                          rgba >> 16 & 0xff, rgba >> 24 & 0xff);
             else
@@ -399,9 +399,9 @@ namespace DecompExtended
         }
 
         // The text a Text key stores for the file's text; false when the form refuses it.
-        bool ParseText(CKey const& key, char const* text, std::string& out)
+        bool ParseText(Key const& key, char const* text, std::string& out)
         {
-            if (key.m_Form == TEXT_LIST)
+            if (key.Form == TEXT_LIST)
             {
                 std::vector<std::string> items;
                 if (!SplitList(text, items))
@@ -418,18 +418,18 @@ namespace DecompExtended
             {
                 out = Trim(text);
             }
-            if (out.size() + 1 > key.m_Capacity)
+            if (out.size() + 1 > key.Capacity)
                 return false;
-            if (key.m_Form == TEXT_FILE_NAME)
+            if (key.Form == TEXT_FILE_NAME)
                 return IsFileName(out);
-            if (key.m_Form == TEXT_DATA_FILE)
+            if (key.Form == TEXT_DATA_FILE)
                 return !out.empty();
             return true;
         }
 
-        double Convert(CKey const& key, double value)
+        double Convert(Key const& key, double value)
         {
-            if (key.m_Conversion == CONVERSION_SQUARE)
+            if (key.ValueConversion == CONVERSION_SQUARE)
                 return value * value;
             return value;
         }
@@ -442,37 +442,37 @@ namespace DecompExtended
         }
 
         // The limits of a number key, for the message about a line it rejects; empty without.
-        std::string DescribeRange(CKey const& key, double lowest, double highest, char const* each)
+        std::string DescribeRange(Key const& key, double lowest, double highest, char const* each)
         {
-            bool const hasMin = key.m_Min > lowest;
-            bool const hasMax = key.m_Max < highest;
+            bool const hasMin = key.Min > lowest;
+            bool const hasMax = key.Max < highest;
             if (hasMin && hasMax)
-                return std::string(each) + "from " + FormatNumber("%.9g", key.m_Min) + " to " +
-                       FormatNumber("%.9g", key.m_Max);
+                return std::string(each) + "from " + FormatNumber("%.9g", key.Min) + " to " +
+                       FormatNumber("%.9g", key.Max);
             if (hasMin)
-                return std::string(each) + "of at least " + FormatNumber("%.9g", key.m_Min);
+                return std::string(each) + "of at least " + FormatNumber("%.9g", key.Min);
             if (hasMax)
-                return std::string(each) + "of at most " + FormatNumber("%.9g", key.m_Max);
+                return std::string(each) + "of at most " + FormatNumber("%.9g", key.Max);
             return "";
         }
 
-        std::string JoinNames(CKey const& key)
+        std::string JoinNames(Key const& key)
         {
             std::string names;
-            for (unsigned int index = 0; index < key.m_NameCount; ++index)
+            for (unsigned int index = 0; index < key.NameCount; ++index)
             {
                 if (index != 0)
                     names += ", ";
-                names += key.m_Names[index].m_Name;
+                names += key.Names[index].Name;
             }
             return names;
         }
 
         // What the key takes, for the message about a line it rejects.
-        std::string DescribeAllowed(CKey const& key)
+        std::string DescribeAllowed(Key const& key)
         {
             char text[0x100];
-            switch (key.m_Type)
+            switch (key.Type)
             {
             case TYPE_BOOL:
                 return "true or false";
@@ -483,26 +483,26 @@ namespace DecompExtended
             case TYPE_INT:
                 return "a whole number" + DescribeRange(key, INT_MIN, INT_MAX, " ");
             case TYPE_TEXT:
-                if (key.m_Form == TEXT_FILE_NAME)
+                if (key.Form == TEXT_FILE_NAME)
                     snprintf(text, sizeof(text),
                              "the name of one file or folder, without \\ / : * ? \" < > |, of at "
                              "most %u characters",
-                             key.m_Capacity - 1);
-                else if (key.m_Form == TEXT_DATA_FILE)
+                             key.Capacity - 1);
+                else if (key.Form == TEXT_DATA_FILE)
                     snprintf(text, sizeof(text),
                              "the path of an existing file relative to the data folder, of at "
                              "most %u characters",
-                             key.m_Capacity - 1);
-                else if (key.m_Form == TEXT_LIST)
+                             key.Capacity - 1);
+                else if (key.Form == TEXT_LIST)
                     snprintf(text, sizeof(text),
                              "names separated by commas, of at most %u characters together",
-                             key.m_Capacity - 1);
+                             key.Capacity - 1);
                 else
                     snprintf(text, sizeof(text), "a text of at most %u characters",
-                             key.m_Capacity - 1);
+                             key.Capacity - 1);
                 return text;
             case TYPE_COLOUR:
-                return key.m_HasAlpha ? "r, g, b or r, g, b, a, each from 0 to 255"
+                return key.AlphaInFile ? "r, g, b or r, g, b, a, each from 0 to 255"
                                       : "r, g, b, each from 0 to 255";
             case TYPE_ENUM:
                 return "one of " + JoinNames(key);
@@ -510,58 +510,58 @@ namespace DecompExtended
                 return "any of " + JoinNames(key) + " separated by commas, or nothing";
             case TYPE_INT_LIST:
                 snprintf(text, sizeof(text), "%s%u whole numbers separated by commas",
-                         key.m_Count == nullptr ? "" : "up to ", key.m_Capacity);
+                         key.Count == nullptr ? "" : "up to ", key.Capacity);
                 return text + DescribeRange(key, INT_MIN, INT_MAX, ", each ");
             }
             return "";
         }
 
         // The key's default as the file writes it.
-        std::string DescribeDefault(CKey const& key)
+        std::string DescribeDefault(Key const& key)
         {
-            switch (key.m_Type)
+            switch (key.Type)
             {
             case TYPE_BOOL:
-                return key.m_Default != 0.0 ? "true" : "false";
+                return key.Default != 0.0 ? "true" : "false";
             case TYPE_TEXT:
             case TYPE_INT_LIST:
-                return std::string("'") + key.m_DefaultText + "'";
+                return std::string("'") + key.DefaultText + "'";
             case TYPE_COLOUR:
-                return FormatColour(key, (unsigned int)key.m_Default);
+                return FormatColour(key, (unsigned int)key.Default);
             case TYPE_ENUM:
             {
-                CEnumName const* const name = FindValue(key, (int)key.m_Default);
-                return name != nullptr ? name->m_Name : FormatNumber("%.0f", key.m_Default);
+                EnumName const* const name = FindValue(key, (int)key.Default);
+                return name != nullptr ? name->Name : FormatNumber("%.0f", key.Default);
             }
             case TYPE_FLAGS:
             {
-                std::string const names = FlagNames(key, (unsigned int)key.m_Default);
+                std::string const names = FlagNames(key, (unsigned int)key.Default);
                 return names.empty() ? "nothing" : names;
             }
             default:
-                return FormatNumber("%.9g", key.m_Default);
+                return FormatNumber("%.9g", key.Default);
             }
         }
 
         void ReportEntry(Entry& entry, char const* problem)
         {
-            if (entry.m_Reported)
+            if (entry.Reported)
                 return;
-            entry.m_Reported = true;
-            Report("%s : *** ERROR: [%s] %s = %s: %s\n", entry.m_File.c_str(),
-                   entry.m_Section.c_str(), entry.m_Name.c_str(), entry.m_Value.c_str(), problem);
+            entry.Reported = true;
+            Report("%s : *** ERROR: [%s] %s = %s: %s\n", entry.File.c_str(),
+                   entry.Section.c_str(), entry.Name.c_str(), entry.Value.c_str(), problem);
         }
 
         // What the variable keeps when a line is rejected: the value of standing, an earlier
         // file's line the variable holds, or with a null standing the default.
-        std::string DescribeKept(CKey const& key, Entry const* standing)
+        std::string DescribeKept(Key const& key, Entry const* standing)
         {
             if (standing == nullptr)
                 return "the default " + DescribeDefault(key) + " stays";
-            return "the value " + standing->m_Value + " of " + standing->m_File + " stays";
+            return "the value " + standing->Value + " of " + standing->File + " stays";
         }
 
-        void ReportRejected(CKey const& key, Entry& entry, Entry const* standing)
+        void ReportRejected(Key const& key, Entry& entry, Entry const* standing)
         {
             std::string const problem =
                 "allowed is " + DescribeAllowed(key) + "; " + DescribeKept(key, standing);
@@ -571,15 +571,15 @@ namespace DecompExtended
         // Writes the entry's text into a Text key's buffer; false (and a message) when the
         // value is not one the key takes. standing: the line whose value the variable holds
         // (null: the default).
-        bool ApplyText(CKey const& key, Entry& entry, Entry const* standing)
+        bool ApplyText(Key const& key, Entry& entry, Entry const* standing)
         {
             std::string value;
-            if (!ParseText(key, entry.m_Value.c_str(), value))
+            if (!ParseText(key, entry.Value.c_str(), value))
             {
                 ReportRejected(key, entry, standing);
                 return false;
             }
-            if (key.m_Form == TEXT_DATA_FILE)
+            if (key.Form == TEXT_DATA_FILE)
             {
                 char fullPath[PATH_CHARS];
                 GetFileSysPath(fullPath, value.c_str(), DALib::g_DataFileSystem);
@@ -591,18 +591,18 @@ namespace DecompExtended
                     return false;
                 }
             }
-            memcpy(key.m_Variable, value.c_str(), value.size() + 1);
+            memcpy(key.Variable, value.c_str(), value.size() + 1);
             return true;
         }
 
         // Writes the entry's value into the key's variable; false (and a message) when the
         // value is not one the key takes. standing: the line whose value the variable holds
         // (null: the default).
-        bool ApplyEntry(CKey const& key, Entry& entry, Entry const* standing)
+        bool ApplyEntry(Key const& key, Entry& entry, Entry const* standing)
         {
-            char const* const text = entry.m_Value.c_str();
+            char const* const text = entry.Value.c_str();
 
-            switch (key.m_Type)
+            switch (key.Type)
             {
             case TYPE_BOOL:
             {
@@ -612,18 +612,18 @@ namespace DecompExtended
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                *static_cast<bool*>(key.m_Variable) = value;
+                *static_cast<bool*>(key.Variable) = value;
                 return true;
             }
             case TYPE_INT:
             {
                 int value = 0;
-                if (!ParseInt(text, value) || value < key.m_Min || value > key.m_Max)
+                if (!ParseInt(text, value) || value < key.Min || value > key.Max)
                 {
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                *static_cast<int*>(key.m_Variable) = value;
+                *static_cast<int*>(key.Variable) = value;
                 return true;
             }
             case TYPE_TEXT:
@@ -637,18 +637,18 @@ namespace DecompExtended
                     return false;
                 }
                 unsigned int const bytes = MergeColour(key, rgba);
-                memcpy(key.m_Variable, &bytes, sizeof(bytes));
+                memcpy(key.Variable, &bytes, sizeof(bytes));
                 return true;
             }
             case TYPE_ENUM:
             {
-                CEnumName const* const name = FindName(key, Trim(text).c_str());
+                EnumName const* const name = FindName(key, Trim(text).c_str());
                 if (name == nullptr)
                 {
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                *static_cast<int*>(key.m_Variable) = name->m_Value;
+                *static_cast<int*>(key.Variable) = name->Value;
                 return true;
             }
             case TYPE_FLAGS:
@@ -658,20 +658,20 @@ namespace DecompExtended
                 unsigned int value = 0;
                 for (std::string const& item : items)
                 {
-                    CEnumName const* const name = FindName(key, item.c_str());
+                    EnumName const* const name = FindName(key, item.c_str());
                     if (name == nullptr)
                     {
                         valid = false;
                         break;
                     }
-                    value |= (unsigned int)name->m_Value;
+                    value |= (unsigned int)name->Value;
                 }
                 if (!valid)
                 {
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                *static_cast<unsigned int*>(key.m_Variable) = value;
+                *static_cast<unsigned int*>(key.Variable) = value;
                 return true;
             }
             case TYPE_INT_LIST:
@@ -682,11 +682,11 @@ namespace DecompExtended
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                int* const array = static_cast<int*>(key.m_Variable);
-                for (unsigned int index = 0; index < key.m_Capacity; ++index)
+                int* const array = static_cast<int*>(key.Variable);
+                for (unsigned int index = 0; index < key.Capacity; ++index)
                     array[index] = index < values.size() ? values[index] : 0;
-                if (key.m_Count != nullptr)
-                    *key.m_Count = (unsigned int)values.size();
+                if (key.Count != nullptr)
+                    *key.Count = (unsigned int)values.size();
                 return true;
             }
             default:
@@ -694,23 +694,23 @@ namespace DecompExtended
             }
 
             double value = 0.0;
-            if (!ParseNumber(text, value) || value < key.m_Min || value > key.m_Max)
+            if (!ParseNumber(text, value) || value < key.Min || value > key.Max)
             {
                 ReportRejected(key, entry, standing);
                 return false;
             }
             double const stored = Convert(key, value);
-            if (key.m_Type == TYPE_FLOAT)
+            if (key.Type == TYPE_FLOAT)
             {
                 if (std::fabs(stored) > FLT_MAX)
                 {
                     ReportRejected(key, entry, standing);
                     return false;
                 }
-                *static_cast<float*>(key.m_Variable) = (float)stored;
+                *static_cast<float*>(key.Variable) = (float)stored;
                 return true;
             }
-            *static_cast<double*>(key.m_Variable) = stored;
+            *static_cast<double*>(key.Variable) = stored;
             return true;
         }
 
@@ -721,19 +721,19 @@ namespace DecompExtended
         bool ApplyEntries(Table const& table, std::vector<Entry>& entries)
         {
             bool written = false;
-            for (unsigned int index = 0; index < table.m_Count; ++index)
+            for (unsigned int index = 0; index < table.Count; ++index)
             {
-                CKey const& key = table.m_Keys[index];
+                Key const& key = table.Keys[index];
                 // The last line of the key in each run of one file's lines, in reading order.
                 std::vector<Entry*> lastOfFile;
                 for (Entry& entry : entries)
                 {
-                    if (_stricmp(entry.m_Section.c_str(), key.m_Section) != 0 ||
-                        _stricmp(entry.m_Name.c_str(), key.m_Name) != 0)
+                    if (_stricmp(entry.Section.c_str(), key.Section) != 0 ||
+                        _stricmp(entry.Name.c_str(), key.Name) != 0)
                     {
                         continue;
                     }
-                    if (!lastOfFile.empty() && lastOfFile.back()->m_File == entry.m_File)
+                    if (!lastOfFile.empty() && lastOfFile.back()->File == entry.File)
                         lastOfFile.back() = &entry;
                     else
                         lastOfFile.push_back(&entry);
@@ -751,37 +751,37 @@ namespace DecompExtended
             return written;
         }
 
-        void ReportDeclaration(CKey const& key, char const* problem)
+        void ReportDeclaration(Key const& key, char const* problem)
         {
-            Report("decomp_extended : *** ERROR: [%s] %s: %s\n", key.m_Section,
-                             key.m_Name, problem);
+            Report("decomp_extended : *** ERROR: [%s] %s: %s\n", key.Section,
+                             key.Name, problem);
         }
 
-        void ReportHeld(CKey const& key, std::string const& held, std::string const& expected)
+        void ReportHeld(Key const& key, std::string const& held, std::string const& expected)
         {
             Report("decomp_extended : *** ERROR: the variable of [%s] %s holds %s, its "
                              "declaration gives %s\n",
-                             key.m_Section, key.m_Name, held.c_str(), expected.c_str());
+                             key.Section, key.Name, held.c_str(), expected.c_str());
         }
 
         // Checks a declaration of the types that are not plain numbers; see CheckDeclaration.
-        void CheckOtherDeclaration(CKey const& key)
+        void CheckOtherDeclaration(Key const& key)
         {
-            switch (key.m_Type)
+            switch (key.Type)
             {
             case TYPE_TEXT:
             {
-                char const* const held = static_cast<char const*>(key.m_Variable);
-                if (strlen(key.m_DefaultText) + 1 > key.m_Capacity)
+                char const* const held = static_cast<char const*>(key.Variable);
+                if (strlen(key.DefaultText) + 1 > key.Capacity)
                     ReportDeclaration(key, "the default does not fit the buffer");
-                else if (strcmp(held, key.m_DefaultText) != 0)
+                else if (strcmp(held, key.DefaultText) != 0)
                     ReportHeld(key, std::string("'") + held + "'", DescribeDefault(key));
                 break;
             }
             case TYPE_COLOUR:
             {
-                unsigned int const rgba = (unsigned int)key.m_Default;
-                if (key.m_Form == COLOUR_XRGB && key.m_HasAlpha)
+                unsigned int const rgba = (unsigned int)key.Default;
+                if (key.Form == COLOUR_XRGB && key.AlphaInFile)
                     ReportDeclaration(key, "a COLOUR_XRGB colour has no alpha (use Rgb)");
                 else if (MergeColour(key, rgba) != ReadColourBytes(key))
                     ReportHeld(key, FormatNumber("0x%08x", ReadColourBytes(key)),
@@ -791,30 +791,30 @@ namespace DecompExtended
             }
             case TYPE_ENUM:
             {
-                int const held = *static_cast<int*>(key.m_Variable);
-                if (FindValue(key, (int)key.m_Default) == nullptr)
+                int const held = *static_cast<int*>(key.Variable);
+                if (FindValue(key, (int)key.Default) == nullptr)
                     ReportDeclaration(key, "the default is none of the names' values");
-                else if (held != (int)key.m_Default)
+                else if (held != (int)key.Default)
                     ReportHeld(key, FormatNumber("%.0f", held), DescribeDefault(key));
                 break;
             }
             case TYPE_FLAGS:
             {
-                unsigned int const held = *static_cast<unsigned int*>(key.m_Variable);
-                if (held != (unsigned int)key.m_Default)
+                unsigned int const held = *static_cast<unsigned int*>(key.Variable);
+                if (held != (unsigned int)key.Default)
                     ReportHeld(key, FormatNumber("%.0f", held), DescribeDefault(key));
                 break;
             }
             case TYPE_INT_LIST:
             {
                 std::vector<int> values;
-                if (!ParseIntList(key, key.m_DefaultText, values))
+                if (!ParseIntList(key, key.DefaultText, values))
                 {
                     ReportDeclaration(key, "the default is not a list the key takes");
                     break;
                 }
-                int const* const array = static_cast<int const*>(key.m_Variable);
-                bool same = key.m_Count == nullptr || *key.m_Count == values.size();
+                int const* const array = static_cast<int const*>(key.Variable);
+                bool same = key.Count == nullptr || *key.Count == values.size();
                 for (unsigned int index = 0; same && index < values.size(); ++index)
                     same = array[index] == values[index];
                 if (!same)
@@ -828,35 +828,35 @@ namespace DecompExtended
 
         // A declaration whose name is missing from DecompExtendedNames.inc, or whose variable does
         // not hold its default, is a mistake in the code: reported, the key still works.
-        void CheckDeclaration(CKey const& key)
+        void CheckDeclaration(Key const& key)
         {
-            if (!IsKnownKey(key.m_Section, key.m_Name))
+            if (!IsKnownKey(key.Section, key.Name))
             {
                 Report(
                     "decomp_extended : *** ERROR: [%s] %s is missing from DecompExtendedNames.inc "
                     "(tools/decomp_extended/generate.py writes it)\n",
-                    key.m_Section, key.m_Name);
+                    key.Section, key.Name);
             }
 
-            double const expected = Convert(key, key.m_Default);
+            double const expected = Convert(key, key.Default);
             double held = 0.0;
             bool same = false;
-            switch (key.m_Type)
+            switch (key.Type)
             {
             case TYPE_FLOAT:
-                held = *static_cast<float*>(key.m_Variable);
-                same = *static_cast<float*>(key.m_Variable) == (float)expected;
+                held = *static_cast<float*>(key.Variable);
+                same = *static_cast<float*>(key.Variable) == (float)expected;
                 break;
             case TYPE_DOUBLE:
-                held = *static_cast<double*>(key.m_Variable);
+                held = *static_cast<double*>(key.Variable);
                 same = held == expected;
                 break;
             case TYPE_INT:
-                held = *static_cast<int*>(key.m_Variable);
+                held = *static_cast<int*>(key.Variable);
                 same = held == expected;
                 break;
             case TYPE_BOOL:
-                held = *static_cast<bool*>(key.m_Variable) ? 1.0 : 0.0;
+                held = *static_cast<bool*>(key.Variable) ? 1.0 : 0.0;
                 same = held == expected;
                 break;
             default:
@@ -867,30 +867,30 @@ namespace DecompExtended
             {
                 Report("decomp_extended : *** ERROR: the variable of [%s] %s holds "
                                  "%.17g, its declaration gives %.17g\n",
-                                 key.m_Section, key.m_Name, held, expected);
+                                 key.Section, key.Name, held, expected);
             }
         }
 
-        bool SameKeyName(CKey const& left, CKey const& right)
+        bool SameKeyName(Key const& left, Key const& right)
         {
-            return _stricmp(left.m_Section, right.m_Section) == 0 &&
-                   _stricmp(left.m_Name, right.m_Name) == 0;
+            return _stricmp(left.Section, right.Section) == 0 &&
+                   _stricmp(left.Name, right.Name) == 0;
         }
 
-        bool SameDeclaration(CKey const& left, CKey const& right)
+        bool SameDeclaration(Key const& left, Key const& right)
         {
-            if (left.m_Type != right.m_Type || left.m_Default != right.m_Default)
+            if (left.Type != right.Type || left.Default != right.Default)
                 return false;
-            if (left.m_DefaultText == nullptr || right.m_DefaultText == nullptr)
-                return left.m_DefaultText == right.m_DefaultText;
-            return strcmp(left.m_DefaultText, right.m_DefaultText) == 0;
+            if (left.DefaultText == nullptr || right.DefaultText == nullptr)
+                return left.DefaultText == right.DefaultText;
+            return strcmp(left.DefaultText, right.DefaultText) == 0;
         }
 
         // A key twice in one table is a mistake. Another module may declare the same key for its
         // own variable (each side's copy), but with the same type and default.
-        void CheckDuplicate(Registry const& registry, CKey const* keys, unsigned int index)
+        void CheckDuplicate(Registry const& registry, Key const* keys, unsigned int index)
         {
-            CKey const& key = keys[index];
+            Key const& key = keys[index];
             for (unsigned int other = 0; other < index; ++other)
             {
                 if (!SameKeyName(key, keys[other]))
@@ -898,11 +898,11 @@ namespace DecompExtended
                 ReportDeclaration(key, "declared twice in one table");
                 return;
             }
-            for (Table const& table : registry.m_Tables)
+            for (Table const& table : registry.Tables)
             {
-                for (unsigned int other = 0; other < table.m_Count; ++other)
+                for (unsigned int other = 0; other < table.Count; ++other)
                 {
-                    CKey const& declared = table.m_Keys[other];
+                    Key const& declared = table.Keys[other];
                     if (!SameKeyName(key, declared) || SameDeclaration(key, declared))
                         continue;
                     ReportDeclaration(key, "another table declares it with another type or "
@@ -982,11 +982,11 @@ namespace DecompExtended
         }
     } // namespace
 
-    void Register(CKey const* keys, unsigned int count, void (*changed)())
+    void Register(Key const* keys, unsigned int count, void (*changed)())
     {
         Registry& registry = GetRegistry();
-        std::lock_guard<std::mutex> guard(registry.m_Lock);
-        CDoublePrecision precision;
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        DoublePrecision precision;
 
         for (unsigned int index = 0; index < count; ++index)
         {
@@ -995,21 +995,21 @@ namespace DecompExtended
         }
 
         Table const table = {keys, count, changed};
-        registry.m_Tables.push_back(table);
-        if (ApplyEntries(table, registry.m_Entries) && changed != nullptr)
+        registry.Tables.push_back(table);
+        if (ApplyEntries(table, registry.Entries) && changed != nullptr)
             changed();
     }
 
-    void Unregister(CKey const* keys)
+    void Unregister(Key const* keys)
     {
         Registry& registry = GetRegistry();
-        std::lock_guard<std::mutex> guard(registry.m_Lock);
-        for (std::vector<Table>::iterator it = registry.m_Tables.begin();
-             it != registry.m_Tables.end(); ++it)
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        for (std::vector<Table>::iterator it = registry.Tables.begin();
+             it != registry.Tables.end(); ++it)
         {
-            if (it->m_Keys == keys)
+            if (it->Keys == keys)
             {
-                registry.m_Tables.erase(it);
+                registry.Tables.erase(it);
                 return;
             }
         }
@@ -1018,11 +1018,11 @@ namespace DecompExtended
     void ReportCollected()
     {
         Registry& registry = GetRegistry();
-        std::lock_guard<std::mutex> guard(registry.m_Lock);
-        registry.m_HandlerReady = true;
-        for (PendingLine const& line : registry.m_Pending)
-            g_Fdump(line.m_Severity, "%s", line.m_Text.c_str());
-        registry.m_Pending.clear();
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        registry.HandlerReady = true;
+        for (PendingLine const& line : registry.Pending)
+            g_Fdump(line.Severity, "%s", line.Text.c_str());
+        registry.Pending.clear();
     }
 
     // Helpers of the loading functions below.
@@ -1054,12 +1054,12 @@ namespace DecompExtended
                     char const* const value = reader.GetValueString();
                     Entry entry = {fullPath, section, reader.GetNamePtr(),
                                    value != nullptr ? value : "", false};
-                    if (!IsKnownKey(section, entry.m_Name.c_str()))
+                    if (!IsKnownKey(section, entry.Name.c_str()))
                     {
                         ReportEntry(entry, "unknown key");
                         continue;
                     }
-                    registry.m_Entries.push_back(entry);
+                    registry.Entries.push_back(entry);
                 }
             }
             return true;
@@ -1069,10 +1069,10 @@ namespace DecompExtended
         // function of each table that got a value, once. The caller holds the registry's lock.
         void ApplyAll(Registry& registry)
         {
-            for (Table const& table : registry.m_Tables)
+            for (Table const& table : registry.Tables)
             {
-                if (ApplyEntries(table, registry.m_Entries) && table.m_Changed != nullptr)
-                    table.m_Changed();
+                if (ApplyEntries(table, registry.Entries) && table.Changed != nullptr)
+                    table.Changed();
             }
         }
     } // namespace
@@ -1081,10 +1081,10 @@ namespace DecompExtended
     {
         {
             Registry& registry = GetRegistry();
-            std::lock_guard<std::mutex> guard(registry.m_Lock);
-            if (registry.m_ConfigRead)
+            std::lock_guard<std::mutex> guard(registry.Lock);
+            if (registry.ConfigRead)
                 return;
-            registry.m_ConfigRead = true;
+            registry.ConfigRead = true;
         }
 
         char exeFolder[PATH_CHARS];
@@ -1117,7 +1117,7 @@ namespace DecompExtended
 
         if (named && (name.empty() || _stricmp(name.c_str(), OFF_VALUE) == 0))
         {
-            std::lock_guard<std::mutex> guard(GetRegistry().m_Lock);
+            std::lock_guard<std::mutex> guard(GetRegistry().Lock);
             Notice("decomp_extended : switched off by [Data] decomp_extended in %s, every key "
                    "keeps its default\n",
                    iniPath);
@@ -1153,7 +1153,7 @@ namespace DecompExtended
         }
 
         Registry& registry = GetRegistry();
-        std::lock_guard<std::mutex> guard(registry.m_Lock);
+        std::lock_guard<std::mutex> guard(registry.Lock);
         if (foundCount == 0)
         {
             if (named)
@@ -1182,7 +1182,7 @@ namespace DecompExtended
                    found[0], found[1]);
         }
 
-        CDoublePrecision precision;
+        DoublePrecision precision;
         bool read = false;
         for (unsigned int index = 0; index < foundCount; ++index)
         {
@@ -1204,8 +1204,8 @@ namespace DecompExtended
             _makepath(fullPath, nullptr, dataPath, relPath, nullptr);
 
         Registry& registry = GetRegistry();
-        std::lock_guard<std::mutex> guard(registry.m_Lock);
-        CDoublePrecision precision;
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        DoublePrecision precision;
         if (!ReadFile(registry, fullPath))
             return false;
         ApplyAll(registry);

@@ -69,7 +69,7 @@ namespace
     // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
     bool s_DefaultsByCpuSpeed = false;
 
-    const DecompExtended::CKey PERF_OPTIONS_KEYS[] = {
+    const DecompExtended::Key PERF_OPTIONS_KEYS[] = {
         DecompExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, false,
                            DecompExtended::SIDE_CLIENT,
                            "The graphics settings the game picks without saved options (first "
@@ -77,7 +77,7 @@ namespace
                            "CPU as fast and skips the speed test at the first start."),
     };
 
-    DecompExtended::CRegistration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
+    DecompExtended::Registration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
 
     // ftol() truncates toward zero; retail relies on that everywhere below.
     int Ftol(float value)

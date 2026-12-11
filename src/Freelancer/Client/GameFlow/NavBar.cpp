@@ -77,7 +77,7 @@ namespace
     float s_AnimSeconds = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
 
-    const DecompExtended::CKey NAV_BAR_KEYS[] = {
+    const DecompExtended::Key NAV_BAR_KEYS[] = {
         DecompExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time the navigation bar on a base takes to slide and scale its "
@@ -85,7 +85,7 @@ namespace
             .Range(0.001, 60.0),
     };
 
-    DecompExtended::CRegistration s_NavBarKeysRegistration(NAV_BAR_KEYS);
+    DecompExtended::Registration s_NavBarKeysRegistration(NAV_BAR_KEYS);
 
     // The original also holds three floats here (-0.6, -0.6, 0.6) that nothing reads.
 

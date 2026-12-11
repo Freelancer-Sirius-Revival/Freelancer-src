@@ -54,7 +54,7 @@ namespace
     // raised until the process ends.
     bool s_TimerResolutionRaised = false;
 
-    const DecompExtended::CKey FRAME_TIMER_KEYS[] = {
+    const DecompExtended::Key FRAME_TIMER_KEYS[] = {
         DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
                            DecompExtended::SIDE_CLIENT,
                            "While the frame-rate cap holds the next frame back, the game sleeps "
@@ -62,7 +62,7 @@ namespace
                            "which keeps one processor core fully busy."),
     };
 
-    DecompExtended::CRegistration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
+    DecompExtended::Registration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
 
     // Retail: 0x0042d770
     void TickFrameTimer()

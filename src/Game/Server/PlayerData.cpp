@@ -54,7 +54,7 @@ namespace
     // off, a stored visit counts as VISIT_SHIPS alone.
     bool s_WreckLootOnce = true;
 
-    const DecompExtended::CKey PLAYER_DATA_KEYS[] = {
+    const DecompExtended::Key PLAYER_DATA_KEYS[] = {
         DecompExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
                              750000.0, DecompExtended::SIDE_SERVER, "m",
                              "Distance from the system origin beyond which the server destroys a "
@@ -85,7 +85,7 @@ namespace
                            "wrecks can be looted again in later sessions."),
     };
 
-    DecompExtended::CRegistration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
+    DecompExtended::Registration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
 } // namespace
 
 // Outside single player, IClient::PushToClient(ClientID, a null packet), with no null test

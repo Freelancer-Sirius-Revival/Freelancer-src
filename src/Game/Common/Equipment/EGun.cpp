@@ -60,7 +60,7 @@ namespace
     // 2 pi - delta ([Fixes] turret_aim_wraparound); off, to pi - delta.
     bool s_FixTurretAimWraparound = false;
 
-    const DecompExtended::CKey GUN_KEYS[] = {
+    const DecompExtended::Key GUN_KEYS[] = {
         DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
                            DecompExtended::SIDE_SERVER,
                            "On: an NPC fires a gun or launches a missile only while the weapon "
@@ -80,7 +80,7 @@ namespace
                              "the lock timer of the player's own guns."),
     };
 
-    DecompExtended::CRegistration s_GunKeysRegistration(GUN_KEYS);
+    DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
 
     // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
     // recovered from it (null stays null) and the result is then tested for null as well.

@@ -805,7 +805,7 @@ namespace
     // place of Documents and Pictures ([Paths] folders_beside_game).
     bool s_FoldersBesideGame = false;
 
-    const DecompExtended::CKey PATH_KEYS[] = {
+    const DecompExtended::Key PATH_KEYS[] = {
         DecompExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
                            DecompExtended::SIDE_BOTH,
                            "Folder of the game in the user's local application data (FLSpew.txt) "
@@ -831,7 +831,7 @@ namespace
                            "application data."),
     };
 
-    DecompExtended::CRegistration s_PathKeysRegistration(PATH_KEYS);
+    DecompExtended::Registration s_PathKeysRegistration(PATH_KEYS);
 
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {

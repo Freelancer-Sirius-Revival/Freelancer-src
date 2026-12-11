@@ -100,7 +100,7 @@ namespace
     // ([Fixes] npc_loot_scan_skips_unwanted); off, such a crate ends the scan.
     bool s_FixNpcLootScanSkipsUnwanted = false;
 
-    const DecompExtended::CKey LOOT_KEYS[] = {
+    const DecompExtended::Key LOOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
                              &s_FixNpcLootScanSkipsUnwanted, false, DecompExtended::SIDE_SERVER,
                              "The original ends an NPC's search for loot at the first crate its "
@@ -110,7 +110,7 @@ namespace
                              "range, and the player loses more dropped loot to them."),
     };
 
-    DecompExtended::CRegistration s_LootKeysRegistration(LOOT_KEYS);
+    DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);
 
     // Whether the pilot wants and can take the crate: it can be tractored, its kind is one the
     // loot preference names, a commodity is on the scan_for_cargo list when the personality has

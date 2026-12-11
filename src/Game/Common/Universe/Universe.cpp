@@ -62,7 +62,7 @@ namespace
     // CZone::ReadZoneValues takes a drag_modifier above 0 and below 1.
     bool s_AllowDragModifierBelowOne = false;
 
-    const DecompExtended::CKey UNIVERSE_KEYS[] = {
+    const DecompExtended::Key UNIVERSE_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_visited", &s_TradeLaneRingsVisited, false,
                            DecompExtended::SIDE_CLIENT,
                            "On: every trade lane ring that names a next ring starts as visited "
@@ -80,7 +80,7 @@ namespace
                            "zone. Values of 0 or less are still logged and taken as 1."),
     };
 
-    DecompExtended::CRegistration s_UniverseKeysRegistration(UNIVERSE_KEYS);
+    DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
 
     // The universe tables: the system, base and zone maps and the gate map. As in the

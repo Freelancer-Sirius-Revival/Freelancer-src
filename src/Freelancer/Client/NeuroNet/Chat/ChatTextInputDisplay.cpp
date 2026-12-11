@@ -60,7 +60,7 @@ namespace
     // Whether Ctrl+Up and Ctrl+Down recall sent lines ([Chat] input_history_keys).
     bool s_InputHistoryKeys = true;
 
-    const DecompExtended::CKey CHAT_INPUT_KEYS[] = {
+    const DecompExtended::Key CHAT_INPUT_KEYS[] = {
         DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, true,
                            DecompExtended::SIDE_CLIENT,
                            "In the chat input line Ctrl+Up and Ctrl+Down step back and forth "
@@ -69,7 +69,7 @@ namespace
                            "the chat target as Up and Down do."),
     };
 
-    DecompExtended::CRegistration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);
+    DecompExtended::Registration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);
 
     // The lines sent in this session, oldest first, at most CHAT_INPUT_HISTORY_MAX, and the
     // entry the last recall showed (the size of the list for none).

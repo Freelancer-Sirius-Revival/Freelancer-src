@@ -51,17 +51,23 @@ namespace Archetype
         // lod_range_scale of decomp_extended.ini).
         float s_LODRangeScale = 1.0f;
 
-        const DecompExtended::CKey ARCH_LOD_KEYS[] = {
+        const DecompExtended::Key ARCH_LOD_KEYS[] = {
             DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 1.0f,
                                 DecompExtended::SIDE_CLIENT, "factor",
                                 "Factor on every LODranges distance of the ship, solar and "
                                 "equipment archetypes as they are read: above 1 the detailed "
                                 "models stay longer and objects are drawn farther away. The "
-                                "level of detail option scales on top of it.")
+                                "level of detail option does not scale these ranges as a "
+                                "whole: it scales only the distance at which a model's first "
+                                "level begins, and the far cut-off. When the option times a "
+                                "model's last range exceeds 15000 m while that range itself "
+                                "is below 15000 m, every range whose product with the option "
+                                "exceeds 15000 m is set to 15000 m, so the model is drawn out "
+                                "to 15000 m.")
                 .AtLeast(0.0),
         };
 
-        DecompExtended::CRegistration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
+        DecompExtended::Registration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
 
         // The range scale is a double constant.
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;

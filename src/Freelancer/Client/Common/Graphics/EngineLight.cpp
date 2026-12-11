@@ -1096,7 +1096,7 @@ namespace
         return (unsigned)value * (unsigned)tint / 0xff;
     }
 
-    const DecompExtended::CKey LIGHTING_KEYS[] = {
+    const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Colour("Lighting", "ambient_tint", &s_AmbientTint,
                              DecompExtended::Rgb(255, 255, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
@@ -1111,7 +1111,7 @@ namespace
             .Range(0.0, 100.0),
     };
 
-    DecompExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
+    DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
 } // namespace
 
 // Retail: 0x004102c0

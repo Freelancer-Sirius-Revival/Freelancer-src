@@ -52,7 +52,7 @@ namespace
     bool s_VersionFilterStartsOn = false;
     bool s_FilterStartApplied = false;
 
-    const DecompExtended::CKey SERVER_LIST_KEYS[] = {
+    const DecompExtended::Key SERVER_LIST_KEYS[] = {
         DecompExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
                            false, DecompExtended::SIDE_CLIENT,
                            "The multiplayer server list opens the first time with its filter "
@@ -60,7 +60,7 @@ namespace
                            "off. The filter dialog changes it as before."),
     };
 
-    DecompExtended::CRegistration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
+    DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 

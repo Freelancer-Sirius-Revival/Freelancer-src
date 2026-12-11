@@ -33,7 +33,7 @@ namespace
     // The ship_repair_cost of a base whose section does not set it.
     float s_DefaultShipRepairCost = 0.33f;
 
-    const DecompExtended::CKey BASE_KEYS[] = {
+    const DecompExtended::Key BASE_KEYS[] = {
         DecompExtended::Float("Bases", "default_ship_repair_cost", &s_DefaultShipRepairCost, 0.33f,
                             DecompExtended::SIDE_CLIENT, "credits per hit point",
                             "ship_repair_cost of a base whose [BaseInfo] section does not give "
@@ -42,7 +42,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_BaseKeysRegistration(BASE_KEYS);
+    DecompExtended::Registration s_BaseKeysRegistration(BASE_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------

@@ -56,7 +56,7 @@ namespace
     // objects ([Server] object_update_radius of decomp_extended.ini).
     float s_ObjectUpdateRadius = 10000.0f;
 
-    const DecompExtended::CKey STAR_SYSTEM_KEYS[] = {
+    const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
         DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, 10000.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance from a player ship within which the server runs objects "
@@ -66,13 +66,13 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
+    DecompExtended::Registration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
 
     // UpdateNearShips removes every later copy of an object from its list ([Fixes]
     // near_objects_update_once); off, only the first later copy.
     bool s_FixNearObjectsUpdateOnce = true;
 
-    const DecompExtended::CKey NEAR_UPDATE_FIX_KEYS[] = {
+    const DecompExtended::Key NEAR_UPDATE_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "near_objects_update_once", &s_FixNearObjectsUpdateOnce,
                              true, DecompExtended::SIDE_SERVER,
                              "Each server step updates the objects near the players' ships and "
@@ -83,7 +83,7 @@ namespace
                              "is updated once per step."),
     };
 
-    DecompExtended::CRegistration s_NearUpdateFixKeysRegistration(NEAR_UPDATE_FIX_KEYS);
+    DecompExtended::Registration s_NearUpdateFixKeysRegistration(NEAR_UPDATE_FIX_KEYS);
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam

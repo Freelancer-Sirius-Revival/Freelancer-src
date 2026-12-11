@@ -126,7 +126,7 @@ namespace
     const int TARGET_LEAD_MARK_NEVER = 2;
     int s_TargetLeadMark = TARGET_LEAD_MARK_NOT_SOLARS;
 
-    const DecompExtended::CEnumName TARGET_LEAD_MARK_NAMES[] = {
+    const DecompExtended::EnumName TARGET_LEAD_MARK_NAMES[] = {
         {"always", TARGET_LEAD_MARK_ALWAYS},
         {"not_solars", TARGET_LEAD_MARK_NOT_SOLARS},
         {"never", TARGET_LEAD_MARK_NEVER},
@@ -139,13 +139,13 @@ namespace
     const int CONTACT_LEAD_MARKS_MISSILES_ONLY = 2;
     int s_ContactLeadMarks = CONTACT_LEAD_MARKS_HOSTILE;
 
-    const DecompExtended::CEnumName CONTACT_LEAD_MARK_NAMES[] = {
+    const DecompExtended::EnumName CONTACT_LEAD_MARK_NAMES[] = {
         {"all", CONTACT_LEAD_MARKS_ALL},
         {"hostile", CONTACT_LEAD_MARKS_HOSTILE},
         {"missiles_only", CONTACT_LEAD_MARKS_MISSILES_ONLY},
     };
 
-    const DecompExtended::CKey TARGETABLE_OBJECTS_KEYS[] = {
+    const DecompExtended::Key TARGETABLE_OBJECTS_KEYS[] = {
         DecompExtended::Enum("LeadMarks", "selected_target", &s_TargetLeadMark,
                            TARGET_LEAD_MARK_NOT_SOLARS, TARGET_LEAD_MARK_NAMES,
                            DecompExtended::SIDE_CLIENT,
@@ -224,13 +224,13 @@ namespace
                            "The target bracket draws its bottom right corner."),
     };
 
-    DecompExtended::CRegistration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
+    DecompExtended::Registration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
 
     // Whether the targeting cursor over a player who asked to trade or a player of the group takes
     // the contact list's colour of such a player ([Hud] player_cursor_colours).
     bool s_PlayerCursorColours = true;
 
-    const DecompExtended::CKey PLAYER_CURSOR_KEYS[] = {
+    const DecompExtended::Key PLAYER_CURSOR_KEYS[] = {
         DecompExtended::Bool("Hud", "player_cursor_colours", &s_PlayerCursorColours, true,
                            DecompExtended::SIDE_CLIENT,
                            "The targeting cursor over another player's ship takes the colour the "
@@ -238,7 +238,7 @@ namespace
                            "he is in the player's group; otherwise the attitude colours."),
     };
 
-    DecompExtended::CRegistration s_PlayerCursorKeysRegistration(PLAYER_CURSOR_KEYS);
+    DecompExtended::Registration s_PlayerCursorKeysRegistration(PLAYER_CURSOR_KEYS);
 
     // player_cursor_colours: the cursor in use turns purple over a player ship that has asked to
     // trade and pink over one of the player's group.

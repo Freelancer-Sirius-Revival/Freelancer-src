@@ -66,7 +66,7 @@ unsigned int g_ClassesLeftOnOldShip =
 // Helpers local to this file.
 namespace
 {
-    const DecompExtended::CEnumName DEALER_CLASS_NAMES[] = {
+    const DecompExtended::EnumName DEALER_CLASS_NAMES[] = {
         {"commodity", DEALER_CLASS_COMMODITY},
         {"power", DEALER_CLASS_POWER},
         {"engine", DEALER_CLASS_ENGINE},
@@ -102,7 +102,7 @@ namespace
     // mount_ignores_hold_space).
     bool s_MountIgnoresHoldSpace = true;
 
-    const DecompExtended::CKey DEALER_KEYS[] = {
+    const DecompExtended::Key DEALER_KEYS[] = {
         DecompExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "Equipment and ships whose market entry asks for a higher rank than "
@@ -160,7 +160,7 @@ namespace
                            "hold; false applies the hold-space limit to it too."),
     };
 
-    DecompExtended::CRegistration s_DealerKeysRegistration(DEALER_KEYS);
+    DecompExtended::Registration s_DealerKeysRegistration(DEALER_KEYS);
 
     // Whether the dealer refuses an item of classType: its class is in classes.
     bool DealerRefusesClass(unsigned int classes, int classType)

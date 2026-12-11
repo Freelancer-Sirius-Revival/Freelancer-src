@@ -35,7 +35,7 @@ namespace
     // samples the red curve for blue as well.
     bool s_FixJumpTunnelBlue = true;
 
-    const DecompExtended::CKey GATE_TUNNEL_KEYS[] = {
+    const DecompExtended::Key GATE_TUNNEL_KEYS[] = {
         DecompExtended::Bool("Fixes", "jump_tunnel_blue", &s_FixJumpTunnelBlue, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original takes the blue of the jump tunnel's walls from its "
@@ -44,7 +44,7 @@ namespace
                              "brighter blue, and the blue varies along the tunnel."),
     };
 
-    DecompExtended::CRegistration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
+    DecompExtended::Registration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
 
     char const* const g_GateTunnelCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
 

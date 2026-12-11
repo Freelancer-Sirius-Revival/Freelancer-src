@@ -165,7 +165,6 @@ struct CCharacterObject : CRoomObject
 
     CharacterLODSet const& GetLOD() const { return m_LOD; }
     CharacterProperties const& GetProps() const { return m_Props; }
-    CharacterProperties& GetProps() { return m_Props; }
     // The record destroyed, then the new one copied in.
     void ReplaceProps(CharacterProperties const& props);
     CharPlaceInfo* GetPlacement() const { return m_Placement; }

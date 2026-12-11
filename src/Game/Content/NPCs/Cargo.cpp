@@ -29,7 +29,7 @@ namespace
     float s_FriendlyFeeling = 0.2f;
     float s_NeutralFeelingFloor = -0.2f;
 
-    const DecompExtended::CKey FEELING_KEYS[] = {
+    const DecompExtended::Key FEELING_KEYS[] = {
         DecompExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation at or above which one faction counts as friendly to "
@@ -44,7 +44,7 @@ namespace
             .Range(-1.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_FeelingKeysRegistration(FEELING_KEYS);
+    DecompExtended::Registration s_FeelingKeysRegistration(FEELING_KEYS);
 
     // The thresholds shared by GetFactionFeelingMask, GetVibeFeelingMask and
     // GetHostileFactionShares; both are ordered compares, so NaN is hostile.

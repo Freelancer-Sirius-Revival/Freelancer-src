@@ -86,7 +86,7 @@ namespace
     bool s_AllPlayersShowFaction = false;
     int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
 
-    const DecompExtended::CEnumName CONTACT_FILTER_NAMES[] = {
+    const DecompExtended::EnumName CONTACT_FILTER_NAMES[] = {
         {"important", CONTACT_FILTER_IMPORTANT},
         {"ships", CONTACT_FILTER_SHIPS},
         {"solars", CONTACT_FILTER_SOLARS},
@@ -94,7 +94,7 @@ namespace
         {"all", CONTACT_FILTER_ALL},
     };
 
-    const DecompExtended::CKey CONTACT_LIST_KEYS[] = {
+    const DecompExtended::Key CONTACT_LIST_KEYS[] = {
         DecompExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Radar range of a ship without a scanner. A scanner whose range is "
@@ -159,7 +159,7 @@ namespace
                            "ships, solars, loot or all."),
     };
 
-    DecompExtended::CRegistration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
+    DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
     // Set while building the list once an entry for the player's target (g_ContactTargetID)
     // has been pushed; RebuildContacts() adds the target itself when it is not.

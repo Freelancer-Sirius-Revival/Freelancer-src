@@ -59,14 +59,14 @@ namespace
     int s_MultiSampleCount = 4;
     bool s_WindowGamma = true;
 
-    const DecompExtended::CEnumName TEXTURE_FILTER_NAMES[] = {
+    const DecompExtended::EnumName TEXTURE_FILTER_NAMES[] = {
         {"point", TEXTURE_FILTER_POINT},
         {"linear", TEXTURE_FILTER_LINEAR},
         {"anisotropic", TEXTURE_FILTER_ANISOTROPIC},
     };
 
     // Direct3D 9 takes no anisotropic mip filter.
-    const DecompExtended::CEnumName MIP_FILTER_NAMES[] = {
+    const DecompExtended::EnumName MIP_FILTER_NAMES[] = {
         {"none", TEXTURE_FILTER_NONE},
         {"point", TEXTURE_FILTER_POINT},
         {"linear", TEXTURE_FILTER_LINEAR},
@@ -84,7 +84,7 @@ namespace
             setter(d3d8Type, (unsigned long)value);
     }
 
-    const DecompExtended::CKey ENGINE_KEYS[] = {
+    const DecompExtended::Key ENGINE_KEYS[] = {
         DecompExtended::Bool("Sound", "mute_when_inactive", &s_MuteWhenInactive, true,
                            DecompExtended::SIDE_CLIENT,
                            "Sound effects and music fall silent while the game window is not "
@@ -157,13 +157,13 @@ namespace
                            "without it the renderer logs one line and the window stays without."),
     };
 
-    DecompExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
+    DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
 
     // The fixes in alchemy.dll; each starts at the value alchemy.dll holds.
     bool s_FixEffectColourRampBlend = true;
     bool s_FixEffectTransformAllKeys = true;
 
-    const DecompExtended::CKey EFFECT_FIX_KEYS[] = {
+    const DecompExtended::Key EFFECT_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "effect_colour_ramp_blend", &s_FixEffectColourRampBlend,
                              true, DecompExtended::SIDE_CLIENT,
                              "The original blends the colour keys of an effect's colour ramp by "
@@ -181,8 +181,8 @@ namespace
                              "behind the ship as the throttle rises."),
     };
 
-    DecompExtended::CRegistration s_EffectFixKeysRegistration(EFFECT_FIX_KEYS,
-                                                              SendEngineSettings);
+    DecompExtended::Registration s_EffectFixKeysRegistration(EFFECT_FIX_KEYS,
+                                                             SendEngineSettings);
 } // namespace
 
 // Hands every value to its engine DLL; a DLL that is not loaded yet is skipped.

@@ -191,7 +191,7 @@ namespace
     // ([Cruise] drop_on_empty_power).
     bool s_DropCruiseOnEmptyPower = false;
 
-    const DecompExtended::CKey ENGINE_KEYS[] = {
+    const DecompExtended::Key ENGINE_KEYS[] = {
         DecompExtended::Bool("Cruise", "enabled", &s_CruiseEnabled, true,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: ships cruise. Off: no ship, player or NPC, can engage its "
@@ -203,7 +203,7 @@ namespace
                            "thrust until the power is back."),
     };
 
-    DecompExtended::CRegistration s_EngineKeysRegistration(ENGINE_KEYS);
+    DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS);
 } // namespace
 
 // The sums of the timer and dt are compared unrounded, as in the original. A NaN timer takes the

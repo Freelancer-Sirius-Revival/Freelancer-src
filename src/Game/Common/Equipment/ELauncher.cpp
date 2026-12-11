@@ -88,14 +88,14 @@ namespace
     // CanFire refuses while the owning ship travels in a trade lane.
     bool s_FireInTradeLane = false;
 
-    const DecompExtended::CKey LAUNCHER_KEYS[] = {
+    const DecompExtended::Key LAUNCHER_KEYS[] = {
         DecompExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: guns, missile launchers, mine and countermeasure droppers fire "
                            "while the ship travels in a trade lane."),
     };
 
-    DecompExtended::CRegistration s_LauncherKeysRegistration(LAUNCHER_KEYS);
+    DecompExtended::Registration s_LauncherKeysRegistration(LAUNCHER_KEYS);
 } // namespace
 
 // Retail: 0x062992b0

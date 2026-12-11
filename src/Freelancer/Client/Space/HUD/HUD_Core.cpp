@@ -153,7 +153,7 @@ namespace
     unsigned long s_ShieldBarColour = 0xff3e3db5;
     unsigned long s_HullBarColour = 0xff782a33;
 
-    const DecompExtended::CKey GAUGE_KEYS[] = {
+    const DecompExtended::Key GAUGE_KEYS[] = {
         DecompExtended::Colour("Gauges", "power_colour", &s_PowerBarColour,
                              DecompExtended::Rgba(167, 161, 94, 255), DecompExtended::COLOUR_BGRA,
                              DecompExtended::SIDE_CLIENT, "Colour of the power (energy) gauge."),
@@ -188,7 +188,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_GaugeKeysRegistration(GAUGE_KEYS);
+    DecompExtended::Registration s_GaugeKeysRegistration(GAUGE_KEYS);
 
     // DrawBars() constants.
     double const HALF = 0.5;

@@ -52,7 +52,7 @@ namespace
     // Whether incoming chat messages reach the chat window ([Chat] show_incoming_chat).
     bool s_ShowIncomingChat = true;
 
-    const DecompExtended::CKey INCOMING_CHAT_KEYS[] = {
+    const DecompExtended::Key INCOMING_CHAT_KEYS[] = {
         DecompExtended::Bool("Chat", "show_incoming_chat", &s_ShowIncomingChat, true,
                            DecompExtended::SIDE_CLIENT,
                            "Chat messages from the server are shown; false drops every one of "
@@ -60,7 +60,7 @@ namespace
                            "(group invitations still arrive)."),
     };
 
-    DecompExtended::CRegistration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);
+    DecompExtended::Registration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);
 } // namespace
 
 // Run by the static initializer of g_Client.

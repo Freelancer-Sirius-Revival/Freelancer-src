@@ -96,7 +96,7 @@ namespace
     bool s_AutoLevelToggle = true;
     bool s_ShowRefireDelay = true;
 
-    const DecompExtended::CKey STATUS_KEYS[] = {
+    const DecompExtended::Key STATUS_KEYS[] = {
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two refreshes of the weapon list and the panel's "
@@ -156,7 +156,7 @@ namespace
                            "(12--3.5); the list refreshes every refresh_interval."),
     };
 
-    DecompExtended::CRegistration s_StatusKeysRegistration(STATUS_KEYS);
+    DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);
 
     // [StatusPanel] show_refire_delay: the ammunition and refire text of a weapon row into out
     // (0x20 bytes). False for a weapon whose refire delay is below 1 s, or when the launcher is

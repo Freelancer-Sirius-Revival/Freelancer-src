@@ -51,7 +51,7 @@ namespace
         s_GunFireConeRadians = (float)(s_GunFireConeDegrees * (3.14159265358979323846 / 180.0));
     }
 
-    const DecompExtended::CKey FIRE_CONTROL_KEYS[] = {
+    const DecompExtended::Key FIRE_CONTROL_KEYS[] = {
         DecompExtended::Bool("NPC", "gun_burst_pauses", &s_GunBurstPauses, true,
                            DecompExtended::SIDE_SERVER,
                            "NPC guns rest between bursts for the pilot's "
@@ -64,7 +64,7 @@ namespace
             .Range(0.001, 180.0),
     };
 
-    DecompExtended::CRegistration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
+    DecompExtended::Registration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
                                                               UpdateGunFireCone);
 } // namespace
 

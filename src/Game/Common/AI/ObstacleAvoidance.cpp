@@ -43,7 +43,7 @@ namespace
     float s_MaxCircumventRadius = 20000.0f;
     float s_CircumventMarginScale = 0.15f;
 
-    const DecompExtended::CKey AVOIDANCE_KEYS[] = {
+    const DecompExtended::Key AVOIDANCE_KEYS[] = {
         DecompExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius, 20000.0f,
                             DecompExtended::SIDE_BOTH, "m",
                             "Largest radius (physical radius or atmosphere range) of an object "
@@ -57,7 +57,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
+    DecompExtended::Registration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
 
     // The solar object types ClassifyObstaclePhase scans as obstacles alongside the round
     // bodies (moon / planet / sun, scanned separately): the filter mask of its GetOwnScanList

@@ -60,7 +60,7 @@ namespace
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
 
-    const DecompExtended::CKey PARTICLE_EFFECT_KEYS[] = {
+    const DecompExtended::Key PARTICLE_EFFECT_KEYS[] = {
         DecompExtended::Float("Effects", "max_time_after_stop", &s_KillRunTime, 1.0f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "A particle effect that is stopped emits no more particles and "
@@ -69,7 +69,7 @@ namespace
             .AtLeast(0.01),
     };
 
-    DecompExtended::CRegistration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
+    DecompExtended::Registration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
 } // namespace
 
 // Retail: 0x005033e0

@@ -94,7 +94,7 @@ namespace
     // Whether holding the fire key also fires the missile launchers every frame.
     bool s_HeldFireLaunchesMissiles = false;
 
-    const DecompExtended::CKey GAME_CAMERA_KEYS[] = {
+    const DecompExtended::Key GAME_CAMERA_KEYS[] = {
         DecompExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
                            DecompExtended::SIDE_CLIENT,
                            "Hull hits, shield hits and jumps shake the camera; otherwise "
@@ -118,7 +118,7 @@ namespace
                            "the fire key is held; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
+    DecompExtended::Registration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
 } // namespace
 
 // Retail: 0x0051b2f0
@@ -499,7 +499,7 @@ namespace
     std::set<unsigned> s_NamedZonesInside;
     unsigned s_NamedZonesSystem = 0;
 
-    const DecompExtended::CKey ZONE_NAME_KEYS[] = {
+    const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, false,
                            DecompExtended::SIDE_CLIENT,
                            "The arrival caption names each zone with a name (nebulae, asteroid "
@@ -511,7 +511,7 @@ namespace
                            "caption is."),
     };
 
-    DecompExtended::CRegistration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
+    DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
 
     // Shows the caption format (one %s) with the name of zone nameIDs.
     void ShowZoneCaption(wchar_t const* format, int nameIDs)

@@ -45,14 +45,14 @@ namespace
     // The pause menu (F1) opens in space in multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
 
-    const DecompExtended::CKey PAUSE_KEYS[] = {
+    const DecompExtended::Key PAUSE_KEYS[] = {
         DecompExtended::Bool("Interface", "pause_menu_in_space_multiplayer",
                            &s_PauseMenuInSpaceMultiplayer, true, DecompExtended::SIDE_CLIENT,
                            "The pause menu opens in space in multiplayer; off, it opens only "
                            "while docked there. Single player is not affected."),
     };
 
-    DecompExtended::CRegistration s_PauseKeysRegistration(PAUSE_KEYS);
+    DecompExtended::Registration s_PauseKeysRegistration(PAUSE_KEYS);
 } // namespace
 
 CNNPause::CNNPause()

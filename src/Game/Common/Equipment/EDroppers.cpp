@@ -45,7 +45,7 @@ namespace
     // CECounterMeasureDropper::Update watches for missiles also while the dropper is inactive.
     bool s_CountermeasureWatchWhenInactive = false;
 
-    const DecompExtended::CKey DROPPER_KEYS[] = {
+    const DecompExtended::Key DROPPER_KEYS[] = {
         DecompExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: mine droppers drop mines while the ship cruises."),
@@ -56,7 +56,7 @@ namespace
                            "the dropper's AI range; a disabled or destroyed dropper does not."),
     };
 
-    DecompExtended::CRegistration s_DropperKeysRegistration(DROPPER_KEYS);
+    DecompExtended::Registration s_DropperKeysRegistration(DROPPER_KEYS);
 } // namespace
 
 CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,

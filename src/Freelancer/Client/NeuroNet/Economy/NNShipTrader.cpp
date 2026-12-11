@@ -67,7 +67,7 @@ namespace
     float s_PreviewPitch = -71.6442f;
     float s_PreviewRoll = 0.0f;
 
-    const DecompExtended::CKey SHIP_DEALER_KEYS[] = {
+    const DecompExtended::Key SHIP_DEALER_KEYS[] = {
         DecompExtended::Bool("ShipDealer", "select_ship_button", &s_SelectShipButton, true,
                            DecompExtended::SIDE_CLIENT,
                            "The ship dealer's \"Select Ship\" button opens the dealer with the "
@@ -99,7 +99,7 @@ namespace
                             "view."),
     };
 
-    DecompExtended::CRegistration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
+    DecompExtended::Registration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
 
     uintptr_t PointerArg(void const* pointer)
     {

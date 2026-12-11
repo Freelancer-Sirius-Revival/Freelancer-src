@@ -65,7 +65,6 @@ pages next to the source.
 | [architecture/README.md](architecture/README.md) | The format of a guide and how guides are validated. |
 | [architecture/d3d8-to-d3d9-pipeline-rp9.md](architecture/d3d8-to-d3d9-pipeline-rp9.md) | Guide: how RP9.dll implements the Direct3D 8 render pipeline on Direct3D 9. |
 | [architecture/scene-rendering-frame-anatomy.md](architecture/scene-rendering-frame-anatomy.md) | Guide: one space frame from the update to the screen, stage by stage. |
-| [architecture/pipeline-test-engine-equip.md](architecture/pipeline-test-engine-equip.md) | The test guide of the explorer's build. |
 | `atlas/` (`modules/`, `subjects/`, `trails/`, `trees/`) | The explorer's atlas: a page per module and per subject, trails that follow one action through the code, and class trees. |
 
 ## Terms used in these pages

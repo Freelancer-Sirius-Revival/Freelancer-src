@@ -83,7 +83,7 @@ namespace
                                                        196842, 196690, 196764, 196765, 196799};
     unsigned int s_HiddenBaseNameCount = 10;
 
-    const DecompExtended::CKey COMMODITY_BY_BASE_KEYS[] = {
+    const DecompExtended::Key COMMODITY_BY_BASE_KEYS[] = {
         DecompExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
                            DecompExtended::SIDE_CLIENT,
                            "A commodity's info card and trade route window list every visited "
@@ -100,7 +100,7 @@ namespace
             .Range(0.0, 1048575.0),
     };
 
-    DecompExtended::CRegistration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
+    DecompExtended::Registration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
 
     // True when the window may not stay open: docked with a base-service window
     // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",

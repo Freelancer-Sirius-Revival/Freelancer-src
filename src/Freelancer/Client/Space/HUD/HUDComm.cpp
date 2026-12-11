@@ -80,7 +80,7 @@ namespace
     // The texture step of the static noise's random offset ([Comm] static_noise_step).
     float s_StaticUvStep = 0.00390625f;
 
-    const DecompExtended::CKey COMM_WINDOW_KEYS[] = {
+    const DecompExtended::Key COMM_WINDOW_KEYS[] = {
         DecompExtended::Bool("Comm", "show_window_on_nav_map", &s_ShowWindowOnNavMap, false,
                            DecompExtended::SIDE_CLIENT,
                            "The comm window stays visible while the nav map is open; false hides "
@@ -98,7 +98,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
+    DecompExtended::Registration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
 
     CHudfactory<CHUD_Receiver> g_HUDReceiverFactory("Receiver");
 

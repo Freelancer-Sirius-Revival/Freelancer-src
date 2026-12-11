@@ -42,7 +42,7 @@ namespace
     // rumours.
     float s_BarOfferMinReputation = 0.0f;
 
-    const DecompExtended::CKey GENERIC_SCRIPT_KEYS[] = {
+    const DecompExtended::Key GENERIC_SCRIPT_KEYS[] = {
         DecompExtended::Float("Bar", "offer_min_reputation", &s_BarOfferMinReputation, 0.0f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation with a bar character's faction from which it offers "
@@ -51,7 +51,7 @@ namespace
             .Range(-1.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_GenericScriptKeysRegistration(GENERIC_SCRIPT_KEYS);
+    DecompExtended::Registration s_GenericScriptKeysRegistration(GENERIC_SCRIPT_KEYS);
 
     struct GenericScriptSegment
     {

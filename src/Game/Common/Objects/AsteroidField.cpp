@@ -37,7 +37,7 @@ namespace
     // NearField widens the zone's radius by (cube size + fill distance) times this.
     float s_NearFieldMarginScale = 1.74f;
 
-    const DecompExtended::CKey ASTEROID_FIELD_KEYS[] = {
+    const DecompExtended::Key ASTEROID_FIELD_KEYS[] = {
         DecompExtended::Float("AsteroidField", "near_field_margin_scale", &s_NearFieldMarginScale,
                             1.74f, DecompExtended::SIDE_MUST_MATCH, "factor",
                             "A point is near an asteroid field, so that the field fills its "
@@ -47,7 +47,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
+    DecompExtended::Registration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 
     // The __FILE__ of the original's FDUMP sites in this file.
     const char g_AsteroidSystemSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";

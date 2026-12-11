@@ -58,14 +58,14 @@ namespace
     // ([Cinematics] escape_skips_all).
     bool s_EscapeSkipsAll = true;
 
-    const DecompExtended::CKey CINEMATICS_KEYS[] = {
+    const DecompExtended::Key CINEMATICS_KEYS[] = {
         DecompExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, true,
                            DecompExtended::SIDE_CLIENT,
                            "Escape skips every playing letterboxed sequence, also those the "
                            "story marks unskippable; false skips only the skippable ones."),
     };
 
-    DecompExtended::CRegistration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
+    DecompExtended::Registration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
 } // namespace
 
 // The skip_transition_scripts option callback. Set when value < 0.5; the compare treats a NaN

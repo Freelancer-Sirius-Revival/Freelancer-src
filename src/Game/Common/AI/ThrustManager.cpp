@@ -38,7 +38,7 @@ namespace
     // The highest cruise throttle SetThrottle passes on.
     float s_MaxCruiseThrottle = 1.2f;
 
-    const DecompExtended::CKey THRUST_KEYS[] = {
+    const DecompExtended::Key THRUST_KEYS[] = {
         DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
                             DecompExtended::SIDE_BOTH, "fraction of cruise speed",
                             "Highest cruise throttle an NPC or the player's autopilot flies at; "
@@ -46,7 +46,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_ThrustKeysRegistration(THRUST_KEYS);
+    DecompExtended::Registration s_ThrustKeysRegistration(THRUST_KEYS);
 } // namespace
 
 // The ThrustManager part of SystemManager's setup.

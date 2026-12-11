@@ -59,7 +59,7 @@ namespace
     // The chase camera's look-ahead: speed times this is the distance it looks ahead.
     float s_ChaseLookAheadTime = 0.05f;
 
-    const DecompExtended::CKey THIRD_PERSON_KEYS[] = {
+    const DecompExtended::Key THIRD_PERSON_KEYS[] = {
         DecompExtended::Bool("Controls", "level_camera_toggle", &s_LevelCameraToggle, true,
                            DecompExtended::SIDE_CLIENT,
                            "The level-camera key switches the level camera on and off; "
@@ -70,13 +70,13 @@ namespace
                             "times this (metres per m/s)."),
     };
 
-    DecompExtended::CRegistration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
+    DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
     // TurnAndPlace scales the camera's turn limits to the frame time ([Fixes]
     // camera_motion_any_frame_rate); off, they apply per frame.
     bool s_FixCameraMotionAnyFrameRate = true;
 
-    const DecompExtended::CKey CAMERA_FIX_KEYS[] = {
+    const DecompExtended::Key CAMERA_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "camera_motion_any_frame_rate",
                              &s_FixCameraMotionAnyFrameRate, true, DecompExtended::SIDE_CLIENT,
                              "The original limits the turn of the third-person camera per frame, "
@@ -85,7 +85,7 @@ namespace
                              "frame rate as it does at 60 frames per second."),
     };
 
-    DecompExtended::CRegistration s_CameraFixKeysRegistration(CAMERA_FIX_KEYS);
+    DecompExtended::Registration s_CameraFixKeysRegistration(CAMERA_FIX_KEYS);
 
     // The math engine the cockpit cameras share, acquired on first use; the original repeats
     // the test before every engine call in Solve().

@@ -27,7 +27,7 @@ float g_BarBribeTargetReputation = 0.6f;
 // Keys local to this file.
 namespace
 {
-    const DecompExtended::CKey BAR_NPC_KEYS[] = {
+    const DecompExtended::Key BAR_NPC_KEYS[] = {
         DecompExtended::Float("Bar", "rumor_reputation_level_0", &g_BaseNpcRepThresholds[0], 0.0f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation with a bar character's faction that its rumors and know "
@@ -53,7 +53,7 @@ namespace
             .Range(-1.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
+    DecompExtended::Registration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
 } // namespace
 
 // Weight of a rumor whose stage window lies inside the story (starts after the first stage

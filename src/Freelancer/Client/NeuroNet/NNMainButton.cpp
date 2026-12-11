@@ -53,7 +53,7 @@ namespace
     // The duration of every slide and scale.
     float s_BarAnimationSeconds = 0.3f;
 
-    const DecompExtended::CKey MAIN_BUTTON_KEYS[] = {
+    const DecompExtended::Key MAIN_BUTTON_KEYS[] = {
         DecompExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
                             0.3f, DecompExtended::SIDE_CLIENT, "s",
                             "Time the NeuroNet button bar in space takes to slide and scale its "
@@ -61,7 +61,7 @@ namespace
             .Range(0.001, 60.0),
     };
 
-    DecompExtended::CRegistration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
+    DecompExtended::Registration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
 
     // The "ScaledBackground" mesh of each panel slot.
     char const* const g_ScaledBackgroundMeshes[7] = {

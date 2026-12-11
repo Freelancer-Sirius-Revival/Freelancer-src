@@ -31,7 +31,7 @@ namespace
     // ([Damage] armor_reduces_zone_damage).
     bool s_ArmorReducesZoneDamage = true;
 
-    const DecompExtended::CKey SHIP_KEYS[] = {
+    const DecompExtended::Key SHIP_KEYS[] = {
         DecompExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
                            true, DecompExtended::SIDE_SERVER,
                            "Armour upgrades reduce the hull damage of damaging zones (radiation, "
@@ -39,7 +39,7 @@ namespace
                            "damage ignores armour."),
     };
 
-    DecompExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+    DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);
 } // namespace
 
 // Retail: 0x06d00e80

@@ -96,7 +96,7 @@ namespace
     // base_fps_cap_from_slider).
     bool s_BaseFpsCapFromSlider = false;
 
-    const DecompExtended::CKey GAMEFLOW_KEYS[] = {
+    const DecompExtended::Key GAMEFLOW_KEYS[] = {
         DecompExtended::Bool("Graphics", "base_fps_cap_from_slider", &s_BaseFpsCapFromSlider,
                            false, DecompExtended::SIDE_CLIENT,
                            "In a base, and in its cutscenes, the frame rate is capped at 20 or "
@@ -105,7 +105,7 @@ namespace
                            "as in space."),
     };
 
-    DecompExtended::CRegistration s_GameflowKeysRegistration(GAMEFLOW_KEYS);
+    DecompExtended::Registration s_GameflowKeysRegistration(GAMEFLOW_KEYS);
 
     // The shared first half of TrackHotspotMouseMove and TrackHotspotMouseButton, and
     // RefreshHoveredHotspot's body: finds the hotspot under point and moves the hover to it --

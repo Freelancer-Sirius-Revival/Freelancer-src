@@ -78,7 +78,7 @@ namespace
         ZERO_HEALTH_PART_CHROME,
     };
 
-    const DecompExtended::CEnumName ZERO_HEALTH_PART_COLOUR_NAMES[] = {
+    const DecompExtended::EnumName ZERO_HEALTH_PART_COLOUR_NAMES[] = {
         {"flashing", ZERO_HEALTH_PART_FLASHING},
         {"blue", ZERO_HEALTH_PART_BLUE},
         {"amber", ZERO_HEALTH_PART_AMBER},
@@ -87,7 +87,7 @@ namespace
 
     int s_ZeroHealthPartColour = ZERO_HEALTH_PART_FLASHING;
 
-    const DecompExtended::CKey TARGET_BASE_KEYS[] = {
+    const DecompExtended::Key TARGET_BASE_KEYS[] = {
         DecompExtended::Float("NavMap", "sector_row_offset", &s_SectorRowOffset, 2700.0f,
                             DecompExtended::SIDE_CLIENT, "nav map units",
                             "Added to a position's scaled z before its sector row is looked up "
@@ -115,9 +115,9 @@ namespace
                            "(the undamaged colour), amber or chrome (the HUD colour)."),
     };
 
-    DecompExtended::CRegistration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
+    DecompExtended::Registration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
 
-    const DecompExtended::CKey WAYPOINT_FIX_KEYS[] = {
+    const DecompExtended::Key WAYPOINT_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "waypoint_names", &g_FixWaypointNames, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original calls a waypoint Unknown Object in the target view "
@@ -129,7 +129,7 @@ namespace
                              "objective."),
     };
 
-    DecompExtended::CRegistration s_WaypointFixKeysRegistration(WAYPOINT_FIX_KEYS);
+    DecompExtended::Registration s_WaypointFixKeysRegistration(WAYPOINT_FIX_KEYS);
 
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.

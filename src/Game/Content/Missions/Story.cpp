@@ -38,7 +38,7 @@ namespace
     char s_ShipPurchaseReputationGroup[0x40] = "gd_bh_grp";
     float s_ShipPurchaseReputation = -0.2f;
 
-    const DecompExtended::CKey STORY_KEYS[] = {
+    const DecompExtended::Key STORY_KEYS[] = {
         DecompExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
                               "3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0",
                               DecompExtended::SIDE_SERVER, "credits",
@@ -62,7 +62,7 @@ namespace
             .Range(-1.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_StoryKeysRegistration(STORY_KEYS);
+    DecompExtended::Registration s_StoryKeysRegistration(STORY_KEYS);
 
     // CStory save and load share this process-wide flag.
     unsigned char g_StoryDebugFlag = 0;

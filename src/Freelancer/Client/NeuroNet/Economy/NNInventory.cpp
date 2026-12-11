@@ -114,7 +114,7 @@ namespace
         }
     }
 
-    const DecompExtended::CKey INVENTORY_KEYS[] = {
+    const DecompExtended::Key INVENTORY_KEYS[] = {
         DecompExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
                            DecompExtended::SIDE_CLIENT,
                            "The cargo bar's tool tip shows free and total cargo space with "
@@ -144,7 +144,7 @@ namespace
                            "is; false puts it into the cargo hold."),
     };
 
-    DecompExtended::CRegistration s_InventoryKeysRegistration(INVENTORY_KEYS);
+    DecompExtended::Registration s_InventoryKeysRegistration(INVENTORY_KEYS);
 } // namespace
 
 // The filter mode the player's own inventory last showed. SetMode writes it when the window is

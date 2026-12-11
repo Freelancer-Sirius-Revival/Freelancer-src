@@ -64,7 +64,7 @@ namespace
     CParticleEffect* g_ZoneDustEffect = nullptr;
     CParticleEffect* g_FadingDustEffect = nullptr; // the previous zone's, fading out
 
-    const DecompExtended::CKey SPACE_DUST_KEYS[] = {
+    const DecompExtended::Key SPACE_DUST_KEYS[] = {
         DecompExtended::Int("SpaceDust", "system_dust", &s_SystemDustFullDetail, 80,
                           DecompExtended::SIDE_CLIENT, "amount",
                           "Amount of a system's space dust at full dust detail; the dust "
@@ -78,7 +78,7 @@ namespace
             .Range(0.0, 500.0),
     };
 
-    DecompExtended::CRegistration s_SpaceDustKeysRegistration(SPACE_DUST_KEYS);
+    DecompExtended::Registration s_SpaceDustKeysRegistration(SPACE_DUST_KEYS);
 
     // Retail: 0x0054bdc0
     void ReleaseDustEffect(CParticleEffect** slot)

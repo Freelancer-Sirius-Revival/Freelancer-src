@@ -42,14 +42,14 @@ namespace
     // A new cloaking device starts active.
     bool s_CloakStartsActive = true;
 
-    const DecompExtended::CKey CLOAK_KEYS[] = {
+    const DecompExtended::Key CLOAK_KEYS[] = {
         DecompExtended::Bool("Cloak", "starts_active", &s_CloakStartsActive, true,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: a cloaking device starts switched on, its ship fully cloaked, "
                            "when the ship is built. Off: it starts switched off."),
     };
 
-    DecompExtended::CRegistration s_CloakKeysRegistration(CLOAK_KEYS);
+    DecompExtended::Registration s_CloakKeysRegistration(CLOAK_KEYS);
 } // namespace
 
 // Retail: 0x06294460

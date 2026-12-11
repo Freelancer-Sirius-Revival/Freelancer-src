@@ -15,11 +15,11 @@ namespace CrashReport
     // the files Dr. Watson attaches.
     inline bool g_RunDxDiag = true;
 
-    inline const DecompExtended::CKey KEYS[] = {
+    inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Bool("Crash", "run_dxdiag", &g_RunDxDiag, true, DecompExtended::SIDE_BOTH,
                            "After a crash, the game and the server run dxdiag.exe (up to 60 "
                            "seconds) and add its report to the crash report."),
     };
 
-    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::Registration s_KeysRegistration(KEYS);
 } // namespace CrashReport

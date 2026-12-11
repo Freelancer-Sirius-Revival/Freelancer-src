@@ -68,7 +68,7 @@ namespace
     // The cruise force compensates the zone's drag modifier (CShip::GetLinearDrag).
     bool s_CruiseCompensatesZoneDrag = true;
 
-    const DecompExtended::CKey SHIP_KEYS[] = {
+    const DecompExtended::Key SHIP_KEYS[] = {
         DecompExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
                             DecompExtended::SIDE_CLIENT, "attitude (-1 to 1)",
                             "Attitude towards the player at or below which an object counts as "
@@ -95,7 +95,7 @@ namespace
                            "fill the hold can then exceed it."),
     };
 
-    DecompExtended::CRegistration s_ShipKeysRegistration(SHIP_KEYS);
+    DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);
 
     // The traverser mask of the hold sums.
     int HoldWalkMask()

@@ -66,7 +66,7 @@ namespace
     float s_ArrowSpacing = 0.15000000596046448f;
     float s_ArrowSizePerLength = 0.5f;
 
-    const DecompExtended::CKey STEERING_ARROW_KEYS[] = {
+    const DecompExtended::Key STEERING_ARROW_KEYS[] = {
         DecompExtended::Bool("SteeringArrows", "clamp_length", &s_ClampArrowLength, true,
                            DecompExtended::SIDE_CLIENT,
                            "The mouse-flight steering arrows end at max_length; false lets them "
@@ -88,7 +88,7 @@ namespace
             .Range(0.0, 100.0),
     };
 
-    DecompExtended::CRegistration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
+    DecompExtended::Registration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
     char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
 

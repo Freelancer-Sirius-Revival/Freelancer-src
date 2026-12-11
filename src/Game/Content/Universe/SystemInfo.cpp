@@ -799,7 +799,7 @@ namespace
     float s_NpcLaneEndPersistDistanceSp = 4000.0f;
     float s_NpcLaneEndPersistDistanceMp = 4000.0f;
 
-    const DecompExtended::CKey NPC_LIFE_KEYS[] = {
+    const DecompExtended::Key NPC_LIFE_KEYS[] = {
         DecompExtended::Float("NpcLife", "persist_distance_sp", &s_NpcPersistDistanceSp, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Single player: distance from the player within which an NPC ship "
@@ -826,7 +826,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
+    DecompExtended::Registration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
 } // namespace
 
 // One radius variable is rewritten before each call. The decay rate grows from 1 at the

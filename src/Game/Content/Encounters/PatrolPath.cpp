@@ -17,7 +17,7 @@ float g_PatrolPathObjectDistanceSq = 5000.0f * 5000.0f;
 // Helpers local to this file.
 namespace
 {
-    const DecompExtended::CKey PATROL_PATH_KEYS[] = {
+    const DecompExtended::Key PATROL_PATH_KEYS[] = {
         DecompExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
                             5000.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance from a patrol path point within which a ring, gate, "
@@ -27,7 +27,7 @@ namespace
             .Squared(),
     };
 
-    DecompExtended::CRegistration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
+    DecompExtended::Registration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
 
     // Returns a + b, each component stored as a float.
     // Retail: 0x06f0bb80

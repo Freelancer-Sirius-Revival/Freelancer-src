@@ -65,7 +65,7 @@ namespace
     // particle ([Effects] gun_light_every_camera).
     bool s_MuzzleLightInEveryCamera = false;
 
-    const DecompExtended::CKey LAUNCHER_FX_KEYS[] = {
+    const DecompExtended::Key LAUNCHER_FX_KEYS[] = {
         DecompExtended::Bool("Effects", "gun_light_every_camera", &s_MuzzleLightInEveryCamera, false,
                            DecompExtended::SIDE_CLIENT,
                            "The muzzle light of a gun's light_anim on the player's own ship "
@@ -74,20 +74,20 @@ namespace
                            "particle."),
     };
 
-    DecompExtended::CRegistration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
+    DecompExtended::Registration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
 
     // PlayMuzzleFX plays the flash particle at every barrel ([Fixes]
     // muzzle_flash_every_barrel); off, at barrel 0 only.
     bool s_FixMuzzleFlashEveryBarrel = true;
 
-    const DecompExtended::CKey MUZZLE_FLASH_FIX_KEYS[] = {
+    const DecompExtended::Key MUZZLE_FLASH_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "muzzle_flash_every_barrel", &s_FixMuzzleFlashEveryBarrel,
                              true, DecompExtended::SIDE_CLIENT,
                              "The original plays the muzzle flash of a gun or launcher at its "
                              "first barrel only. On, every barrel flashes."),
     };
 
-    DecompExtended::CRegistration s_MuzzleFlashFixKeysRegistration(MUZZLE_FLASH_FIX_KEYS);
+    DecompExtended::Registration s_MuzzleFlashFixKeysRegistration(MUZZLE_FLASH_FIX_KEYS);
 } // namespace
 
 // Retail: 0x0052dde0

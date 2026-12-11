@@ -34,7 +34,7 @@ namespace
     // CGuided::SeekerCanSee(Vector const&) tests the seeker cone as well as the range.
     bool s_SeekerFovCheck = true;
 
-    const DecompExtended::CKey GUIDED_KEYS[] = {
+    const DecompExtended::Key GUIDED_KEYS[] = {
         DecompExtended::Bool("Missiles", "seeker_fov_check", &s_SeekerFovCheck, true,
                            DecompExtended::SIDE_SERVER,
                            "On: a guided missile keeps its target only while the target is "
@@ -42,7 +42,7 @@ namespace
                            "alone counts, so a missile turns back for a target behind it."),
     };
 
-    DecompExtended::CRegistration s_GuidedKeysRegistration(GUIDED_KEYS);
+    DecompExtended::Registration s_GuidedKeysRegistration(GUIDED_KEYS);
 } // namespace
 
 // Retail: 0x062afa90

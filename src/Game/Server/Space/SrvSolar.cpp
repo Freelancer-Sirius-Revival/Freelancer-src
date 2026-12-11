@@ -30,7 +30,7 @@ namespace
     // ... on a ring of this radius round the gate's axis ([JumpGate] arrival_ring_radius).
     double s_ArrivalRingRadius = 500.0;
 
-    const DecompExtended::CKey SOLAR_KEYS[] = {
+    const DecompExtended::Key SOLAR_KEYS[] = {
         DecompExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
                             350.0f, DecompExtended::SIDE_SERVER, "m",
                             "Distance behind a jump gate or jump hole at which a ship arriving "
@@ -45,7 +45,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
+    DecompExtended::Registration s_SolarKeysRegistration(SOLAR_KEYS);
 } // namespace
 
 CSrvSolar::~CSrvSolar()

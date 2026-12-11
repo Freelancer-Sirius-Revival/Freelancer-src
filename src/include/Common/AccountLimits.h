@@ -21,7 +21,7 @@ namespace Accounts
     // 23, multiplayer description 17 ("<date> <time>"), two costumes of eight accessories,
     // 255 equipment lines (the record counts them in one byte: 40 mounted with a hardpoint name
     // of 30 characters, 215 cargo lines) and 18 collision groups (the most of a stock ship).
-    inline const DecompExtended::CKey KEYS[] = {
+    inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Int("Accounts", "max_characters", &g_MaxCharacters, 5,
                           DecompExtended::SIDE_MUST_MATCH, "characters",
                           "Most characters one account holds on a multiplayer server. The server "
@@ -31,5 +31,5 @@ namespace Accounts
             .Range(1.0, 15.0),
     };
 
-    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::Registration s_KeysRegistration(KEYS);
 } // namespace Accounts

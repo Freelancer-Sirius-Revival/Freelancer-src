@@ -61,7 +61,7 @@ namespace
     // formats the path with a null name, and every load fails.
     bool s_FixEffectMeshName = true;
 
-    const DecompExtended::CKey FX_MESH_KEYS[] = {
+    const DecompExtended::Key FX_MESH_KEYS[] = {
         DecompExtended::Bool("Fixes", "effect_mesh_name", &s_FixEffectMeshName, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original never passes an effect's mesh name to the mesh "
@@ -71,7 +71,7 @@ namespace
                              "modded effects show their meshes."),
     };
 
-    DecompExtended::CRegistration s_FxMeshKeysRegistration(FX_MESH_KEYS);
+    DecompExtended::Registration s_FxMeshKeysRegistration(FX_MESH_KEYS);
 
     // vsprintf into a 0x20-byte local (unbounded).
     // Retail: 0x004f6ac0

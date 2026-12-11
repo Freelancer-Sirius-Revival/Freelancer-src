@@ -51,7 +51,7 @@ namespace
     // game, single player and multiplayer.
     bool s_DrawWhenInactive = false;
 
-    const DecompExtended::CKey WINDOW_KEYS[] = {
+    const DecompExtended::Key WINDOW_KEYS[] = {
         DecompExtended::Bool("Display", "draw_when_inactive", &s_DrawWhenInactive, false,
                            DecompExtended::SIDE_CLIENT,
                            "A game in a window keeps drawing while the window is inactive, in "
@@ -61,7 +61,7 @@ namespace
                            "a multiplayer picture stops with it."),
     };
 
-    DecompExtended::CRegistration s_WindowKeysRegistration(WINDOW_KEYS);
+    DecompExtended::Registration s_WindowKeysRegistration(WINDOW_KEYS);
     // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
     // arrives before that.
     bool g_QuitDialogReady = false;

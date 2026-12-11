@@ -226,7 +226,7 @@ namespace
     // Whether the light equipment of every ship lights its surroundings.
     bool s_LightSourcesOnEveryShip = false;
 
-    const DecompExtended::CKey EQUIPMENT_LIGHT_KEYS[] = {
+    const DecompExtended::Key EQUIPMENT_LIGHT_KEYS[] = {
         DecompExtended::Float("EquipmentLights", "flare_glow_scale", &s_FlareGlowScale, 1.0f,
                             DecompExtended::SIDE_CLIENT, "factor",
                             "Factor on the glow colour of a light equipment's flare (running "
@@ -243,14 +243,14 @@ namespace
                            "original never recognises it in time."),
     };
 
-    DecompExtended::CRegistration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
+    DecompExtended::Registration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
 
     // CCliLightEquipFX::Activate recognises the player's ship by its id ([Fixes]
     // player_ship_lights); off, by comparing it with GetPlayerObjRW, which never matches while
     // the ship is created.
     bool s_FixPlayerShipLights = true;
 
-    const DecompExtended::CKey SHIP_LIGHT_FIX_KEYS[] = {
+    const DecompExtended::Key SHIP_LIGHT_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "player_ship_lights", &s_FixPlayerShipLights, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original never recognises the player's ship when its light "
@@ -259,7 +259,7 @@ namespace
                              "lightsource_cone, else point lights) light their surroundings."),
     };
 
-    DecompExtended::CRegistration s_ShipLightFixKeysRegistration(SHIP_LIGHT_FIX_KEYS);
+    DecompExtended::Registration s_ShipLightFixKeysRegistration(SHIP_LIGHT_FIX_KEYS);
 
     // Whether host is the player's ship. With s_FixPlayerShipLights by its id: while the ship is
     // created, which is when its lights are activated, GetPlayerObjRW does not answer it yet.

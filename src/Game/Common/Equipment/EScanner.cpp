@@ -59,7 +59,7 @@ namespace
     // ships).
     bool s_AlwaysScan = false;
 
-    const DecompExtended::CKey SCANNER_KEYS[] = {
+    const DecompExtended::Key SCANNER_KEYS[] = {
         DecompExtended::Bool("Scanner", "always_scan", &s_AlwaysScan, false, DecompExtended::SIDE_BOTH,
                            "On: every ship's scanner refreshes its contact list each tick, also "
                            "on NPC ships in the server and on the ships a process updates in "
@@ -67,7 +67,7 @@ namespace
                            "missiles. Costs one range query per ship per tick."),
     };
 
-    DecompExtended::CRegistration s_ScannerKeysRegistration(SCANNER_KEYS);
+    DecompExtended::Registration s_ScannerKeysRegistration(SCANNER_KEYS);
 
     // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)

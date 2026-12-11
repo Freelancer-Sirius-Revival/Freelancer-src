@@ -55,7 +55,7 @@ namespace
         s_LaneLastLegRampDrop = 1.0 - (double)s_LaneLastLegEndSpeed / s_LaneTopSpeed;
     }
 
-    const DecompExtended::CKey LANE_KEYS[] = {
+    const DecompExtended::Key LANE_KEYS[] = {
         DecompExtended::Float("TradeLane", "travel_speed", &s_LaneTopSpeed, LANE_TOP_SPEED,
                             DecompExtended::SIDE_BOTH, "m/s",
                             "Speed of a ship in a trade lane once it has spun up.")
@@ -78,7 +78,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
+    DecompExtended::Registration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
 
     // out = MatrixToQuaternion(in) through the 3D math engine (no null test); returns &out.
     // Retail: 0x0628b070

@@ -147,7 +147,7 @@ namespace
     // hide_filters_when_unavailable).
     bool s_HideFiltersWhenUnavailable = false;
 
-    const DecompExtended::CEnumName STAR_TINT_NAMES[] = {
+    const DecompExtended::EnumName STAR_TINT_NAMES[] = {
         {"random", NAV_MAP_STAR_TINT_RANDOM},
         {"red", NAV_MAP_STAR_TINT_RED},
         {"green", NAV_MAP_STAR_TINT_GREEN},
@@ -192,7 +192,7 @@ namespace
             (float)((double)g_NavMapUniversePosScale * (double)g_NavMapUniverseSpan);
     }
 
-    const DecompExtended::CKey NAV_MAP_KEYS[] = {
+    const DecompExtended::Key NAV_MAP_KEYS[] = {
         DecompExtended::Float("NavMap", "view_switch_time", &g_NavMapViewSwitchSeconds, 0.4f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Length of the fade between the universe and a system view.")
@@ -368,7 +368,7 @@ namespace
                            "only the universe button."),
     };
 
-    DecompExtended::CRegistration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
+    DecompExtended::Registration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
 
     // The two bases Create adds its right-panel offsets to.
     float const NAV_MAP_PANEL_BASE_A = -0.434f;

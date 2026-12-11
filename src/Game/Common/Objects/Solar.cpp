@@ -36,7 +36,7 @@ namespace
     // CSolar::Init gives trade lane rings, like suns, the visit value 1.
     bool s_TradeLaneRingsStartKnown = true;
 
-    const DecompExtended::CKey SOLAR_KEYS[] = {
+    const DecompExtended::Key SOLAR_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_start_known", &s_TradeLaneRingsStartKnown,
                            true, DecompExtended::SIDE_CLIENT,
                            "On: trade lane rings, like suns, count as visited in space from the "
@@ -46,7 +46,7 @@ namespace
                            "yet visited; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_SolarKeysRegistration(SOLAR_KEYS);
+    DecompExtended::Registration s_SolarKeysRegistration(SOLAR_KEYS);
 } // namespace
 
 // Retail: 0x0629ad10

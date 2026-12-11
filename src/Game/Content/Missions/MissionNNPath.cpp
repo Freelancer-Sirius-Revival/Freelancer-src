@@ -24,7 +24,7 @@ namespace
     // Added to the target radius: a trip shorter than the sum gets no path legs.
     float s_NavPathTargetMargin = 200.0f;
 
-    const DecompExtended::CKey NN_PATH_KEYS[] = {
+    const DecompExtended::Key NN_PATH_KEYS[] = {
         DecompExtended::Float("Missions", "nav_path_target_margin", &s_NavPathTargetMargin, 200.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance added to the target radius of a story mission's path "
@@ -32,7 +32,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_NnPathKeysRegistration(NN_PATH_KEYS);
+    DecompExtended::Registration s_NnPathKeysRegistration(NN_PATH_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------------------

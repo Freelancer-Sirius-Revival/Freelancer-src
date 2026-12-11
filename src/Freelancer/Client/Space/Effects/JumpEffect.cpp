@@ -44,7 +44,7 @@ namespace
     // The camera shake amplitude of a jump.
     float s_JumpShakeAmplitude = 0.015f;
 
-    const DecompExtended::CKey JUMP_EFFECT_KEYS[] = {
+    const DecompExtended::Key JUMP_EFFECT_KEYS[] = {
         DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, 0.015f,
                             DecompExtended::SIDE_CLIENT, "radians",
                             "Camera shake amplitude in a jump: it grows to this while the ship "
@@ -53,7 +53,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
+    DecompExtended::Registration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
 
     // The CSolar fetch: the object when it is of CLASS_SOLAR, else null.
     CSolar const* AsSolar(CObject const* obj)

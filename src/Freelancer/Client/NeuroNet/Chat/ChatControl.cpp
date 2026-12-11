@@ -67,14 +67,14 @@ namespace
     // The history pane's height in the panel; its title sits 0.03 above it.
     float s_ChatHistoryY = 0.215f;
 
-    const DecompExtended::CKey CHAT_PANEL_KEYS[] = {
+    const DecompExtended::Key CHAT_PANEL_KEYS[] = {
         DecompExtended::Float("Chat", "history_y", &s_ChatHistoryY, 0.215f,
                             DecompExtended::SIDE_CLIENT, "screen units",
                             "Vertical position of the chat history pane in the Chat window; its "
                             "title moves with it."),
     };
 
-    DecompExtended::CRegistration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
+    DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
     unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};

@@ -51,7 +51,7 @@ namespace
     // Whether only an NPC follower switches its thrusters on to catch up.
     bool s_CatchUpThrustersNpcOnly = true;
 
-    const DecompExtended::CKey MATCH_THROTTLE_KEYS[] = {
+    const DecompExtended::Key MATCH_THROTTLE_KEYS[] = {
         DecompExtended::Float("Formation", "catch_up_range", &s_CatchUpRange, 500.0f,
                             DecompExtended::SIDE_BOTH, "m",
                             "Distance from its slot beyond which a formation member or follower "
@@ -76,7 +76,7 @@ namespace
                            "too."),
     };
 
-    DecompExtended::CRegistration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
+    DecompExtended::Registration s_MatchThrottleKeysRegistration(MATCH_THROTTLE_KEYS);
 } // namespace
 
 // m_Distance, m_CruiseSpeed and m_EngineSpeed, which the original's constructor leaves unset

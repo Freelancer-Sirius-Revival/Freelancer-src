@@ -42,14 +42,14 @@ namespace
     // the stack buffer is encoded into a heap buffer of this size.
     int s_MaxClientPacketSize = 0x2800;
 
-    const DecompExtended::CKey PACKET_KEYS[] = {
+    const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
                           DecompExtended::SIDE_CLIENT, "bytes",
                           "Largest packet the game sends to the server; a larger one is not sent.")
             .Range(10240.0, 16777216.0),
     };
 
-    DecompExtended::CRegistration s_PacketKeysRegistration(PACKET_KEYS);
+    DecompExtended::Registration s_PacketKeysRegistration(PACKET_KEYS);
 
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();

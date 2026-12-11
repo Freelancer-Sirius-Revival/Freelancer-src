@@ -25,7 +25,7 @@ namespace
     // encrypt_saves); off, the plain text file stays.
     bool s_EncryptSaves = true;
 
-    const DecompExtended::CKey SAVE_GAME_KEYS[] = {
+    const DecompExtended::Key SAVE_GAME_KEYS[] = {
         DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, true,
                            DecompExtended::SIDE_SERVER,
                            "Character files (saves, Restart.fl, multiplayer characters) are "
@@ -33,7 +33,7 @@ namespace
                            "load."),
     };
 
-    DecompExtended::CRegistration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
+    DecompExtended::Registration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
 } // namespace
 
 void Server_FLS1Transform(char* data, int length) {

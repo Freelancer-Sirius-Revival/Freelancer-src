@@ -53,7 +53,7 @@ namespace
     // and maximum ([RandomMission] mp_even_difficulty).
     bool s_MpEvenDifficulty = false;
 
-    const DecompExtended::CKey RANDOM_MISSION_DB_KEYS[] = {
+    const DecompExtended::Key RANDOM_MISSION_DB_KEYS[] = {
         DecompExtended::Bool("RandomMission", "mp_even_difficulty", &s_MpEvenDifficulty, false,
                            DecompExtended::SIDE_SERVER,
                            "In multiplayer a job's difficulty is drawn evenly between the "
@@ -69,7 +69,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
+    DecompExtended::Registration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
 } // namespace
 
 // [RankDiffDB] rank_diff = <stage name>, <difficulty>.

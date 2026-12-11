@@ -56,7 +56,7 @@ namespace
     float s_ReachedDistance = 150.0f;
     float s_InactiveReachedDistance = 300.0f;
 
-    const DecompExtended::CKey WAYPOINT_KEYS[] = {
+    const DecompExtended::Key WAYPOINT_KEYS[] = {
         DecompExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "The waypoint the player flies to counts as reached within this "
@@ -70,7 +70,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_WaypointKeysRegistration(WAYPOINT_KEYS);
+    DecompExtended::Registration s_WaypointKeysRegistration(WAYPOINT_KEYS);
 
     // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)

@@ -21,7 +21,7 @@ namespace
     // of decomp_extended.ini).
     float s_GotoTetherNearRange = 200.0f;
 
-    const DecompExtended::CKey GOTO_OP_KEYS[] = {
+    const DecompExtended::Key GOTO_OP_KEYS[] = {
         DecompExtended::Float("Goto", "default_tether_near_range", &s_GotoTetherNearRange, 200.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Near range of the tether of a goto order that names a tether "
@@ -30,7 +30,7 @@ namespace
             .Range(0.0, 500.0),
     };
 
-    DecompExtended::CRegistration s_GotoOpKeysRegistration(GOTO_OP_KEYS);
+    DecompExtended::Registration s_GotoOpKeysRegistration(GOTO_OP_KEYS);
 } // namespace
 
 namespace pub { namespace AI {

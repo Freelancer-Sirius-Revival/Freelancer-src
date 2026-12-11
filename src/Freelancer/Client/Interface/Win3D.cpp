@@ -101,7 +101,7 @@ namespace
     // bindings ([Hud] other_buttons_through_windows).
     bool s_OtherButtonsThroughWindows = false;
 
-    const DecompExtended::CKey WIN3D_KEYS[] = {
+    const DecompExtended::Key WIN3D_KEYS[] = {
         DecompExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
                            false, DecompExtended::SIDE_CLIENT,
                            "Mouse buttons other than the left one are not taken by the HUD or "
@@ -112,14 +112,14 @@ namespace
                            "HUD window; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_Win3DKeysRegistration(WIN3D_KEYS);
+    DecompExtended::Registration s_Win3DKeysRegistration(WIN3D_KEYS);
 
     // The mouse wheel scrolls the list or text under the cursor ([Interface]
     // wheel_scrolls_lists), by WHEEL_SCROLL_LINES lines a notch.
     bool s_WheelScrollsLists = true;
     constexpr int WHEEL_SCROLL_LINES = 2;
 
-    const DecompExtended::CKey WIN3D_WHEEL_KEYS[] = {
+    const DecompExtended::Key WIN3D_WHEEL_KEYS[] = {
         DecompExtended::Bool("Interface", "wheel_scrolls_lists", &s_WheelScrollsLists, true,
                            DecompExtended::SIDE_CLIENT,
                            "The mouse wheel scrolls the list or text under the cursor by two "
@@ -130,7 +130,7 @@ namespace
                            "the inventory or the nav map is open."),
     };
 
-    DecompExtended::CRegistration s_Win3DWheelKeysRegistration(WIN3D_WHEEL_KEYS);
+    DecompExtended::Registration s_Win3DWheelKeysRegistration(WIN3D_WHEEL_KEYS);
 
     // [Interface] wheel_scrolls_lists: the first visible scroll bar (not a slider) among the
     // children of object and of each of its parents scrolls by one wheel event. False when

@@ -52,7 +52,7 @@ namespace
     // droppers ([Countermeasure] fire_with_weapons).
     bool s_FireCountermeasuresWithWeapons = true;
 
-    const DecompExtended::CKey EQUIPPED_OBJ_KEYS[] = {
+    const DecompExtended::Key EQUIPPED_OBJ_KEYS[] = {
         DecompExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
                            true, DecompExtended::SIDE_CLIENT,
                            "The fire weapons command also drops countermeasures from every "
@@ -60,13 +60,13 @@ namespace
                            "countermeasure command."),
     };
 
-    DecompExtended::CRegistration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
+    DecompExtended::Registration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
 
     // FireWeapons counts each launcher once for a shared one-shot sound ([Fixes]
     // multi_barrel_fire_sound); off, by its projectiles per fire.
     bool s_FixMultiBarrelFireSound = true;
 
-    const DecompExtended::CKey FIRE_SOUND_FIX_KEYS[] = {
+    const DecompExtended::Key FIRE_SOUND_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "multi_barrel_fire_sound", &s_FixMultiBarrelFireSound, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original damps a launcher's one_shot_sound by its number of "
@@ -75,7 +75,7 @@ namespace
                              "plays the sound at full volume and at the launcher."),
     };
 
-    DecompExtended::CRegistration s_FireSoundFixKeysRegistration(FIRE_SOUND_FIX_KEYS);
+    DecompExtended::Registration s_FireSoundFixKeysRegistration(FIRE_SOUND_FIX_KEYS);
 
     // A launcher's share of a one-shot sound that FireWeapons plays for several launchers.
     // With s_FixMultiBarrelFireSound it is at most 1, so a multi-barrel launcher counts once:

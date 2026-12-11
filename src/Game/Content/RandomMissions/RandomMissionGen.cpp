@@ -1649,7 +1649,7 @@ namespace
     // The NPC ship class whose ships random missions use ([RandomMission] npc_ship_class).
     char s_RmNpcShipClass[0x40] = "class_fighter";
 
-    const DecompExtended::CKey RANDOM_MISSION_GEN_KEYS[] = {
+    const DecompExtended::Key RANDOM_MISSION_GEN_KEYS[] = {
         DecompExtended::IntList("RandomMission", "formation_size_weights_sp",
                               s_RmFormationSizeWeightsSp, &s_RmFormationSizeWeightCountSp,
                               "0, 0, 3, 9, 6, 2, 1, 1, 1", DecompExtended::SIDE_SERVER,
@@ -1677,7 +1677,7 @@ namespace
                            "ships need levels in npcranktodiff.ini."),
     };
 
-    DecompExtended::CRegistration s_RandomMissionGenKeysRegistration(RANDOM_MISSION_GEN_KEYS);
+    DecompExtended::Registration s_RandomMissionGenKeysRegistration(RANDOM_MISSION_GEN_KEYS);
 
     // A candidate of PickRmShipFormationSize.
     struct RmFormationSizeChoice

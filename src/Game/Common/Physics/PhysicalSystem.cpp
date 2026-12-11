@@ -70,7 +70,7 @@ namespace
     }
 
     // The Ipion tuning globals; the client predicts its own ship, so both sides need the same.
-    const DecompExtended::CKey PHYSICS_KEYS[] = {
+    const DecompExtended::Key PHYSICS_KEYS[] = {
         DecompExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
                             DecompExtended::SIDE_MUST_MATCH, "m",
                             "Collision tolerance of the physics; the contact, friction and impact "
@@ -87,7 +87,7 @@ namespace
                            "time)."),
     };
 
-    DecompExtended::CRegistration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
+    DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
 
     // The IVP_Compact_Edge part id: the fourth dword of the edge's start point.
     unsigned PhySys_PartIDOfEdge(IVP_Compact_Edge const* edge)

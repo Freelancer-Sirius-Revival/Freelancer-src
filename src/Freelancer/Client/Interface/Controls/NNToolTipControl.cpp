@@ -43,7 +43,7 @@ namespace
     // The text colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
     unsigned long s_TooltipTextColour = 0xFFFFF7B9;
 
-    const DecompExtended::CKey TOOLTIP_KEYS[] = {
+    const DecompExtended::Key TOOLTIP_KEYS[] = {
         DecompExtended::Colour("Tooltip", "background_colour", &s_TooltipBackgroundColour,
                              DecompExtended::Rgba(67, 97, 112, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
@@ -54,7 +54,7 @@ namespace
                              "Text colour of the tool tips of the menus and the HUD."),
     };
 
-    DecompExtended::CRegistration s_TooltipKeysRegistration(TOOLTIP_KEYS);
+    DecompExtended::Registration s_TooltipKeysRegistration(TOOLTIP_KEYS);
 
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ToolTipMath = nullptr;

@@ -53,7 +53,7 @@ namespace
     float s_PreviewZoomMinDistance = 0.0f;
     float s_PreviewZoomMaxDistance = 100.0f;
 
-    const DecompExtended::CKey SHIP_PREVIEW_KEYS[] = {
+    const DecompExtended::Key SHIP_PREVIEW_KEYS[] = {
         DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
                            true, DecompExtended::SIDE_CLIENT,
                            "The ship previews of the ship dealer, the ship trader and the "
@@ -82,7 +82,7 @@ namespace
                             "Farthest the wheel zoom moves the camera from the ship's centre."),
     };
 
-    DecompExtended::CRegistration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
+    DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
     // Degrees to radians as a float.
     float const DEG_TO_RAD = 0.01745329238474369f;

@@ -61,7 +61,7 @@ namespace
     // ComputeCubeID gives 0 (no cube) to a point outside the id's bit fields.
     bool s_CubeIdRangeCheck = true;
 
-    const DecompExtended::CKey CUBE_ID_KEYS[] = {
+    const DecompExtended::Key CUBE_ID_KEYS[] = {
         DecompExtended::IntList("AsteroidField", "cube_id_cell_shift", s_CubeIdCellShift, nullptr,
                               "7, 7, 7", DecompExtended::SIDE_MUST_MATCH, "log2 of metres",
                               "Cell size of the asteroid cube id along x, y and z, as a power of "
@@ -78,7 +78,7 @@ namespace
                            "repeat the layouts of other cubes."),
     };
 
-    DecompExtended::CRegistration s_CubeIdKeysRegistration(CUBE_ID_KEYS);
+    DecompExtended::Registration s_CubeIdKeysRegistration(CUBE_ID_KEYS);
 } // namespace
 
 // Retail: 0x062a6010

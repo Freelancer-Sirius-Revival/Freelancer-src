@@ -32,7 +32,7 @@ namespace
     // The caption of a non-interactive button ([Interface] menu_button_disabled_text_colour).
     TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808008ul};
 
-    const DecompExtended::CKey TEXT_MSG_BUTTON_KEYS[] = {
+    const DecompExtended::Key TEXT_MSG_BUTTON_KEYS[] = {
         DecompExtended::Colour("Interface", "menu_button_text_colour",
                              &s_TextMsgButtonIdleAttrs.Packed, DecompExtended::Rgb(135, 195, 224),
                              DecompExtended::COLOUR_XRGB, DecompExtended::SIDE_CLIENT,
@@ -46,7 +46,7 @@ namespace
                              "cannot be chosen."),
     };
 
-    DecompExtended::CRegistration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
+    DecompExtended::Registration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
     // The "<default>" style mesh.
     char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";

@@ -21,18 +21,18 @@ namespace FontQuality
     // The lfQuality of every font the game creates.
     inline int g_Quality = QUALITY_ANTIALIASED;
 
-    inline const DecompExtended::CEnumName QUALITY_NAMES[] = {
+    inline const DecompExtended::EnumName QUALITY_NAMES[] = {
         {"system", QUALITY_SYSTEM},
         {"antialiased", QUALITY_ANTIALIASED},
         {"cleartype", QUALITY_CLEARTYPE},
     };
 
-    inline const DecompExtended::CKey KEYS[] = {
+    inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Enum("Fonts", "quality", &g_Quality, QUALITY_ANTIALIASED, QUALITY_NAMES,
                            DecompExtended::SIDE_CLIENT,
                            "Smoothing of the interface and text fonts: antialiased, cleartype, "
                            "or system (the font smoothing Windows is set to)."),
     };
 
-    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::Registration s_KeysRegistration(KEYS);
 } // namespace FontQuality

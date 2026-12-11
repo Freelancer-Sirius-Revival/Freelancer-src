@@ -54,14 +54,14 @@ namespace
     // The width of each edge of a wire box ([Interface] wire_line_width).
     float s_WireLineWidth = 0.003f;
 
-    const DecompExtended::CKey WIRE_KEYS[] = {
+    const DecompExtended::Key WIRE_KEYS[] = {
         DecompExtended::Float("Interface", "wire_line_width", &s_WireLineWidth, 0.003f,
                             DecompExtended::SIDE_CLIENT, "screen units",
                             "Width of the lines that frame the NeuroNet panels (the wire boxes).")
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_WireKeysRegistration(WIRE_KEYS);
+    DecompExtended::Registration s_WireKeysRegistration(WIRE_KEYS);
 
     void WireBatchAddLine(Vector const* from, Vector const* to, unsigned long argb,
                           unsigned long rgb, float width)

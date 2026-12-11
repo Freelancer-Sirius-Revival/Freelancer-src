@@ -54,7 +54,7 @@ namespace
     float s_FlashSeconds = 0.7f;
     float s_MaxAlpha = 0.8f;
 
-    const DecompExtended::CKey DAMAGE_INDICATOR_KEYS[] = {
+    const DecompExtended::Key DAMAGE_INDICATOR_KEYS[] = {
         DecompExtended::Float("DamageIndicator", "fade_time", &s_FlashSeconds, 0.7f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time a hit arrow takes to fade out. A hit adds this much flash, up "
@@ -66,7 +66,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
+    DecompExtended::Registration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
 
     float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;

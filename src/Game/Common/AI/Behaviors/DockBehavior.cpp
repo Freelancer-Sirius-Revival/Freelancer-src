@@ -38,7 +38,7 @@ namespace
     bool s_DockIgnoresFreighters = true;
     bool s_DockIgnoresCapitalShips = true;
 
-    const DecompExtended::CKey DOCK_KEYS[] = {
+    const DecompExtended::Key DOCK_KEYS[] = {
         DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Distance to the dock object beyond which a player's dock request "
@@ -66,7 +66,7 @@ namespace
                            "false offers it for a capital ship that has dock hardpoints."),
     };
 
-    DecompExtended::CRegistration s_DockKeysRegistration(DOCK_KEYS);
+    DecompExtended::Registration s_DockKeysRegistration(DOCK_KEYS);
 } // namespace
 
 // Constructs the ideas, m_DockOp and m_Spline, and zeroes m_DockState, m_TargetWatcher,

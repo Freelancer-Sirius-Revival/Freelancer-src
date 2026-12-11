@@ -75,7 +75,7 @@ namespace Archetype
         // ([Graphics] low_detail_texture_size of decomp_extended.ini).
         int s_LowDetailTextureSize = 0x80;
 
-        const DecompExtended::CKey MATERIAL_KEYS[] = {
+        const DecompExtended::Key MATERIAL_KEYS[] = {
             DecompExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
                               DecompExtended::SIDE_CLIENT, "pixels",
                               "Largest width and height of a model texture while the high detail "
@@ -84,7 +84,7 @@ namespace Archetype
                 .AtLeast(0.0),
         };
 
-        DecompExtended::CRegistration s_MaterialKeysRegistration(MATERIAL_KEYS);
+        DecompExtended::Registration s_MaterialKeysRegistration(MATERIAL_KEYS);
 
         // Returns whether the entry was inserted. Only when the key was ALREADY there does the
         // existing entry gain a reference -- after the lock has been released, as in the

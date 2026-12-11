@@ -60,13 +60,13 @@ namespace
     const int WINDOW_FRAME_NONE = 0;
     const int WINDOW_FRAME_NONE_WITH_MENU = WS_SYSMENU | WS_MINIMIZEBOX;
 
-    const DecompExtended::CEnumName WINDOW_FRAME_NAMES[] = {
+    const DecompExtended::EnumName WINDOW_FRAME_NAMES[] = {
         {"title_bar", WINDOW_FRAME_TITLE_BAR},
         {"none", WINDOW_FRAME_NONE},
         {"none_with_menu", WINDOW_FRAME_NONE_WITH_MENU},
     };
 
-    const DecompExtended::CKey RENDER_MGR_KEYS[] = {
+    const DecompExtended::Key RENDER_MGR_KEYS[] = {
         DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, DecompExtended::SIDE_CLIENT,
                              "gamma",
                              "Display gamma with the gamma slider of the options at its lowest "
@@ -82,14 +82,14 @@ namespace
                            "and minimize styles)."),
     };
 
-    DecompExtended::CRegistration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
+    DecompExtended::Registration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
 
     // The display modes [Display] mode names.
     const int DISPLAY_MODE_FULLSCREEN = 0;
     const int DISPLAY_MODE_WINDOW = 1;
     const int DISPLAY_MODE_BORDERLESS = 2;
 
-    const DecompExtended::CEnumName DISPLAY_MODE_NAMES[] = {
+    const DecompExtended::EnumName DISPLAY_MODE_NAMES[] = {
         {"fullscreen", DISPLAY_MODE_FULLSCREEN},
         {"window", DISPLAY_MODE_WINDOW},
         {"borderless", DISPLAY_MODE_BORDERLESS},
@@ -98,7 +98,7 @@ namespace
     // The display mode the game starts in when the command line names none ([Display] mode).
     int s_DisplayMode = DISPLAY_MODE_BORDERLESS;
 
-    const DecompExtended::CKey DISPLAY_MODE_KEYS[] = {
+    const DecompExtended::Key DISPLAY_MODE_KEYS[] = {
         DecompExtended::Enum("Display", "mode", &s_DisplayMode, DISPLAY_MODE_BORDERLESS,
                            DISPLAY_MODE_NAMES, DecompExtended::SIDE_CLIENT,
                            "Display mode at start. borderless: a window without a frame that "
@@ -113,7 +113,7 @@ namespace
                            "started in full screen."),
     };
 
-    DecompExtended::CRegistration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);
+    DecompExtended::Registration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);
 
     // The style of the borderless window: no frame; the window menu and the minimize style let
     // the taskbar and Windows minimize it.

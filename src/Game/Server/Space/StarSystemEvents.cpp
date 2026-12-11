@@ -411,7 +411,7 @@ namespace
     // decomp_extended.ini).
     float s_CommBroadcastRangeSq = 10000.0f * 10000.0f;
 
-    const DecompExtended::CKey COMM_KEYS[] = {
+    const DecompExtended::Key COMM_KEYS[] = {
         DecompExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, 10000.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance from the sender within which players hear a broadcast "
@@ -420,7 +420,7 @@ namespace
             .Squared(),
     };
 
-    DecompExtended::CRegistration s_CommKeysRegistration(COMM_KEYS);
+    DecompExtended::Registration s_CommKeysRegistration(COMM_KEYS);
 } // namespace
 
 // With no sender (an id that is not set) every valid player gets it in single player, when

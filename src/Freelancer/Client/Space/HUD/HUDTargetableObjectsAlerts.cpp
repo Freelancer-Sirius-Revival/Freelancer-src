@@ -56,7 +56,7 @@ namespace
     // colour); the cross fades to alpha 0 at its ends.
     unsigned long s_LeadMarkColour = 0xFF1D1DBF;
 
-    const DecompExtended::CKey LEAD_MARK_KEYS[] = {
+    const DecompExtended::Key LEAD_MARK_KEYS[] = {
         DecompExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
                             DecompExtended::SIDE_CLIENT, "pixels",
                             "Width of the horizontal and the vertical line of a lead-fire mark's "
@@ -69,7 +69,7 @@ namespace
                              "same colour at alpha 0."),
     };
 
-    DecompExtended::CRegistration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
+    DecompExtended::Registration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
 // Retail: 0x004f1dd0

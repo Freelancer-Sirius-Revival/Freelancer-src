@@ -464,7 +464,7 @@ The fix of the jump tunnel's colour, declared and tested in
 ```cpp
     bool s_FixJumpTunnelBlue = true;
 
-    const DecompExtended::CKey GATE_TUNNEL_KEYS[] = {
+    const DecompExtended::Key GATE_TUNNEL_KEYS[] = {
         DecompExtended::Bool("Fixes", "jump_tunnel_blue", &s_FixJumpTunnelBlue, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original takes the blue of the jump tunnel's walls from its "
@@ -473,7 +473,7 @@ The fix of the jump tunnel's colour, declared and tested in
                              "brighter blue, and the blue varies along the tunnel."),
     };
 
-    DecompExtended::CRegistration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
+    DecompExtended::Registration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
 ```
 
 ```cpp
@@ -490,7 +490,7 @@ players, server owners or modders want to change becomes a key of `decomp_extend
 [ini/decomp_extended.md](ini/decomp_extended.md) lists every key.
 
 - A key is declared in a table next to the code that reads it, in the file's unnamed namespace,
-  and the table is registered by a `DecompExtended::CRegistration` object at file scope. The
+  and the table is registered by a `DecompExtended::Registration` object at file scope. The
   factories in `src/include/Common/DecompExtended.h` (`Float`, `Double`, `Int`, `Bool`, `Text`,
   `Colour`, `Enum`, `Flags`, `IntList`) take the section, the key name, the variable, the
   default, the side that reads the key, the unit where there is one, and a description;
@@ -527,7 +527,7 @@ A numeric key with a range (`src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp`):
                           "store needs at least one.")
             .Range(1.0, 1024.0),
     ...
-    DecompExtended::CRegistration s_ChatKeysRegistration(CHAT_KEYS);
+    DecompExtended::Registration s_ChatKeysRegistration(CHAT_KEYS);
 ```
 
 ## Libraries and system parts

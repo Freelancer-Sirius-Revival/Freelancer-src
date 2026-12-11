@@ -27,7 +27,7 @@ namespace
     // per shot.
     bool s_FixAmmoPerBarrel = false;
 
-    const DecompExtended::CKey AMMO_FIX_KEYS[] = {
+    const DecompExtended::Key AMMO_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "ammo_per_barrel", &s_FixAmmoPerBarrel, false,
                              DecompExtended::SIDE_SERVER,
                              "The original takes one round of ammunition from the player's "
@@ -36,7 +36,7 @@ namespace
                              "ammunition two or more times as fast."),
     };
 
-    DecompExtended::CRegistration s_AmmoFixKeysRegistration(AMMO_FIX_KEYS);
+    DecompExtended::Registration s_AmmoFixKeysRegistration(AMMO_FIX_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------

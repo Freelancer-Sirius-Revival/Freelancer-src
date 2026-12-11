@@ -73,7 +73,7 @@ namespace
     // block_invites_on_mission).
     bool s_BlockInvitesOnMission = true;
 
-    const DecompExtended::CKey GROUP_KEYS[] = {
+    const DecompExtended::Key GROUP_KEYS[] = {
         DecompExtended::Int("Group", "max_members", &s_MaxGroupMembers, 8,
                           DecompExtended::SIDE_SERVER, "players",
                           "Most players in one multiplayer group.")
@@ -85,7 +85,7 @@ namespace
                            "can hold members of different missions."),
     };
 
-    DecompExtended::CRegistration s_GroupKeysRegistration(GROUP_KEYS);
+    DecompExtended::Registration s_GroupKeysRegistration(GROUP_KEYS);
 } // namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;

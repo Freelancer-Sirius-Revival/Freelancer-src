@@ -100,7 +100,7 @@ namespace
     // top-down view ([TargetPanel] switch_to_target_toggles_top_down).
     bool s_SwitchToTargetTogglesTopDown = false;
 
-    const DecompExtended::CKey TARGET_PANEL_KEYS[] = {
+    const DecompExtended::Key TARGET_PANEL_KEYS[] = {
         DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Distance to another player's ship within which the trade button is "
@@ -155,7 +155,7 @@ namespace
                            "[Developer] sets it."),
     };
 
-    DecompExtended::CRegistration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
+    DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
 
     // The 3D math engine NextHardpointScreenPos acquires on first use.
     CI3DMathEngine* g_HUDTargetHardpointMath = nullptr;
@@ -1427,6 +1427,19 @@ void CHUDTarget::Update()
         unsigned short const sub = playerShip->GetSubTarget();
         bool const changed = sub != m_SubTargetFlash.SubID;
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
+        // With [TargetPanel] always_show_wireframe a list mode draws the list over the view.
+        // The target's name lines, rank line and sub-target arrows lie in the list's rows and
+        // scroll bar, so they stay hidden there and the buttons update as in a list mode.
+        if (g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_Mode != TARGET_PANEL_TARGET)
+        {
+            m_ShipName->Hide();
+            m_SubtargetName->Hide();
+            m_RankText->Hide();
+            m_PreviousButton->HideAndDeactivate();
+            m_NextButton->HideAndDeactivate();
+            UpdateButtons(false);
+            return;
+        }
         if (m_Expanded != 0 && changed)
         {
             UpdateLabels();

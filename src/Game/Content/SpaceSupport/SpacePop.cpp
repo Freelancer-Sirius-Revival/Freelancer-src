@@ -52,7 +52,7 @@ namespace
     // How far past a lane's end ring PopulateAtLaneEnd populates.
     float s_LaneEndPopulateDistance = 1200.0f;
 
-    const DecompExtended::CKey SPACE_POP_KEYS[] = {
+    const DecompExtended::Key SPACE_POP_KEYS[] = {
         DecompExtended::Float("SpacePop", "heartbeat_interval", &s_SpacePopHeartbeatInterval, 3.0f,
                             DecompExtended::SIDE_SERVER, "s",
                             "Interval of the ambient population pass; the spawn chance per pass "
@@ -70,13 +70,13 @@ namespace
                             "populated when a player enters the lane."),
     };
 
-    DecompExtended::CRegistration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
+    DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
 
     // An exclusion sphere applies only in its system ([Fixes] population_sphere_per_system);
     // off, at its coordinates in every system.
     bool s_FixPopulationSpherePerSystem = true;
 
-    const DecompExtended::CKey POP_SPHERE_FIX_KEYS[] = {
+    const DecompExtended::Key POP_SPHERE_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "population_sphere_per_system",
                              &s_FixPopulationSpherePerSystem, true, DecompExtended::SIDE_SERVER,
                              "The original keeps random NPC traffic out of a 10 km sphere around "
@@ -87,7 +87,7 @@ namespace
                              "either way."),
     };
 
-    DecompExtended::CRegistration s_PopSphereFixKeysRegistration(POP_SPHERE_FIX_KEYS);
+    DecompExtended::Registration s_PopSphereFixKeysRegistration(POP_SPHERE_FIX_KEYS);
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;

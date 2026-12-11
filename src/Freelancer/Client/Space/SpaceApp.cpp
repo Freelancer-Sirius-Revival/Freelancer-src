@@ -84,7 +84,7 @@ namespace
     // suspend_auto_level).
     bool s_TurretViewSuspendsAutoLevel = false;
 
-    const DecompExtended::CKey SPACE_APP_KEYS[] = {
+    const DecompExtended::Key SPACE_APP_KEYS[] = {
         DecompExtended::Bool("TurretView", "suspend_auto_level", &s_TurretViewSuspendsAutoLevel,
                            false, DecompExtended::SIDE_CLIENT,
                            "Auto level is off while the turret view is up, so the ship does not "
@@ -92,7 +92,7 @@ namespace
                            "the player's auto level setting."),
     };
 
-    DecompExtended::CRegistration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
+    DecompExtended::Registration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
 
     // The value the space frame returns -- the next client state, CLIENT_STATE_STAY to stay.
     // The frame zeroes it and raises CLIENT_STATE_MENU from m_LeaveRequested; the space init

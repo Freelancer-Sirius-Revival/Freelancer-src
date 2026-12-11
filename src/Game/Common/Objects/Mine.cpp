@@ -22,14 +22,14 @@ namespace
     // CMine::InitPhysics gives the mine the dropping ship's angular velocity.
     bool s_MineInheritsAngularVelocity = true;
 
-    const DecompExtended::CKey MINE_KEYS[] = {
+    const DecompExtended::Key MINE_KEYS[] = {
         DecompExtended::Bool("Mine", "inherit_angular_velocity", &s_MineInheritsAngularVelocity,
                            true, DecompExtended::SIDE_MUST_MATCH,
                            "On: a dropped mine spins with the angular velocity of the ship that "
                            "dropped it. Off: it leaves without spin."),
     };
 
-    DecompExtended::CRegistration s_MineKeysRegistration(MINE_KEYS);
+    DecompExtended::Registration s_MineKeysRegistration(MINE_KEYS);
 } // namespace
 
 // ============================================================================

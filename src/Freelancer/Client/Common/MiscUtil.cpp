@@ -69,14 +69,14 @@ namespace
     const unsigned LOOT_NAME_IDS_FIRST = 0x50bb8;
     const unsigned TYPE_NAME_COUNT = 100;
 
-    const DecompExtended::CKey SECTOR_KEYS[] = {
+    const DecompExtended::Key SECTOR_KEYS[] = {
         DecompExtended::Bool("Interface", "sector_letter_first", &g_SectorLetterFirst, false,
                              DecompExtended::SIDE_CLIENT,
                              "Sector names put the column letter before the row number "
                              "('Sector C4'); false writes the number first ('Sector 4C')."),
     };
 
-    DecompExtended::CRegistration s_SectorKeysRegistration(SECTOR_KEYS);
+    DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);
 
     // Appends a grid cell's row digit and column letter, in the order sector_letter_first sets.
     void AppendSectorCell(wchar_t** cursor, wchar_t* end, unsigned zoneID)

@@ -390,7 +390,7 @@ float g_LargeSolarRadius = 200.0f;
 // The key of this file.
 namespace
 {
-    const DecompExtended::CKey CLIENT_OBJ_DB_KEYS[] = {
+    const DecompExtended::Key CLIENT_OBJ_DB_KEYS[] = {
         DecompExtended::Float("ContactList", "large_solar_radius", &g_LargeSolarRadius, 200.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "A solar with a radius above this (and not a lane ring) is a large "
@@ -400,7 +400,7 @@ namespace
                             "at any range; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
+    DecompExtended::Registration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
 } // namespace
 
 IObjDB* GetClientObjDB()

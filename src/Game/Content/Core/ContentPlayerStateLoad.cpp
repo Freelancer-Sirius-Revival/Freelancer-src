@@ -49,7 +49,7 @@ namespace
     // RecalculateRank sets the player's rank and the money to the next rank from the worth.
     bool s_RankFromWorth = true;
 
-    const DecompExtended::CKey RANK_KEYS[] = {
+    const DecompExtended::Key RANK_KEYS[] = {
         DecompExtended::Int("Rank", "max_level", &s_RankMaxLevel, 40, DecompExtended::SIDE_SERVER,
                           "level",
                           "Highest rank a ptough_graph_pt line of [PlayerToughnessScale] gives; "
@@ -62,7 +62,7 @@ namespace
                            "the first ptough_graph_pt point."),
     };
 
-    DecompExtended::CRegistration s_RankKeysRegistration(RANK_KEYS);
+    DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
 } // namespace
 
 // Called by CContentPlayerState::Load for unhandled [mPlayer] keys.

@@ -19,7 +19,7 @@ namespace Resale
     // scaling).
     inline float g_UsedEquipmentFraction = 0.3f;
 
-    inline const DecompExtended::CKey KEYS[] = {
+    inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Float("Economy", "ship_resale_fraction", &g_ShipFraction, 0.8f,
                             DecompExtended::SIDE_MUST_MATCH, "fraction of the price",
                             "Part of a ship's price the dealer pays for it, scaled by the ship's "
@@ -33,5 +33,5 @@ namespace Resale
             .AtLeast(0.0),
     };
 
-    inline DecompExtended::CRegistration s_KeysRegistration(KEYS);
+    inline DecompExtended::Registration s_KeysRegistration(KEYS);
 } // namespace Resale

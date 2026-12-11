@@ -71,7 +71,7 @@ namespace
     // ([PlayerInfo] always_listed_factions).
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
 
-    const DecompExtended::CKey PLAYER_INFO_KEYS[] = {
+    const DecompExtended::Key PLAYER_INFO_KEYS[] = {
         DecompExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
                            true, DecompExtended::SIDE_CLIENT,
                            "The player information page shows the player's worth in "
@@ -84,7 +84,7 @@ namespace
             .List(),
     };
 
-    DecompExtended::CRegistration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
+    DecompExtended::Registration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
 
     // The statistics hidden outside single player: worth (1, unless the key shows it) and next
     // level (2).

@@ -46,7 +46,7 @@ namespace
     // A blinking text pulses smoothly in its off colour ([Interface] smooth_text_blink).
     bool s_SmoothTextBlink = true;
 
-    const DecompExtended::CKey TEXT_CONTROL_KEYS[] = {
+    const DecompExtended::Key TEXT_CONTROL_KEYS[] = {
         DecompExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
                            DecompExtended::SIDE_CLIENT,
                            "Typed-out texts (arrival captions, target names) play the looped "
@@ -58,7 +58,7 @@ namespace
                            "switching between two colours every second."),
     };
 
-    DecompExtended::CRegistration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
+    DecompExtended::Registration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
 
     // How many CNNTextControls hold a typewriter run (m_Typing). The ctor clamps it to 0 from
     // below; the dtor and TEXT_PROP_TYPEWRITER decrement it and stop

@@ -986,7 +986,7 @@ namespace
     // class 0), JobStruct::ATTACK_WEAPON_* flags.
     unsigned int s_RmNpcWeaponsVsFighters = pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS;
 
-    const DecompExtended::CEnumName RM_NPC_WEAPON_NAMES[] = {
+    const DecompExtended::EnumName RM_NPC_WEAPON_NAMES[] = {
         {"GUNS", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS},
         {"GUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUIDED},
         {"UNGUIDED", pub::AI::Personality::JobStruct::ATTACK_WEAPON_UNGUIDED},
@@ -994,7 +994,7 @@ namespace
     };
 
     // The countdown also fails the mission at one second left, so it needs more than one second.
-    const DecompExtended::CKey RANDOM_MISSION_KEYS[] = {
+    const DecompExtended::Key RANDOM_MISSION_KEYS[] = {
         DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
                             30.0f, DecompExtended::SIDE_SERVER, "s",
                             "Time the player has in single player to return to the combat area "
@@ -1022,7 +1022,7 @@ namespace
                             "platforms, solars and anything else they use all four."),
     };
 
-    DecompExtended::CRegistration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
+    DecompExtended::Registration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
 
     // The x87 squared distance of ResolveLine and OnSucceeded: the three differences kept in
     // extended precision, summed (x*x + z*z) + y*y.

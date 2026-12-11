@@ -63,7 +63,7 @@ namespace
     // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
     bool s_PlaySpaceScripts = true;
 
-    const DecompExtended::CKey PUB_SPACE_KEYS[] = {
+    const DecompExtended::Key PUB_SPACE_KEYS[] = {
         DecompExtended::Bool("Missions", "play_space_scripts", &s_PlaySpaceScripts, true,
                            DecompExtended::SIDE_SERVER,
                            "Missions play their in-space cutscenes (scripted camera, effects "
@@ -72,7 +72,7 @@ namespace
                            "run."),
     };
 
-    DecompExtended::CRegistration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
+    DecompExtended::Registration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
 } // namespace
 
 namespace pub {

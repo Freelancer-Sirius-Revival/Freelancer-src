@@ -39,7 +39,7 @@ namespace
     char s_StoryFactionNames[0x200] =
         "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp";
 
-    const DecompExtended::CKey REPUTATION_KEYS[] = {
+    const DecompExtended::Key REPUTATION_KEYS[] = {
         DecompExtended::Text("Reputation", "story_factions", s_StoryFactionNames,
                            "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,"
                            "fc_ouk_grp,fc_uk_grp",
@@ -49,7 +49,7 @@ namespace
             .List(),
     };
 
-    DecompExtended::CRegistration s_ReputationKeysRegistration(REPUTATION_KEYS);
+    DecompExtended::Registration s_ReputationKeysRegistration(REPUTATION_KEYS);
 
     std::map<unsigned, Group> g_Groups;
 } // namespace

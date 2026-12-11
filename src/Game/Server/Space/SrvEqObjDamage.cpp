@@ -45,7 +45,7 @@ namespace
     // equipment scale; 0 keeps the hit's own damage ([Damage] player_equipment_fixed_damage).
     float s_PlayerEquipmentFixedDamage = 0.0f;
 
-    const DecompExtended::CKey EQ_OBJ_DAMAGE_KEYS[] = {
+    const DecompExtended::Key EQ_OBJ_DAMAGE_KEYS[] = {
         DecompExtended::Float("Damage", "player_equipment_fixed_damage",
                             &s_PlayerEquipmentFixedDamage, 0.0f, DecompExtended::SIDE_SERVER,
                             "hit points",
@@ -65,7 +65,7 @@ namespace
                            "power. Off: power takes no damage."),
     };
 
-    DecompExtended::CRegistration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
+    DecompExtended::Registration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
 } // namespace
 
 // The damage list of the hull, every equipment item and every arch group; ships

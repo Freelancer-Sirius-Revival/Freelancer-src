@@ -51,7 +51,7 @@ namespace
         s_PitchMin = (float)((double)s_PitchMinDegrees * PITCH_DEGREES_TO_RADIANS);
     }
 
-    const DecompExtended::CKey TURRET_CAMERA_KEYS[] = {
+    const DecompExtended::Key TURRET_CAMERA_KEYS[] = {
         DecompExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
                             "Highest pitch the turret camera turns up to.")
@@ -62,7 +62,7 @@ namespace
             .Range(-90.0, 0.0),
     };
 
-    DecompExtended::CRegistration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
+    DecompExtended::Registration s_TurretCameraKeysRegistration(TURRET_CAMERA_KEYS,
                                                                UpdatePitchLimits);
 
     // The mouse wheel moves the camera's distance behind the ship ([TurretView] wheel_zoom,
@@ -74,7 +74,7 @@ namespace
     bool s_TetherZSaved = false;
     float s_TetherZAtActivate = 0.0f;
 
-    const DecompExtended::CKey TURRET_ZOOM_KEYS[] = {
+    const DecompExtended::Key TURRET_ZOOM_KEYS[] = {
         DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, false,
                            DecompExtended::SIDE_CLIENT,
                            "In the turret view the mouse wheel moves the camera nearer to the "
@@ -95,7 +95,7 @@ namespace
                            "nearer."),
     };
 
-    DecompExtended::CRegistration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);
+    DecompExtended::Registration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);
 
     // The camera distance after one wheel notch (outward true: farther) with the modifier keys
     // of the event (KEY_MOD_*).

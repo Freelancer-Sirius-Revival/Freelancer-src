@@ -59,7 +59,7 @@ namespace
     // Half the width of the five page buttons' hit boxes.
     float s_ButtonHalfWidth = 0.13f;
 
-    const DecompExtended::CKey LOAD_SAVE_KEYS[] = {
+    const DecompExtended::Key LOAD_SAVE_KEYS[] = {
         DecompExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
                             0.13f, DecompExtended::SIDE_CLIENT, "screen units",
                             "Half the width of the area that takes clicks on each button of the "
@@ -67,7 +67,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
+    DecompExtended::Registration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
 } // namespace
 
 // Retail: 0x00485960

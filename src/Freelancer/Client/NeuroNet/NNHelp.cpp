@@ -80,7 +80,7 @@ namespace
     bool s_GroupMemberAttitude = true;
     const unsigned GROUP_MEMBER_ATTITUDE_IDS = 0x60f; // "GROUP MEMBER"
 
-    const DecompExtended::CKey INFO_CARD_KEYS[] = {
+    const DecompExtended::Key INFO_CARD_KEYS[] = {
         DecompExtended::Bool("InfoCard", "group_member_attitude", &s_GroupMemberAttitude, true,
                            DecompExtended::SIDE_CLIENT,
                            "The information window gives GROUP MEMBER (string 1551) as the "
@@ -105,7 +105,7 @@ namespace
                            "a visited base sells."),
     };
 
-    DecompExtended::CRegistration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
+    DecompExtended::Registration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
 
     // The information window shows "None" for a ship of no faction ([Fixes]
     // blank_faction_name), and the infocard of a mission-created solar or an archetype for a
@@ -113,7 +113,7 @@ namespace
     bool s_FixBlankFactionName = true;
     bool s_FixMissionSolarInfocards = true;
 
-    const DecompExtended::CKey INFO_CARD_FIX_KEYS[] = {
+    const DecompExtended::Key INFO_CARD_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "blank_faction_name", &s_FixBlankFactionName, true,
                              DecompExtended::SIDE_CLIENT,
                              "The original shows an empty faction in the information window "
@@ -128,7 +128,7 @@ namespace
                              "or name."),
     };
 
-    DecompExtended::CRegistration s_InfoCardFixKeysRegistration(INFO_CARD_FIX_KEYS);
+    DecompExtended::Registration s_InfoCardFixKeysRegistration(INFO_CARD_FIX_KEYS);
 
     // The id of the ship's target, kept by Create between its head and its text; nothing else
     // reads or writes them.

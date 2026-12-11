@@ -28,7 +28,7 @@ namespace
     // mission_zones_skip_exclusions); off, every zone with "vignette" in its nickname is one.
     bool s_FixMissionZonesSkipExclusions = true;
 
-    const DecompExtended::CKey MISSION_ZONE_FIX_KEYS[] = {
+    const DecompExtended::Key MISSION_ZONE_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "mission_zones_skip_exclusions",
                              &s_FixMissionZonesSkipExclusions, true, DecompExtended::SIDE_SERVER,
                              "The original makes every zone with vignette in its nickname a "
@@ -38,7 +38,7 @@ namespace
                              "fields. Takes effect when the universe is loaded."),
     };
 
-    DecompExtended::CRegistration s_MissionZoneFixKeysRegistration(MISSION_ZONE_FIX_KEYS);
+    DecompExtended::Registration s_MissionZoneFixKeysRegistration(MISSION_ZONE_FIX_KEYS);
 
     // True when text contains word, letters compared without case.
     bool ContainsNoCase(char const* text, char const* word)

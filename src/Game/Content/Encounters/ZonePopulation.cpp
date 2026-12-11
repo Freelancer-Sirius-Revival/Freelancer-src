@@ -177,7 +177,7 @@ float g_EncounterPlacementRange = 2700.0f;
 // Types and helpers local to this file.
 namespace
 {
-    const DecompExtended::CKey ENCOUNTER_DENSITY_KEYS[] = {
+    const DecompExtended::Key ENCOUNTER_DENSITY_KEYS[] = {
         DecompExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, 3750.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Single player: distance from the spawn point within which NPC ships "
@@ -191,7 +191,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_EncounterDensityKeysRegistration(ENCOUNTER_DENSITY_KEYS);
+    DecompExtended::Registration s_EncounterDensityKeysRegistration(ENCOUNTER_DENSITY_KEYS);
 
     // RollSpawnChance writes -0.01f and then the clamped chance; nothing in Content reads it.
     float g_ZoneSpawnChance;

@@ -47,7 +47,7 @@ float g_WanderMaxRange = 3000.0f;
 // Helpers local to this file.
 namespace
 {
-    const DecompExtended::CKey WANDER_KEYS[] = {
+    const DecompExtended::Key WANDER_KEYS[] = {
         DecompExtended::Float("Wander", "min_waypoint_distance", &g_WanderMinRange, 1500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Nearest distance of the next point a wandering NPC flies to. When no "
@@ -61,7 +61,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_WanderKeysRegistration(WANDER_KEYS);
+    DecompExtended::Registration s_WanderKeysRegistration(WANDER_KEYS);
 
     // a + b.
     // Retail: 0x06f0bb80

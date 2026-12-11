@@ -1322,7 +1322,7 @@ namespace
     // stay off.
     bool s_FixTradeLaneLightsRestore = true;
 
-    const DecompExtended::CKey TRADE_LANE_FIX_KEYS[] = {
+    const DecompExtended::Key TRADE_LANE_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "trade_lane_lights_restore", &s_FixTradeLaneLightsRestore,
                              true, DecompExtended::SIDE_CLIENT,
                              "The original removes the lights of a trade lane ring when the "
@@ -1331,7 +1331,7 @@ namespace
                              "restored."),
     };
 
-    DecompExtended::CRegistration s_TradeLaneFixKeysRegistration(TRADE_LANE_FIX_KEYS);
+    DecompExtended::Registration s_TradeLaneFixKeysRegistration(TRADE_LANE_FIX_KEYS);
 
     // Switches every light of a lane ring (its CELightEquip) on or off.
     void SetLaneRingLights(CClientGameobj* solarGo, bool on)

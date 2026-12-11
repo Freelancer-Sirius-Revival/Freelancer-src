@@ -93,7 +93,7 @@ namespace
     // Whether a field controller's far plane is cut back to the far clip.
     bool s_ClampFieldFarPlane = true;
 
-    const DecompExtended::CKey SCENE_DRAW_KEYS[] = {
+    const DecompExtended::Key SCENE_DRAW_KEYS[] = {
         DecompExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
                             DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
                             "Draw range of a system whose ini sets no space_farclip: ships and "
@@ -127,7 +127,7 @@ namespace
                            "nebula when off; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
+    DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
 
     // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
     // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
@@ -642,7 +642,7 @@ namespace
     // decomp_extended.ini).
     int s_ObjectLightCount = MAX_OBJECT_LIGHTS;
 
-    const DecompExtended::CKey LIGHTING_KEYS[] = {
+    const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
                           MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
                           "Most lights that light one object at a time: the system's light "
@@ -651,7 +651,7 @@ namespace
             .Range(1.0, (double)MAX_OBJECT_LIGHTS),
     };
 
-    DecompExtended::CRegistration s_LightingKeysRegistration(LIGHTING_KEYS);
+    DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS);
 
     // nebula is the containing nebula, fogFactor the float lerp factor; camera is handed on to
     // the light list.

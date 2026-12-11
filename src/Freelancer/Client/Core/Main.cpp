@@ -92,7 +92,7 @@ namespace
     // spew_to_console).
     bool s_SpewToConsole = false;
 
-    const DecompExtended::CKey SPEW_LOG_KEYS[] = {
+    const DecompExtended::Key SPEW_LOG_KEYS[] = {
         DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
                            "The game writes its log FLSpew.txt into the user's local data folder; "
                            "false writes none, and crash reports then carry no log."),
@@ -107,13 +107,13 @@ namespace
                            "window ends the game."),
     };
 
-    DecompExtended::CRegistration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
+    DecompExtended::Registration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
 
     // The servers the multiplayer server list shows at every start, host:port separated by
     // commas ([ServerList] direct_servers).
     char s_DirectServers[0x200] = "";
 
-    const DecompExtended::CKey DIRECT_SERVER_KEYS[] = {
+    const DecompExtended::Key DIRECT_SERVER_KEYS[] = {
         DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "",
                            DecompExtended::SIDE_CLIENT,
                            "Servers, as host:port separated by commas, that the multiplayer "
@@ -122,7 +122,7 @@ namespace
             .List(),
     };
 
-    DecompExtended::CRegistration s_DirectServerKeysRegistration(DIRECT_SERVER_KEYS);
+    DecompExtended::Registration s_DirectServerKeysRegistration(DIRECT_SERVER_KEYS);
 
     // Hands every server of [ServerList] direct_servers to the login manager, as the -s switch
     // does.

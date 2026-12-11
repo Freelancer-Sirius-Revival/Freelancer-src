@@ -76,7 +76,7 @@ namespace
     bool s_PopUpPausesInSpace = true;
     bool s_PopUpLocksControls = true;
 
-    const DecompExtended::CKey MISSION_MESSAGE_KEYS[] = {
+    const DecompExtended::Key MISSION_MESSAGE_KEYS[] = {
         DecompExtended::Float("CargoScan", "drop_cargo_notice_time", &s_ScanNoticeSeconds, 20.0f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time the notice of a cargo scan (drop the cargo) stays on screen; "
@@ -91,7 +91,7 @@ namespace
                            "closes it."),
     };
 
-    DecompExtended::CRegistration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
+    DecompExtended::Registration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
 } // namespace
 
 CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");

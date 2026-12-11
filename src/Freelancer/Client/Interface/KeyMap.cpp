@@ -562,7 +562,7 @@ namespace
     // code, 0 for none.
     int s_HudHideKey = 0;
 
-    const DecompExtended::CKey HUD_HIDE_KEYS[] = {
+    const DecompExtended::Key HUD_HIDE_KEYS[] = {
         DecompExtended::Int("Hud", "hide_key", &s_HudHideKey, 0, DecompExtended::SIDE_CLIENT,
                           "virtual-key code",
                           "Key that hides the interface for screenshots, pressed without Shift, "
@@ -573,7 +573,7 @@ namespace
             .Range(0.0, 254.0),
     };
 
-    DecompExtended::CRegistration s_HudHideKeysRegistration(HUD_HIDE_KEYS);
+    DecompExtended::Registration s_HudHideKeysRegistration(HUD_HIDE_KEYS);
 
     // How far the hide key has hidden the interface (0 shown, 1 HUD hidden, 2 cursor hidden
     // too) and the option values it restores.

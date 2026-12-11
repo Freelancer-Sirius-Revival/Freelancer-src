@@ -68,7 +68,7 @@ namespace
     // outside every sphere).
     bool s_ExclusionSpheresActive = true;
 
-    const DecompExtended::CKey SPACE_SUPPORT_KEYS[] = {
+    const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
         DecompExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
                            true, DecompExtended::SIDE_SERVER,
                            "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
@@ -80,7 +80,7 @@ namespace
                            "them appear inside every such sphere."),
     };
 
-    DecompExtended::CRegistration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
+    DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
 
     // A module-wide unique id taken at static initialisation. Only read by the timer case:
     // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so

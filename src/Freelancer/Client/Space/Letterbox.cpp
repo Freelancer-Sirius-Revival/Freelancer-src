@@ -35,7 +35,7 @@ namespace
     // The cinema aspect the bars converge on.
     float s_CinemaAspect = 1.85f;
 
-    const DecompExtended::CKey LETTERBOX_KEYS[] = {
+    const DecompExtended::Key LETTERBOX_KEYS[] = {
         DecompExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
                             DecompExtended::SIDE_CLIENT, "width / height",
                             "Aspect ratio of the picture between the letterbox bars of a "
@@ -43,7 +43,7 @@ namespace
             .AtLeast(0.1),
     };
 
-    DecompExtended::CRegistration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
+    DecompExtended::Registration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
 
     // pi/360 (float) and 180/pi (double), the two constants the room camera update turns the
     // half-angle into a tangent and back with.

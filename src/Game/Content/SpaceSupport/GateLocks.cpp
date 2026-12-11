@@ -36,7 +36,7 @@ namespace
     // player).
     bool s_PlayerGateLocks = true;
 
-    const DecompExtended::CKey GATE_KEYS[] = {
+    const DecompExtended::Key GATE_KEYS[] = {
         DecompExtended::Bool("Gates", "player_gate_locks", &s_PlayerGateLocks, true,
                            DecompExtended::SIDE_SERVER,
                            "A gate locked for one player (by a mission or the player's saved "
@@ -44,7 +44,7 @@ namespace
                            "locked for every player stay locked)."),
     };
 
-    DecompExtended::CRegistration s_GateKeysRegistration(GATE_KEYS);
+    DecompExtended::Registration s_GateKeysRegistration(GATE_KEYS);
 } // namespace
 
 // Retail: 0x06f6d400

@@ -1154,7 +1154,7 @@ namespace
     float s_FuzzyLineQuadScale = 1.25f;
     float s_FuzzyArcQuadScale = 1.2f;
 
-    const DecompExtended::CKey FUZZY_LINE_KEYS[] = {
+    const DecompExtended::Key FUZZY_LINE_KEYS[] = {
         DecompExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
                             DecompExtended::SIDE_CLIENT, "factor",
                             "Length and width of each quad of the straight tractor beam, as a "
@@ -1169,7 +1169,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
+    DecompExtended::Registration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
 
     // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
     double FuzzyInlineLength(Vector const* v)

@@ -31,7 +31,7 @@ namespace
     const float FPS_CAP30 = 30.0f;
     const float FPS_CAP20 = 20.0f;
 
-    const DecompExtended::CKey FPS_KEYS[] = {
+    const DecompExtended::Key FPS_KEYS[] = {
         DecompExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
                             DecompExtended::SIDE_CLIENT, "frames per second",
                             "Frame-rate limit of the client while neither of the performance "
@@ -40,7 +40,7 @@ namespace
             .AtLeast(1.0),
     };
 
-    DecompExtended::CRegistration s_FpsKeysRegistration(FPS_KEYS);
+    DecompExtended::Registration s_FpsKeysRegistration(FPS_KEYS);
 
     float g_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> g_RTCSliderSettings;

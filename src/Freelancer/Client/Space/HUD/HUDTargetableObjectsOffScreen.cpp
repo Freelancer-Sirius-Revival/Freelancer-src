@@ -40,7 +40,7 @@ namespace
     // loot starts to fade ([Hud] offscreen_arrow_fade_distance of decomp_extended.ini).
     float s_OffScreenFadeStart = 1500.0f;
 
-    const DecompExtended::CKey OFFSCREEN_KEYS[] = {
+    const DecompExtended::Key OFFSCREEN_KEYS[] = {
         DecompExtended::Float("Hud", "offscreen_arrow_fade_distance", &s_OffScreenFadeStart, 1500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Distance beyond which the off-screen arrow of a contact that is "
@@ -48,7 +48,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
+    DecompExtended::Registration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
 
     // DrawOffScreenContact's cursor test, the same shape as DrawWaypointArrow's: arrowPos
     // through the Win3D camera (a failure is "not under the cursor"), then its distance to the

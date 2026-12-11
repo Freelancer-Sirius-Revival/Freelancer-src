@@ -187,7 +187,7 @@ namespace
         s_TargetScanRangeOneThird = (double)s_TargetScanRange * 0.33333333333333331;
     }
 
-    const DecompExtended::CKey NPC_TARGET_KEYS[] = {
+    const DecompExtended::Key NPC_TARGET_KEYS[] = {
         DecompExtended::Float("NPC", "target_scan_range", &s_TargetScanRange, TARGET_SCAN_RANGE,
                             DecompExtended::SIDE_SERVER, "m",
                             "Radius within which an NPC looks for hostile ships to attack; "
@@ -225,7 +225,7 @@ namespace
                              "attackers spread a little more evenly between them."),
     };
 
-    DecompExtended::CRegistration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
+    DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
                                                             UpdateTargetScanRangeParts);
 } // namespace
 

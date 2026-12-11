@@ -58,14 +58,14 @@ namespace
     // IsGcsCommAllowed lets GCS conversations through (else it refuses every one).
     bool s_NpcChatter = true;
 
-    const DecompExtended::CKey GCS_KEYS[] = {
+    const DecompExtended::Key GCS_KEYS[] = {
         DecompExtended::Bool("Comm", "npc_chatter", &s_NpcChatter, true, DecompExtended::SIDE_SERVER,
                            "NPCs talk to each other and to players in space (combat calls, "
                            "traffic, dock chatter); false silences every such line, also where a "
                            "mission opens it."),
     };
 
-    DecompExtended::CRegistration s_GcsKeysRegistration(GCS_KEYS);
+    DecompExtended::Registration s_GcsKeysRegistration(GCS_KEYS);
 } // namespace
 
 CGcsConversationManager g_GcsConversations;

@@ -27,7 +27,7 @@ namespace
     // The part of the slowest escort's speed and turn rate a waiting leader keeps at least.
     double s_LeaderMinSpeedFraction = 0.5;
 
-    const DecompExtended::CKey FORMATION_LEADER_KEYS[] = {
+    const DecompExtended::Key FORMATION_LEADER_KEYS[] = {
         DecompExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
                            true, DecompExtended::SIDE_BOTH,
                            "A formation leader slows down for escorts that fall behind and "
@@ -41,7 +41,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::CRegistration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
+    DecompExtended::Registration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
 } // namespace
 
 // Null while m_LeaderSuppressed is set. Otherwise the follow leader, or the formation leader

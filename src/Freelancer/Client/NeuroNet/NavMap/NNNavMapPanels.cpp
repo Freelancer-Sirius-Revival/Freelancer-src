@@ -32,7 +32,7 @@ namespace
     // filter_title_ids).
     int s_NavMapFilterTitleIds[8] = {0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, 0x1, 0x3c8};
 
-    const DecompExtended::CKey NAV_MAP_PANEL_KEYS[] = {
+    const DecompExtended::Key NAV_MAP_PANEL_KEYS[] = {
         DecompExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,
                               "1338, 1339, 1340, 1341, 1360, 1361, 1, 968",
                               DecompExtended::SIDE_CLIENT, "string id",
@@ -42,7 +42,7 @@ namespace
             .Range(0.0, 1048575.0),
     };
 
-    DecompExtended::CRegistration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
+    DecompExtended::Registration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
 } // namespace
 
 // ----------------------------------------------------------------------------------------

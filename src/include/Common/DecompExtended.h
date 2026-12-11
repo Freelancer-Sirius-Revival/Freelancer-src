@@ -4,7 +4,7 @@
 // The loader in Common.dll reads decomp_extended.ini from the data folder and from the EXE's
 // folder at process start, the EXE's values taking precedence; [Data] decomp_extended in freelancer.ini can name another file or switch it off
 // (LoadAtStart). A module declares its keys in a table next to the code that
-// reads them and registers the table with a CRegistration object at file scope. Each variable
+// reads them and registers the table with a Registration object at file scope. Each variable
 // holds its key's default from static initialisation and keeps it without the file or without
 // its key; a table registered after the file was read gets its values at registration. A value
 // outside its range, of the wrong type, or under an unknown section or key is logged once through
@@ -93,204 +93,204 @@ namespace DecompExtended
     // A colour as the file writes it, each component 0 to 255. A colour made with Rgb gives the
     // key no alpha: the file takes r, g, b and the variable's alpha byte keeps its value. A
     // colour made with Rgba takes r, g, b, a, or r, g, b with the default's alpha.
-    class CColour
+    class ColourInfo
     {
     public:
-        unsigned char m_Red;
-        unsigned char m_Green;
-        unsigned char m_Blue;
-        unsigned char m_Alpha;
-        bool m_HasAlpha;
+        unsigned char Red;
+        unsigned char Green;
+        unsigned char Blue;
+        unsigned char Alpha;
+        bool AlphaInFile;
 
         // Red in the low byte, then green, blue, alpha.
         constexpr unsigned int Packed() const
         {
-            return (unsigned int)m_Red | (unsigned int)m_Green << 8 | (unsigned int)m_Blue << 16 |
-                   (unsigned int)m_Alpha << 24;
+            return (unsigned int)Red | (unsigned int)Green << 8 | (unsigned int)Blue << 16 |
+                   (unsigned int)Alpha << 24;
         }
     };
 
-    constexpr CColour Rgb(unsigned char red, unsigned char green, unsigned char blue)
+    constexpr ColourInfo Rgb(unsigned char red, unsigned char green, unsigned char blue)
     {
-        return CColour{red, green, blue, 0xff, false};
+        return ColourInfo{red, green, blue, 0xff, false};
     }
 
-    constexpr CColour Rgba(unsigned char red, unsigned char green, unsigned char blue,
-                           unsigned char alpha)
+    constexpr ColourInfo Rgba(unsigned char red, unsigned char green, unsigned char blue,
+                              unsigned char alpha)
     {
-        return CColour{red, green, blue, alpha, true};
+        return ColourInfo{red, green, blue, alpha, true};
     }
 
     // One name an Enum or Flags key takes, and the value it stands for.
-    class CEnumName
+    class EnumName
     {
     public:
-        char const* m_Name;
-        int m_Value;
+        char const* Name;
+        int Value;
     };
 
     // One key: its place in the file, the variable it sets and the rules for its value. Default,
     // minimum and maximum are in the file's unit; the minimum and maximum are inclusive.
-    class CKey
+    class Key
     {
     public:
-        char const* m_Section;
-        char const* m_Name;
-        KeyType m_Type;
-        void* m_Variable;
-        double m_Default;
-        double m_Min;
-        double m_Max;
-        Conversion m_Conversion;
-        KeySide m_Side;
-        char const* m_Unit;
-        char const* m_Description;
+        char const* Section;
+        char const* Name;
+        KeyType Type;
+        void* Variable;
+        double Default;
+        double Min;
+        double Max;
+        Conversion ValueConversion;
+        KeySide Side;
+        char const* Unit;
+        char const* Description;
         // Text and IntList: the default as the file writes it.
-        char const* m_DefaultText = nullptr;
+        char const* DefaultText = nullptr;
         // Text: the size of the variable's buffer, its closing zero included. IntList: the
         // entries of the variable's array.
-        unsigned int m_Capacity = 0;
+        unsigned int Capacity = 0;
         // Text: a TextForm; Colour: a ColourLayout.
-        unsigned char m_Form = 0;
+        unsigned char Form = 0;
         // Colour: the file gives alpha too.
-        bool m_HasAlpha = false;
+        bool AlphaInFile = false;
         // Enum and Flags: the names the file takes.
-        CEnumName const* m_Names = nullptr;
-        unsigned int m_NameCount = 0;
+        EnumName const* Names = nullptr;
+        unsigned int NameCount = 0;
         // IntList: receives the number of values the file gives; null when the file has to give
         // one value per entry.
-        unsigned int* m_Count = nullptr;
+        unsigned int* Count = nullptr;
 
         // The key with its value limited to [min, max] (IntList: each value).
-        constexpr CKey Range(double min, double max) const
+        constexpr Key Range(double min, double max) const
         {
-            CKey key = *this;
-            key.m_Min = min;
-            key.m_Max = max;
+            Key key = *this;
+            key.Min = min;
+            key.Max = max;
             return key;
         }
 
         // The key with its value limited to min or more (IntList: each value).
-        constexpr CKey AtLeast(double min) const
+        constexpr Key AtLeast(double min) const
         {
-            CKey key = *this;
-            key.m_Min = min;
+            Key key = *this;
+            key.Min = min;
             return key;
         }
 
         // The key with its variable holding the square of the file's value.
-        constexpr CKey Squared() const
+        constexpr Key Squared() const
         {
-            CKey key = *this;
-            key.m_Conversion = CONVERSION_SQUARE;
+            Key key = *this;
+            key.ValueConversion = CONVERSION_SQUARE;
             return key;
         }
 
         // The Text key taking the name of one file or folder (TEXT_FILE_NAME).
-        constexpr CKey FileName() const
+        constexpr Key FileName() const
         {
-            CKey key = *this;
-            key.m_Form = TEXT_FILE_NAME;
+            Key key = *this;
+            key.Form = TEXT_FILE_NAME;
             return key;
         }
 
         // The Text key taking the path of a data file (TEXT_DATA_FILE).
-        constexpr CKey DataFile() const
+        constexpr Key DataFile() const
         {
-            CKey key = *this;
-            key.m_Form = TEXT_DATA_FILE;
+            Key key = *this;
+            key.Form = TEXT_DATA_FILE;
             return key;
         }
 
         // The Text key taking a list of names (TEXT_LIST).
-        constexpr CKey List() const
+        constexpr Key List() const
         {
-            CKey key = *this;
-            key.m_Form = TEXT_LIST;
+            Key key = *this;
+            key.Form = TEXT_LIST;
             return key;
         }
     };
 
-    constexpr CKey Float(char const* section, char const* name, float* variable,
-                         float defaultValue, KeySide side, char const* unit,
+    constexpr Key Float(char const* section, char const* name, float* variable,
+                        float defaultValue, KeySide side, char const* unit,
+                        char const* description)
+    {
+        return Key{section, name, TYPE_FLOAT, variable, defaultValue, -FLT_MAX, FLT_MAX,
+                   CONVERSION_NONE, side, unit, description};
+    }
+
+    constexpr Key Double(char const* section, char const* name, double* variable,
+                         double defaultValue, KeySide side, char const* unit,
                          char const* description)
     {
-        return CKey{section, name, TYPE_FLOAT, variable, defaultValue, -FLT_MAX, FLT_MAX,
-                    CONVERSION_NONE, side, unit, description};
+        return Key{section, name, TYPE_DOUBLE, variable, defaultValue, -DBL_MAX, DBL_MAX,
+                   CONVERSION_NONE, side, unit, description};
     }
 
-    constexpr CKey Double(char const* section, char const* name, double* variable,
-                          double defaultValue, KeySide side, char const* unit,
-                          char const* description)
+    constexpr Key Int(char const* section, char const* name, int* variable, int defaultValue,
+                      KeySide side, char const* unit, char const* description)
     {
-        return CKey{section, name, TYPE_DOUBLE, variable, defaultValue, -DBL_MAX, DBL_MAX,
-                    CONVERSION_NONE, side, unit, description};
+        return Key{section, name, TYPE_INT, variable, (double)defaultValue, (double)INT_MIN,
+                   (double)INT_MAX, CONVERSION_NONE, side, unit, description};
     }
 
-    constexpr CKey Int(char const* section, char const* name, int* variable, int defaultValue,
-                       KeySide side, char const* unit, char const* description)
+    constexpr Key Bool(char const* section, char const* name, bool* variable,
+                       bool defaultValue, KeySide side, char const* description)
     {
-        return CKey{section, name, TYPE_INT, variable, (double)defaultValue, (double)INT_MIN,
-                    (double)INT_MAX, CONVERSION_NONE, side, unit, description};
-    }
-
-    constexpr CKey Bool(char const* section, char const* name, bool* variable,
-                        bool defaultValue, KeySide side, char const* description)
-    {
-        return CKey{section, name, TYPE_BOOL, variable, defaultValue ? 1.0 : 0.0, 0.0, 1.0,
-                    CONVERSION_NONE, side, "", description};
+        return Key{section, name, TYPE_BOOL, variable, defaultValue ? 1.0 : 0.0, 0.0, 1.0,
+                   CONVERSION_NONE, side, "", description};
     }
 
     // A text in a char buffer; the file's text has to fit it with its closing zero.
     template <unsigned int CAPACITY>
-    constexpr CKey Text(char const* section, char const* name, char (&variable)[CAPACITY],
-                        char const* defaultValue, KeySide side, char const* description)
+    constexpr Key Text(char const* section, char const* name, char (&variable)[CAPACITY],
+                       char const* defaultValue, KeySide side, char const* description)
     {
-        CKey key = {section, name, TYPE_TEXT, variable, 0.0, 0.0, 0.0, CONVERSION_NONE, side, "",
-                    description};
-        key.m_DefaultText = defaultValue;
-        key.m_Capacity = CAPACITY;
+        Key key = {section, name, TYPE_TEXT, variable, 0.0, 0.0, 0.0, CONVERSION_NONE, side, "",
+                   description};
+        key.DefaultText = defaultValue;
+        key.Capacity = CAPACITY;
         return key;
     }
 
     // A colour in four bytes in the given layout: an unsigned char[4] (pass its address), an
     // unsigned long or an unsigned int.
     template <typename VARIABLE>
-    constexpr CKey Colour(char const* section, char const* name, VARIABLE* variable,
-                          CColour defaultValue, ColourLayout layout, KeySide side,
-                          char const* description)
+    constexpr Key Colour(char const* section, char const* name, VARIABLE* variable,
+                         ColourInfo defaultValue, ColourLayout layout, KeySide side,
+                         char const* description)
     {
         static_assert(sizeof(VARIABLE) == 4, "a colour variable has four bytes");
-        CKey key = {section, name, TYPE_COLOUR, variable, (double)defaultValue.Packed(), 0.0,
-                    255.0, CONVERSION_NONE, side, "", description};
-        key.m_Form = layout;
-        key.m_HasAlpha = defaultValue.m_HasAlpha;
+        Key key = {section, name, TYPE_COLOUR, variable, (double)defaultValue.Packed(), 0.0,
+                   255.0, CONVERSION_NONE, side, "", description};
+        key.Form = layout;
+        key.AlphaInFile = defaultValue.AlphaInFile;
         return key;
     }
 
     // One of the names; the variable holds its value. defaultValue is one of the values.
     template <unsigned int COUNT>
-    constexpr CKey Enum(char const* section, char const* name, int* variable, int defaultValue,
-                        CEnumName const (&names)[COUNT], KeySide side, char const* description)
+    constexpr Key Enum(char const* section, char const* name, int* variable, int defaultValue,
+                       EnumName const (&names)[COUNT], KeySide side, char const* description)
     {
-        CKey key = {section, name, TYPE_ENUM, variable, (double)defaultValue, (double)INT_MIN,
-                    (double)INT_MAX, CONVERSION_NONE, side, "", description};
-        key.m_Names = names;
-        key.m_NameCount = COUNT;
+        Key key = {section, name, TYPE_ENUM, variable, (double)defaultValue, (double)INT_MIN,
+                   (double)INT_MAX, CONVERSION_NONE, side, "", description};
+        key.Names = names;
+        key.NameCount = COUNT;
         return key;
     }
 
     // Any of the names, separated by commas, or nothing; the variable holds their values
     // combined with OR (0 for nothing). defaultValue is a combination of the values.
     template <unsigned int COUNT>
-    constexpr CKey Flags(char const* section, char const* name, unsigned int* variable,
-                         unsigned int defaultValue, CEnumName const (&names)[COUNT],
-                         KeySide side, char const* description)
+    constexpr Key Flags(char const* section, char const* name, unsigned int* variable,
+                        unsigned int defaultValue, EnumName const (&names)[COUNT],
+                        KeySide side, char const* description)
     {
-        CKey key = {section, name, TYPE_FLAGS, variable, (double)defaultValue, 0.0,
-                    (double)UINT_MAX, CONVERSION_NONE, side, "", description};
-        key.m_Names = names;
-        key.m_NameCount = COUNT;
+        Key key = {section, name, TYPE_FLAGS, variable, (double)defaultValue, 0.0,
+                   (double)UINT_MAX, CONVERSION_NONE, side, "", description};
+        key.Names = names;
+        key.NameCount = COUNT;
         return key;
     }
 
@@ -299,15 +299,15 @@ namespace DecompExtended
     // the entries after them are set to 0. defaultValue is the array's static initialiser as
     // the file writes it ("1338, 1339").
     template <unsigned int COUNT>
-    constexpr CKey IntList(char const* section, char const* name, int (&variable)[COUNT],
-                           unsigned int* count, char const* defaultValue, KeySide side,
-                           char const* unit, char const* description)
+    constexpr Key IntList(char const* section, char const* name, int (&variable)[COUNT],
+                          unsigned int* count, char const* defaultValue, KeySide side,
+                          char const* unit, char const* description)
     {
-        CKey key = {section, name, TYPE_INT_LIST, variable, 0.0, (double)INT_MIN,
-                    (double)INT_MAX, CONVERSION_NONE, side, unit, description};
-        key.m_DefaultText = defaultValue;
-        key.m_Capacity = COUNT;
-        key.m_Count = count;
+        Key key = {section, name, TYPE_INT_LIST, variable, 0.0, (double)INT_MIN,
+                   (double)INT_MAX, CONVERSION_NONE, side, unit, description};
+        key.DefaultText = defaultValue;
+        key.Capacity = COUNT;
+        key.Count = count;
         return key;
     }
 
@@ -333,10 +333,10 @@ namespace DecompExtended
     // Adds a table of count keys. When the file was already read, its values are written into
     // the table's variables now. changed (may be null) is called after the loader has written
     // a value into one of the table's variables, for values the module derives from them.
-    COMMON_API void Register(CKey const* keys, unsigned int count, void (*changed)());
+    COMMON_API void Register(Key const* keys, unsigned int count, void (*changed)());
 
     // Removes the table that starts at keys (a module that is unloaded).
-    COMMON_API void Unregister(CKey const* keys);
+    COMMON_API void Unregister(Key const* keys);
 
     // Reads decomp_extended.ini from dataPath, the data folder (null: the data file system's
     // folder), and from beside the EXE; when both exist the data folder's is read first and the
@@ -357,25 +357,25 @@ namespace DecompExtended
     COMMON_API void ReportCollected();
 
     // Registers a table for the lifetime of the object; one object at file scope per table.
-    class CRegistration
+    class Registration
     {
     public:
         template <unsigned int COUNT>
-        explicit CRegistration(CKey const (&keys)[COUNT], void (*changed)() = nullptr)
+        explicit Registration(Key const (&keys)[COUNT], void (*changed)() = nullptr)
             : m_Keys(keys)
         {
             Register(keys, COUNT, changed);
         }
 
-        ~CRegistration()
+        ~Registration()
         {
             Unregister(m_Keys);
         }
 
-        CRegistration(CRegistration const&) = delete;
-        CRegistration& operator=(CRegistration const&) = delete;
+        Registration(Registration const&) = delete;
+        Registration& operator=(Registration const&) = delete;
 
     private:
-        CKey const* m_Keys;
+        Key const* m_Keys;
     };
 } // namespace DecompExtended

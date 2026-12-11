@@ -796,7 +796,7 @@ namespace
     // save_costume_accessories).
     bool s_SaveCostumeAccessories = false;
 
-    const DecompExtended::CKey CHARACTER_FILE_KEYS[] = {
+    const DecompExtended::Key CHARACTER_FILE_KEYS[] = {
         DecompExtended::Bool("Saves", "save_costume_accessories", &s_SaveCostumeAccessories, false,
                            DecompExtended::SIDE_SERVER,
                            "Saved characters keep the accessories of their costume and comm "
@@ -805,7 +805,7 @@ namespace
                            "these lines too."),
     };
 
-    DecompExtended::CRegistration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
+    DecompExtended::Registration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
 
     // Writes one "<prefix><part>" key per body part via GetPartName; a zero part id, a
     // missed part or a null name skips the line. Note the body/head slot swap below. The

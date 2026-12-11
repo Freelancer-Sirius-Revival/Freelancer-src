@@ -75,7 +75,7 @@ namespace
     // ([Asteroids] distance_scale).
     float s_AsteroidDistanceScale = 1.0f;
 
-    const DecompExtended::CKey ASTEROID_DISTANCE_KEYS[] = {
+    const DecompExtended::Key ASTEROID_DISTANCE_KEYS[] = {
         DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 1.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the fill_dist of every asteroid field, on top of the "
@@ -86,7 +86,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_AsteroidDistanceKeysRegistration(ASTEROID_DISTANCE_KEYS);
+    DecompExtended::Registration s_AsteroidDistanceKeysRegistration(ASTEROID_DISTANCE_KEYS);
 
     // The registry of the system's client asteroid fields. Fields are appended at the tail and
     // walked forward.
@@ -1469,7 +1469,7 @@ namespace
     bool s_AsteroidBlendSwitch = true;
     bool s_DrawNearFieldAsteroids = true;
 
-    const DecompExtended::CKey ASTEROID_KEYS[] = {
+    const DecompExtended::Key ASTEROID_KEYS[] = {
         DecompExtended::Bool("Asteroids", "cube_view_test", &s_AsteroidCubeViewTest, true,
                            DecompExtended::SIDE_CLIENT,
                            "Each asteroid cube of a field's near field is tested against the "
@@ -1490,7 +1490,7 @@ namespace
                            "fields when off; servers that forbid it need their own check."),
     };
 
-    DecompExtended::CRegistration s_AsteroidKeysRegistration(ASTEROID_KEYS);
+    DecompExtended::Registration s_AsteroidKeysRegistration(ASTEROID_KEYS);
     // Read only by the near-field draw and written nowhere: the orientation cache is filled
     // but never read back, and no draw is skipped.
     int g_AsteroidUseOrientCache = 0;

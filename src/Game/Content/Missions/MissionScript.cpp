@@ -66,14 +66,14 @@ namespace
     // CheckFriendlyFire fails the mission when the player attacks a friendly or neutral object.
     bool s_FailOnFriendlyFire = true;
 
-    const DecompExtended::CKey MISSION_SCRIPT_KEYS[] = {
+    const DecompExtended::Key MISSION_SCRIPT_KEYS[] = {
         DecompExtended::Bool("Missions", "fail_on_friendly_fire", &s_FailOnFriendlyFire, true,
                            DecompExtended::SIDE_SERVER,
                            "A story mission fails when the player attacks a friendly or neutral "
                            "object the mission does not exempt."),
     };
 
-    DecompExtended::CRegistration s_MissionScriptKeysRegistration(MISSION_SCRIPT_KEYS);
+    DecompExtended::Registration s_MissionScriptKeysRegistration(MISSION_SCRIPT_KEYS);
 } // namespace
 
 // =======================================================================================

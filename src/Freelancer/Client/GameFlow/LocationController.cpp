@@ -320,7 +320,7 @@ namespace
     // warn_missing_start_location).
     bool s_WarnMissingStartLocation = true;
 
-    const DecompExtended::CKey LOCATION_KEYS[] = {
+    const DecompExtended::Key LOCATION_KEYS[] = {
         DecompExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
                            true, DecompExtended::SIDE_CLIENT,
                            "Entering a base for which the server set no start room writes the "
@@ -328,7 +328,7 @@ namespace
                            "server only); false leaves the line out."),
     };
 
-    DecompExtended::CRegistration s_LocationKeysRegistration(LOCATION_KEYS);
+    DecompExtended::Registration s_LocationKeysRegistration(LOCATION_KEYS);
 
     // The base map lookup; an error to the debug log on a miss.
     // Retail: 0x00439590

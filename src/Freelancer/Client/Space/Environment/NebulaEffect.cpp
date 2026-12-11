@@ -81,7 +81,7 @@ namespace
     // nebula_shell_untinted); off, black, which draws no shell.
     bool s_FixNebulaShellUntinted = false;
 
-    const DecompExtended::CKey NEBULA_FIX_KEYS[] = {
+    const DecompExtended::Key NEBULA_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "nebula_shell_untinted", &s_FixNebulaShellUntinted, false,
                              DecompExtended::SIDE_CLIENT,
                              "A nebula's exclusion zone shell without an exclusion_tint line "
@@ -91,7 +91,7 @@ namespace
                              "cover the view."),
     };
 
-    DecompExtended::CRegistration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
+    DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
 
     CI3DMathEngine* AcquireNebulaMath()
     {

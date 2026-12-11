@@ -51,7 +51,7 @@ namespace
     unsigned long s_ButtonSelectedColour = 0xFF00FFFF;
     unsigned long s_ActionButtonSelectedColour = 0xFF00FFFF;
 
-    const DecompExtended::CKey BUTTON_KEYS[] = {
+    const DecompExtended::Key BUTTON_KEYS[] = {
         DecompExtended::Bool("Interface", "pulse_only_while_hovered", &s_PulseOnlyWhileHovered,
                            true, DecompExtended::SIDE_CLIENT,
                            "Buttons that pulse on mouse-over (the NeuroNet icons and others) "
@@ -70,7 +70,7 @@ namespace
                              "yellow."),
     };
 
-    DecompExtended::CRegistration s_ButtonKeysRegistration(BUTTON_KEYS);
+    DecompExtended::Registration s_ButtonKeysRegistration(BUTTON_KEYS);
 
     // The 3DMathEngine this file acquires on first use, shared by SetOrientation and
     // MouseEvent.

@@ -36,7 +36,7 @@ namespace
     // icon_texture_inset).
     float s_IconTextureInset = 0.00390625f;
 
-    const DecompExtended::CKey MONTAGE_KEYS[] = {
+    const DecompExtended::Key MONTAGE_KEYS[] = {
         DecompExtended::Float("Interface", "icon_texture_inset", &s_IconTextureInset,
                             0.00390625f, DecompExtended::SIDE_CLIENT, "texture coordinates",
                             "Amount cut from each side of a button icon's texture tile before "
@@ -45,7 +45,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_MontageKeysRegistration(MONTAGE_KEYS);
+    DecompExtended::Registration s_MontageKeysRegistration(MONTAGE_KEYS);
 } // namespace
 
 // Retail: 0x00559db0

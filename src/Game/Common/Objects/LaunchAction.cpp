@@ -64,7 +64,7 @@ namespace
     // ([Launch] manual_launch).
     bool s_ManualLaunch = false;
 
-    const DecompExtended::CKey LAUNCH_KEYS[] = {
+    const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
                            DecompExtended::SIDE_BOTH,
                            "A ship launching from a station or capital ship is controlled by "
@@ -84,7 +84,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_LaunchKeysRegistration(LAUNCH_KEYS);
+    DecompExtended::Registration s_LaunchKeysRegistration(LAUNCH_KEYS);
 
     // The `obj is a CEqObj ? obj : null` receiver the original builds before every
     // CEqObj::SetControlExclusion call in this file; the call itself is made through the

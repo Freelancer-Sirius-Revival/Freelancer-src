@@ -40,7 +40,7 @@ namespace
         "EFT_LOD_SMALL_DISTANT",
     };
 
-    const DecompExtended::CKey EFFECT_TYPE_KEYS[] = {
+    const DecompExtended::Key EFFECT_TYPE_KEYS[] = {
         DecompExtended::Float("Effects", "distance_scale", &g_EffectDistanceScale, 1.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on both pbubble distances of every effect type "
@@ -51,7 +51,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
+    DecompExtended::Registration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
 } // namespace
 
 float g_EffectDistanceScale = 1.0f;

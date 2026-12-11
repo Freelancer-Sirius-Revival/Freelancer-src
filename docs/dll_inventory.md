@@ -81,8 +81,12 @@ The client starts in this order:
 2. It opens the `FileSystem` and checks that the components are present (`IHardpoint`, `IRenderer`, `ITextureLibrary`, `IMaterialLibrary`, `IAlchemy`, `IMaterialBatcher`).
 3. The render pipeline (RP9) is initialised.
 4. The resource DLLs named in `freelancer.ini` are loaded.
-5. The Content modules are loaded.
-6. The client connects through `rpclocal`.
+
+The server module and the Content modules are not part of the start-up. They are loaded each time a game starts (a new game, a loaded game or a connection to a server), and at start-up only when `[Login]` in `freelancer.ini` names a login and a character:
+
+1. `StartServer` loads the server module: in single player the module named by `local_server` in `[Freelancer]` (`rpclocal.dll`, which loads `Server.dll`), in multiplayer `RemoteServer.dll`.
+2. In single player, the `Startup` of `Server.dll` reads the game data through `DataConfig` and loads the Content modules listed in `[Initial SP DLLs]`.
+3. The client connects to the server and logs in.
 
 ## Address ranges of the retail modules
 

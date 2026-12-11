@@ -305,7 +305,7 @@ namespace
     // (SpawnTradeLaneAttack).
     int s_LaneAttackerDistance = 1400;
 
-    const DecompExtended::CKey TRADE_LANE_ATTACK_KEYS[] = {
+    const DecompExtended::Key TRADE_LANE_ATTACK_KEYS[] = {
         DecompExtended::Int("TradeLaneAttack", "attacker_distance", &s_LaneAttackerDistance, 1400,
                           DecompExtended::SIDE_SERVER, "m",
                           "Distance from the disrupted trade lane ring along its axis (the side "
@@ -314,7 +314,7 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::CRegistration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
+    DecompExtended::Registration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
 } // namespace
 
 // Retail: 0x06f782e0
