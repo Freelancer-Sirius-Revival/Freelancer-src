@@ -604,6 +604,16 @@ std::string StripInlineComment(const std::string& s) {
     return s.substr(0, pos);
 }
 
+// The path without the extension of its file name; a dot in a folder name is not an extension.
+std::string PathWithoutExtension(const std::string& path) {
+    const size_t dot = path.find_last_of('.');
+    const size_t slash = path.find_last_of("\\/");
+    if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) {
+        return path;
+    }
+    return path.substr(0, dot);
+}
+
 bool IsAbsolutePath(const std::string& p) {
     if (p.size() >= 2 && std::isalpha(static_cast<unsigned char>(p[0])) && p[1] == ':') {
         return true;
@@ -10665,8 +10675,7 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
 
     std::string path = resolvedPath;
     if (annotate == 2) {
-        const size_t dot = path.find_last_of('.');
-        path = (dot == std::string::npos ? path : path.substr(0, dot)) + "_annotated.png";
+        path = PathWithoutExtension(path) + "_annotated.png";
     }
     stats.wicHr = SaveBgraPngWic(path, stats.width, stats.height, bgra.data());
     stats.ok = SUCCEEDED(stats.wicHr);
@@ -10772,8 +10781,7 @@ void DownscaleBgraBilinear(const uint8_t* src, uint32_t sw, uint32_t sh, uint8_t
 // Recording as PNG frames in <stem>_frames\: the state of a started capture without a writer.
 bool StartFrameSequence(const std::string& resolvedPath, uint32_t width, uint32_t height, uint32_t fps,
                         int stepOrder, long encoderHr) {
-    const size_t dot = resolvedPath.find_last_of('.');
-    g_VideoFramesDir = (dot == std::string::npos ? resolvedPath : resolvedPath.substr(0, dot)) + "_frames";
+    g_VideoFramesDir = PathWithoutExtension(resolvedPath) + "_frames";
     EnsureParentDirectories(g_VideoFramesDir + "\\frame_0000.png");
     // The frames of an earlier run go first.
     WIN32_FIND_DATAA fd = {};
@@ -10971,8 +10979,7 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
     g_VideoRecording = false;
     std::string sheetPath;
     if (g_VideoSheet && !g_VideoSheetFrames.empty()) {
-        const size_t dot = g_VideoPath.find_last_of('.');
-        sheetPath = (dot == std::string::npos ? g_VideoPath : g_VideoPath.substr(0, dot)) + "_sheet.png";
+        sheetPath = PathWithoutExtension(g_VideoPath) + "_sheet.png";
         const uint32_t tw = (std::min)(g_VideoWidth, 400u);
         if (!ComposeContactSheet(sheetPath, g_VideoSheetFrames, g_VideoSheetTimes, tw, tw * g_VideoHeight / g_VideoWidth)) {
             sheetPath.clear();

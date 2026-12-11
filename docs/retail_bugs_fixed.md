@@ -6,7 +6,7 @@ A fix is either always on or has a key in the `[Fixes]` section of `decomp_exten
 
 The fixes that change what a player of the stock game sees, hears or meets:
 
-- With a key that is on by default: the brighter blue of the jump tunnel (CB-016), the sun's lens flare and glare fades (CB-025), the engine glow of the Kusari battleship (EN-021), the engine smoke of the Rheinland capital ships (EN-022), lights back on after a trade lane disruption (CB-140), waypoint names (CB-141), a muzzle flash at every barrel (CB-142), infocards of mission-created bases (CB-143), "Faction: None" (CB-139), the usable shield capacity in the info card (CB-173), the same camera sway at every frame rate (CB-174), the lights of the player's ship lighting what is near it (CB-175), the sound of multi-barrel launchers (CB-138), random NPC traffic near another system's random mission (GA-054), no lawful random missions in asteroid field holes (GA-055), objects near several players updated once per server step (GA-071).
+- With a key that is on by default: the brighter blue of the jump tunnel (CB-016), the sun's lens flare and glare fades (CB-025), the engine glow of the Kusari battleship (EN-021), the engine smoke of the Rheinland capital ships (EN-022), lights back on after a trade lane disruption (CB-140), waypoint names (CB-141), a muzzle flash at every barrel (CB-142), infocards of mission-created bases (CB-143), "Faction: None" (CB-139), the usable shield capacity in the info card (CB-173), the same camera sway at every frame rate (CB-174), the sound of multi-barrel launchers (CB-138), random NPC traffic near another system's random mission (GA-054), no lawful random missions in asteroid field holes (GA-055), objects near several players updated once per server step (GA-071).
 - GA-002: a fleeing NPC trader far from its lane ring runs towards the ring.
 - GA-053: an escort with call-back lines calls a player who stays away every 30 s, and the fifth call fails the mission.
 - GA-070: an NPC's dock request names the ship with a rolled member number after the dash.
@@ -166,7 +166,7 @@ Ids are unique across this page and [retail_bugs_kept.md](retail_bugs_kept.md). 
 | CB-172 | - | freelancer.exe, `CNNPreferences` music volume slider (`FUN_004b1450`, `src/Freelancer/Client/NeuroNet/NNPreferences.cpp`), `IsClientBackgroundMusicPlaying` (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`) | The music test sound plays only when no background music is bound (`004b17a1`); music that has played to its end stays bound. | The test sound plays when the background music does not play (none bound, ended or paused). | Stock game: the music slider moved after a base's music has ended. | The music test sound plays. |
 | CB-173 | `shield_capacity_infocard` (on) | freelancer.exe, `BuildDealerEquipmentStatText` (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp`) | `00484090` (`00485055`) shows a shield generator's `max_capacity` as its capacity, while the shield goes offline when its health falls to `offline_threshold` of it. | Shows `max_capacity` less its `offline_threshold` part cut to whole points (at least 0). | Stock game: the info card of every shield generator in the inventory and dealer windows. | The capacity shown is lower, by the offline threshold's share. |
 | CB-174 | `camera_motion_any_frame_rate` (on) | freelancer.exe, `CThirdPersonCamera::Solve` (`src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp`) | The turn of the third-person camera (`00518f20`, called by `00518ebd`) is limited per frame by `m_AngularAcceleration` and `m_AngularSlerpMultiplier` (the ship's camera values), so it follows the ship faster at a higher frame rate. | Scales both limits by 60 times the frame time. | Stock game: the third-person view at any frame rate but 60. | The camera sways as it does at 60 frames per second: less above 60, more below. |
-| CB-175 | `player_ship_lights` (on) | freelancer.exe, `CCliLightEquipFX::Activate` (`src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp`) | `00531cf0` (`00531d23`) makes a light equipment a light source only on the player's ship, tested by comparing its host with `GetPlayerObjRW`, which does not yet answer the ship while it is created and its lights are activated. | Recognises the player's ship by its id. | Stock game: player ships whose lights have `lightsource_cone` or are light sources. | The lights of the player's ship light what is near it. |
+| CB-175 | `player_ship_lights` (on) | freelancer.exe, `CCliLightEquipFX::Activate` (`src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp`) | `00531cf0` (`00531d23`) makes a light equipment a light source only on the player's ship, tested by comparing its host with `GetPlayerObjRW`, which does not yet answer the ship while it is created and its lights are activated. | Recognises the player's ship by its id. | Data that gives the player's ship a light equipment with an `intensity` above 0, which makes the light a light source; no ship loadout of the stock game has one. | The lights of the player's ship light what is near it. |
 | CB-176 | `effect_mesh_name` (on) | freelancer.exe, `CFLFXMeshFactory::CreateMesh` (`src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp`) | `004f6810` never reads the mesh name the effect passes and formats `fx\misc\%s.3db` with a null pointer, so every load is `fx\misc\(null).3db`, fails, and the mesh appearance shows nothing. | Formats the appearance's mesh name (at most 19 characters; a longer one fails as in retail). | Data with an effect mesh appearance: in the stock game only `gf_TLR_tube` (`gf_tlr_tube.ale`), which no `[Effect]` uses, and the asteroid ring of the main menu's volcano planet scene, whose meshes do not exist under `fx\misc`. | Nothing in the stock game; such data shows its mesh. |
 | CB-177 | `nebula_shell_untinted` (off) | freelancer.exe, `CNebulaEffect::Load`, `[Exclusion Zones]` section (`src/Freelancer/Client/Space/Environment/NebulaEffect.cpp`) | `00504e60` gives the tint of a `zone_shell` no value when the section has no `exclusion_tint` line, so the shell is drawn with whatever the memory holds; in practice black, and the shell does not show. The decomp starts the tint at black. | Starts the tint at white, the untinted shell. | Stock game: inside the exclusion zones of five nebulas (`ku02_keiun`, `ku02_saiun`, `ku02_shiun` in Ku02; `ku04_hiryo`, `ku04_hiyo` in Ku04, Honshu). | The dark pocket gets whitish, mottled shell wisps over the whole view, brighter in Honshu. |
 | CB-200 | - | freelancer.exe, `NnTrade::SetMode`, `NnTrade::NnTrade` (`src/Freelancer/Client/NeuroNet/Economy/NNTrade.cpp`) | The quantity panel of the trade window asks the player's ship stored by `Create` and the other player's ship stored by `SetTarget` for their room for ammunition (`004c1d2f`, `004c1d6d`) without a test. The constructor (`FUN_004bfb60`) sets neither pointer; `Create` stores null when the player has no ship (`004c05d4`), `SetTarget` leaves the other one as allocated when it finds no ship (`004c252b`), and neither is renewed when its ship is deleted while the window is open. | Sets both pointers to null in the constructor and looks both ships up when the panel needs them. When one of them is missing, the most that can be moved is 0: the existing "insufficient cargo space" voice line, and the window goes back to the offer list. | Multiplayer only. Two players trade in space, and the other player docks or leaves the system: until the window closes (the server ends the trade when a ship docks; after a jump the server goes on, and the player's client ends the trade when the player's target is no longer a ship within 1500 m, `004e27e0`), a click on an ammunition row of the player's cargo uses the deleted ship. Or the player docks, or the trade starts just as the player docks: a click on any row other than shield batteries and nanobots uses the missing ship. | In those moments the voice line plays and the quantity panel does not open (retail reads a deleted ship or null). Taking an item back from the own offer still opens the panel. With both ships in space: none. |
@@ -203,24 +203,38 @@ Ids are unique across this page and [retail_bugs_kept.md](retail_bugs_kept.md). 
 
 ## Pictures of the fixes with a key
 
-<!-- media: a jump tunnel with [Fixes] jump_tunnel_blue = false and true (CB-016) -->
+![Inside the jump tunnel from Li01 to Li03 behind the player's ship: the walls are grey-cyan on the left and a deeper blue on the right](media/retail_bugs_fixed/cb016_jump_tunnel_pair.png)
 
-<!-- media: an object passing in front of the sun with sun_zone_occlusion_fade = false and true (CB-025) -->
+CB-016: the jump tunnel from Li01 to Li03, `jump_tunnel_blue` false (left) and true (right).
 
-<!-- media: the Kusari battleship engine glow at half throttle with effect_colour_ramp_blend = false and true (EN-021) -->
+![The sun of Li01 one second after an asteroid field came between the camera and the sun: on the left the glare's spines are still bright, on the right only the soft glow is left](media/retail_bugs_fixed/cb025_sun_glare_pair.png)
 
-<!-- media: a Rheinland battleship's engine smoke at full throttle with effect_transform_all_keys = false and true (EN-022) -->
+CB-025: the sun of Li01 1 s after an asteroid field came between the camera and the sun, `sun_zone_occlusion_fade` false (left: the glare fades over 2 s) and true (right: over 1 s).
 
-<!-- media: a multi-barrel gun firing with muzzle_flash_every_barrel = false and true (CB-142) -->
+![The four engines of a Kusari battleship from behind at half throttle: on the left the glow puffs turn from white to orange, on the right they are pale peach throughout](media/retail_bugs_fixed/en021_engine_glow_pair.png)
 
-<!-- media: a waypoint in the target view with waypoint_names = false and true (CB-141) -->
+EN-021: a Kusari battleship's engine glow at half throttle, `effect_colour_ramp_blend` false (left) and true (right).
 
-<!-- media: the player's ship near a station with player_ship_lights = false and true (CB-175) -->
+![The stern of a Rheinland battleship from the side at full throttle: on the right the green engine smoke starts farther behind the nozzle](media/retail_bugs_fixed/en022_engine_smoke_pair.png)
 
-<!-- media: inside a Ku02 nebula exclusion zone with nebula_shell_untinted = false and true (CB-177) -->
+EN-022: a Rheinland battleship's engine smoke at full throttle, `effect_transform_all_keys` false (left) and true (right).
+
+![A two-barrel turret of a weapons platform firing, as a loop: on the left a flash appears at one barrel, on the right at both barrels](media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp)
+
+CB-142: a two-barrel turret of the stock weapons platform firing, `muzzle_flash_every_barrel` false (left) and true (right); two bursts at one third of the game's speed.
+
+![The target view with a mission waypoint as the target: on the left it reads Unknown Object, on the right Mission Waypoint with the system and sector below](media/retail_bugs_fixed/cb141_waypoint_name_pair.png)
+
+CB-141: a mission waypoint as the target, `waypoint_names` false (left) and true (right).
+
+CB-175 has no picture: no ship loadout of the stock game carries a light equipment with an `intensity`, the value that makes a light a light source, so the fix changes nothing visible with the stock data.
+
+![Inside a nebula exclusion zone of Ku02: the left view is a plain purple haze, the right one has whitish shell wisps over the whole view](media/retail_bugs_fixed/cb177_nebula_shell_pair.png)
+
+CB-177: inside `ZONE_Ku02_Keiun_exclusion_1`, `nebula_shell_untinted` false (left) and true (right).
 
 ## Pictures of fixes that are always on
 
-<!-- media: the nav map with a group of three in the original and in the decomp (CA-026) -->
+![A weapons platform spawned while a multiplayer client is in Li01, framed in yellow: on the left a bare platform without turrets or lights, on the right the platform with its turrets and red running lights and a bolt flying from it](media/retail_bugs_fixed/ga073_platform_turrets_pair.png)
 
-<!-- media: a random mission weapon platform firing in multiplayer, seen on an original server and on a decomp server (GA-073) -->
+GA-073: a weapons platform that the server spawns near a multiplayer client while its turrets fire at the client's ship, with the original's behaviour (left: the client builds the platform without its equipment and draws none of its shots) and with the fix (right).

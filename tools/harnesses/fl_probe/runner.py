@@ -1971,6 +1971,48 @@ def fault_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
     return faults, heap_errors
 
 
+def parse_window_size(text: str | None) -> tuple[int, int] | None:
+    """[probe] window_size = <width>, <height>: the game's window size for one run."""
+    if not text or not text.strip():
+        return None
+    parts = [p.strip() for p in text.replace("x", ",").split(",") if p.strip()]
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"window_size needs <width>, <height>: {text!r}")
+    width, height = int(parts[0]), int(parts[1])
+    if width < 640 or height < 480:
+        raise ValueError(f"window_size below 640 x 480: {text!r}")
+    return width, height
+
+
+def write_window_size(perf_path: Path, base: bytes | None, size: tuple[int, int]) -> None:
+    """Writes PerfOptions.ini with `[Display] size` replaced by the run's window size (the rest of
+    the file as `base` has it; without a file only the [Display] section)."""
+    text = base.decode("latin1") if base is not None else ""
+    lines = text.splitlines()
+    out: list[str] = []
+    section = ""
+    written = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if section == "display" and not written:
+                out.append(f"size= {size[0]}, {size[1]}")
+                written = True
+            section = stripped[1:-1].strip().lower()
+        elif section == "display" and stripped.lower().split("=", 1)[0].strip() == "size":
+            if not written:
+                out.append(f"size= {size[0]}, {size[1]}")
+                written = True
+            continue
+        out.append(line)
+    if not written:
+        if section != "display":
+            out.append("[Display]")
+        out.append(f"size= {size[0]}, {size[1]}")
+    perf_path.parent.mkdir(parents=True, exist_ok=True)
+    perf_path.write_bytes(("\r\n".join(out) + "\r\n").encode("latin1"))
+
+
 def prepare_mp_user_dirs() -> None:
     """Fresh per-user folders for server and client; the client gets a copy of the owner's
     PerfOptions.ini (read only), so it renders as in single-player runs."""
@@ -2130,7 +2172,12 @@ def run_scenario(
         mp_character_name(mp_character.read_text(encoding="latin1"))
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
-    data_files = resolve_data_files(scenario_path, parsed["data_files"])
+    # --set data_files=off: the run with the game's own data (no data_file / data_append /
+    # data_prepend of the scenario), for a comparison with the stock data.
+    data_entries = parsed["data_files"]
+    if probe_meta.get("data_files", "").strip().lower() == "off":
+        data_entries = []
+    data_files = resolve_data_files(scenario_path, data_entries)
     ini_lines: list[tuple[str, str]] = parsed["ini_lines"]
     # --set freelancer_ini=off: the run without the scenario's freelancer_ini lines.
     if probe_meta.get("freelancer_ini", "").strip().lower() == "off":
@@ -2225,6 +2272,8 @@ def run_scenario(
         perf_backup = perf_path.read_bytes() if perf_path.is_file() else None
         autosave_backup = autosave_path.read_bytes() if autosave_path.is_file() else None
     staged_save_path: Path | None = None
+
+    window_size = parse_window_size(probe_meta.get("window_size"))
 
     max_seconds = float(probe_meta.get("max_seconds", "35"))
     if max_seconds > MAX_RUN_SECONDS:
@@ -2325,8 +2374,16 @@ def run_scenario(
             staged_save_path = sp_dir / staged_save_name
             shutil.copy2(save_src, staged_save_path)
 
+        if window_size is not None and server is None:
+            write_window_size(perf_path, perf_backup, window_size)
+
         if server is not None:
             prepare_mp_user_dirs()
+            if window_size is not None:
+                client_perf = mp_user_data_dir(MP_CLIENT_USER_DIR) / "PerfOptions.ini"
+                write_window_size(client_perf,
+                                  client_perf.read_bytes() if client_perf.is_file() else None,
+                                  window_size)
             if mp_character is not None:
                 stage_mp_character(mp_character)
             server.start()

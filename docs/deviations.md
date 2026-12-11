@@ -49,7 +49,9 @@ The decomp does this:
 - The world positions of those windows do not change. While a window is drawn, updated or receives the mouse (Win3D bypasses in `Win3D.cpp`), the Win3D camera `DAT_0067dbf8` is shifted (`src/Freelancer/Client/Space/HUD/WidescreenHUDShiftScope.cpp`). Meshes, Project/Unproject and mouse rays therefore agree at any depth. Centred children (`SpecialModeText*`, `ScaledBackground`) are not shifted.
 - The level of detail of models (`RendComp`, `src/Engine/RendComp/RenderManager.cpp`) is picked with the tangent of the camera's stored 4:3 half-angle when its frustum is widened, so a wide screen picks the levels of detail a 4:3 screen of the same height picks.
 
-<!-- media: the same space scene on a 16:9 screen in the original (cropped 4:3 picture) and in the decomp (Hor+ picture, corner HUD at the edges) -->
+![The same space scene near Planet Manhattan at 1200 x 900 and at 1600 x 900: the 16:9 picture shows the same height of the scene with more of the planet and space at both sides, and its corner HUD windows sit at the screen edges](media/deviations/widescreen_pair.png)
+
+The decomp at 4:3 (1200 × 900, left) and at 16:9 (1600 × 900, right), the same moment: the vertical view is the same, the 16:9 picture adds space at both sides. The original on a 16:9 screen keeps the horizontal view of the 4:3 picture and loses its top and bottom.
 
 Known limits:
 
@@ -99,7 +101,9 @@ Without a `decomp_extended.ini`, or without these keys in it, the decomp uses th
 - The total sound elements slider goes up to 120 sounds instead of 32: `[Sound] sound_elements_max = 32`.
 - The first start without saved options rates every CPU as fast and skips the CPU speed test: `[Graphics] defaults_by_cpu_speed = true`.
 
-<!-- media: one base interior with the original's graphics defaults and with the decomp's (anti-aliasing, anisotropic and trilinear filtering) -->
+![Newark Station's tower and docking deck seen at a steep angle: on the right the panels of the tower and the deck's side keep their fine lines, on the left they are blurred](media/deviations/graphics_defaults_pair.png)
+
+Newark Station from 700 m with the original's values of the filtering and detail keys (left) and the decomp's defaults (right): anisotropic and trilinear filtering keep the texture detail of surfaces seen at a steep angle. Anti-aliasing is not in either picture: the pictures are read back from the frame, which needs a back buffer without multisampling.
 
 None of these keys has to match between client and server; each one changes only the client that reads it.
 
@@ -112,7 +116,11 @@ Module: freelancer.exe (`src/Freelancer/Client/Space/SceneObjDraw.cpp`, `StarSys
 **Decomp.** The array holds 8 entries and the count is the key. Hardware transform-and-lighting devices commonly report 8 for Direct3D 9's fixed-function lighting (`MaxActiveLights`); the client has no access to the device's figure, so 8 is the upper bound of the key.
 **Why.** Dynamic lights of effects (weapon bolts, explosions) light nearby objects also near planets and stations, where the original leaves them out. Stock explosions then light nearby objects in systems with four light sources.
 
-<!-- media: an explosion near a station in Li01 with object_light_count = 4 and with 8 -->
+![The player's ship inside the Badlands, the same frame twice just after six ships exploded around it: the left ship and debris are dark, the right ones lit orange](media/deviations/object_lights_pair.png)
+
+Six ships explode 30 m around the player's ship inside the Badlands of New York: `object_light_count = 4` (left) and 8 (right).
+
+See the guide [Object lights and beam lights](architecture/object-lights-and-beam-lights.md).
 
 ## Fixes on by default
 
