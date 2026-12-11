@@ -522,6 +522,10 @@ struct ProbeConfig {
     // ship_position_log = <ms>: `ship_pos` trace lines with the player ship's position every
     // that many real milliseconds, stamped with the wall clock (ShipPositionLogTick).
     int shipPositionLogMs = 0;
+    // rc_trace = true (server): `rc_begin` and `rc_set` trace lines for Server.dll's calls of
+    // PhySys::RCBegin and RCSet, the start and the samples of the copy of a player's ship
+    // (InstallRcTraceHooks).
+    bool rcTrace = false;
     // server_objects = true: the server writes the position of every ship into shared memory
     // each tick (ServerObjectsTick), which the client's markers and places read.
     bool serverObjects = false;
@@ -974,6 +978,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
     } else if (key == "ship_position_log") {
         const int ms = std::atoi(val.c_str());
         cfg.shipPositionLogMs = ms > 0 ? ms : 0;
+    } else if (key == "rc_trace") {
+        cfg.rcTrace = ParseBool(val, false);
     } else if (key == "server_objects") {
         cfg.serverObjects = ParseBool(val, false);
     } else if (key == "hold_updates") {
@@ -1166,7 +1172,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
                          act == "pair" || act == "client_report" || act == "window" || act == "ids_text" ||
-                         act == "server_window" || act == "interface") {
+                         act == "server_window" || act == "interface" || act == "receive_delay") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -2889,6 +2895,11 @@ bool DelayReceive(void* context, FnDpnMessageHandler original, const void* messa
     }
     DelayedReceive item = {};
     item.dueMs = WallClockMs() + g_Config.receiveDelayMs;
+    AcquireSRWLockShared(&g_DelayedReceiveLock);
+    if (!g_DelayedReceives.empty() && g_DelayedReceives.back().dueMs > item.dueMs) {
+        item.dueMs = g_DelayedReceives.back().dueMs;
+    }
+    ReleaseSRWLockShared(&g_DelayedReceiveLock);
     item.context = context;
     item.handler = original;
     std::memcpy(item.header, message, headerSize);
@@ -2922,7 +2933,14 @@ HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
         }
     }
     ReleaseSRWLockShared(&g_DpnHandlerLock);
-    if (type == kDpnMsgReceive && original != nullptr && g_Config.receiveDelayMs > 0 && g_ProbeRole == "client" &&
+    bool waiting = false;
+    if (type == kDpnMsgReceive && g_DelayedReceiveThread != nullptr) {
+        AcquireSRWLockShared(&g_DelayedReceiveLock);
+        waiting = !g_DelayedReceives.empty();
+        ReleaseSRWLockShared(&g_DelayedReceiveLock);
+    }
+    if (type == kDpnMsgReceive && original != nullptr && (g_Config.receiveDelayMs > 0 || waiting) &&
+        g_ProbeRole == "client" &&
         message != nullptr && DelayReceive(context, original, message)) {
         return S_OK;
     }
@@ -3434,12 +3452,21 @@ void TracePacket(const char* side, int receiver, const void* data, unsigned long
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
     const unsigned int id = PacketId(bytes, size);
-    char body[200];
+    char body[320];
     int n = std::snprintf(body, sizeof(body),
                           "\"event\":\"packet\",\"side\":\"%s\",\"to\":%d,\"id\":%u,\"size\":%lu,\"hash\":\"%08x\"",
                           side, receiver, id, size, bytes != nullptr ? Fnv1a(bytes, size) : 0u);
     if (id == kPacketUpdateObject && size >= 7 && n > 0 && n < static_cast<int>(sizeof(body))) {
-        std::snprintf(body + n, sizeof(body) - n, ",\"obj\":%u", PacketObjectId(bytes, size));
+        n += std::snprintf(body + n, sizeof(body) - n, ",\"obj\":%u", PacketObjectId(bytes, size));
+    }
+    // The whole UPDATEOBJECT: the position (bytes 7 to 18) and the timestamp (bytes 24 to 27).
+    if (id == kPacketUpdateObject && size >= 28 && n > 0 && n < static_cast<int>(sizeof(body))) {
+        float pos[3] = {};
+        float stamp = 0.0f;
+        std::memcpy(pos, bytes + 7, sizeof(pos));
+        std::memcpy(&stamp, bytes + 24, sizeof(stamp));
+        std::snprintf(body + n, sizeof(body) - n, ",\"pos\":[%.2f,%.2f,%.2f],\"ts\":%.4f,\"wall_ms\":%.3f",
+                      pos[0], pos[1], pos[2], stamp, WallClockMs());
     }
     WriteTraceLine(body);
 }
@@ -7748,6 +7775,66 @@ void InstallMissileHooks(HMODULE serverDll) {
     WriteLogLine(msg);
 }
 
+// rc_trace = true (server): Server.dll's calls of PhySys::RCBegin (CSrvGameObject::EnterSystem:
+// a player's ship enters a system as a copy, seeded with the server's position and velocity)
+// and PhySys::RCSet (CStarSystem::SPObjUpdate: a position report of the owner) as `rc_begin`
+// (`id`, `pos`, `vel`) and `rc_set` (`id`, `pos`, `ts`, the report's timestamp) trace lines with
+// the wall clock.
+using FnRcBegin = void(__cdecl*)(void* object, const float* pos, const float* vel, const float* orient,
+                                 const float* angular);
+using FnRcSet = void(__cdecl*)(void* object, const float* pos, const float* orient, double time);
+FnRcBegin g_RealRcBegin = nullptr;
+FnRcSet g_RealRcSet = nullptr;
+FnSimpleGetId g_RcGetId = nullptr;
+
+unsigned int RcObjectId(void* object) {
+    if (object == nullptr || g_RcGetId == nullptr) {
+        return 0;
+    }
+    __try {
+        const unsigned int* id = g_RcGetId(object, nullptr);
+        return id != nullptr ? *id : 0u;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+}
+
+void __cdecl HookRcBegin(void* object, const float* pos, const float* vel, const float* orient,
+                         const float* angular) {
+    char msg[260];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"rc_begin\",\"id\":%u,\"wall_ms\":%.3f,\"pos\":[%.2f,%.2f,%.2f],\"vel\":[%.2f,%.2f,%.2f]",
+                  RcObjectId(object), WallClockMs(), pos[0], pos[1], pos[2], vel[0], vel[1], vel[2]);
+    WriteTraceLine(msg);
+    g_RealRcBegin(object, pos, vel, orient, angular);
+}
+
+void __cdecl HookRcSet(void* object, const float* pos, const float* orient, double time) {
+    char msg[260];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"rc_set\",\"id\":%u,\"wall_ms\":%.3f,\"pos\":[%.2f,%.2f,%.2f],\"ts\":%.4f",
+                  RcObjectId(object), WallClockMs(), pos[0], pos[1], pos[2], time);
+    WriteTraceLine(msg);
+    g_RealRcSet(object, pos, orient, time);
+}
+
+void InstallRcTraceHooks(HMODULE serverDll) {
+    HMODULE common = GetModuleHandleA("common.dll");
+    if (common != nullptr) {
+        g_RcGetId = reinterpret_cast<FnSimpleGetId>(GetProcAddress(common, "?GetID@CSimple@@QBEABIXZ"));
+    }
+    const bool begin = PatchModuleIat(serverDll, "Common.dll",
+                                      "?RCBegin@PhySys@@YAXPAUCSimple@@ABVVector@@1ABVQuaternion@@1@Z",
+                                      reinterpret_cast<void*>(&HookRcBegin),
+                                      reinterpret_cast<void**>(&g_RealRcBegin));
+    const bool set = PatchModuleIat(serverDll, "Common.dll",
+                                    "?RCSet@PhySys@@YAXPAUCSimple@@ABVVector@@ABVQuaternion@@N@Z",
+                                    reinterpret_cast<void*>(&HookRcSet), reinterpret_cast<void**>(&g_RealRcSet));
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"rc_trace_hooks\",\"begin\":%s,\"set\":%s,\"get_id\":%s",
+                  begin ? "true" : "false", set ? "true" : "false", g_RcGetId != nullptr ? "true" : "false");
+    WriteLogLine(msg);
+}
+
 // The frame's `missile_frame` line and the `missile_end` of every missile that is gone.
 void TraceMissileFrame() {
     LARGE_INTEGER now = {};
@@ -9615,6 +9702,8 @@ void ShipPositionLogTick() {
         return;
     }
     float pos[3] = {};
+    float vel[3] = {};
+    bool hasVel = false;
     unsigned int id = 0;
     if (g_ProbeRole == "client") {
         if (!ReadClientShipPosition(pos)) {
@@ -9626,16 +9715,22 @@ void ShipPositionLogTick() {
             g_TraceFns.getLocation(id, pos, rot) != 0) {
             return;
         }
+        float angular[3] = {};
+        hasVel = g_TraceFns.getMotion != nullptr && g_TraceFns.getMotion(id, vel, angular) == 0;
     }
     s_Last = now;
     FILETIME ft = {};
     GetSystemTimePreciseAsFileTime(&ft);
     const unsigned long long ticks = (static_cast<unsigned long long>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
     const double wallMs = static_cast<double>(ticks / 10ULL - 11644473600000000ULL) / 1000.0;
-    char msg[200];
-    std::snprintf(msg, sizeof(msg), "\"event\":\"ship_pos\",\"side\":\"%s\",\"id\":%u,\"wall_ms\":%.3f,"
-                  "\"pos\":[%.2f,%.2f,%.2f]",
-                  g_ProbeRole == "client" ? "client" : "server", id, wallMs, pos[0], pos[1], pos[2]);
+    char msg[260];
+    int n = std::snprintf(msg, sizeof(msg), "\"event\":\"ship_pos\",\"side\":\"%s\",\"id\":%u,\"wall_ms\":%.3f,"
+                          "\"pos\":[%.2f,%.2f,%.2f]",
+                          g_ProbeRole == "client" ? "client" : "server", id, wallMs, pos[0], pos[1], pos[2]);
+    // The server's copy: its velocity (pub::SpaceObj::GetMotion).
+    if (hasVel && n > 0 && n < static_cast<int>(sizeof(msg))) {
+        std::snprintf(msg + n, sizeof(msg) - n, ",\"vel\":[%.2f,%.2f,%.2f]", vel[0], vel[1], vel[2]);
+    }
     WriteTraceLine(msg);
 }
 
@@ -11040,6 +11135,8 @@ void InstallContentHooks();
 void InstallMissileHooks(HMODULE serverDll);
 void MissileTick();
 bool g_MissileHooksTried = false;
+void InstallRcTraceHooks(HMODULE serverDll);
+bool g_RcTraceHooksTried = false;
 
 // One server frame (server role): the frame count, Content.dll's trace hooks once Server.dll
 // has loaded it, the trace sample, the missile trace and test, and the watchdog from the first
@@ -11058,6 +11155,13 @@ void ServerTick() {
         if (serverDll != nullptr) {
             g_MissileHooksTried = true;
             InstallMissileHooks(serverDll);
+        }
+    }
+    if (!g_RcTraceHooksTried && g_Config.rcTrace) {
+        HMODULE serverDll = GetModuleHandleA("server.dll");
+        if (serverDll != nullptr) {
+            g_RcTraceHooksTried = true;
+            InstallRcTraceHooks(serverDll);
         }
     }
     MissileTick();
@@ -20830,6 +20934,16 @@ void RunSceneStep(const ProbeStep& step) {
         a.margin = ToLower(StepValue(step, "margin", a.margin ? "true" : "false")) == "true";
         WriteLogLine("\"event\":\"annotate\",\"step\":" + std::to_string(step.order) + ",\"title\":\"" +
                      JsonEscape(a.title) + "\",\"legend\":" + std::to_string(a.legend.size()));
+        return;
+    }
+    if (action == "receive_delay") {
+        // ms = <n> (a multiplayer client): from now on every received message reaches the game
+        // that much later (receive_delay_ms). A message is never handed on before one that came
+        // earlier: with a shorter delay than before, the ones still waiting go first.
+        const int ms = std::atoi(StepValue(step, "ms", "0").c_str());
+        g_Config.receiveDelayMs = ms > 0 ? ms : 0;
+        WriteLogLine("\"event\":\"receive_delay_step\",\"step\":" + std::to_string(step.order) + ",\"ms\":" +
+                     std::to_string(g_Config.receiveDelayMs));
         return;
     }
     if (action == "interface") {

@@ -274,7 +274,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 
 :::media media/ship-anatomy/wing_after_annotated.png
 caption: Afterwards: the cap li_elite_dmg_port_wing_cap at DpPortwing, and the weapons list down from six entries to five
-alt: The Defender from the port side without its port wing, a callout on the cap
+alt: The Defender from the port side without its port wing, a callout on the cap, the wing drifting away below and a yellow frame round the weapons list with five entries
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 :::
 

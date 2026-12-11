@@ -130,8 +130,8 @@ What this means in flight:
 - A newly created ship has no sample in its prediction, which then stands at the origin of the system, so the client sends its first update on the first frame.
 
 :::media media/netcode-ship-updates/update_timeline_pair.png
-caption: When the client sends an update, from above: the same 50 s of flight south from Planet Manhattan (15 s straight, 10 s with a steering key held, 15 s straight, engine kill on and off 5 s apart), a dot where each update left. Left, a build without pacing: 19 updates, up to 9.9 s apart in straight flight and bunched where the course changes. Right, the decomp's paced client: 34 updates, 2.0 s apart in straight flight
-alt: Two top-down views of the same dotted track; on the left few yellow dots labelled 5.0 s and 9.9 s with clusters at the bends, on the right evenly spaced dots labelled 2.0 s with clusters at the bends
+caption: When the client sends an update, from above: the same 50 s of flight south from Planet Manhattan (15 s straight, 10 s with a steering key held, 15 s straight, engine kill on and off 5 s apart), a dot where each update left. Left, a build without pacing: 19 updates, up to 7.8 s apart in straight flight and bunched where the course changes. Right, the decomp's paced client: 34 updates, 2.0 s apart in straight flight
+alt: Two tall top-down views of the same dotted track with a 500 m bar; on the left few yellow dots labelled 5.0 s, 7.3 s and 7.8 s with clusters at the bend, on the right evenly spaced dots labelled 2.0 s with clusters at the bend
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
 :::
 
@@ -271,8 +271,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 The player's own ship is not affected: it moves by the client's own physics, and the server corrects nothing.
 
 :::media media/netcode-ship-updates/latency_pair.png
-caption: The same scene in two runs: left at loopback latency, where the client draws NPC ships 2 to 4 m behind the server's positions; right with 250 ms added to every message the client receives, where two ships at about 110 m/s are drawn 25 m and 31 m behind
-alt: Two views of NPC ships near a planet; on the left the green and red boxes nearly coincide, on the right red lines of 25 m and 31 m lead from each ship to its red box ahead
+caption: One NPC ship, followed by the same camera in one run: left at loopback latency, where the client draws it 3.9 m behind the position the server holds for it; right 5.5 s after 250 ms were added to every message the client receives, where it is drawn 40 m behind. The row below magnifies the ship
+alt: Two views of the same small ship in flight with a magnified row below; on the left the green and red boxes nearly coincide with a 3.9 m label, on the right a red line of 40 m leads from the ship to a red box ahead of it
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 

@@ -140,8 +140,8 @@ The menu screens made of `PAGE_*` page files (server list, character selection a
 The frames show where each element's box lies, the hit area of a text button included. The frame is drawn before the element's own visibility tests, so hidden elements get a frame as well. On the server list page the frames appear round the buttons, the server description box and the list area; the page's titles and column headings show none.
 
 :::media media/dormant-features/layout_frames_pair.png
-caption: The server list page: left stock, right with [Developer] menu_layout_frames. Red frames lie round the buttons, the server description box and the list area; the titles and column headings of this page get none
-alt: The multiplayer server list page twice; on the right thin red rectangles outline the Main Menu, Set Filter, Refresh List and Connect buttons, the server description box and the server table
+caption: The server list page: left stock, right with [Developer] menu_layout_frames. Red frames lie round the buttons, the server description box and the list area; the titles and column headings of this page get none. The row below magnifies the lower left of both pages
+alt: The multiplayer server list page twice with a magnified row below; in the magnified right half thin red rectangles outline the Main Menu button, the server description box and the corner of the server table, in the left half there are none
 symbols: [UIPageDrawLayoutFrame, CUITextMsgButton::Draw]
 recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
 :::
