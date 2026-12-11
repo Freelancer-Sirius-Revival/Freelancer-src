@@ -497,6 +497,21 @@ struct ProbeConfig {
     // is made invulnerable (KeepPlayerInvulnerable).
     bool randomPopulationOff = false;
     bool playerInvulnerable = false;
+    // solar_spawn = true: the server role (or single player) spawns a solar in front of the first
+    // player's ship as a random mission does (SolarSpawnTick). projectile_count = true (implied by
+    // solar_spawn): every role counts the beams it creates per owner (CBeam Init hook).
+    bool solarSpawn = false;
+    bool projectileCount = false;
+    std::string solarSpawnArch = "wplatform";
+    std::string solarSpawnLoadout = "weapon_platform_li_01";
+    std::string solarSpawnNickname = "probe_wplatform_01";
+    std::string solarSpawnFaction = "fc_x_grp";
+    int solarSpawnHitPts = 1600;
+    double solarSpawnDistance = 500.0;      // metres in front of the ship
+    double solarSpawnSide = 0.0;            // metres along the ship's x axis
+    double solarSpawnSpeed = 5.0;           // the ship's speed below which the solar comes
+    double solarSpawnWait = 20.0;           // real seconds after the launch at the latest
+    double solarSpawnSeconds = 30.0;        // real seconds from the spawn to solar_test_done
     // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global read from the
     // module's PDB address every frame (ReadValuesTick).
     struct ReadValue {
@@ -886,6 +901,30 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.randomPopulationOff = !ParseBool(val, true);
     } else if (key == "player_invulnerable") {
         cfg.playerInvulnerable = ParseBool(val, false);
+    } else if (key == "solar_spawn") {
+        cfg.solarSpawn = ParseBool(val, false);
+    } else if (key == "projectile_count") {
+        cfg.projectileCount = ParseBool(val, false);
+    } else if (key == "solar_spawn_arch") {
+        cfg.solarSpawnArch = val;
+    } else if (key == "solar_spawn_loadout") {
+        cfg.solarSpawnLoadout = val;
+    } else if (key == "solar_spawn_nickname") {
+        cfg.solarSpawnNickname = val;
+    } else if (key == "solar_spawn_faction") {
+        cfg.solarSpawnFaction = val;
+    } else if (key == "solar_spawn_hitpts") {
+        cfg.solarSpawnHitPts = std::atoi(val.c_str());
+    } else if (key == "solar_spawn_distance") {
+        cfg.solarSpawnDistance = std::atof(val.c_str());
+    } else if (key == "solar_spawn_side") {
+        cfg.solarSpawnSide = std::atof(val.c_str());
+    } else if (key == "solar_spawn_speed") {
+        cfg.solarSpawnSpeed = std::atof(val.c_str());
+    } else if (key == "solar_spawn_wait") {
+        cfg.solarSpawnWait = std::atof(val.c_str());
+    } else if (key == "solar_spawn_seconds") {
+        cfg.solarSpawnSeconds = std::atof(val.c_str());
     } else if (key == "read_value") {
         std::vector<std::string> parts;
         size_t start = 0;
@@ -3135,6 +3174,7 @@ std::vector<void*> g_PacketReceivers;
 volatile LONG g_PacketCount = 0;
 
 void WriteTraceLine(const std::string& body);
+void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
 
 uint32_t Fnv1a(const unsigned char* data, unsigned long size) {
     uint32_t hash = 2166136261u;
@@ -3170,6 +3210,7 @@ bool __fastcall HookDpProxySend(void* self, void* unused, void* data, unsigned l
     const int receiver = static_cast<int>(known - g_PacketReceivers.begin()) + 1;
     ReleaseSRWLockExclusive(&g_PacketLock);
     TracePacket("server", receiver, data, size);
+    NoteSolarPacket(static_cast<const unsigned char*>(data), size);
     return g_RealDpProxySend(self, unused, data, size);
 }
 
@@ -7560,6 +7601,406 @@ void KeepPlayerInvulnerable() {
     CountGameEvent("player_invulnerable");
 }
 
+// ---------------------------------------------------------------------------
+// Spawned solar test (solar_spawn) and projectile counts per owner (projectile_count)
+// ---------------------------------------------------------------------------
+//
+// solar_spawn = true (the server role and single player): once the first player's ship is in
+// space and slower than solar_spawn_speed m/s, at the latest solar_spawn_wait real seconds after
+// the launch, the server spawns a solar with the calls of a random mission's solar
+// (CRmRuntimeMachine::SpawnSolar): pub::Reputation::Alloc, SetAffiliation with
+// solar_spawn_faction and SetAttitude -1 towards the player's reputation (pub::Player::GetRep);
+// pub::SpaceObj::CreateSolar with solar_spawn_arch, solar_spawn_loadout, solar_spawn_hitpts and
+// the nickname solar_spawn_nickname, solar_spawn_distance metres ahead of the ship along its
+// flight (along its nose when it is at rest) and solar_spawn_side metres along its x axis;
+// pub::AI::SubmitState with a
+// CSetPersonalityParams (state graph NOTHING as LEADER, SetPersonality with the default
+// Personality of Common.dll's constructor). Logged as `solar_spawn` with every result and the
+// object id. solar_spawn_seconds later `solar_test_done` has the server's beams of the solar,
+// the FIREWEAPON packets for it, the size of its CREATESOLAR packets and the player's hull and
+// shield at the spawn and at the end.
+// Packets (server role, from the packet hook): a CREATESOLAR (wire id 0x0242) or FIREWEAPON
+// (0x0102) whose object id, the dword after the id, is the solar's: `solar_create_packet` with
+// the size, and the count `solar_fireweapon` (first five logged).
+// projectile_count = true (and solar_spawn, every role): the Init entry of Common.dll's CBeam
+// vtable (CProjectile::Init, which CBeam does not override) is replaced; each beam is counted
+// under its owner id (CProjectile::CreateParms::OwnerID). The owner CreateID(solar_spawn_nickname)
+// counts as `solar_projectile` (first five logged). `projectile_summary` at the quit lists the
+// owners with their counts.
+
+using FnRepAlloc = int(__cdecl*)(int& rep, const void* name, const void* shortName);
+using FnRepSetAffiliation = int(__cdecl*)(const int& rep, const unsigned int& group);
+using FnRepSetAttitude = int(__cdecl*)(const int& rep, const int& other, float attitude);
+using FnPlayerGetRep = int(__cdecl*)(const unsigned int& player, int& rep);
+using FnCreateSolar = int(__cdecl*)(unsigned int& outId, const void* info);
+using FnSubmitState = int(__cdecl*)(unsigned int obj, void* op);
+using FnGetStateGraph = int(__cdecl*)(const char* name, int graphType);
+using FnThiscallNoArgs = void(__fastcall*)(void* self, void* edx);
+using FnCreateIdProbe = unsigned int(__cdecl*)(const char* name);
+using FnProjectileInit = void(__fastcall*)(void* self, void* edx, const void* parms);
+
+// pub::SpaceObj::SolarInfo (src/include/Server/SpaceObjInfo.h).
+struct MtSolarInfo {
+    unsigned int controllerId;
+    unsigned int solarArchId;
+    unsigned int systemId;
+    float position[3];
+    float orientation[9];
+    unsigned int loadoutId;
+    unsigned int costume[4];
+    unsigned int costumeAccessory[8];
+    int costumeAccessoryCount;
+    int vibeGroupId;
+    unsigned int voiceId;
+    unsigned int dockingBaseId;
+    unsigned char visitValue;
+    int hitPts;
+    char nickname[0x44];
+    unsigned int markPlayerId;
+};
+static_assert(sizeof(MtSolarInfo) == 208, "SolarInfo size");
+
+// CSetPersonalityParams (src/include/Common/DirectiveOps.h): CBaseOp (vtable, type, priority),
+// then these members; the embedded Personality follows. The buffer is larger than the struct.
+constexpr size_t kPersonalityParamsStateGraph = 0x0C;
+constexpr size_t kPersonalityParamsContentCallback = 0x10;
+constexpr size_t kPersonalityParamsDirectiveCallback = 0x14;
+constexpr size_t kPersonalityParamsSetPersonality = 0x18;
+// CProjectile::CreateParms::OwnerID: after the 0x5C bytes of CSimple::CreateParms.
+constexpr size_t kProjectileParmsOwner = 0x5C;
+
+enum class SolarSpawnState { WaitSpace, WaitSlow, Spawned, Done };
+
+struct SolarSpawnTest {
+    SolarSpawnState state = SolarSpawnState::WaitSpace;
+    ULONGLONG launchMs = 0;
+    ULONGLONG spawnMs = 0;
+    unsigned int objectId = 0;
+    float hullAtSpawn = -1.0f;
+    float shieldAtSpawn = -1.0f;
+};
+SolarSpawnTest g_SolarSpawn;
+
+struct ProjectileCounts {
+    bool hookTried = false;
+    FnProjectileInit realInit = nullptr;
+    unsigned int solarId = 0;  // CreateID(solar_spawn_nickname)
+    std::map<unsigned int, int> perOwner;
+    volatile LONG solarFireWeapon = 0;
+    volatile LONG solarCreatePackets = 0;
+    unsigned long solarCreateSize = 0;
+};
+ProjectileCounts g_Projectiles;
+
+unsigned int SolarSpawnObjectId() {
+    if (g_Projectiles.solarId != 0) {
+        return g_Projectiles.solarId;
+    }
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+    if (createId != nullptr) {
+        g_Projectiles.solarId = createId(g_Config.solarSpawnNickname.c_str());
+    }
+    return g_Projectiles.solarId;
+}
+
+void __fastcall HookProjectileInit(void* self, void* edx, const void* parms) {
+    const unsigned int owner = *reinterpret_cast<const unsigned int*>(
+        static_cast<const unsigned char*>(parms) + kProjectileParmsOwner);
+    EnterCriticalSection(&g_Lock);
+    const int count = ++g_Projectiles.perOwner[owner];
+    LeaveCriticalSection(&g_Lock);
+    if (count == 1) {
+        WriteLogLine("\"event\":\"projectile_owner\",\"owner\":" + std::to_string(owner) + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+    }
+    if (owner != 0 && owner == SolarSpawnObjectId()) {
+        CountGameEvent("solar_projectile");
+        if (count <= 5) {
+            WriteLogLine("\"event\":\"solar_projectile\",\"owner\":" + std::to_string(owner) + ",\"n\":" +
+                         std::to_string(count) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        }
+    }
+    g_Projectiles.realInit(self, edx, parms);
+}
+
+void InstallProjectileCount() {
+    if (g_Projectiles.hookTried || !(g_Config.projectileCount || g_Config.solarSpawn)) {
+        return;
+    }
+    HMODULE common = GetModuleHandleA("common.dll");
+    if (common == nullptr) {
+        return;
+    }
+    g_Projectiles.hookTried = true;
+    void* const init = reinterpret_cast<void*>(GetProcAddress(common, "?Init@CProjectile@@UAEXABUCreateParms@1@@Z"));
+    void** const vtable = reinterpret_cast<void**>(GetProcAddress(common, "??_7CBeam@@6B@"));
+    int slot = -1;
+    for (int i = 0; init != nullptr && vtable != nullptr && i < 64; ++i) {
+        if (vtable[i] == init) {
+            slot = i;
+            break;
+        }
+    }
+    bool ok = false;
+    DWORD oldProtect = 0;
+    if (slot >= 0 && VirtualProtect(&vtable[slot], sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+        g_Projectiles.realInit = reinterpret_cast<FnProjectileInit>(vtable[slot]);
+        vtable[slot] = reinterpret_cast<void*>(&HookProjectileInit);
+        DWORD ignored = 0;
+        VirtualProtect(&vtable[slot], sizeof(void*), oldProtect, &ignored);
+        ok = true;
+    }
+    WriteLogLine(std::string("\"event\":\"projectile_hook\",\"ok\":") + (ok ? "true" : "false") + ",\"slot\":" +
+                 std::to_string(slot) + ",\"solar_id\":" + std::to_string(SolarSpawnObjectId()));
+}
+
+void LogProjectileSummary() {
+    if (!g_Projectiles.hookTried) {
+        return;
+    }
+    std::string owners;
+    EnterCriticalSection(&g_Lock);
+    for (const auto& entry : g_Projectiles.perOwner) {
+        owners += (owners.empty() ? "" : ",") + std::string("[") + std::to_string(entry.first) + "," +
+                  std::to_string(entry.second) + "]";
+    }
+    const auto solar = g_Projectiles.perOwner.find(g_Projectiles.solarId);
+    const int solarCount = solar == g_Projectiles.perOwner.end() ? 0 : solar->second;
+    LeaveCriticalSection(&g_Lock);
+    WriteLogLine("\"event\":\"projectile_summary\",\"solar_id\":" + std::to_string(g_Projectiles.solarId) +
+                 ",\"solar\":" + std::to_string(solarCount) + ",\"owners\":[" + owners + "],\"frame\":" +
+                 std::to_string(g_TotalFrames));
+}
+
+// Server role: a packet to a client that names the spawned solar.
+void NoteSolarPacket(const unsigned char* bytes, unsigned long size) {
+    if (!g_Config.solarSpawn || bytes == nullptr || size < 6) {
+        return;
+    }
+    const unsigned int id = static_cast<unsigned int>(bytes[0] | (bytes[1] << 8));
+    if (id != 0x0242 && id != 0x0102) {
+        return;
+    }
+    unsigned int objectId = 0;
+    std::memcpy(&objectId, bytes + 2, 4);
+    if (objectId == 0 || objectId != SolarSpawnObjectId()) {
+        return;
+    }
+    if (id == 0x0242) {
+        InterlockedIncrement(&g_Projectiles.solarCreatePackets);
+        g_Projectiles.solarCreateSize = size;
+        WriteGameEvent("\"event\":\"solar_create_packet\",\"object\":" + std::to_string(objectId) + ",\"size\":" +
+                       std::to_string(size) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("solar_create_packet");
+        return;
+    }
+    const LONG count = InterlockedIncrement(&g_Projectiles.solarFireWeapon);
+    CountGameEvent("solar_fireweapon");
+    if (count <= 5) {
+        WriteLogLine("\"event\":\"solar_fireweapon\",\"object\":" + std::to_string(objectId) + ",\"n\":" +
+                     std::to_string(count) + ",\"size\":" + std::to_string(size) + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+    }
+}
+
+void ReadShipHealth(unsigned int ship, float& hull, float& shield) {
+    hull = -1.0f;
+    shield = -1.0f;
+    float maximum = 0.0f;
+    bool up = false;
+    if (ship == 0 || g_TraceFns.getHealth == nullptr || g_TraceFns.getHealth(ship, hull, maximum) != 0) {
+        hull = -1.0f;
+    }
+    if (ship == 0 || g_TraceFns.getShieldHealth == nullptr ||
+        g_TraceFns.getShieldHealth(ship, shield, maximum, up) != 0) {
+        shield = -1.0f;
+    }
+}
+
+// The spawn of the section comment; false when an export is missing or a call fails.
+bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int system) {
+    HMODULE server = GetModuleHandleA("server.dll");
+    HMODULE common = GetModuleHandleA("common.dll");
+    const auto repAlloc = reinterpret_cast<FnRepAlloc>(GetProcAddress(server, "?Alloc@Reputation@pub@@YAHAAHABUFmtStr@@1@Z"));
+    const auto repSetAffiliation = reinterpret_cast<FnRepSetAffiliation>(
+        GetProcAddress(server, "?SetAffiliation@Reputation@pub@@YAHABHABI@Z"));
+    const auto repSetAttitude = reinterpret_cast<FnRepSetAttitude>(
+        GetProcAddress(server, "?SetAttitude@Reputation@pub@@YAHABH0M@Z"));
+    const auto playerGetRep = reinterpret_cast<FnPlayerGetRep>(GetProcAddress(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
+    const auto repGetGroup = reinterpret_cast<FnIdByName>(
+        GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+    const auto createSolar = reinterpret_cast<FnCreateSolar>(
+        GetProcAddress(server, "?CreateSolar@SpaceObj@pub@@YAHAAIABUSolarInfo@12@@Z"));
+    const auto submitState = reinterpret_cast<FnSubmitState>(
+        GetProcAddress(server, "?SubmitState@AI@pub@@YA?AW4OpRtype@12@IPAVCBaseOp@12@@Z"));
+    const auto getStateGraph = reinterpret_cast<FnGetStateGraph>(
+        GetProcAddress(common, "?GetStateGraph@StateGraph@pub@@YAHPBDW4Type@12@@Z"));
+    const auto paramsCtor = reinterpret_cast<FnThiscallNoArgs>(
+        GetProcAddress(common, "??0CSetPersonalityParams@AI@pub@@QAE@XZ"));
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(GetProcAddress(common, "?CreateID@@YAIPBD@Z"));
+    if (!repAlloc || !repSetAffiliation || !repSetAttitude || !playerGetRep || !repGetGroup || !createSolar || !submitState ||
+        !getStateGraph || !paramsCtor || !createId) {
+        WriteGameEvent("\"event\":\"solar_spawn\",\"ok\":false,\"detail\":\"exports\"");
+        return false;
+    }
+    float shipPos[3] = {};
+    float rot[9] = {};
+    if (g_TraceFns.getLocation(ship, shipPos, rot) != 0) {
+        return false;
+    }
+
+    // FmtStr: list head, mad-lib id, 14 counters; all zero is the empty string.
+    unsigned char emptyName[24] = {};
+    int rep = 0;
+    const int allocResult = repAlloc(rep, emptyName, emptyName);
+    unsigned int group = 0;
+    const int groupResult = repGetGroup(group, g_Config.solarSpawnFaction.c_str());
+    const int affiliationResult = groupResult == 0 ? repSetAffiliation(rep, group) : -1;
+    int playerRep = 0;
+    const int getRepResult = playerGetRep(playerId, playerRep);
+    const int attitudeResult = getRepResult == 0 ? repSetAttitude(rep, playerRep, -1.0f) : -1;
+
+    // Ahead along the ship's flight (its nose when it is at rest), then sideways along its x axis.
+    double forward[3] = {-rot[2], -rot[5], -rot[8]};
+    const double side[3] = {rot[0], rot[3], rot[6]};
+    float linear[3] = {};
+    float angular[3] = {};
+    if (g_TraceFns.getMotion != nullptr && g_TraceFns.getMotion(ship, linear, angular) == 0) {
+        const double speed = std::sqrt(linear[0] * linear[0] + linear[1] * linear[1] + linear[2] * linear[2]);
+        if (speed > 1.0) {
+            for (int axis = 0; axis < 3; ++axis) {
+                forward[axis] = linear[axis] / speed;
+            }
+        }
+    }
+    MtSolarInfo info = {};
+    info.solarArchId = createId(g_Config.solarSpawnArch.c_str());
+    info.loadoutId = createId(g_Config.solarSpawnLoadout.c_str());
+    info.systemId = system;
+    for (int axis = 0; axis < 3; ++axis) {
+        info.position[axis] = static_cast<float>(shipPos[axis] + g_Config.solarSpawnDistance * forward[axis] +
+                                                 g_Config.solarSpawnSide * side[axis]);
+    }
+    info.orientation[0] = info.orientation[4] = info.orientation[8] = 1.0f;
+    info.vibeGroupId = rep;
+    info.hitPts = g_Config.solarSpawnHitPts;
+    strncpy_s(info.nickname, g_Config.solarSpawnNickname.c_str(), _TRUNCATE);
+    unsigned int objectId = 0;
+    const int createResult = createSolar(objectId, &info);
+
+    int stateResult = -1;
+    int stateGraph = -1;
+    if (createResult == 0) {
+        alignas(16) static unsigned char params[0x4000];
+        std::memset(params, 0, sizeof(params));
+        paramsCtor(params, nullptr);
+        stateGraph = getStateGraph("NOTHING", 0);  // pub::StateGraph::LEADER
+        std::memcpy(params + kPersonalityParamsStateGraph, &stateGraph, 4);
+        std::memset(params + kPersonalityParamsContentCallback, 0, 4);
+        std::memset(params + kPersonalityParamsDirectiveCallback, 0, 4);
+        params[kPersonalityParamsSetPersonality] = 1;
+        stateResult = submitState(objectId, params);
+    }
+    g_SolarSpawn.objectId = createResult == 0 ? objectId : 0;
+    ReadShipHealth(ship, g_SolarSpawn.hullAtSpawn, g_SolarSpawn.shieldAtSpawn);
+    const bool ok = allocResult == 0 && affiliationResult == 0 && attitudeResult == 0 && createResult == 0 &&
+                    stateResult == 0;
+    char msg[640];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"solar_spawn\",\"ok\":%s,\"object\":%u,\"expected_id\":%u,\"arch\":\"%s\",\"loadout\":\"%s\","
+                  "\"pos\":[%.1f,%.1f,%.1f],\"ship_pos\":[%.1f,%.1f,%.1f],\"rep\":%d,\"player_rep\":%d,\"alloc\":%d,"
+                  "\"group\":%d,\"affiliation\":%d,\"get_rep\":%d,\"attitude\":%d,\"create\":%d,\"state_graph\":%d,\"submit_state\":%d,"
+                  "\"hull\":%.1f,\"shield\":%.1f,\"frame\":%d",
+                  ok ? "true" : "false", objectId, SolarSpawnObjectId(), g_Config.solarSpawnArch.c_str(),
+                  g_Config.solarSpawnLoadout.c_str(), info.position[0], info.position[1], info.position[2], shipPos[0],
+                  shipPos[1], shipPos[2], rep, playerRep, allocResult, groupResult, affiliationResult, getRepResult, attitudeResult,
+                  createResult, stateGraph, stateResult, g_SolarSpawn.hullAtSpawn, g_SolarSpawn.shieldAtSpawn,
+                  g_TotalFrames);
+    WriteGameEvent(msg);
+    CountGameEvent("solar_spawn");
+    return ok;
+}
+
+void SolarSpawnTick() {
+    if (!g_Config.solarSpawn || g_SolarSpawn.state == SolarSpawnState::Done || !ResolveTraceExports()) {
+        return;
+    }
+    const unsigned int playerId = GamePlayerId();
+    unsigned int ship = 0;
+    unsigned int system = 0;
+    unsigned int base = 0;
+    if (g_TraceFns.getShip(playerId, ship) != 0) {
+        ship = 0;
+    }
+    if (g_TraceFns.getSystem(playerId, system) != 0) {
+        system = 0;
+    }
+    if (g_TraceFns.getBase(playerId, base) != 0) {
+        base = 0;
+    }
+    const ULONGLONG nowMs = GetTickCount64();
+    switch (g_SolarSpawn.state) {
+    case SolarSpawnState::WaitSpace:
+        if (ship != 0 && base == 0) {
+            g_SolarSpawn.state = SolarSpawnState::WaitSlow;
+            g_SolarSpawn.launchMs = nowMs;
+        }
+        break;
+    case SolarSpawnState::WaitSlow: {
+        if (ship == 0 || base != 0) {
+            g_SolarSpawn.state = SolarSpawnState::WaitSpace;
+            break;
+        }
+        float linear[3] = {};
+        float angular[3] = {};
+        double speed = 1.0e9;
+        if (g_TraceFns.getMotion != nullptr && g_TraceFns.getMotion(ship, linear, angular) == 0) {
+            speed = std::sqrt(linear[0] * linear[0] + linear[1] * linear[1] + linear[2] * linear[2]);
+        }
+        // At least 2 s after the launch: the launch sequence still moves the ship at first.
+        const bool settled = nowMs - g_SolarSpawn.launchMs > 2000 && speed < g_Config.solarSpawnSpeed;
+        const bool late = nowMs - g_SolarSpawn.launchMs > static_cast<ULONGLONG>(g_Config.solarSpawnWait * 1000.0);
+        if (!settled && !late) {
+            break;
+        }
+        g_SolarSpawn.spawnMs = nowMs;
+        SpawnTestSolar(playerId, ship, system);
+        g_SolarSpawn.state = g_SolarSpawn.objectId != 0 ? SolarSpawnState::Spawned : SolarSpawnState::Done;
+        break;
+    }
+    case SolarSpawnState::Spawned: {
+        if (nowMs - g_SolarSpawn.spawnMs < static_cast<ULONGLONG>(g_Config.solarSpawnSeconds * 1000.0)) {
+            break;
+        }
+        g_SolarSpawn.state = SolarSpawnState::Done;
+        float hull = -1.0f;
+        float shield = -1.0f;
+        ReadShipHealth(ship, hull, shield);
+        float solarHull = -1.0f;
+        float solarShield = -1.0f;
+        ReadShipHealth(g_SolarSpawn.objectId, solarHull, solarShield);
+        EnterCriticalSection(&g_Lock);
+        const auto solar = g_Projectiles.perOwner.find(g_SolarSpawn.objectId);
+        const int serverBeams = solar == g_Projectiles.perOwner.end() ? 0 : solar->second;
+        LeaveCriticalSection(&g_Lock);
+        char msg[480];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"solar_test_done\",\"object\":%u,\"server_beams\":%d,\"fireweapon\":%ld,"
+                      "\"create_packets\":%ld,\"create_size\":%lu,\"hull_at_spawn\":%.1f,\"shield_at_spawn\":%.1f,"
+                      "\"hull\":%.1f,\"shield\":%.1f,\"solar_hull\":%.1f,\"frame\":%d",
+                      g_SolarSpawn.objectId, serverBeams, g_Projectiles.solarFireWeapon,
+                      g_Projectiles.solarCreatePackets, g_Projectiles.solarCreateSize, g_SolarSpawn.hullAtSpawn,
+                      g_SolarSpawn.shieldAtSpawn, hull, shield, solarHull, g_TotalFrames);
+        WriteGameEvent(msg);
+        CountGameEvent("solar_test_done");
+        break;
+    }
+    case SolarSpawnState::Done:
+        break;
+    }
+}
+
 struct ReadValueState {
     HMODULE module = nullptr;
     const void* address = nullptr;
@@ -7629,9 +8070,11 @@ void ReadValuesTick() {
 // server: random population and invulnerability apply in the server's process or in single
 // player only.
 void ServerSideTick() {
+    InstallProjectileCount();
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();
+        SolarSpawnTick();
     }
     ReadValuesTick();
 }
@@ -8923,6 +9366,7 @@ void RequestCleanQuit(const char* reason) {
 
     LogInputIsolationSummary();
     LogFrameRate();
+    LogProjectileSummary();
     g_QuitFrame = g_TotalFrames;
     InterlockedExchange64(&g_QuitRequestedMs, static_cast<LONGLONG>(GetTickCount64()));
     EnsureWatchdogStarted();
