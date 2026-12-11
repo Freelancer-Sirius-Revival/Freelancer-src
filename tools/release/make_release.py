@@ -4,26 +4,25 @@ r"""Builds the release archive of the decomp from the manifest in this folder.
 
 The manifest (tools/release/manifest.txt) names every file of the archive: one line per file, the
 source path relative to the repository root and the path in the archive. A file that is not in
-the manifest is never packed; a manifest entry whose source is missing is an error. Lines under
-"[symbols]" go into a second archive with the debug symbols; without such lines no symbols archive
-is written.
+the manifest is never packed; a manifest entry whose source is missing is an error.
 
 Checks before packing:
   - the version in src/include/Decomp/DecompVersion.h equals --version (error);
   - no source is taken from bin_debug\ or binasan\, and no packed program imports a debug C
     runtime (error);
-  - every packed program names its symbols file in bin\, the Release output folder (warning);
+  - every packed program was linked into bin\, the Release output folder, as the symbols path
+    it names shows (warning);
   - uncommitted or untracked changes under src\ and changed tracked files in bin\ (warning);
-  - a packed program older than a source file of its project or of src\include (warning);
+  - a packed program older than a source file of its project or of src\include, or programs
+    from builds more than an hour apart (warning);
   - the libraries the packed programs import that the archive does not hold (listed).
 
-Output: freelancer-decomp-<version>-win32.zip, freelancer-decomp-<version>-win32-symbols.zip when
-the manifest has symbols, and SHA256SUMS.txt. The archives hold the files in the order of their
-archive paths, each with the time of the HEAD commit, fixed attributes and no extra fields, so two
-runs on the same tree with the same Python give the same bytes. The archive comment names the
-version and the commit.
+Output: freelancer-decomp-<version>-win32.zip and SHA256SUMS.txt. The archive holds the files in
+the order of their archive paths, each with the time of the HEAD commit, fixed attributes and no
+extra fields, so two runs on the same tree with the same Python give the same bytes. The archive
+comment names the version and the commit.
 
-Exit code 0: archives written (or dry run without errors); 1: errors, nothing written.
+Exit code 0: archive written (or dry run without errors); 1: errors, nothing written.
 """
 import argparse
 import hashlib
@@ -67,29 +66,24 @@ def git(*args):
 # ---------------------------------------------------------------- manifest
 
 def read_manifest(report):
-    """[(section, source, archive path, line number)]"""
+    """[(source, archive path, line number)]"""
     entries = []
-    section = "main"
     with open(MANIFEST, encoding="utf-8") as f:
         for number, raw in enumerate(f, 1):
             line = raw.split("#", 1)[0].strip()
             if not line:
                 continue
-            m = re.fullmatch(r"\[(main|symbols)\]", line)
-            if m:
-                section = m.group(1)
-                continue
             parts = line.split()
             if len(parts) != 2:
                 report.error("manifest line %d: expected <source> <archive path>: %r" % (number, raw.strip()))
                 continue
-            entries.append((section, parts[0], parts[1], number))
+            entries.append((parts[0], parts[1], number))
     return entries
 
 
 def check_entries(entries, report):
     seen = {}
-    for section, source, target, number in entries:
+    for source, target, number in entries:
         full = os.path.normpath(os.path.join(ROOT, source))
         if not full.startswith(ROOT + os.sep):
             report.error("manifest line %d: %s lies outside the repository" % (number, source))
@@ -100,7 +94,7 @@ def check_entries(entries, report):
             report.error("manifest line %d: %s comes from a Debug output folder" % (number, source))
         if target.startswith("/") or ".." in target.split("/") or "\\" in target:
             report.error("manifest line %d: archive path %r must be relative with forward slashes" % (number, target))
-        key = (section, target.lower())
+        key = target.lower()
         if key in seen:
             report.error("manifest lines %d and %d: both write %s" % (seen[key], number, target))
         seen[key] = number
@@ -180,7 +174,7 @@ def check_tree(entries, report):
                 len(lines), ", ".join(l[3:] for l in lines[:8]) + (" ..." if len(lines) > 8 else "")))
     rc, out = git("status", "--porcelain", "--", "bin")
     changed = [l[3:] for l in out.splitlines() if l.strip() and not l.startswith("??")]
-    packed = {source.replace("\\", "/") for _, source, _, _ in entries}
+    packed = {source.replace("\\", "/") for source, _, _ in entries}
     for path in changed:
         if path in packed:
             report.warn("%s differs from the commit and is packed as it is" % path)
@@ -221,12 +215,12 @@ def check_binaries(entries, report):
     projects = project_sources()
     cache = {}
     include = newest_source(os.path.join(ROOT, "src", "include"), cache)
-    packed_names = {os.path.basename(target).lower() for _, _, target, _ in entries}
+    packed_names = {os.path.basename(target).lower() for _, target, _ in entries}
     external = {}
     older_than_include = []
     built_times = []
     bin_dir = os.path.normcase(os.path.join(ROOT, "bin"))
-    for section, source, target, number in entries:
+    for source, target, number in entries:
         full = os.path.join(ROOT, source)
         if not os.path.isfile(full) or not full.lower().endswith((".exe", ".dll")):
             continue
@@ -295,7 +289,7 @@ def build_zip(files, stamp, comment):
 def main():
     ap = argparse.ArgumentParser(description="Build the release archive from tools/release/manifest.txt.")
     ap.add_argument("--version", required=True, help="the version, as in DecompVersion.h (e.g. 1.0)")
-    ap.add_argument("--out", required=True, help="the folder the archives are written to")
+    ap.add_argument("--out", required=True, help="the folder the archive is written to")
     ap.add_argument("--dry-run", action="store_true", help="check and list, write nothing")
     args = ap.parse_args()
 
@@ -308,26 +302,17 @@ def main():
     commit, stamp = commit_info()
 
     root = "freelancer-decomp-%s" % args.version
-    archives = {
-        "main": "freelancer-decomp-%s-win32.zip" % args.version,
-        "symbols": "freelancer-decomp-%s-win32-symbols.zip" % args.version,
-    }
-    groups = {}
-    for section, source, target, _ in entries:
-        groups.setdefault(section, []).append((root + "/" + target, source))
+    archive = "freelancer-decomp-%s-win32.zip" % args.version
+    files = [(root + "/" + target, source) for source, target, _ in entries]
 
-    for section in ("main", "symbols"):
-        files = groups.get(section, [])
-        if not files:
-            continue
-        total = 0
-        print("%s (%d files):" % (archives[section], len(files)))
-        for target, source in sorted(files, key=lambda x: x[0].lower()):
-            full = os.path.join(ROOT, source)
-            size = os.path.getsize(full) if os.path.isfile(full) else 0
-            total += size
-            print("  %10d  %-58s <- %s" % (size, target, source))
-        print("  %10d  bytes before compression" % total)
+    total = 0
+    print("%s (%d files):" % (archive, len(files)))
+    for target, source in sorted(files, key=lambda x: x[0].lower()):
+        full = os.path.join(ROOT, source)
+        size = os.path.getsize(full) if os.path.isfile(full) else 0
+        total += size
+        print("  %10d  %-58s <- %s" % (size, target, source))
+    print("  %10d  bytes before compression" % total)
 
     vc = sorted(n for n in external if n in VC_RUNTIME)
     system = sorted(n for n in external if n not in VC_RUNTIME and not n.startswith("api-ms-win-crt"))
@@ -346,21 +331,15 @@ def main():
         return 0
 
     os.makedirs(args.out, exist_ok=True)
-    sums = []
     comment = "Freelancer Decomp %s, commit %s" % (args.version, commit)
-    for section in ("main", "symbols"):
-        files = groups.get(section, [])
-        if not files:
-            continue
-        data = build_zip(files, stamp, comment)
-        path = os.path.join(args.out, archives[section])
-        with open(path, "wb") as f:
-            f.write(data)
-        digest = hashlib.sha256(data).hexdigest()
-        sums.append("%s *%s" % (digest, archives[section]))
-        print("wrote %s: %d bytes, %d files, sha256 %s" % (path, len(data), len(files), digest))
+    data = build_zip(files, stamp, comment)
+    path = os.path.join(args.out, archive)
+    with open(path, "wb") as f:
+        f.write(data)
+    digest = hashlib.sha256(data).hexdigest()
+    print("wrote %s: %d bytes, %d files, sha256 %s" % (path, len(data), len(files), digest))
     with open(os.path.join(args.out, "SHA256SUMS.txt"), "w", encoding="ascii", newline="\n") as f:
-        f.write("\n".join(sums) + "\n")
+        f.write("%s *%s\n" % (digest, archive))
     print("wrote %s" % os.path.join(args.out, "SHA256SUMS.txt"))
     return 0
 

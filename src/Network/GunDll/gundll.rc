@@ -21,13 +21,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "Microsoft Corporation"
+            VALUE "CompanyName", "Freelancer Decomp"
             VALUE "FileDescription", "GUN Dll"
             VALUE "FileVersion", "0.50.142.1"
             VALUE "InternalName", "gundll.dll"
-            VALUE "LegalCopyright", "Copyright (C) Microsoft Corp. 1995-2001"
+            VALUE "LegalCopyright", "Reimplementation by the Freelancer Decomp authors. Released under the Unlicense."
             VALUE "OriginalFilename", "gundll.dll"
-            VALUE "ProductName", "MSN Gaming Zone"
+            VALUE "ProductName", "Freelancer Decomp"
             VALUE "ProductVersion", "0.50.142.1"
         END
     END

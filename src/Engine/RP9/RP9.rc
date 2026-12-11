@@ -15,14 +15,14 @@ BLOCK "StringFileInfo"
 BEGIN
 	BLOCK "040904b0"
 	BEGIN
-		VALUE "CompanyName", "Microsoft Corporation"
+		VALUE "CompanyName", "Freelancer Decomp"
 		VALUE "FileDescription", "RP9 render pipeline (Direct3D 9 mirror of RP8)"
 		VALUE "FileVersion", "1.11.173"
 		VALUE "InternalName", "RP9"
 		VALUE "OriginalFilename", "RP9.dll"
-		VALUE "LegalCopyright", "\251 2003 Microsoft Corporation. All rights reserved."
+		VALUE "LegalCopyright", "Reimplementation by the Freelancer Decomp authors. Released under the Unlicense."
 		VALUE "PrivateBuild", "Release"
-		VALUE "ProductName", "Digital Anvil Component Libraries"
+		VALUE "ProductName", "Freelancer Decomp"
 		VALUE "ProductVersion", "1.11.173"
 	END
 END

@@ -1,12 +1,11 @@
 # Files of the release archive: <source, relative to the repository root>  <path in the archive>.
 # The archive puts every path below a folder freelancer-decomp-<version>/.
 # A file not listed here is never packed; a listed file that is missing stops the build.
-# Lines under [symbols] go into the second archive freelancer-decomp-<version>-win32-symbols.zip.
-
-[main]
 
 # Programs built from src\ by src\Freelancer.sln (Release|Win32, output bin\).
 bin/freelancer.exe          EXE/freelancer.exe          # project Freelancer
+bin/FLServer.exe            EXE/FLServer.exe            # project FLServer
+bin/listserver.exe          EXE/listserver.exe          # project ListServer
 bin/dacom.dll               EXE/dacom.dll               # project dacom
 bin/DALib.dll               EXE/DALib.dll               # project DALib
 bin/ReadFile.dll            EXE/ReadFile.dll            # project ReadFile
@@ -24,7 +23,7 @@ bin/alchemy.dll             EXE/alchemy.dll             # project alchemy
 bin/ximage.dll              EXE/ximage.dll              # project ximage
 bin/flmaterials.dll         EXE/flmaterials.dll         # project flmaterials
 bin/zlib.dll                EXE/zlib.dll                # project zlib (zlib 1.3.1 with MiniZip)
-bin/Common.dll              EXE/Common.dll              # project Common (contains qhull and IVP)
+bin/Common.dll              EXE/Common.dll              # project Common (contains Qhull and IVP)
 bin/luaprofile.dll          EXE/luaprofile.dll          # project luaprofile (contains Lua 3.2.2)
 bin/movie.dll               EXE/movie.dll               # project movie
 bin/imeui.dll               EXE/imeui.dll               # project imeui
@@ -35,11 +34,15 @@ bin/RemoteClient.dll        EXE/RemoteClient.dll        # project RemoteClient
 bin/remoteserver.dll        EXE/remoteserver.dll        # project RemoteServer
 bin/gundll.dll              EXE/gundll.dll              # project gundll
 
-# The settings template, written by tools/decomp_extended/generate.py.
+# Settings files: the template of this project, and the original's files as this project
+# changed them (the programs do not start correctly with the original's versions).
 bin/decomp_extended.ini     EXE/decomp_extended.ini
+bin/freelancer.ini          EXE/freelancer.ini
+bin/DACOM.INI               EXE/DACOM.INI
+bin/dacomsrv.ini            EXE/dacomsrv.ini
 
 # Documents of this project.
-tools/release/INSTALL.txt   INSTALL.txt
+tools/release/README.txt    README.txt
 README.md                   README.md
 LICENSE                     LICENSE
 CREDITS.md                  CREDITS.md
@@ -50,77 +53,17 @@ docs/hd_edition.md          docs/hd_edition.md
 docs/security.md            docs/security.md
 docs/ini/decomp_extended.md docs/ini/decomp_extended.md
 
-# Licences of the third-party code in the programs.
-src/ThirdParty/zlib/vendor/LICENSE       LICENSES/zlib.txt
-src/ThirdParty/qhull/vendor/COPYING.txt  LICENSES/qhull-COPYING.txt
-tools/release/licenses/qhull-NOTICE.txt  LICENSES/qhull-NOTICE.txt
-src/Engine/Thorn/lua32/COPYRIGHT         LICENSES/lua-COPYRIGHT.txt
+# Licences of the third-party code in the programs and of the plugins whose functions they contain.
+src/ThirdParty/zlib/vendor/LICENSE                    LICENSES/zlib.txt
+src/ThirdParty/qhull/vendor/COPYING.txt               LICENSES/qhull-COPYING.txt
+tools/release/licenses/qhull-NOTICE.txt               LICENSES/qhull-NOTICE.txt
+src/Engine/Thorn/lua32/COPYRIGHT                      LICENSES/lua-COPYRIGHT.txt
+tools/release/licenses/FLSharp-LICENSE.txt            LICENSES/FLSharp-LICENSE.txt
+tools/release/licenses/flplusplus-LICENSE.txt         LICENSES/flplusplus-LICENSE.txt
+tools/release/licenses/DynamicTargetScreen-LICENSE.txt LICENSES/DynamicTargetScreen-LICENSE.txt
+tools/release/licenses/cyrillic_chat-LICENSE.txt      LICENSES/cyrillic_chat-LICENSE.txt
 
-# Waiting for the owner's decisions (.agent-tools/phase21/release/DECISIONS.md); not packed yet.
-#
-# Decision 1, the resource DLLs (built from src\Game\Resources, texts of the original):
-#   bin/resources.dll            EXE/resources.dll
-#   bin/InfoCards.dll            EXE/InfoCards.dll
-#   bin/MiscText.dll             EXE/MiscText.dll
-#   bin/MiscTextInfo2.dll        EXE/MiscTextInfo2.dll
-#   bin/NameResources.dll        EXE/NameResources.dll
-#   bin/EquipResources.dll       EXE/EquipResources.dll
-#   bin/OfferBribeResources.dll  EXE/OfferBribeResources.dll
-#   bin/serverresources.dll      EXE/serverresources.dll
-#
-# Decision 2, the original's settings files (changed by this project or by community patches):
-#   bin/freelancer.ini           EXE/freelancer.ini
-#   bin/DACOM.INI                EXE/DACOM.INI
-#   bin/dacomsrv.ini             EXE/dacomsrv.ini
-#   bin/flconfigdatabase.txt     EXE/flconfigdatabase.txt
-#   bin/NewPlayer.fl             EXE/NewPlayer.fl          (identical to the original's)
-#   bin/MPNewCharacter.fl        EXE/MPNewCharacter.fl     (identical to the original's)
-#
-# Decision 3, the licence dialog of the original (identical to the original's files):
-#   EBUEula.dll                  EBUEula.dll
-#   EULA.RTF                     EULA.RTF
-#
-# Decision 5, the servers:
-#   bin/FLServer.exe             EXE/FLServer.exe          (project FLServer)
-#   bin/listserver.exe           EXE/listserver.exe        (project ListServer)
-#
-# Decision 7, licence texts of the HD Edition plugins the code draws on (copies to be placed in
-# tools/release/licenses/ from the plugins' repositories):
-#   tools/release/licenses/FLSharp-LICENSE.txt             LICENSES/FLSharp-LICENSE.txt
-#   tools/release/licenses/flplusplus-LICENSE.txt          LICENSES/flplusplus-LICENSE.txt
-#   tools/release/licenses/DynamicTargetScreen-LICENSE.txt LICENSES/DynamicTargetScreen-LICENSE.txt
-#   tools/release/licenses/cyrillic_chat-LICENSE.txt       LICENSES/cyrillic_chat-LICENSE.txt
-
-[symbols]
-
-# Decision 4, the debug symbols: a second archive is recommended. Uncomment to write it.
-#   bin/freelancer.pdb      freelancer.pdb
-#   bin/FLServer.pdb        FLServer.pdb
-#   bin/listserver.pdb      listserver.pdb
-#   bin/dacom.pdb           dacom.pdb
-#   bin/DALib.pdb           DALib.pdb
-#   bin/ReadFile.pdb        ReadFile.pdb
-#   bin/x86math.pdb         x86math.pdb
-#   bin/EngBase.pdb         EngBase.pdb
-#   bin/system.pdb          system.pdb
-#   bin/RP9.pdb             RP9.pdb
-#   bin/SoundManager.pdb    SoundManager.pdb
-#   bin/SoundStreamer.pdb   SoundStreamer.pdb
-#   bin/Deformable2.pdb     Deformable2.pdb
-#   bin/Thorn.pdb           Thorn.pdb
-#   bin/Shading.pdb         Shading.pdb
-#   bin/RendComp.pdb        RendComp.pdb
-#   bin/alchemy.pdb         alchemy.pdb
-#   bin/ximage.pdb          ximage.pdb
-#   bin/flmaterials.pdb     flmaterials.pdb
-#   bin/zlib.pdb            zlib.pdb
-#   bin/Common.pdb          Common.pdb
-#   bin/luaprofile.pdb      luaprofile.pdb
-#   bin/movie.pdb           movie.pdb
-#   bin/imeui.pdb           imeui.pdb
-#   bin/Content.pdb         Content.pdb
-#   bin/rpclocal.pdb        rpclocal.pdb
-#   bin/Server.pdb          Server.pdb
-#   bin/RemoteClient.pdb    RemoteClient.pdb
-#   bin/remoteserver.pdb    remoteserver.pdb
-#   bin/gundll.pdb          gundll.pdb
+# Not shipped (owner's decisions, 2026-12-11): the eight resource DLLs, flconfigdatabase.txt,
+# NewPlayer.fl and MPNewCharacter.fl (the installation's own files are used), EBUEula.dll and
+# EULA.RTF (every installation has them), the debug symbols, the Visual C++ runtime (README.txt
+# links the redistributable), and the .exp and .lib files of bin\.
