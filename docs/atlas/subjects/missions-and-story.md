@@ -3,6 +3,7 @@ title: Missions and the story script
 summary: The story's chapters, the scripted missions of Content.dll with their triggers, conditions and actions, objectives and mission saves.
 icon: mission
 order: 7
+guides: [dormant-features]
 ---
 The story is a chain of mission controllers in Content.dll. Each story mission is a [[CMissionScript]] that reads its mission ini: ships, solars, objective lists, dialogs and triggers. A trigger waits for controller messages from the server, tests its condition and runs its actions; one action ends the mission and the story starts the next chapter.
 

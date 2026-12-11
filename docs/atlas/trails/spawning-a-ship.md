@@ -44,7 +44,7 @@ to: system->CreateShip\(request\);
 
 ## The star system creates the objects
 
-[[CStarSystem::CreateShip]] makes a [[CSrvShip]], the server's wrapper, and the [[CShip]] of Common.dll from the archetype. The create parameters carry the id, owner, position, orientation, velocity, costume and voice.
+[[CStarSystem::CreateShip]] makes a [[CSrvShip]], the server's wrapper from the [server object tree](#/tree/server-objects), and the [[CShip]] of Common.dll from the archetype. The create parameters carry the id, owner, position, orientation, velocity, costume and voice.
 
 :::excerpt CStarSystem::CreateShip
 from: Archetype::CShipArchetype\* const arch = Archetype::GetShip

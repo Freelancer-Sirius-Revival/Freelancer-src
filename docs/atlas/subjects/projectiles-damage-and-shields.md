@@ -3,6 +3,7 @@ title: Projectiles, damage and shields
 summary: Rounds, missiles, mines and countermeasures in flight, the hit report, the damage list, shields and the fuses that run when parts are destroyed.
 icon: missile
 order: 3
+guides: [netcode-authority]
 ---
 A shot becomes a projectile object: a [[CMunition]] round or beam, a [[CGuided]] missile, a mine or a countermeasure, built from its munition archetype. Clients detect the hits of their own rounds and report them; the server turns each hit into a [[DamageList]] of hit points per sub-object, routes it to hull, parts, equipment, shield and power, and lights the fuses of what is destroyed.
 

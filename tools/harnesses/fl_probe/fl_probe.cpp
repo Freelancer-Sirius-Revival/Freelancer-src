@@ -38,6 +38,7 @@
 #include <cstring>
 #include <deque>
 #include <map>
+#include <regex>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -3966,6 +3967,18 @@ constexpr int kMsgNpcShipCreated = 0x1010;
 // CContentNpcShip objects announced by NPC_SHIP_CREATED, sampled by trace_positions (at most 16).
 std::vector<uintptr_t> g_NpcShipObjects;
 
+// Every NPC ship announced by NPC_SHIP_CREATED: its id, the probe clock at the announcement and
+// its position then (taken at the announcement, or at the next frame when the ship has no
+// location yet). The markers `ships` with `new_seconds` and `spawn_points` draw from it.
+struct NpcCreation {
+    unsigned int id = 0;
+    ULONGLONG ms = 0;
+    bool located = false;
+    int tries = 0;
+    float pos[3] = {};
+};
+std::vector<NpcCreation> g_NpcCreations;
+
 FnControllerSendMessage g_OrigControllerSendMessage = nullptr;
 FnDisplayMissionMessage g_OrigDisplayMissionMessage = nullptr;
 FnSendComm g_OrigSendComm = nullptr;
@@ -4071,6 +4084,12 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
                           &shipId, 1);
         if (g_NpcShipObjects.size() < 16) {
             g_NpcShipObjects.push_back(static_cast<uintptr_t>(words[0]));
+        }
+        if (shipId != 0 && g_NpcCreations.size() < 20000) {
+            NpcCreation created;
+            created.id = shipId;
+            created.ms = ProbeClockMs();
+            g_NpcCreations.push_back(created);
         }
         len += std::snprintf(msg + len, sizeof(msg) - len, ",\"ship_id\":%u", shipId);
     } else if (message == kMsgPlayerMissionChanged && ReadDwordsGuarded(data, words, 2)) {
@@ -10453,7 +10472,10 @@ struct CaptureStats {
 
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 void OverlayReadServerLog();
-void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height);
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly = false);
+bool SceneAnnotationMargin();
+void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uint32_t height, std::vector<uint8_t>& out,
+                          uint32_t& outWidth, uint32_t& outHeight);
 bool EvaluateEffectConditions(const std::string& spec, std::string& status, std::string& countsJson);
 void PatchActiveCamera();
 void RunSceneStep(const ProbeStep& step);
@@ -10668,16 +10690,26 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
         ComposeOverlayInto(plain.data(), stats.width, stats.height);
         SaveBgraPngWic(resolvedPath, stats.width, stats.height, plain.data());
     }
-    if (annotate != 0) {
-        ComposeAnnotationsInto(bgra.data(), stats.width, stats.height);
+    uint32_t outWidth = stats.width;
+    uint32_t outHeight = stats.height;
+    if (annotate != 0 && SceneAnnotationMargin()) {
+        // Title above, legend and caption below the game's picture.
+        ComposeOverlayInto(bgra.data(), stats.width, stats.height);
+        std::vector<uint8_t> framed;
+        ComposeMarginPicture(bgra, stats.width, stats.height, framed, outWidth, outHeight);
+        bgra.swap(framed);
+    } else {
+        if (annotate != 0) {
+            ComposeAnnotationsInto(bgra.data(), stats.width, stats.height);
+        }
+        ComposeOverlayInto(bgra.data(), stats.width, stats.height);
     }
-    ComposeOverlayInto(bgra.data(), stats.width, stats.height);
 
     std::string path = resolvedPath;
     if (annotate == 2) {
         path = PathWithoutExtension(path) + "_annotated.png";
     }
-    stats.wicHr = SaveBgraPngWic(path, stats.width, stats.height, bgra.data());
+    stats.wicHr = SaveBgraPngWic(path, outWidth, outHeight, bgra.data());
     stats.ok = SUCCEEDED(stats.wicHr);
     return stats;
 }
@@ -15215,6 +15247,23 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr)
         std::memcpy(out, v, sizeof(v));
         return true;
     }
+    // "<place>+local:x,y,z": the offset in the frame of the place's object (x right, y up,
+    // z back).
+    const size_t local = ToLower(spec).find("+local:");
+    if (local != std::string::npos) {
+        double offset[3] = {};
+        float rot[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        if (!ParseTriple(spec.substr(local + 7), offset) || !ScenePoint(spec.substr(0, local), out, rot)) {
+            return false;
+        }
+        for (int i = 0; i < 3; ++i) {
+            out[i] += rot[i * 3 + 0] * offset[0] + rot[i * 3 + 1] * offset[1] + rot[i * 3 + 2] * offset[2];
+        }
+        if (rotOut != nullptr) {
+            std::memcpy(rotOut, rot, sizeof(rot));
+        }
+        return true;
+    }
     std::string objectSpec = spec;
     std::string hardpoint;
     const size_t at = spec.find('@');
@@ -15281,6 +15330,7 @@ struct SceneCameraSpec {
     double pitch = 15.0;
     double spin = 0.0;  // degrees per second (orbit)
     double height = 15.0;
+    double fov = 0.0;  // the half horizontal angle in degrees (4:3), 0 = the camera's own
     ULONGLONG startMs = 0;
 };
 
@@ -15308,6 +15358,19 @@ using FnCameraDrawScene = void(__fastcall*)(void* self, void* edx, unsigned int 
 std::map<void**, FnCameraDrawScene> g_CameraDrawSceneOrig;
 uint8_t* g_CameraRestore = nullptr;
 float g_CameraRestoreXform[12] = {};
+float g_CameraRestoreHalfFov = 0.0f;  // the camera's half angle while a camera step's fov is set
+
+// The camera's SetProperty (ICamera vtable slot 19) with "fovx" and the full angle.
+using FnCameraSetProperty = int(__fastcall*)(void* self, void* edx, const char* key, const char* value);
+void SetCameraHalfFovGuarded(void* camera, float halfFovDeg) {
+    char value[32];
+    std::snprintf(value, sizeof(value), "%.6f", 2.0 * halfFovDeg);
+    __try {
+        void** vtbl = *static_cast<void***>(camera);
+        reinterpret_cast<FnCameraSetProperty>(vtbl[19])(camera, nullptr, "fovx", value);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+}
 
 void Normalize3(double v[3]) {
     const double len = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
@@ -15436,6 +15499,10 @@ void __fastcall HookCameraDrawScene(void* self, void* edx, unsigned int layers, 
         std::memcpy(cam + a.worldXform, rot, sizeof(rot));
         std::memcpy(cam + a.worldXform + 36, pos, sizeof(pos));
         cam[a.viewDirty] = 1;
+        if (g_SceneCamera.fov > 0.0) {
+            g_CameraRestoreHalfFov = halfFov;
+            SetCameraHalfFovGuarded(cam, static_cast<float>(g_SceneCamera.fov));
+        }
     }
     RecordSceneViewGuarded(cam);
     g_SceneView.overview = g_CameraRestore != nullptr && g_SceneCamera.mode == "overview";
@@ -15451,6 +15518,10 @@ void RestoreSceneCamera() {
     }
     std::memcpy(g_CameraRestore + g_SceneAccess.worldXform, g_CameraRestoreXform, sizeof(g_CameraRestoreXform));
     g_CameraRestore[g_SceneAccess.viewDirty] = 1;
+    if (g_CameraRestoreHalfFov > 0.0f) {
+        SetCameraHalfFovGuarded(g_CameraRestore, g_CameraRestoreHalfFov);
+        g_CameraRestoreHalfFov = 0.0f;
+    }
     g_CameraRestore = nullptr;
 }
 
@@ -16049,6 +16120,27 @@ struct SceneMarker {
     COLORREF freshColor = RGB(80, 255, 120);
     COLORREF alertColor = RGB(255, 60, 60);  // kind rm_offers: offers in an exclusion zone
     bool picks = false;                      // kind rm_offers: the picked zones, not the offers
+    bool labelNames = false;                 // labels = name: the object's ids_name text
+    // kind zones: `filter` (regex on the nickname, any case), `color_<kind>`, the kinds drawn
+    // dashed, `numbers = path`, `fill` (opacity of the area, 0 = outline only), `width`.
+    // kind ships, solars: `filter` as well. kind ships: `color_by = faction`, `color_<group>`.
+    std::string filter;
+    std::map<std::string, COLORREF> keyColors;
+    std::set<std::string> dashed;
+    std::string numbers;
+    double fill = 0.0;
+    int width = 2;
+    std::string colorBy;
+    double newSeconds = 0.0;  // kind ships: ships created in the last that many seconds
+    COLORREF newColor = RGB(255, 255, 255);
+    ULONGLONG setMs = 0;      // the probe clock when the marker was set (spawn_points, track)
+    // kind ships: labels = type (the ship archetype's name) or faction_type (faction and type).
+    std::string labelMode;
+    std::string labelsSkip;   // kind ships, solars: no label for nicknames or names that match
+    // kind surface: the .sur file below DATA, the part's name, the default colour of a piece and
+    // the line width; keyColors by hardpoint or part name (color_<name>).
+    std::string file;
+    std::string part;
 };
 
 struct SceneLegendItem {
@@ -16062,10 +16154,14 @@ struct SceneAnnotations {
     std::string caption;
     std::vector<SceneLegendItem> legend;
     bool scaleBar = true;
+    bool margin = false;  // screenshots: title, legend and caption outside the game's picture
 };
 
 SceneAnnotations g_SceneAnnotations;
 bool g_VideoAnnotate = false;
+// Legend entries a marker adds while it is drawn (ships with color_by = faction); they follow
+// the annotation's own legend lines.
+std::vector<SceneLegendItem> g_SceneMarkerLegend;
 
 std::string StepValue(const ProbeStep& step, const char* key, const std::string& fallback) {
     for (auto it = step.rawKeys.rbegin(); it != step.rawKeys.rend(); ++it) {
@@ -16378,33 +16474,49 @@ struct ScenePainter {
     HFONT smallFont = nullptr;
     HFONT titleFont = nullptr;
     HFONT captionFont = nullptr;
-    std::vector<RECT> labels;  // the labels placed so far
+    std::vector<RECT> labels;    // the labels placed so far
+    std::vector<RECT> reserved;  // title, caption, legend and scale bar: no label goes there
 
     bool OnScreen(double x, double y) const { return x >= 0 && y >= 0 && x < width && y < height; }
 
-    // A label at (x, y), moved down a line at a time while it overlaps one placed before.
-    void Label(int x, int y, const std::string& text, COLORREF color, HFONT font) {
+    static bool OverlapsAny(const RECT& r, const std::vector<RECT>& list) {
+        for (const RECT& other : list) {
+            RECT both = {};
+            if (IntersectRect(&both, &r, &other)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The place of a label at (x, y): moved down a line at a time, then up, while it overlaps
+    // a label placed before or a reserved area. False (and nothing placed) when no free place
+    // is found within twelve lines.
+    bool Place(int x, int y, const std::string& text, HFONT font, RECT& out) {
         SelectObject(dc, font);
         const std::wstring w = SceneWide(text);
         SIZE extent = {};
         GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
-        RECT r = {x, y, x + extent.cx, y + extent.cy};
-        for (int tries = 0; tries < 12; ++tries) {
-            bool overlaps = false;
-            for (const RECT& other : labels) {
-                RECT both = {};
-                if (IntersectRect(&both, &r, &other)) {
-                    overlaps = true;
-                    break;
-                }
+        for (int tries = 0; tries < 25; ++tries) {
+            // 0, +1, +2, ... +12 lines down, then -1 ... -12 lines up.
+            const int lines = tries <= 12 ? tries : 12 - tries;
+            RECT r = {x, y + lines * extent.cy, x + extent.cx, y + (lines + 1) * extent.cy};
+            const RECT inner = {r.left + 1, r.top + 1, r.right - 1, r.bottom - 1};
+            if (!OverlapsAny(inner, labels) && !OverlapsAny(inner, reserved)) {
+                labels.push_back(r);
+                out = r;
+                return true;
             }
-            if (!overlaps) {
-                break;
-            }
-            OffsetRect(&r, 0, extent.cy);
         }
-        labels.push_back(r);
-        Text(r.left, r.top, text, color, font);
+        return false;
+    }
+
+    // A label at (x, y), placed by Place; left out when there is no free place for it.
+    void Label(int x, int y, const std::string& text, COLORREF color, HFONT font) {
+        RECT r = {};
+        if (Place(x, y, text, font, r)) {
+            Text(r.left, r.top, text, color, font);
+        }
     }
 
     void Pen(COLORREF color, int penWidth, int style = PS_SOLID) {
@@ -16519,8 +16631,951 @@ struct SceneVec3 {
     float x, y, z;
 };
 
+// ---- System data for the markers zones, solars (names) and ships (factions) ----
+
+// One section of an ini file (text or BINI): its name and entries, every value as text.
+struct IniEntry {
+    std::string key;
+    std::vector<std::string> values;
+};
+
+struct IniSection {
+    std::string name;
+    std::vector<IniEntry> entries;
+
+    const IniEntry* Find(const char* key) const {
+        for (const IniEntry& e : entries) {
+            if (_stricmp(e.key.c_str(), key) == 0) return &e;
+        }
+        return nullptr;
+    }
+    std::string Value(const char* key, size_t index = 0) const {
+        const IniEntry* e = Find(key);
+        return e != nullptr && index < e->values.size() ? e->values[index] : std::string();
+    }
+    double Number(const char* key, size_t index, double fallback) const {
+        const std::string v = Value(key, index);
+        return v.empty() ? fallback : std::atof(v.c_str());
+    }
+};
+
+bool ReadSceneFile(const std::string& path, std::vector<char>& data) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (f == nullptr) {
+        return false;
+    }
+    char chunk[65536];
+    size_t got = 0;
+    while ((got = std::fread(chunk, 1, sizeof(chunk), f)) > 0) {
+        data.insert(data.end(), chunk, chunk + got);
+    }
+    std::fclose(f);
+    return true;
+}
+
+// Every section of an ini file, text or BINI (layout as in ReadBiniNicknames).
+bool ReadIniSections(const std::string& path, std::vector<IniSection>& out) {
+    std::vector<char> data;
+    if (!ReadSceneFile(path, data)) {
+        return false;
+    }
+    if (data.size() >= 12 && std::memcmp(data.data(), "BINI", 4) == 0) {
+        const size_t size = data.size();
+        const auto u16 = [&](size_t at) { return static_cast<unsigned>(static_cast<uint8_t>(data[at])) |
+                                                 (static_cast<unsigned>(static_cast<uint8_t>(data[at + 1])) << 8); };
+        uint32_t strings = 0;
+        std::memcpy(&strings, data.data() + 8, 4);
+        if (strings > size) {
+            return false;
+        }
+        const auto text = [&](size_t offset) -> std::string {
+            const size_t at = strings + offset;
+            if (at >= size) return std::string();
+            const char* begin = data.data() + at;
+            return std::string(begin, strnlen(begin, size - at));
+        };
+        size_t at = 12;
+        while (at + 4 <= strings) {
+            IniSection section;
+            section.name = text(u16(at));
+            const unsigned entries = u16(at + 2);
+            at += 4;
+            for (unsigned e = 0; e < entries && at + 3 <= strings; ++e) {
+                IniEntry entry;
+                entry.key = text(u16(at));
+                const unsigned values = static_cast<uint8_t>(data[at + 2]);
+                at += 3;
+                for (unsigned v = 0; v < values && at + 5 <= strings; ++v) {
+                    const char type = data[at];
+                    uint32_t raw = 0;
+                    std::memcpy(&raw, data.data() + at + 1, 4);
+                    if (type == 1) {
+                        entry.values.push_back(std::to_string(static_cast<int32_t>(raw)));
+                    } else if (type == 2) {
+                        float f = 0.0f;
+                        std::memcpy(&f, &raw, 4);
+                        char number[32];
+                        std::snprintf(number, sizeof(number), "%.9g", f);
+                        entry.values.push_back(number);
+                    } else {
+                        entry.values.push_back(text(raw));
+                    }
+                    at += 5;
+                }
+                section.entries.push_back(entry);
+            }
+            out.push_back(section);
+        }
+        return true;
+    }
+    data.push_back('\0');
+    const char* at = data.data();
+    while (*at != '\0') {
+        const char* end = std::strchr(at, '\n');
+        const std::string line = Trim(StripInlineComment(std::string(at, end == nullptr ? std::strlen(at) : end - at)));
+        at = end == nullptr ? at + std::strlen(at) : end + 1;
+        if (line.size() >= 2 && line.front() == '[') {
+            const size_t close = line.find(']');
+            out.push_back({Trim(line.substr(1, close == std::string::npos ? std::string::npos : close - 1)), {}});
+            continue;
+        }
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos || out.empty()) {
+            continue;
+        }
+        IniEntry entry;
+        entry.key = Trim(line.substr(0, eq));
+        entry.values = SplitCommaList(line.substr(eq + 1));
+        out.back().entries.push_back(entry);
+    }
+    return true;
+}
+
+// Text of a resource string id: the DLL is id >> 16 (0 resources.dll, then the [Resources] DLL
+// lines of freelancer.ini in order), the string id & 0xFFFF.
+std::string SceneIdsText(unsigned int ids) {
+    static std::vector<HMODULE> dlls;
+    static bool loaded = false;
+    if (!loaded) {
+        loaded = true;
+        const std::string dir = GetExeDir();
+        dlls.push_back(LoadLibraryExA((dir + "\\resources.dll").c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE));
+        std::vector<IniSection> ini;
+        ReadIniSections(dir + "\\freelancer.ini", ini);
+        for (const IniSection& s : ini) {
+            if (_stricmp(s.name.c_str(), "Resources") != 0) continue;
+            for (const IniEntry& e : s.entries) {
+                if (_stricmp(e.key.c_str(), "DLL") == 0 && !e.values.empty()) {
+                    dlls.push_back(LoadLibraryExA((dir + "\\" + e.values[0]).c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE));
+                }
+            }
+        }
+    }
+    const unsigned int index = ids >> 16;
+    if (ids == 0 || index >= dlls.size() || dlls[index] == nullptr) {
+        return std::string();
+    }
+    wchar_t buffer[512] = {};
+    const int n = LoadStringW(dlls[index], ids & 0xFFFFu, buffer, 511);
+    return n > 0 ? WideToUtf8(buffer) : std::string();
+}
+
+// A zone of the player's system as the system file gives it, with the kind the marker zones
+// colours it by: path (path_label), field (named by an [Asteroids] or [Nebula] section),
+// exclusion (property_flags 0x30000), mission (nickname with "vignette"), lane (nickname with
+// "tradelane", a box), damage (damage key), population (encounter or density), other.
+struct SceneZone {
+    std::string nickname;
+    std::string kind;
+    std::string shape;
+    double pos[3] = {};
+    double rot[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};  // row-major, world = pos + rot * local
+    double size[3] = {};
+    int pathIndex = -1;
+    std::string pathLabel;
+};
+
+struct SceneSystemData {
+    unsigned int system = 0;
+    bool loaded = false;
+    std::vector<SceneZone> zones;
+    std::unordered_map<unsigned int, unsigned int> objectNames;  // object id -> ids_name
+};
+
+SceneSystemData g_SceneSystem;
+
+// The game's EulerMatrix (Common.dll, Csys.cpp) in double.
+void SceneEulerMatrix(double pitchDeg, double yawDeg, double rollDeg, double m[9]) {
+    const double k = 3.14159265358979 / 180.0;
+    const double sp = std::sin(pitchDeg * k), cp = std::cos(pitchDeg * k);
+    const double sy = std::sin(yawDeg * k), cy = std::cos(yawDeg * k);
+    const double sr = std::sin(rollDeg * k), cr = std::cos(rollDeg * k);
+    m[0] = cr * cy;
+    m[1] = sy * sp * cr - sr * cp;
+    m[2] = cr * cp * sy + sr * sp;
+    m[3] = sr * cy;
+    m[4] = sy * sp * sr + cr * cp;
+    m[5] = sr * cp * sy - cr * sp;
+    m[6] = -sy;
+    m[7] = cy * sp;
+    m[8] = cy * cp;
+}
+
+// The zones and object names of the player's system, read once per system from the file that
+// DATA\UNIVERSE\universe.ini names for it.
+const SceneSystemData& SceneSystem() {
+    const unsigned int system = ScenePlayerSystem();
+    SceneSystemData& d = g_SceneSystem;
+    if (system == 0 || (d.loaded && d.system == system)) {
+        return d;
+    }
+    d = SceneSystemData();
+    d.system = system;
+    d.loaded = true;
+    const FnCreateId createId = SceneCreateId();
+    const std::string universeDir = GetExeDir() + "\\..\\DATA\\UNIVERSE\\";
+    std::vector<IniSection> universe;
+    ReadIniSections(universeDir + "universe.ini", universe);
+    std::string file;
+    for (const IniSection& s : universe) {
+        if (_stricmp(s.name.c_str(), "system") != 0 || createId == nullptr) continue;
+        const std::string nickname = s.Value("nickname");
+        if (!nickname.empty() && createId(nickname.c_str()) == system) {
+            file = s.Value("file");
+            break;
+        }
+    }
+    std::vector<IniSection> sections;
+    const bool read = !file.empty() && ReadIniSections(universeDir + file, sections);
+    std::set<std::string> fieldZones;
+    for (const IniSection& s : sections) {
+        if (_stricmp(s.name.c_str(), "Asteroids") == 0 || _stricmp(s.name.c_str(), "Nebula") == 0) {
+            fieldZones.insert(ToLower(s.Value("zone")));
+        }
+    }
+    for (const IniSection& s : sections) {
+        if (_stricmp(s.name.c_str(), "Object") == 0) {
+            const std::string nickname = s.Value("nickname");
+            const std::string idsName = s.Value("ids_name");
+            if (!nickname.empty() && !idsName.empty() && createId != nullptr) {
+                d.objectNames[createId(nickname.c_str())] = static_cast<unsigned int>(std::strtoul(idsName.c_str(), nullptr, 10));
+            }
+            continue;
+        }
+        if (_stricmp(s.name.c_str(), "zone") != 0) continue;
+        SceneZone z;
+        z.nickname = s.Value("nickname");
+        z.shape = ToLower(s.Value("shape"));
+        for (int i = 0; i < 3; ++i) {
+            z.pos[i] = s.Number("pos", i, 0.0);
+            z.size[i] = s.Number("size", i, 0.0);
+        }
+        SceneEulerMatrix(s.Number("rotate", 0, 0.0), s.Number("rotate", 1, 0.0), s.Number("rotate", 2, 0.0), z.rot);
+        const std::string lower = ToLower(z.nickname);
+        const unsigned long flags = std::strtoul(s.Value("property_flags").c_str(), nullptr, 10);
+        if (s.Find("path_label") != nullptr) {
+            z.kind = "path";
+            z.pathLabel = ToLower(s.Value("path_label", 0));
+            z.pathIndex = std::atoi(s.Value("path_label", 1).c_str());
+        } else if (fieldZones.count(lower) != 0) {
+            z.kind = "field";
+        } else if ((flags & 0x30000u) != 0) {
+            z.kind = "exclusion";
+        } else if (lower.find("vignette") != std::string::npos) {
+            z.kind = "mission";
+        } else if (lower.find("tradelane") != std::string::npos && z.shape == "box") {
+            z.kind = "lane";
+        } else if (s.Find("damage") != nullptr) {
+            z.kind = "damage";
+        } else if (s.Find("encounter") != nullptr || s.Find("density") != nullptr) {
+            z.kind = "population";
+        } else {
+            z.kind = "other";
+        }
+        d.zones.push_back(z);
+    }
+    char msg[400];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"scene_system\",\"system\":%u,\"file\":\"%s\",\"read\":%s,\"zones\":%u,\"objects\":%u",
+                  system, JsonEscape(file).c_str(), read ? "true" : "false", static_cast<unsigned>(d.zones.size()),
+                  static_cast<unsigned>(d.objectNames.size()));
+    WriteLogLine(msg);
+    return d;
+}
+
+// The display name of a solar (its ids_name), else its nickname.
+std::string SceneObjectName(unsigned int id) {
+    const SceneSystemData& d = SceneSystem();
+    const auto it = d.objectNames.find(id);
+    if (it != d.objectNames.end()) {
+        const std::string text = SceneIdsText(it->second);
+        if (!text.empty()) return text;
+    }
+    return NicknameForId(id);
+}
+
+// The reputation group a ship belongs to (pub::SpaceObj::GetRep, Reputation::Vibe::GetAffiliation)
+// with its nickname and name; false when the ship has none.
+struct SceneFaction {
+    unsigned int group = 0;
+    std::string nickname;
+    std::string name;
+};
+
+using FnGetRep = int(__cdecl*)(unsigned int, int&);
+using FnGetAffiliation = int(__cdecl*)(const int&, unsigned int&, bool);
+using FnGetGroupName = unsigned int(__cdecl*)(unsigned int);
+using FnGetNickname = int(__cdecl*)(void*, const unsigned int&);
+
+bool SceneShipGroupGuarded(FnGetRep getRep, FnGetAffiliation getAffiliation, unsigned int ship, unsigned int& group) {
+    __try {
+        int rep = 0;
+        if (getRep(ship, rep) != 0 || rep == 0) {
+            return false;
+        }
+        group = 0xffffffffu;
+        return getAffiliation(rep, group, false) == 0 && group != 0xffffffffu && group != 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// The group's nickname (Reputation::GetNickname into a FixedString<16>: length, 16 chars) and
+// name id.
+void SceneGroupInfoGuarded(FnGetNickname getNickname, FnGetGroupName getName, unsigned int group, char nickname[17],
+                           unsigned int& ids) {
+    struct {
+        unsigned int length;
+        char data[16];
+    } text = {};
+    __try {
+        if (getNickname != nullptr && getNickname(&text, group) == 0) {
+            std::memcpy(nickname, text.data, 16);
+        }
+        if (getName != nullptr) {
+            ids = getName(group);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    nickname[16] = '\0';
+}
+
+bool SceneShipFaction(unsigned int ship, SceneFaction& out) {
+    static const HMODULE server = GetModuleHandleA("server.dll");
+    static const HMODULE common = GetModuleHandleA("common.dll");
+    static const auto getRep = reinterpret_cast<FnGetRep>(GetProcAddress(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
+    static const auto getAffiliation =
+        reinterpret_cast<FnGetAffiliation>(GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YAHABHAAI_N@Z"));
+    static const auto getName = reinterpret_cast<FnGetGroupName>(GetProcAddress(common, "?GetName@Reputation@@YAII@Z"));
+    static auto getNickname =
+        reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAU?$FixedString@$0BA@@@ABI@Z"));
+    if (getNickname == nullptr) {
+        getNickname = reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAV?$TString@$0BA@@@ABI@Z"));
+    }
+    if (getRep == nullptr || getAffiliation == nullptr) {
+        return false;
+    }
+    static std::map<unsigned int, SceneFaction> known;
+    unsigned int group = 0;
+    if (!SceneShipGroupGuarded(getRep, getAffiliation, ship, group)) {
+        return false;
+    }
+    const auto it = known.find(group);
+    if (it != known.end()) {
+        out = it->second;
+        return true;
+    }
+    out.group = group;
+    char nickname[17] = {};
+    unsigned int ids = 0;
+    SceneGroupInfoGuarded(getNickname, getName, group, nickname, ids);
+    out.nickname = nickname;
+    out.name = SceneIdsText(ids);
+    if (out.name.empty()) out.name = out.nickname;
+    known[out.group] = out;
+    return true;
+}
+
+// The name of a ship's archetype: CObject::Find (CLASS_SHIP), CObject::GetArchetype and the
+// IDsName member of Archetype::CRootArchetype, its offset from Common.pdb; the text from the
+// resource DLLs.
+using FnObjectFind = void*(__cdecl*)(const unsigned int&, int);
+using FnObjectMember = void*(__fastcall*)(void* self, void* edx);
+
+struct ShipArchAccess {
+    bool resolved = false;
+    FnObjectFind find = nullptr;
+    FnObjectMember getArchetype = nullptr;
+    FnObjectMember release = nullptr;
+    long idsName = -1;
+};
+
+ShipArchAccess g_ShipArch;
+
+void ResolveShipArchAccess() {
+    ShipArchAccess& a = g_ShipArch;
+    if (a.resolved) {
+        return;
+    }
+    a.resolved = true;
+    HMODULE common = GetModuleHandleA("common.dll");
+    if (common == nullptr) {
+        return;
+    }
+    a.find = reinterpret_cast<FnObjectFind>(GetProcAddress(common, "?Find@CObject@@SAPAU1@ABIW4Class@1@@Z"));
+    a.getArchetype = reinterpret_cast<FnObjectMember>(
+        GetProcAddress(common, "?GetArchetype@CObject@@QBEPAUCRootArchetype@Archetype@@XZ"));
+    a.release = reinterpret_cast<FnObjectMember>(GetProcAddress(common, "?Release@CObject@@QAEIXZ"));
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F75));
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(common, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), common, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(common)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "Archetype::CRootArchetype", sym)) {
+                a.idsName = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"IDsName", 0);
+            }
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    char msg[200];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"ship_arch_access\",\"find\":%s,\"get_archetype\":%s,\"ids_name\":%ld",
+                  a.find != nullptr ? "true" : "false", a.getArchetype != nullptr ? "true" : "false", a.idsName);
+    WriteLogLine(msg);
+}
+
+unsigned int ShipArchIdsGuarded(unsigned int ship) {
+    const ShipArchAccess& a = g_ShipArch;
+    unsigned int ids = 0;
+    __try {
+        void* object = a.find(ship, 0x503);
+        if (object == nullptr) {
+            return 0;
+        }
+        const auto* arch = static_cast<const uint8_t*>(a.getArchetype(object, nullptr));
+        if (arch != nullptr) {
+            ids = *reinterpret_cast<const unsigned int*>(arch + a.idsName);
+        }
+        if (a.release != nullptr) {
+            a.release(object, nullptr);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+    return ids;
+}
+
+std::string SceneShipTypeName(unsigned int ship) {
+    ResolveShipArchAccess();
+    const ShipArchAccess& a = g_ShipArch;
+    if (a.find == nullptr || a.getArchetype == nullptr || a.idsName < 0) {
+        return std::string();
+    }
+    return SceneIdsText(ShipArchIdsGuarded(ship));
+}
+
+bool SceneLabelSkipped(const SceneMarker& m, const std::string& nickname, const std::string& name) {
+    if (m.labelsSkip.empty()) {
+        return false;
+    }
+    try {
+        const std::regex re(m.labelsSkip, std::regex::icase);
+        return std::regex_search(nickname, re) || std::regex_search(name, re);
+    } catch (const std::regex_error&) {
+        return false;
+    }
+}
+
+// Colours for factions without a color_<nickname> key, in the order the factions are first
+// drawn.
+const COLORREF kFactionPalette[] = {RGB(80, 140, 255),  RGB(255, 70, 60),   RGB(255, 160, 40), RGB(255, 230, 60),
+                                    RGB(255, 90, 230),  RGB(70, 220, 255),  RGB(170, 120, 255), RGB(160, 255, 120),
+                                    RGB(255, 180, 180), RGB(200, 160, 90),  RGB(120, 200, 180), RGB(255, 255, 255)};
+
+COLORREF SceneFactionColor(const SceneMarker& m, const SceneFaction& f) {
+    const auto it = m.keyColors.find(ToLower(f.nickname));
+    if (it != m.keyColors.end()) {
+        return it->second;
+    }
+    static std::map<unsigned int, COLORREF> assigned;
+    const auto known = assigned.find(f.group);
+    if (known != assigned.end()) {
+        return known->second;
+    }
+    const COLORREF color = kFactionPalette[assigned.size() % (sizeof(kFactionPalette) / sizeof(kFactionPalette[0]))];
+    assigned[f.group] = color;
+    return color;
+}
+
+bool SceneNicknameMatches(const SceneMarker& m, const std::string& nickname) {
+    if (m.filter.empty()) {
+        return true;
+    }
+    try {
+        return std::regex_search(nickname, std::regex(m.filter, std::regex::icase));
+    } catch (const std::regex_error&) {
+        return false;
+    }
+}
+
+// The outline of a convex point set on the screen (Andrew's monotone chain).
+std::vector<POINT> SceneConvexHull(std::vector<POINT> pts) {
+    std::sort(pts.begin(), pts.end(), [](const POINT& a, const POINT& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    pts.erase(std::unique(pts.begin(), pts.end(), [](const POINT& a, const POINT& b) { return a.x == b.x && a.y == b.y; }),
+              pts.end());
+    if (pts.size() < 3) {
+        return pts;
+    }
+    const auto cross = [](const POINT& o, const POINT& a, const POINT& b) {
+        return static_cast<long long>(a.x - o.x) * (b.y - o.y) - static_cast<long long>(a.y - o.y) * (b.x - o.x);
+    };
+    std::vector<POINT> hull(2 * pts.size());
+    size_t k = 0;
+    for (size_t i = 0; i < pts.size(); ++i) {
+        while (k >= 2 && cross(hull[k - 2], hull[k - 1], pts[i]) <= 0) --k;
+        hull[k++] = pts[i];
+    }
+    for (size_t i = pts.size() - 1, t = k + 1; i > 0; --i) {
+        while (k >= t && cross(hull[k - 2], hull[k - 1], pts[i - 1]) <= 0) --k;
+        hull[k++] = pts[i - 1];
+    }
+    hull.resize(k - 1);
+    return hull;
+}
+
+// The screen outline of a zone: the hull of points on its surface; false when a point lies
+// behind the camera.
+bool SceneZoneOutline(const SceneZone& z, std::vector<POINT>& outline, double& cx, double& cy) {
+    std::vector<std::array<double, 3>> local;
+    const double pi = 3.14159265358979;
+    if (z.shape == "sphere" || z.shape == "ellipsoid") {
+        const double a = z.size[0];
+        const double b = z.shape == "sphere" ? a : z.size[1];
+        const double c = z.shape == "sphere" ? a : z.size[2];
+        for (int i = 1; i < 12; ++i) {
+            const double t = pi * i / 12.0;
+            for (int j = 0; j < 32; ++j) {
+                const double u = 2.0 * pi * j / 32.0;
+                local.push_back({a * std::sin(t) * std::cos(u), b * std::cos(t), c * std::sin(t) * std::sin(u)});
+            }
+        }
+        local.push_back({0, b, 0});
+        local.push_back({0, -b, 0});
+    } else if (z.shape == "box") {
+        for (int i = 0; i < 8; ++i) {
+            local.push_back({(i & 1 ? 0.5 : -0.5) * z.size[0], (i & 2 ? 0.5 : -0.5) * z.size[1], (i & 4 ? 0.5 : -0.5) * z.size[2]});
+        }
+    } else if (z.shape == "cylinder" || z.shape == "ring") {
+        const double r = z.size[0];
+        const double h = 0.5 * (z.shape == "ring" ? z.size[2] : z.size[1]);
+        for (int j = 0; j < 32; ++j) {
+            const double u = 2.0 * pi * j / 32.0;
+            local.push_back({r * std::cos(u), h, r * std::sin(u)});
+            local.push_back({r * std::cos(u), -h, r * std::sin(u)});
+        }
+    } else {
+        for (int j = 0; j < 16; ++j) {
+            const double u = 2.0 * pi * j / 16.0;
+            local.push_back({200.0 * std::cos(u), 0.0, 200.0 * std::sin(u)});
+        }
+    }
+    std::vector<POINT> pts;
+    for (const auto& l : local) {
+        double w[3];
+        for (int i = 0; i < 3; ++i) {
+            w[i] = z.pos[i] + z.rot[i * 3 + 0] * l[0] + z.rot[i * 3 + 1] * l[1] + z.rot[i * 3 + 2] * l[2];
+        }
+        double x = 0.0, y = 0.0;
+        if (!ProjectScenePoint(w, x, y)) {
+            return false;
+        }
+        pts.push_back({static_cast<LONG>(std::lround(x)), static_cast<LONG>(std::lround(y))});
+    }
+    if (!ProjectScenePoint(z.pos, cx, cy)) {
+        return false;
+    }
+    outline = SceneConvexHull(pts);
+    return outline.size() >= 2;
+}
+
+const char* const kZoneKindOrder[] = {"path", "population", "field", "lane", "mission", "exclusion", "damage", "other"};
+
+COLORREF SceneZoneColor(const SceneMarker& m, const std::string& kind) {
+    const auto it = m.keyColors.find(kind);
+    if (it != m.keyColors.end()) return it->second;
+    if (kind == "path") return RGB(170, 170, 170);
+    if (kind == "lane") return RGB(70, 220, 255);
+    if (kind == "field") return RGB(255, 160, 40);
+    if (kind == "exclusion") return RGB(255, 70, 60);
+    if (kind == "mission") return RGB(255, 230, 60);
+    if (kind == "damage") return RGB(255, 90, 230);
+    if (kind == "population") return RGB(80, 230, 100);
+    return RGB(255, 255, 255);
+}
+
+// kind zones: every zone of the player's system that matches the filter, its area tinted with
+// `fill` opacity and its outline drawn in the colour of its kind, the kinds of `dashed` dashed;
+// `labels = true` names each, `numbers = path` gives a path zone its index. Counts {<id>} (zones
+// drawn) and {<id>_<kind>} (zones of the kind that match the filter).
+void DrawSceneZones(ScenePainter& p, const SceneMarker& m) {
+    const SceneSystemData& d = SceneSystem();
+    struct Drawn {
+        const SceneZone* zone;
+        std::vector<POINT> outline;
+        double cx, cy;
+    };
+    std::vector<Drawn> drawn;
+    std::map<std::string, int> perKind;
+    for (const char* kind : kZoneKindOrder) {
+        perKind[kind] = 0;
+        for (const SceneZone& z : d.zones) {
+            if (z.kind != kind || !SceneNicknameMatches(m, z.nickname)) continue;
+            ++perKind[kind];
+            Drawn item{&z, {}, 0.0, 0.0};
+            if (!SceneZoneOutline(z, item.outline, item.cx, item.cy)) continue;
+            bool onScreen = false;
+            for (const POINT& pt : item.outline) {
+                if (pt.x > -p.width && pt.x < 2 * p.width && pt.y > -p.height && pt.y < 2 * p.height) onScreen = true;
+            }
+            if (onScreen) drawn.push_back(item);
+        }
+    }
+    if (m.fill > 0.0 && g_SceneBits != nullptr) {
+        // The areas into a layer of their own (last drawn wins), then blended into the picture.
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = p.width;
+        bmi.bmiHeader.biHeight = -p.height;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HDC dc = CreateCompatibleDC(nullptr);
+        HBITMAP layer = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (layer != nullptr) {
+            HGDIOBJ old = SelectObject(dc, layer);
+            std::memset(bits, 0, static_cast<size_t>(p.width) * p.height * 4);
+            SelectObject(dc, GetStockObject(NULL_PEN));
+            for (const Drawn& item : drawn) {
+                if (item.outline.size() < 3) continue;
+                COLORREF color = SceneZoneColor(m, item.zone->kind);
+                if (color == RGB(0, 0, 0)) color = RGB(1, 1, 1);
+                HBRUSH brush = CreateSolidBrush(color);
+                HGDIOBJ oldBrush = SelectObject(dc, brush);
+                Polygon(dc, item.outline.data(), static_cast<int>(item.outline.size()));
+                SelectObject(dc, oldBrush);
+                DeleteObject(brush);
+            }
+            GdiFlush();
+            const uint8_t* src = static_cast<const uint8_t*>(bits);
+            const double a = (std::min)(1.0, m.fill);
+            const size_t count = static_cast<size_t>(p.width) * p.height;
+            for (size_t i = 0; i < count; ++i) {
+                const uint8_t* s = src + i * 4;
+                if (s[0] == 0 && s[1] == 0 && s[2] == 0) continue;
+                uint8_t* t = g_SceneBits + i * 4;
+                for (int c = 0; c < 3; ++c) {
+                    t[c] = static_cast<uint8_t>(t[c] * (1.0 - a) + s[c] * a);
+                }
+            }
+            SelectObject(dc, old);
+            DeleteObject(layer);
+        }
+        DeleteDC(dc);
+    }
+    for (const Drawn& item : drawn) {
+        const COLORREF color = SceneZoneColor(m, item.zone->kind);
+        const int style = m.dashed.count(item.zone->kind) != 0 ? PS_DASH : PS_SOLID;
+        std::vector<POINT> closed = item.outline;
+        closed.push_back(item.outline.front());
+        p.Pen(RGB(0, 0, 0), m.width + 2, style);
+        Polyline(p.dc, closed.data(), static_cast<int>(closed.size()));
+        p.Pen(color, m.width, style);
+        Polyline(p.dc, closed.data(), static_cast<int>(closed.size()));
+    }
+    for (const Drawn& item : drawn) {
+        const COLORREF color = SceneZoneColor(m, item.zone->kind);
+        if (m.numbers == "path" && item.zone->pathIndex >= 0) {
+            // An arrow along the cylinder towards the end nearer the next zone of the path (the
+            // first one after the last), so the arrows give the order of the indices.
+            const SceneZone& z = *item.zone;
+            const SceneZone* next = nullptr;
+            const SceneZone* first = nullptr;
+            for (const SceneZone& other : d.zones) {
+                if (other.kind != "path" || other.pathLabel != z.pathLabel || &other == &z) continue;
+                if (other.pathIndex == z.pathIndex + 1) next = &other;
+                if (first == nullptr || other.pathIndex < first->pathIndex) first = &other;
+            }
+            if (next == nullptr) next = first;
+            if (next != nullptr && z.shape == "cylinder") {
+                const double h = 0.5 * z.size[1];
+                double ends[2][3];
+                for (int i = 0; i < 3; ++i) {
+                    ends[0][i] = z.pos[i] + z.rot[i * 3 + 1] * h;
+                    ends[1][i] = z.pos[i] - z.rot[i * 3 + 1] * h;
+                }
+                double dist[2];
+                for (int e = 0; e < 2; ++e) {
+                    const double dx = ends[e][0] - next->pos[0], dz = ends[e][2] - next->pos[2];
+                    dist[e] = dx * dx + dz * dz;
+                }
+                const double* exit = dist[0] < dist[1] ? ends[0] : ends[1];
+                double ex = 0.0, ey = 0.0;
+                if (ProjectScenePoint(exit, ex, ey)) {
+                    const double dx = ex - item.cx, dy = ey - item.cy;
+                    const double len = std::sqrt(dx * dx + dy * dy);
+                    if (len > 60.0) {
+                        const double ux = dx / len, uy = dy / len;
+                        p.Arrow(item.cx + ux * 22, item.cy + uy * 22, item.cx + ux * 60, item.cy + uy * 60, color);
+                    }
+                }
+            }
+            const std::string number = std::to_string(item.zone->pathIndex);
+            p.Text(static_cast<int>(item.cx) - 5 * static_cast<int>(number.size()), static_cast<int>(item.cy) - 12, number,
+                   color, p.labelFont);
+        }
+        if (m.labels) {
+            p.Label(static_cast<int>(item.cx) + 6, static_cast<int>(item.cy) - 9, item.zone->nickname, color, p.smallFont);
+        }
+    }
+    g_SceneCounts[m.id] = static_cast<int>(drawn.size());
+    int all = 0;
+    for (const auto& kv : perKind) {
+        g_SceneCounts[m.id + "_" + kv.first] = kv.second;
+        all += kv.second;
+    }
+    g_SceneCounts[m.id + "_all"] = all;
+}
+
+// The player's positions every half second since the first track marker was set.
+struct TrackPoint {
+    ULONGLONG ms;
+    float pos[3];
+};
+std::vector<TrackPoint> g_PlayerTrack;
+bool g_PlayerTrackOn = false;
+
+// Per frame: the positions of newly announced NPC ships and the player's track.
+void SceneTrackTick() {
+    if (!ResolveTraceExports() || g_TraceFns.getLocation == nullptr) {
+        return;
+    }
+    for (NpcCreation& c : g_NpcCreations) {
+        if (c.located || c.tries >= 30) continue;
+        ++c.tries;
+        float rot[9] = {};
+        c.located = ObjectLocationGuarded(c.id, c.pos, rot);
+    }
+    if (!g_PlayerTrackOn) {
+        return;
+    }
+    const ULONGLONG now = ProbeClockMs();
+    if (!g_PlayerTrack.empty() && now - g_PlayerTrack.back().ms < 500) {
+        return;
+    }
+    const unsigned int ship = ScenePlayerShip();
+    TrackPoint t = {now, {}};
+    float rot[9] = {};
+    if (ship != 0 && ObjectLocationGuarded(ship, t.pos, rot) && g_PlayerTrack.size() < 100000) {
+        g_PlayerTrack.push_back(t);
+    }
+}
+
+// ---- Collision hull (marker surface) ----
+//
+// A .sur file: "vers" and a version, then one record per part (the CRC of the part's name,
+// SceneCrc32, the chunk count, chunks "exts", "!fxd", "hpid", "surf"). A surf chunk is an
+// IVP_Compact_Surface: the ledge tree's root at +0x20, nodes of 28 bytes (offset of the right
+// node, 0 for a terminal node, and of the compact ledge); a compact ledge has its point offset
+// at +0, its client data (the CRC of the part or hardpoint the piece belongs to) at +4, the
+// triangle count at +12 and the triangles from +16, 16 bytes each with three edges whose low 16
+// bits are the start point's index; points are 16 bytes, three floats in the part's frame.
+
+struct SurfacePiece {
+    unsigned int id = 0;
+    int triangles = 0;
+    std::vector<std::array<float, 6>> edges;  // start and end point of each edge, part frame
+};
+
+// The CRC the data files name parts and hardpoints by: DACOM's (DACOM_CRC::GetCRC32, its own table,
+// case folded); an IEEE CRC-32 of the lower-case text when DACOM.dll does not export it.
+uint32_t SceneCrc32(const std::string& text) {
+    using FnGetCrc32 = unsigned long(__cdecl*)(const char*);
+    static const FnGetCrc32 dacomCrc = reinterpret_cast<FnGetCrc32>(
+        GetProcAddress(GetModuleHandleA("dacom.dll"), "?GetCRC32@DACOM_CRC@@YAKPBD@Z"));
+    if (dacomCrc != nullptr) {
+        return static_cast<uint32_t>(dacomCrc(text.c_str()));
+    }
+    static uint32_t table[256] = {};
+    if (table[1] == 0) {
+        for (uint32_t i = 0; i < 256; ++i) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+    }
+    uint32_t crc = 0xFFFFFFFFu;
+    for (char ch : ToLower(text)) {
+        crc = table[(crc ^ static_cast<uint8_t>(ch)) & 0xFF] ^ (crc >> 8);
+    }
+    return crc ^ 0xFFFFFFFFu;
+}
+
+// The pieces of the part `part` of the .sur file `file` (below DATA), read once per file and part.
+const std::vector<SurfacePiece>& SceneSurfacePieces(const std::string& file, const std::string& part) {
+    static std::map<std::string, std::vector<SurfacePiece>> cache;
+    const std::string key = ToLower(file) + "|" + ToLower(part);
+    const auto known = cache.find(key);
+    if (known != cache.end()) {
+        return known->second;
+    }
+    std::vector<SurfacePiece>& pieces = cache[key];
+    std::vector<char> raw;
+    const bool read = ReadSceneFile(GetExeDir() + "\\..\\DATA\\" + file, raw);
+    const auto* d = reinterpret_cast<const uint8_t*>(raw.data());
+    const size_t size = raw.size();
+    const auto i32 = [&](size_t at) -> int32_t {
+        int32_t v = 0;
+        if (at + 4 <= size) std::memcpy(&v, d + at, 4);
+        return v;
+    };
+    size_t pos = 8;
+    const uint32_t want = SceneCrc32(part);
+    bool found = false;
+    while (read && !found && pos + 8 <= size) {
+        const uint32_t partId = static_cast<uint32_t>(i32(pos));
+        const int chunks = i32(pos + 4);
+        pos += 8;
+        for (int c = 0; c < chunks && pos + 4 <= size; ++c) {
+            const std::string tag(reinterpret_cast<const char*>(d + pos), 4);
+            pos += 4;
+            if (tag == "exts") {
+                pos += 24;
+            } else if (tag == "hpid") {
+                pos += 4 + 4 * static_cast<size_t>((std::max)(0, i32(pos)));
+            } else if (tag == "surf") {
+                const size_t bytes = static_cast<uint32_t>(i32(pos));
+                const size_t s = pos + 4;
+                pos = s + bytes;
+                if (partId != want || s + bytes > size) continue;
+                found = true;
+                std::vector<size_t> stack = {s + static_cast<size_t>(i32(s + 0x20))};
+                while (!stack.empty() && pieces.size() < 4096) {
+                    const size_t node = stack.back();
+                    stack.pop_back();
+                    if (node + 28 > s + bytes) continue;
+                    const int32_t right = i32(node);
+                    if (right != 0) {
+                        stack.push_back(node + static_cast<size_t>(right));
+                        stack.push_back(node + 28);
+                        continue;
+                    }
+                    const size_t ledge = node + static_cast<size_t>(i32(node + 4));
+                    const size_t points = ledge + static_cast<size_t>(i32(ledge));
+                    SurfacePiece piece;
+                    piece.id = static_cast<uint32_t>(i32(ledge + 4));
+                    int16_t triangles = 0;
+                    if (ledge + 16 <= size) std::memcpy(&triangles, d + ledge + 12, 2);
+                    piece.triangles = triangles;
+                    for (int t = 0; t < triangles; ++t) {
+                        const size_t tri = ledge + 16 + 16 * static_cast<size_t>(t);
+                        size_t idx[3];
+                        for (int e = 0; e < 3; ++e) idx[e] = static_cast<uint32_t>(i32(tri + 4 + 4 * e)) & 0xFFFF;
+                        for (int e = 0; e < 3; ++e) {
+                            const size_t a = points + 16 * idx[e];
+                            const size_t b = points + 16 * idx[(e + 1) % 3];
+                            if (a + 12 > size || b + 12 > size) continue;
+                            std::array<float, 6> edge = {};
+                            std::memcpy(edge.data(), d + a, 12);
+                            std::memcpy(edge.data() + 3, d + b, 12);
+                            piece.edges.push_back(edge);
+                        }
+                    }
+                    pieces.push_back(piece);
+                }
+            }
+        }
+    }
+    int triangles = 0;
+    for (const SurfacePiece& piece : pieces) triangles += piece.triangles;
+    char msg[400];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"scene_surface\",\"file\":\"%s\",\"part\":\"%s\",\"read\":%s,\"pieces\":%u,\"triangles\":%d",
+                  JsonEscape(file).c_str(), JsonEscape(part).c_str(), read ? "true" : "false",
+                  static_cast<unsigned>(pieces.size()), triangles);
+    WriteLogLine(msg);
+    return pieces;
+}
+
+// kind surface: the edges of every piece of the collision hull of `part` in `file`, placed with
+// the position and rotation of the object `at`; a piece in color_<name> when its id is the CRC of
+// that part or hardpoint name, else in `color`. `only = <name>, ...` draws those pieces alone.
+// Counts {<id>} (pieces drawn) and {<id>_triangles}.
+void DrawSceneSurface(ScenePainter& p, const SceneMarker& m) {
+    double origin[3] = {};
+    float rot[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    if (!ScenePoint(m.at, origin, rot)) {
+        return;
+    }
+    const std::vector<SurfacePiece>& pieces = SceneSurfacePieces(m.file, m.part);
+    std::map<uint32_t, COLORREF> colors;
+    for (const auto& kv : m.keyColors) {
+        colors[SceneCrc32(kv.first)] = kv.second;
+    }
+    std::set<uint32_t> only;
+    for (const std::string& name : m.hardpoints) {
+        only.insert(SceneCrc32(name));
+    }
+    int drawn = 0;
+    int triangles = 0;
+    for (const SurfacePiece& piece : pieces) {
+        if (!only.empty() && only.count(piece.id) == 0) continue;
+        const auto c = colors.find(piece.id);
+        const COLORREF color = c != colors.end() ? c->second : m.color;
+        p.Pen(color, m.width);
+        ++drawn;
+        triangles += piece.triangles;
+        for (const auto& e : piece.edges) {
+            double ends[2][2];
+            bool visible = true;
+            for (int k = 0; k < 2 && visible; ++k) {
+                double w[3];
+                for (int i = 0; i < 3; ++i) {
+                    w[i] = origin[i] + rot[i * 3 + 0] * e[k * 3 + 0] + rot[i * 3 + 1] * e[k * 3 + 1] + rot[i * 3 + 2] * e[k * 3 + 2];
+                }
+                visible = ProjectScenePoint(w, ends[k][0], ends[k][1]);
+            }
+            if (!visible) continue;
+            MoveToEx(p.dc, static_cast<int>(std::lround(ends[0][0])), static_cast<int>(std::lround(ends[0][1])), nullptr);
+            LineTo(p.dc, static_cast<int>(std::lround(ends[1][0])), static_cast<int>(std::lround(ends[1][1])));
+        }
+    }
+    g_SceneCounts[m.id] = drawn;
+    g_SceneCounts[m.id + "_triangles"] = triangles;
+    static std::set<std::string> logged;
+    const std::string logKey = m.id + "|" + std::to_string(colors.size()) + "|" + std::to_string(only.size());
+    if (logged.insert(logKey).second) {
+        int colored = 0;
+        for (const SurfacePiece& piece : pieces) colored += colors.count(piece.id) != 0 ? 1 : 0;
+        WriteLogLine("\"event\":\"scene_surface_draw\",\"id\":\"" + JsonEscape(m.id) + "\",\"colors\":" + std::to_string(colors.size()) +
+                     ",\"pieces\":" + std::to_string(pieces.size()) + ",\"colored\":" + std::to_string(colored) +
+                     ",\"drawn\":" + std::to_string(drawn));
+    }
+}
+
 void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     const std::string kind = m.kind;
+    if (kind == "surface") {
+        DrawSceneSurface(p, m);
+        return;
+    }
     double world[3] = {};
     double x = 0.0, y = 0.0;
     if (kind == "ships" || kind == "solars" || kind == "lanes" || kind == "loot" || kind == "missiles") {
@@ -16532,6 +17587,17 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         const unsigned int player = ScenePlayerShip();
         int shown = 0;
         int freshShown = 0;
+        int npcShown = 0;
+        // color_by = faction: the ships of each faction drawn, for the legend.
+        std::map<unsigned int, std::pair<SceneFaction, int>> factions;
+        int noFaction = 0;
+        std::set<unsigned int> recent;
+        if (m.newSeconds > 0.0) {
+            const ULONGLONG now = ProbeClockMs();
+            for (const NpcCreation& c : g_NpcCreations) {
+                if (static_cast<double>(now - c.ms) <= m.newSeconds * 1000.0) recent.insert(c.id);
+            }
+        }
         for (unsigned int id : SceneScan(mask)) {
             float pos[3] = {};
             float rot[9] = {};
@@ -16542,36 +17608,142 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) {
                 continue;
             }
+            if (!m.filter.empty() && !SceneNicknameMatches(m, NicknameForId(id))) {
+                continue;
+            }
             ++shown;
             if (kind == "lanes") {
                 p.Circle(x, y, 4, m.color, 2);
+                if (m.labels) {
+                    // "ring <n>": the number at the end of the ring's nickname.
+                    const std::string nickname = NicknameForId(id);
+                    size_t digits = nickname.size();
+                    while (digits > 0 && std::isdigit(static_cast<unsigned char>(nickname[digits - 1]))) --digits;
+                    const std::string label = digits < nickname.size() ? "ring " + nickname.substr(digits) : nickname;
+                    if (!label.empty()) {
+                        p.Label(static_cast<int>(x) + 8, static_cast<int>(y) - 9, label, m.color, p.smallFont);
+                    }
+                }
                 continue;
             }
             const bool isPlayer = id == player;
             const bool isFresh = m.fresh && !isPlayer && m.baseline.count(id) == 0;
-            if (isFresh) {
+            const bool isNew = !isPlayer && recent.count(id) != 0;
+            if (isFresh || isNew) {
                 ++freshShown;
             }
-            const COLORREF color = isPlayer ? RGB(80, 230, 100) : isFresh ? m.freshColor : m.color;
+            if (!isPlayer) {
+                ++npcShown;
+            }
+            COLORREF color = isPlayer ? RGB(80, 230, 100) : isFresh ? m.freshColor : m.color;
+            SceneFaction f;
+            const bool hasFaction = !isPlayer && kind == "ships" && SceneShipFaction(id, f);
+            if (!isPlayer && m.colorBy == "faction") {
+                if (hasFaction) {
+                    color = SceneFactionColor(m, f);
+                    auto& entry = factions[f.group];
+                    entry.first = f;
+                    ++entry.second;
+                } else {
+                    ++noFaction;
+                }
+            }
             p.Box(x, y, isPlayer ? m.size / 2 + 3 : m.size / 2, color);
+            if (isNew) {
+                p.Circle(x, y, m.size / 2 + 7, m.newColor, 2);
+            }
             std::string label;
             if (isPlayer) {
                 label = "you";
-            } else if (isFresh && !m.labels) {
+            } else if ((isFresh || isNew) && !m.labels) {
                 label = "new";
+            } else if (!m.labelMode.empty() && kind == "ships") {
+                label = SceneShipTypeName(id);
+                if (m.labelMode == "faction_type" && hasFaction) {
+                    label = label.empty() ? f.name : f.name + " " + label;
+                }
             } else if (m.labels) {
-                label = NicknameForId(id);
+                label = m.labelNames && kind == "solars" ? SceneObjectName(id) : NicknameForId(id);
                 if (label.empty()) {
                     label = m.text.empty() ? std::to_string(id) : m.text + " " + std::to_string(id);
                 }
             }
+            if (!label.empty() && !isPlayer && SceneLabelSkipped(m, NicknameForId(id), label)) {
+                label.clear();
+            }
             if (!label.empty()) {
-                p.Label(static_cast<int>(x) + m.size / 2 + 4, static_cast<int>(y) - 9, label, color, p.smallFont);
+                p.Label(static_cast<int>(x) + m.size / 2 + 4, static_cast<int>(y) - 9, label,
+                        isNew && !m.labels ? m.newColor : color, p.smallFont);
             }
         }
         g_SceneCounts[kind] = shown;
-        if (m.fresh) {
+        g_SceneCounts[m.id] = shown;
+        g_SceneCounts[m.id + "_others"] = npcShown;
+        if (m.fresh || m.newSeconds > 0.0) {
             g_SceneCounts[m.id + "_new"] = freshShown;
+        }
+        if (m.colorBy == "faction") {
+            std::vector<std::pair<SceneFaction, int>> list;
+            for (const auto& kv : factions) list.push_back(kv.second);
+            std::sort(list.begin(), list.end(), [](const auto& a, const auto& b) {
+                return a.second != b.second ? a.second > b.second : a.first.name < b.first.name;
+            });
+            for (const auto& item : list) {
+                g_SceneMarkerLegend.push_back(
+                    {SceneFactionColor(m, item.first), item.first.name + " (" + std::to_string(item.second) + ")"});
+            }
+            if (noFaction > 0) {
+                g_SceneMarkerLegend.push_back({m.color, "no faction (" + std::to_string(noFaction) + ")"});
+            }
+        }
+        return;
+    }
+    if (kind == "zones") {
+        DrawSceneZones(p, m);
+        return;
+    }
+    if (kind == "spawn_points") {
+        // Where each NPC ship announced since the marker was set was created: a dot of `size`
+        // pixels; counts {<id>} (in view) and {<id>_all}.
+        int shown = 0;
+        int all = 0;
+        for (const NpcCreation& c : g_NpcCreations) {
+            if (c.ms < m.setMs || !c.located) continue;
+            ++all;
+            const double w[3] = {c.pos[0], c.pos[1], c.pos[2]};
+            if (!ProjectScenePoint(w, x, y) || !p.OnScreen(x, y)) continue;
+            ++shown;
+            const int r = (std::max)(2, m.size / 2);
+            SelectObject(p.dc, GetStockObject(BLACK_PEN));
+            HBRUSH brush = CreateSolidBrush(m.color);
+            HGDIOBJ oldBrush = SelectObject(p.dc, brush);
+            Ellipse(p.dc, static_cast<int>(x) - r, static_cast<int>(y) - r, static_cast<int>(x) + r + 1,
+                    static_cast<int>(y) + r + 1);
+            SelectObject(p.dc, oldBrush);
+            DeleteObject(brush);
+        }
+        g_SceneCounts[m.id] = shown;
+        g_SceneCounts[m.id + "_all"] = all;
+        return;
+    }
+    if (kind == "track") {
+        // The player's flight since the marker was set, a line through the positions taken
+        // every half second.
+        std::vector<POINT> line;
+        for (const TrackPoint& t : g_PlayerTrack) {
+            if (t.ms < m.setMs) continue;
+            const double w[3] = {t.pos[0], t.pos[1], t.pos[2]};
+            if (!ProjectScenePoint(w, x, y)) continue;
+            line.push_back({static_cast<LONG>(x), static_cast<LONG>(y)});
+        }
+        if (line.size() >= 2) {
+            p.Pen(RGB(0, 0, 0), m.width + 2, PS_DOT);
+            Polyline(p.dc, line.data(), static_cast<int>(line.size()));
+            p.Pen(m.color, m.width, PS_DOT);
+            Polyline(p.dc, line.data(), static_cast<int>(line.size()));
+            if (!m.text.empty()) {
+                p.Label(line.front().x + 8, line.front().y - 10, ExpandSceneText(m.text), m.color, p.smallFont);
+            }
         }
         return;
     }
@@ -16739,7 +17911,14 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     } else if (kind == "circle") {
         p.Circle(x, y, m.size, m.color, 3);
     } else if (kind == "sphere") {
-        p.Circle(x, y, std::fabs(g_SceneView.xScale) * m.radius / depth, m.color, 3);
+        const double r = std::fabs(g_SceneView.xScale) * m.radius / depth;
+        p.Circle(x, y, r, m.color, 3, m.dashed.count("true") != 0 ? PS_DASH : PS_SOLID);
+        if (!m.text.empty()) {
+            // The label above the circle's top right.
+            p.Label(static_cast<int>(x + r * 0.71) + 4, static_cast<int>(y - r * 0.71) - 22, ExpandSceneText(m.text),
+                    m.color, p.smallFont);
+        }
+        return;
     } else if (kind == "line" || kind == "arrow") {
         double to[3] = {};
         double x1 = 0.0, y1 = 0.0;
@@ -16761,18 +17940,32 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     }
     if (!m.text.empty()) {
         // A callout: leader line from the point to the label.
-        const double lx = x + m.offsetX;
-        const double ly = y + m.offsetY;
-        p.Circle(x, y, 4, m.color, 2);
-        p.Line(x, y, lx, ly, m.color, 2);
+        // The text is placed clear of other labels; the leader line ends at its near side.
         const std::string text = ExpandSceneText(m.text);
-        p.Text(static_cast<int>(lx) + (m.offsetX >= 0 ? 4 : -4 - 9 * static_cast<int>(text.size())),
-               static_cast<int>(ly) - 12, text, m.color, p.labelFont);
+        SelectObject(p.dc, p.labelFont);
+        const std::wstring w = SceneWide(text);
+        SIZE extent = {};
+        GetTextExtentPoint32W(p.dc, w.c_str(), static_cast<int>(w.size()), &extent);
+        const int lx = static_cast<int>(x + m.offsetX);
+        const int ly = static_cast<int>(y + m.offsetY);
+        const bool left = m.offsetX < 0;
+        RECT r = {};
+        p.Circle(x, y, 4, m.color, 2);
+        if (!p.Place(left ? lx - 4 - extent.cx : lx + 4, ly - extent.cy / 2, text, p.labelFont, r)) {
+            // No free place: at the offset all the same (a callout is never left out).
+            r = {left ? lx - 4 - extent.cx : lx + 4, ly - extent.cy / 2, 0, 0};
+            r.right = r.left + extent.cx;
+            r.bottom = r.top + extent.cy;
+        }
+        const int endX = left ? r.right + 4 : r.left - 4;
+        p.Line(x, y, endX, (r.top + r.bottom) / 2, m.color, 2);
+        p.Text(r.left, r.top, text, m.color, p.labelFont);
     }
 }
 
-// Draws the markers and annotations into a captured frame (BGRA, top-down).
-void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height) {
+// Draws the markers and annotations into a captured frame (BGRA, top-down); with `markersOnly`
+// the markers and the scale bar only (title, legend and caption go into a margin).
+void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool markersOnly) {
     const SceneAnnotations& a = g_SceneAnnotations;
     if (a.markers.empty() && a.title.empty() && a.caption.empty() && a.legend.empty() && !g_SceneView.overview) {
         return;
@@ -16809,67 +18002,107 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height) {
     p.captionFont = CreateFontW(-22, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
     g_SceneCounts["lights"] = g_LightsMaxSinceCapture;
+    // The legend lines markers added in the last composition give the legend box's size before
+    // this one's markers are drawn.
+    const std::vector<SceneLegendItem> previousMarkerLegend = g_SceneMarkerLegend;
+    g_SceneMarkerLegend.clear();
+    const bool inPicture = !markersOnly;
 
-    for (const SceneMarker& m : a.markers) {
-        DrawSceneMarker(p, m);
-    }
-    // Overview: a scale bar and north arrow at the bottom left.
+    // Overview: the scale bar and north arrow at the top left.
+    RECT scaleBox = {};
+    int scalePx = 0;
+    double scaleMetres = 0.0;
     if (g_SceneView.overview && a.scaleBar && g_SceneView.xScale != 0.0f) {
         const double camHeight = g_SceneView.overviewRadius /
                                  std::tan((std::max)(5.0, static_cast<double>(g_SceneView.halfFovX)) * 3.14159265358979 / 180.0);
         const double metresPerPixel = camHeight / std::fabs(g_SceneView.xScale);
-        double bar = 1000.0;
-        const double steps[] = {1000, 2000, 5000, 10000, 20000, 50000, 100000};
+        scaleMetres = 1000.0;
+        const double steps[] = {100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000};
         for (double s : steps) {
-            if (s / metresPerPixel <= width * 0.2) bar = s;
+            if (s / metresPerPixel <= width * 0.2) scaleMetres = s;
         }
-        const int px = static_cast<int>(bar / metresPerPixel);
+        scalePx = static_cast<int>(scaleMetres / metresPerPixel);
         const int x0 = 30;
-        const int y0 = a.title.empty() ? 110 : 150;
-        DarkenRect(p.width, p.height, x0 - 12, y0 - 70, x0 + px + 110, y0 + 30);
-        p.Line(x0, y0, x0 + px, y0, RGB(255, 255, 255), 3);
-        p.Line(x0, y0 - 8, x0, y0 + 8, RGB(255, 255, 255), 3);
-        p.Line(x0 + px, y0 - 8, x0 + px, y0 + 8, RGB(255, 255, 255), 3);
-        p.Text(x0 + px + 12, y0 - 12, FormatDistance(bar), RGB(255, 255, 255), p.smallFont);
-        p.Arrow(x0 + 10, y0 - 22, x0 + 10, y0 - 62, RGB(255, 255, 255));
-        p.Text(x0 + 24, y0 - 62, "north (-z)", RGB(255, 255, 255), p.smallFont);
+        const int y0 = inPicture && !a.title.empty() ? 150 : 100;
+        scaleBox = {x0 - 12, y0 - 70, x0 + scalePx + 110, y0 + 30};
+        p.reserved.push_back(scaleBox);
     }
-    // Legend at the top right.
-    if (!a.legend.empty()) {
+    // Legend box at the top right, title band and caption band: reserved before the markers.
+    const auto legendLines = [&](const std::vector<SceneLegendItem>& fromMarkers) {
+        std::vector<SceneLegendItem> lines = a.legend;
+        lines.insert(lines.end(), fromMarkers.begin(), fromMarkers.end());
+        return lines;
+    };
+    const auto legendBox = [&](const std::vector<SceneLegendItem>& lines) {
         int widest = 0;
         SelectObject(dc, p.smallFont);
-        for (const SceneLegendItem& item : a.legend) {
+        for (const SceneLegendItem& item : lines) {
             const std::wstring w = SceneWide(ExpandSceneText(item.text));
             SIZE extent = {};
             GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
             widest = (std::max)(widest, static_cast<int>(extent.cx));
         }
         const int boxW = widest + 60;
-        const int boxH = static_cast<int>(a.legend.size()) * 26 + 16;
+        const int boxH = static_cast<int>(lines.size()) * 26 + 16;
         const int x0 = p.width - boxW - 20;
-        const int y0 = 90;
-        DarkenRect(p.width, p.height, x0, y0, x0 + boxW, y0 + boxH);
-        int y = y0 + 10;
-        for (const SceneLegendItem& item : a.legend) {
-            p.Box(x0 + 20, y + 10, 7, item.color);
-            p.Text(x0 + 38, y, ExpandSceneText(item.text), RGB(235, 235, 235), p.smallFont);
+        const int y0 = a.title.empty() ? 20 : 70;
+        return RECT{x0, y0, x0 + boxW, y0 + boxH};
+    };
+    int captionHeight = 0;
+    if (inPicture) {
+        if (!a.title.empty()) {
+            p.reserved.push_back({0, 0, p.width, 52});
+        }
+        const std::vector<SceneLegendItem> estimate = legendLines(previousMarkerLegend);
+        if (!estimate.empty()) {
+            p.reserved.push_back(legendBox(estimate));
+        }
+        if (!a.caption.empty()) {
+            const std::wstring w = SceneWide(ExpandSceneText(a.caption));
+            RECT r = {24, 0, p.width - 24, 0};
+            SelectObject(dc, p.captionFont);
+            DrawTextW(dc, w.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+            captionHeight = r.bottom - r.top;
+            p.reserved.push_back({0, p.height - captionHeight - 36, p.width, p.height});
+        }
+    }
+
+    for (const SceneMarker& m : a.markers) {
+        DrawSceneMarker(p, m);
+    }
+    if (scalePx > 0) {
+        const int x0 = scaleBox.left + 12;
+        const int y0 = scaleBox.bottom - 30;
+        DarkenRect(p.width, p.height, scaleBox.left, scaleBox.top, scaleBox.right, scaleBox.bottom);
+        p.Line(x0, y0, x0 + scalePx, y0, RGB(255, 255, 255), 3);
+        p.Line(x0, y0 - 8, x0, y0 + 8, RGB(255, 255, 255), 3);
+        p.Line(x0 + scalePx, y0 - 8, x0 + scalePx, y0 + 8, RGB(255, 255, 255), 3);
+        p.Text(x0 + scalePx + 12, y0 - 12, FormatDistance(scaleMetres), RGB(255, 255, 255), p.smallFont);
+        p.Arrow(x0 + 10, y0 - 22, x0 + 10, y0 - 62, RGB(255, 255, 255));
+        p.Text(x0 + 24, y0 - 62, "north (-z)", RGB(255, 255, 255), p.smallFont);
+    }
+    const std::vector<SceneLegendItem> legend = legendLines(g_SceneMarkerLegend);
+    if (inPicture && !legend.empty()) {
+        const RECT box = legendBox(legend);
+        DarkenRect(p.width, p.height, box.left, box.top, box.right, box.bottom);
+        int y = box.top + 10;
+        for (const SceneLegendItem& item : legend) {
+            p.Box(box.left + 20, y + 10, 7, item.color);
+            p.Text(box.left + 38, y, ExpandSceneText(item.text), RGB(235, 235, 235), p.smallFont);
             y += 26;
         }
     }
-    if (!a.title.empty()) {
+    if (inPicture && !a.title.empty()) {
         const std::string text = ExpandSceneText(a.title);
         DarkenRect(p.width, p.height, 0, 0, p.width, 52);
         p.Text(20, 10, text, RGB(255, 255, 255), p.titleFont);
     }
-    if (!a.caption.empty()) {
+    if (inPicture && !a.caption.empty()) {
         const std::wstring w = SceneWide(ExpandSceneText(a.caption));
-        RECT r = {24, 0, p.width - 24, 0};
         SelectObject(dc, p.captionFont);
-        DrawTextW(dc, w.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-        const int h = r.bottom - r.top;
-        const int top = p.height - h - 24;
+        const int top = p.height - captionHeight - 24;
         DarkenRect(p.width, p.height, 0, top - 12, p.width, p.height);
-        r = {24, top, p.width - 24, top + h};
+        RECT r = {24, top, p.width - 24, top + captionHeight};
         SetTextColor(dc, RGB(255, 255, 255));
         SetBkMode(dc, TRANSPARENT);
         DrawTextW(dc, w.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
@@ -16890,6 +18123,133 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height) {
     DeleteObject(p.smallFont);
     DeleteObject(p.titleFont);
     DeleteObject(p.captionFont);
+    DeleteDC(dc);
+}
+
+bool SceneAnnotationMargin() {
+    return g_SceneAnnotations.margin;
+}
+
+// annotate margin = true: the frame with its markers and scale bar, a band above it with the
+// title and a band below it with the legend (items side by side, wrapped into rows) and the
+// caption. The picture grows by the bands; its width stays the frame's.
+void ComposeMarginPicture(const std::vector<uint8_t>& frame, uint32_t width, uint32_t height, std::vector<uint8_t>& out,
+                          uint32_t& outWidth, uint32_t& outHeight) {
+    const SceneAnnotations& a = g_SceneAnnotations;
+    std::vector<uint8_t> marked = frame;
+    ComposeAnnotationsInto(marked.data(), width, height, true);
+    std::vector<SceneLegendItem> legend = a.legend;
+    legend.insert(legend.end(), g_SceneMarkerLegend.begin(), g_SceneMarkerLegend.end());
+
+    HDC dc = CreateCompatibleDC(nullptr);
+    HFONT titleFont = CreateFontW(-30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                  CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    HFONT legendFont = CreateFontW(-19, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                   CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    HFONT captionFont = CreateFontW(-22, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                    CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    const int pad = 24;
+    const int titleH = a.title.empty() ? 0 : 54;
+    // Legend items: a colour box and the text, laid out left to right and wrapped.
+    struct Item {
+        int x, y;
+        std::string text;
+        COLORREF color;
+    };
+    std::vector<Item> items;
+    int legendH = 0;
+    if (!legend.empty()) {
+        SelectObject(dc, legendFont);
+        int x = pad;
+        int row = 0;
+        for (const SceneLegendItem& item : legend) {
+            const std::string text = ExpandSceneText(item.text);
+            const std::wstring w = SceneWide(text);
+            SIZE extent = {};
+            GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &extent);
+            const int itemW = 26 + extent.cx + 34;
+            if (x > pad && x + itemW > static_cast<int>(width) - pad) {
+                x = pad;
+                ++row;
+            }
+            items.push_back({x, row * 30, text, item.color});
+            x += itemW;
+        }
+        legendH = (row + 1) * 30 + 14;
+    }
+    int captionH = 0;
+    std::wstring caption;
+    if (!a.caption.empty()) {
+        caption = SceneWide(ExpandSceneText(a.caption));
+        RECT r = {pad, 0, static_cast<LONG>(width) - pad, 0};
+        SelectObject(dc, captionFont);
+        DrawTextW(dc, caption.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+        captionH = r.bottom - r.top + 20;
+    }
+    const int bottomH = legendH + captionH + ((legendH + captionH) > 0 ? 12 : 0);
+    outWidth = width;
+    outHeight = height + titleH + bottomH;
+
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = static_cast<LONG>(outWidth);
+    bmi.bmiHeader.biHeight = -static_cast<LONG>(outHeight);
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    out.assign(static_cast<size_t>(outWidth) * outHeight * 4, 0);
+    if (dib == nullptr) {
+        out = marked;
+        outWidth = width;
+        outHeight = height;
+    } else {
+        HGDIOBJ oldBitmap = SelectObject(dc, dib);
+        HGDIOBJ oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
+        auto* px = static_cast<uint8_t*>(bits);
+        for (size_t i = 0; i < out.size(); i += 4) {
+            px[i + 0] = 30;
+            px[i + 1] = 26;
+            px[i + 2] = 24;
+            px[i + 3] = 0xFF;
+        }
+        for (uint32_t y = 0; y < height; ++y) {
+            std::memcpy(px + (static_cast<size_t>(y + titleH) * outWidth) * 4, marked.data() + static_cast<size_t>(y) * width * 4,
+                        static_cast<size_t>(width) * 4);
+        }
+        ScenePainter p;
+        p.dc = dc;
+        p.width = static_cast<int>(outWidth);
+        p.height = static_cast<int>(outHeight);
+        if (titleH > 0) {
+            p.Text(pad - 4, 10, ExpandSceneText(a.title), RGB(255, 255, 255), titleFont);
+        }
+        const int legendTop = titleH + static_cast<int>(height) + 14;
+        for (const Item& item : items) {
+            p.Box(item.x + 8, legendTop + item.y + 12, 7, item.color);
+            p.Text(item.x + 26, legendTop + item.y, item.text, RGB(235, 235, 235), legendFont);
+        }
+        if (!caption.empty()) {
+            const int top = legendTop + legendH;
+            RECT r = {pad, top, static_cast<LONG>(outWidth) - pad, static_cast<LONG>(outHeight) - 8};
+            SelectObject(dc, captionFont);
+            SetTextColor(dc, RGB(235, 235, 235));
+            SetBkMode(dc, TRANSPARENT);
+            DrawTextW(dc, caption.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+        }
+        GdiFlush();
+        std::memcpy(out.data(), bits, out.size());
+        for (size_t i = 3; i < out.size(); i += 4) {
+            out[i] = 0xFF;
+        }
+        DeleteObject(SelectObject(dc, oldPen));
+        SelectObject(dc, oldBitmap);
+        DeleteObject(dib);
+    }
+    DeleteObject(titleFont);
+    DeleteObject(legendFont);
+    DeleteObject(captionFont);
     DeleteDC(dc);
 }
 
@@ -17066,23 +18426,29 @@ bool LoadImageBgra(const std::string& path, uint32_t& width, uint32_t& height, s
 }
 
 // pair: `left` and `right` (paths as for screenshot) at half size side by side, `left_label` and
-// `right_label` in a band above each, an optional `caption` under both; saved as `path`.
+// `right_label` in a band above each, an optional `caption` under both; saved as `path`. With
+// `middle` (and `middle_label`) three panels at a third of the size.
 void RunPairStep(const ProbeStep& step) {
     const std::string leftPath = ResolveOutputPath(StepValue(step, "left"));
     const std::string rightPath = ResolveOutputPath(StepValue(step, "right"));
+    const std::string middleSpec = StepValue(step, "middle");
     const std::string outPath = ResolveOutputPath(StepValue(step, "path", "pair.png"));
-    uint32_t lw = 0, lh = 0, rw = 0, rh = 0;
-    std::vector<uint8_t> left, right;
-    const bool loaded = LoadImageBgra(leftPath, lw, lh, left) && LoadImageBgra(rightPath, rw, rh, right);
+    uint32_t lw = 0, lh = 0, rw = 0, rh = 0, mw = 0, mh = 0;
+    std::vector<uint8_t> left, right, middle;
+    const bool three = !middleSpec.empty();
+    const bool loaded = LoadImageBgra(leftPath, lw, lh, left) && LoadImageBgra(rightPath, rw, rh, right) &&
+                        (!three || LoadImageBgra(ResolveOutputPath(middleSpec), mw, mh, middle));
     bool ok = false;
     if (loaded) {
-        const uint32_t halfW = (std::max)(lw, rw) / 2;
-        const uint32_t halfH = (std::max)(lh, rh) / 2;
+        // Two panels at half size, three at a third.
+        const uint32_t panels = three ? 3 : 2;
+        const uint32_t halfW = (std::max)((std::max)(lw, rw), mw) / panels;
+        const uint32_t halfH = (std::max)((std::max)(lh, rh), mh) / panels;
         const uint32_t gap = 6;
         const std::string caption = StepValue(step, "caption");
         const uint32_t captionH = caption.empty() ? 0 : 64;
         const uint32_t labelH = 40;
-        const uint32_t width = halfW * 2 + gap;
+        const uint32_t width = halfW * panels + gap * (panels - 1);
         const uint32_t height = labelH + halfH + captionH;
         std::vector<uint8_t> out(static_cast<size_t>(width) * height * 4, 0);
         std::vector<uint8_t> half(static_cast<size_t>(halfW) * halfH * 4);
@@ -17094,7 +18460,10 @@ void RunPairStep(const ProbeStep& step) {
             }
         };
         place(left, lw, lh, 0);
-        place(right, rw, rh, halfW + gap);
+        if (three) {
+            place(middle, mw, mh, halfW + gap);
+        }
+        place(right, rw, rh, (halfW + gap) * (panels - 1));
         for (size_t i = 3; i < out.size(); i += 4) {
             out[i] = 0xFF;
         }
@@ -17123,10 +18492,13 @@ void RunPairStep(const ProbeStep& step) {
             HFONT captionFont = CreateFontW(-19, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                                             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY,
                                             DEFAULT_PITCH, L"Segoe UI");
-            const std::string labels[2] = {StepValue(step, "left_label", "before"), StepValue(step, "right_label", "after")};
-            for (int i = 0; i < 2; ++i) {
-                const int x0 = i == 0 ? 0 : static_cast<int>(halfW + gap);
-                painter.Text(x0 + 12, 7, labels[i], i == 0 ? RGB(255, 200, 90) : RGB(110, 230, 140), font);
+            const std::string labels[3] = {StepValue(step, "left_label", "before"), StepValue(step, "middle_label"),
+                                           StepValue(step, "right_label", "after")};
+            const COLORREF colors[3] = {RGB(255, 200, 90), RGB(120, 200, 255), RGB(110, 230, 140)};
+            for (uint32_t i = 0; i < panels; ++i) {
+                const int slot = three ? static_cast<int>(i) : (i == 0 ? 0 : 2);
+                const int x0 = static_cast<int>((halfW + gap) * i);
+                painter.Text(x0 + 12, 7, labels[slot], colors[slot], font);
             }
             if (!caption.empty()) {
                 const std::wstring w = SceneWide(caption);
@@ -17527,6 +18899,7 @@ void RunSceneStep(const ProbeStep& step) {
         c.pitch = std::atof(StepValue(step, "pitch", "15").c_str());
         c.spin = std::atof(StepValue(step, "spin", "0").c_str());
         c.height = std::atof(StepValue(step, "height", "15").c_str());
+        c.fov = std::atof(StepValue(step, "fov", "0").c_str());
         c.startMs = ProbeClockMs();
         if (c.mode == "overview" && !c.hasCenter && c.target.empty()) {
             c.target = "player";
@@ -17573,6 +18946,37 @@ void RunSceneStep(const ProbeStep& step) {
         m.picks = ToLower(StepValue(step, "picks", "false")) == "true";
         m.freshColor = ParseSceneColor(StepValue(step, "fresh_color"), m.freshColor);
         m.alertColor = ParseSceneColor(StepValue(step, "alert_color"), m.alertColor);
+        m.labelNames = ToLower(StepValue(step, "labels", "false")) == "name";
+        m.labelMode = ToLower(StepValue(step, "labels", "false"));
+        if (m.labelMode != "type" && m.labelMode != "faction_type") {
+            m.labelMode.clear();
+        }
+        m.labels = m.labels || m.labelNames || !m.labelMode.empty();
+        m.labelsSkip = StepValue(step, "labels_skip");
+        m.file = StepValue(step, "file");
+        if (m.kind == "surface") {
+            m.hardpoints = SplitCommaList(StepValue(step, "only"));
+        }
+        m.part = StepValue(step, "part", "Root");
+        m.filter = StepValue(step, "filter");
+        for (const auto& kv : step.rawKeys) {
+            if (kv.first.rfind("color_", 0) == 0 && kv.first != "color_by") {
+                m.keyColors[kv.first.substr(6)] = ParseSceneColor(kv.second, RGB(255, 255, 255));
+            }
+        }
+        for (const std::string& kindName : SplitCommaList(ToLower(StepValue(step, "dashed")))) {
+            m.dashed.insert(kindName);
+        }
+        m.numbers = ToLower(StepValue(step, "numbers"));
+        m.fill = std::atof(StepValue(step, "fill", "0").c_str());
+        m.width = std::atoi(StepValue(step, "width", "2").c_str());
+        m.colorBy = ToLower(StepValue(step, "color_by"));
+        m.newSeconds = std::atof(StepValue(step, "new_seconds", "0").c_str());
+        m.newColor = ParseSceneColor(StepValue(step, "new_color"), m.newColor);
+        m.setMs = ProbeClockMs();
+        if (m.kind == "track") {
+            g_PlayerTrackOn = true;
+        }
         if (m.fresh) {
             for (unsigned int id : SceneScan(0x7f0000u)) {
                 m.baseline.insert(id);
@@ -17613,6 +19017,7 @@ void RunSceneStep(const ProbeStep& step) {
             }
         }
         a.scaleBar = ToLower(StepValue(step, "scale_bar", a.scaleBar ? "true" : "false")) == "true";
+        a.margin = ToLower(StepValue(step, "margin", a.margin ? "true" : "false")) == "true";
         WriteLogLine("\"event\":\"annotate\",\"step\":" + std::to_string(step.order) + ",\"title\":\"" +
                      JsonEscape(a.title) + "\",\"legend\":" + std::to_string(a.legend.size()));
         return;
@@ -17693,6 +19098,7 @@ void SceneTick() {
     if (g_SceneCamera.mode != "game") {
         PatchActiveCamera();
     }
+    SceneTrackTick();
     if (g_Config.lightCount) {
         const ULONGLONG now = ProbeClockMs();
         if (g_LightLineMs == 0) {

@@ -3,6 +3,7 @@ title: HUD and interface
 summary: The Win3D control tree of the client, the in-flight HUD elements, the NeuroNet screens of the bases, key commands and the menus.
 icon: hud
 order: 10
+guides: [dormant-features]
 ---
 All of the client's interface is a tree of [[CWin3D]] objects. NeuroNet controls derive from [[CWinControl]], which draws a mesh and its child controls; HUD elements derive from [[CHUDItem]] and are created from `hud.ini`. Key commands arrive as events through [[CEventHandler]] and the key map; the base screens, dealers, nav map and menus are controls of the same tree.
 

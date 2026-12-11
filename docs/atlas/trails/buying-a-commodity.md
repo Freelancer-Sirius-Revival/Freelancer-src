@@ -67,7 +67,7 @@ to: PLAYER_WORTH_CHANGED
 
 :::excerpt AntiCheat::CashChange
 from: if \(buy.Active && buy.Contained\)
-to: return amount;\s*$
+to: int const amount = -\(int\)cost;
 :::
 
 ## The cash changes

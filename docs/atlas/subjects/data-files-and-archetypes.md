@@ -3,6 +3,7 @@ title: Data files and archetypes
 summary: freelancer.ini's data list, the ini reader for text and binary files, the archetype databases, name ids, loadouts and the universe.
 icon: data
 order: 15
+guides: [startup-and-module-wiring]
 ---
 Almost all game content is read from ini files below `DATA`, in text or binary (BINI) form. [[DataConfig::Startup]] walks the `[Data]` list of `freelancer.ini` and hands each file to its loader; the loaders read sections with [[INIReader]] and fill archetype databases keyed by name ids from [[CreateID]]. Client and server read the same files; the client adds a companion per archetype for models and sounds.
 

@@ -3,6 +3,7 @@ title: Network and the server
 summary: The IServer and IClient interfaces between game and server, the single-player bridge and the multiplayer DLLs, packets, the star systems, observers and the player database.
 icon: network
 order: 14
+guides: [netcode-ship-updates, netcode-authority, startup-and-module-wiring, dormant-features]
 ---
 The game and the server talk only through two interfaces: the client calls [[IServer]], the server calls [[IClient]]. In single player rpclocal.dll connects them in the same process; in multiplayer RemoteServer.dll in the client and RemoteClient.dll in the server turn each call into a packet over DirectPlay. Server.dll runs the world: [[Server::IServerImpl]] receives the calls, each [[CStarSystem]] simulates its objects, and each player's [[CObserver]] decides what that player's client is told.
 

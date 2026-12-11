@@ -5,7 +5,7 @@ icon: class
 root: CObject
 subjects: [ships, projectiles-damage-and-shields, physics-and-collision]
 ---
-Every object in space is a [[CObject]] of Common.dll, allocated from per-class heaps and found by id. The server wraps each one in a `CSrvGameObject`, the client in a `CClientGameobj`; the [client object tree](#/tree/client-objects) mirrors this one.
+Every object in space is a [[CObject]] of Common.dll, allocated from per-class heaps and found by id. The server wraps each one in a [[CSrvGameObject]], the client in a [[CClientGameobj]]; the [server object tree](#/tree/server-objects) and the [client object tree](#/tree/client-objects) mirror this one.
 
 ## Classes
 - [[CObject]] (class): the base of every game object: engine instance, archetype, transform, physics body and the per-class heaps.

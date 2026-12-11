@@ -3,6 +3,7 @@ title: Physics and collision
 summary: The Ipion physics world of each star system, the controllers that push the bodies, collision surfaces and damage, and the remote physics that follows the server.
 icon: physics
 order: 4
+guides: [netcode-ship-updates, ship-anatomy]
 ---
 Each star system has one physics world, a [[CPhysicalSystem]] around an Ipion (IVP) environment in Common.dll. Objects get bodies built from the collision surfaces of their models; engines, steering and lane rides are controllers ([[PhySys::CController]]) that push those bodies every physics step. Remote objects on a client follow the server through [[CRemotePhysicsSimulation]].
 

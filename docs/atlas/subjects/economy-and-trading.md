@@ -3,6 +3,7 @@ title: Economy, bases and trading
 summary: Goods and their prices, base markets, the dealer screens, cash and cargo, and how the server keeps them in multiplayer.
 icon: economy
 order: 9
+guides: [netcode-authority]
 ---
 Goods are listed once ([[CGoodInfo]] in the good list) and each base has a market of base goods with prices and stock ([[BaseData]], [[MarketGoodInfo]]). The NeuroNet dealers on the client show those markets and send the purchase, the cargo and the cash change to the server, which keeps the player's credits and items in [[PlayerData]]; in multiplayer the server prices the purchase itself.
 

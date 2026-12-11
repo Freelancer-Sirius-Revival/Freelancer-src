@@ -3,6 +3,7 @@ title: Equipment and weapons
 summary: Guns, launchers, engines, shields and the rest of the equipment a ship mounts, from archetype to the firing code on both sides.
 icon: gun
 order: 2
+guides: [ship-anatomy]
 ---
 Everything a ship carries is equipment: a [[CEquip]] created from an equipment archetype and held by the object's [[EquipManager]]. External equipment sits on a hardpoint (guns, shields, thrusters); internal equipment lives inside the hull (engine, power plant, cargo). The server gives each piece a listener such as [[CSrvGun]], the client an effect wrapper such as [[CCliGunFX]].
 

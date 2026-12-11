@@ -4,7 +4,7 @@ summary: From the fire key on the client through the launcher checks, the FIREWE
 icon: gun
 subjects: [equipment-and-weapons, projectiles-damage-and-shields, network-and-server]
 ---
-The player holds the fire key in space. The client fires its own guns at once and draws the shots; the server checks the request, fires the same launchers, tells the other players, and applies the damage when a client reports a hit. The steps follow one shot of an unguided gun in multiplayer.
+The player holds the fire key in space. The client fires its own guns at once and draws the shots; the server checks the request, fires the same launchers, tells the other players, and applies the damage when a client reports a hit. The server applies the damage on the wrappers of the [server object tree](#/tree/server-objects). The steps follow one shot of an unguided gun in multiplayer.
 
 ## The fire key sets a latch
 

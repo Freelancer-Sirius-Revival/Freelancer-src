@@ -4,7 +4,7 @@ summary: A mission ini's [Trigger] sections become conditions and actions, MISSI
 icon: mission
 subjects: [missions-and-story, random-missions-and-population]
 ---
-Story missions and the generic scripted missions of Content.dll are lists of triggers. A trigger holds one `Cnd_` condition, the messages it listens for and a list of `Act_` actions. The steps follow a trigger from the mission ini to the actions it runs.
+Story missions and the generic scripted missions of Content.dll are lists of triggers. A trigger holds one `Cnd_` condition, the messages it listens for and a list of `Act_` actions; every condition and action class is in the [condition tree](#/tree/mission-conditions) and the [action tree](#/tree/mission-actions), the missions in the [mission object tree](#/tree/mission-objects). The steps follow a trigger from the mission ini to the actions it runs.
 
 ## The mission ini is read
 

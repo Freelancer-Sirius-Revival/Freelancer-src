@@ -3,6 +3,7 @@ title: Effects and lights
 summary: Particle effects of the Alchemy engine, the client's effect objects on ships and equipment, explosions and fuses, beams, and the lights of systems and bases.
 icon: effect
 order: 12
+guides: [dormant-features]
 ---
 Particle effects are Alchemy effects: alchemy.dll reads `.ale` effect libraries ([[AlchemyImpl::CFXEffectLibrary]]) and updates and draws their node trees ([[AlchemyImpl::CAlchemy]]). The client wraps each running effect in a [[CEffectBase]] attached to a game object, picked by nickname from the effect archetypes ([[EffectArch]]). Explosions, hit effects and fuse actions start such effects; lights are engine lights the client places for systems, bases and equipment.
 

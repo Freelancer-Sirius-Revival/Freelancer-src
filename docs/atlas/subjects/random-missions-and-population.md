@@ -3,6 +3,7 @@ title: Random missions and population
 summary: The traffic and fights that fill each system: zone encounters, space population, the NPC ships Content creates, and the random missions of the mission boards.
 icon: fleet
 order: 8
+guides: [system-anatomy]
 ---
 Content.dll keeps a [[CSystemInfo]] for every system with its zones, paths, lanes and space objects. Zones with encounters spawn formations of NPC ships through [[EncounterParameters::Spawn]]; space population keeps traffic near the players. The mission boards of the bases offer random missions that [[CRandomMissionGenerator]] builds from a tree of vignette nodes and that run as destroy missions.
 
