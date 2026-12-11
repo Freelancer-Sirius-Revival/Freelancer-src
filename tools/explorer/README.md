@@ -32,6 +32,15 @@ Optional `serve` flags:
 - `--no-browser`: start the server without launching a browser tab.
 - `--extract-if-missing`: run `extract` first when `overview.json` is not present.
 
+## Reading in the explorer
+
+- **Back, Forward and reload** return to the place on the page where it was left; a link followed opens its page at the top (or at the line or section it names).
+- **Guides** show their contents list beside the text from 1200 px window width (1560 px for a guide with a frame dissection); narrower windows show it folded under the summary. The current section is marked while reading.
+- **Pictures** open enlarged on a click: fitted to the window, at actual size with a click on the picture or `Z` (drag to pan), `←` and `→` to the previous and next picture of the guide, `Esc` to close.
+- **Clips** load when they come near the screen and play while they are in view; a clip the reader paused stays paused.
+- **Search** lists a result whose full name is the query first (the class `CShip` before its constructor), then exact short names, then prefixes; the matched part of each name is marked. `/` focuses the search field.
+- The generator records the pixel size of every guide picture and clip (PNG, JPEG, GIF, WebP, MP4 headers, `generator/media_size.py`), so pages keep their layout while media loads.
+
 ## Validating architecture guides (fast check)
 
 Validate all Markdown guides under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, `:::media` blocks, `:::frame` dissection bundles, inline images, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
@@ -92,6 +101,7 @@ tools/explorer/
     ini_extract.py             Mechanical INIReader / IProfileParser key extractor
     model_builder.py           Sharded versioned JSON model assembler
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
+    media_size.py              Pixel size of guide pictures and clips from their file headers
     atlas.py                   Atlas content parser and validator (docs/atlas/) and its data/atlas/ output
     cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`)
     tests/                     Unit tests

@@ -1,10 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import FrameViewer from '../components/FrameViewer.svelte';
+  import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import { loadGuideDetail } from '../lib/data';
   import { guideHeadings, renderGuideMarkdown, sectionOfBlock } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
+  import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
+  import { isRestoring } from '../lib/scroll-memory';
   import { fileHref, guideHref, symbolHref } from '../lib/router';
   import type { GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
@@ -22,11 +25,26 @@
   let guide = $state<GuideDetail | null>(null);
   let excerptHtml = $state<Record<number, string[]>>({});
   let error = $state<string | null>(null);
-  let lightbox = $state<{ src: string; alt: string; caption?: string } | null>(null);
+  // The enlarged view: the pictures it steps through and the one shown.
+  let lightbox = $state<{ items: LightboxItem[]; index: number } | null>(null);
+  let pictures = $derived<LightboxItem[]>(
+    guide
+      ? guide.blocks.flatMap((b) =>
+          b.type === 'media' && b.mediaKind !== 'video'
+            ? [{ src: `./data/guides/${b.src}`, alt: b.alt, caption: b.caption }]
+            : []
+        )
+      : []
+  );
   let hasFrameBlock = $derived(guide?.blocks.some((b) => b.type === 'frame') ?? false);
   // Table of contents: the headings of levels 2 and 3.
   let tocHeadings = $derived(guide ? guideHeadings(guide).filter((h) => h.depth === 2 || h.depth === 3) : []);
   let activeHeading = $state<string | null>(null);
+  let contentsOpen = $state(false);
+  // The list stands beside the guide from 1200 px (1560 px for a guide with a frame viewer,
+  // which needs the width); narrower windows get it folded under the summary.
+  let windowWidth = $state(window.innerWidth);
+  let sideToc = $derived(tocHeadings.length > 1 && windowWidth >= (hasFrameBlock ? 1560 : 1200));
   let articleEl: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -72,9 +90,10 @@
     pendingSection = null;
   }
 
+  // Back and Forward restore the saved place instead (lib/scroll-memory.ts).
   $effect(() => {
     const target = section;
-    if (!guide || !target) return;
+    if (!guide || !target || isRestoring()) return;
     tick().then(() => followSection(target));
   });
 
@@ -142,23 +161,13 @@
       const img = target as HTMLImageElement;
       const src = img.getAttribute('src');
       if (src) {
-        lightbox = {
-          src,
-          alt: img.alt || 'Guide illustration',
-          caption: img.alt || undefined,
-        };
+        lightbox = { items: [{ src, alt: img.alt || 'Guide illustration', caption: img.alt || undefined }], index: 0 };
       }
     }
   }
 </script>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (e.key === 'Escape' && lightbox) {
-      lightbox = null;
-    }
-  }}
-/>
+<svelte:window bind:innerWidth={windowWidth} />
 
 <div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
   <a href="#/overview">Architecture</a>
@@ -168,12 +177,18 @@
   <span>{guide?.title ?? slug}</span>
 </div>
 
-{#if error}
+{#if error && /HTTP 404/.test(error)}
+  <div class="card card-body guide-missing">
+    <h2>Guide not found</h2>
+    <p class="muted">No guide is named <code class="mono">{slug}</code>; it may have been renamed.</p>
+    <a class="btn" href="#/guides">All guides</a>
+  </div>
+{:else if error}
   <div class="notice-banner">{error}</div>
 {:else if !guide}
   <p class="muted">Loading guide…</p>
 {:else}
-  <div class="guide-layout" class:has-frame={hasFrameBlock} class:has-toc={tocHeadings.length > 1}>
+  <div class="guide-layout" class:has-frame={hasFrameBlock} class:side-toc={sideToc}>
   <article class="guide-article card hud" class:has-frame={hasFrameBlock} bind:this={articleEl}>
     <div class="card-body">
       {#if guide.pipelineTest}
@@ -192,6 +207,24 @@
 
       <h1 class="guide-title">{guide.title}</h1>
       <p class="guide-summary">{guide.summary}</p>
+
+      {#if tocHeadings.length > 1 && !sideToc}
+        <!-- Windows too narrow for the list beside the guide get it folded here. -->
+        <details class="guide-contents" bind:open={contentsOpen}>
+          <summary>Contents <span class="faint">({tocHeadings.filter((h) => h.depth === 2).length} sections)</span></summary>
+          <nav aria-label="Contents">
+            {#each tocHeadings as h}
+              <a
+                href={guideHref(slug, h.id)}
+                class:sub={h.depth === 3}
+                onclick={() => { contentsOpen = false; followSection(h.id); }}
+              >
+                {h.text}
+              </a>
+            {/each}
+          </nav>
+        </details>
+      {/if}
 
       {#if guide.symbols.length > 0}
         <div class="sym-bar">
@@ -251,8 +284,9 @@
                 {#if blk.mediaKind === 'video'}
                   <video
                     class="guide-video"
-                    src="./data/guides/{blk.src}"
-                    autoplay
+                    style={mediaSizeStyle(blk)}
+                    use:lazyClip={`./data/guides/${blk.src}`}
+                    preload="none"
                     loop
                     muted
                     playsinline
@@ -263,21 +297,27 @@
                   <button
                     type="button"
                     class="media-zoom-btn"
-                    title="Click to enlarge"
+                    class:sized={blk.width && blk.height}
+                    style={mediaSizeStyle(blk)}
+                    title="Enlarge"
+                    aria-label="Enlarge: {blk.alt}"
                     onclick={() => {
-                      lightbox = {
-                        src: `./data/guides/${blk.src}`,
-                        alt: blk.alt,
-                        caption: blk.caption,
-                      };
+                      const src = `./data/guides/${blk.src}`;
+                      lightbox = { items: pictures, index: Math.max(0, pictures.findIndex((p) => p.src === src)) };
                     }}
                   >
                     <img
                       class="guide-image"
                       src="./data/guides/{blk.src}"
                       alt={blk.alt}
+                      width={blk.width}
+                      height={blk.height}
                       loading="lazy"
                     />
+                    <span class="zoom-mark" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" width="14" height="14"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+                      Enlarge
+                    </span>
                   </button>
                 {/if}
               </div>
@@ -316,7 +356,7 @@
       </div>
     </div>
   </article>
-  {#if tocHeadings.length > 1}
+  {#if sideToc}
     <nav class="guide-toc" aria-label="On this page">
       <div class="toc-title">On this page</div>
       {#each tocHeadings as h}
@@ -335,33 +375,7 @@
 {/if}
 
 {#if lightbox}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="lightbox-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-label={lightbox.alt}
-    tabindex="-1"
-    onclick={(e) => {
-      if (e.target === e.currentTarget) lightbox = null;
-    }}
-  >
-    <div class="lightbox-content">
-      <button
-        type="button"
-        class="btn lightbox-close"
-        onclick={() => { lightbox = null; }}
-        aria-label="Close enlarged image"
-      >
-        ✕ Close
-      </button>
-      <img class="lightbox-img" src={lightbox.src} alt={lightbox.alt} />
-      {#if lightbox.caption}
-        <div class="lightbox-caption">{lightbox.caption}</div>
-      {/if}
-    </div>
-  </div>
+  <Lightbox items={lightbox.items} bind:index={lightbox.index} onClose={() => { lightbox = null; }} />
 {/if}
 
 <style>
@@ -374,38 +388,64 @@
   .guide-crumbs.has-frame {
     max-width: none;
   }
-  /* Table of contents beside the guide when the window is wide enough; hidden below. */
-  .guide-toc {
-    display: none;
+  .guide-missing {
+    max-width: 1000px;
+    margin: 0 auto;
   }
-  @media (min-width: 1560px) {
-    .guide-layout.has-toc {
-      display: grid;
-      grid-template-columns: minmax(0, 1000px) 250px;
-      justify-content: center;
-      gap: 2rem;
-      align-items: start;
-    }
-    .guide-layout.has-toc.has-frame {
-      grid-template-columns: minmax(0, 1fr) 250px;
-    }
-    .guide-layout.has-toc .guide-article {
-      margin: 0;
-    }
-    .guide-crumbs:not(.has-frame):has(+ .guide-layout.has-toc) {
-      max-width: calc(1000px + 2rem + 250px);
-    }
-    .guide-layout.has-toc .guide-toc {
-      display: block;
-      position: sticky;
-      top: calc(var(--nav-height) + 24px);
-      max-height: calc(100vh - var(--nav-height) - 48px);
-      overflow-y: auto;
-      padding: 0.2rem 0 0.2rem 1rem;
-      border-left: 1px solid var(--border);
-      font-size: var(--fs-sm);
-      line-height: 1.4;
-    }
+  /* Contents list folded under the summary, for windows too narrow for the list beside. */
+  .guide-contents {
+    margin: 0 0 1.25rem;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-muted);
+    font-size: var(--fs-body);
+  }
+  .guide-contents summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 1rem;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+  .guide-contents nav {
+    padding: 0.2rem 1rem 0.8rem;
+    border-top: 1px solid var(--border-soft);
+  }
+  .guide-contents a {
+    display: block;
+    padding: 0.35rem 0;
+  }
+  .guide-contents a.sub {
+    padding-left: 1rem;
+    font-size: var(--fs-sm);
+  }
+  /* Contents list beside the guide; the guide column narrows to make room for it. */
+  .guide-layout.side-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 1000px) 240px;
+    justify-content: center;
+    gap: 2rem;
+    align-items: start;
+  }
+  .guide-layout.side-toc.has-frame {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+  .guide-layout.side-toc .guide-article {
+    margin: 0;
+  }
+  .guide-crumbs:not(.has-frame):has(+ .guide-layout.side-toc) {
+    max-width: calc(1000px + 2rem + 240px);
+  }
+  .guide-toc {
+    position: sticky;
+    top: calc(var(--nav-height) + 24px);
+    max-height: calc(100vh - var(--nav-height) - 48px);
+    overflow-y: auto;
+    padding: 0.2rem 0 0.2rem 1rem;
+    border-left: 1px solid var(--border);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
   }
   .toc-title {
     margin-bottom: 0.6rem;
@@ -563,7 +603,11 @@
     background: none;
     font-size: inherit;
   }
+  /* A table wider than the column scrolls in its own box; the page keeps the window's width. */
   .md-prose :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     font-size: var(--fs-body);
     margin: 1rem 0;
@@ -595,7 +639,19 @@
     background: var(--bg-muted);
   }
   .excerpt-title {
+    min-width: 0;
     font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+  }
+  /* Long names and paths break on a narrow window instead of widening the page (tables keep
+     their column widths and scroll). */
+  .guide-body {
+    overflow-wrap: break-word;
+  }
+  .sym-bar .chip,
+  .media-links .chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .excerpt-plain {
     padding: 0.75rem 1rem;
@@ -618,6 +674,7 @@
     padding: 0.75rem;
   }
   .media-zoom-btn {
+    position: relative;
     border: none;
     background: transparent;
     padding: 0;
@@ -632,6 +689,40 @@
     max-height: 540px;
     height: auto;
     display: block;
+  }
+  /* A picture or clip whose size the generator recorded keeps its box while it loads. */
+  .media-zoom-btn.sized .guide-image {
+    width: 100%;
+  }
+  .guide-video[style] {
+    max-height: none;
+    background: #000;
+  }
+  /* The mark that says a picture opens enlarged, shown on pointing and on keyboard focus. */
+  .zoom-mark {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.55rem;
+    background: rgba(3, 7, 14, 0.78);
+    color: #f1f5f9;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.12s;
+    pointer-events: none;
+  }
+  .media-zoom-btn:hover .zoom-mark,
+  .media-zoom-btn:focus-visible .zoom-mark {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .zoom-mark {
+      opacity: 1;
+    }
   }
   .media-meta {
     padding: 0.7rem 1rem;
@@ -654,44 +745,11 @@
   }
   .media-recipe {
     margin-left: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .media-recipe code {
     padding: 0.08rem 0.3rem;
     background: var(--bg-elev);
-  }
-  .lightbox-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: rgba(3, 7, 14, 0.88);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
-  }
-  .lightbox-content {
-    position: relative;
-    max-width: min(94vw, 1400px);
-    max-height: 92vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-  }
-  .lightbox-close {
-    align-self: flex-end;
-  }
-  .lightbox-img {
-    max-width: 100%;
-    max-height: calc(92vh - 5rem);
-    object-fit: contain;
-    border: 1px solid var(--border);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-  }
-  .lightbox-caption {
-    color: #f1f5f9;
-    font-size: var(--fs-body);
-    text-align: center;
-    max-width: 820px;
   }
 </style>

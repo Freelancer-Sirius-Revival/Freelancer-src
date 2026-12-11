@@ -19,6 +19,7 @@
   };
   import { loadOverview } from './lib/data';
   import { parseHash, type Route } from './lib/router';
+  import { installScrollMemory, restoreScroll, savedScroll } from './lib/scroll-memory';
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
   import type { OverviewData } from './lib/types';
 
@@ -44,14 +45,23 @@
     if (!window.location.hash) {
       window.location.hash = '#/overview';
     }
+    const stopScrollMemory = installScrollMemory();
+    // A reload returns to the place the page was left at.
+    const reloaded = savedScroll();
+    if (reloaded !== null) restoreScroll(reloaded);
+
     const onHash = () => {
       const next = parseHash(window.location.hash);
-      // Moving within one file or one guide keeps the scroll position; the view scrolls itself.
+      // Back and Forward return to the saved place of the entry. A new page starts at the top;
+      // moving within one file, guide or trail keeps the position and the view scrolls itself.
+      const saved = savedScroll();
       const sameFile = route.view === 'file' && next.view === 'file' && route.path === next.path;
       const sameGuide = route.view === 'guide' && next.view === 'guide' && route.slug === next.slug;
       const sameTrail = route.view === 'trail' && next.view === 'trail' && route.slug === next.slug;
       route = next;
-      if (!sameFile && !sameGuide && !sameTrail) {
+      if (saved !== null) {
+        restoreScroll(saved);
+      } else if (!sameFile && !sameGuide && !sameTrail) {
         window.scrollTo({ top: 0 });
       }
     };
@@ -61,7 +71,10 @@
       .then((d) => { overview = d; })
       .catch((e) => { overviewError = e instanceof Error ? e.message : String(e); });
 
-    return () => window.removeEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      stopScrollMemory();
+    };
   });
 </script>
 

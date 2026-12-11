@@ -3,6 +3,7 @@
   import { loadAtlasTrail, loadFileDetail, loadGuideDetail } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
+  import { isRestoring } from '../lib/scroll-memory';
   import { fileHref, guideHref, moduleHref, subsystemHref, symbolHref, trailHref } from '../lib/router';
   import type { AtlasTrail, FileDetail, GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
@@ -122,7 +123,7 @@
       if (cancelled) return;
       highlightedLines = lines;
       const targetLine = untrack(() => activeLine);
-      if (targetLine) {
+      if (targetLine && !isRestoring()) {
         await tick();
         if (cancelled) return;
         const el = document.getElementById(`L${targetLine}`);
@@ -136,7 +137,8 @@
 
   $effect(() => {
     const targetLine = activeLine;
-    if (targetLine && highlightedLines.length > 0) {
+    // Back and Forward restore the saved place instead (lib/scroll-memory.ts).
+    if (targetLine && highlightedLines.length > 0 && !isRestoring()) {
       tick().then(() => {
         const el = document.getElementById(`L${targetLine}`);
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });

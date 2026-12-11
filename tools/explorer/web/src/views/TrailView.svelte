@@ -404,6 +404,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: var(--fs-xs);
   }
   .excerpt-plain {

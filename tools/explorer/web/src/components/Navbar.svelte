@@ -5,7 +5,7 @@
   import { searchItemIcon } from '../lib/atlas';
   import { loadAtlasSymbolIcons } from '../lib/data';
   import { navigate, fileHref, symbolHref, moduleHref, routeToHash, type Route } from '../lib/router';
-  import { isRetailAddressQuery, searchEngine } from '../lib/search';
+  import { isRetailAddressQuery, matchParts, searchEngine } from '../lib/search';
   import type { AtlasSymbolIcons, RetailMatchResult, SearchItem } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
@@ -202,8 +202,8 @@
                 >
                   <span class="dd-icon"><Icon name={searchItemIcon(item, symbolIcons)} size={16} /></span>
                   <span class="badge badge-neutral">{item.kind}</span>
-                  <span class="dd-name mono">{item.name}</span>
-                  <span class="dd-sub">{item.module} · {item.sub}</span>
+                  <span class="dd-name mono" title={item.name}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+                  <span class="dd-sub" title="{item.module} · {item.sub}">{item.module} · {item.sub}</span>
                 </a>
               {/each}
             {/if}
@@ -402,21 +402,41 @@
     display: inline-flex;
     color: var(--accent);
   }
+  /* The name keeps its room; module and path give way first. */
   .dd-name {
+    flex: 0 1 auto;
+    min-width: 0;
     font-weight: 600;
     font-size: var(--fs-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .dd-name mark {
+    background: var(--amber-soft);
+    color: inherit;
+  }
   .dd-sub {
+    flex: 0 1000 auto;
+    min-width: 3em;
     margin-left: auto;
     color: var(--text-faint);
     font-size: var(--fs-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 200px;
+    max-width: 260px;
+  }
+  .dd-icon,
+  .dd-item :global(.badge) {
+    flex-shrink: 0;
+  }
+  /* Wider than the search field on wide windows, so names and paths fit. */
+  @media (min-width: 900px) {
+    .dropdown {
+      left: auto;
+      width: max(100%, 620px);
+    }
   }
   .dd-footer {
     display: block;

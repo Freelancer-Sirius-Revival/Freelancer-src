@@ -178,13 +178,16 @@ class ExplorerSearchEngine {
       })
       .slice(0, candidateLimit);
 
+    // The full name typed comes first (the class CShip before its constructor CShip::CShip),
+    // then a short name typed in full, then names that start with the query.
     const ql = q.toLowerCase();
     const matchTier = (item: { name?: string; shortName?: string }): number => {
       const n = (item.name ?? '').toLowerCase();
       const s = (item.shortName ?? '').toLowerCase();
-      if (s === ql || n === ql) return 0;
-      if ((s && s.startsWith(ql)) || (n && n.startsWith(ql))) return 1;
-      return 2;
+      if (n === ql) return 0;
+      if (s === ql) return 1;
+      if ((s && s.startsWith(ql)) || (n && n.startsWith(ql))) return 2;
+      return 3;
     };
     const isLayoutCheck = (item: { name?: string; shortName?: string }): boolean => {
       const n = (item.name ?? '').toLowerCase();
@@ -212,6 +215,36 @@ class ExplorerSearchEngine {
     if (!this.retailIndex) return [];
     return resolveRetailQuery(query, this.retailIndex);
   }
+}
+
+/**
+ * The text cut into parts, `hit` marking each place where a word of the query occurs (case
+ * ignored), so a result list can mark what matched.
+ */
+export function matchParts(text: string, query: string): { text: string; hit: boolean }[] {
+  const words = query
+    .trim()
+    .toLowerCase()
+    .split(/[\s:]+/)
+    .filter((w) => w.length > 0);
+  if (words.length === 0) return [{ text, hit: false }];
+  const lower = text.toLowerCase();
+  const marked = new Array<boolean>(text.length).fill(false);
+  for (const w of words) {
+    let at = lower.indexOf(w);
+    while (at >= 0) {
+      marked.fill(true, at, at + w.length);
+      at = lower.indexOf(w, at + w.length);
+    }
+  }
+  const parts: { text: string; hit: boolean }[] = [];
+  for (let i = 0; i < text.length; ) {
+    let j = i;
+    while (j < text.length && marked[j] === marked[i]) j++;
+    parts.push({ text: text.slice(i, j), hit: marked[i] });
+    i = j;
+  }
+  return parts;
 }
 
 export function matchesKindFilter(kind: string, filter: string): boolean {

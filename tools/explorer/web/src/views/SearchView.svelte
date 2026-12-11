@@ -3,7 +3,7 @@
   import { searchItemIcon } from '../lib/atlas';
   import { loadAtlasSymbolIcons, loadIniIndex } from '../lib/data';
   import { fileHref, moduleHref, navigate, symbolHref } from '../lib/router';
-  import { isRetailAddressQuery, searchEngine } from '../lib/search';
+  import { isRetailAddressQuery, matchParts, searchEngine } from '../lib/search';
   import type { AtlasSymbolIcons, IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
 
   let {
@@ -331,7 +331,7 @@
               <tr>
                 <td><span class="badge badge-neutral kind-badge"><Icon name={searchItemIcon(item, symbolIcons)} size={14} />{item.kind}</span></td>
                 <td class="mono">
-                  <a href={itemHref(item)}>{item.name}</a>
+                  <a href={itemHref(item)}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</a>
                   {#if item.retail}<span class="badge badge-exe mono" style="margin-left: 0.4rem;">{item.retail}</span>{/if}
                 </td>
                 <td class="mono"><a href={moduleHref(item.module)}>{item.module}</a></td>
@@ -348,6 +348,11 @@
 <style>
   .kind-badge {
     gap: 0.35rem;
+  }
+  /* The part of a name that matches the query. */
+  .data-table mark {
+    background: var(--amber-soft);
+    color: inherit;
   }
   .page-title {
     margin: 0.35rem 0 1rem;

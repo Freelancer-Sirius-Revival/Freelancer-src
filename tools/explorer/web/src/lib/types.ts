@@ -427,6 +427,9 @@ export interface GuideMediaBlock {
   caption?: string;
   recipe?: string;
   symbols: GuideMediaSymbol[];
+  /** Pixel size from the file header; absent for formats the generator does not read. */
+  width?: number;
+  height?: number;
 }
 
 export interface GuideFrameSummary {

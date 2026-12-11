@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import SCHEMA_VERSION
+from .media_size import media_size
 
 IGNORED_DOCS = {"readme.md", "topics.md"}
 
@@ -976,6 +977,9 @@ def parse_and_validate_guide(
                     media_block["caption"] = caption
                 if recipe_norm:
                     media_block["recipe"] = recipe_norm
+                size = media_size(resolved_arch_root / norm_rel)
+                if size:
+                    media_block["width"], media_block["height"] = size
                 blocks.append(media_block)
             continue
 
