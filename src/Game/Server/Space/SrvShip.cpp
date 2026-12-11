@@ -607,14 +607,14 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
     (void)sourceClient;   // retail never reads the third argument
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     CECargo* const cargo =
         CECargo::Cast(static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
 
     // Unsigned min.
     unsigned int amount = (unsigned int)count;
@@ -645,7 +645,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 
     EquipDesc desc;
     if (!cargo->GetEquipDesc(desc))
-        return -5;
+        return OBJ_RESULT_REFUSED;
     desc.SetCount((int)amount);
 
     m_Jettison.Add(desc);
@@ -664,9 +664,9 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (sourceClient == -1)
         sourceClient = 0;
 
@@ -695,9 +695,9 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
 int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (sourceClient == -1)
         sourceClient = 0;
 
@@ -709,7 +709,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         // The original uses the engine without a null test; here a ship without one is
         // refused.
         if (engine == nullptr)
-            return -5;
+            return OBJ_RESULT_REFUSED;
         if (engine->GetCruiseActive() != (unsigned char)engage)
         {
             changed = true;
@@ -726,15 +726,15 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
     return 0;
 }
 
-// The server's own request to activate is refused (-5) under cruise and
+// The server's own request to activate is refused (OBJ_RESULT_REFUSED) under cruise and
 // switches an inactive engine on. Announced through NotifyThrusters.
 // Retail: 0x06d02500
 int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
     int const result = 0;
     if (sourceClient == -1)
         sourceClient = 0;
@@ -747,13 +747,13 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         // The original uses the engine without a null test; here a ship without one is
         // refused.
         if (engine == nullptr)
-            return -5;
+            return OBJ_RESULT_REFUSED;
         unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->GetCruiseActive();
         bool const engineActive = engine->IsActive();
         if (sourceClient == 0 && activate)
         {
             if (cruiseActive != 0)
-                return -5;
+                return OBJ_RESULT_REFUSED;
             if (!engineActive)
             {
                 unsigned short const engineID = engine->GetID();
@@ -874,7 +874,7 @@ int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* ex
                        bool fastExit, float speed)
 {
     if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, exitRing, this, fastExit, speed) != 0)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     unsigned int const exitID = (exitRing != nullptr) ? exitRing->GetID() : 0;
     unsigned int const entranceID = entranceRing->GetID();
     unsigned int const shipID = GetID();

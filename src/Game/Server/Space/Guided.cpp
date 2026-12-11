@@ -549,7 +549,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
 
     // A non-seeking munition refuses (narrowing not null-tested).
     if (Cguided()->Munitionarch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
-        return -3;
+        return OBJ_RESULT_NOT_SUPPORTED;
 
     // In single player a change from a client is only relayed.
     bool changed = false;

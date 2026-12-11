@@ -198,7 +198,7 @@ SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAf
     int result = GlobalReputation::Vibe::GetAffiliation(vibeHandle, outAffiliation, true);
     if (result == 0) return 0;
     outAffiliation = NO_AFFILIATION;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // No guard.
@@ -209,7 +209,7 @@ SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int&
         Server_NotifyRepChange(&vibeHandle, 0);
         return 0;
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // The vibe overload.
@@ -217,7 +217,7 @@ SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int&
 SERVER_API int __cdecl SetReputation(const int& vibeHandle, const unsigned int& groupID, float value) {
     int result = GlobalReputation::Vibe::SetGroupFeelingsTowards(vibeHandle, groupID, value);
     if (result != 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     int vibeTmp = vibeHandle;
     Server_NotifyRepChange(&vibeTmp, 0);
     return 0;
@@ -229,7 +229,7 @@ SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& 
     outValue = 0.0f;
     int result = GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outValue);
     if (result == 0) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5f4e0
@@ -237,7 +237,7 @@ SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& ou
     outAttitude = 0.0f;
     int result = GlobalReputation::Vibe::AttitudeTowards(vibe1, vibe2, outAttitude);
     if (result == 0) return 0;
-    if (result == -1) return -2;
+    if (result == -1) return PUB_RESULT_NOT_FOUND;
     if (result == -2) return -3;
     // Any other result is Common's -3 (the second vibe is unknown), returned as is. The
     // original returns the address of outAttitude here.
@@ -258,7 +258,7 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
         }
         return 0;
     }
-    if (result == -1) return -2;
+    if (result == -1) return PUB_RESULT_NOT_FOUND;
     if (result == -2) return -3;
     // Any other result is Common's -3 (the second vibe is unknown), returned as is. The
     // original returns the raw bits of attitude here (0 for 0.0f).
@@ -275,7 +275,7 @@ SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank) {
         return 0;
     }
     outRank = 0.0f;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Outside SP, when the vibe has a client (a client id with a value bit set) and the rank
@@ -295,7 +295,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank) {
     }
     unsigned newRank = (unsigned)(int)rank;                             // truncated
     int result = GlobalReputation::Vibe::SetRank(vibeHandle, newRank);
-    if (result != 0) return -2;
+    if (result != 0) return PUB_RESULT_NOT_FOUND;
     if ((clientID & FLIDMaker::ID_VALUE_MASK) == 0 || newRank == oldRank)
         return 0;
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
@@ -331,7 +331,7 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
         return 0;
     }
     outID = 0xFFFFFFFF;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5f730
@@ -339,26 +339,26 @@ SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtSt
     wchar_t const* wideName = nullptr;
     int result = GlobalReputation::Vibe::GetName(vibeHandle, outNameFmta, outNameFmtb, wideName);
     if (result == 0) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // The group-pair overload.
 // Retail: 0x06d5f760
 SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned int& groupB, float& outValue) {
-    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return -4;
+    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return PUB_RESULT_INVALID_ARGUMENT;
     int result = GlobalReputation::GetFeelingsTowards(groupA, groupB, outValue);
     if (result == 0) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // The group-pair overload. Applies value - current via AffectRelation.
 // Retail: 0x06d5f7a0
 SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned int& groupB, float value) {
-    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return -4;
+    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return PUB_RESULT_INVALID_ARGUMENT;
     float current = 0.0f;
     int result = GlobalReputation::GetFeelingsTowards(groupA, groupB, current);
     if (result != 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     float delta = value - current;
     GlobalReputation::AffectRelation(groupA, groupB, delta);
     int tmp = (int)groupA;
@@ -372,7 +372,7 @@ SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& o
     unsigned int nameID = GlobalReputation::GetName(groupID);
     outNameID = nameID;
     if (nameID != 0xFFFFFFFF) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // As GetGroupName.
@@ -381,15 +381,15 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
     unsigned int nameID = GlobalReputation::GetShortName(groupID);
     outNameID = nameID;
     if (nameID != 0xFFFFFFFF) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
-// Only -1 maps to -2.
+// Only Vibe's -1 maps to PUB_RESULT_NOT_FOUND.
 // Retail: 0x06d5f870
 SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsigned int& groupID, float& outFeeling) {
     int result = GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outFeeling);
     if (result != -1) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // The name overload; outRep is written unconditionally. The id goes to FindSolarRep as a
@@ -401,7 +401,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const char* name) {
     int rep = ::SolarReps::FindSolarRep(key);
     outRep = rep;
     if (rep != -1) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // The IDString overload; outRep is written unconditionally.
@@ -410,7 +410,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id) {
     int rep = ::SolarReps::FindSolarRep(id);
     outRep = rep;
     if (rep != -1) return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // A stack adapter for Common's Reputation::Enumerate; it dereferences the group id and

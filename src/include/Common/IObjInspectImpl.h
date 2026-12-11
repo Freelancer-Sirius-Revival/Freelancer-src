@@ -59,6 +59,21 @@ inline IObjInspect const* ObjInspectOf(void const* object)
     return static_cast<IObjInspect const*>(object);
 }
 
+// The result codes of the IObjInspect and IObjAffect methods that return an int; 0 is success
+// and the methods keep the int return. -1 and -4 have several meanings and stay numbers. The
+// formation and follow setters of IObjAffect answer FormationRtype values.
+enum ObjResult
+{
+    // No equipment, hardpoint, zone or other entry the call names or needs exists.
+    OBJ_RESULT_NOT_FOUND = -2,
+    // The object's class, or the type of the equipment named, does not implement the call.
+    OBJ_RESULT_NOT_SUPPORTED = -3,
+    // An IObjAffect request the object refuses in its present state: it is in no system or
+    // destroyed, it is not the local player's, or its equipment refuses. The IObjInspect getters
+    // return -5 for missing data (extents, dock hardpoints, a target); there it stays a number.
+    OBJ_RESULT_REFUSED = -5,
+};
+
 // The RequestType of IObjAffect::RequestEvent / RequestCancel and the first argument of
 // CRequestCB::OnResult: the controller message each one sends (DockRequest / DOCK_CANCEL,
 // FORMATION_REQUEST / FORMATION_LEAVE, TRADELANE_REQUEST / TRADELANE_RELEASE).
@@ -100,11 +115,11 @@ struct IObjAffect
     // The thirty methods.
     //
     // Implemented in Server.dll and freelancer.exe. Server.dll's CSrvGameObject gives every
-    // method a stub that returns an error code (-3; -8 for the formation and follow setters;
-    // 0 for GetFormationFollowerCount). Eleven of the thirteen Server wrappers keep those
-    // stubs; CSrvShip overrides 29 of the 30, and the EqObj and Solar wrappers share
-    // CSrvShip's weapon and equipment bodies. freelancer.exe's client wrapper has the same
-    // stubs. Every method returns int.
+    // method a stub that returns an error code (OBJ_RESULT_NOT_SUPPORTED; FORMATION_RTYPE_REFUSED
+    // for the formation and follow setters; 0 for GetFormationFollowerCount). Eleven of the
+    // thirteen Server wrappers keep those stubs; CSrvShip overrides 29 of the 30, and the EqObj
+    // and Solar wrappers share CSrvShip's weapon and equipment bodies. freelancer.exe's client
+    // wrapper has the same stubs. Every method returns int.
     //
     // The comments below describe CSrvShip's override ("Ship:") or the body the wrappers
     // share.
@@ -165,8 +180,8 @@ struct IObjAffect
 
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                         int sourceClient) = 0;
-    // CETractor::AddTarget for each object in targets; returns -2 when equipID is not a
-    // tractor, -4 when nothing took.
+    // CETractor::AddTarget for each object in targets; returns OBJ_RESULT_NOT_FOUND when
+    // equipID is not a tractor, -4 when nothing took.
 
     virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;
     // The single-target form of TractorAll (CETractor::AddTarget once).
@@ -218,7 +233,7 @@ struct IObjAffect
 
     virtual int PlayShipVoice(int argA, int argB) = 0;
     // No Server.dll wrapper overrides it: all thirteen keep CSrvGameObject's stub, which
-    // returns -3. Common calls it (4, 0), (1, 0) and (0, 0).
+    // returns OBJ_RESULT_NOT_SUPPORTED. Common calls it (4, 0), (1, 0) and (0, 0).
 
     virtual int LaunchComplete(unsigned baseObjID) = 0;
     // Ship: clears the ship's one-shot launch latch, sets invincibility, and raises controller

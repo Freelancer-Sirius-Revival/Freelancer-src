@@ -788,11 +788,11 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
 {
     // The narrowed object is used with no null test.
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
-    // A munition with no seeker answers -3.
+    // A munition with no seeker answers OBJ_RESULT_NOT_SUPPORTED.
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype());
     if (munArch->Seeker == 0)
-        return -3;
+        return OBJ_RESULT_NOT_SUPPORTED;
 
     // The target watcher holds the target's Watchable.
     IObjRW const* const current = WatchedObject(guided->GetTargetWatch());

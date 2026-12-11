@@ -63,8 +63,8 @@ static Vector s_CachedBasePos = { 0, 0, 0 };
 // null-tested. Walks the system's objects for one whose DockWith is the base.
 // Retail: 0x06d17d20
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID, Vector& outPos) {
-    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
-    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
 
     if (baseID == s_CachedBasePosID) {
         outPos = s_CachedBasePos;
@@ -87,7 +87,7 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
         outPos = record.Pos;
         return 0;
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // ---- Costume / BodyPart / Accessory ----
@@ -186,7 +186,7 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
 // Retail: 0x06d18100
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
-    if (!entry) return -2;
+    if (!entry) return PUB_RESULT_NOT_FOUND;
     RoomData* room = entry->Data;
     for (unsigned int i = 0; i < room->CharacterPlacements.size(); i++) {
         CharPlaceInfo* cp = room->CharacterPlacements[i];
@@ -223,7 +223,7 @@ SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int loc
 // Retail: 0x06d181a0
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, unsigned long& outPosture) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
-    if (!entry) return -2;
+    if (!entry) return PUB_RESULT_NOT_FOUND;
     RoomData* room = entry->Data;
     outPosture = (unsigned long)room->CharacterPlacements[index]->Posture;
     return 0;

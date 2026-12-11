@@ -150,7 +150,7 @@ SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
 {
     CGoodInfo const* info = GoodList::FindByID(goodID);
     if (info == nullptr)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
 
     outPrefix = info->GetMsgIDPrefix().Data;
     return 0;
@@ -163,7 +163,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
 {
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
 
     outPrefix = shipArch->GetMsgIDPrefix().Data;
     return 0;
@@ -175,7 +175,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix) {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr) {
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     }
     outPrefix = sys->GetMsgIDPrefix().Data;
     return 0;
@@ -192,7 +192,7 @@ SERVER_API bool __cdecl SinglePlayer() {
 
 // Retail: 0x06d5e1f0
 SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth) {
-    int result = -4;
+    int result = PUB_RESULT_INVALID_ARGUMENT;
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
@@ -201,7 +201,7 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
         outHealth = (unsigned int)(long long)shipArch->HitPts;
         return 0;
     }
-    result = -2;
+    result = PUB_RESULT_NOT_FOUND;
     return result;
 }
 
@@ -209,11 +209,11 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
 // Retail: 0x06d5e230
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int& outStrid) {
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
-    // 0 for a valid strid, -2 otherwise.
+    // 0 for a valid strid, PUB_RESULT_NOT_FOUND otherwise.
     return (-(int)((stridValue & FLIDMaker::ID_VALUE_MASK) != 0) & 2) - 2;
 }
 
@@ -221,8 +221,8 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 // pub:: utility batch 2
 // ===========================================================================
 
-// 0 found, -2 load failed, -3 hardpoint not found. GetShip is not null-tested. The engine
-// index starts as the archetype id, not -1, as in the original.
+// 0 found, PUB_RESULT_NOT_FOUND load failed, -3 hardpoint not found. GetShip is not null-tested.
+// The engine index starts as the archetype id, not -1, as in the original.
 // Retail: 0x06d5e270
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
@@ -232,7 +232,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
     long engineIndex = (long)shipArchID;
     bool loaded = Archetype::LoadMesh(daPath, &engineIndex, nullptr);
     if (!loaded)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
 
     bool found = HardpointPositionLocal(engineIndex, name, &outPos, &outRot);
     // IEngine::ReleaseHandle straight on DALib::g_Engine, no null check.
@@ -244,7 +244,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
 SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
 {
     if (shipName == nullptr || shipName[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
 
     unsigned int nicknameID = CreateID(shipName);
     IDString name;
@@ -253,12 +253,12 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     outShipID = shipID;
     if ((shipID & FLIDMaker::ID_VALUE_MASK) != 0)
         return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e330
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType) {
-    int result = -4;
+    int result = PUB_RESULT_INVALID_ARGUMENT;
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
@@ -266,14 +266,14 @@ SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
         outType = shipArch->ObjectType;
         return 0;
     }
-    result = -2;
+    result = PUB_RESULT_NOT_FOUND;
     return result;
 }
 
 // GetType over Archetype::GetSolar.
 // Retail: 0x06d5e370
 SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& outType) {
-    int result = -4;
+    int result = PUB_RESULT_INVALID_ARGUMENT;
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
@@ -281,14 +281,14 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
         outType = solarArch->ObjectType;
         return 0;
     }
-    result = -2;
+    result = PUB_RESULT_NOT_FOUND;
     return result;
 }
 
 // GetFullHealth over solars.
 // Retail: 0x06d5e3b0
 SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
-    int result = -4;
+    int result = PUB_RESULT_INVALID_ARGUMENT;
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
@@ -297,13 +297,13 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
         outHP = (int)(long long)solarArch->HitPts;
         return 0;
     }
-    result = -2;
+    result = PUB_RESULT_NOT_FOUND;
     return result;
 }
 
 // Retail: 0x06d5e3f0
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass) {
-    int result = -4;
+    int result = PUB_RESULT_INVALID_ARGUMENT;
     if ((goodID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     unsigned int archID = Good2Arch(goodID);
@@ -313,7 +313,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
         outMass = equip->Mass;
         return 0;
     }
-    result = -2;
+    result = PUB_RESULT_NOT_FOUND;
     return result;
 }
 
@@ -321,7 +321,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
 SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity) {
     CGoodInfo const* info = GoodList::FindByID(goodID);
     if (info == nullptr)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     outCommodity = (info->Category == GOOD_CATEGORY_COMMODITY);
     return 0;
 }
@@ -331,10 +331,10 @@ SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodit
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize) {
     outSize = 0;
     if ((shipArchID & FLIDMaker::ID_VALUE_MASK) == 0)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     outSize = (unsigned int)(long long)shipArch->HoldSize;
     return 0;
 }
@@ -347,12 +347,12 @@ SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBu
         return -2;
     Loadout::Map const* loadoutMap = Loadout::Get(loadoutID);
     if (loadoutMap == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     IDString name;
     name.ID = loadoutMap->NicknameID;
     char const* str = name.GetString();
     if (str == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     strncpy(outBuffer, str, (size_t)maxLen);
     return 0;
 }
@@ -360,10 +360,10 @@ SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBu
 // Retail: 0x06d5e520
 SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int id = Loadout::GetID(nickname);
     if (id == 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     outID = id;
     return 0;
 }
@@ -373,11 +373,11 @@ SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname) {
 // Retail: 0x06d5e560
 SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned int& loadoutID) {
     if (loadoutID == 0) {
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     }
     Loadout::Map const* loadoutMap = Loadout::Get(loadoutID);
     if (loadoutMap == nullptr) {
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     }
     EquipDesc* srcBegin = const_cast<EquipDesc*>(loadoutMap->Items.data());
     unsigned int srcCount = (unsigned int)loadoutMap->Items.size();
@@ -425,40 +425,40 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
 // Retail: 0x06d5e740
 SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     IDString name;
     name.ID = CreateID(nickname);
     unsigned int id = Archetype::GetEquipmentID(name);
     outID = id;
-    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
+    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e790
 SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     CGoodInfo const* info = GoodList::FindByNickname(nickname);
     if (info == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     unsigned int id = info->ID;
     outID = id;
-    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
+    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // The zero test is unmasked.
 // Retail: 0x06d5e7d0
 SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned int& outGoodID) {
     if (archID == 0)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int goodID = Arch2Good(archID);
     outGoodID = goodID;
-    return (goodID & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
+    return (goodID & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e800
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     outID = CreateID(nickname);
     return 0;
 }
@@ -467,13 +467,13 @@ SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname) {
 // Retail: 0x06d5e830
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     CostumeEntry const* found = GetCostumeDescriptions()->FindCostume(nickname);
     int id = 0;
     if (found != nullptr)
         id = (int)found->ID;
     outID = id;
-    return (id != 0) ? 0 : -2;
+    return (id != 0) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e880
@@ -534,10 +534,10 @@ SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID) {
 // Retail: 0x06d5e960
 SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int id = Universe::GetSystemID(nickname);
     if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     outID = id;
     return 0;
 }
@@ -548,18 +548,18 @@ SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsig
     if ((sysID & FLIDMaker::ID_VALUE_MASK) != 0) {
         return 0;
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
-// An unknown base returns -4, not -2.
+// An unknown base returns PUB_RESULT_INVALID_ARGUMENT, not PUB_RESULT_NOT_FOUND.
 // Retail: 0x06d5e9d0
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname) {
     outID = 0;
     if (nickname == nullptr || nickname[0] == '\0')
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int id = Universe::GetBaseID(nickname);
     if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
-        return -4;
+        return PUB_RESULT_INVALID_ARGUMENT;
     outID = id;
     return 0;
 }
@@ -569,14 +569,14 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     reader.Close();
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     char path[MAX_PATH];
     Universe::GetFilename(path, sys->File.Value);
     if (reader.Open(path, false))
         return 0;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing System file '%s'",
           "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x2b3, path);
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Unlike BuildSystemReader, no FDUMP on a missing file.
@@ -585,14 +585,14 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     reader.Close();
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
     char dataDir[MAX_PATH];
     DALib::g_DataFileSystem->GetFileSysPath(dataDir, MAX_PATH);
     char path[MAX_PATH];
     _makepath(path, nullptr, dataDir, base->File.Value, nullptr);
     if (reader.Open(path, false))
         return 0;
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Returns the needed size when the buffer is too small, 0 on success and on a miss.
@@ -628,7 +628,7 @@ SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned i
         outStrid = base->StridName;
         return 0;
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Tries all seven fixed room names; the loop does not stop early when the output is full.
@@ -687,7 +687,7 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
         outSystemID = base->SystemID;
         return 0;
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 } // namespace pub
@@ -704,10 +704,10 @@ namespace
 } // namespace
 
 // pub::SetTimer's body: a node pushed at the END of the timer list. Only timeout < 0 is
-// checked (-4); neither the flid nor the allocation is.
+// checked (PUB_RESULT_INVALID_ARGUMENT); neither the flid nor the allocation is.
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
                                                  unsigned int userData, float timeout) {
-    if (timeout < 0.0f) return -4;
+    if (timeout < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
     TimerNode* node = static_cast<TimerNode*>(malloc(sizeof(TimerNode)));
     node->TargetController = flid;
     node->TimerID = timerID;
@@ -720,9 +720,9 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
 
 namespace pub {
 
-// Only timeout < 0 is rejected (-4); the flid is not validated. A node goes on the timer
-// list. Nothing is sent at insert time; TIMER_EXPIRED goes to that one controller when
-// Server_TimerFiring expires the timer.
+// Only timeout < 0 is rejected (PUB_RESULT_INVALID_ARGUMENT); the flid is not validated. A node
+// goes on the timer list. Nothing is sent at insert time; TIMER_EXPIRED goes to that one controller
+// when Server_TimerFiring expires the timer.
 // Retail: 0x06d5ee00
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout) {
     return Server_ControllerSetTimer(flid, timer.TimerID, timer.UserData, timeout);

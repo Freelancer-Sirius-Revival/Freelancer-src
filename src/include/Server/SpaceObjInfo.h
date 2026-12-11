@@ -116,9 +116,9 @@ struct SolarInfo {
     unsigned char VisitValue;
     // An integer, converted to float for CSolar::CreateParms.
     int HitPts;
-    // Inline, not a pointer: CreateSolar fails with -4 when it is empty and passes it to
-    // CreateID. Nothing bounds it; 0x44 is the gap up to the next member the original
-    // reads.
+    // Inline, not a pointer: CreateSolar fails with PUB_RESULT_INVALID_ARGUMENT when it is
+    // empty and passes it to CreateID. Nothing bounds it; 0x44 is the gap up to the next member
+    // the original reads.
     char Nickname[0x44];
     // When the value has a value bit set, the solar goes on that player's mark list,
     // the one pub::Player::MarkObj adds to.
@@ -129,7 +129,7 @@ struct SolarInfo {
 // one FLootRecord (GameObjectEvents.h) and hands that to CStarSystem::CreateLoot in mode 4.
 // The names follow the FLootRecord member each lands in.
 struct LootInfo {
-    unsigned int SystemID;          // system lookup (missing -> -4)
+    unsigned int SystemID;          // system lookup (missing -> PUB_RESULT_INVALID_ARGUMENT)
     unsigned int EquipArchID;       // Archetype::GetEquipment -> FLootRecord::ContentsArch
     unsigned int NameID;
     unsigned int OwnerObjID;        // CreateLoot's SourceObjID (the loot's owner)
@@ -163,8 +163,8 @@ struct EQInfo {
     unsigned short EquipID;         // +0x04: low byte is the on/off flag Dock writes
     unsigned int Count;             // +0x08: EQINFO_TYPE_CRUISE requires this to be exactly 1
     // +0x0c: EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
-    // case; otherwise the object is looked up (missing -> -5) and IObjInspect::ScanCargo
-    // gets it.
+    // case; otherwise the object is looked up (missing -> EQUIPMENT_RTYPE_BAD_TYPE) and
+    // IObjInspect::ScanCargo gets it.
     unsigned int TargetObjID;
     // +0x10: EQINFO_TYPE_SCAN_CARGO hands &CargoOut to the object's IObjInspect::ScanCargo
     // as its EquipDescVector& out-parameter, so the member is 0x10 bytes

@@ -168,9 +168,9 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
                    int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     std::vector<unsigned short> fired;
     int result = 0;
@@ -185,7 +185,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         CServerEquip* listener = nullptr;
         if (!EqObj_FindServerEquip(m_ServerEquips, found, listener) || listener == nullptr)
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
             continue;
         }
 
@@ -196,7 +196,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         // repair droid is not. Here a non-launcher is answered like an id that is not found.
         if (CELauncher::Cast(equip) == nullptr)
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
             continue;
         }
 
@@ -283,9 +283,9 @@ namespace
 int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     if (target == nullptr)
         return -4;
@@ -302,14 +302,14 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr)
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
         }
         else
         {
             // As in the original, the equip is not checked to be a CETractor; any
-            // refusal is -5.
+            // refusal is OBJ_RESULT_REFUSED.
             if (static_cast<CETractor*>(found)->AddTarget(EqObj_LootOf(target)) != TRACTOR_OK)
-                result = -5;
+                result = OBJ_RESULT_REFUSED;
         }
 
         // The server's own request stops here unless the tractor took.
@@ -333,9 +333,9 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
                    int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == -1)
@@ -346,7 +346,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         CETractor* const tractor = CETractor::Cast(Ceqobj()->GetEquipManager().FindByID(*equipID));
         if (tractor == nullptr)
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
         }
         else
         {
@@ -385,9 +385,9 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
                    int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == -1)
@@ -399,7 +399,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
         }
         else
         {
@@ -436,9 +436,9 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
 int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == -1)
@@ -450,12 +450,12 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
         {
-            result = -2;
+            result = OBJ_RESULT_NOT_FOUND;
         }
         else
         {
             bool refused = false;
-            // Switching an engine off is refused (-5) while the
+            // Switching an engine off is refused (OBJ_RESULT_REFUSED) while the
             // ship strafes or has a thruster on; the CShip narrowing is used
             // without a null test.
             if (!activate && found->GetType() == EQUIP_TYPE_ENGINE)
@@ -464,7 +464,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
                 CShip* ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
                 if (ship->GetStrafeDir() != 0 || ship->AnyThrustersOn())
                 {
-                    result = -5;
+                    result = OBJ_RESULT_REFUSED;
                     refused = true;
                 }
             }
@@ -492,19 +492,19 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     (void)sourceClient;
 
     if (GetOwnerSystem() == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     // The answer for an item that is neither kind.
-    int result = -5;
+    int result = OBJ_RESULT_REFUSED;
 
     CECargo* const cargo = CECargo::Cast(Ceqobj()->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp",
               0x18c, "EqObj::use_item() couldn't find target item on Client request.");
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
     }
 
     // At most the stack's own count (unsigned).
@@ -531,7 +531,7 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     {
         return result;
     }
-    result = taken > 0 ? 0 : -5;
+    result = taken > 0 ? 0 : OBJ_RESULT_REFUSED;
     if (result != 0)
         return result;
 

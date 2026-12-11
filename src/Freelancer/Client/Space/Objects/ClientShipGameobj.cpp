@@ -1559,12 +1559,12 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
         sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
     if (SinglePlayer() && !local)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     CEEngine* const engine = CEEngine::Cast(
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
 
     // Engaging from this client first stops the thrusters.
     if (engine->GetCruiseActive() != (unsigned char)engage)
@@ -1595,19 +1595,19 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
         sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
     if (SinglePlayer() && !local)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     // The engine is not cast here.
     CEquip* const engine =
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
-        return -5;
+        return OBJ_RESULT_REFUSED;
     unsigned char const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive();
     bool const engineActive = engine->IsActive();
     if (local)
     {
         if (activate && cruise != 0)
-            return -5;
+            return OBJ_RESULT_REFUSED;
         if (activate && !engineActive)
         {
             unsigned short engineID = engine->GetID();
@@ -1675,7 +1675,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     IObjRW* const self = static_cast<IObjRW*>(this);
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     if (ship->GoTradelane(entranceRing, exitRing, self, fastExit, speed) != 0)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     // The ids are read in this order.
     GoTradelaneInfo info;

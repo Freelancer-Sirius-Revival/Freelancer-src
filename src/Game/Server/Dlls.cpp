@@ -378,13 +378,13 @@ void Server_LoadInitialDlls(const char* iniPath) {
     } while (reader.ReadHeader());
 }
 
-// The dispatch core behind pub::Controller::_SendMessage. The original's internal "send
-// message N" helper forwards here with flid 0; in this code its callers call this directly.
-// A zero (masked) flid broadcasts to every controller under the re-entrancy guard, draining
-// the deferred-create queue when it drops back to zero; otherwise the target is looked up
-// (-2 when missing). Neither arm tests the record's interface pointer before calling it.
-// IDLL::HandleMessage is the only entry point Server.dll calls on Content.dll's IDLL;
-// teardown goes through DestroyInstance, never the destructor.
+// The dispatch core behind pub::Controller::_SendMessage. The original's internal "send message N"
+// helper forwards here with flid 0; in this code its callers call this directly. A zero (masked)
+// flid broadcasts to every controller under the re-entrancy guard, draining the deferred-create
+// queue when it drops back to zero; otherwise the target is looked up (PUB_RESULT_NOT_FOUND when
+// missing). Neither arm tests the record's interface pointer before calling it. IDLL::HandleMessage
+// is the only entry point Server.dll calls on Content.dll's IDLL; teardown goes through
+// DestroyInstance, never the destructor.
 // Retail: 0x06d44080
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData) {
@@ -402,7 +402,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
         return 0;
     }
     ControllerNode* node = Server_ControllerFind(flid);
-    if (node == nullptr) return -2;
+    if (node == nullptr) return PUB_RESULT_NOT_FOUND;
     node->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
 }
@@ -502,11 +502,11 @@ SERVER_API void __cdecl Destroy(unsigned int flid) {
 // The body of pub::Controller::SetHeartbeatInterval: HeartbeatPeriod = interval (also the
 // gate: the heartbeat walk runs the node when it is >= 0.0), HeartbeatAccum =
 // rand() / 32768 * interval, so freshly configured controllers do not all fire on the
-// same frame; -2 when not found.
+// same frame; PUB_RESULT_NOT_FOUND when not found.
 // Retail: 0x06d44030
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval) {
     ControllerNode* node = Server_ControllerFind(flid);
-    if (node == nullptr) return -2;
+    if (node == nullptr) return PUB_RESULT_NOT_FOUND;
     node->HeartbeatPeriod = interval;
     node->HeartbeatAccum = (float)rand() * (1.0f / 32768.0f) * interval;
     return 0;
@@ -515,8 +515,8 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
 namespace pub {
 namespace Controller {
 
-// Sets the controller node's interval and a random phase rand() * 2^-15 * interval; -2
-// when the node is not found. No controller message is sent.
+// Sets the controller node's interval and a random phase rand() * 2^-15 * interval;
+// PUB_RESULT_NOT_FOUND when the node is not found. No controller message is sent.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval) {
     return Server_ControllerSetHeartbeat(flid, interval);
 }

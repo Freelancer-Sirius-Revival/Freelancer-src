@@ -1034,20 +1034,20 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 {
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
     if (equip == nullptr)
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
 
     // The targets are not null-tested; no destroyed test. The original calls
     // CETractor::AddTarget on whatever equipment the id names; here an id that names no tractor
     // counts as a missing one.
     CETractor* const tractor = CETractor::Cast(equip);
     if (tractor == nullptr)
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
     int accepted = 0;
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
     {
@@ -1077,7 +1077,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     // The single-target form of TractorAll.
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     if (target == nullptr)
         return -4;
@@ -1085,12 +1085,12 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
     if (equip == nullptr)
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
 
     // The equipment is used as found, with no tractor test, as in the original; any failure
-    // code -> -5.
+    // code -> OBJ_RESULT_REFUSED.
     if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     if (!local)
         return 0;
@@ -1209,7 +1209,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     // Use a repair kit / shield battery from the
     // cargo hold. There is no single-player test here.
     if (!IsLocalRequest(sourceClient))
-        return -5;
+        return OBJ_RESULT_REFUSED;
 
     // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
@@ -1219,7 +1219,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x540,
               "EqObj::use_item() couldn't find target item on Client request.");
-        return -2;
+        return OBJ_RESULT_NOT_FOUND;
     }
 
     const unsigned useCount = (cargo->GetCount() < count) ? cargo->GetCount() : count;

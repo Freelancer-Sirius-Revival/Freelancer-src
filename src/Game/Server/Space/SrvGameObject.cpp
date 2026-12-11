@@ -540,76 +540,97 @@ void CSrvGameObject::SetRelativeHealth(float relative)
 }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFormationLeader(IObjRW*) { return -8; }
+int CSrvGameObject::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFormationOffset(Vector const&) { return -8; }
+int CSrvGameObject::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::AddFormationFollower(IObjRW*) { return -8; }
+int CSrvGameObject::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return -8; }
+int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFollowLeader(IObjRW*) { return -8; }
+int CSrvGameObject::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::SetFollowOffset(Vector const&) { return -8; }
+int CSrvGameObject::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::AddFollowFollower(IObjRW*) { return -8; }
+int CSrvGameObject::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return -8; }
+int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06d567c0
 int CSrvGameObject::GetFormationFollowerCount() { return 0; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::ToggleThrusters(bool, int) { return -3; }
+int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::PlayShipVoice(int, int) { return -3; }
+int CSrvGameObject::PlayShipVoice(int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
-int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }
+int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef370
-int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return -3; }
+int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }
+int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }
+int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef370
-int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return -3; }
+int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::ToggleItem(unsigned short const*, bool, int) { return -3; }
+int CSrvGameObject::ToggleItem(unsigned short const*, bool, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef370
-int CSrvGameObject::ToggleCruise(bool, bool, int) { return -3; }
+int CSrvGameObject::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return -3; }
+int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return -3; }
+int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef380
-int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }
+int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef380
-int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }
+int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef380
-int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }
+int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 
 // Retail: 0x06cef390
-int CSrvGameObject::StopTradelane() { return -3; }
+int CSrvGameObject::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // CSrvShip's create sequence. Only CSrvShip uses it: CSrvSolar::Create opens before it
 // advises and CSrvLoot::Create has a different order and return value, so those two spell
@@ -641,26 +662,26 @@ bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const&
 }
 
 // ---------------------------------------------------------------------------
-// IObjAffect -- CSrvGameObject's own entries are error stubs (-3, -8, or 0). The real
-// bodies are CSrvShip's and CSrvEqObj's overrides.
+// IObjAffect -- CSrvGameObject's own entries are error stubs (OBJ_RESULT_NOT_SUPPORTED,
+// FORMATION_RTYPE_REFUSED or 0). The real bodies are CSrvShip's and CSrvEqObj's overrides.
 // ---------------------------------------------------------------------------
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetThrottle(float) { return -3; }
+int CSrvGameObject::SetThrottle(float) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetAxisThrottle(Vector const&) { return -3; }
+int CSrvGameObject::SetAxisThrottle(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetNudgeVec(Vector const&) { return -3; }
+int CSrvGameObject::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetStrafeDir(StrafeDir) { return -3; }
+int CSrvGameObject::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::LaunchComplete(unsigned) { return -3; }
+int CSrvGameObject::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::JumpInComplete(unsigned) { return -3; }
+int CSrvGameObject::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // See the declaration for why the element is a player id.
 // Retail: 0x06cef3b0

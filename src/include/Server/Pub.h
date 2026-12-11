@@ -40,6 +40,21 @@ namespace pub { namespace AI { class Personality; } }  // Personality.h
 class Transform;
 struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
 
+// The result codes of the pub functions that return an int; 0 is success and the functions keep
+// the int return. -1 and -3 have several meanings, which the functions' comments give, and stay
+// numbers. pub::SpaceObj::ActivateEquipment has its own EquipmentRtype (SpaceObjInfo.h).
+enum PubResult
+{
+    // What the call names does not exist: a player, object, zone, system, controller, group or
+    // catalogue entry, or an id with no value bits.
+    PUB_RESULT_NOT_FOUND = -2,
+    // An argument is refused: a zero id, a null or empty name, a value out of range, or an id
+    // that names nothing the function can use.
+    PUB_RESULT_INVALID_ARGUMENT = -4,
+    // A pub::Phantom function called while Server_PumpPhantomEvents dispatches.
+    PUB_RESULT_BUSY = -5,
+};
+
 // MissionMessageType — used in Player::DisplayMissionMessage
 // The client (StoryStarOnMissionMessage) acts on the value: 0 and 1 queue the
 // message under the "Mission Result: Failure" / "Mission Result: Success" heading (ids 0x412 /
@@ -202,8 +217,8 @@ SERVER_API int __cdecl GetReputation(int const& vibeHandle, unsigned int const& 
 // Frees a vibe handle.
 SERVER_API int __cdecl Free(int const& vibeHandle);
 
-// The group/group overload: -4 for an invalid id without writing outValue, else
-// Reputation::GetFeelingsTowards.
+// The group/group overload: PUB_RESULT_INVALID_ARGUMENT for an invalid id without writing
+// outValue, else Reputation::GetFeelingsTowards.
 SERVER_API int __cdecl GetReputation(unsigned int const& groupA, unsigned int const& groupB,
                                      float& outValue);
 
@@ -217,7 +232,8 @@ SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* na
 // Common's g_SpaceflightLocationID.
 SERVER_API unsigned int __cdecl GetSpaceflightLocation();
 
-// Position of the solar that docks with baseID in systemID; 0 on success, -2 when none.
+// Position of the solar that docks with baseID in systemID; 0 on success, PUB_RESULT_NOT_FOUND
+// when none.
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID,
                                        Vector& outPos);
 
@@ -354,12 +370,12 @@ SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMat
 SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps);
 // 0 for an unknown zone.
 SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID);
-// The zone's faction population; null and -2 for an unknown zone.
+// The zone's faction population; null and PUB_RESULT_NOT_FOUND for an unknown zone.
 SERVER_API int __cdecl GetPopulation(unsigned int zoneID,
                                      WeightedVector<unsigned int> const*& outPopulation);
 // Content's wander guide takes a point when the result is < 1.0.
 SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point);
-// The zone's name string id, -2 for an unknown zone.
+// The zone's name string id, PUB_RESULT_NOT_FOUND for an unknown zone.
 SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 } // namespace Zone
 } // namespace pub
@@ -543,7 +559,7 @@ SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedStri
 // The ship archetype's Root::objectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
-// 0 success, -2 solar missing, -4 bad id.
+// 0 success, PUB_RESULT_NOT_FOUND solar missing, PUB_RESULT_INVALID_ARGUMENT bad id.
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, int level);
@@ -749,7 +765,7 @@ namespace SpaceObj {
 
     SERVER_API int __cdecl DrainShields(unsigned int objID);
 
-    // 0 when the object exists and is alive, -2 otherwise.
+    // 0 when the object exists and is alive, PUB_RESULT_NOT_FOUND otherwise.
     SERVER_API int __cdecl ExistsAndAlive(unsigned int objID);
 
     SERVER_API int __cdecl GetVoiceID(unsigned int const& objID, unsigned int& outVoiceID);
@@ -786,7 +802,7 @@ namespace SpaceObj {
                                              const unsigned short& equipID, const int& quantity);
 } // namespace SpaceObj
 
-// 0 found, -2 the archetype failed to load, -3 no such hardpoint.
+// 0 found, PUB_RESULT_NOT_FOUND the archetype failed to load, -3 no such hardpoint.
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub

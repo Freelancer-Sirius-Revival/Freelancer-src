@@ -921,69 +921,91 @@ void CClientGameobj::SetFlag3(bool value)
         m_HUDLabelSurfaceWidth = (int)g_RenderSurfaceWidth;
 }
 
-// IObjAffect: CClientGameobj's own entries. Each is a one-line error stub (-3, -8 or 0), the
-// same pattern as CSrvGameObject's. CClientSimpleGameobj and CClientSolarGameobj keep every
-// entry; CClientEquippedObj and CClientShipGameobj override some.
+// IObjAffect: CClientGameobj's own entries. Each is a one-line error stub
+// (OBJ_RESULT_NOT_SUPPORTED, FORMATION_RTYPE_REFUSED or 0), the same pattern as CSrvGameObject's.
+// CClientSimpleGameobj and CClientSolarGameobj keep every entry; CClientEquippedObj and
+// CClientShipGameobj override some.
 // Retail: 0x0053a950
-int CClientGameobj::SetThrottle(float) { return -3; }
+int CClientGameobj::SetThrottle(float) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::SetAxisThrottle(Vector const&) { return -3; }
+int CClientGameobj::SetAxisThrottle(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::SetNudgeVec(Vector const&) { return -3; }
+int CClientGameobj::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::SetStrafeDir(StrafeDir) { return -3; }
+int CClientGameobj::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFormationLeader(IObjRW*) { return -8; }
+int CClientGameobj::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFormationOffset(Vector const&) { return -8; }
+int CClientGameobj::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::AddFormationFollower(IObjRW*) { return -8; }
+int CClientGameobj::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::RemoveFormationFollower(IObjRW*) { return -8; }
+int CClientGameobj::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x004b5010
 int CClientGameobj::GetFormationFollowerCount() { return 0; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFollowLeader(IObjRW*) { return -8; }
+int CClientGameobj::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::SetFollowOffset(Vector const&) { return -8; }
+int CClientGameobj::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::AddFollowFollower(IObjRW*) { return -8; }
+int CClientGameobj::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-int CClientGameobj::RemoveFollowFollower(IObjRW*) { return -8; }
+int CClientGameobj::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a920
-int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }
+int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a910
-int CClientGameobj::JettisonCargo(unsigned short, int, int) { return -3; }
+int CClientGameobj::JettisonCargo(unsigned short, int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }
+int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a910
-int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }
+int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a920
-int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }
+int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a910
-int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return -3; }
+int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::ToggleItem(unsigned short const*, bool, int) { return -3; }
+int CClientGameobj::ToggleItem(unsigned short const*, bool, int)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a910
-int CClientGameobj::ToggleCruise(bool, bool, int) { return -3; }
+int CClientGameobj::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
-int CClientGameobj::ToggleThrusters(bool, int) { return -3; }
+int CClientGameobj::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::UseItem(unsigned short, unsigned, int) { return -3; }
+int CClientGameobj::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a8f0
-int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }
+int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a910
-int CClientGameobj::RequestCancel(int, unsigned const*, int) { return -3; }
+int CClientGameobj::RequestCancel(int, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a920
-int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }
+int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float)
+{
+    return OBJ_RESULT_NOT_SUPPORTED;
+}
 // Retail: 0x0053a930
-int CClientGameobj::StopTradelane() { return -3; }
+int CClientGameobj::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
-int CClientGameobj::PlayShipVoice(int, int) { return -3; }
+int CClientGameobj::PlayShipVoice(int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::LaunchComplete(unsigned) { return -3; }
+int CClientGameobj::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::JumpInComplete(unsigned) { return -3; }
+int CClientGameobj::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // ===========================================================================
 // CClientSimpleGameobj
