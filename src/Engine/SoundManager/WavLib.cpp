@@ -114,7 +114,7 @@ namespace
         if (acmStreamOpen(&acm, s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
                           ACM_STREAMOPENF_NONREALTIME) != 0)
             return 0;
-        header.cbStruct = 0x54;
+        header.cbStruct = sizeof(header);
         header.cbSrcLength = dataSize;
         if (dataSize < src->nBlockAlign) // unsigned
             header.cbSrcLength = src->nBlockAlign;

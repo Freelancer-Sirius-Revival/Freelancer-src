@@ -605,7 +605,7 @@ void AsteroidBand::BuildExclusionRings()
         size.z = size.x;
 
     // ((x + z) * pi) / (aspect * height) + 0.5, truncated, times vert_increase.
-    double const countD = ((double)size.x + size.z) * 3.14159274f /
+    double const countD = ((double)size.x + size.z) * PI_FLOAT /
                               ((double)m_TextureAspect * m_Height) +
                           0.5f;
     int const pointCount = AsteroidFtol(countD) * m_VertIncrease;
@@ -681,8 +681,7 @@ void AsteroidBand::BuildExclusionRings()
     for (int i = 0; i < m_ParticleCount; ++i, ++part)
     {
         // (i / count) * 2pi, unrounded; cos and sin of the same angle.
-        double const angle =
-            ((double)i / m_ParticleCount) * 6.28318548f;
+        double const angle = ((double)i / m_ParticleCount) * TWO_PI_FLOAT;
         Vector local;
         local.x = (float)(cos(angle) * radiusX);
         local.y = 0.0f;

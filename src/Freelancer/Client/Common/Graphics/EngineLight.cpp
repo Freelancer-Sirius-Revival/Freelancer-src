@@ -39,8 +39,6 @@ namespace
 {
     char const* const ENGINE_LIGHT_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
 
-    float const PI = 3.1415927f;
-
     // The pipeline's PIPELINE_STATE_VIEWSPACE_LIGHTS state, latched once on the first light.
     // -1 means "not asked yet"; it is pre-set to 1 so a failed query leaves the "no hardware
     // lights" answer.
@@ -245,11 +243,11 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     if (m_D3d.Type != LIGHT_DIRECTIONAL)
     {
         // Unordered does not warn.
-        if (m_D3d.Phi > PI)
+        if (m_D3d.Phi > PI_FLOAT)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", ENGINE_LIGHT_CPP, 0x23b,
                   "invalid light detected: phi > pi");
-            m_D3d.Phi = PI;
+            m_D3d.Phi = PI_FLOAT;
         }
         // As in the original, the warning fires when all three are <= 0 (ordered), not only when all
         // three are exactly zero.
@@ -314,7 +312,7 @@ bool CEngineLight::Enable()
             DALib::g_Pipeline->AddLight(&m_D3d);
     }
     m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_ENABLED);
-    return ((m_Flags >> 3) & 1) != 0;
+    return (m_Flags & LIGHT_FLAG_ENABLED) != 0;
 }
 
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
@@ -329,8 +327,8 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     D3DLight8 local = *source;
     if (local.Type == LIGHT_POINT)
     {
-        local.Theta = PI;
-        local.Phi = PI;
+        local.Theta = PI_FLOAT;
+        local.Phi = PI_FLOAT;
     }
 
     light->SetLight(&local);
@@ -470,7 +468,7 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
     // No test of the light, and no PushLightUpdate call, as in the original. Theta = Phi * 0.5
     // is exact either way.
     m_D3d.Falloff = 1.f;
-    m_D3d.Phi = degreesFullAngle * (PI / 180.f);
+    m_D3d.Phi = degreesFullAngle * (PI_FLOAT / 180.f);
     m_D3d.Theta = m_D3d.Phi * 0.5f;
 }
 

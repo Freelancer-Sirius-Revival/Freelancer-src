@@ -117,11 +117,11 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     }
     else
     {
-        char modulePath[0x104];
+        char modulePath[MAX_PATH];
         char drive[0x44];
         char dir[0x100];
         char iniFile[0x100];
-        GetModuleFileNameA(s_Module, modulePath, 0x104);
+        GetModuleFileNameA(s_Module, modulePath, MAX_PATH);
         _splitpath(modulePath, drive, dir, nullptr, nullptr);
         _makepath(iniFile, drive, dir, "DACOM.INI", nullptr);
         iniResult = g_Dacom->SetINIConfig(iniFile, 0);

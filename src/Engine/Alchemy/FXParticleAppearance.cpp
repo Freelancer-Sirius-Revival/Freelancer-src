@@ -121,7 +121,7 @@ namespace AlchemyImpl
         }
         if (hash == PARTICLE_SMOOTH_ROTATION_HASH)
         {
-            *out = (unsigned char)((m_Flags >> 1) & 1);
+            *out = (unsigned char)((m_Flags & PARTICLE_FLAG_SMOOTH_ROTATION) != 0);
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;

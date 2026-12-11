@@ -317,11 +317,11 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
 
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     if (baseDir != nullptr)
     {
-        char baseDirPath[0x104];
-        baseDir->GetFileSysPath(baseDirPath, 0x104);
+        char baseDirPath[MAX_PATH];
+        baseDir->GetFileSysPath(baseDirPath, MAX_PATH);
         _makepath(fullPath, nullptr, baseDirPath, path, nullptr);
     }
     else
@@ -382,7 +382,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (value.Length == 0 || _stricmp(state.CurrentFile.Data, value.Data) == 0)
                 continue;
 
-            state.CurrentFile.Length = CopyBoundedString(state.CurrentFile.Data, 0x104, value.Data);
+            state.CurrentFile.Length =
+                CopyBoundedString(state.CurrentFile.Data, MAX_PATH, value.Data);
 
             // A "FileSystem" for the archive, created under DALib::g_DataFileSystem.
             IFileSystem* archive = nullptr;

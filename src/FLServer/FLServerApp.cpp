@@ -301,15 +301,15 @@ namespace
     				switch (status)
     				{
     				case IGunConnection::STATUS_CONNECTING:
-    					LoadStringChecked(text, 0xf008);
+    					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTING);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					break;
     				case IGunConnection::STATUS_FAILED:
-    					LoadStringChecked(text, 0xf009);
+    					LoadStringChecked(text, IDS_LIST_SERVER_CONNECT_FAILED);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					break;
     				case IGunConnection::STATUS_DISCONNECTED:
-    					LoadStringChecked(text, 0xf00a);
+    					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTION_LOST);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					if (wrapper != NULL)
     					{
@@ -319,9 +319,9 @@ namespace
     					break;
     				case IGunConnection::STATUS_CONNECTED:
     					connectTime = timeGetTime() / 1000;
-    					LoadStringChecked(text, 0xf00b);
+    					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTED);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-    					LoadStringChecked(text, 0xf00c);
+    					LoadStringChecked(text, IDS_LIST_SERVER_SENDING_INFO);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					if (g_App != NULL)
     					{
@@ -396,7 +396,7 @@ namespace
     		int savedLevel = g_App->GetServerControl().LogLevel;
     		g_App->GetServerControl().SetLogLevel(4);
     		CString text;
-    		LoadStringChecked(text, 0xf011);
+    		LoadStringChecked(text, IDS_SERVER_RUNNING);
     		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     		g_App->GetServerControl().SetLogLevel(savedLevel);
     		document = static_cast<CFLServerDoc*>(g_App->GetMainDocument());
@@ -478,8 +478,8 @@ BOOL CFLServerApp::InitInstance()
 
 	g_CriticalWarningFn = CriticalWarning;
 
-	char modulePath[0x104] = {};
-	GetModuleFileNameA(GetModuleHandleA(NULL), modulePath, 0x104);
+	char modulePath[MAX_PATH] = {};
+	GetModuleFileNameA(GetModuleHandleA(NULL), modulePath, MAX_PATH);
 	unsigned int major;
 	unsigned int minor;
 	unsigned int build;
@@ -564,7 +564,7 @@ BOOL CFLServerApp::InitInstance()
 	CRect rect(0, 0, 0, 0);
 	{
 		CString name;
-		LoadStringChecked(name, 0xf00d);
+		LoadStringChecked(name, IDS_FREELANCER_SERVER);
 		// Retail calls the virtual CWnd::Create; CFormView::Create is protected in MFC 14, so
 		// dispatch through the public CWnd declaration.
 		static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
@@ -585,7 +585,7 @@ BOOL CFLServerApp::InitInstance()
 		int savedLevel = m_ServerControl.LogLevel;
 		m_ServerControl.SetLogLevel(4);
 		CString text;
-		LoadStringChecked(text, 0xf00e);
+		LoadStringChecked(text, IDS_LOADING_INITIAL_DATA);
 		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
 		m_ServerControl.SetLogLevel(savedLevel);
 	}
@@ -783,7 +783,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 		m_ServerControl.SetLogLevel(4);
 		{
 			CString text;
-			LoadStringChecked(text, 0xf00f);
+			LoadStringChecked(text, IDS_STARTING_LOGIC_THREAD);
 			ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
 		}
 		m_ServerControl.SetLogLevel(savedLevel);

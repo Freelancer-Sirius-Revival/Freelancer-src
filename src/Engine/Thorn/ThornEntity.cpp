@@ -192,7 +192,7 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->D3d.Attenuation[1] = 0.0f;
     props->D3d.Attenuation[2] = 0.0001f;
     props->D3d.Theta = 2.5132742f; // 0.8 pi
-    props->D3d.Phi = 3.1415927f;   // pi
+    props->D3d.Phi = PI_FLOAT;
 }
 
 void ThornConvertCompactLight(ThornLightProps* blob)

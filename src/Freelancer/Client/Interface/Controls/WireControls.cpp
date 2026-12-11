@@ -257,7 +257,7 @@ void CWireStaticControl::Draw()
 
     DrawChildren();
 
-    unsigned char const savedLit = (unsigned char)((m_WireState >> 4) & 1);
+    unsigned char const savedLit = (unsigned char)((m_WireState & WIRE_LIT) != 0);
     unsigned char rgba[4];
     if (!HasFlag(WIN3D_ACTIVE))
     {
@@ -701,7 +701,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 
         // Highlighted (hovered or focused) with no lit (bit 4) neighbour on either side.
         unsigned char const state = cur->m_WireState;
-        unsigned char const focused = (unsigned char)((state >> 1) & 1);
+        unsigned char const focused = (unsigned char)((state & WIRE_FOCUSED) != 0);
         unsigned char alone = 0;
         if (focused != 0 || (state & WIRE_HOVERED) != 0)
         {

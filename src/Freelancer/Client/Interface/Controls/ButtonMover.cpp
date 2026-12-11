@@ -18,8 +18,6 @@
 // Helpers local to this file.
 namespace
 {
-    float const PI = 3.14159274f;
-
     // CButtonScaler::Update's lazily acquired 3DMathEngine.
     CI3DMathEngine* s_ButtonScalerMath = nullptr;
 } // namespace
@@ -189,7 +187,7 @@ void CButtonScaler::Update()
     }
 
     // Cosine ease from 0 to 1.
-    double const phase = (double)(m_Elapsed / m_Duration) * PI;
+    double const phase = (double)(m_Elapsed / m_Duration) * PI_FLOAT;
     float const s = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
 
     int const count = (int)m_Entries.size();

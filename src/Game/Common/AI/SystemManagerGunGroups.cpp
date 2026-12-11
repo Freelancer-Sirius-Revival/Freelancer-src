@@ -104,7 +104,7 @@ void SystemManagerGunGroupManager::Construct()
     m_GunFireBurstIntervalTime = 4.0f;
     m_AutoTurretBurstIntervalTime = 4.0f;
     m_MissileLaunchIntervalTime = 3.0f;
-    m_MissileLaunchConeAngle = 3.14159274f;
+    m_MissileLaunchConeAngle = PI_FLOAT;
     m_MineLaunchInterval = 5.0f;
     m_MineLaunchConeAngle = 0.3926991f;
     m_GunFireAccuracyConeAngle = 0.05f;
@@ -415,7 +415,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         if (slot.AutoTurret == 0)
             continue;
 
-        float bestDistSq = 3.40282347e+38f;
+        float bestDistSq = FLT_MAX;
         IObjInspect* bestIface = nullptr;
 
         AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();

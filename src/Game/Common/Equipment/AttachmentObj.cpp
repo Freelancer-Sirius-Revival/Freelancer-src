@@ -59,9 +59,9 @@ namespace
     double WrapLimitRange(double range)
     {
         while (range < 0.0)
-            range += 6.2831854820251465;
+            range += (double)TWO_PI_FLOAT;
         while (range >= 360.0)
-            range -= 6.2831854820251465;
+            range -= (double)TWO_PI_FLOAT;
         return range;
     }
 
@@ -114,20 +114,20 @@ namespace
                             // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes
                             // the wrap path.
                             double parentRange = (double)parentData.Maximum - parentData.Minimum;
-                            if (parentRange >= 6.2831855f)
+                            if (parentRange >= TWO_PI_FLOAT)
                             {
-                                parentData.Minimum = -3.1415927f;
-                                parentData.Maximum = 3.1415927f;
+                                parentData.Minimum = -PI_FLOAT;
+                                parentData.Maximum = PI_FLOAT;
                             }
                             else
                             {
                                 parentRange = WrapLimitRange(parentRange);
                             }
                             double childRange = (double)childData.Maximum - childData.Minimum;
-                            if (childRange >= 6.2831855f)
+                            if (childRange >= TWO_PI_FLOAT)
                             {
-                                childData.Minimum = -3.1415927f;
-                                childData.Maximum = 3.1415927f;
+                                childData.Minimum = -PI_FLOAT;
+                                childData.Maximum = PI_FLOAT;
                             }
                             else
                             {

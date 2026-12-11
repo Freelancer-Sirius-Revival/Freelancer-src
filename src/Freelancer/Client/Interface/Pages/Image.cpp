@@ -272,7 +272,8 @@ bool CUIImage::LoadBmp(char const* path)
 
     bool result = false;
     HBITMAP const bitmap = static_cast<HBITMAP>(
-        LoadImageA(nullptr, fullPath.c_str(), IMAGE_BITMAP, 0, 0, 0x2010));
+        LoadImageA(nullptr, fullPath.c_str(), IMAGE_BITMAP, 0, 0,
+                   LR_LOADFROMFILE | LR_CREATEDIBSECTION));
     if (bitmap == nullptr)
         return result;
 

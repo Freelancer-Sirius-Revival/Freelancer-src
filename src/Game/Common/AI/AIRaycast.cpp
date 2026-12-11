@@ -271,7 +271,7 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     };
 
     float tMin = 0.0f;
-    float tMax = 3.4028235e+38f; // FLT_MAX
+    float tMax = FLT_MAX;
     // No null test on outHitType or outPoints, as in the original; its one caller passes both.
     if (!RayAABBIntersect(localOrigin, localDir, box.halfExtent, tMin, tMax))
     {

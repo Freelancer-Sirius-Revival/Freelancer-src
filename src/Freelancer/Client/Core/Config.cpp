@@ -44,8 +44,8 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
         Options[g_GameOptionDescs[row].Index] = g_GameOptionDescs[row].DefaultValue;
 
-    INIPath.Length = CopyBoundedString(INIPath.Text, 0x104, "Freelancer.ini");
-    DataPath.Length = CopyBoundedString(DataPath.Text, 0x104, "..\\Data");
+    INIPath.Length = CopyBoundedString(INIPath.Text, MAX_PATH, "Freelancer.ini");
+    DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, "..\\Data");
 
     // In retail's store order.
     PresentWhenInactive = 0;
@@ -89,8 +89,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                             }
                             else
                             {
-                                DataPath.Length =
-                                    CopyBoundedString(DataPath.Text, 0x104, value);
+                                DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, value);
                             }
                         } while (reader.ReadValue());
                     }
@@ -116,7 +115,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                             }
                             else
                             {
-                                movie.Length = CopyBoundedString(movie.Text, 0x104, value);
+                                movie.Length = CopyBoundedString(movie.Text, MAX_PATH, value);
                             }
                         } while (reader.ReadValue());
                     }
@@ -138,7 +137,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                                 else
                                 {
                                     GateTunnels.Length =
-                                        CopyBoundedString(GateTunnels.Text, 0x104, value);
+                                        CopyBoundedString(GateTunnels.Text, MAX_PATH, value);
                                 }
                             }
                             else if (reader.IsValue("jump_effect"))
@@ -152,7 +151,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                                 else
                                 {
                                     JumpEffect.Length =
-                                        CopyBoundedString(JumpEffect.Text, 0x104, value);
+                                        CopyBoundedString(JumpEffect.Text, MAX_PATH, value);
                                 }
                             }
                         } while (reader.ReadValue());

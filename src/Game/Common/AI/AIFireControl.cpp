@@ -48,7 +48,7 @@ namespace
     // Derives s_GunFireConeRadians again after decomp_extended.ini has set a key.
     void UpdateGunFireCone()
     {
-        s_GunFireConeRadians = (float)(s_GunFireConeDegrees * (3.14159265358979323846 / 180.0));
+        s_GunFireConeRadians = (float)(s_GunFireConeDegrees * (PI_DOUBLE / 180.0));
     }
 
     const DecompExtended::Key FIRE_CONTROL_KEYS[] = {

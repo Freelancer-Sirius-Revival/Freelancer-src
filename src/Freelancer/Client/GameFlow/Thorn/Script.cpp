@@ -162,7 +162,7 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
         return false;
     if ((snap->Flags & 1) != 0)
         return false;
-    out->Spatial = (unsigned char)(((unsigned)snap->Flags >> 1) & 1);
+    out->Spatial = (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0);
     if (_stricmp(snap->TemplateName, "PlayerShipSound") == 0)
         return false;
     CThornComponent* const object = m_Spawned[entityIndex];

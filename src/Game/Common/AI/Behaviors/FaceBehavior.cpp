@@ -185,7 +185,7 @@ int CFaceBehavior::Update()
     pub::AI::Personality::EngineKillUseStruct const& engineKill =
         sys->PersonalityData.EngineKillParams;
 
-    double const WIDE_BEARING_GATE = 1.5707963705062866;    // float pi/2 widened to double
+    double const WIDE_BEARING_GATE = HALF_PI_FLOAT;
     double const FACE_LOCK_GATE    = 0.19634954631328583;   // float pi/16 widened to double
 
     // The pending result starts as BEHAVIOR_UPDATE_ABORTED.

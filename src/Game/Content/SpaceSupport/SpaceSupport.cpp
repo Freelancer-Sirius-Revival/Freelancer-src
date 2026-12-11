@@ -139,7 +139,7 @@ namespace
         unsigned int count = 0;
         Vector origin;
         origin = {0.0f, 0.0f, 0.0f};
-        pub::System::ScanObjects(spaceEnter->SystemID, objects, 0x3e8, origin, 3.40282347e+38f,
+        pub::System::ScanObjects(spaceEnter->SystemID, objects, 0x3e8, origin, FLT_MAX,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
         int playerRep = -1;

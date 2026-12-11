@@ -43,13 +43,12 @@ namespace
 
     unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
 
-    // DEG_TO_RAD is pi / 180 rounded to float; SAME_SPOT_AXIS is a double.
+    // DEGREES_TO_RADIANS_FLOAT is pi / 180 rounded to float; SAME_SPOT_AXIS is a double.
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
     float const SCALE_PER_METER = 0.01f;
     float const BEST_PATH_MATCH_SQ = 16.0f;
     float const SPIN_DEG_PER_SECOND = 250.0f;
-    float const DEG_TO_RAD = 0.0174532924f;
     double const SAME_SPOT_AXIS = 2.0;
 
     // The keys of [Waypoint].
@@ -325,7 +324,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     // the angle rounded to float.
     double const sum = (double)deltaSeconds * SPIN_DEG_PER_SECOND + (double)m_SpinAngle;
     m_SpinAngle = (float)sum;
-    double const radians = sum * (double)DEG_TO_RAD;
+    double const radians = sum * (double)DEGREES_TO_RADIANS_FLOAT;
     float const radiansF = (float)radians;
     float const cosValue = (float)cos(radians);
     float const sinValue = (float)sin((double)radiansF);

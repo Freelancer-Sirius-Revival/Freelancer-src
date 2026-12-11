@@ -1,4 +1,5 @@
-// The 3D math types every module shares: Vector, Matrix, Transform and Quaternion.
+// The 3D math types every module shares (Vector, Matrix, Transform and Quaternion) and the
+// angle constants.
 //
 // The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
 // classes are all spelled in terms of them. The class names are the original's. Matrix is 3x3
@@ -7,6 +8,19 @@
 // Retail: Common.dll, classes Vector, Matrix and Transform.
 
 #pragma once
+
+// Angle constants, one per value and type. Most of the code computes with pi rounded to float,
+// also inside double expressions, where the float constant is widened; the double constants are
+// pi and its fractions to double precision.
+constexpr float PI_FLOAT = 3.14159274f;
+constexpr float TWO_PI_FLOAT = 6.28318548f;
+constexpr float HALF_PI_FLOAT = 1.57079637f;
+constexpr float DEGREES_TO_RADIANS_FLOAT = 0.0174532924f;
+constexpr float RADIANS_TO_DEGREES_FLOAT = 57.2957795f;
+constexpr double PI_DOUBLE = 3.141592653589793;
+constexpr double TWO_PI_DOUBLE = 6.283185307179586;
+constexpr double HALF_PI_DOUBLE = 1.5707963267948966;
+constexpr double DEGREES_TO_RADIANS_DOUBLE = 0.017453292519943295;
 
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
 // original's three-float constructor is Vec3Assign in INIReader.h for that reason.

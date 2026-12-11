@@ -217,7 +217,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     outXform.Pos = hpPos;
 
     // Float pi widened to double, not M_PI; cos and sin each rounded to float.
-    double const angle = 3.1415927410125732;
+    double const angle = PI_FLOAT;
     float const cosA = X87CosF(angle);
     float const sinA = X87SinF(angle);
     Matrix const rotY(cosA, 0.0f, sinA,

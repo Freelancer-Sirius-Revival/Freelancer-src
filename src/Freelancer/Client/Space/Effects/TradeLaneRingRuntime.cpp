@@ -745,7 +745,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         CClientGameobj* const ringGo = GetRingGameobj();
         ringGo->GetRingSide(ship->GetTransform(), &ringSide);
         unsigned char const wasSide =
-            (unsigned char)((ship->GetTradeLaneShipFlags() >> 1) & 1);
+            (unsigned char)((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RING_SIDE) != 0);
         if (wasSide != (unsigned char)(ringSide ? 1u : 0u))
         {
             EraseShipNode(node);

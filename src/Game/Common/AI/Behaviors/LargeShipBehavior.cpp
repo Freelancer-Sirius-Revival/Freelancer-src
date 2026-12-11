@@ -56,7 +56,7 @@ void CLargeShipBehavior::OnEngage()
     CBehavior::OnEngage();
 
     // pi, restoring CMoveIdea's constructor default.
-    m_Move.SetMaxThrustBearing(3.14159274f);
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 

@@ -262,7 +262,7 @@ namespace
     float const CLOUDS_EXCLUSION_DEPTH = 0.8999999761581421f;
     double const CLOUDS_DRIFT_SPAN = 0.699999988079071;
     double const CLOUDS_DRIFT_BASE = -0.800000011920929;
-    double const CLOUDS_TWO_PI = 6.2831854820251465;
+    double const CLOUDS_TWO_PI = TWO_PI_FLOAT;
     float const CLOUDS_DRIFT_SPEED = 5.0f;
 
 } // namespace

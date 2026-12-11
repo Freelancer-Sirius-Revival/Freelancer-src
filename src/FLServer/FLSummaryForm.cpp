@@ -157,7 +157,7 @@ void CFLSummaryForm::Refresh()
 		}
 		::SendMessageA(m_LoadBar.m_hWnd, PBM_SETBARCOLOR, 0, color);
 		CString format;
-		LoadStringChecked(format, 0xf012);
+		LoadStringChecked(format, IDS_LOAD_MSEC_FORMAT);
 		sprintf(text, (LPCTSTR)format, load);
 		m_LoadText.SetWindowText(text);
 	}
@@ -244,31 +244,32 @@ void CFLSummaryForm::OnInitialUpdate()
 	::GetWindowRect(m_StatsList.m_hWnd, &listRect);
 	{
 		CString heading;
-		LoadStringChecked(heading, 0xf013);
+		LoadStringChecked(heading, IDS_STATS_HEADING_STATISTIC);
 		m_StatsList.InsertColumn(0, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, 0);
 	}
 	{
 		CString heading;
-		LoadStringChecked(heading, 0xf014);
+		LoadStringChecked(heading, IDS_STATS_HEADING_CURRENT_VALUE);
 		m_StatsList.InsertColumn(1, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, 1);
 	}
 	// Rows 0..5: strings 0xf015..0xf01a.
 	for (int row = 0; row < 6; ++row)
 	{
 		CString label;
-		LoadStringChecked(label, 0xf015 + row);
+		LoadStringChecked(label, IDS_STATS_PLAYER_COUNT + row);
 		m_StatsList.InsertItem(LVIF_TEXT, row, label, 0, 0, 0, 0);
 	}
-	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 0, 0xffff);
-	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 1, 0xfffe);
+	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 0, MAKELPARAM(LVSCW_AUTOSIZE, 0));
+	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 1,
+		MAKELPARAM(LVSCW_AUTOSIZE_USEHEADER, 0));
 	m_LoadText.SetWindowText("");
 
 	memset(&m_ShownStats, 0xff, sizeof(m_ShownStats));
 
-	// The default format is a CHARFORMAT2 (cbSize 0x54) carrying only the text colour.
+	// The default format is a CHARFORMAT2 carrying only the text colour.
 	CHARFORMAT2A format;
 	memset(&format, 0, sizeof(format));
-	format.cbSize = 0x54;
+	format.cbSize = sizeof(format);
 	format.dwMask = CFM_COLOR;
 	format.crTextColor = BANNER_TEXT_COLOR;
 	m_Banner.SetDefaultCharFormat(format);

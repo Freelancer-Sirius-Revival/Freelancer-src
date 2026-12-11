@@ -896,7 +896,7 @@ void CTexturePanels::Load(char const* iniPath,
 
     // A failed open or an empty file skips the parse but NOT the rest.
     INIReader reader;
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, iniPath, DALib::g_DataFileSystem);
     if (reader.Open(fullPath, false) && reader.ReadHeader())
     {
@@ -992,7 +992,7 @@ void CTexturePanels::Load(char const* iniPath,
     m_Zone->GetSize();
 
     // TWO_PI is the float 2pi widened to double. Neither buffer is cleared.
-    double const TWO_PI = 6.2831854820251465;
+    double const TWO_PI = TWO_PI_FLOAT;
     float const angleStep = (float)(TWO_PI / (double)m_NumSegments);
     m_MeshVertexCount = m_NumSegments * 2;
     m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));

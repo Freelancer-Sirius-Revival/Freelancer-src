@@ -52,7 +52,7 @@ namespace
 {
 
     // The turn of a spawned formation towards its target, (double)(float)pi.
-    double const RAND_ENC_TURN_ANGLE = 3.1415927410125732;
+    double const RAND_ENC_TURN_ANGLE = PI_FLOAT;
 
     // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
     constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
@@ -392,12 +392,9 @@ namespace
         }
     }
 
-    // Degrees to radians (float).
-    float const RAND_ENC_DEG_TO_RAD = 0.017453292f;
-
     // The turn of a spawned formation towards its target, (double)(float)pi, the same value
     // as RAND_ENC_TURN_ANGLE.
-    double const RAND_ENC_LANE_TURN_ANGLE = 3.1415927410125732;
+    double const RAND_ENC_LANE_TURN_ANGLE = PI_FLOAT;
 
     // *out = TransformMatrix(*mat, *source) through a local.
     // Retail: 0x06f83ec0
@@ -1194,7 +1191,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             else if (reader->IsValue("orientation"))
             {
                 lane->SpawnAngle = (float)(
-                    (double)reader->GetValueFloat(0) * RAND_ENC_DEG_TO_RAD);
+                    (double)reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT);
                 if (!reader->IsValueEmpty(1))
                     lane->SpawnDistance = reader->GetValueFloat(1);
             }
@@ -1519,7 +1516,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             {
                 // Degrees and an optional distance.
                 space->SpawnAngle = (float)(
-                    (double)reader->GetValueFloat(0) * RAND_ENC_DEG_TO_RAD);
+                    (double)reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT);
                 if (!reader->IsValueEmpty(1))
                     space->SpawnDistance = reader->GetValueFloat(1);
             }

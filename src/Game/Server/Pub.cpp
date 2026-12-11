@@ -379,7 +379,7 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
     INIReader reader;
     if (!sys) return result;
 
-    char path[0x104];
+    char path[MAX_PATH];
     Universe::GetFilename(path, sys->GetFile());
     if (!reader.Open(path, false)) return result;
 

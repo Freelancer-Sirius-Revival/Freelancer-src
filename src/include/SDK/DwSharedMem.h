@@ -35,7 +35,7 @@ struct DwSharedMem
     DWORD Field40;                        // +0x40
     DWORD Field44;                        // +0x44
     wchar_t FormalAppName[0x38];          // +0x48 the crash filter's application name
-    wchar_t ModuleFileName[0x104];        // +0xb8 GetModuleFileNameA, widened
+    wchar_t ModuleFileName[MAX_PATH];        // +0xb8 GetModuleFileNameA, widened
     // +0x2c0..+0x103f never written (zero-filled mapping): the SDK's message / server /
     // LCID-key strings.
     unsigned char Field2C0[0x1040 - 0x2c0];

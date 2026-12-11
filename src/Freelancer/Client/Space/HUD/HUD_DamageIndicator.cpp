@@ -233,7 +233,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     }
 
     // The sine takes the angle rounded to float; the cosine takes the unrounded product.
-    double const angle = (double)degrees * (double)0.017453292f;
+    double const angle = (double)degrees * (double)DEGREES_TO_RADIANS_FLOAT;
     float const angleF = (float)angle;
     float const cosValue = (float)cos(angle);
     float const sinValue = (float)sin((double)angleF);

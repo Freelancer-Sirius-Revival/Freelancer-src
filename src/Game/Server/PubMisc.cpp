@@ -570,7 +570,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return -2;
-    char path[0x104];
+    char path[MAX_PATH];
     Universe::GetFilename(path, sys->File.Value);
     if (reader.Open(path, false))
         return 0;
@@ -586,9 +586,9 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr)
         return -2;
-    char dataDir[0x104];
-    DALib::g_DataFileSystem->GetFileSysPath(dataDir, 0x104);
-    char path[0x104];
+    char dataDir[MAX_PATH];
+    DALib::g_DataFileSystem->GetFileSysPath(dataDir, MAX_PATH);
+    char path[MAX_PATH];
     _makepath(path, nullptr, dataDir, base->File.Value, nullptr);
     if (reader.Open(path, false))
         return 0;

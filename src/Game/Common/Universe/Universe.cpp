@@ -47,7 +47,7 @@ using CmnUniverse::CSystem;
 namespace
 {
     const char SYSTEMS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
-    const unsigned long PATH_CHARS = 0x104;
+    const unsigned long PATH_CHARS = MAX_PATH;
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     const unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 

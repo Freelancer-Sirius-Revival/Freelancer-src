@@ -175,9 +175,9 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 
         // A model path without a backslash (modded data) is the file name as a whole; a file
         // name without an extension is the base name as a whole.
-        char baseName[0x104];
+        char baseName[MAX_PATH];
         const char* const lastSlash = std::strrchr(path, '\\');
-        std::strncpy(baseName, lastSlash != nullptr ? lastSlash + 1 : path, 0x104);
+        std::strncpy(baseName, lastSlash != nullptr ? lastSlash + 1 : path, MAX_PATH);
         char* dot = std::strchr(baseName, '.');
         if (dot != nullptr)
         {

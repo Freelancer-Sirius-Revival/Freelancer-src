@@ -40,7 +40,7 @@ FLControllerGolemParms::FLControllerGolemParms()
     MaxTorque = 1.0e6f;
 
     MaxDeltaPosition = 10.0f;
-    DeltaOrientation = 1.5707964f;
+    DeltaOrientation = HALF_PI_FLOAT;
     Field_0x2c = 10.0f;
     Field_0x30 = 1.0e20f;
     Field_0x34 = 5.0f;

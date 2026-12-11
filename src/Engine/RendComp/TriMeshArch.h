@@ -176,7 +176,7 @@ private:
     TriMeshUVAnim m_UVAnim;
     // TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box cached, bit3 centroid computed.
     unsigned long m_Flags;
-    char m_Name[0x104];                      // the node path
+    char m_Name[MAX_PATH];                      // the node path
     Vector m_Center;
     float m_Box[6];                          // max x, min x, max y, min y, max z, min z
     Vector m_SphereCenter;

@@ -43,7 +43,7 @@ CFaceIdea::CFaceIdea()
     , m_AngularDistanceTravelled(BitCast<float>(0x3f1c28f6u))
     , m_AngleWeight9c(BitCast<float>(0x3e490fdbu))
     , m_TargetKind(FACE_TARGET_NONE)
-    , m_RemainingAngle(3.14159274f)
+    , m_RemainingAngle(PI_FLOAT)
     , m_UpValid(0)     // the original's constructor leaves it uninitialised
     , m_UpVector{}
     , m_ThresholdBc(BitCast<float>(0x3f7ae148u))

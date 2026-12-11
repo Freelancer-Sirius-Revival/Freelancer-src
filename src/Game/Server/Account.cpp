@@ -153,7 +153,7 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
         if (IsMPServer())
             Server_AccountDirName(dirName, Name.c_str());
         else
-            wcstombs(dirName, Name.c_str(), 0x104);
+            wcstombs(dirName, Name.c_str(), MAX_PATH);
         char accountPath[260];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
         Server_AccountDirName(hash, it->c_str());

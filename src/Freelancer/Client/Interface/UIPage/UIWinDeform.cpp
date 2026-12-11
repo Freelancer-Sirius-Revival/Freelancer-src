@@ -236,7 +236,7 @@ void CUIWinDeform::SetCostume(char const* name)
 void CUIWinDeform::PoseBody()
 {
     Matrix rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    HUDMatrixRotationY(&rotation, 3.14159274f);
+    HUDMatrixRotationY(&rotation, PI_FLOAT);
     HUDMatrixRotateRows12(&rotation, 0.0f);
     HUDMatrixRotateRows01(&rotation, 0.0f);
 

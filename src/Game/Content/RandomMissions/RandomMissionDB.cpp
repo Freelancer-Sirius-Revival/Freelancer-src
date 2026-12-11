@@ -147,8 +147,7 @@ namespace
     // rand() == 0, towards 0 for large rand().
     double RandomRmDifficultySpread()
     {
-        return cos((double)rand() * (double)(1.0f / 32768.0f) *
-                   1.5707963705062866);
+        return cos((double)rand() * (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
     }
 } // namespace
 

@@ -421,7 +421,7 @@ unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType(); 
 namespace
 {
 float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // 1/32768
-double const RAND_TWO_PI = 6.2831854820251465;        // 2*pi rounded through float
+double const RAND_TWO_PI = TWO_PI_FLOAT;
 double const RAND_ONE_THIRD = 0.3333333333333333;
 float const RAND_ZERO = 0.0f;
 float const RAND_HALF = 0.5f;
@@ -731,9 +731,9 @@ bool __cdecl Strequal(char const* a, char const* b)
 // Retail: 0x06304410
 void __cdecl BuildDirectory(char const* path)
 {
-    char buffer[0x104];
-    strncpy(buffer, path, 0x104);
-    buffer[0x103] = '\0';
+    char buffer[MAX_PATH];
+    strncpy(buffer, path, MAX_PATH);
+    buffer[MAX_PATH - 1] = '\0';
 
     char* slash = strchr(buffer, '/');
     while (slash != nullptr)
@@ -787,7 +787,7 @@ void __cdecl DebugPrint(char const* format, ...)
 namespace
 {
     const char CMN_MISC_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
-    const unsigned long PATH_CHARS = 0x104;
+    const unsigned long PATH_CHARS = MAX_PATH;
 
     // The static buffer GetFullFilename returns.
     char s_FullFilename[PATH_CHARS];
@@ -1082,7 +1082,7 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     const double h2 = d - h1;
     const double caps = (largeSq * large + smallSq * smallValue) * 2.0943952f;
     const double lens = (((h2 * large * large + h1 * smallValue * smallValue) - h1 * h1 * h1 * 0.33333334f) -
-                         h2 * h2 * h2 * 0.33333334f) * 3.1415927f;
+                         h2 * h2 * h2 * 0.33333334f) * PI_FLOAT;
     return (float)(caps - lens);
 }
 

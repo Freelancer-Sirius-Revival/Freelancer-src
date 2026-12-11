@@ -167,8 +167,7 @@ void CStrafeBehavior::OnEngage()
         step = (float)next;
         if (next > 10.0)
             break;
-        if (!((double)angular < 1.5707963705062866 ||
-              (double)angular == 1.5707963705062866))
+        if (!((double)angular < (double)HALF_PI_FLOAT || (double)angular == (double)HALF_PI_FLOAT))
             break;
     }
 

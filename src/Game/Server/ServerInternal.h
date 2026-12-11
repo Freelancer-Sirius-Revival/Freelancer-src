@@ -83,7 +83,7 @@ IClient* Server_GetLoadedClientInterface();
 void Server_LoadInitialDlls(const char* iniPath);
 void Server_ControllerCleanup();
 void Server_TimerTick(float dt);
-extern char g_DllPath[0x104]; // the path pub::DLLLoadLibrary loads from
+extern char g_DllPath[MAX_PATH]; // the path pub::DLLLoadLibrary loads from
 
 // ObjectLookup.cpp
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp);

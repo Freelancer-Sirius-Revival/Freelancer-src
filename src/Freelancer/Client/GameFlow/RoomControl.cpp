@@ -785,7 +785,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     // pi, 1.0 and 0.5 are floats; t is stored as a float.
     double const phase = (double)m_CameraMoveElapsed /
                          (double)m_CameraMoveDuration *
-                         (double)3.14159274101257324f;
+                         (double)PI_FLOAT;
     float const t = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
 
     // Pos = (To - From) * T + From. x's product and z's difference are rounded to floats on the

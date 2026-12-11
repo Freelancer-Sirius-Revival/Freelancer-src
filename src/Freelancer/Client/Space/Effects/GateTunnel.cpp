@@ -54,8 +54,6 @@ namespace
     float const RAND_HALF_UNIT = 1.0f / 32768.0f;
     // 1/255 as a float, the loader's byte-to-colour scale.
     float const INV255 = 1.0f / 255.0f;
-    // 2*pi as a float.
-    float const TWO_PI = 6.2831855f;
     // The path step BuildFrame looks ahead by (a double).
     double const FRAME_EPS = 5e-6;
 
@@ -293,8 +291,8 @@ CGateTunnel::CGateTunnel()
     m_TimeToMaxSpeed = 8.0f;
     m_NumTSteps = 200.0f;
     m_NumSSteps = 12.0f;
-    m_MinRotation = -3.14159265f;
-    m_MaxRotation = 3.14159265f;
+    m_MinRotation = -PI_FLOAT;
+    m_MaxRotation = PI_FLOAT;
     m_LayerCount = 0;
     m_State = GATE_TUNNEL_STATE_IDLE;
 
@@ -939,7 +937,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         float angle = 0.0f;
         for (;;)
         {
-            double const radians = (double)angle * TWO_PI;
+            double const radians = (double)angle * TWO_PI_FLOAT;
             double const cosA = cos(radians);
             double const sinA = sin(radians);
             Vector ring0;

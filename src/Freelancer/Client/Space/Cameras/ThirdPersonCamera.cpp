@@ -34,8 +34,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The float the loader multiplies both angles by.
-    const float DEGREES_TO_RADIANS = 0.01745329238474369f;
     // Both doubles.
     const double EXPECTED_ASPECT = 1.333;
     const double ASPECT_TOLERANCE = 0.05;
@@ -980,8 +978,8 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     // The 4:3 aspect sanity check, read through the virtual FOV getters.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
-    const double tanX = tan((double)(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS));
-    const double tanY = tan((double)(space->GetFovYDeg() * DEGREES_TO_RADIANS));
+    const double tanX = tan((double)(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT));
+    const double tanY = tan((double)(space->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT));
     const double aspect = tanX / tanY;
 
     if (fabs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)

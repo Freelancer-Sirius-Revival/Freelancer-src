@@ -421,7 +421,7 @@ namespace
         {
             // The radius is rounded to float, the angle stays on the x87 stack.
             float const radius = (float)((double)(std::rand()) * 3.0517578125e-05f * coneRadius);
-            double const angle = (double)(std::rand()) * 3.0517578125e-05f * 6.2831854820251465;
+            double const angle = (double)(std::rand()) * 3.0517578125e-05f * (double)TWO_PI_FLOAT;
             Vector const coneLocal{ (float)(X87Cos(angle) * radius),
                                     (float)(X87Sin(angle) * radius), coneDepth };
 
@@ -553,7 +553,7 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     float const spiralAngle = (float)(
-        std::fmod((double)(6.89f) * ElapsedTime, 6.2831854820251465));
+        std::fmod((double)(6.89f) * ElapsedTime, (double)TWO_PI_FLOAT));
 
     Transform const& shipXform = ship->GetTransform();
 
@@ -1015,7 +1015,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     // Pass 0 walks the scan list (OBSTACLE_SOLAR_TYPE_MASK), pass 1 the sphere query (moons,
     // planets and suns). A candidate id missing from m_RecentObstacleIDs takes the next
     // deflection slot, refilled by ResolveObstacleCandidateSlot.
-    float bestDistance = 3.40282347e+38f;
+    float bestDistance = FLT_MAX;
     IObjRW* bestCandidate = nullptr;
     ObstacleAvoidance::Slot bestSlot{};   // read only after a candidate set it
     for (int pass = 0; pass < 2; ++pass)

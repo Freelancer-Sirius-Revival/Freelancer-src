@@ -43,7 +43,6 @@ namespace
     constexpr float END_JITTER = 0.5f;
     constexpr double SPARK_SPREAD_SCALE = 2.5132741928100586;
     constexpr float SPARK_PULL_BACK = 0.3f;
-    constexpr float TWO_PI = 6.2831855f;
 
     // 1/32767 as a float.
     constexpr float RAND_UNIT = 1.0f / 32767.0f;
@@ -220,7 +219,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
             for (int spark = 0; spark < 5; ++spark)
             {
                 // A direction on the cone about the look axis.
-                double const theta = RandomScaled(TWO_PI);
+                double const theta = RandomScaled(TWO_PI_FLOAT);
                 Vector coneDir;
                 coneDir.x = (float)(cos(theta) * sinSpread);
                 coneDir.y = (float)(sin(theta) * sinSpread);

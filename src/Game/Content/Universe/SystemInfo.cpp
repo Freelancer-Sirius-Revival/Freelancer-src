@@ -94,7 +94,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             char const* const nicknameValue = reader->GetValueString();
             std::string const nickname(nicknameValue != nullptr ? nicknameValue : "");
             reader->ReadValue();
-            char fileName[0x104];
+            char fileName[MAX_PATH];
             char const* fileNameValue = reader->GetValueString();
             if (fileNameValue == nullptr)
             {
@@ -171,10 +171,9 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                     float rotZ = reader->GetValueFloat(2);
                     float rotY = reader->GetValueFloat(1);
                     float rotX = reader->GetValueFloat(0);
-                    float const degToRad = 0.0174532924f;
-                    float angleX = static_cast<float>((double)rotX * degToRad);
-                    float angleY = static_cast<float>((double)rotY * degToRad);
-                    float angleZ = static_cast<float>((double)rotZ * degToRad);
+                    float angleX = static_cast<float>((double)rotX * DEGREES_TO_RADIANS_FLOAT);
+                    float angleY = static_cast<float>((double)rotY * DEGREES_TO_RADIANS_FLOAT);
+                    float angleZ = static_cast<float>((double)rotZ * DEGREES_TO_RADIANS_FLOAT);
 
                     double sinX = std::sin((double)angleX);
                     double cosX = std::cos((double)angleX);
@@ -1047,7 +1046,7 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const* position)
     unsigned int zoneIDs[8];
     unsigned int count;
     SystemZone* best = nullptr;
-    float bestRadius = 3.40282347e+38f;
+    float bestRadius = FLT_MAX;
     pub::System::InZones(m_SystemID, *position, 0.0f, zoneIDs, 8, count);
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -1323,7 +1322,7 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
 
     // The half-angle cosine greater than the point's, or unordered: false.
     double const cosHalfAngle = std::cos((double)(*coneAngle) * 0.5
-                                         * (double)0.0174532924f);
+                                         * (double)DEGREES_TO_RADIANS_FLOAT);
     return cosHalfAngle <= cosToPoint;
 }
 

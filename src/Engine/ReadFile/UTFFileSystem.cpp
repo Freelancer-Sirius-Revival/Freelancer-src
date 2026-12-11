@@ -164,7 +164,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
     const bool atRoot = m_OwnPath[0] == '\\' && m_OwnPath[1] == '\0';
     // Named UB: _fullpath's result is not checked; on failure the original hands
     // uninitialised stack bytes to _access/CreateFileA. Zero-filled here.
-    char fullPath[0x104] = {};
+    char fullPath[MAX_PATH] = {};
 
     if (fsDesc->Parent != nullptr)
     {
@@ -176,11 +176,11 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
             buildPath = false;
         if (buildPath)
         {
-            char dirPath[0x104] = {};
-            char madePath[0x104] = {};
-            parentFs->GetFileSysPath(dirPath, 0x104);
+            char dirPath[MAX_PATH] = {};
+            char madePath[MAX_PATH] = {};
+            parentFs->GetFileSysPath(dirPath, MAX_PATH);
             _makepath(madePath, nullptr, dirPath, fsDesc->Path, nullptr);
-            _fullpath(fullPath, madePath, 0x104);
+            _fullpath(fullPath, madePath, MAX_PATH);
             if (_access(fullPath, 0) == -1)
                 result = GR_GENERIC;
             else
@@ -338,8 +338,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
     if (activeW == nullptr)
         return GR_GENERIC;
     char dest[0x105] = {};
-    ResolvePath(dest, desc->Path,
-           0x104);
+    ResolvePath(dest, desc->Path, MAX_PATH);
     const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
     UTFHandle* found =
         activeW->Open(dest, (unsigned long)(RootHandle()), extra);
@@ -402,8 +401,7 @@ int DACOM_API CUTFFileSystem::OpenNode(const char* name)
     }
 
     char dest[0x105];
-    if (ResolvePath(dest, name,
-               0x104) == 0)
+    if (ResolvePath(dest, name, MAX_PATH) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -498,7 +496,7 @@ int DACOM_API CUTFFileSystem::GetPathAttributes(const char* path)
         return 0;
     }
     char dest[0x105];
-    if (ResolvePath(dest, path, 0x104) == 0)
+    if (ResolvePath(dest, path, MAX_PATH) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -720,8 +718,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
     else
     {
         char dest[0x105];
-        if (ResolvePath(dest,
-                   desc->Path, 0x104) == 0)
+        if (ResolvePath(dest, desc->Path, MAX_PATH) == 0)
         {
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
@@ -766,7 +763,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
     else
     {
         char dest[0x105];
-        if (ResolvePath(dest, pattern, 0x104) == 0)
+        if (ResolvePath(dest, pattern, MAX_PATH) == 0)
         {
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;

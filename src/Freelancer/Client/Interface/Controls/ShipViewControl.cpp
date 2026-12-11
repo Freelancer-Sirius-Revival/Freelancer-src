@@ -84,9 +84,6 @@ namespace
 
     DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
-    // Degrees to radians as a float.
-    float const DEG_TO_RAD = 0.01745329238474369f;
-
     // This file's lazily acquired math engine.
     CI3DMathEngine* s_ShipViewMath = nullptr;
 
@@ -155,9 +152,9 @@ namespace
     // SetObjectYpr).
     void BuildYprOrientation(Matrix* m, Vector const* ypr)
     {
-        HUDMatrixRotationY(m, ypr->x * DEG_TO_RAD);
-        HUDMatrixRotateRows12(m, ypr->y * DEG_TO_RAD);
-        HUDMatrixRotateRows01(m, ypr->z * DEG_TO_RAD);
+        HUDMatrixRotationY(m, ypr->x * DEGREES_TO_RADIANS_FLOAT);
+        HUDMatrixRotateRows12(m, ypr->y * DEGREES_TO_RADIANS_FLOAT);
+        HUDMatrixRotateRows01(m, ypr->z * DEGREES_TO_RADIANS_FLOAT);
     }
 
     // Truncated.
@@ -629,9 +626,9 @@ void CShipViewControl::Update()
 
             Transform turned;
             Matrix* const m = &turned.rotation;
-            HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEG_TO_RAD);
-            HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEG_TO_RAD);
-            HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEG_TO_RAD);
+            HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEGREES_TO_RADIANS_FLOAT);
+            HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEGREES_TO_RADIANS_FLOAT);
+            HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEGREES_TO_RADIANS_FLOAT);
             DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, m);
             m_ShipHolder.Update();
 
@@ -951,8 +948,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
 
     // The distance that fits the framed radius into the FOV: cot(fov * pi / 180) * radius, at
     // least 2; twice the radius below 1.
-    double const cot = 1.0 / tan((double)m_FovY * (double)3.14159265f *
-                                 (1.0 / 180.0));
+    double const cot = 1.0 / tan((double)m_FovY * (double)PI_FLOAT * (1.0 / 180.0));
     float reach;
     if (m_Distance < 1.0f)
     {
@@ -972,8 +968,8 @@ void CShipViewControl::PlaceCamera(int placeMode)
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
         eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        double const cosValue = cos(-1.5707963705062866); // a float's pi/2 as double
-        double const sinValue = sin(-1.5707963705062866);
+        double const cosValue = cos((double)-HALF_PI_FLOAT);
+        double const sinValue = sin((double)-HALF_PI_FLOAT);
         for (int row = 0; row < 3; ++row)
         {
             double const m1 = eye.rotation.e[row][1];

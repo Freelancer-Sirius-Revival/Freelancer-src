@@ -110,7 +110,7 @@ void CGotoBehavior::OnEngage()
     m_Move.SetMode((m_Cruising != 0 && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
     m_CruiseRangePending = 1;
     m_WaitForFace = 1;
-    m_Move.SetMaxThrustBearing(3.14159274f);
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_UserThrottle = m_MaxThrottle;
     m_SteerAxisSet = 0;
     m_BrakeReverse = 0;
@@ -520,7 +520,7 @@ void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruis
         return;
     }
 
-    m_Move.SetMaxThrustBearing(3.14159274f);
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
     if (envelope.Throttle < throttle)
         throttle = envelope.Throttle;
     m_Move.SetThrottle(throttle);
@@ -693,7 +693,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 {
     *out = m_GotoOp;
-    return ((m_StateFlags >> 1) & 1) != 0;
+    return (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0;
 }
 
 // Helpers local to this file.

@@ -64,7 +64,6 @@ namespace
     // SetProperty()'s "fovx" branch: 0.5 (the INI carries the FULL angle) and degrees to
     // radians.
     const double FULL_FOV_TO_HALF = 0.5;
-    const float  DEGREES_TO_RADIANS = 0.01745329238474369f;
 
     // A frustum plane normalised as every projection rebuild does it, at full precision with the
     // same association. No zero guard: one component is always exactly 1.0f.
@@ -150,7 +149,7 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     // float.
     this->HalfFovXDeg = halfFovXDeg;
 
-    double tanX = tan((double)halfFovXDeg * (double)DEGREES_TO_RADIANS);
+    double tanX = tan((double)halfFovXDeg * (double)DEGREES_TO_RADIANS_FLOAT);
     // Hor+, not in the original: HalfFovXDeg keeps the 4:3 angle, the frustum takes the widened
     // one.
     tanX *= SpaceCameraHorPlusScale(this);
@@ -167,7 +166,7 @@ void CSpaceCamera::SetFovY(float fovYDeg)
 {
     // Both plane rebuilds use the UNROUNDED tangents.
     this->FovYDeg = fovYDeg;
-    const double tanY = tan((double)fovYDeg * (double)DEGREES_TO_RADIANS);
+    const double tanY = tan((double)fovYDeg * (double)DEGREES_TO_RADIANS_FLOAT);
     const double tanX = tanY * (double)Aspect;
     // Hor+, not in the original: HalfFovXDeg is the 4:3 angle the widened tangent came from
     // (the original stores the angle of that tangent itself).
@@ -209,7 +208,7 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
 
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    double tanX = tan((double)HalfFovXDeg * (double)DEGREES_TO_RADIANS);
+    double tanX = tan((double)HalfFovXDeg * (double)DEGREES_TO_RADIANS_FLOAT);
     // Hor+, not in the original: the 4:3 angle in HalfFovXDeg widened for the viewport just
     // stored.
     tanX *= SpaceCameraHorPlusScale(this);
@@ -907,7 +906,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         // stored float.
         const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
         HalfFovXDeg = (float)halfFovX;
-        double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS);
+        double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS_FLOAT);
         // Hor+, not in the original: HalfFovXDeg keeps the 4:3 angle, the frustum takes the
         // widened one.
         tanX *= SpaceCameraHorPlusScale(this);
@@ -927,7 +926,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         // STORED floats for both XScale and YScale.
         const double fovY = atof(value) * FULL_FOV_TO_HALF;
         FovYDeg = (float)fovY;
-        const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
+        const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS_FLOAT);
         const float tanYStored = (float)tanY;
         const double tanX = tanY * (double)Aspect;
         const float tanXStored = (float)tanX;

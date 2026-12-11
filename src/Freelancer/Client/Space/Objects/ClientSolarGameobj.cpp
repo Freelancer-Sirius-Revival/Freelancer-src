@@ -199,9 +199,9 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         *outLOD = lod;
         return outLOD;
     }
-    else if (((typeBits >> 9) & 1) == 0)
+    else if ((typeBits & OBJ_WAYPOINT) == 0)
     {
-        // Not a waypoint solar (bit 9) -> the ordinary draw.
+        // Not a waypoint solar -> the ordinary draw.
         submit = true;
     }
 
@@ -268,9 +268,9 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         0);
     lod = 0xffff0000 | (unsigned short)answer;
 
-    // Bit 9 is re-read.
+    // The waypoint bit is re-read.
     if ((unsigned short)answer < 3 ||
-        ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() >> 9) & 1) == 0)
+        (ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & OBJ_WAYPOINT) == 0)
     {
         *outLOD = lod;
         return outLOD;
@@ -329,7 +329,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             // global list.
             FixedString<0x20> zone;
             zone = reader.GetValueString(0);
-            FixedString<0x104> file;
+            FixedString<MAX_PATH> file;
             file = reader.GetValueString(1);
             // A ring lives in its zone; one whose zone the system does not have is left out.
             if (Universe::GetZone(StarSysGetActiveSystemID(), zone.Data) == nullptr)
@@ -373,7 +373,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         {
             // A listed star.
             StarSphere = StarSphereCreateListed(this);
-            char path[0x104];
+            char path[MAX_PATH];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
             StarSphere->Load(path, reader.GetValueString());
         }

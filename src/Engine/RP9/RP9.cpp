@@ -3373,8 +3373,7 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
         return GR_GENERIC;
     // cot = float(1.0 / _CItan(pi/180.0 * fov)) with the product unrounded on the x87 stack;
     // inv = float(1.0f / (far - near)).
-    const float cot = (float)(
-        1.0 / tan(3.141592653589793 / 180.0 * (double)fovDeg));
+    const float cot = (float)(1.0 / tan(PI_DOUBLE / 180.0 * (double)fovDeg));
     const float invDepth =
         (float)(1.0 / ((double)farPlane - (double)nearPlane));
     // Into the projection store, not committed.

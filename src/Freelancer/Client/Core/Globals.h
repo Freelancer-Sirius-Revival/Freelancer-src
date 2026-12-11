@@ -25,7 +25,7 @@ unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src);
 struct ClientPathString
 {
     unsigned Length;
-    char Text[0x104];
+    char Text[MAX_PATH];
 
     const char* CStr() const { return Text; }
 };

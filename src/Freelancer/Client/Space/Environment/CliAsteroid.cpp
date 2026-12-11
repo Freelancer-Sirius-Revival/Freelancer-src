@@ -1681,15 +1681,14 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     static Matrix cachedOrient;
 
     // The two angles in radians, stored as floats; sine and cosine of pi/2 minus each.
-    float const fovY =
-        (float)((double)camera->GetFovYDeg() * 0.017453292f);
+    float const fovY = (float)((double)camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
     // Hor+ (the original has none): GetHalfFovXDeg keeps the 4:3 angle, but the side planes of
     // this cull cone must match the frustum, whose horizontal tangent is tan(fovy) * aspect
     // (the original: GetHalfFovXDeg in degrees times 0.017453292f).
     float const halfFovX = (float)(
         atan(tan((double)fovY) * (double)camera->GetAspect()));
-    double const angleX = (double)1.5707964f - halfFovX;
-    double const angleY = (double)1.5707964f - fovY;
+    double const angleX = (double)HALF_PI_FLOAT - halfFovX;
+    double const angleY = (double)HALF_PI_FLOAT - fovY;
     float const sinX = (float)sin(angleX);
     float const cosX = (float)cos(angleX);
     float const sinY = (float)sin(angleY);

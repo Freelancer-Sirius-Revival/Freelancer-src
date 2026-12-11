@@ -38,9 +38,6 @@ namespace
         return s_FuseMath;
     }
 
-    // pi/180 as a float.
-    float const DEG_TO_RAD = 0.01745329238474369f;
-
     // CClientImpulseAction::Trigger's minimum radius / force and its "on top of the point"
     // distance.
     double const IMPULSE_MINIMUM = 0.0001;
@@ -54,7 +51,7 @@ namespace
     // A = cos*A - sin*B, B = sin*A + cos*B (both from the old A and B).
     void RotateRowPair(float* rowA, float* rowB, float degrees)
     {
-        double const angle = (double)degrees * (double)DEG_TO_RAD;
+        double const angle = (double)degrees * (double)DEGREES_TO_RADIANS_FLOAT;
         float const cosValue = (float)std::cos(angle);
         double const sinValue = std::sin(angle);
         for (int column = 0; column < 3; ++column)
@@ -454,7 +451,7 @@ bool CStartEffectAction::Read(INIReader& reader)
                 float const rotRows12 = reader.GetValueFloat(0);
                 float const rotRows01 = reader.GetValueFloat(1);
                 double const angleY =
-                    (double)reader.GetValueFloat(2) * (double)DEG_TO_RAD;
+                    (double)reader.GetValueFloat(2) * (double)DEGREES_TO_RADIANS_FLOAT;
                 float const angleYStored = (float)angleY;
                 Matrix& m = m_Hardpoints.back().Orientation;
                 double const cosY = std::cos(angleY);

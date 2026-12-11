@@ -48,7 +48,7 @@ namespace
 
     // SetHUDINIPath()'s copy of the hud.ini path (at most 0x103 characters).
     unsigned s_HUDINIPathLength = 0;
-    char s_HUDINIPath[0x104] = {};
+    char s_HUDINIPath[MAX_PATH] = {};
 
     // The [HUD] static_txm texture.
     TextureRef s_HUDStaticTexture;
@@ -444,8 +444,8 @@ void SetHUDINIPath(char const* path)
         return;
     }
     unsigned len = (unsigned)strlen(path);
-    if (len >= 0x104)
-        len = 0x103;
+    if (len >= MAX_PATH)
+        len = MAX_PATH - 1;
     memcpy(s_HUDINIPath, path, len);
     s_HUDINIPath[len] = '\0';
     s_HUDINIPathLength = len;
@@ -546,9 +546,9 @@ float HUDVectorAngle(float x, float y)
     if (x == 0.0f && y == 0.0f)
         return 0.0f;
 
-    double const halfPi = 1.5707963705062866;
-    double const pi = 3.1415927410125732;
-    double const minusPi = -3.1415927410125732;
+    double const halfPi = HALF_PI_FLOAT;
+    double const pi = PI_FLOAT;
+    double const minusPi = -PI_FLOAT;
 
     if (absX > absY)
     {

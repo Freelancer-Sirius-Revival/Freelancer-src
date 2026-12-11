@@ -1037,7 +1037,7 @@ namespace Archetype
             double degrees = reader.ValueNum(0);
             if (degrees > 180.0)
                 degrees = 180.0;
-            MaxBankAngle = (float)(degrees * (double)0.017453292f);
+            MaxBankAngle = (float)(degrees * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 

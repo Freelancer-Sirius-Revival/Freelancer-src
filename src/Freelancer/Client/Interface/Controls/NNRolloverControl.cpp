@@ -126,7 +126,7 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 // Retail: 0x004b59b0
 void CNNRolloverControl::LoadRolloverTable()
 {
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, "interface\\Rollover.ini", nullptr);
 
     INIReader reader;

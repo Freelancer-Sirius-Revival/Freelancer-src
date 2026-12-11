@@ -29,7 +29,7 @@
 namespace
 {
     const char DATA_CONFIG_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
-    const unsigned long PATH_CHARS = 0x104;
+    const unsigned long PATH_CHARS = MAX_PATH;
 
     // The startup refcount.
     int s_DataConfigRefCount = 0;

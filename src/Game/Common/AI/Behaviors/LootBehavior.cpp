@@ -299,7 +299,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     Vector const& ownPos = sys->SelfTarget.Iface->GetTransform().translation;
 
     IObjRW* best = nullptr;
-    float bestDistance = 3.40282347e+38f;
+    float bestDistance = FLT_MAX;
     ScanList const* list = nullptr;
     (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);   // loot class
     if (list == nullptr)

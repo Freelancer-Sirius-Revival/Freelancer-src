@@ -75,16 +75,12 @@ namespace
     float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
     // A hover tip's y offset below the cursor.
     float const NAV_MAP_HOVER_DROP = 0.029999999329447746f;
-    // Degrees to radians (float).
-    float const NAV_MAP_DEG_TO_RAD = 0.01745329238474369f;
     // PlaceItems' mesh scale terms.
     float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2000000476837158f;
     float const NAV_MAP_MESH_SCALE = 60.0f;
     // PlaceItems: the item's depth, one ulp short of the nearest float to -0.55, so it is
     // spelled out.
     float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
-    // Pi as a float.
-    float const NAV_MAP_PI = 3.1415927410125732f;
     // m_NoBestPathText's time on screen.
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
@@ -109,11 +105,11 @@ namespace
     void NavMapReloadItemMesh(NavMapItem* item, char const* name)
     {
         item->Mesh.ReleaseWithAnim();
-        char path[0x104];
+        char path[MAX_PATH];
         strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
         strcat(path, name);
         strcat(path, ".3db");
-        char fullPath[0x104];
+        char fullPath[MAX_PATH];
         GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
         if (_access(fullPath, 0) == -1)
             return;
@@ -1219,8 +1215,7 @@ void CNNNavMap::PlaceItems()
         // The rotation about z by Heading (cos of the unrounded angle, sin
         // of the float one), scaled through CI3DMathEngine::Scale, written back; then the
         // position and UpdateInstance.
-        double const radians = (double)item->Heading *
-                               (double)NAV_MAP_DEG_TO_RAD;
+        double const radians = (double)item->Heading * (double)DEGREES_TO_RADIANS_FLOAT;
         float const radiansF = (float)radians;
         Transform xform;
         xform = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
@@ -1785,7 +1780,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
     // Ease = 1 - (cos(pi t / T) + 1) / 2.
     float const ease = (float)(
         1.0 - (cos((double)m_TransitionTime /
-                   (double)m_TransitionDuration * (double)NAV_MAP_PI) +
+                   (double)m_TransitionDuration * (double)PI_FLOAT) +
                1.0) *
                   0.5);
     m_TransitionEase = ease;

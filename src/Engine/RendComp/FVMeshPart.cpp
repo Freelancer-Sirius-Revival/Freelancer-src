@@ -21,7 +21,7 @@
 namespace
 {
     // The longest file path the claim log prints.
-    constexpr unsigned long PATH_CHARS = 0x104;
+    constexpr unsigned long PATH_CHARS = MAX_PATH;
 
     // A part whose VMeshRef names mesh data that is not loaded has no vertices, faces or
     // materials. Its face-group, triangle and index queries are refused, and the mesh data

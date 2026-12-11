@@ -167,14 +167,14 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     // The type bits the arrow depends on.
     unsigned const typeFlags = record->TypeFlags;
-    bool const loot = ((typeFlags >> 28) & 1) != 0;
-    bool const dockingRing = ((typeFlags >> 5) & 1) != 0;
-    bool const jumpGate = ((typeFlags >> 6) & 1) != 0;
+    bool const loot = (typeFlags & OBJ_LOOT) != 0;
+    bool const dockingRing = (typeFlags & OBJ_DOCKING_RING) != 0;
+    bool const jumpGate = (typeFlags & OBJ_JUMP_GATE) != 0;
     bool const playerShip = record->PlayerShip != 0;
-    bool const planet = ((typeFlags >> 1) & 1) != 0;
+    bool const planet = (typeFlags & OBJ_PLANET) != 0;
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
     bool const hat = record->WatchListed != 0 || record->IsBestPath != 0;
-    bool waypoint = ((typeFlags >> 9) & 1) != 0;
+    bool waypoint = (typeFlags & OBJ_WAYPOINT) != 0;
 
     // The contact's attitude towards the player, 0 without one.
     float attitude = 0.0f;
@@ -278,9 +278,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     float roll = 0.0f;
     if (!waypoint)
         roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
-    float const angle = (float)((double)roll +
-                                           (double)3.14159265f -
-                                           (double)0.7853982f);
+    float const angle = (float)((double)roll + (double)PI_FLOAT - (double)0.7853982f);
     float const* const point = &arrowPos.x;
 
     // A non-target's arrow at 0.05, unmirrored: the background then the arrow in color -- loot tiles

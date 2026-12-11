@@ -232,7 +232,10 @@ bool CInputBox::HandleMultiByteChar(char character)
         s_DBCSLeadByte = 0;
         MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wideCharacter, 1);
         wchar_t* errorText;
-        FormatMessageW(0x1300, NULL, GetLastError(), 0x400, reinterpret_cast<wchar_t*>(&errorText), 0, NULL);
+        FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
+                           FORMAT_MESSAGE_IGNORE_INSERTS,
+                       NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                       reinterpret_cast<wchar_t*>(&errorText), 0, NULL);
     }
     else
     {

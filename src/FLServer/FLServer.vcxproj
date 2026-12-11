@@ -106,6 +106,7 @@
     <ClInclude Include="ChatRdlNodeHolder.h" />
     <ClInclude Include="IFLListBox.h" />
     <ClInclude Include="ResourceStrings.h" />
+    <ClInclude Include="ServerStringIDs.h" />
     <ClInclude Include="UniverseChatDlg.h" />
     <ClInclude Include="FLSummaryForm.h" />
     <ClInclude Include="FLServerCommandLineInfo.h" />

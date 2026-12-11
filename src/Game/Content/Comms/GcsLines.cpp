@@ -134,7 +134,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
             float const countFloat = (float)count;
             double const countDouble = (double)count;
             double const spread = cos((double)rand() *
-                                      (double)(1.0f / 32768.0f) * 1.5707963705062866);
+                                      (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
             FormatTString64(out, format.Data, (int)pick, suffix);

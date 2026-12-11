@@ -38,7 +38,6 @@ namespace
 {
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
-    const float DEGREES_TO_RADIANS = 0.01745329238474369f;
 
     float ShipCameraClampTurnAngle(float degrees)
     {
@@ -46,10 +45,10 @@ namespace
         // original, a NaN passes both tests, so a NaN turn angle in the ini stays NaN all the way
         // into the camera.
         if (degrees < MIN_TURN_ANGLE_DEGREES)
-            return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
+            return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS_FLOAT;
         if (degrees > MAX_TURN_ANGLE_DEGREES)
-            return MAX_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
-        return degrees * DEGREES_TO_RADIANS;
+            return MAX_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS_FLOAT;
+        return degrees * DEGREES_TO_RADIANS_FLOAT;
     }
 } // namespace
 
@@ -1696,7 +1695,6 @@ namespace Archetype
             return true;
 
         static float const COLOR_SCALE = 1.0f / 255.0f;
-        static float const DEG_TO_RAD = 0.017453292f;
 
         if (reader->IsValue("color"))
         {
@@ -1775,10 +1773,8 @@ namespace Archetype
             // FlareConeCos[1]. Computed in double and rounded to float once (x87).
             float v0 = reader->GetValueFloat(0);
             float v1 = reader->GetValueFloat(1);
-            FlareConeCos[0] = (float)(
-                cos((double)v1 * (double)DEG_TO_RAD));
-            FlareConeCos[1] = (float)(
-                cos((double)v0 * (double)DEG_TO_RAD));
+            FlareConeCos[0] = (float)(cos((double)v1 * (double)DEGREES_TO_RADIANS_FLOAT));
+            FlareConeCos[1] = (float)(cos((double)v0 * (double)DEGREES_TO_RADIANS_FLOAT));
             return true;
         }
 

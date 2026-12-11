@@ -265,9 +265,7 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
 // Retail: 0x06f2eb20
 void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
 {
-    const float LIGHT_PI = 3.14159274101257324f;
-    const double LIGHT_PI_DOUBLE = 3.1415927410125732421875;
-    const float DEGREES_TO_RADIANS = 0.0174532924f;
+    const double LIGHT_PI_DOUBLE = PI_FLOAT;
     const float CUTOFF_WIDEN = 1.1f;
     const float COLOR_SCALE = 1.0f / 255.0f;
     const double MINIMUM_RANGE = 0.0001;
@@ -282,20 +280,20 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
         if (cutoff < 0.0f)
         {
             target->Type = 1;
-            target->Theta = LIGHT_PI;
-            target->Phi = LIGHT_PI;
+            target->Theta = PI_FLOAT;
+            target->Phi = PI_FLOAT;
         }
         else
         {
             target->Type = 2;
             // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
             // first), so the local holds the x87 value. NaN takes the clamp.
-            double theta = cutoff * (double)DEGREES_TO_RADIANS;
+            double theta = cutoff * (double)DEGREES_TO_RADIANS_FLOAT;
             if (!(theta < LIGHT_PI_DOUBLE))
                 theta = LIGHT_PI_DOUBLE;
             target->Theta = (float)theta;
-            const float phi = theta * CUTOFF_WIDEN < LIGHT_PI
-                ? static_cast<float>(theta * CUTOFF_WIDEN) : LIGHT_PI;
+            const float phi = theta * CUTOFF_WIDEN < PI_FLOAT
+                ? static_cast<float>(theta * CUTOFF_WIDEN) : PI_FLOAT;
             target->Phi = phi;
         }
     }
@@ -394,7 +392,6 @@ int LightColorToInteger(const float* value)
 // Retail: 0x06f41b00
 void CThornEntity::ApplyLightProps(const ThornLightProps* props)
 {
-    static const float piOver180 = 0.017453292f;
     ID3DLightControl* d3DLight = m_D3DLightControl;
     ThornLightProps& live = m_LightEntityDescriptor;
     for (int index = 0; index < 36; ++index)
@@ -425,7 +422,7 @@ void CThornEntity::ApplyLightProps(const ThornLightProps* props)
     if (live.D3d.Type == THORN_LIGHT_POINT)
         m_LightControl->SetCutoff(-1.0f);
     else
-        m_LightControl->SetCutoff(live.D3d.Phi * piOver180);
+        m_LightControl->SetCutoff(live.D3d.Phi * DEGREES_TO_RADIANS_FLOAT);
     m_LightControl->SetInfinite((live.D3d.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
     m_LightControl->SetOn(live.On);
 }

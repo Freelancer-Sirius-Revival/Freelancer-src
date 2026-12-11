@@ -58,9 +58,6 @@ namespace
     std::map<unsigned int, Personality::FormationUseStruct> s_FormationBlocks;
     std::map<unsigned int, Personality::JobStruct> s_JobBlocks;
 
-    // Degrees -> radians (a float multiply).
-    float const DEG_TO_RAD = 0.017453292f;
-
     // LoadAttackPreference copies the weapon-type parameter here and
     // _strupr's it before the strstr tests.
     char s_AttackPreferenceWeapons[256];
@@ -131,13 +128,14 @@ namespace
             else if (reader->IsValue("evade_activate_range"))
                 out->EvadeActivateRange = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_cone_angle"))
-                out->EvadeDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("evade_dodge_cone_angle_variance_percent"))
                 out->EvadeDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_waggle_axis_cone_angle"))
-                out->EvadeDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeWaggleAxisConeAngle =
+                    reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("evade_dodge_roll_angle"))
-                out->EvadeDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeRollAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("evade_dodge_interval_time"))
                 out->EvadeDodgeIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_interval_time_variance_percent"))
@@ -298,13 +296,14 @@ namespace
             else if (reader->IsValue("buzz_dodge_turn_throttle"))
                 out->BuzzDodgeTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_cone_angle"))
-                out->BuzzDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("buzz_dodge_cone_angle_variance_percent"))
                 out->BuzzDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_waggle_axis_cone_angle"))
-                out->BuzzDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeWaggleAxisConeAngle =
+                    reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("buzz_dodge_roll_angle"))
-                out->BuzzDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeRollAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("buzz_dodge_interval_time"))
                 out->BuzzDodgeIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_interval_time_variance_percent"))
@@ -373,7 +372,7 @@ namespace
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("trail_lock_cone_angle"))
-                out->TrailLockConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->TrailLockConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("trail_break_time"))
                 out->TrailBreakTime = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_min_no_lock_time"))
@@ -482,7 +481,7 @@ namespace
             else if (reader->IsValue("gun_fire_no_burst_interval_time"))
                 out->GunFireNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_accuracy_cone_angle"))
-                out->GunFireAccuracyConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->GunFireAccuracyConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("gun_fire_accuracy_power"))
                 out->GunFireAccuracyPower = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_accuracy_power_npc"))
@@ -528,7 +527,7 @@ namespace
             else if (reader->IsValue("mine_launch_interval"))
                 out->MineLaunchInterval = reader->GetValueFloat(0);
             else if (reader->IsValue("mine_launch_cone_angle"))
-                out->MineLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->MineLaunchConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("mine_launch_range"))
                 out->MineLaunchRange = reader->GetValueFloat(0);
         } while (reader->ReadValue());
@@ -553,7 +552,7 @@ namespace
             else if (reader->IsValue("missile_launch_interval_variance_percent"))
                 out->MissileLaunchIntervalVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("missile_launch_cone_angle"))
-                out->MissileLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->MissileLaunchConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("anti_cruise_missile_min_distance"))
                 out->AntiCruiseMissileMinDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("anti_cruise_missile_max_distance"))

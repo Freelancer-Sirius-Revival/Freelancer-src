@@ -37,8 +37,6 @@ namespace
 {
     // pi / 360, used on a doubled half-angle.
     const float PI_OVER360 = 0.008726646192371845f;
-    // pi / 180.
-    const float PI_OVER180 = 0.01745329238474369f;
     // 180 / pi.
     const double RAD_TO_DEG = 57.29577791868205;
     // -4/3, InitFromViewRect's provisional Y scale.
@@ -46,7 +44,7 @@ namespace
     // ClassifySphere's "centre on the eye plane" epsilon.
     const double CLASSIFY_EPSILON = 0.0001;
     // -pi.
-    const float MINUS_PI = -3.1415927410125732f;
+    const float MINUS_PI = -PI_FLOAT;
 
 
     // Normalise in place. Sum order (x*x + y*y) + z*z; 1/len is kept unrounded
@@ -494,13 +492,13 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     const double halfX = ((double)cam->m_HalfFovXDeg + cam->m_HalfFovXDeg) * 0.5;
     cam->m_HalfFovXDeg = (float)halfX;
     // Decomp-only Hor+: the original stores tan(halfX * pi/180) unscaled.
-    cam->m_TanHalfFovX = (float)(tan(halfX * PI_OVER180) * HorPlusScale(cam));
+    cam->m_TanHalfFovX = (float)(tan(halfX * DEGREES_TO_RADIANS_FLOAT) * HorPlusScale(cam));
     cam->RebuildPlaneX();
     cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
 
     const double halfY = ((double)cam->m_HalfFovYDeg + cam->m_HalfFovYDeg) * 0.5;
     cam->m_HalfFovYDeg = (float)halfY;
-    cam->m_TanHalfFovY = (float)tan(halfY * PI_OVER180);
+    cam->m_TanHalfFovY = (float)tan(halfY * DEGREES_TO_RADIANS_FLOAT);
     cam->RebuildPlaneY();
     cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
     cam->m_ZFar = zFar;

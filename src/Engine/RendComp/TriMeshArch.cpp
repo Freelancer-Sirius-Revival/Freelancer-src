@@ -1133,7 +1133,7 @@ namespace
 int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
                        IMaterialLibrary* inLibrary, int tristrips)
 {
-    file->ResolvePath(m_Name, "", 0x104);
+    file->ResolvePath(m_Name, "", MAX_PATH);
     m_Flags &= ~TRI_MESH_ARCH_LOADED;
     if (file->OpenNode("Mesh") == 0)
         return -1;
@@ -1350,7 +1350,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
         copy->m_Box[index] = m_Box[index];
     copy->m_SphereCenter = m_SphereCenter;
     copy->m_SphereRadius = m_SphereRadius;
-    std::strncpy(copy->m_Name, m_Name, 0x104);
+    std::strncpy(copy->m_Name, m_Name, MAX_PATH);
     copy->m_Cursor = copy->m_Groups.size();
     return 0;
 }

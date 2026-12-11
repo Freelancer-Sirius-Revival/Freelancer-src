@@ -107,7 +107,7 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     m_HasDirectiveTarget = 0;
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_MatchThrottle.SetMaxBearing(3.14159274f);
+    m_MatchThrottle.SetMaxBearing(PI_FLOAT);
     m_MatchThrottle.SetCatchUpRange(m_CatchUpRange);
     if (!m_OwnerContext->IsPlayer())
         m_MatchThrottle.SetAllowAfterburner(true);
@@ -210,7 +210,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 // The bearing against pi/2; >= or unordered falls through.
-                if (BearingAngleToIface(leader, m_OwnerContext) < 1.5707964f)
+                if (BearingAngleToIface(leader, m_OwnerContext) < HALF_PI_FLOAT)
                 {
                     m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
                     return m_Readiness;
@@ -386,7 +386,7 @@ int CTrailBehavior::OnUpdate()
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetThrottle(1.0f);
             m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
-            m_Move.SetMaxThrustBearing(3.14159274f);
+            m_Move.SetMaxThrustBearing(PI_FLOAT);
             m_Move.Update(m_DeltaTime);
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -465,7 +465,7 @@ int CTrailBehavior::OnUpdate()
         m_Move.SetMode(MOVE_MODE_ENGINE);
         m_Move.SetThrottle(1.0f);
         m_Move.SetWatchObject(leader);
-        m_Move.SetMaxThrustBearing(3.14159274f);
+        m_Move.SetMaxThrustBearing(PI_FLOAT);
         m_Move.SetArrivalRange(m_TrailDistance);
         driver = &m_Move;
     }

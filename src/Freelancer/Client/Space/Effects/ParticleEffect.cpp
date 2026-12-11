@@ -213,7 +213,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
     rootRaw->Release();
 
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_FX_CREATED);
-    return (unsigned char)((m_ParticleFlags >> 2) & 1);
+    return (unsigned char)((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0);
 }
 
 // Retail: 0x004f8160
@@ -296,7 +296,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     if (IsAlive() != 0)
         LinkToTypeList();
 
-    return (unsigned char)((m_ParticleFlags >> 4) & 1);
+    return (unsigned char)((m_ParticleFlags & PARTICLE_FLAG_STARTED) != 0);
 }
 
 // Retail: 0x004f84d0

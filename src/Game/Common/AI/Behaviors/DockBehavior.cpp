@@ -225,7 +225,7 @@ int CDockBehavior::Update()
 bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 {
     *out = m_DockOp;
-    return ((m_StateFlags >> 1) & 1) != 0;
+    return (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0;
 }
 
 // The IObjAffect::CRequestCB override: the answer to the dock or lane request.
@@ -434,7 +434,7 @@ void CDockBehavior::RecomputeApproach()
     zero.y = 0.0f;
     zero.z = 0.0f;
     m_Move.SetOffset(zero);
-    m_Move.SetMaxThrustBearing(3.14159274f);
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_MaxApproachSpeed = 1000.0f;
 }
 
@@ -993,7 +993,7 @@ void CDockBehavior::RefreshApproachState()
         Vector n1;
         VecNormalize3(&d1, &n1);
         double const angle = std::acos(ClampedDot3(n1, n2));
-        if (angle < 3.14159274f / 32.0f)
+        if (angle < PI_FLOAT / 32.0f)
         {
             // Sum of the three z columns, each partial sum rounded to float.
             Vector sum1;

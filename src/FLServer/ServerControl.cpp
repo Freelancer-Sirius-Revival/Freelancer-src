@@ -115,7 +115,7 @@ bool ServerControl::SetINIPath(const char* path)
 		_splitpath(path, INIDrive, INIDir, nullptr, nullptr);
 		_makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
 
-		char localName[0x104];
+		char localName[MAX_PATH];
 		strcpy(localName, s_LocalServerPrefix);
 		strcat(localName, INIFileName);
 		_makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
@@ -271,7 +271,7 @@ bool ServerControl::SetTitle(const char* prefix)
 	}
 
 	CString format;
-	LoadStringChecked(format, 0xf027);
+	LoadStringChecked(format, IDS_SERVER_VERSION_FORMAT);
 
 	char buffer[0x100];
 	const unsigned int high = g_ServerVersion >> 16;
@@ -325,8 +325,8 @@ bool ServerControl::SetServerPort(unsigned int port)
 // Retail: 0x00402340
 void ServerControl::SetBandwidthLogPath(const char* path)
 {
-	strncpy(BandwidthLogPath, path, 0x104);
-	BandwidthLogPath[0x103] = '\0';
+	strncpy(BandwidthLogPath, path, MAX_PATH);
+	BandwidthLogPath[MAX_PATH - 1] = '\0';
 }
 
 // Retail: 0x00402370

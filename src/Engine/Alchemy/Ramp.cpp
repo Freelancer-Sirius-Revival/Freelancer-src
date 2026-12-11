@@ -2258,16 +2258,14 @@ namespace AlchemyImpl
     }
 
 #pragma float_control(except, on, push)
-    // DEG_TO_RAD is pi/180 as a float. cos c uses the unrounded angle, sin c the
+    // DEGREES_TO_RADIANS_FLOAT is pi/180 as a float. cos c uses the unrounded angle, sin c the
     // float-rounded one; cos a / cos b are stored as float, sin a / sin b stay on the x87
     // stack. Each element is stored as float through the native x87 kernels.
     // Retail: 0x06243c50
     void CFXAnimatedTransform::BuildEulerRotation3X3(float* out9, const float& angleA,
                                                      const float& angleB, const float& angleC)
     {
-        const float DEG_TO_RAD = 0.017453292f;
-
-        const double radC = (double)angleC * DEG_TO_RAD;
+        const double radC = (double)angleC * DEGREES_TO_RADIANS_FLOAT;
         out9[1] = 0.0f;
         out9[4] = BitCast<float>(0x3F800000u);
         out9[5] = 0.0f;
@@ -2282,7 +2280,7 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(out9[6], -sinC);
         StoreAlchemyFpuFloat(out9[8], cosC);
 
-        const double radA = (double)angleA * DEG_TO_RAD;
+        const double radA = (double)angleA * DEGREES_TO_RADIANS_FLOAT;
         float cosA;
         StoreAlchemyFpuFloat(cosA, ComputeAlchemyFpuCosine(radA));
         const double sinA = ComputeAlchemyFpuSine(radA);
@@ -2296,7 +2294,7 @@ namespace AlchemyImpl
                                  (double)cosA * out9[6 + column] + row1 * sinA);
         }
 
-        const double radB = (double)angleB * DEG_TO_RAD;
+        const double radB = (double)angleB * DEGREES_TO_RADIANS_FLOAT;
         float cosB;
         StoreAlchemyFpuFloat(cosB, ComputeAlchemyFpuCosine(radB));
         const double sinB = ComputeAlchemyFpuSine(radB);

@@ -494,8 +494,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         if (solar != nullptr)
         {
             *outObjID = solar->GetID();
-            int const kind = (int)(
-                ((unsigned char)solar->GetType() >> 5) & 1);
+            int const kind = (int)((solar->GetType() & OBJ_DOCKING_RING) != 0);
             *outKind = kind;
             Matrix launchOrient;
             solar->LaunchPos(*outPos, launchOrient, kind);

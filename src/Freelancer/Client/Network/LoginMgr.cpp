@@ -596,8 +596,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     response->pAddressSender->GetComponentByName(L"port", &portValue, &size, &dataType);
     info.Port = portValue;
 
-    // DPNSESSION_REQUIREPASSWORD (0x80).
-    info.Password = (unsigned char)((desc->dwFlags >> 7) & 1);
+    info.Password = (unsigned char)((desc->dwFlags & DPNSESSION_REQUIREPASSWORD) != 0);
 
     char* data = static_cast<char*>(response->pvResponseData);
     if (data != nullptr)

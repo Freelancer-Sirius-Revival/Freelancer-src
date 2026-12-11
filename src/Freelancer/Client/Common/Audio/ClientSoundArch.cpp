@@ -574,13 +574,13 @@ namespace
     // Retail: 0x0042ae10
     unsigned char CClientSoundArch::IsStreamer()
     {
-        return (unsigned char)((Flags >> 26) & 1);
+        return (unsigned char)((Flags & SOUND_ARCH_STREAMER) != 0);
     }
 
     // Retail: 0x0042ae20
     unsigned char CClientSoundArch::Is2d()
     {
-        return (unsigned char)((Flags >> 27) & 1);
+        return (unsigned char)((Flags & SOUND_ARCH2D) != 0);
     }
 
     // A random pitch offset: with SOUND_ARCH_RANDOM_PITCH set and a positive pitch byte
@@ -607,7 +607,7 @@ namespace
     // Retail: 0x0042ae30
     unsigned char CClientSoundArch::IsPitchBendable()
     {
-        return (unsigned char)((Flags >> 24) & 1);
+        return (unsigned char)((Flags & SOUND_ARCH_PITCH_BENDABLE) != 0);
     }
 
     // Extra attenuation from the current audio mode. SOURCE_COCKPIT marks a source of the

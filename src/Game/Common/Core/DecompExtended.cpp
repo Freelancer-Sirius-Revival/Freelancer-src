@@ -36,7 +36,7 @@ namespace DecompExtended
     // Types and helpers local to this file.
     namespace
     {
-        const unsigned long PATH_CHARS = 0x104;
+        const unsigned long PATH_CHARS = MAX_PATH;
         const int COLOUR_MAX = 0xff;
 
         struct KeyName

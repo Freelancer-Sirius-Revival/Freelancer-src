@@ -43,7 +43,7 @@ public:
     // SceneObjDraw.cpp tests it.
     CStarSphere* StarSphere;           // constructor 0
     // "dock_script". The constructor zeroes the length and the first char only.
-    FixedString<0x104> DockScript;
+    FixedString<MAX_PATH> DockScript;
     unsigned char TradeLaneIdle;         // constructor 1
     ColorRGB BurnColor;                // constructor 1.0f x3; "burn_color" / 255 (ReadINI)
     IDString JumpEffectID;             // constructor IDString::Clear; "jump_effect" CreateID

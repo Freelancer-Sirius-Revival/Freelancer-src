@@ -42,7 +42,7 @@ CMoveIdea::CMoveIdea()
     , m_Position{}
     , m_Direction{}
     , m_Mode(0)
-    , m_MaxThrustBearing(3.14159274f)
+    , m_MaxThrustBearing(PI_FLOAT)
     , m_ArrivalRange(200.0f)
     , m_Throttle(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)

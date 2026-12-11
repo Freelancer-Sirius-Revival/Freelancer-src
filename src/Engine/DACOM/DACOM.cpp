@@ -257,7 +257,7 @@ namespace
         std::list<FLibraryRecord> m_Libraries;
         IProfileParser* m_Parser;
         IDAComponent* m_ParserInner;
-        char m_CurrentLibrary[0x104];
+        char m_CurrentLibrary[MAX_PATH];
         char* m_DllPath;
     };
 
@@ -418,10 +418,10 @@ namespace
         if (dllName == nullptr)
             return GR_INVALID_PARMS;
 
-        char foundPath[0x104];
-        char fileName[0x104];
+        char foundPath[MAX_PATH];
+        char fileName[MAX_PATH];
         char message[0x2000];
-        if (SearchPathA(m_DllPath, dllName, nullptr, 0x104, foundPath, nullptr) == 0)
+        if (SearchPathA(m_DllPath, dllName, nullptr, MAX_PATH, foundPath, nullptr) == 0)
         {
             g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x25a,
                   FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
@@ -461,7 +461,7 @@ namespace
         if (dllName == nullptr)
             return GR_INVALID_PARMS;
 
-        char fileName[0x104];
+        char fileName[MAX_PATH];
         _splitpath(dllName, nullptr, nullptr, fileName, nullptr);
         for (std::list<FLibraryRecord>::iterator it = m_Libraries.begin(); it != m_Libraries.end(); ++it)
         {
@@ -594,10 +594,10 @@ namespace
             return m_Initialized;
 
         char drive[0x20];
-        char basePath[0x104];
+        char basePath[MAX_PATH];
         char value[0x400];
-        char modulePath[0x104];
-        char directory[0x104];
+        char modulePath[MAX_PATH];
+        char directory[MAX_PATH];
         char message[0x2000];
 
         bool useEnvironment = true;
@@ -606,7 +606,7 @@ namespace
         {
             if (m_Parser->GetString(section, "DllPath", value, 0x400) != 0)
             {
-                GetModuleFileNameA(nullptr, modulePath, 0x104);
+                GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
                 _splitpath(modulePath, drive, directory, nullptr, nullptr);
                 _makepath(basePath, drive, directory, nullptr, nullptr);
 
@@ -933,8 +933,8 @@ extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned in
     if (moduleHandle == nullptr)
         return GR_GENERIC;
 
-    char path[0x104];
-    if (GetModuleFileNameA(moduleHandle, path, 0x104) == 0)
+    char path[MAX_PATH];
+    if (GetModuleFileNameA(moduleHandle, path, MAX_PATH) == 0)
         return GR_GENERIC;
 
     DWORD handle = 0;

@@ -183,7 +183,7 @@ void SetClientQuitRequested(bool quit)
 // Retail: 0x00425170
 int TakeClientScreenShot()
 {
-    char shotDir[0x104];
+    char shotDir[MAX_PATH];
     if (!GetScreenShotPath(shotDir))
         return -1;
 
@@ -195,13 +195,13 @@ int TakeClientScreenShot()
     {
         BuildPlaceSuffix(placeSuffix, sizeof(placeSuffix));
         size_t const dirLength = strlen(shotDir);
-        size_t const room = dirLength + 0x20 < 0x104 ? 0x104 - 0x20 - dirLength : 0;
+        size_t const room = dirLength + 0x20 < MAX_PATH ? MAX_PATH - 0x20 - dirLength : 0;
         if (strlen(placeSuffix) > room)
             placeSuffix[room] = '\0';
     }
 
     char fileName[0x100];
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     do
     {
         ++s_ScreenShotCounter;

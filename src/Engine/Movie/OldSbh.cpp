@@ -42,7 +42,7 @@ namespace
     // Retail: 0x06ad4d1c
     void MovieOldSbhRelease(MovieOldSbhDesc* desc)
     {
-        VirtualFree(desc->Region, 0, 0x8000);
+        VirtualFree(desc->Region, 0, MEM_RELEASE);
         if (s_MovieOldSbhRover == desc)
         {
             s_MovieOldSbhRover = desc->Prev;
@@ -72,7 +72,8 @@ namespace
                 int pageOff = 0x3FF000;
                 for (;;)
                 {
-                    if (pair[0] == 0xF0 && VirtualFree(desc->Region + pageOff, 0x1000, 0x4000) != 0)
+                    if (pair[0] == 0xF0 &&
+                        VirtualFree(desc->Region + pageOff, 0x1000, MEM_DECOMMIT) != 0)
                     {
                         pair[0] = 0xFFFFFFFF;
                         --s_MovieOldSbhFullPages;
@@ -141,7 +142,7 @@ MovieOldSbhDesc* MovieOldSbhInit()
             return nullptr;
         }
     }
-    uint8_t* region = (uint8_t*)VirtualAlloc(nullptr, 0x400000, 0x2000, 4);
+    uint8_t* region = (uint8_t*)VirtualAlloc(nullptr, 0x400000, MEM_RESERVE, PAGE_READWRITE);
     if (region == nullptr)
     {
         if (desc != &g_MovieOldSbhFirst)
@@ -150,9 +151,9 @@ MovieOldSbhDesc* MovieOldSbhInit()
         }
         return nullptr;
     }
-    if (VirtualAlloc(region, 0x10000, 0x1000, 4) == nullptr)
+    if (VirtualAlloc(region, 0x10000, MEM_COMMIT, PAGE_READWRITE) == nullptr)
     {
-        VirtualFree(region, 0, 0x8000);
+        VirtualFree(region, 0, MEM_RELEASE);
         if (desc != &g_MovieOldSbhFirst)
         {
             HeapFree(g_MovieCrtHeap, 0, desc);
@@ -498,7 +499,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         }
     }
     unsigned int bytes = (unsigned int)count << 12;
-    if (VirtualAlloc(page, bytes, 0x1000, 4) != page)
+    if (VirtualAlloc(page, bytes, MEM_COMMIT, PAGE_READWRITE) != page)
     {
         return nullptr;
     }

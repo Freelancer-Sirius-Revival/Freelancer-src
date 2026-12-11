@@ -102,7 +102,7 @@ void CFLServerView::OnInitialUpdate()
 	if (g_App != NULL)
 	{
 		CString title;
-		LoadStringChecked(title, 0xf00d);
+		LoadStringChecked(title, IDS_FREELANCER_SERVER);
 		g_App->GetMainWnd()->SetWindowText(title);
 	}
 }

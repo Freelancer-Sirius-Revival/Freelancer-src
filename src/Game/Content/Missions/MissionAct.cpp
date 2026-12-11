@@ -3348,7 +3348,7 @@ namespace
         heading3.e[2][2] = 1.0f;
         if (!(heading < 0.0f) && !std::isnan(heading))
         {
-            float const angle = heading * 0.0174532924f;
+            float const angle = heading * DEGREES_TO_RADIANS_FLOAT;
             double const cosValue = std::cos((double)angle);
             double const sinValue = std::sin((double)angle);
             heading3.e[0][0] = (float)cosValue;

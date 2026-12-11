@@ -27,7 +27,7 @@ void CFreeFlightBehavior::OnEngage()
     CBehavior::OnEngage();
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     m_CruiseRangePending = 1;
-    m_Move.SetMaxThrustBearing(3.14159274f);
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);

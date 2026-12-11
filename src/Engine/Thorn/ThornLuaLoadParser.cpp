@@ -122,7 +122,7 @@ namespace
     {
         // Degrees to radians: load float, multiply by pi/180 as a float, then store float,
         // each an x87 stage of its own.
-        *destination = *source * 0.01745329238474369f;
+        *destination = *source * DEGREES_TO_RADIANS_FLOAT;
     }
 
     // The parser's readers test the parent table before each lookup.

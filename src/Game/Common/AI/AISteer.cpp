@@ -516,7 +516,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         else
         {
             zFactor = 0.5f;
-            if (!((double)angleY < 1.5707963705062866))
+            if (!((double)angleY < (double)HALF_PI_FLOAT))
                 zFactor = 1.0f;
         }
     }
@@ -953,21 +953,19 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
     Vector worldThrottle;
     Acquire3DMathEngine()->TransformMatrix(worldThrottle, a, scaled);
 
-    float const pi = 3.14159274f;
-    float const twoPi = 6.28318548f;
-    if (angle2 > pi)
+    if (angle2 > PI_FLOAT)
     {
         worldThrottle.x = -worldThrottle.x;
         worldThrottle.y = -worldThrottle.y;
         worldThrottle.z = -worldThrottle.z;
-        angle2 = twoPi - angle2;
+        angle2 = TWO_PI_FLOAT - angle2;
     }
-    else if (angle2 < -pi)
+    else if (angle2 < -PI_FLOAT)
     {
         worldThrottle.x = -worldThrottle.x;
         worldThrottle.y = -worldThrottle.y;
         worldThrottle.z = -worldThrottle.z;
-        angle2 = angle2 + twoPi;
+        angle2 = angle2 + TWO_PI_FLOAT;
     }
 
     // Optional angle out-param.

@@ -28,6 +28,9 @@
 // Types and helpers local to this file.
 namespace
 {
+    // A trade lane end within 11000 of a point joins a route from it (compared squared).
+    const double LANE_JOIN_RANGE_SQUARED = 11000.0 * 11000.0;
+
     // A subtraction that rounds each difference to float in x, y, z order. Where the original
     // computes z first, the shared SubtractVectors (ContentInternal.h) is used.
     Vector Subtract(Vector const& a, Vector const& b)
@@ -87,7 +90,7 @@ namespace
     // A random unit vector in the x-z plane (one rand() call).
     Vector RandomLevelDirection()
     {
-        double const angle = (double)rand() * (6.283185307179586 / (RAND_MAX + 1.0));
+        double const angle = (double)rand() * (TWO_PI_DOUBLE / (RAND_MAX + 1.0));
         return {(float)std::cos(angle), 0.0f, (float)std::sin(angle)};
     }
 
@@ -341,7 +344,7 @@ namespace
             double const distanceA = ((double)toA.z * toA.z +
                                       (double)toA.y * toA.y) +
                                      (double)toA.x * toA.x;
-            if (distanceA <= 1.21e8)
+            if (distanceA <= LANE_JOIN_RANGE_SQUARED)
             {
                 std::list<NNPathLeg> route(base);
                 route.push_back(*lane);
@@ -352,7 +355,7 @@ namespace
             double const distanceB = ((double)toB.z * toB.z +
                                       (double)toB.y * toB.y) +
                                      (double)toB.x * toB.x;
-            if (!(distanceB <= 1.21e8))
+            if (!(distanceB <= LANE_JOIN_RANGE_SQUARED))
                 continue;
 
             std::list<NNPathLeg> route(base);
@@ -764,7 +767,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
         while (lane != planner.Lanes.end())
         {
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) < 1.21e8)
+            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) <
+                LANE_JOIN_RANGE_SQUARED)
             {
                 std::list<NNPathLeg> route;
                 route.push_back(*lane);
@@ -772,7 +776,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 lane = planner.Lanes.erase(lane);
                 continue;
             }
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) < 1.21e8)
+            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) <
+                LANE_JOIN_RANGE_SQUARED)
             {
                 std::list<NNPathLeg> route;
                 NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
@@ -807,14 +812,14 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     // Extend until the destination's lane end is reached, the routes run out, or the current
     // ring is within 11000 of that end (<= counts).
     Vector toEnd = SubtractVectors(current.Position, endRing.Position);
-    bool close = LengthSquaredZyx(toEnd) <= 1.21e8;
+    bool close = LengthSquaredZyx(toEnd) <= LANE_JOIN_RANGE_SQUARED;
     while (current.ObjectID != endRing.ObjectID && !planner.Routes.empty() && !close)
     {
         planner.ExtendRoutes(&current);
         planner.PickBestRoute(system, &current);
         planner.RemoveLaneEndingAt(&current);
         toEnd = SubtractVectors(current.Position, endRing.Position);
-        close = LengthSquaredZyx(toEnd) <= 1.21e8;
+        close = LengthSquaredZyx(toEnd) <= LANE_JOIN_RANGE_SQUARED;
     }
 
     // The chosen route, then free flight from its last ring.

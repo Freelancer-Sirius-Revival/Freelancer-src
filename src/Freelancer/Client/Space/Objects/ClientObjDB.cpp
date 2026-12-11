@@ -290,7 +290,6 @@ namespace
     constexpr float TURN_CHECK_DELAY = 0.25f;
     // The largest turn (degrees) after which PaceShipUpdate sends an update.
     constexpr float MAX_TURN_THRESHOLD = 30.0f;
-    constexpr float DEGREES_PER_RADIAN = 57.2957795f;
 
     // The CObject a game object wraps, narrowed the way ClientObjDB_RegisterGameobj /
     // ClientObjDB_Unregister do it. Both dereference the game object unconditionally.
@@ -821,7 +820,7 @@ namespace
         float const radius = ship->GetRadius();
         if (!(drag > 0.0f) || !(torque > 0.0f) || !(radius > 0.0f))
             return MAX_TURN_THRESHOLD;
-        float const maxTurnSpeed = torque / drag * DEGREES_PER_RADIAN;
+        float const maxTurnSpeed = torque / drag * RADIANS_TO_DEGREES_FLOAT;
         float const threshold = 15.0f * sqrtf(maxTurnSpeed) / sqrtf(radius);
         return threshold < MAX_TURN_THRESHOLD ? threshold : MAX_TURN_THRESHOLD;
     }
@@ -833,7 +832,7 @@ namespace
         dot = fabsf(dot);
         if (dot > 1.0f)
             dot = 1.0f;
-        return acosf(dot) * 2.0f * DEGREES_PER_RADIAN;
+        return acosf(dot) * 2.0f * RADIANS_TO_DEGREES_FLOAT;
     }
 
     // Whether this frame sends the ship's position update: the client paces the updates of

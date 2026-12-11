@@ -141,7 +141,7 @@ namespace
 	CString TrafficText(unsigned int bytesReceived, unsigned int bytesSent)
 	{
 		CString format;
-		LoadStringChecked(format, 0xf028);
+		LoadStringChecked(format, IDS_BANDWIDTH_FORMAT);
 		char text[0x40];
 		sprintf(text, (LPCTSTR)format, (double)bytesReceived * BYTES_TO_KB, (double)bytesSent * BYTES_TO_KB);
 		return text;
@@ -151,7 +151,7 @@ namespace
 	CString ConnectsText(int clientCount)
 	{
 		CString format;
-		LoadStringChecked(format, 0xf029);
+		LoadStringChecked(format, IDS_CONNECTS_FORMAT);
 		char text[0x40];
 		sprintf(text, (LPCTSTR)format, clientCount);
 		return text;
@@ -161,7 +161,7 @@ namespace
 	CString ThroughputText(unsigned int bits)
 	{
 		CString format;
-		LoadStringChecked(format, 0xf02a);
+		LoadStringChecked(format, IDS_THROUGHPUT_FORMAT);
 		char text[0x40];
 		sprintf(text, (LPCTSTR)format, (double)bits * BITS_TO_KBIT);
 		return text;
@@ -171,7 +171,7 @@ namespace
 	CString PacketsOutText(unsigned int packets)
 	{
 		CString format;
-		LoadStringChecked(format, 0xf02b);
+		LoadStringChecked(format, IDS_PACKETS_OUT_FORMAT);
 		char text[0x40];
 		sprintf(text, (LPCTSTR)format, packets);
 		return text;
@@ -181,7 +181,7 @@ namespace
 	CString PacketsInText(unsigned int packets)
 	{
 		CString format;
-		LoadStringChecked(format, 0xf02c);
+		LoadStringChecked(format, IDS_PACKETS_IN_FORMAT);
 		char text[0x40];
 		sprintf(text, (LPCTSTR)format, packets);
 		return text;

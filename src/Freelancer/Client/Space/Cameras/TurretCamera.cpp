@@ -33,7 +33,7 @@ namespace
     const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // ComputeView()'s constants.
-    const float TURRET_YAW_WRAP = 6.2831854820251465f;        // 2*pi
+    const float TURRET_YAW_WRAP = TWO_PI_FLOAT;
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
 
     // The limits of the camera's target pitch: in degrees as decomp_extended.ini gives them, and
@@ -42,13 +42,12 @@ namespace
     float s_PitchMinDegrees = -60.0f;
     float s_PitchMax = 1.0471975803375244f;
     float s_PitchMin = -1.0471975803375244f;
-    const double PITCH_DEGREES_TO_RADIANS = 0.017453292519943295;
 
     // Derives the radian limits again after decomp_extended.ini has set a pitch key.
     void UpdatePitchLimits()
     {
-        s_PitchMax = (float)((double)s_PitchMaxDegrees * PITCH_DEGREES_TO_RADIANS);
-        s_PitchMin = (float)((double)s_PitchMinDegrees * PITCH_DEGREES_TO_RADIANS);
+        s_PitchMax = (float)((double)s_PitchMaxDegrees * DEGREES_TO_RADIANS_DOUBLE);
+        s_PitchMin = (float)((double)s_PitchMinDegrees * DEGREES_TO_RADIANS_DOUBLE);
     }
 
     const DecompExtended::Key TURRET_CAMERA_KEYS[] = {

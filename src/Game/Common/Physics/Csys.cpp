@@ -342,14 +342,12 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
 // Retail: 0x06304230
 Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 {
-    // The angles are stored as floats (degrees * DEG_TO_RAD); the x87 sin / cos results stay
-    // unrounded (cos(yaw) is spilled as a double). Only sinR*cosP and cosR*cosP are rounded to
-    // float; each element is one double expression rounded at its store.
-    static const float DEG_TO_RAD = 0.017453292f;
-
-    const float pitch = anglesDegrees.x * DEG_TO_RAD;
-    const float yaw = anglesDegrees.y * DEG_TO_RAD;
-    const float roll = anglesDegrees.z * DEG_TO_RAD;
+    // The angles are stored as floats (degrees * DEGREES_TO_RADIANS_FLOAT); the x87 sin / cos
+    // results stay unrounded (cos(yaw) is spilled as a double). Only sinR*cosP and cosR*cosP are
+    // rounded to float; each element is one double expression rounded at its store.
+    const float pitch = anglesDegrees.x * DEGREES_TO_RADIANS_FLOAT;
+    const float yaw = anglesDegrees.y * DEGREES_TO_RADIANS_FLOAT;
+    const float roll = anglesDegrees.z * DEGREES_TO_RADIANS_FLOAT;
 
     const double sinP = X87Sin((double)pitch);
     const double cosP = X87Cos((double)pitch);
@@ -383,7 +381,6 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     // degrees (unordered included) is skipped.
     // Y and Z take cos/sin of the float-rounded angle. X is inlined in the original: cos uses
     // the unrounded x*k, sin the float-rounded copy.
-    static const float DEG_TO_RAD = 0.017453292f;
     static const double ANGLE_EPSILON = 0.01;      // compared against fabs()
 
     Matrix accum;
@@ -392,7 +389,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 
     if (fabs((double)anglesDegrees.y) > ANGLE_EPSILON)
     {
-        const float angle = anglesDegrees.y * DEG_TO_RAD;
+        const float angle = anglesDegrees.y * DEGREES_TO_RADIANS_FLOAT;
         const float cos = X87CosF((double)angle);
         const float sin = X87SinF((double)angle);
         Matrix rot;
@@ -405,7 +402,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 
     if (fabs((double)anglesDegrees.x) > ANGLE_EPSILON)
     {
-        const double angleExact = (double)anglesDegrees.x * DEG_TO_RAD;
+        const double angleExact = (double)anglesDegrees.x * DEGREES_TO_RADIANS_FLOAT;
         const float angleRounded = (float)angleExact;
         const float cos = X87CosF(angleExact);
         const float sin = X87SinF((double)angleRounded);
@@ -419,7 +416,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 
     if (fabs((double)anglesDegrees.z) > ANGLE_EPSILON)
     {
-        const float angle = anglesDegrees.z * DEG_TO_RAD;
+        const float angle = anglesDegrees.z * DEGREES_TO_RADIANS_FLOAT;
         const float cos = X87CosF((double)angle);
         const float sin = X87SinF((double)angle);
         Matrix rot;

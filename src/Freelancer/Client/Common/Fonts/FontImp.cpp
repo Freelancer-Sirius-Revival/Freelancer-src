@@ -454,7 +454,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
         {
             s_FontOsVersionProbed = true;
             OSVERSIONINFOA version;
-            version.dwOSVersionInfoSize = 0x94;
+            version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(push)
 #pragma warning(disable : 4996) // GetVersionExA is deprecated; retail calls it here.
             BOOL const versionFlag = GetVersionExA(&version);

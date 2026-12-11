@@ -42,7 +42,6 @@
 #include <cstring>
 #include <new>
 
-constexpr float PI = 3.14159274f;
 constexpr float TINY_FADE = 1.0e-7f; // Load clamp for zero fades
 constexpr float HALF = 0.5f;
 constexpr float SPINE_BLEND = 0.8f;
@@ -2466,7 +2465,7 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
         count = (int)(end - begin);
     if (count > 0)
     {
-        float const step = (PI * 2.0f) / (float)count;
+        float const step = (PI_FLOAT * 2.0f) / (float)count;
         float angle = 0.0f;
         for (int i = 0; i < count; ++i)
         {

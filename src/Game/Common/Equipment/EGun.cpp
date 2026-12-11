@@ -45,9 +45,6 @@ using namespace CmnCequip;
 namespace
 {
     const char CE_GUN_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CEGun.cpp";
-    const float DEG_TO_RAD = 0.017453292f;
-    const float GUN_PI = 3.1415927f;
-    const float GUN_TWO_PI = 6.2831855f;
     const float SEE_TARGET_ANGLE = 0.05235988f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
 
@@ -108,14 +105,14 @@ double CEGun::CJointChannel::AbsDelta() const
 {
     // The joint's angular error, for Update, CanSeeTargetObject and IsWithin.
     double delta = fabs((double)m_Current - m_Desired);
-    if (m_Limited != 0 || !(GUN_PI < delta))
+    if (m_Limited != 0 || !(PI_FLOAT < delta))
         return delta;
     // An unlimited joint's delta above pi: with [Fixes] turret_aim_wraparound the short-way
     // error 2pi - delta, as CJointChannel::Tick turns. The original uses pi - delta, a negative
     // value that every "within angle" test accepts.
     if (s_FixTurretAimWraparound)
-        return (double)GUN_TWO_PI - delta;
-    return (double)GUN_PI - delta;
+        return (double)TWO_PI_FLOAT - delta;
+    return (double)PI_FLOAT - delta;
 }
 
 // Retail: 0x06297560
@@ -205,7 +202,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     EngineJointBlock const* const rel = InstanceRelative(instance);
     if (rel != nullptr)
     {
-        if (fabs((double)rel->Minimum - rel->Maximum) >= 6.2831854820251465)
+        if (fabs((double)rel->Minimum - rel->Maximum) >= (double)TWO_PI_FLOAT)
             m_Limited = 0;
     }
     if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current) != 0)
@@ -225,10 +222,10 @@ void CEGun::CJointChannel::Tick(float dt)
     double delta = (double)m_Desired - (double)m_Current;
     if (m_Limited == 0)
     {
-        if (delta > (double)GUN_PI)
-            delta -= (double)GUN_TWO_PI;
-        else if (delta < -(double)GUN_PI)
-            delta += (double)GUN_TWO_PI;
+        if (delta > (double)PI_FLOAT)
+            delta -= (double)TWO_PI_FLOAT;
+        else if (delta < -(double)PI_FLOAT)
+            delta += (double)TWO_PI_FLOAT;
     }
 
     float next = m_Current;
@@ -251,10 +248,10 @@ void CEGun::CJointChannel::Tick(float dt)
         next = next - stepF;
     }
 
-    if (next > GUN_PI)
-        next = next - GUN_TWO_PI;
-    else if (next < -GUN_PI)
-        next = next + GUN_TWO_PI;
+    if (next > PI_FLOAT)
+        next = next - TWO_PI_FLOAT;
+    else if (next < -PI_FLOAT)
+        next = next + TWO_PI_FLOAT;
 
     // Set, then read back into the same local; results ignored, no guards.
     DALib::g_Engine->SetJointParams(m_EngineIndex, 0, &next);
@@ -363,7 +360,7 @@ FireResult CEGun::CanFire(Vector const& target) const
         return result;
 
     // Rounded to float before the cosine.
-    float const coneAngle = g_MuzzleConeAngle * DEG_TO_RAD;
+    float const coneAngle = g_MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
     Vector muzzle = GetBarrelPosWS(0);
     Vector delta;
     delta.x = target.x - muzzle.x;
@@ -858,7 +855,7 @@ namespace
             lo = (float)((double)negAngle + rel->Minimum);
             hi = (double)angle + rel->Maximum;
         }
-        double const twoPi = (double)GUN_TWO_PI;
+        double const twoPi = (double)TWO_PI_FLOAT;
         double loX = (double)lo;
         while (loX > 0.0)
             loX -= twoPi;

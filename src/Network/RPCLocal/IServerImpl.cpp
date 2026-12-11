@@ -301,7 +301,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // strncpy into the 0x104-byte g_CallerModulePath with n = the whole buffer, so a path of
     // 260+ characters leaves it unterminated, as in retail. The client proxy's startup
     // LoadLibraryA's this path to reach the real client.
-    strncpy(g_CallerModulePath, info.ModulePath, 0x104);
+    strncpy(g_CallerModulePath, info.ModulePath, MAX_PATH);
 
     typedef IServer* (*GetServerInterfaceFn)();
     typedef void* (*GetChatServerInterfaceFn)();
@@ -329,7 +329,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // A stack copy of the StartupInfo whose ModulePath is replaced with rpclocal.dll's own
     // path: Server.dll is told rpclocal is the loading module; INIPath passes through.
     StartupInfo forwarded = info;
-    GetModuleFileNameA(s_SelfModule, forwarded.ModulePath, 0x104);
+    GetModuleFileNameA(s_SelfModule, forwarded.ModulePath, MAX_PATH);
 
     // A refusal is returned as is: the library stays loaded and both interface pointers
     // stay set.

@@ -137,7 +137,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_ICONWARNING | MB_SETFOREGROUND);
         exit(1);
     }
 

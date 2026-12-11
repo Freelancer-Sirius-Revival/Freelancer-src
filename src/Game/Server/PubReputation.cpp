@@ -192,12 +192,12 @@ SERVER_API int __cdecl Free(const int& vibeHandle) {
     return result;
 }
 
-// 0xFFFFFFFF on failure.
+// NO_AFFILIATION on failure.
 // Retail: 0x06d5f400
 SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAffiliation) {
     int result = GlobalReputation::Vibe::GetAffiliation(vibeHandle, outAffiliation, true);
     if (result == 0) return 0;
-    outAffiliation = 0xFFFFFFFF;
+    outAffiliation = NO_AFFILIATION;
     return -2;
 }
 

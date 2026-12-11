@@ -150,7 +150,7 @@ NpcCharacterDesc::NpcCharacterDesc()
     Appearance.AccessoryCount = 0;
     Voice = 0;
     IndividualName = 0;
-    Affiliation = 0xFFFFFFFF;
+    Affiliation = NO_AFFILIATION;
     Nickname.Clear();
 }
 
@@ -336,7 +336,7 @@ bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/,
 // Retail: 0x06f31430
 MsnNpc::MsnNpc()
 {
-    Affiliation = 0xFFFFFFFF;
+    Affiliation = NO_AFFILIATION;
     IndividualName = 0;
     NpcShipArch.Clear();
     Appearance.PartIDs[0] = 0;

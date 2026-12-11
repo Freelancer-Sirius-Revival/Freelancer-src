@@ -1389,7 +1389,7 @@ namespace
         frame->Pinv.SetSize(frame->JtJ.GetColCount(), frame->JtJ.GetRowCount());
         frame->JtJ.PseudoInverse(&frame->Pinv);
 
-        const bool pull = ((event->GetAimFlags() >> 7) & 1) == 0;
+        const bool pull = (event->GetAimFlags() & IK_AIM_NO_CLAMP) == 0;
         frame->Pull.Count = frame->Dof;
         if (pull)
             IkDlsFillRestPull(event, frame->JointIters, &frame->Block.Rest9, frame->Pull.Cell);
@@ -1493,8 +1493,8 @@ void CIkEvent::SolveDls()
 {
     IkDlsFrame frame;
     const unsigned long flags = m_AimFlags;
-    frame.Pos = ((flags >> 5) & 1) != 0;
-    frame.Ori = ((flags >> 6) & 1) != 0;
+    frame.Pos = (flags & IK_AIM_POSITION_TARGET) != 0;
+    frame.Ori = (flags & IK_AIM_ORIENTATION_TARGET) != 0;
     const int count = m_JointCount;
     frame.Dof = (frame.Ori ? count : count - 1) * 3;
     frame.PosDim = frame.Pos ? 3 : 0;
@@ -1588,8 +1588,8 @@ void CIkEvent::SolveDlsAlt()
 {
     IkDlsFrame frame;
     const unsigned long flags = m_AimFlags;
-    frame.Pos = ((flags >> 5) & 1) != 0;
-    frame.Ori = ((flags >> 6) & 1) != 0;
+    frame.Pos = (flags & IK_AIM_POSITION_TARGET) != 0;
+    frame.Ori = (flags & IK_AIM_ORIENTATION_TARGET) != 0;
     frame.Dof = m_JointCount * 3;
     frame.PosDim = frame.Pos ? 3 : 0;
     frame.TaskDim = frame.PosDim + (frame.Ori ? 3 : 0);

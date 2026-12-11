@@ -84,13 +84,13 @@ namespace
         {
             Vector axis;
             axis = {params->Orientation.e[0][1], params->Orientation.e[1][1], params->Orientation.e[2][1]};
-            float sinHalf = (float)std::sin(1.5707963267948966);
+            float sinHalf = (float)std::sin(HALF_PI_DOUBLE);
             double length = std::sqrt((double)axis.x * axis.x +
                                       (double)axis.y * axis.y +
                                       (double)axis.z * axis.z);
             float scale = (float)(sinHalf / length);
             Quaternion quat;
-            quat.w = (float)std::cos(1.5707963267948966);
+            quat.w = (float)std::cos(HALF_PI_DOUBLE);
             quat.x = scale * axis.x;
             quat.y = scale * axis.y;
             quat.z = scale * axis.z;

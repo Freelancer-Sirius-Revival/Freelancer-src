@@ -150,17 +150,18 @@ namespace
         processInfo.hProcess = nullptr;
         processInfo.hThread = nullptr;
         processInfo.dwProcessId = 0;
-        startupInfo.cb = 0x44;
+        startupInfo.cb = sizeof(startupInfo);
         processInfo.dwThreadId = 0;
 
-        char reportPath[0x104];
-        GetTempPathA(0x104, reportPath);
+        char reportPath[MAX_PATH];
+        GetTempPathA(MAX_PATH, reportPath);
         strcat(reportPath, "dxdiag.txt");
 
         char commandLine[0x104];
         wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
-        if (CreateProcessA(nullptr, commandLine, nullptr, nullptr, FALSE, 0x4000020, nullptr,
-                           nullptr, &startupInfo, &processInfo) == 0)
+        if (CreateProcessA(nullptr, commandLine, nullptr, nullptr, FALSE,
+                           CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
+                           &startupInfo, &processInfo) == 0)
             return;
 
         if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
@@ -202,10 +203,12 @@ namespace
 
         SECURITY_ATTRIBUTES security;
         security.lpSecurityDescriptor = nullptr;
-        security.nLength = 0xc;
+        security.nLength = sizeof(security);
         security.bInheritHandle = TRUE;
+        // PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
+        DWORD const PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
         HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
-                                            0x1c50, nullptr);
+                                            sizeof(DwSharedMem), nullptr);
         if (mapping == nullptr)
             return result;
 
@@ -226,15 +229,14 @@ namespace
                     {
                         if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(),
                                             GetCurrentProcess(),
-                                            &block->Process, 0x1f0fff,
-                                            TRUE, 0) != 0)
+                                            &block->Process, PROCESS_ALL_ACCESS_XP, TRUE, 0) != 0)
                         {
                             block->ProcessID = GetCurrentProcessId();
                             block->ThreadID = GetCurrentThreadId();
                             block->EventAlive = eventAlive;
                             block->EventDone = eventDone;
                             block->Mutex = mutex;
-                            block->Size = 0x1c50;
+                            block->Size = sizeof(DwSharedMem);
                             block->ExceptionPointers = info;
                             block->ExceptionAddress =
                                 info->ExceptionRecord->ExceptionAddress;
@@ -253,7 +255,7 @@ namespace
                                               0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
                             {
                                 DWORD langID;
-                                DWORD size = 4;
+                                DWORD size = sizeof(langID);
                                 if (RegQueryValueExA(key, "LangID", nullptr, nullptr,
                                                      reinterpret_cast<BYTE*>(&langID),
                                                      &size) == ERROR_SUCCESS)
@@ -264,10 +266,10 @@ namespace
                             block->BehaviorFlags = 0x100;
                             memcpy(block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
 
-                            char modulePath[0x104];
-                            GetModuleFileNameA(nullptr, modulePath, 0x104);
+                            char modulePath[MAX_PATH];
+                            GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
                             MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
-                                                block->ModuleFileName, 0x104);
+                                                block->ModuleFileName, MAX_PATH);
 
                             AppendDxDiagReport();
                             memcpy(block->AdditionalFiles, s_CrashReportFiles,
@@ -277,7 +279,7 @@ namespace
 
                             STARTUPINFOA startupInfo;
                             memset(&startupInfo, 0, sizeof(startupInfo));
-                            startupInfo.cb = 0x44;
+                            startupInfo.cb = sizeof(startupInfo);
                             PROCESS_INFORMATION processInfo;
                             processInfo.hProcess = nullptr;
                             processInfo.hThread = nullptr;
@@ -383,7 +385,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_ICONWARNING | MB_SETFOREGROUND);
         exit(1);
     }
 
@@ -438,7 +440,9 @@ namespace
             } while (ShowCursor(TRUE) < 0);
         }
 
-        const bool continueFlag = MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10024) == IDYES;
+        const bool continueFlag =
+            MessageBoxW(g_ClientGlobals.Window, message, caption,
+                        MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES;
         if (!continueFlag)
         {
             ShutdownRenderMgr(true);
@@ -481,7 +485,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_ICONWARNING | MB_SETFOREGROUND);
         exit(1);
     }
 
@@ -767,7 +771,7 @@ void OpenSpewLog()
     if (s_SpewToConsole && AllocConsole() != FALSE)
         ErrorHandler::NewLog("CONOUT$", -1, 7, false, false);
 
-    char path[0x104];
+    char path[MAX_PATH];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
         return;
     // A path that does not fit gets no log.
@@ -776,7 +780,7 @@ void OpenSpewLog()
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
     if (ErrorHandler::NewLog(path, -1, 7, false, false) != nullptr)
-        MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, 0x104);
+        MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }
 
 // Client/main.cpp WinMain.
@@ -822,11 +826,11 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         {
             STARTUPINFOA startupInfo;
             memset(&startupInfo, 0, sizeof(startupInfo));
-            startupInfo.cb = 0x44;
+            startupInfo.cb = sizeof(startupInfo);
             PROCESS_INFORMATION processInfo;
             memset(&processInfo, 0, sizeof(processInfo));
-            if (CreateProcessA("FLServer.exe", nullptr, nullptr, nullptr, FALSE, 0x20, nullptr,
-                               nullptr, &startupInfo, &processInfo))
+            if (CreateProcessA("FLServer.exe", nullptr, nullptr, nullptr, FALSE,
+                               NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startupInfo, &processInfo))
             {
                 CloseHandle(processInfo.hProcess);
                 CloseHandle(processInfo.hThread);

@@ -944,7 +944,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
             // A quaternion about column 1 of the hardpoint orientation by SPREAD_ANGLE (float
             // pi/2 held in a double). The scale is rounded to float for the Vector * float
             // product. No zero-length test.
-            double const SPREAD_ANGLE = 1.5707963705062866;
+            double const SPREAD_ANGLE = HALF_PI_FLOAT;
             Vector const col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
             float const w = X87CosF(SPREAD_ANGLE);
             double const len = sqrt(((double)col1.z * col1.z + (double)col1.x * col1.x) + (double)col1.y * col1.y);
@@ -973,7 +973,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     outPos = this->m_WorldPosition;
     outOrient = this->m_Orientation;
 
-    double const FALLBACK_ANGLE = 3.1415927410125732;
+    double const FALLBACK_ANGLE = PI_FLOAT;
     double const cosA = X87Cos(FALLBACK_ANGLE);
     double const sinA = X87Sin(FALLBACK_ANGLE);
     for (int col = 0; col < 3; ++col)

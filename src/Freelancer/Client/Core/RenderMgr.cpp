@@ -634,16 +634,17 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
         if (height < (unsigned)desktop.bottom)
             height = (unsigned)desktop.bottom;
 
-        SetWindowLongA(hwnd, GWL_STYLE, (LONG)0x80000000); // WS_POPUP
-        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, (int)width, (int)height,
-                     0x100);
+        SetWindowLongA(hwnd, GWL_STYLE, (LONG)WS_POPUP);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, (int)width, (int)height, SWP_NOCOPYBITS);
         ShowWindow(hwnd, SW_SHOWNORMAL);
         return;
     }
 
     SetWindowLongA(hwnd, GWL_STYLE, (LONG)g_GameWindowedStyle);
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
     RECT frame;
     frame.left = 0;
     frame.top = 0;
@@ -655,7 +656,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
     const DWORD style = (DWORD)GetWindowLongA(hwnd, GWL_STYLE);
     AdjustWindowRectEx(&frame, style, menu, exStyle);
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, frame.right - frame.left, frame.bottom - frame.top,
-                 0x102);
+                 SWP_NOMOVE | SWP_NOCOPYBITS);
     ShowWindow(hwnd, g_RenderMgrShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
     InvalidateRect(nullptr, nullptr, TRUE);
 }

@@ -22,7 +22,7 @@ void LoadMissionCreatedSolars()
         return;
 
     // The latch first, then the path against no file system.
-    char path[0x104];
+    char path[MAX_PATH];
     g_MissionCreatedSolarsLoaded = 1;
     GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
 
@@ -85,7 +85,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
     if (!s_Loaded)
     {
         s_Loaded = true;
-        char path[0x104];
+        char path[MAX_PATH];
         GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
         INIReader reader;
         if (reader.Open(path, false))

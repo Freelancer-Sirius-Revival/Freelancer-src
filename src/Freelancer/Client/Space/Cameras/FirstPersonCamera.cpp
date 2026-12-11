@@ -43,7 +43,6 @@ CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
 // Helpers local to this file.
 namespace
 {
-    const float  DEGREES_TO_RADIANS = 0.01745329238474369f;   // pi/180
     const double EXPECTED_ASPECT = 1.333;
     const double ASPECT_TOLERANCE = 0.05;
 
@@ -566,10 +565,8 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     // does.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
-    const double tanX = tan((double)space->GetHalfFovXDeg() *
-                            (double)DEGREES_TO_RADIANS);
-    const double tanY = tan((double)space->GetFovYDeg() *
-                            (double)DEGREES_TO_RADIANS);
+    const double tanX = tan((double)space->GetHalfFovXDeg() * (double)DEGREES_TO_RADIANS_FLOAT);
+    const double tanY = tan((double)space->GetFovYDeg() * (double)DEGREES_TO_RADIANS_FLOAT);
     const double aspect = tanX / tanY;
 
     // Warns only for an ordered >= (a NaN ratio stays silent).

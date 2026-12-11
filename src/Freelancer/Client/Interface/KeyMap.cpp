@@ -54,7 +54,7 @@ namespace
     // as a list iterator does.
     std::list<KeyMapGroup*> s_ActiveGroups;
     bool s_KeyMapLoaded = false;
-    char s_UserKeyMapPath[0x104] = {};
+    char s_UserKeyMapPath[MAX_PATH] = {};
 
     // The keys held down, each with the modifier mask captured at its key-down.
     struct KeyMapHeldKey

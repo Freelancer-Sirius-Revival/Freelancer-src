@@ -40,8 +40,6 @@ namespace
     // The bits of 1.0f; QueryGeometryAtLOD passes them as the plugin's LOD argument.
     constexpr int LOD_ONE_BITS = 0x3f800000;
 
-    constexpr double DEGREES_TO_RADIANS = 0.017453292519943295;
-
     // The horizontal view tangent the level of detail is picked with. The client's Hor+ cameras
     // keep the 4:3 half-angle of the same height and widen the frustum on a screen wider than
     // 4:3; such a camera gets the tangent of its stored angle, so that a wide screen picks the
@@ -53,7 +51,7 @@ namespace
         const long long height = (long long)viewport[3] - viewport[1] + 1;
         if (height <= 0 || width * 3 <= height * 4)
             return viewTangent;
-        const double storedTangent = tan((double)halfFovXDeg * DEGREES_TO_RADIANS);
+        const double storedTangent = tan((double)halfFovXDeg * DEGREES_TO_RADIANS_DOUBLE);
         if (storedTangent > 0.0 && viewTangent > storedTangent * 1.01)
             return storedTangent;
         return viewTangent;

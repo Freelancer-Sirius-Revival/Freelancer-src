@@ -348,7 +348,7 @@ int CLaunchBehavior::Update()
         {
             // The float pi widened to double: it overshoots true pi, so sin() is
             // -8.742278e-08, not 0.
-            RotateBasisRowsXZ(m_LaunchBasis, 3.1415927410125732);
+            RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);
 
             m_LaunchState = LAUNCH_STATE_TURN_AROUND;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -548,9 +548,9 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_AIRLOCK:
         // The original rotates m_DockMountBasis by the pi constant stored as a double and the
         // other two by the float pi; both are the float pi widened, the same angle.
-        RotateBasisRowsXZ(m_DockMountBasis, 3.1415927410125732);
-        RotateBasisRowsXZ(m_DockPoint1Basis, (double)3.14159274f);
-        RotateBasisRowsXZ(m_LaunchBasis, (double)3.14159274f);
+        RotateBasisRowsXZ(m_DockMountBasis, (double)PI_FLOAT);
+        RotateBasisRowsXZ(m_DockPoint1Basis, (double)PI_FLOAT);
+        RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);
         return true;
     case TERM_PAD:
     case TERM_MOOR_SMALL:

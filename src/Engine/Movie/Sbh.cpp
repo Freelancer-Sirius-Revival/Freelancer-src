@@ -115,12 +115,12 @@ namespace
             g_MovieSbhGroups = (MovieSbhGroup*)grown;
         }
         MovieSbhGroup* group = g_MovieSbhGroups + g_MovieSbhCount;
-        group->Header = (uint8_t*)HeapAlloc(g_MovieCrtHeap, 8, 0x41C4);
+        group->Header = (uint8_t*)HeapAlloc(g_MovieCrtHeap, HEAP_ZERO_MEMORY, 0x41C4);
         if (group->Header == nullptr)
         {
             return nullptr;
         }
-        group->Region = (uint8_t*)VirtualAlloc(nullptr, 0x100000, 0x2000, 4);
+        group->Region = (uint8_t*)VirtualAlloc(nullptr, 0x100000, MEM_RESERVE, PAGE_READWRITE);
         if (group->Region == nullptr)
         {
             HeapFree(g_MovieCrtHeap, 0, group->Header);
@@ -157,7 +157,7 @@ namespace
         } while (left != 0);
 
         uint8_t* page = group->Region + region * 0x8000;
-        if (VirtualAlloc(page, 0x8000, 0x1000, 4) == nullptr)
+        if (VirtualAlloc(page, 0x8000, MEM_COMMIT, PAGE_READWRITE) == nullptr)
         {
             return -1;
         }
@@ -447,7 +447,8 @@ void MovieSbhFree(MovieSbhGroup* group, void* block)
 
     if (s_MovieSbhDecommit != nullptr)
     {
-        VirtualFree(s_MovieSbhDecommit->Region + s_MovieSbhDecommitRegion * 0x8000, 0x8000, 0x4000);
+        VirtualFree(s_MovieSbhDecommit->Region + s_MovieSbhDecommitRegion * 0x8000, 0x8000,
+                    MEM_DECOMMIT);
         s_MovieSbhDecommit->CommitMap = s_MovieSbhDecommit->CommitMap | MovieSbhMask(s_MovieSbhDecommitRegion);
         *(uint32_t*)(s_MovieSbhDecommit->Header + 0xC4 + s_MovieSbhDecommitRegion * 4) = 0;
         uint8_t hiCount = *(s_MovieSbhDecommit->Header + 0x43);
@@ -458,7 +459,7 @@ void MovieSbhFree(MovieSbhGroup* group, void* block)
         }
         if (s_MovieSbhDecommit->CommitMap == 0xFFFFFFFF)
         {
-            VirtualFree(s_MovieSbhDecommit->Region, 0, 0x8000);
+            VirtualFree(s_MovieSbhDecommit->Region, 0, MEM_RELEASE);
             HeapFree(g_MovieCrtHeap, 0, s_MovieSbhDecommit->Header);
             MovieSbhGroup* next = s_MovieSbhDecommit + 1;
             int tailBytes = (int)((g_MovieSbhGroups + g_MovieSbhCount) - next) * (int)sizeof(MovieSbhGroup);

@@ -751,10 +751,10 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
     RpVertexSrcDesc* frontDesc = front->Vertices;
     RpVertexSrcDesc* backDesc = back->Vertices;
     const unsigned long fvf = sourceDesc->SrcFvf;
-    const bool normal = ((fvf >> 4) & 1) != 0;
+    const bool normal = (fvf & D3DFVF_NORMAL) != 0;
     const bool tex0 = (fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1;
     const bool tex1 = (fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2;
-    const bool color = ((fvf >> 6) & 1) != 0;
+    const bool color = (fvf & D3DFVF_DIFFUSE) != 0;
     TriMeshStreamGrow(&frontDesc->Position, frontDesc->SrcCount, frontDesc->SrcCount + added);
     TriMeshStreamGrow(&backDesc->Position, backDesc->SrcCount, backDesc->SrcCount + added);
     if (normal)

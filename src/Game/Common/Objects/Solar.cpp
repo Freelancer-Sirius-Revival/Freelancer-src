@@ -295,13 +295,13 @@ bool CSolar::IsSystemGate() const
 // Retail: 0x0629a820
 bool CSolar::IsWaypoint() const
 {
-    return ((m_TypeBits >> 9) & 1) != 0;
+    return (m_TypeBits & OBJ_WAYPOINT) != 0;
 }
 
 // Retail: 0x0629a830
 bool CSolar::IsLaneRing() const
 {
-    return ((m_TypeBits >> 7) & 1) != 0;
+    return (m_TypeBits & OBJ_TRADELANE_RING) != 0;
 }
 
 // Retail: 0x0629a840

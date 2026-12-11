@@ -804,7 +804,7 @@ bool StreamingSound::OpenAcmStream()
                       ACM_STREAMOPENF_NONREALTIME) != 0)
         return false;
     memset(&m_AcmHeader, 0, sizeof(m_AcmHeader));
-    m_AcmHeader.cbStruct = 0x54;
+    m_AcmHeader.cbStruct = sizeof(m_AcmHeader);
     const unsigned long avg = m_FmtBlob->nAvgBytesPerSec;
     // Low dword of the int64 truncation.
     const double scaled = (double)(unsigned long long)avg *
@@ -955,7 +955,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     }
 
     DSBUFFERDESC desc = {};
-    desc.dwSize = 0x14;
+    desc.dwSize = sizeof(DSBUFFERDESC1);
     desc.dwFlags =
         DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | s_ExtraBufferFlags;
     desc.dwBufferBytes = requestBytes;

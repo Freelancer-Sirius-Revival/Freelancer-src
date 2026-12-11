@@ -390,8 +390,8 @@ namespace
         UnacquireAndFlush();
 
         DIPROPDWORD property;
-        property.diph.dwSize = 0x14;
-        property.diph.dwHeaderSize = 0x10;
+        property.diph.dwSize = sizeof(property);
+        property.diph.dwHeaderSize = sizeof(property.diph);
         property.diph.dwObj = 0;
         property.diph.dwHow = DIPH_DEVICE;
         property.dwData = entries;
@@ -527,7 +527,7 @@ namespace
         }
 
         CURSORINFO info;
-        info.cbSize = 0x14;
+        info.cbSize = sizeof(info);
         GetCursorInfo(&info);
         if ((info.flags & CURSOR_SHOWING) != 0)
             return;
@@ -1013,11 +1013,11 @@ namespace
     {
         INIReader reader;
 
-        char fullPath[0x104];
+        char fullPath[MAX_PATH];
         if (baseDir != nullptr)
         {
-            char baseDirPath[0x104];
-            baseDir->GetFileSysPath(baseDirPath, 0x104);
+            char baseDirPath[MAX_PATH];
+            baseDir->GetFileSysPath(baseDirPath, MAX_PATH);
             _makepath(fullPath, nullptr, baseDirPath, path, nullptr);
         }
         else

@@ -44,17 +44,18 @@ namespace
 		processInfo.hProcess = NULL;
 		processInfo.hThread = NULL;
 		processInfo.dwProcessId = 0;
-		startupInfo.cb = 0x44;
+		startupInfo.cb = sizeof(startupInfo);
 		processInfo.dwThreadId = 0;
 
-		char reportPath[0x104];
-		GetTempPathA(0x104, reportPath);
+		char reportPath[MAX_PATH];
+		GetTempPathA(MAX_PATH, reportPath);
 		strcat(reportPath, "dxdiag.txt");
 
 		char commandLine[0x104];
 		wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
-		if (CreateProcessA(NULL, commandLine, NULL, NULL, FALSE, 0x4000020, NULL, NULL,
-			&startupInfo, &processInfo) == 0)
+		if (CreateProcessA(NULL, commandLine, NULL, NULL, FALSE,
+			CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL, &startupInfo,
+			&processInfo) == 0)
 		{
 			return;
 		}
@@ -101,10 +102,12 @@ namespace
 
 		SECURITY_ATTRIBUTES security;
 		security.lpSecurityDescriptor = NULL;
-		security.nLength = 0xc;
+		security.nLength = sizeof(security);
 		security.bInheritHandle = TRUE;
 		// The shared block the crash reporter reads, in bytes.
-		DWORD const CRASH_BLOCK_BYTES = 0x1c50;
+		DWORD const CRASH_BLOCK_BYTES = sizeof(DwSharedMem);
+		// PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
+		DWORD const PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
 		HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
 			CRASH_BLOCK_BYTES, NULL);
 		if (mapping == NULL)
@@ -127,7 +130,8 @@ namespace
 					if (mutex != NULL)
 					{
 						if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(),
-							GetCurrentProcess(), &block->Process, 0x1f0fff, TRUE, 0) != 0)
+							GetCurrentProcess(), &block->Process, PROCESS_ALL_ACCESS_XP, TRUE,
+							0) != 0)
 						{
 							block->ProcessID = GetCurrentProcessId();
 							block->ThreadID = GetCurrentThreadId();
@@ -151,7 +155,7 @@ namespace
 								KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
 							{
 								DWORD langID;
-								DWORD size = 4;
+								DWORD size = sizeof(langID);
 								if (RegQueryValueExA(key, "LangID", NULL, NULL, (BYTE*)&langID,
 									&size) == ERROR_SUCCESS)
 								{
@@ -163,10 +167,10 @@ namespace
 							block->BehaviorFlags = 0x100;
 							memcpy(block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
 
-							char modulePath[0x104];
-							GetModuleFileNameA(NULL, modulePath, 0x104);
+							char modulePath[MAX_PATH];
+							GetModuleFileNameA(NULL, modulePath, MAX_PATH);
 							MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
-								block->ModuleFileName, 0x104);
+								block->ModuleFileName, MAX_PATH);
 
 							AppendDxDiagReport();
 							memcpy(block->AdditionalFiles, s_CrashReportFiles,
@@ -176,7 +180,7 @@ namespace
 
 							STARTUPINFOA startupInfo;
 							memset(&startupInfo, 0, sizeof(startupInfo));
-							startupInfo.cb = 0x44;
+							startupInfo.cb = sizeof(startupInfo);
 							PROCESS_INFORMATION processInfo;
 							processInfo.hProcess = NULL;
 							processInfo.hThread = NULL;
@@ -185,8 +189,9 @@ namespace
 
 							char arguments[0x104];
 							wsprintfA(arguments, " -x -s %u", (UINT_PTR)mapping);
-							if (CreateProcessA("dw15.exe", arguments, NULL, NULL, TRUE, 0x4000020,
-								NULL, NULL, &startupInfo, &processInfo) == 0)
+							if (CreateProcessA("dw15.exe", arguments, NULL, NULL, TRUE,
+								CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL,
+								&startupInfo, &processInfo) == 0)
 							{
 								result = 0;
 							}

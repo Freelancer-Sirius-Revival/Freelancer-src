@@ -277,7 +277,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         {
             // Named UB: the original copies the directory part without a bound into a fixed
             // buffer; this version cuts it at the buffer's end.
-            char directory[0x104];
+            char directory[MAX_PATH];
             size_t length = (size_t)(lastSeparator - pattern);
             if (length > sizeof(directory) - 1)
                 length = sizeof(directory) - 1;
@@ -523,7 +523,7 @@ const unsigned char* UTFWalker::WalkPath(const unsigned char* node, const char* 
         cursor = cursor + 1;
     if (*cursor == '\0')
         return node;
-    char component[0x104];
+    char component[MAX_PATH];
     for (;;)
     {
         if (!IsDirectoryRecord(node))

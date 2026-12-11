@@ -21,7 +21,7 @@ namespace CmnGoods
         dest.CopyFrom(&src);
     }
 
-    const unsigned PATH_CHARS = 0x104;
+    const unsigned PATH_CHARS = MAX_PATH;
 
     // Every room / setpoint / placement / hotspot / character-property string is written with
     // MallocStrcpy(&field, text) and released with MallocStrfree, never StringAlloc.

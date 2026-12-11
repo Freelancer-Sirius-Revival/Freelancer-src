@@ -40,7 +40,7 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
     if (search == nullptr || search->LongName == nullptr)
         return TRUE;
     ACMDRIVERDETAILSA details;
-    details.cbStruct = 0x398;
+    details.cbStruct = sizeof(details);
     if (acmDriverDetailsA(driverID, &details, 0) != 0)
         return TRUE;
     // SOUND-ACM-DECODE-ONLY (docs/deviations.md): the original accepts only the requested name;

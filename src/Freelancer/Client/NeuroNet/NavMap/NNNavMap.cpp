@@ -1505,12 +1505,12 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     item->RestSize = size;
     item->Visit = visit;
 
-    char path[0x104];
+    char path[MAX_PATH];
     strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
     strcat(path, meshName);
     strcat(path, ".3db");
 
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
     if (_access(fullPath, 0) == -1)
     {

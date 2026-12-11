@@ -1685,7 +1685,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         Transform const* const objectXform = &viewed->GetTransform();
         xform.rotation = objectXform->rotation;
         xform.translation = {0.0f, 0.0f, 0.0f};
-        double const angle = (double)(-1.57079637f);
+        double const angle = (double)-HALF_PI_FLOAT;
         double const cosValue = cos(angle);
         double const sinValue = sin(angle);
         for (int row = 0; row < 3; ++row)

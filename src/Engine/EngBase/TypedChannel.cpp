@@ -256,9 +256,9 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     if (m_JointType == JOINT_TYPE_REV)
     {
         const double delta = right - left;
-        const double negPi = (double)(-3.14159274f);
-        const double pi = (double)(3.14159274f);
-        const double twoPi = (double)(6.28318548f);
+        const double negPi = (double)-PI_FLOAT;
+        const double pi = (double)PI_FLOAT;
+        const double twoPi = (double)TWO_PI_FLOAT;
         double target = right;
         if (delta < negPi)
             target = right + twoPi;

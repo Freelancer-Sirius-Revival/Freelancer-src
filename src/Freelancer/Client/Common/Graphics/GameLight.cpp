@@ -65,7 +65,7 @@ CEngineLight* EngineLightGameListNext(CEngineLight* light)
 // Retail: 0x00537690
 bool CGameLight::Enable()
 {
-    if (((GetFlags() >> 3) & 1) != 0)
+    if ((GetFlags() & LIGHT_FLAG_ENABLED) != 0)
         return true;
     if (!CEngineLight::Enable())
         return false;

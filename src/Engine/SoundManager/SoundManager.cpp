@@ -655,7 +655,7 @@ namespace
         {
             Buffer = nullptr;
             memset(&Desc, 0, sizeof(Desc));
-            Desc.dwSize = 0x24;
+            Desc.dwSize = sizeof(Desc);
             Desc.lpwfxFormat = format;
             Desc.dwFlags = DSBCAPS_CTRL3D;
             Desc.dwBufferBytes = 4;
@@ -901,7 +901,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     wave.cbSize = 0;
 
     DSBUFFERDESC desc = {};
-    desc.dwSize = 0x24;
+    desc.dwSize = sizeof(desc);
     desc.dwBufferBytes = byteCount;
     desc.dwFlags = s_Ds3DCreateFlags;
     desc.lpwfxFormat = &wave;
@@ -1818,7 +1818,7 @@ unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
         Vector srcPos;
         playKey->GetPosition(&srcPos);
         srcPos.z *= (float)m_CoordScale;
-        float maxDist = 3.402823466e+38f;
+        float maxDist = FLT_MAX;
         playKey->GetMaxDistance(&maxDist);
         // Each difference is rounded to float.
         const float dz = (float)((double)srcPos.z - m_Position.z);
@@ -2254,7 +2254,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     playKey->AddRef();
 
     DSBCAPS caps = {};
-    caps.dwSize = 0x14;
+    caps.dwSize = sizeof(caps);
     dup->GetCaps(&caps);
     node->DsCapsFlags = caps.dwFlags;
 
@@ -2655,7 +2655,7 @@ Genresult CSoundManager::CreateDirectSound()
     m_DirectSound->SetCooperativeLevel(m_Window, DSSCL_PRIORITY);
 
     DSCAPS caps = {};
-    caps.dwSize = 0x60;
+    caps.dwSize = sizeof(caps);
     m_DirectSound->GetCaps(&caps);
     m_FreeHw3DBuffers = caps.dwFreeHw3DAllBuffers;
     m_FreeHwMixingBuffers = caps.dwFreeHwMixingAllBuffers;
@@ -2670,7 +2670,7 @@ Genresult CSoundManager::CreateDirectSound()
     }
 
     DSBUFFERDESC primaryDesc = {};
-    primaryDesc.dwSize = 0x24;
+    primaryDesc.dwSize = sizeof(primaryDesc);
     primaryDesc.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRL3D;
     m_DirectSound->CreateSoundBuffer(&primaryDesc, &m_Primary, nullptr);
     if (m_Primary == nullptr)
@@ -2696,7 +2696,7 @@ Genresult CSoundManager::CreateDirectSound()
         if ((m_Flags & SOUND_FLAG_HW2D) != 0)
         {
             DSBUFFERDESC probe = {};
-            probe.dwSize = 0x24;
+            probe.dwSize = sizeof(probe);
             probe.dwFlags = DSBCAPS_LOCHARDWARE;
             probe.dwBufferBytes = 4;
             probe.lpwfxFormat = &fmt;
@@ -2709,7 +2709,7 @@ Genresult CSoundManager::CreateDirectSound()
         if ((m_Flags & SOUND_FLAG_HW3D) != 0)
         {
             DSBUFFERDESC probe = {};
-            probe.dwSize = 0x24;
+            probe.dwSize = sizeof(probe);
             probe.dwFlags = DSBCAPS_LOCHARDWARE | DSBCAPS_CTRL3D;
             probe.dwBufferBytes = 4;
             probe.lpwfxFormat = &fmt;
@@ -3207,7 +3207,7 @@ Genresult CSoundManager::GetDeviceSnapshot(void* out)
 
     // Only dwSize is set before GetCaps, whose result is ignored.
     DSCAPS caps;
-    caps.dwSize = 0x60;
+    caps.dwSize = sizeof(caps);
     m_DirectSound->GetCaps(&caps);
     snapshot->FreeHw3DAllBuffers = caps.dwFreeHw3DAllBuffers;
     snapshot->FreeHwMixingAllBuffers = caps.dwFreeHwMixingAllBuffers;

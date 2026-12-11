@@ -83,7 +83,7 @@ AsteroidField::AsteroidField()
     {
         m_Rotations.Angles[axis][0] = 0.0f;
         m_Rotations.Angles[axis][1] = 1.5707963f;
-        m_Rotations.Angles[axis][2] = 3.14159265f;
+        m_Rotations.Angles[axis][2] = PI_FLOAT;
         m_Rotations.Angles[axis][3] = 4.71238898f;
     }
 }
@@ -106,8 +106,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
     m_CubeSize = cubeSizeParm;
     ArchCubeSize = cubeSizeParm;
 
-    static const float DEG_TO_RAD = 0.017453292f;
-
     if (!reader.ReadHeader())
         return;
 
@@ -119,21 +117,24 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             {
                 do
                 {
-                    // The unrounded value times DEG_TO_RAD, one rounding to float.
+                    // The unrounded value times DEGREES_TO_RADIANS_FLOAT, one rounding to float.
                     if (reader.IsValue("xaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[0][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[0][index] =
+                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
                     }
                     else if (reader.IsValue("yaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[1][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[1][index] =
+                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
                     }
                     else if (reader.IsValue("zaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[2][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[2][index] =
+                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
                     }
                     else if (reader.IsValue("asteroid"))
                     {
@@ -210,7 +211,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                                 entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
                         {
                             // Rows 1 and 2 by angleX.
-                            double const r = (double)angleX * DEG_TO_RAD;
+                            double const r = (double)angleX * DEGREES_TO_RADIANS_FLOAT;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
                             for (int col = 0; col < 3; ++col)
@@ -223,7 +224,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         }
                         {
                             // Rows 0 and 2 by angleY.
-                            double const r = (double)angleY * DEG_TO_RAD;
+                            double const r = (double)angleY * DEGREES_TO_RADIANS_FLOAT;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
                             for (int col = 0; col < 3; ++col)
@@ -236,7 +237,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         }
                         {
                             // Rows 0 and 1 by angleZ.
-                            double const r = (double)angleZ * DEG_TO_RAD;
+                            double const r = (double)angleZ * DEGREES_TO_RADIANS_FLOAT;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
                             for (int col = 0; col < 3; ++col)

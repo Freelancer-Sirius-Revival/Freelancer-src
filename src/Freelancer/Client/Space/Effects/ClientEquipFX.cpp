@@ -1629,12 +1629,10 @@ namespace
         void AttachLaneEffects();
     };
 
-    float const TRADE_LANE_DEG_TO_RAD = 0.01745329238474369f;
-
     // Retail: 0x00516cd0
     void CTradeLaneRingChannel::Tick(float /*Dt*/)
     {
-        float const radians = Owner->GetSpinAngle() * TRADE_LANE_DEG_TO_RAD;
+        float const radians = Owner->GetSpinAngle() * DEGREES_TO_RADIANS_FLOAT;
         int const id = GetID();
         DALib::g_Engine->SetJointParams(id, 0,
                                       &radians);

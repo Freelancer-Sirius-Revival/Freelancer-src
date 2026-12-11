@@ -78,7 +78,7 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 
     // Every idea gets (owner, m_SysMgr, manager); the results are unread.
     m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_Dodge.SetConeAngle(1.5707964f);
+    m_Dodge.SetConeAngle(HALF_PI_FLOAT);
     m_Dodge.SetDodgeDistance(50.0f);
     m_Dodge.SetIntervalTime(6.0f);
     m_BreakAway.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -404,10 +404,10 @@ int CEvadeBehavior::OnUpdate()
             pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
             // Angle * 3.0f clamped to pi/2; the compare uses the unrounded product.
             double const angle = (double)d.EvadeDodgeConeAngle * 3.0f;
-            m_Dodge.SetConeAngle((angle > 1.5707964f) ? 1.5707964f : (float)angle);
+            m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
             // Same clamp for the waggle axis cone angle.
             double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * 3.0f;
-            m_Dodge.SetWaggleAxisConeAngle((turn > 1.5707964f) ? 1.5707964f : (float)turn);
+            m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
             // Greater than 1 halves it, otherwise (unordered included) doubles it.
             double interval = d.EvadeDodgeIntervalTime;
             if (interval > 1.0)

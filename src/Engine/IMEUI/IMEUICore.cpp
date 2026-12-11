@@ -1430,7 +1430,7 @@ void IMEUI_SetActive(bool inactive)
     if (defaultWindowSupported == -1)
         defaultWindowSupported = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT && s_Version.dwMajorVersion >= 5 && (s_Version.dwMinorVersion > 1 || (s_Version.dwMinorVersion == 1 && lstrlenA(s_Version.szCSDVersion) != 0));
     HWND imeWindow = ImmGetDefaultIMEWnd(g_Window);
-    if (imeWindow && inactive && defaultWindowSupported) SendMessageA(imeWindow, WM_IME_CONTROL, 0x22, 0);
+    if (imeWindow && inactive && defaultWindowSupported) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_OPENSTATUSWINDOW, 0);
     if (SUCCEEDED(CoInitialize(NULL)))
     {
         static const CLSID languageBarClass = { 0xebb08c45, 0x6c4a, 0x4fdc, { 0xae, 0x53, 0x4e, 0xb8, 0xc4, 0xc7, 0xdb, 0x8e } };
@@ -1448,5 +1448,5 @@ void IMEUI_SetActive(bool inactive)
         }
         CoUninitialize();
     }
-    if (imeWindow && !inactive) SendMessageA(imeWindow, WM_IME_CONTROL, 0x21, 0);
+    if (imeWindow && !inactive) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_CLOSESTATUSWINDOW, 0);
 }

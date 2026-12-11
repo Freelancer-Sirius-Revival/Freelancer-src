@@ -145,7 +145,7 @@ void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 // Retail: 0x06eb7280
 bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out)
 {
-    float minTime = 3.40282347e+38f;
+    float minTime = FLT_MAX;
     int oldestIndex = -1;
     int emptyIndex = -1;
     for (int index = 0; index < 8; ++index)

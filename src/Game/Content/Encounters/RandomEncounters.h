@@ -132,7 +132,7 @@ public:
     // "arrival_obj" (a number or a nickname, SP parse): SpawnFormation's dockTarget in
     // Spawn.
     unsigned int DockTarget = 0;
-    float SpawnAngle = 1.5707964f;          // pi/2 -> PlaceFacingAnchor heading
+    float SpawnAngle = HALF_PI_FLOAT;          // PlaceFacingAnchor heading
     float SpawnDistance = 2500.0f;          // -> PlaceFacingAnchor range
     // "radius" (truncated): the clearance of the spawn point (pub::SpaceObj::IsPosEmpty /
     // GetEmptyPos radius, as a float); 0 or less skips the test.

@@ -318,13 +318,13 @@ void PlayerData::BuildAccountDirName(char* out) const {
         Server_AccountDirName(out, AccountName);
     } else {
         out[0] = '\0';
-        wcstombs(out, AccountName, 0x104);
+        wcstombs(out, AccountName, MAX_PATH);
     }
 }
 
 // <accts>\<account dir>.
 void PlayerData::BuildAccountDir(char* out) const {
-    char accountDirName[0x104];
+    char accountDirName[MAX_PATH];
     BuildAccountDirName(accountDirName);
     _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 }
@@ -615,7 +615,7 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
     SafeStrcpy(key.Buffer, 0x200, fileName);
     PlayerData::SavedCharacter& record = SavedCharacters[key];
 
-    char path[0x104];
+    char path[MAX_PATH];
     _makepath(path, nullptr, dir, fileName, nullptr);
 
     if (LoadSaveRecord(path, record)) {
@@ -637,13 +637,13 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
 // Retail: 0x06d4b5a0
 void PlayerData::ReloadSavedCharacter(char const* fileName) {
     // No ".fl" extension in MP.
-    char keyName[0x104];
+    char keyName[MAX_PATH];
     _makepath(keyName, nullptr, nullptr, fileName, IsMPServer() ? nullptr : "fl");
 
-    char accountDir[0x104];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir);
 
-    char path[0x104];
+    char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, keyName, nullptr);
 
     CharacterID key;
@@ -676,7 +676,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
             *dot = '\0';
         fileName.assign(copy, strlen(copy));
     } else {
-        char accountDir[0x104];
+        char accountDir[MAX_PATH];
         BuildAccountDir(accountDir);
 
         // Up to 200 probes of <dir>\Save%04x.fl from rand() (extension kept even in
@@ -685,7 +685,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
         for (int attempt = 1; ; ++attempt) {
             char candidate[0x20];
             sprintf(candidate, "Save%04x", (int)(short)seed); // sign-extended
-            char probe[0x104];
+            char probe[MAX_PATH];
             _makepath(probe, nullptr, accountDir, candidate, "fl");
             if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES &&
                 GetLastError() == ERROR_FILE_NOT_FOUND) {
@@ -716,13 +716,13 @@ bool PlayerData::MissionSave(unsigned int descripStrID) {
 
     // The original inlines the account-name hash and rebuilds the accounts root that
     // Server_GetAccountsRoot returns.
-    char accountDirName[0x104];
+    char accountDirName[MAX_PATH];
     BuildAccountDirName(accountDirName);
-    char accountDir[0x104];
+    char accountDir[MAX_PATH];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 
     // Extension kept even in MP.
-    char destination[0x104];
+    char destination[MAX_PATH];
     _makepath(destination, nullptr, accountDir, "AutoSave", "fl");
 
     // The just-written save is copied to AutoSave.fl.
@@ -942,7 +942,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     } else {
         // No return-value test and no explicit terminator, as in the original: a 260+
         // character name, or one that does not convert, leaves the buffer unterminated.
-        wcstombs(accountDirName, AccountName, 0x104);
+        wcstombs(accountDirName, AccountName, MAX_PATH);
     }
 
     char accountDir[260];
@@ -966,7 +966,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     }
 
     // PlayerData::MissionSave copies the file named here to AutoSave.fl afterwards.
-    SafeStrcpy(g_ServerLastSavePath, 0x104, writePath);
+    SafeStrcpy(g_ServerLastSavePath, MAX_PATH, writePath);
 
     // Most keys go straight to the writer's FILE*; only the costume blocks and the
     // single-player hook go through the writer's virtual functions.
@@ -1596,9 +1596,9 @@ void PlayerData::SendMissionLog(unsigned int sessionID) {
 bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
                                          unsigned int sessionID) {
     // <accts>\<account dir>\<record file name>.
-    char accountDir[0x104];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir);
-    char path[0x104];
+    char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
     // The file is read again with the same FLS1 / FLSG / plain three-way as
@@ -1672,11 +1672,11 @@ namespace {
 // MP, wcstombs in SP).
 // Retail: 0x06d464f0
 void BuildAccountDirForName(char* out, wchar_t const* accountName) {
-    char accountDirName[0x104];
+    char accountDirName[MAX_PATH];
     if (IsMPServer())
         Server_AccountDirName(accountDirName, accountName);
     else
-        wcstombs(accountDirName, accountName, 0x104);
+        wcstombs(accountDirName, accountName, MAX_PATH);
     _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 }
 
@@ -1686,19 +1686,19 @@ void BuildAccountDirForName(char* out, wchar_t const* accountName) {
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
     // The original's `this == NULL` arm (empty directory) is unreachable: the only caller
     // passes a slot of the player array.
-    char accountDir[0x104];
+    char accountDir[MAX_PATH];
     BuildAccountDirForName(accountDir, AccountName);
 
     // The file name is the Server_AccountDirName hash of the new character's name, in SP
     // too.
-    char hashName[0x104];
+    char hashName[MAX_PATH];
     Server_AccountDirName(hashName, info.Name);
     std::string fileName(hashName);
     fileName.append(".");
     fileName.append("fl");
 
     // The original uses one buffer as both directory and destination.
-    char path[0x104];
+    char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, hashName, "fl");
     _strlwr(hashName);
 
@@ -1719,12 +1719,12 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
         CSaveGameWriter writer;
         if (writer.Open(path)) {
             // The template beside the exe.
-            char modulePath[0x104];
-            GetModuleFileNameA(nullptr, modulePath, 0x104);
+            char modulePath[MAX_PATH];
+            GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
             char drive[_MAX_DRIVE];
-            char dir[0x104];
+            char dir[MAX_PATH];
             _splitpath(modulePath, drive, dir, nullptr, nullptr);
-            char templatePath[0x104];
+            char templatePath[MAX_PATH];
             _makepath(templatePath, drive, dir,
                       SinglePlayer() ? "NewCharacter.fl" : "MPNewCharacter.fl", nullptr);
 

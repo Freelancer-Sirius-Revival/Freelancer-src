@@ -379,7 +379,7 @@ void CChannelArchetypeObject::DecompressFrames()
             if (sum > 0.0)
             {
                 const double length = std::sqrt(sum);
-                const double sine = std::sin((double)(3.1415927f) * length * 0.5);
+                const double sine = std::sin((double)PI_FLOAT * length * 0.5);
                 const float sineStored = (float)sine;
                 const float scale = (float)(sine / length);
                 const double w = std::sqrt(1.0 - (double)sineStored *

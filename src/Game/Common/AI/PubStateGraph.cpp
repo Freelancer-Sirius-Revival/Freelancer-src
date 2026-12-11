@@ -144,7 +144,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 // Retail: 0x062df580
 void __cdecl pub::StateGraph::RefreshStateGraph()
 {
-    char path[0x104];
+    char path[MAX_PATH];
     Free();
     GetFileSysPath(path, "AI\\state_graph.db", nullptr);
     LoadFromFile(path);

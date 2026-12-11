@@ -994,7 +994,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             if (selection > POS_SEL_3D_VOLUME) return result;
             Vector offset;
             double const step = 3.0517578125e-05;                        // 2^-15
-            double const twoPi = 6.2831854820251465;
+            double const twoPi = TWO_PI_FLOAT;
             if (selection == POS_SEL_3D_VOLUME) {
                 double const u1 = (double)rand() * step;
                 double const u2 = (double)rand() * step;

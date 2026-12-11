@@ -19,8 +19,6 @@ namespace
     // ------------------------------------------------------------------------------------
 
     float const CULL_HALF = 0.5f;
-    float const CULL_HALF_PI = 1.5707964f;
-    float const CULL_PI = 3.1415927f;
 
     // The number of steps of FrustumCull's far-cap sweep, re-read on every iteration.
     int s_FrustumCapSteps = 5;
@@ -176,8 +174,8 @@ CullPlane Geometry::Frustum::GetPlane(unsigned index) const
         Vector const back = VecNegate(FrustumColumn(*this, 2));
         double const halfAngle = (double)(horizontal ? angleX : angleY) * CULL_HALF;
         float const angle = (index == 2 || index == 4)
-            ? (float)(halfAngle - CULL_HALF_PI)
-            : (float)(CULL_HALF_PI - halfAngle);
+            ? (float)(halfAngle - HALF_PI_FLOAT)
+            : (float)(HALF_PI_FLOAT - halfAngle);
         Quaternion quat;
         CullQuatFromAxisAngle(quat, axis, angle);
         normal = CullQuatRotate(quat, back);
@@ -261,26 +259,26 @@ namespace
             case 2:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
-                                             (float)((double)frustum.angleX * CULL_HALF - CULL_HALF_PI));
+                                             (float)((double)frustum.angleX * CULL_HALF - HALF_PI_FLOAT));
                 break;
             case 3:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
-                                             (float)(CULL_HALF_PI - (double)frustum.angleX * CULL_HALF));
+                                             (float)(HALF_PI_FLOAT - (double)frustum.angleX * CULL_HALF));
                 break;
             case 4:
             {
                 point = apex;
                 Quaternion quat;
                 CullQuatFromAxisAngle(quat, FrustumColumn(frustum, 0),
-                                      (float)((double)frustum.angleY * CULL_HALF - CULL_HALF_PI));
+                                      (float)((double)frustum.angleY * CULL_HALF - HALF_PI_FLOAT));
                 normal = CullQuatRotate(quat, VecNegate(FrustumColumn(frustum, 2)));
                 break;
             }
             case 5:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 0),
-                                             (float)(CULL_HALF_PI - (double)frustum.angleY * CULL_HALF));
+                                             (float)(HALF_PI_FLOAT - (double)frustum.angleY * CULL_HALF));
                 break;
             default:
                 point = MakeVector(0.0f, 0.0f, 0.0f);
@@ -473,13 +471,13 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
         {
             Vector const shift = Vec3Scale(right, -spread);
             center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
-            sweep = (float)(((double)frustum.angleX + CULL_PI) * -0.5);
+            sweep = (float)(((double)frustum.angleX + PI_FLOAT) * -0.5);
         }
         else
         {
             Vector const shift = Vec3Scale(right, spread);
             center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
-            sweep = (float)(((double)frustum.angleX + CULL_PI) * 0.5);
+            sweep = (float)(((double)frustum.angleX + PI_FLOAT) * 0.5);
         }
         for (int step = 1; step < s_FrustumCapSteps; ++step)
         {
@@ -500,13 +498,13 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     {
         Vector const shift = Vec3Scale(up, spread);
         center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
-        sweep = (float)(((double)frustum.angleY + CULL_PI) * 0.5);
+        sweep = (float)(((double)frustum.angleY + PI_FLOAT) * 0.5);
     }
     else
     {
         Vector const shift = Vec3Scale(up, -spread);
         center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
-        sweep = (float)(((double)frustum.angleY + CULL_PI) * -0.5);
+        sweep = (float)(((double)frustum.angleY + PI_FLOAT) * -0.5);
     }
     for (int step = 1; step < s_FrustumCapSteps; ++step)
     {

@@ -523,7 +523,7 @@ void CNNButtonControl::Draw()
         return;
 
     DrawChildren();
-    unsigned char const savedSelected = (unsigned char)((m_ButtonBits >> 6) & 1);
+    unsigned char const savedSelected = (unsigned char)((m_ButtonBits & BUTTON_SELECTED) != 0);
 
     if (m_Spin != 0)
     {
@@ -913,7 +913,7 @@ namespace
 {
     // Pi rounded to float, held as a double: the Draw glow pass turns the instance half a turn
     // about y.
-    double const TOGGLE_GLOW_ANGLE = 3.1415927410125732;
+    double const TOGGLE_GLOW_ANGLE = PI_FLOAT;
 
     bool HasToggleInstance(CNNToggleButtonControl const* control)
     {

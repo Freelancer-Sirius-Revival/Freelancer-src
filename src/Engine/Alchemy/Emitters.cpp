@@ -86,9 +86,6 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        const float TWO_PI = 6.2831855f;
-        const float DEG_TO_RAD = 0.017453292f;
-
         // The length squared is stored as float; one Newton step of the fast inverse square
         // root (with 0.5 and 1.5) stays in double.
         // Retail: 0x0623bf90
@@ -589,9 +586,10 @@ namespace AlchemyImpl
         m_RadiusRange = (float)(set->MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
                                           m_MinRadius);
         m_MinSpreadRad = (float)(set->MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
-                                           DEG_TO_RAD);
+                                           DEGREES_TO_RADIANS_FLOAT);
         m_SpreadRangeRad = (float)(
-            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEGREES_TO_RADIANS_FLOAT -
+            m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 
@@ -599,7 +597,7 @@ namespace AlchemyImpl
     // Retail: 0x0621ba90
     void CFXConeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
     {
-        const float azimuth = (float)(AlchemyRand01() * TWO_PI);
+        const float azimuth = (float)(AlchemyRand01() * TWO_PI_FLOAT);
         const double spread = AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad;
         float dir[3];
         SpreadDirection(azimuth, spread, dir);
@@ -683,9 +681,10 @@ namespace AlchemyImpl
         m_Height = (float)set->HeightRamp->Eval(m_AppearanceOuterTime, time);
         m_Depth = (float)set->DepthRamp->Eval(m_AppearanceOuterTime, time);
         m_MinSpreadRad = (float)(set->MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
-                                           DEG_TO_RAD);
+                                           DEGREES_TO_RADIANS_FLOAT);
         m_SpreadRangeRad = (float)(
-            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEGREES_TO_RADIANS_FLOAT -
+            m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 
@@ -694,7 +693,7 @@ namespace AlchemyImpl
     // Retail: 0x0621d430
     void CFXCubeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
     {
-        const float azimuth = (float)(AlchemyRand01() * TWO_PI);
+        const float azimuth = (float)(AlchemyRand01() * TWO_PI_FLOAT);
         const double spread = AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad;
         float dir[3];
         SpreadDirection(azimuth, spread, dir);

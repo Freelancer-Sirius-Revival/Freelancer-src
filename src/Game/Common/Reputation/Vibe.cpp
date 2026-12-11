@@ -439,12 +439,12 @@ void __cdecl Reputation::Vibe::FreeDynamic()
 // Retail: 0x06321720
 int __cdecl Reputation::Vibe::GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned)
 {
-    out = 0xffffffff;
+    out = NO_AFFILIATION;
     VibeValue const* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
     if (excludeIfPlayerOwned && v->ClientID != 0)
-        out = 0xffffffff;
+        out = NO_AFFILIATION;
     else
         out = v->Affiliation;
     return 0;

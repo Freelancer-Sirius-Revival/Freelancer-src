@@ -219,7 +219,8 @@ namespace
             outBytesDest = dest;
             outByteCount = destCount;
         }
-        int written = WideCharToMultiByte((UINT)codePage, 0x220, outWide, mapped, outBytesDest, outByteCount, nullptr, nullptr);
+        int written = WideCharToMultiByte((UINT)codePage, WC_COMPOSITECHECK | WC_SEPCHARS, outWide,
+                                          mapped, outBytesDest, outByteCount, nullptr, nullptr);
         if (written == 0)
         {
             return 0;

@@ -23,7 +23,7 @@ namespace
     const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // (double)(float)pi -- the yaw the rear view turns the ship's orientation by.
-    const double REAR_VIEW_YAW = 3.1415927410125732;
+    const double REAR_VIEW_YAW = PI_FLOAT;
 } // namespace
 
 // Retail: 0x0051ad30

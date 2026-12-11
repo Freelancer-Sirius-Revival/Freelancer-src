@@ -880,7 +880,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
     // angle = quad * pi (float) * 0.5 (double). As on the original's x87 stack, the cosine
     // takes the unrounded angle and the sine the rounded one.
-    double const angle = (double)quad * (double)(3.1415927f) * 0.5;
+    double const angle = (double)quad * (double)PI_FLOAT * 0.5;
     float const angleRounded = (float)angle;
     float const cos = X87CosF(angle);
     float const sin = X87SinF((double)angleRounded);

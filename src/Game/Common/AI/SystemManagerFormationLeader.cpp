@@ -256,7 +256,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     sys->OwnerObject()->IsCruiseActive(cruise);
 
     // FLT_MAX sentinel for the per-follower minimum.
-    float minFollowerAngularSpeed = 3.402823466e+38f;
+    float minFollowerAngularSpeed = FLT_MAX;
 
     ThrustEquipType const thrustType = cruise ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     float minFollowerSpeed =
@@ -413,7 +413,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (angleExact < (double)narrowAngle)
         {
             // The FLT_MAX sentinel: the clamp below turns it into "no angular limit".
-            angularTarget = 3.402823466e+38f;
+            angularTarget = FLT_MAX;
         }
         else if (angle < wideAngle)
         {

@@ -517,7 +517,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // LoadOptList pads every section to at least 15 rows, so 14 rows are always there.
             for (int index = 0; index < 14; ++index)
             {
-                if (m_InterfaceOptions[index].ID == 0x536)
+                if (m_InterfaceOptions[index].ID == IDS_RESOLUTION)
                     ShowRowTip(index);
             }
         }
@@ -562,7 +562,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     m_VideoConfirm = 0;
                     m_CurWidth = m_SelWidth;
                     m_CurHeight = m_SelHeight;
-                    RefreshRows(0x536);
+                    RefreshRows(IDS_RESOLUTION);
                 }
                 TakeSnapshot();
             }
@@ -611,7 +611,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             return 0;
         }
-        RefreshRows(0x536);
+        RefreshRows(IDS_RESOLUTION);
         UpdateDirty(-1, -1.0f);
         return 1;
     }
@@ -682,10 +682,10 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int row = -1;
         for (int index = 0; index < 14; ++index)
         {
-            if (row == -1 && m_InterfaceOptions[index].ID == 0x536)
+            if (row == -1 && m_InterfaceOptions[index].ID == IDS_RESOLUTION)
                 row = index;
         }
-        SetSliderOption(0x536, (int)b, row);
+        SetSliderOption(IDS_RESOLUTION, (int)b, row);
         return 0;
     }
 
@@ -698,11 +698,11 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (source != m_OptScroll[index])
                 continue;
-            if (m_AudioOptions[index].ID == 0x581)
+            if (m_AudioOptions[index].ID == IDS_DIALOGUE_VOLUME)
                 StopUISoundSlot(UI_SOUND_VOICE_TEST);
-            if (m_AudioOptions[index].ID == 0x538)
+            if (m_AudioOptions[index].ID == IDS_SOUND_EFFECTS_VOLUME)
                 StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-            if (m_AudioOptions[index].ID == 0x539)
+            if (m_AudioOptions[index].ID == IDS_MUSIC_VOLUME)
                 StopUISoundSlot(UI_SOUND_MUSIC_TEST);
             if (m_AudioOptions[index].ID == IDS_INTERFACE_VOLUME)
                 StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
@@ -782,7 +782,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             }
             // The x87 product is exact (24 x 7 bits), so double, not a rounded float, reaches ftol.
             PerfOption* const graphics = FindPerfOption("default_graphics");
-            SetSliderOption(0x767, (int)((double)graphics->Applied * 100.0), -1);
+            SetSliderOption(IDS_DETAIL, (int)((double)graphics->Applied * 100.0), -1);
             if (m_CurPage == PREF_PAGE_INTERFACE)
             {
                 // The default video mode from the device caps.
@@ -835,14 +835,14 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 int row = -1;
                 for (int index = 0; index < 14; ++index)
                 {
-                    if (row == -1 && m_InterfaceOptions[index].ID == 0x536)
+                    if (row == -1 && m_InterfaceOptions[index].ID == IDS_RESOLUTION)
                         row = index;
                 }
                 if (row >= 0)
                 {
                     m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
                     m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)cycleValue, 0);
-                    SetSliderOption(0x536, cycleValue, row);
+                    SetSliderOption(IDS_RESOLUTION, cycleValue, row);
                 }
             }
             else
@@ -1746,10 +1746,10 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
 // header. With seed the matching perf option (FindPerfOptionByIDs) takes
 // float(DefaultValue * 0.01) as its value (its value hook, a no-op in every PerfOption of the
 // original, is not modelled). The value is a percentage only for sliders: for a toggle or the
-// difficulty row (0x57f) it is meaningless, and ApplyPercent (the same call as the seed)
-// overwrites it through the row's own setter before anything reads it or the file is
-// written. Only rows 0x534 and 0x657 on a device lacking the matching ability keep the seed
-// (their setters return early).
+// difficulty row (IDS_DIFFICULTY) it is meaningless, and ApplyPercent (the same call as the
+// seed) overwrites it through the row's own setter before anything reads it or the file is
+// written. Only rows IDS_GAMMA and IDS_ENVIRONMENT_MAPS on a device lacking the matching
+// ability keep the seed (their setters return early).
 // Retail: 0x004afd80
 void PrefOption::ParseLine(INIReader& reader, bool seed)
 {
@@ -1867,7 +1867,8 @@ void CNNPreferences::TakeSnapshot()
         }
         else if (row.Slider != 0)
         {
-            CUIScroll* const scroll = row.ID == 0x536 ? m_VideoModeCycle : m_OptScroll[index];
+            CUIScroll* const scroll =
+                row.ID == IDS_RESOLUTION ? m_VideoModeCycle : m_OptScroll[index];
             unsigned const value = (unsigned)scroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
             m_Snapshot[index] = (float)(long long)value;
         }
@@ -1920,7 +1921,7 @@ void CNNPreferences::ShowConfirmDialog(bool show)
         }
         else
         {
-            RefreshRows(0x536);
+            RefreshRows(IDS_RESOLUTION);
         }
     }
     wchar_t question[0x40];
@@ -1952,7 +1953,7 @@ void CNNPreferences::CancelChanges()
             m_VideoConfirm = 0;
             m_SelWidth = m_CurWidth;
             m_SelHeight = m_CurHeight;
-            RefreshRows(0x536);
+            RefreshRows(IDS_RESOLUTION);
         }
         Revert(true);
     }
@@ -2035,7 +2036,7 @@ void CNNPreferences::ApplyPercent(int percent)
     // No null tests on the two perf options below.
     if (percent == -1)
         percent = (int)((double)FindPerfOption("default_graphics")->Applied * 100.0);
-    SetSliderOption(0x767, percent, -1);
+    SetSliderOption(IDS_DETAIL, percent, -1);
 
     SetPerfOptionValue(FindPerfOption("advanced_graphics"), 0.0f);
 }
@@ -2072,34 +2073,34 @@ bool CNNPreferences::SeedGraphicsDefaults()
 // Retail: 0x004b1450
 void CNNPreferences::SetSliderOption(int id, int value, int row)
 {
-    if (id == 0x534 || id == 0x657)
+    if (id == IDS_GAMMA || id == IDS_ENVIRONMENT_MAPS)
     {
         // Gamma (ability 1) and environment maps (ability 8) need the device; without it the call
         // ends here, with no dirty update.
         unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(id == 0x534 ? 1u : 8u, &ability);
+        DALib::g_Pipeline->QueryDeviceAbility(id == IDS_GAMMA ? 1u : 8u, &ability);
         if (ability == 0)
             return;
     }
 
     PerfOption* const option = FindPerfOptionByIDs(id);
-    if (option != nullptr && id != 0x57f)
+    if (option != nullptr && id != IDS_DIFFICULTY)
     {
         float const scaled = (float)((double)value * 0.01);
         SetPerfOptionValue(option, scaled);
-        // The paired options follow (no null tests): sfx -> 0x583, music -> 0x584, asteroids ->
-        // 0x57d and 0x5ca.
-        if (id == 0x538)
+        // The paired options follow (no null tests): sfx -> IDS_INTERFACE_VOLUME, music ->
+        // IDS_AMBIANCE_VOLUME, asteroids -> IDS_NEBULA_DETAIL and IDS_SUN_EFFECTS.
+        if (id == IDS_SOUND_EFFECTS_VOLUME)
         {
             if (s_InterfaceVolumeFollowsSfx)
                 SetPerfOptionValue(FindPerfOptionByIDs(IDS_INTERFACE_VOLUME), scaled);
         }
-        else if (id == 0x539)
+        else if (id == IDS_MUSIC_VOLUME)
         {
             if (s_AmbienceVolumeFollowsMusic)
                 SetPerfOptionValue(FindPerfOptionByIDs(IDS_AMBIANCE_VOLUME), scaled);
         }
-        else if (id == 0x57c)
+        else if (id == IDS_SPACE_DETAIL)
         {
             SetPerfOptionValue(FindPerfOptionByIDs(IDS_NEBULA_DETAIL), scaled);
             SetPerfOptionValue(FindPerfOptionByIDs(IDS_SUN_EFFECTS), scaled);
@@ -2107,27 +2108,27 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     }
 
     wchar_t text[0x40];
-    if (id == 0x581)
+    if (id == IDS_DIALOGUE_VOLUME)
     {
         if (row >= 0)
-            PlayUISoundSlotLooped(0x1e);
+            PlayUISoundSlotLooped(UI_SOUND_VOICE_TEST);
     }
-    else if (id > 0x581)
+    else if (id > (int)IDS_DIALOGUE_VOLUME)
     {
-        if (id == 0x687)
+        if (id == IDS_TOTAL_SOUND_ELEMENTS)
         {
             // max_submitted_sounds shows its count.
             swprintf(text, 0x40, L"%d", value);
             if (row >= 0)
                 m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
         }
-        else if (id == 0x767)
+        else if (id == IDS_DETAIL)
         {
             // The graphics preset drives every video row that has a range.
             for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
             {
                 PrefOption const entry = m_VideoOptions[index];
-                if (entry.Minimum == -1 || entry.ID == 0x767)
+                if (entry.Minimum == -1 || entry.ID == IDS_DETAIL)
                     continue;
                 if (entry.Slider != 0)
                 {
@@ -2157,7 +2158,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
                                (float)((double)value * 0.01));
             if (m_SeedMode != 0)
             {
-                RefreshRows(0x767);
+                RefreshRows(IDS_DETAIL);
             }
             else
             {
@@ -2166,22 +2167,22 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
                 m_ApplyingPreset = 0;
             }
         }
-        else if (id == 0x583)
+        else if (id == IDS_INTERFACE_VOLUME)
         {
             if (row >= 0)
-                PlayUISoundSlotLooped(0x21);
+                PlayUISoundSlotLooped(UI_SOUND_INTERFACE_TEST);
         }
-        else if (id == 0x584)
+        else if (id == IDS_AMBIANCE_VOLUME)
         {
             if (row >= 0)
-                PlayUISoundSlotLooped(0x22);
+                PlayUISoundSlotLooped(UI_SOUND_AMBIANCE_TEST);
         }
     }
     else
     {
         switch (id)
         {
-        case 0x534:
+        case IDS_GAMMA:
         {
             // Gamma.
             swprintf(text, 0x40, L"%3.2f", (double)value * (double)0.01f);
@@ -2189,7 +2190,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
                 m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
             break;
         }
-        case 0x536:
+        case IDS_RESOLUTION:
         {
             // The video mode cycle; a negative value ends the call (no dirty update).
             if (value < 0)
@@ -2215,15 +2216,15 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (row >= 0)
             {
                 m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-                RefreshRows(0x57e);
+                RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
             }
             break;
         }
-        case 0x538:
+        case IDS_SOUND_EFFECTS_VOLUME:
             if (row >= 0)
-                PlayUISoundSlotLooped(0x1f);
+                PlayUISoundSlotLooped(UI_SOUND_EFFECTS_TEST);
             break;
-        case 0x539:
+        case IDS_MUSIC_VOLUME:
         {
             if (row < 0)
                 break;
@@ -2231,10 +2232,10 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // The music preview plays only when no background music plays (none is bound, or
             // it has ended).
             if (!IsClientBackgroundMusicPlaying())
-                PlayUISoundSlotLooped(0x20);
+                PlayUISoundSlotLooped(UI_SOUND_MUSIC_TEST);
             break;
         }
-        case 0x57f:
+        case IDS_DIFFICULTY:
         {
             // DIFFICULTY_SCALE = value * 0.5, only when it differs from
             // PERF_SLOT_DIFFICULTY_SCALE; then the server hears of it. The option is not
@@ -2254,7 +2255,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // blanked.
             text[0] = 0;
             if ((unsigned)value <= 3)
-                GetIDsStringWWithRawFallback(0x702 + (unsigned)value, text, 0x40);
+                GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, 0x40);
             m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
             break;
         }
@@ -2301,10 +2302,10 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
 // Retail: 0x004b1d20
 void CNNPreferences::SetToggleOption(int id, int value, int row)
 {
-    if (id == 0x534 || id == 0x657)
+    if (id == IDS_GAMMA || id == IDS_ENVIRONMENT_MAPS)
     {
         unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(id == 0x534 ? 1u : 8u, &ability);
+        DALib::g_Pipeline->QueryDeviceAbility(id == IDS_GAMMA ? 1u : 8u, &ability);
         if (ability == 0)
             return;
     }
@@ -2323,7 +2324,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
         }
     }
 
-    if (id == 0x57e)
+    if (id == IDS_APPLY_RESOLUTION_CHANGE)
     {
         // "Apply video mode" -- ask to keep it, or redraw the rows.
         if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
@@ -2371,7 +2372,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
             continue;
         if (row.Slider != 0)
         {
-            if (row.ID == 0x536)
+            if (row.ID == IDS_RESOLUTION)
                 continue;
             // The scroll value is widened as an unsigned qword before ftol.
             unsigned const scrollValue = (unsigned)m_OptScroll[index]->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
@@ -2502,7 +2503,7 @@ void CNNPreferences::Revert(bool apply)
             continue;
         if (row.Slider != 0)
         {
-            if (row.ID == 0x536)
+            if (row.ID == IDS_RESOLUTION)
             {
                 // Back to the current video mode, every matching entry. The original matches the
                 // width and the 32-bit flag; here the height is matched too.
@@ -2518,11 +2519,11 @@ void CNNPreferences::Revert(bool apply)
                     if (apply)
                     {
                         m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
-                        SetSliderOption(0x536, m_CycleIndex[mode], index);
+                        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], index);
                     }
                     else
                     {
-                        SetSliderOption(0x536, m_CycleIndex[mode], -1);
+                        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], -1);
                     }
                 }
                 continue;
@@ -2628,18 +2629,18 @@ void CNNPreferences::RefreshRows(int id)
                 row = m_VideoOptions[index];
             else
                 row = m_AudioOptions[index];
-            if (row.ID == 0x534 || row.ID == 0x657)
+            if (row.ID == IDS_GAMMA || row.ID == IDS_ENVIRONMENT_MAPS)
             {
                 unsigned long ability = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(row.ID == 0x534 ? 1u : 8u, &ability);
+                DALib::g_Pipeline->QueryDeviceAbility(row.ID == IDS_GAMMA ? 1u : 8u, &ability);
                 disabled = ability == 0;
             }
-            else if (row.ID == 0x67f)
+            else if (row.ID == IDS_16_BIT_DITHER)
             {
                 // Dithering is pointless in 32-bit colour.
                 disabled = g_Display.ColorBpp == 32;
             }
-            else if (row.ID == 0x57f)
+            else if (row.ID == IDS_DIFFICULTY)
             {
                 disabled = !SinglePlayer();
             }
@@ -2706,7 +2707,7 @@ void CNNPreferences::RefreshRows(int id)
 
         switch (rowID)
         {
-        case 0x534:
+        case IDS_GAMMA:
         {
             // Gamma.
             if (option == nullptr)
@@ -2717,7 +2718,7 @@ void CNNPreferences::RefreshRows(int id)
             m_SmallText[index]->ShowAndActivate();
             break;
         }
-        case 0x536:
+        case IDS_RESOLUTION:
         {
             // The video mode cycle moves to this row.
             float const y = (float)((double)(-index) * (double)0.035f);
@@ -2773,7 +2774,7 @@ void CNNPreferences::RefreshRows(int id)
             m_VideoModeText->ShowAndActivate();
             break;
         }
-        case 0x57e:
+        case IDS_APPLY_RESOLUTION_CHANGE:
         {
             // The "apply" button, live while a different mode is selected.
             m_SmallButton[index]->ShowAndActivate();
@@ -2794,7 +2795,7 @@ void CNNPreferences::RefreshRows(int id)
             }
             break;
         }
-        case 0x57f:
+        case IDS_DIFFICULTY:
         {
             // Difficulty 0..3 from DIFFICULTY_SCALE * 2 (the option is not null-tested here).
             float const applied = option->Applied;
@@ -2802,17 +2803,18 @@ void CNNPreferences::RefreshRows(int id)
             int const level = (int)((double)applied + (double)applied);
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
             m_OptScroll[index]->ShowAndActivate();
-            // Ids 0x702..0x705. The original leaves the buffer as it was for any other level;
-            // here it is blanked.
+            // The four names from IDS_DIFFICULTY_GOD_MODE. The original leaves the buffer as it
+            // was for any other level; here it is blanked.
             wchar_t levelText[0x40];
             levelText[0] = 0;
             if ((unsigned)level <= 3)
-                GetIDsStringWWithRawFallback(0x702 + (unsigned)level, levelText, 0x40);
+                GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)level, levelText,
+                                             0x40);
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(levelText), 0);
             m_SmallText[index]->ShowAndActivate();
             break;
         }
-        case 0x687:
+        case IDS_TOTAL_SOUND_ELEMENTS:
         {
             // max_submitted_sounds, sound_elements_min to sound_elements_max.
             if (option == nullptr)
@@ -2828,7 +2830,7 @@ void CNNPreferences::RefreshRows(int id)
             m_SmallText[index]->ShowAndActivate();
             break;
         }
-        case 0x767:
+        case IDS_DETAIL:
         {
             // The graphics preset row gets a longer slider and a larger caption.
             m_OptScroll[index]->SetSize(0.353f, 0.018f);
@@ -3034,14 +3036,14 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                          textScale, IDS_AUDIO, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[3]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        unsigned mainMenuIDs = 0x58b;
+        unsigned mainMenuIDs = IDS_RETURN_TO_GAME;
         if (m_InGame == 0)
         {
             position.y = (float)(textBase - (double)step * 4.0);
             m_PageTexts[4] = CreateTextControl("CreditsText", "ButtonText", &position, nullptr, textWidth,
                                              textHeight, textScale, IDS_CREDITS, FONT_ALIGN_CENTER, 0, 1);
             m_PageTexts[4]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-            mainMenuIDs = 0x533;
+            mainMenuIDs = IDS_OPTIONS_MAIN_MENU;
         }
 
         position.y = (float)(textBase - (double)step6);

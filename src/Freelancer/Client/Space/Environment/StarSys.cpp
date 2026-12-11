@@ -223,7 +223,7 @@ namespace
     // Retail: 0x005547c0
     void PreloadSystemObjectArchetypes(unsigned const* systemID)
     {
-        char path[0x104];
+        char path[MAX_PATH];
         Universe::GetFilename(path, Universe::GetSystem(*systemID)->GetFile());
 
         INIReader reader;
@@ -849,7 +849,7 @@ void StarSysEnter(unsigned systemID)
               "Player trying to ENTER invalid system");
 
     // Retail continues without a test: a null system faults on the next line.
-    char path[0x104];
+    char path[MAX_PATH];
     Universe::GetFilename(path, s_System->GetFile());
 
     s_MusicOverrideTrack = 0;

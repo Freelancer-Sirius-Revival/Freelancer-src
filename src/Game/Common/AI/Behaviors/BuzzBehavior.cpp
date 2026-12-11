@@ -91,7 +91,7 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
-    m_Move.SetMaxThrustBearing(3.14159274f);  // pi, the MoveIdea's own constructor default
+    m_Move.SetMaxThrustBearing(PI_FLOAT);  // the MoveIdea's own constructor default
 
     m_Move.SetMode(MOVE_MODE_ENGINE);
 
@@ -594,7 +594,7 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
         }
         break;
     case BUZZ_HEAD_WAGGLE:
-        if (IsTargetWithinAngle(self, target, 1.5707964f))
+        if (IsTargetWithinAngle(self, target, HALF_PI_FLOAT))
         {
             WaggleTowardTarget(self, target);
         }

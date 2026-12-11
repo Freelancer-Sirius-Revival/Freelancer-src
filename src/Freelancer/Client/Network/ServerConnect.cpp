@@ -143,7 +143,7 @@ bool StartServer(char const* iniPath)
     StartupInfo info;
     memset(&info, 0, sizeof(info));
     // The original passes the exe's own module handle; nullptr names the same module.
-    GetModuleFileNameA(nullptr, info.ModulePath, 0x104);
+    GetModuleFileNameA(nullptr, info.ModulePath, MAX_PATH);
     strcpy(info.INIPath, iniPath);
     info.MaxPlayers = 1;
     info.Port = 0x36d9;

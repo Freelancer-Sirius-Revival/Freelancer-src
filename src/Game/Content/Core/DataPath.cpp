@@ -15,10 +15,10 @@
 // Retail: 0x06f24280
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
 {
-    char dataDir[0x104];
-    char fullPath[0x104];
+    char dataDir[MAX_PATH];
+    char fullPath[MAX_PATH];
     IFileSystem* dataFileSystem = pub::GetDataPath();
-    dataFileSystem->GetFileSysPath(dataDir, 0x104);
+    dataFileSystem->GetFileSysPath(dataDir, MAX_PATH);
     _makepath(fullPath, nullptr, dataDir, relativePath, nullptr);
     return reader->Open(fullPath, false);
 }

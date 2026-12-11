@@ -295,7 +295,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
     // not) scores the squared distance to the target; anything else scores FLT_MAX. The value
     // stays unrounded to the compare. The owner's object and the target are not null-tested,
     // as in retail. Never stops the walk.
-    double value = 3.4028235e+38f;
+    double value = FLT_MAX;
     if (type == EQUIP_TYPE_GUN)
     {
         m_Owner->SelfTarget.RefreshPos();

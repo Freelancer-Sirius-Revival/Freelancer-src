@@ -95,7 +95,7 @@ IClient* Server_GetLoadedClientInterface() {
 // controller DLL name, so it keeps its value for the rest of the session.
 unsigned int g_DllPathLength = 0;
 
-char g_DllPath[0x104] = {0};
+char g_DllPath[MAX_PATH] = {0};
 
 // Controller / timer / physics infrastructure.
 
@@ -196,8 +196,8 @@ void Server_TimerTick(float dt) {
         ControllerDestroyInstanceFn DestroyInstance =
             (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
         DestroyInstance(node->InterfacePtr);
-        char moduleName[0x104];
-        GetModuleFileNameA(node->ModuleHandle, moduleName, 0x104);
+        char moduleName[MAX_PATH];
+        GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
         FreeLibrary(node->ModuleHandle);
         ListRemove(node);
         free(node);
@@ -292,8 +292,8 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     }
 
     RefreshLoadingProgress();
-    char moduleName[0x104];
-    GetModuleFileNameA(node->ModuleHandle, moduleName, 0x104);
+    char moduleName[MAX_PATH];
+    GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
     ControllerCreateInstanceFn CreateInstance =
         (ControllerCreateInstanceFn)GetProcAddress(node->ModuleHandle, "CreateInstance");
     node->InterfacePtr = CreateInstance(flid, instanceName, parms);
@@ -302,7 +302,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     ControllerDestroyInstanceFn DestroyInstance =
         (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
     DestroyInstance(node->InterfacePtr);
-    GetModuleFileNameA(node->ModuleHandle, moduleName, 0x104);
+    GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
     FreeLibrary(node->ModuleHandle);
     ListRemove(node);
     if (deferred) s_DeferredCount--;
@@ -353,7 +353,7 @@ void Server_LoadInitialDlls(const char* iniPath) {
                         g_DllPathLength = Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
                     }
                 } else if (reader.IsValue("DLL")) {
-                    char dllName[0x104];
+                    char dllName[MAX_PATH];
                     char interfaceName[0x104];
                     char priorityName[0x20];
                     const char* value = reader.GetValueString(0);
@@ -465,13 +465,13 @@ namespace pub {
 // A relative path is resolved against the [Initial * DLLs] `path` (g_DllPath).
 // Retail: 0x06d43c40
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath) {
-    char fullPath[0x104];
+    char fullPath[MAX_PATH];
     if (dllPath[0] == '\\' || dllPath[1] == ':') {
         strcpy(fullPath, dllPath);
     } else {
-        char joined[0x104];
+        char joined[MAX_PATH];
         _makepath(joined, nullptr, g_DllPath, dllPath, nullptr);
-        _fullpath(fullPath, joined, 0x104);
+        _fullpath(fullPath, joined, MAX_PATH);
     }
     HMODULE module = LoadLibraryA(fullPath);
     if (module == nullptr) {

@@ -497,7 +497,7 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
         return 0;
     }
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, name, resolved, 0x104) == 0)
+    if (JoinRoot(m_RootPath, name, resolved, MAX_PATH) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -546,7 +546,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
         return 0;
     }
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, name, resolved, 0x104) == 0)
+    if (JoinRoot(m_RootPath, name, resolved, MAX_PATH) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -574,7 +574,7 @@ int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
     }
 
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, desc->Path, resolved, 0x104) == 0)
+    if (JoinRoot(m_RootPath, desc->Path, resolved, MAX_PATH) == 0)
     {
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;

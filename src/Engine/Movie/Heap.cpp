@@ -75,7 +75,7 @@ namespace
     {
         OSVERSIONINFOEXA version;
         memset(&version, 0, sizeof(version));
-        version.dwOSVersionInfoSize = 0x94;
+        version.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
 #pragma warning(suppress: 4996)
         if (GetVersionExA((OSVERSIONINFOA*)&version) != 0)
         {
@@ -205,8 +205,8 @@ void MovieHeapShutdown()
             while (index < g_MovieSbhCount)
             {
                 MovieSbhGroup* group = g_MovieSbhGroups + index;
-                VirtualFree(group->Region, 0x100000, 0x4000);
-                VirtualFree(group->Region, 0, 0x8000);
+                VirtualFree(group->Region, 0x100000, MEM_DECOMMIT);
+                VirtualFree(group->Region, 0, MEM_RELEASE);
                 HeapFree(g_MovieCrtHeap, 0, group->Header);
                 ++index;
             }
@@ -222,7 +222,7 @@ void MovieHeapShutdown()
         {
             if (cursor->Region != nullptr)
             {
-                VirtualFree(cursor->Region, 0, 0x8000);
+                VirtualFree(cursor->Region, 0, MEM_RELEASE);
             }
             cursor = cursor->Next;
         }

@@ -395,8 +395,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
             GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
-    char restartName[0x104];
-    char autoSaveName[0x104];
+    char restartName[MAX_PATH];
+    char autoSaveName[MAX_PATH];
     sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
@@ -481,17 +481,17 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
         return false;
 
     // <accts>\<account dir>\<file name>: the account hash in MP, wcstombs in SP.
-    char accountDirName[0x104];
+    char accountDirName[MAX_PATH];
     if (IsMPServer()) {
         Server_AccountDirName(accountDirName, AccountName);
     } else {
-        wcstombs(accountDirName, AccountName, 0x104);
+        wcstombs(accountDirName, AccountName, MAX_PATH);
     }
     // The original reuses one buffer as both the second _makepath's dir and its output;
     // two buffers here, because the debug CRT may fill the destination first.
-    char accountDir[0x104];
+    char accountDir[MAX_PATH];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
-    char path[0x104];
+    char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
     // Lower-cases the RECORD's own file name, in place.

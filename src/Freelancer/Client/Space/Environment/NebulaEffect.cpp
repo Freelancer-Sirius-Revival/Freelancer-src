@@ -1513,8 +1513,7 @@ void CNebulaEffect::Rebuild()
             scale);
         // A random angle in [0, 2pi).
         int const rAngle = rand();
-        double const angle =
-            (double)rAngle * 3.0517578125e-05f * 6.2831854820251465;
+        double const angle = (double)rAngle * 3.0517578125e-05f * (double)TWO_PI_FLOAT;
         bit->Axis.x = (float)sin(angle);
         bit->Axis.y = (float)cos(angle);
         bit->Axis.z = 0.0f;
@@ -1559,7 +1558,7 @@ void CNebulaEffect::Rebuild()
             sliceBits = (int)(
                 floor((1.0 - w) * endCount + (double)midCount * w + 0.5));
             if (t > mid)
-                phase = (float)(3.1415927f / (double)sliceBits);
+                phase = (float)(PI_FLOAT / (double)sliceBits);
         }
 
         double const lat =
@@ -1580,8 +1579,7 @@ void CNebulaEffect::Rebuild()
         {
             // x is kept unrounded for the point; the offset is overwritten by the projection.
             bit->Offset.y = cosLat;
-            double const angle =
-                (double)bitIndex * 6.2831854820251465 / bitsD + phase;
+            double const angle = (double)bitIndex * (double)TWO_PI_FLOAT / bitsD + phase;
             double const dirX = cos(angle) * sinLat;
             bit->Offset.x = (float)dirX;
             float const dirZ = (float)(sin(angle) * sinLat);

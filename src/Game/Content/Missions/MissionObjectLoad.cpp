@@ -355,7 +355,7 @@ namespace
             {
                 // The heading is in degrees.
                 group->RelPos = 1;
-                group->RelPosHeading = reader->GetValueFloat(0) * 0.0174532925f;
+                group->RelPosHeading = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
                 group->RelPosObj = reader->GetValueString(1);
                 if (!reader->IsValueEmpty(2))
                     group->RelPosRange = reader->GetValueFloat(2);

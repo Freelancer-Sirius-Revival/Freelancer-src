@@ -773,9 +773,9 @@ namespace
         // Retail builds the path in place (same buffer as dir and output); the
         // modern CRT's _makepath may pre-fill its output in debug builds, so the
         // dir half gets its own buffer. The resulting string is the same.
-        char dataPath[0x104];
-        DALib::g_DataFileSystem->GetFileSysPath(dataPath, 0x104);
-        char worldPath[0x104];
+        char dataPath[MAX_PATH];
+        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
+        char worldPath[MAX_PATH];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
         INIReader reader;

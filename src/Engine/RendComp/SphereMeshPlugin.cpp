@@ -320,8 +320,8 @@ namespace
             sinValue = std::sin((double)halfPi);
             break;
         case 2:
-            cosValue = std::cos(3.141592653589793);
-            sinValue = std::sin((double)((float)3.141592653589793));
+            cosValue = std::cos(PI_DOUBLE);
+            sinValue = std::sin((double)PI_FLOAT);
             break;
         case 3:
             cosValue = std::cos((double)-halfPi);
@@ -896,7 +896,7 @@ public:
     // Retail: 0x06c2c430
     void UpdateLevel(float distance)
     {
-        const double halfPi = 3.141592653589793 * 0.5;
+        const double halfPi = PI_DOUBLE * 0.5;
         const double ratio =
             halfPi / std::acos(1.0 - (double)distance / (double)m_Radius);
         const double log2 = std::log10(ratio) / std::log10(2.0);
@@ -1038,7 +1038,7 @@ public:
         else
             lock.Listing.VertexBuffer = nullptr;
 
-        const float halfPi = (float)(3.141592653589793 * 0.5);
+        const float halfPi = (float)(PI_DOUBLE * 0.5);
         // The original never writes IndexScratch (a leftover value); here it is null.
         MaterialSubmitContext context;
         context.Inst = m_InstID;

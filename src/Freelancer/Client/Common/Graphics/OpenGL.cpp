@@ -1033,8 +1033,8 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
     float sinTable[MAX_SPHERE_COLS + 1];
 
     // pi as a float and 2 pi widened from float, each step rounded to float.
-    const float phiStep = static_cast<float>((double)3.1415927f / (double)(rows - 1));
-    const float thetaStep = static_cast<float>((double)6.2831855f / (double)cols);
+    const float phiStep = static_cast<float>((double)PI_FLOAT / (double)(rows - 1));
+    const float thetaStep = static_cast<float>((double)TWO_PI_FLOAT / (double)cols);
 
     // x87: theta stays double for the whole loop; cos / sin of the unrounded angle are rounded
     // to float.

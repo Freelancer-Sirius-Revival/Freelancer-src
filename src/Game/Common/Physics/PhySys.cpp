@@ -41,7 +41,7 @@ namespace PhySys
     float g_GolemChildLinearDamp = 1.0f;
     Vector g_GolemChildAngularDamp = {1.0f, 1.0f, 1.0f};
     float g_GolemMaxDeltaPosition = 10.0f;
-    float g_GolemDeltaOrientation = 1.5707964f;
+    float g_GolemDeltaOrientation = HALF_PI_FLOAT;
     Vector g_GolemMaxTranslationForce = {1.0e12f, 1.0e12f, 1.0e12f};
     float g_GolemMaxTorque = 1.0E+12f;
     float g_GolemForceFactor = 0.8f;

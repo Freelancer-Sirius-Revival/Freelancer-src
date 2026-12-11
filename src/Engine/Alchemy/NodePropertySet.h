@@ -114,7 +114,7 @@ namespace AlchemyImpl
     };
 
     // The unbounded row limit the tables hold (FLT_MAX; its negation for signed rows).
-    const float NODE_PROPERTY_ROW_MAX = 3.40282347e+38f;
+    const float NODE_PROPERTY_ROW_MAX = FLT_MAX;
 
     // A string with its name CRC: the set's Node_ClassName and Node_Name, the particle
     // set's life / death names, the mesh set's mesh name. In Assign, length == capacity

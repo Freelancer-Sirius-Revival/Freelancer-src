@@ -66,7 +66,7 @@ namespace
 } // namespace
 
 // See SaveGame.h.
-char g_ServerLastSavePath[0x104];
+char g_ServerLastSavePath[MAX_PATH];
 
 // Returns the accounts root in s_AccountsRoot. Declared in SaveGame.h (also used by
 // CharacterFile.cpp).
@@ -1283,7 +1283,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
         Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     } else {
-        wcstombs(dirName, info.AccountName, 0x104);
+        wcstombs(dirName, info.AccountName, MAX_PATH);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     }
 
@@ -1339,7 +1339,7 @@ namespace
 bool PlayerDB::CreateRestartFile(const char* accountDir) {
     static char const* const sourceFile = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
     bool result = false;
-    char restartPath[0x104];
+    char restartPath[MAX_PATH];
     _makepath(restartPath, nullptr, accountDir, g_RestartFileName, "fl");
 
     CSaveGameWriter save;
@@ -1350,8 +1350,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         return result;
     }
 
-    char templatePath[0x104];
-    GetModuleFileNameA(nullptr, templatePath, 0x104);
+    char templatePath[MAX_PATH];
+    GetModuleFileNameA(nullptr, templatePath, MAX_PATH);
     char drive[4];
     char dir[0x100];
     _splitpath(templatePath, drive, dir, nullptr, nullptr);
@@ -1391,10 +1391,10 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         // The original builds the world path in place; the data directory gets its own
         // buffer here so the result does not depend on _makepath's handling of overlapping
         // output.
-        char dataPath[0x104];
-        DALib::g_DataFileSystem->GetFileSysPath(dataPath, 0x104);
+        char dataPath[MAX_PATH];
+        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
         extern char g_InitialWorldPath[260];
-        char worldPath[0x104];
+        char worldPath[MAX_PATH];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
         FILE* world = fopen(worldPath, "rt");
@@ -1450,7 +1450,7 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
         Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     } else {
-        wcstombs(dirName, info.AccountName, 0x104);
+        wcstombs(dirName, info.AccountName, MAX_PATH);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     }
 

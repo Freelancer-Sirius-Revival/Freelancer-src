@@ -12,6 +12,7 @@
 #include <fstream>
 
 #include "Server/IServerTypes.h"
+#include "ServerStringIDs.h"
 
 // The exe's packed version, written by CFLServerApp::InitInstance, read by SetTitle.
 extern unsigned int g_ServerVersion;
@@ -53,14 +54,14 @@ public:
 
 	StartupInfo const& GetStartupInfo() const { return StartupParams; }
 
-	char INIFileName[0x104];           // "freelancer.ini"
+	char INIFileName[MAX_PATH];           // "freelancer.ini"
 	// The original has a 0x104-byte char buffer here that the ctor zeroes; nothing reads it.
 	// "FLServerBWLog-%u.txt" from the command line; passed to CMainFrame.
-	char BandwidthLogPath[0x104];
+	char BandwidthLogPath[MAX_PATH];
 	char INIDir[0x100];                // _splitpath dir of SetINIPath's argument
 	char INIDrive[3];                  // _splitpath drive
-	char INIPath[0x104];               // full freelancer.ini path
-	char LocalServerINIPath[0x104];    // same directory, "SrvLocal-" + INIFileName
+	char INIPath[MAX_PATH];               // full freelancer.ini path
+	char LocalServerINIPath[MAX_PATH];    // same directory, "SrvLocal-" + INIFileName
 	// Empty after the ctor; set by the Server Configuration dialog.
 	std::wstring ServerPassword;
 	// Not set by the ctor (static object: zero). Set by the Server Configuration dialog's

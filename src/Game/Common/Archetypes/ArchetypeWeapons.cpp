@@ -269,7 +269,7 @@ namespace Archetype
         if (reader.IsValue("dispersion_angle"))
         {
             // The float degree-to-radian factor times the unrounded value, rounded once.
-            DispersionAngle = (float)(reader.ValueNum(0) * (double)0.017453292f);
+            DispersionAngle = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
@@ -282,7 +282,7 @@ namespace Archetype
         if (reader.IsValue("turn_rate"))
         {
             // Same as dispersion_angle.
-            TurnRate = (float)(reader.ValueNum(0) * (double)0.017453292f);
+            TurnRate = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
@@ -610,7 +610,7 @@ namespace Archetype
             // The unrounded value times the float degrees-to-radians constant, then the x87
             // cosine, rounded once.
             double deg = reader.ValueNum(0);
-            SeekerFovCos = X87CosF(deg * (double)0.017453292f);
+            SeekerFovCos = X87CosF(deg * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
