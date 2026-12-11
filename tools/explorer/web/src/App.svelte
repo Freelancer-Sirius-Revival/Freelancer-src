@@ -1,18 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Navbar from './components/Navbar.svelte';
-  import OverviewView from './views/OverviewView.svelte';
-  import ModuleView from './views/ModuleView.svelte';
-  import SubsystemView from './views/SubsystemView.svelte';
-  import FileView from './views/FileView.svelte';
-  import SymbolView from './views/SymbolView.svelte';
-  import SearchView from './views/SearchView.svelte';
-  import GuidesIndexView from './views/GuidesIndexView.svelte';
-  import GuideView from './views/GuideView.svelte';
-  import AtlasView from './views/AtlasView.svelte';
-  import SubjectView from './views/SubjectView.svelte';
-  import TrailView from './views/TrailView.svelte';
-  import TreeView from './views/TreeView.svelte';
+  // Each view is its own chunk, so a page loads only the code it shows (the graph and diagram
+  // libraries come with the views that draw them).
+  const views = {
+    overview: () => import('./views/OverviewView.svelte'),
+    module: () => import('./views/ModuleView.svelte'),
+    subsystem: () => import('./views/SubsystemView.svelte'),
+    file: () => import('./views/FileView.svelte'),
+    symbol: () => import('./views/SymbolView.svelte'),
+    search: () => import('./views/SearchView.svelte'),
+    guides: () => import('./views/GuidesIndexView.svelte'),
+    guide: () => import('./views/GuideView.svelte'),
+    atlas: () => import('./views/AtlasView.svelte'),
+    subject: () => import('./views/SubjectView.svelte'),
+    trail: () => import('./views/TrailView.svelte'),
+    tree: () => import('./views/TreeView.svelte'),
+  };
   import { loadOverview } from './lib/data';
   import { parseHash, type Route } from './lib/router';
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
@@ -23,7 +27,10 @@
   applyTheme(initialTheme);
 
   let theme = $state<Theme>(initialTheme);
-  let route = $state<Route>(parseHash(window.location.hash));
+  const initialRoute = parseHash(window.location.hash);
+  // The first view's code loads alongside the overview data.
+  void views[initialRoute.view]();
+  let route = $state<Route>(initialRoute);
   let overview = $state<OverviewData | null>(null);
   let overviewError = $state<string | null>(null);
 
@@ -69,38 +76,44 @@
     {:else if !overview}
       <p class="muted">Loading architecture overview…</p>
     {:else}
-      <OverviewView {overview} initialProcess={route.process} {theme} />
+      {#await views.overview() then { default: OverviewView }}
+        <OverviewView {overview} initialProcess={route.process} {theme} />
+      {/await}
     {/if}
   {:else if route.view === 'module'}
-    <ModuleView moduleName={route.module} />
+    {#await views.module() then { default: ModuleView }}<ModuleView moduleName={route.module} />{/await}
   {:else if route.view === 'subsystem'}
-    <SubsystemView moduleName={route.module} subPath={route.path} />
+    {#await views.subsystem() then { default: SubsystemView }}<SubsystemView moduleName={route.module} subPath={route.path} />{/await}
   {:else if route.view === 'file'}
-    <FileView
-      filePath={route.path}
-      highlightLine={route.line}
-      highlightEndLine={route.endLine}
-      fromGuide={route.guide}
-      fromSection={route.section}
-      fromTrail={route.trail}
-      fromStep={route.step}
-      {theme}
-    />
+    {#await views.file() then { default: FileView }}
+      <FileView
+        filePath={route.path}
+        highlightLine={route.line}
+        highlightEndLine={route.endLine}
+        fromGuide={route.guide}
+        fromSection={route.section}
+        fromTrail={route.trail}
+        fromStep={route.step}
+        {theme}
+      />
+    {/await}
   {:else if route.view === 'symbol'}
-    <SymbolView symbolId={route.symbolId} {theme} />
+    {#await views.symbol() then { default: SymbolView }}<SymbolView symbolId={route.symbolId} {theme} />{/await}
   {:else if route.view === 'search'}
-    <SearchView initialQuery={route.query} initialTab={route.tab} initialIniId={route.ini} />
+    {#await views.search() then { default: SearchView }}
+      <SearchView initialQuery={route.query} initialTab={route.tab} initialIniId={route.ini} />
+    {/await}
   {:else if route.view === 'guides'}
-    <GuidesIndexView />
+    {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView />{/await}
   {:else if route.view === 'guide'}
-    <GuideView slug={route.slug} section={route.section} {theme} />
+    {#await views.guide() then { default: GuideView }}<GuideView slug={route.slug} section={route.section} {theme} />{/await}
   {:else if route.view === 'atlas'}
-    <AtlasView />
+    {#await views.atlas() then { default: AtlasView }}<AtlasView />{/await}
   {:else if route.view === 'subject'}
-    <SubjectView slug={route.slug} />
+    {#await views.subject() then { default: SubjectView }}<SubjectView slug={route.slug} />{/await}
   {:else if route.view === 'trail'}
-    <TrailView slug={route.slug} step={route.step} {theme} />
+    {#await views.trail() then { default: TrailView }}<TrailView slug={route.slug} step={route.step} {theme} />{/await}
   {:else if route.view === 'tree'}
-    <TreeView slug={route.slug} />
+    {#await views.tree() then { default: TreeView }}<TreeView slug={route.slug} />{/await}
   {/if}
 </main>

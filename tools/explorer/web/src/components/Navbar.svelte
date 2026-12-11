@@ -49,6 +49,7 @@
     }
     await searchEngine.ensureCore();
     if (isRetailAddressQuery(q)) {
+      await searchEngine.ensureRetail();
       retailHits = searchEngine.searchRetail(q);
     } else {
       retailHits = [];

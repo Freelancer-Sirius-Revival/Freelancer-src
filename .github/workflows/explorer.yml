@@ -8,6 +8,7 @@ on:
     paths:
       - 'src/**'
       - 'docs/architecture/**'
+      - 'docs/atlas/**'
       - 'tools/explorer/**'
   workflow_dispatch:
 

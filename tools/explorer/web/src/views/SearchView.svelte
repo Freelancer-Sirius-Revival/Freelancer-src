@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { searchItemIcon } from '../lib/atlas';
-  import { loadAtlasSymbolIcons, loadIniIndex, loadRetailIndex } from '../lib/data';
+  import { loadAtlasSymbolIcons, loadIniIndex } from '../lib/data';
   import { fileHref, moduleHref, navigate, symbolHref } from '../lib/router';
   import { isRetailAddressQuery, searchEngine } from '../lib/search';
   import type { AtlasSymbolIcons, IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
@@ -37,16 +37,12 @@
   async function initIndices() {
     loading = true;
     await searchEngine.ensureCore();
-    retailIndex = searchEngine.getRetailIndex() ?? (await loadRetailIndex());
     loading = false;
     runSearch();
-    // Load member shard & full INI index lazily
+    // Load member shard lazily
     searchEngine.ensureMembers().then(() => {
       membersReady = true;
       runSearch();
-    });
-    loadIniIndex().then((idx) => {
-      iniIndex = idx;
     });
   }
 
@@ -56,6 +52,27 @@
     initIndices();
   });
 
+  // The retail index is loaded for an address query or the retail tab, the INI index for the
+  // INI tab or a selected INI item.
+  $effect(() => {
+    if (retailIndex) return;
+    if (tab === 'retail' || isRetailAddressQuery(query.trim())) {
+      searchEngine.ensureRetail().then((idx) => {
+        retailIndex = idx;
+        runSearch();
+      });
+    }
+  });
+
+  $effect(() => {
+    if (iniIndex) return;
+    if (tab === 'ini' || selectedIniId) {
+      loadIniIndex().then((idx) => {
+        iniIndex = idx;
+      });
+    }
+  });
+
   function runSearch() {
     const q = query.trim();
     if (!q) {
@@ -63,7 +80,7 @@
       retailResults = [];
       return;
     }
-    retailResults = isRetailAddressQuery(q) ? searchEngine.searchRetail(q) : [];
+    retailResults = isRetailAddressQuery(q) && retailIndex ? searchEngine.searchRetail(q) : [];
     textResults = searchEngine.searchText(q, 120, tab === 'retail' ? 'all' : tab);
   }
 

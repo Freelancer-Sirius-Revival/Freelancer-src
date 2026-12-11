@@ -1,5 +1,4 @@
 <script lang="ts">
-  import HierarchyGraph from '../components/HierarchyGraph.svelte';
   import Icon from '../components/Icon.svelte';
   import { kindIcon } from '../lib/icons';
   import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadSymbol } from '../lib/data';
@@ -299,11 +298,14 @@
         <h2>Class Hierarchy ({sym.bases.length} base{sym.bases.length === 1 ? '' : 's'}, {sym.derived.length} derived)</h2>
       </div>
       <div class="card-body">
-        <HierarchyGraph
-          symbol={sym}
-          {theme}
-          onNavigateSymbol={(id) => navigate({ view: 'symbol', symbolId: id })}
-        />
+        <!-- The graph library loads only for a symbol that has a hierarchy to draw. -->
+        {#await import('../components/HierarchyGraph.svelte') then { default: HierarchyGraph }}
+          <HierarchyGraph
+            symbol={sym}
+            {theme}
+            onNavigateSymbol={(id) => navigate({ view: 'symbol', symbolId: id })}
+          />
+        {/await}
         <div class="hier-lists">
           {#if sym.bases.length > 0}
             <div>

@@ -39,10 +39,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
+        // Only the graph libraries are grouped; mermaid and shiki are split by their own
+        // dynamic imports, so their dependencies shared with the shell (marked) stay out of
+        // the first load.
         manualChunks: {
           cytoscape: ['cytoscape', 'cytoscape-elk', 'elkjs'],
-          mermaid: ['mermaid'],
-          shiki: ['shiki'],
         },
       },
     },

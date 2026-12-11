@@ -286,6 +286,52 @@ def _file_sha256(abs_path: str, hash_cache: dict[str, str]) -> str:
     return h
 
 
+# Arguments for every translation unit: an MSVC-compatible 32-bit parse of the Release build.
+BASE_CLANG_ARGS = [
+    "--target=i686-pc-windows-msvc",
+    "-fms-compatibility",
+    "-fms-extensions",
+    "-fms-compatibility-version=19.44",
+    "-std=c++17",
+    "-fsyntax-only",
+    "-Wno-everything",
+    "-ferror-limit=0",
+    "-D_MSC_VER=1944",
+    "-D_MSC_FULL_VER=194400000",
+    "-fno-delayed-template-parsing",
+]
+
+# Arguments that let clang accept what MSVC accepts and clang rejects as an error. The
+# explorer reads declarations and references only, so dropping these checks changes no
+# extracted fact.
+MSVC_TOLERANCE_ARGS = [
+    # MSVC does not check member access in an unevaluated operand outside the class
+    # (sizeof(CClientGameobj::m_HitEffects) in a static_assert of GameObj.cpp,
+    # CliAsteroidMed.cpp and RoomControl.cpp); clang does.
+    "-fno-access-control",
+    # MSVC accepts __declspec(naked) on member functions (the FastDot assembly routines of
+    # X86Math.cpp); clang allows it on non-member functions only. The empty __declspec()
+    # that remains is valid, and the explorer records no attributes.
+    "-Dnaked=",
+]
+
+# Translation units that still do not parse cleanly, with the reason. `extract` prints
+# them as a known list; a TU with errors that is not listed here is reported as new.
+KNOWN_PARSE_ERRORS: dict[str, str] = {}
+
+
+def build_clang_args(tu_abs: str, defines: list[str], include_dirs: list[str], sys_include_dirs: list[str]) -> list[str]:
+    """Compiler arguments for one translation unit."""
+    args = list(BASE_CLANG_ARGS) + list(MSVC_TOLERANCE_ARGS)
+    args += ["-I" + i for i in include_dirs]
+    for si in sys_include_dirs:
+        args.extend(["-isystem", si])
+    args += ["-D" + d for d in defines]
+    if tu_abs.lower().endswith(".c"):
+        args = [a for a in args if not a.startswith("-std=c++") and a != "-fno-delayed-template-parsing"] + ["-xc"]
+    return args
+
+
 def _args_fingerprint(module: str, tu_rel: str, defines: list[str], include_dirs: list[str], repo_root: str) -> str:
     rel_incs = []
     root_p = Path(repo_root)
@@ -301,6 +347,7 @@ def _args_fingerprint(module: str, tu_rel: str, defines: list[str], include_dirs
             "tu": tu_rel.lower(),
             "d": defines,
             "i": rel_incs,
+            "a": BASE_CLANG_ARGS + MSVC_TOLERANCE_ARGS,
         },
         separators=(",", ":"),
     ).encode("utf-8")
@@ -399,26 +446,7 @@ def _parse_single_tu(job: tuple) -> dict:
     def cursor_loc(c: CXCursor, expansion: bool = False):
         return loc_of(lib.clang_getCursorLocation(c), expansion)
 
-    args = [
-        "--target=i686-pc-windows-msvc",
-        "-fms-compatibility",
-        "-fms-extensions",
-        "-fms-compatibility-version=19.44",
-        "-std=c++17",
-        "-fsyntax-only",
-        "-Wno-everything",
-        "-ferror-limit=0",
-        "-D_MSC_VER=1944",
-        "-D_MSC_FULL_VER=194400000",
-        "-fno-delayed-template-parsing",
-    ]
-    args += ["-I" + i for i in include_dirs]
-    for si in sys_include_dirs:
-        args.extend(["-isystem", si])
-    args += ["-D" + d for d in defines]
-    if tu_abs.lower().endswith(".c"):
-        args = [a for a in args if not a.startswith("-std=c++") and a != "-fno-delayed-template-parsing"] + ["-xc"]
-
+    args = build_clang_args(tu_abs, defines, include_dirs, sys_include_dirs)
     argv = (c_char_p * len(args))(*[a.encode("utf-8") for a in args])
     index = lib.clang_createIndex(0, 0)
     # 0x200 = CXTranslationUnit_KeepGoing
@@ -779,10 +807,19 @@ def extract_all_tus(
         "parseSeconds": parse_sec,
         "libclang": dll_path,
     }
+    stats["errorTus"] = [r["tu"] for r in sorted(err_tus, key=lambda r: r["tu"])]
+    stats["unknownErrorTus"] = [t for t in stats["errorTus"] if t not in KNOWN_PARSE_ERRORS]
     if verbose:
         print(
             f"[clang] finished in {total_sec}s (parse={parse_sec}s), "
             f"TUs with errors={stats['errorTuCount']} (diagnostics={stats['totalErrorDiagnostics']})",
             flush=True,
         )
+        for r in sorted(err_tus, key=lambda r: r["tu"]):
+            reason = KNOWN_PARSE_ERRORS.get(r["tu"])
+            label = f"known: {reason}" if reason else "NEW"
+            first = r["error"] or (r["errorMsgs"][0] if r["errorMsgs"] else "")
+            print(f"  {r['tu']} ({r['errors']} error(s), {label})", flush=True)
+            if not reason and first:
+                print(f"      {first.strip()}", flush=True)
     return results, stats

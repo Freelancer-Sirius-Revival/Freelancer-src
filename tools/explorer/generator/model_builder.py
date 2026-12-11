@@ -23,6 +23,85 @@ from .projects import (
 from .retail_extract import build_retail_index
 
 
+FUNCTION_KINDS = {"function", "method", "ctor", "dtor", "conversion", "function_template"}
+
+# Symbol records are written to symbols/<bucket>.json, the bucket taken from the symbol id, so
+# that a symbol page fetches one small shard and no id-to-module map.
+SYMBOL_BUCKETS = 512
+
+# Id prefix of a search item per kind; symbols use "sym:".
+SEARCH_ID_PREFIX = {"module": "mod:", "file": "file:", "ini_key": "ini:", "ini_section": "ini:"}
+
+
+def symbol_bucket(symbol_id: str, buckets: int = SYMBOL_BUCKETS) -> int:
+    """FNV-1a over the UTF-16 code units of the id, ASCII letters folded to lower case.
+
+    The web UI (web/src/lib/data.ts, symbolBucket) computes the same value.
+    """
+    h = 0x811C9DC5
+    data = symbol_id.encode("utf-16-le")
+    for i in range(0, len(data), 2):
+        unit = data[i] | (data[i + 1] << 8)
+        if 65 <= unit <= 90:
+            unit += 32
+        h = ((h ^ unit) * 0x01000193) & 0xFFFFFFFF
+    return h % buckets
+
+
+def compact_search_items(items: list[dict]) -> dict:
+    """Search items as table rows; web/src/lib/data.ts (expandSearchItems) restores them.
+
+    Row: [kind, module, name, target, sub, shortName, retail], kind and module as indexes into
+    their tables. target 0: same as name. sub [file, line]: index into the file table and a
+    line; sub 0: same as target. shortName 0: name after its last "::" (all of name without
+    one); trailing empty columns are left out. The id is the kind's prefix and the target.
+    """
+    kinds: list[str] = []
+    modules: list[str] = []
+    files: list[str] = []
+    index: dict[tuple[int, str], int] = {}
+
+    def idx(table: list[str], tag: int, value: str) -> int:
+        key = (tag, value)
+        if key not in index:
+            index[key] = len(table)
+            table.append(value)
+        return index[key]
+
+    rows: list[list] = []
+    for it in items:
+        kind = it["kind"]
+        target = it["target"]
+        if it["id"] != SEARCH_ID_PREFIX.get(kind, "sym:") + target:
+            raise ValueError(f"search item id {it['id']!r} does not follow its kind {kind!r}")
+        name = it["name"]
+        sub = it["sub"]
+        if sub == target:
+            sub_val = 0
+        elif kind not in SEARCH_ID_PREFIX and re.fullmatch(r".+:\d+", sub):
+            f, line = sub.rsplit(":", 1)
+            sub_val = [idx(files, 2, f), int(line)]
+        else:
+            sub_val = sub
+        short = it.get("shortName")
+        if short is None:
+            short_val = None
+        elif "::" not in short and (name == short or name.endswith("::" + short)) and (
+            name.rfind("::") == -1 or name.rfind("::") == len(name) - len(short) - 2
+        ):
+            short_val = 0
+        else:
+            short_val = short
+        row = [idx(kinds, 0, kind), idx(modules, 1, it["module"]), name, 0 if target == name else target, sub_val]
+        retail = it.get("retail")
+        if short_val is not None or retail:
+            row.append(short_val)
+        if retail:
+            row.append(retail)
+        rows.append(row)
+    return {"kinds": kinds, "modules": modules, "files": files, "rows": rows}
+
+
 class _UnionFind:
     def __init__(self):
         self.parent: dict[str, str] = {}
@@ -403,7 +482,7 @@ def assemble_model(
     # 1. Collect declarations, USR site signatures, references, bases, and direct includes
     decl_info: dict[tuple[str, str], dict] = {}
     usr_sigs: dict[str, dict[tuple[str, ...], set[str]]] = {}
-    ref_store: dict[tuple[str, tuple[str, ...]], set[str]] = {}
+    ref_store: dict[tuple[str, tuple[str, ...], str], set[str]] = {}
     usrinfo: dict[str, tuple[str, str]] = {}
     raw_bases: set[tuple[str, str, str, str, bool, str]] = set()
     direct_includes: dict[str, set[str]] = defaultdict(set)
@@ -443,7 +522,7 @@ def assemble_model(
         for usr, sig_list, wh_list in r.get("refs", ()):
             sig = tuple(f"{canon(_parse_loc(s)[0])}:{_parse_loc(s)[1]}:{_parse_loc(s)[2]}" for s in sig_list)
             norm_wh = [f"{canon(_parse_loc(w)[0])}:{_parse_loc(w)[1]}:{_parse_loc(w)[2]}" for w in wh_list]
-            ref_store.setdefault((usr, sig), set()).update(norm_wh)
+            ref_store.setdefault((usr, sig, mod), set()).update(norm_wh)
 
         for usr, dloc, name in r.get("usrinfo", ()):
             if usr not in usrinfo:
@@ -458,6 +537,12 @@ def assemble_model(
     # 2. Union-find over declaration sites per USR to split distinct same-USR entities across modules
     entities: dict[str, dict] = {}
     key_of: dict[tuple[str, str], str] = {}
+    # Declaration sites shared by the per-module entities of one function: (usr, site) -> {module: ekey}
+    shared_site_entities: dict[tuple[str, str], dict[str, str]] = {}
+
+    def site_module(site: str) -> str:
+        fr = files.get(_parse_loc(site)[0])
+        return fr.module if fr else ""
 
     for usr, sigmap in usr_sigs.items():
         sigs = [sg for sg in sigmap if sg]
@@ -500,7 +585,24 @@ def assemble_model(
                     groups[target] |= groups.pop(r_)
                     gproj[target] |= gproj.pop(r_)
 
-        ordered = sorted(groups.values(), key=lambda g: min(g))
+        # One function declared in a shared header and defined in two modules (the IServerImpl
+        # methods of rpclocal and RemoteServer) is one entity per defining module; each keeps
+        # the shared declarations.
+        kind_any = next((decl_info[(usr, x)]["kind"] for g in groups.values() for x in g if (usr, x) in decl_info), "")
+        split_groups: list[set[str]] = []
+        shared_sites: set[str] = set()
+        for g in groups.values():
+            def_sites = {x for x in g if decl_info.get((usr, x), {}).get("definition")}
+            def_mods = sorted({site_module(x) for x in def_sites})
+            if kind_any not in FUNCTION_KINDS or len(def_mods) < 2:
+                split_groups.append(g)
+                continue
+            shared = g - def_sites
+            shared_sites |= shared
+            for m in def_mods:
+                split_groups.append(shared | {x for x in def_sites if site_module(x) == m})
+
+        ordered = sorted(split_groups, key=lambda g: (min(g), sorted(g)))
         for idx, g in enumerate(ordered):
             ekey = usr if idx == 0 else f"{usr}|e{idx + 1}"
             recs = [decl_info[(usr, x)] for x in sorted(g) if (usr, x) in decl_info]
@@ -582,6 +684,17 @@ def assemble_model(
                 ent["linkage"] = ent["linkage"] or rr.get("linkage", 0)
                 key_of[(usr, w)] = ekey
             entities[ekey] = ent
+            if shared_sites and ent["definition"]:
+                d = ent["definition"]
+                def_mod = site_module(f"{d['file']}:{d['line']}:{d['col']}")
+                for w in g & shared_sites:
+                    shared_site_entities.setdefault((usr, w), {})[def_mod] = ekey
+
+    # A shared declaration site stands for the entity of the module that owns the declaring file.
+    for (usr, w), by_mod in shared_site_entities.items():
+        own = by_mod.get(site_module(w))
+        if own:
+            key_of[(usr, w)] = own
 
     # 3. Link parentKey for every entity
     for ekey, ent in entities.items():
@@ -610,8 +723,11 @@ def assemble_model(
             by_loc[(w, ent["name"])].add(ekey)
 
     refsets: dict[str, set[str]] = defaultdict(set)
-    for (usr, sig), wh in ref_store.items():
+    for (usr, sig, mod), wh in ref_store.items():
         ekey = key_of.get((usr, sig[0])) if sig else None
+        if sig and (usr, sig[0]) in shared_site_entities:
+            # A reference through the shared header binds to the module the reference is built in.
+            ekey = shared_site_entities[(usr, sig[0])].get(mod, ekey)
         if ekey is None:
             info = usrinfo.get(usr)
             if info:
@@ -1404,12 +1520,18 @@ def write_model_shards(
     file_guides = guides_by_file(guides_bundle["guides"]) if guides_bundle else {}
 
     sizes: dict[str, int] = {}
-    sizes["overview.json"] = dump_json(out_data_dir / "overview.json", model["overview"])
-    sizes["symbol_map.json"] = dump_json(out_data_dir / "symbol_map.json", model["symbolToModule"])
+    overview = dict(model["overview"])
+    overview["symbolBuckets"] = SYMBOL_BUCKETS
+    sizes["overview.json"] = dump_json(out_data_dir / "overview.json", overview)
+    stale_map = out_data_dir / "symbol_map.json"
+    if stale_map.is_file():
+        stale_map.unlink()
     sizes["retail_index.json"] = dump_json(out_data_dir / "retail_index.json", model["retailIndex"])
     sizes["ini_index.json"] = dump_json(out_data_dir / "ini_index.json", model["iniIndex"])
-    sizes["search_core.json"] = dump_json(out_data_dir / "search_core.json", model["searchCore"])
-    sizes["search_members.json"] = dump_json(out_data_dir / "search_members.json", model["searchMembers"])
+    sizes["search_core.json"] = dump_json(out_data_dir / "search_core.json", compact_search_items(model["searchCore"]))
+    sizes["search_members.json"] = dump_json(
+        out_data_dir / "search_members.json", compact_search_items(model["searchMembers"])
+    )
 
     mod_bytes = 0
     for mname, mdetail in model["moduleDetails"].items():
@@ -1439,12 +1561,14 @@ def write_model_shards(
                 out[k] = v
         return out
 
-    syms_by_mod: dict[str, dict[str, dict]] = defaultdict(dict)
-    for sid, sym in model["symbols"].items():
-        syms_by_mod[sym["module"]][sid] = compact_sym(sym)
+    syms_by_bucket: dict[int, dict[str, dict]] = defaultdict(dict)
+    for sid, sym in sorted(model["symbols"].items()):
+        syms_by_bucket[symbol_bucket(sid)][sid] = compact_sym(sym)
+    for old in symbols_dir.glob("*.json"):
+        old.unlink()
     sym_bytes = 0
-    for mname in model["moduleDetails"]:
-        sym_bytes += dump_json(symbols_dir / f"{mname}.json", syms_by_mod.get(mname, {}))
+    for bucket in range(SYMBOL_BUCKETS):
+        sym_bytes += dump_json(symbols_dir / f"{bucket}.json", syms_by_bucket.get(bucket, {}))
     sizes["symbols/*"] = sym_bytes
 
     # Per-file on-demand source + outline + clickable symbol spans

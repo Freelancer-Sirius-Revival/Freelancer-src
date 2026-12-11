@@ -12,6 +12,7 @@ import type {
   OverviewData,
   RetailIndex,
   SearchItem,
+  SearchShard,
   GuideDetail,
   GuideIndex,
   SymbolRecord,
@@ -37,8 +38,18 @@ export function loadOverview(): Promise<OverviewData> {
   return fetchJson<OverviewData>('overview.json');
 }
 
-export function loadSymbolMap(): Promise<Record<string, string>> {
-  return fetchJson<Record<string, string>>('symbol_map.json');
+/**
+ * The shard that holds a symbol: FNV-1a over the UTF-16 code units of the id, ASCII letters
+ * folded to lower case. The generator (model_builder.symbol_bucket) computes the same.
+ */
+export function symbolBucket(symbolId: string, buckets: number): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < symbolId.length; i++) {
+    let unit = symbolId.charCodeAt(i);
+    if (unit >= 65 && unit <= 90) unit += 32;
+    h = Math.imul(h ^ unit, 0x01000193) >>> 0;
+  }
+  return h % buckets;
 }
 
 export function loadModuleDetail(moduleName: string): Promise<ModuleDetail> {
@@ -84,27 +95,20 @@ function hydrateSymbol(raw: Partial<SymbolRecord>): SymbolRecord {
   };
 }
 
-export function loadModuleSymbols(moduleName: string): Promise<Record<string, Partial<SymbolRecord>>> {
-  return fetchJson<Record<string, Partial<SymbolRecord>>>(`symbols/${encodeURIComponent(moduleName)}.json`);
+function loadSymbolShard(bucket: number): Promise<Record<string, Partial<SymbolRecord>>> {
+  return fetchJson<Record<string, Partial<SymbolRecord>>>(`symbols/${bucket}.json`);
 }
 
 export async function loadSymbol(symbolId: string): Promise<SymbolRecord | null> {
-  const map = await loadSymbolMap();
-  let mod = map[symbolId];
-  if (!mod) {
-    // Fallback case-insensitive lookup
+  const overview = await loadOverview();
+  const shard = await loadSymbolShard(symbolBucket(symbolId, overview.symbolBuckets));
+  let raw: Partial<SymbolRecord> | undefined = shard[symbolId];
+  if (!raw) {
+    // The bucket ignores ASCII case, so an id that differs only in case is in the same shard.
     const low = symbolId.toLowerCase();
-    for (const [k, v] of Object.entries(map)) {
-      if (k.toLowerCase() === low) {
-        symbolId = k;
-        mod = v;
-        break;
-      }
-    }
+    const key = Object.keys(shard).find((k) => k.toLowerCase() === low);
+    raw = key ? shard[key] : undefined;
   }
-  if (!mod) return null;
-  const shard = await loadModuleSymbols(mod);
-  const raw = shard[symbolId];
   return raw ? hydrateSymbol(raw) : null;
 }
 
@@ -116,12 +120,39 @@ export function loadFileDetail(filePath: string): Promise<FileDetail> {
   return fetchJson<FileDetail>(`files/${encoded}.json`);
 }
 
+const SEARCH_ID_PREFIX: Record<string, string> = { module: 'mod:', file: 'file:', ini_key: 'ini:', ini_section: 'ini:' };
+
+/** Search items from the table rows written by the generator (model_builder.compact_search_items). */
+function expandSearchItems(shard: SearchShard): SearchItem[] {
+  const { kinds, modules, files, rows } = shard;
+  return rows.map(([kindIdx, moduleIdx, name, target, sub, shortName, retail]) => {
+    const kind = kinds[kindIdx];
+    const tgt = target === 0 ? name : target;
+    const item: SearchItem = {
+      id: (SEARCH_ID_PREFIX[kind] ?? 'sym:') + tgt,
+      kind,
+      name,
+      module: modules[moduleIdx],
+      sub: sub === 0 ? tgt : Array.isArray(sub) ? `${files[sub[0]]}:${sub[1]}` : sub,
+      target: tgt,
+    };
+    if (shortName === 0) {
+      const cut = name.lastIndexOf('::');
+      item.shortName = cut < 0 ? name : name.slice(cut + 2);
+    } else if (typeof shortName === 'string') {
+      item.shortName = shortName;
+    }
+    if (retail) item.retail = retail;
+    return item;
+  });
+}
+
 export function loadSearchCore(): Promise<SearchItem[]> {
-  return fetchJson<SearchItem[]>('search_core.json');
+  return fetchJson<SearchShard>('search_core.json').then(expandSearchItems);
 }
 
 export function loadSearchMembers(): Promise<SearchItem[]> {
-  return fetchJson<SearchItem[]>('search_members.json');
+  return fetchJson<SearchShard>('search_members.json').then(expandSearchItems);
 }
 
 export function loadRetailIndex(): Promise<RetailIndex> {

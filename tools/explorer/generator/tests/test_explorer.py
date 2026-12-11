@@ -16,8 +16,10 @@ from tools.explorer.generator.ini_extract import build_ini_index, extract_ini_ke
 from tools.explorer.generator.model_builder import (
     _sanitize_type_spelling,
     assemble_model,
+    compact_search_items,
     extract_file_header_doc,
     extract_symbol_doc_comment,
+    symbol_bucket,
     write_model_shards,
 )
 from tools.explorer.generator.projects import FileRecord, ModuleSpec, TranslationUnitSpec
@@ -70,6 +72,26 @@ def _sample_symbols():
             "body": [5, 12],
             "displayName": "DllMain(void*, unsigned long, void*)",
         },
+    }
+
+
+def _symbol_shard(out_dir: Path, symbol_id: str) -> dict:
+    """The written symbol shard that holds symbol_id."""
+    return json.loads((out_dir / "symbols" / f"{symbol_bucket(symbol_id)}.json").read_text(encoding="utf-8"))
+
+
+def _method_decl(key: str, where: str, definition: bool, parent_loc: str) -> dict:
+    return {
+        "key": key,
+        "name": key.rsplit("@", 1)[-1].split("#")[0],
+        "kind": "method",
+        "where": where,
+        "definition": definition,
+        "parent": "IServerImpl",
+        "parentKind": "class",
+        "parentUsr": "c:@S@IServerImpl",
+        "parentLoc": parent_loc,
+        "displayName": "FireWeapon(unsigned int)",
     }
 
 
@@ -903,6 +925,36 @@ void ReadDebrisArch(INIReader* reader)
             self.assertFalse(by_key["direct_key"]["occurrences"][0]["sectionInferred"])
 
 
+class TestShardFormats(unittest.TestCase):
+    def test_symbol_bucket_is_stable_and_case_folded(self):
+        # Values pinned against the UI's symbolBucket (web/src/lib/data.ts).
+        self.assertEqual(symbol_bucket("CEEngine"), symbol_bucket("ceengine"))
+        self.assertEqual(symbol_bucket("CEEngine"), 393878539 % 512)
+        self.assertEqual(symbol_bucket("rpclocal::IServerImpl::FireWeapon"), 179)
+        self.assertTrue(all(0 <= symbol_bucket(f"S{i}") < 512 for i in range(200)))
+
+    def test_compact_search_items(self):
+        items = [
+            {"id": "mod:Common", "kind": "module", "name": "Common", "module": "Common", "sub": "Shared runtime", "target": "Common"},
+            {"id": "file:src/A/B.cpp", "kind": "file", "name": "B.cpp", "module": "Common", "sub": "src/A/B.cpp", "target": "src/A/B.cpp"},
+            {"id": "sym:CShip::Fire", "kind": "method", "name": "CShip::Fire", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:12", "target": "CShip::Fire"},
+            {"id": "sym:CShip::Fire#2", "kind": "method", "name": "CShip::Fire(int)", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:14", "target": "CShip::Fire#2", "retail": "0x06261030"},
+        ]
+        out = compact_search_items(items)
+        self.assertEqual(out["kinds"], ["module", "file", "method"])
+        self.assertEqual(out["modules"], ["Common"])
+        self.assertEqual(out["files"], ["src/A/B.cpp"])
+        self.assertEqual(
+            out["rows"],
+            [
+                [0, 0, "Common", 0, "Shared runtime"],
+                [1, 0, "B.cpp", "src/A/B.cpp", 0],
+                [2, 0, "CShip::Fire", 0, [0, 12], 0],
+                [2, 0, "CShip::Fire(int)", "CShip::Fire#2", [0, 14], "Fire", "0x06261030"],
+            ],
+        )
+
+
 class TestModelBuilderUpgrades(unittest.TestCase):
     def _make_repo_with_explorer_meta(self, root: Path):
         exp = root / "tools/explorer"
@@ -1132,6 +1184,77 @@ struct CEEngine
             self.assertNotIn("(unnamed", sanitized)
             self.assertNotIn(":\\", sanitized)
 
+    def test_function_defined_in_two_modules_is_kept_per_module(self):
+        # rpclocal and RemoteServer both define the methods of the class in RPC/IServerImpl.h.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exp = self._make_repo_with_explorer_meta(root)
+            hdr = "src/include/RPC/IServerImpl.h"
+            local_cpp = "src/Network/RPCLocal/IServerImpl.cpp"
+            remote_cpp = "src/Network/RemoteServer/IServerImpl.cpp"
+            caller_cpp = "src/Network/RemoteServer/Connection.cpp"
+            for rel in (hdr, local_cpp, remote_cpp, caller_cpp):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("\n" * 40, encoding="utf-8")
+
+            def module(name: str) -> ModuleSpec:
+                return ModuleSpec(name, "G" + name, "dll", f"src/Network/{name}/{name}.vcxproj", f"src/Network/{name}",
+                                  "engine_core", name, False, False)
+
+            modules = {"rpclocal": module("rpclocal"), "RemoteServer": module("RemoteServer")}
+            files = {
+                hdr: FileRecord(hdr, "rpclocal", "include/RPC", 40, 40, True, False),
+                local_cpp: FileRecord(local_cpp, "rpclocal", "", 40, 40, False, False),
+                remote_cpp: FileRecord(remote_cpp, "RemoteServer", "", 40, 40, False, False),
+                caller_cpp: FileRecord(caller_cpp, "RemoteServer", "", 40, 40, False, False),
+            }
+            cls = {
+                "key": "c:@S@IServerImpl", "name": "IServerImpl", "kind": "class", "where": f"{hdr}:5:7",
+                "definition": True, "parent": "", "parentKind": "", "parentUsr": "", "parentLoc": "",
+            }
+            usr = "c:@S@IServerImpl@F@FireWeapon#i#"
+
+            def tu(mod: str, cpp: str) -> dict:
+                return {
+                    "module": mod,
+                    "directIncludes": [],
+                    "decls": [
+                        cls,
+                        _method_decl(usr, f"{hdr}:9:10", False, f"{hdr}:5:7"),
+                        _method_decl(usr, f"{cpp}:20:19", True, f"{hdr}:5:7"),
+                    ],
+                    "usrsig": [["c:@S@IServerImpl", [f"{hdr}:5:7"]], [usr, [f"{cpp}:20:19", f"{hdr}:9:10"]]],
+                    "refs": [],
+                    "usrinfo": [],
+                    "bases": [],
+                }
+
+            caller = {
+                "module": "RemoteServer",
+                "directIncludes": [],
+                "decls": [cls, _method_decl(usr, f"{hdr}:9:10", False, f"{hdr}:5:7")],
+                "usrsig": [["c:@S@IServerImpl", [f"{hdr}:5:7"]], [usr, [f"{hdr}:9:10"]]],
+                "refs": [[usr, [f"{hdr}:9:10"], [f"{caller_cpp}:30:5"]]],
+                "usrinfo": [],
+                "bases": [],
+            }
+            tu_results = [tu("rpclocal", local_cpp), tu("RemoteServer", remote_cpp), caller]
+            model = assemble_model(root, exp, modules, files, tu_results, {"totalTus": 3}, verbose=False)
+            syms = model["symbols"]
+
+            local = syms["rpclocal::IServerImpl::FireWeapon"]
+            remote = syms["RemoteServer::IServerImpl::FireWeapon"]
+            self.assertEqual(local["definition"]["file"], local_cpp)
+            self.assertEqual(remote["definition"]["file"], remote_cpp)
+            self.assertEqual(local["parentId"], "IServerImpl")
+            self.assertEqual(remote["parentId"], "IServerImpl")
+            self.assertEqual(
+                sorted(m["symbolId"] for m in syms["IServerImpl"]["methods"]),
+                ["RemoteServer::IServerImpl::FireWeapon", "rpclocal::IServerImpl::FireWeapon"],
+            )
+            self.assertEqual([u["file"] for u in remote["usedBy"]], [caller_cpp])
+            self.assertEqual(local["usedBy"], [])
+
     def test_static_include_resolution_for_guarded_headers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1319,7 +1442,7 @@ public:
             )
             self.assertEqual(file_json["retailOrigin"], "Common.dll, classes CEPower and CEEngine.")
 
-            sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
+            sym_shard = _symbol_shard(out_dir, "CEEngine")
             self.assertEqual(
                 sym_shard["CEEngine"]["docComment"],
                 "Engine equipment controller. Applies thrust each physics step.",
@@ -1424,7 +1547,7 @@ symbols: [CEEngine]
             file_json = json.loads((out_dir / "files" / (hdr + ".json")).read_text(encoding="utf-8"))
             self.assertEqual(file_json["guides"], [{"slug": "engine-guide", "title": "Engine Guide"}])
 
-            sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
+            sym_shard = _symbol_shard(out_dir, "CEEngine")
             self.assertEqual(
                 sym_shard["CEEngine"]["guides"],
                 [{"slug": "engine-guide", "title": "Engine Guide"}],
@@ -1662,7 +1785,7 @@ stage: s01
             self.assertIsNone(orig_frame["draws"][0]["stack"][0]["symbolId"])
 
             # Guide backlink attached to symbol resolved from stack / dominantCallers
-            sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
+            sym_shard = _symbol_shard(out_dir, "CEEngine::ApplyThrust")
             self.assertEqual(
                 sym_shard["CEEngine::ApplyThrust"]["guides"],
                 [{"slug": "frame-anatomy", "title": "Frame Anatomy"}],

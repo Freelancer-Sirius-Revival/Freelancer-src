@@ -62,6 +62,8 @@ export interface OverviewData {
   groups: Record<string, GroupInfo>;
   processes: ProcessInfo[];
   modules: OverviewModule[];
+  /** Number of symbols/<bucket>.json shards (data.ts, symbolBucket). */
+  symbolBuckets: number;
 }
 
 export interface SubsystemNode {
@@ -295,6 +297,18 @@ export interface SearchItem {
   sub: string;
   target: string;
   retail?: string;
+}
+
+/**
+ * A search shard as written: rows [kind, module, name, target, sub, shortName, retail] with
+ * kind, module and the file of a [file, line] sub as indexes into the tables; 0 marks a value
+ * derived from another column (see data.ts, expandSearchItems).
+ */
+export interface SearchShard {
+  kinds: string[];
+  modules: string[];
+  files: string[];
+  rows: [number, number, string, string | 0, string | 0 | [number, number], (string | 0 | null)?, string?][];
 }
 
 export interface RetailFunctionEntry {

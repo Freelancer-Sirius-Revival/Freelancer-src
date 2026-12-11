@@ -53,7 +53,7 @@ to: return 1;
 
 ## The request becomes a packet
 
-In multiplayer `IServer` is the remote stub of RemoteServer.dll: its `FireWeapon` in [[src/Network/RemoteServer/IServerImpl.cpp]] allocates a [[CFireWeaponPacket]] and pushes it to the server. The encoder packs the aim point into small, medium or full-size components and drops the count byte for a single hardpoint.
+In multiplayer `IServer` is the remote stub of RemoteServer.dll: its [[RemoteServer::IServerImpl::FireWeapon]] allocates a [[CFireWeaponPacket]] and pushes it to the server. The encoder packs the aim point into small, medium or full-size components and drops the count byte for a single hardpoint.
 
 :::excerpt CFireWeaponPacket::Encode
 from: stream.PutHeader\(\);

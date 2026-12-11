@@ -19,6 +19,8 @@ python -m tools.explorer.generator extract
 python -m tools.explorer.generator serve
 ```
 
+`extract` parses with MSVC-compatible arguments (`BASE_CLANG_ARGS` and `MSVC_TOLERANCE_ARGS` in `clang_extract.py`) and lists every translation unit that libclang does not parse cleanly; one named in `KNOWN_PARSE_ERRORS` is printed with its reason, any other as `NEW` with its first diagnostic.
+
 Optional `extract` flags:
 - `--jobs N`: set parallel libclang worker count (defaults to `cpu_count - 2`).
 - `--only Common,Server`: extract only a subset of modules for fast iteration.

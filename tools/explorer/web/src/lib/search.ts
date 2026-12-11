@@ -105,6 +105,7 @@ class ExplorerSearchEngine {
   private membersLoaded = false;
   private corePromise: Promise<void> | null = null;
   private membersPromise: Promise<void> | null = null;
+  private retailPromise: Promise<RetailIndex> | null = null;
   private retailIndex: RetailIndex | null = null;
 
   constructor() {
@@ -122,13 +123,29 @@ class ExplorerSearchEngine {
   async ensureCore(): Promise<void> {
     if (this.coreLoaded) return;
     if (!this.corePromise) {
-      this.corePromise = Promise.all([loadSearchCore(), loadRetailIndex()]).then(([items, retail]) => {
+      this.corePromise = loadSearchCore().then((items) => {
         this.ms.addAll(items);
-        this.retailIndex = retail;
         this.coreLoaded = true;
       });
     }
     return this.corePromise;
+  }
+
+  /** The retail address index, loaded on the first address query or the retail tab. */
+  ensureRetail(): Promise<RetailIndex> {
+    if (!this.retailPromise) {
+      this.retailPromise = loadRetailIndex().then(
+        (retail) => {
+          this.retailIndex = retail;
+          return retail;
+        },
+        (err) => {
+          this.retailPromise = null;
+          throw err;
+        },
+      );
+    }
+    return this.retailPromise;
   }
 
   async ensureMembers(): Promise<void> {
