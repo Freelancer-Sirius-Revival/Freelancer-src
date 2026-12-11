@@ -144,21 +144,21 @@ void SetGameOption(int index, int value)
 namespace
 {
     // Starts as 3; the writers are SetGameSessionFlags / AssignGameSessionFlags only.
-    unsigned g_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
+    unsigned s_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 } // namespace
 
 // Retail: 0x004c8120
 void SetGameSessionFlags(unsigned mask, bool set)
 {
     if (!set)
-        g_SessionFlags &= ~mask;
+        s_SessionFlags &= ~mask;
     else
-        g_SessionFlags |= mask;
+        s_SessionFlags |= mask;
 
     // The new word in the first dword of a 0x80-byte local, sent with
     // IServer::SetInterfaceState. The rest of the local is never written.
     unsigned char buffer[0x80];
-    memcpy(buffer, &g_SessionFlags, sizeof(g_SessionFlags));
+    memcpy(buffer, &s_SessionFlags, sizeof(s_SessionFlags));
     if (g_Server != nullptr)
         g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, 4);
 }
@@ -166,11 +166,11 @@ void SetGameSessionFlags(unsigned mask, bool set)
 // Retail: 0x004c8190
 void AssignGameSessionFlags(unsigned value)
 {
-    g_SessionFlags = value;
+    s_SessionFlags = value;
 }
 
 // Retail: 0x004c8110
 bool TestGameSessionFlags(unsigned mask)
 {
-    return (g_SessionFlags & mask) != 0;
+    return (s_SessionFlags & mask) != 0;
 }

@@ -14,22 +14,22 @@
 namespace
 {
     // The [mLootProps] records.
-    std::vector<FLootProps> g_LootProps;
+    std::vector<FLootProps> s_LootProps;
 
     unsigned int const ID_DEFAULT_COMMODITY = CreateID("default_commodity");
     unsigned int const ID_DEFAULT_EQUIPMENT = CreateID("default_equipment");
 
     // The [PhantomLoot] records.
-    std::vector<PhantomLoot> g_PhantomLoots;
+    std::vector<PhantomLoot> s_PhantomLoots;
 
     // Shared body of FindDefaultCommodityLootProps / FindDefaultEquipmentLootProps /
     // FindLootProps: linear scan.
     FLootProps* FindLootPropsByID(unsigned int id)
     {
-        for (int index = 0; index < (int)g_LootProps.size(); ++index)
+        for (int index = 0; index < (int)s_LootProps.size(); ++index)
         {
-            if (g_LootProps[index].Nickname.ID == id)
-                return &g_LootProps[index];
+            if (s_LootProps[index].Nickname.ID == id)
+                return &s_LootProps[index];
         }
         return nullptr;
     }
@@ -69,7 +69,7 @@ void __cdecl LoadLootProps(INIReader* reader)
             }
         }
 
-        g_LootProps.push_back(record);
+        s_LootProps.push_back(record);
     }
 }
 
@@ -113,7 +113,7 @@ void __cdecl LoadPhantomLoot(INIReader* reader)
             }
         }
 
-        g_PhantomLoots.push_back(record);
+        s_PhantomLoots.push_back(record);
     }
 }
 
@@ -138,8 +138,8 @@ FLootProps* __cdecl FindLootProps(unsigned int const* nickname)
 // Retail: 0x06f05440
 void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out)
 {
-    for (std::vector<PhantomLoot>::const_iterator it = g_PhantomLoots.begin();
-         it != g_PhantomLoots.end(); ++it)
+    for (std::vector<PhantomLoot>::const_iterator it = s_PhantomLoots.begin();
+         it != s_PhantomLoots.end(); ++it)
     {
         if (it->ToughnessMin > *toughness || it->ToughnessMax < *toughness)
             continue;

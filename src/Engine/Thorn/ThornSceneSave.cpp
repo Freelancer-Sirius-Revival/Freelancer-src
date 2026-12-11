@@ -29,19 +29,19 @@
 // Variables local to this file.
 namespace
 {
-    CI3DMathEngine* g_SpatialWriterMathEngine = nullptr; // Retained, never released.
+    CI3DMathEngine* s_SpatialWriterMathEngine = nullptr; // Retained, never released.
 } // namespace
 
 
 // Types and helpers local to this file.
 namespace
 {
-    static const char* const g_EntityTypeNames[] = {
+    static const char* const ENTITY_TYPE_NAMES[] = {
         "UNKNOWN_ENTITY", "COMPOUND",    "DEFORMABLE", "CAMERA",     "MONITOR",
         "LIGHT",          "SOUND",       "MARKER",     "HARDPOINT",  "SCENE",
         "SUB_SCENE",      "MOTION_PATH", "DELETED",    "PSYS"};
     // Spellings and order are the serializer/parser format.
-    static const char* const g_EventTypeNames[] = {
+    static const char* const EVENT_TYPE_NAMES[] = {
         "UNDEFINED_EVENT",          "START_MOTION",
         "START_SOUND",              "START_IK",
         "START_PATH_ANIMATION",     "ATTACH_ENTITY",
@@ -52,29 +52,29 @@ namespace
         "START_PSYS_PROP_ANIM",     "START_AUDIO_PROP_ANIM",
         "START_FOG_PROP_ANIM",      "START_REVERB_PROP_ANIM",
         "START_FLR_HEIGHT_ANIM",    "SUBTITLE"};
-    static const char* const g_AxisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
+    static const char* const AXIS_NAMES[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                              "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
 
     const char* EntityTypeName(int type)
     {
         if (type < 0 || type > THORN_ENTITY_PSYS)
-            return g_EntityTypeNames[0];
-        return g_EntityTypeNames[type];
+            return ENTITY_TYPE_NAMES[0];
+        return ENTITY_TYPE_NAMES[type];
     }
 
     const char* EventTypeName(int type)
     {
         if (type < 0 || type > THORN_EVENT_TYPE_MAX)
-            return g_EventTypeNames[0];
+            return EVENT_TYPE_NAMES[0];
         // The numeric ID is mapped to the table position first.
         static const int eventIDs[] = {0, 10, 3, 11, 6, 8, 4, 5, 7, 2, 9, 12, 1,
                                         13, 14, 15, 16, 17, 18, 19};
         for (int index = 0; index < 20; ++index)
         {
             if (eventIDs[index] == type)
-                return g_EventTypeNames[index];
+                return EVENT_TYPE_NAMES[index];
         }
-        return g_EventTypeNames[0];
+        return EVENT_TYPE_NAMES[0];
     }
 
     bool SpatialInSave(int type)
@@ -926,8 +926,8 @@ namespace
         }
         else if (entity->Type == THORN_ENTITY_SCENE || entity->Type == THORN_ENTITY_SUB_SCENE)
         {
-            buf->AppendStringValue(",\r\n\t\tup = %s", g_AxisNames[entity->SceneBlob[5]]);
-            buf->AppendStringValue(",\r\n\t\tfront = %s", g_AxisNames[entity->SceneBlob[6]]);
+            buf->AppendStringValue(",\r\n\t\tup = %s", AXIS_NAMES[entity->SceneBlob[5]]);
+            buf->AppendStringValue(",\r\n\t\tfront = %s", AXIS_NAMES[entity->SceneBlob[6]]);
             buf->AppendColor(",\r\n\t\tambient = {%d,%d,%d}",
                                reinterpret_cast<const int*>(entity->SceneBlob));
         }
@@ -1034,7 +1034,7 @@ namespace
             {
                 // As in the original, converts to a matrix and prints its
                 // first four values (column order) as q_orient.
-                CI3DMathEngine* const math = MathEngineCached(g_SpatialWriterMathEngine);
+                CI3DMathEngine* const math = MathEngineCached(s_SpatialWriterMathEngine);
                 Quaternion quat;
                 // Raw W/X/Y/Z, read after the lazy acquire.
                 std::memcpy(&quat, &packet->Rotation, sizeof(quat));
@@ -1058,7 +1058,7 @@ namespace
                 buf->AppendLiteral(", ");
             buf->AppendStringValue("%s = ", "axisrot");
             buf->AppendRawFloat("{%.6f, ", &packet->AxisRotAngle);
-            buf->AppendStringValue("%s}", g_AxisNames[packet->AxisRotAxis]);
+            buf->AppendStringValue("%s}", AXIS_NAMES[packet->AxisRotAxis]);
         }
         buf->AppendLiteral("}");
         SaveUseScriptDuration(buf, descriptor);
@@ -1230,8 +1230,8 @@ namespace
             buf->AppendRawFloat(", start_percent = %.6f", &packet->StartPercent);
             buf->AppendRawFloat(", stop_percent = %.6f", &packet->StopPercent);
             buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->LookAtUpAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->LookAtFrontAxis]);
+            buf->AppendStringValue(", up = %s", AXIS_NAMES[packet->LookAtUpAxis]);
+            buf->AppendStringValue(", front = %s", AXIS_NAMES[packet->LookAtFrontAxis]);
             SavePathAttachFlags(buf, descriptor, false);
             if (descriptor->EventFlags != 0)
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
@@ -1245,8 +1245,8 @@ namespace
         {
             const ThornAttachEventDesc* packet = static_cast<const ThornAttachEventDesc*>(descriptor);
             buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->UpAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->FrontAxis]);
+            buf->AppendStringValue(", up = %s", AXIS_NAMES[packet->UpAxis]);
+            buf->AppendStringValue(", front = %s", AXIS_NAMES[packet->FrontAxis]);
             if (packet->TargetPart != nullptr)
                 buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
             buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
@@ -1274,8 +1274,8 @@ namespace
             buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
                 : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
             buf->AppendRawFloat(", damping = %.6f", &packet->Damping);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->LookAtUpAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->LookAtFrontAxis]);
+            buf->AppendStringValue(", up = %s", AXIS_NAMES[packet->LookAtUpAxis]);
+            buf->AppendStringValue(", front = %s", AXIS_NAMES[packet->LookAtFrontAxis]);
             buf->AppendInteger(", point_at = %d", (int)packet->PointAt);
             buf->AppendInteger(", move_to = %d", (int)packet->MoveTo);
             buf->AppendRawFloat(", transition_duration = %.3f", &packet->TransitionDuration);

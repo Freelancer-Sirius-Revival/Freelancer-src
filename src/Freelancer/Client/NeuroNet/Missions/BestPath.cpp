@@ -29,20 +29,20 @@ std::map<unsigned, BestPath> g_BestPaths;
 namespace
 {
     // The docking solar of the last base a record named.
-    BaseWatcher g_BestPathBaseWatcher;
-    // The star system of g_BestPathBaseID (0 until Universe::GetBase answers).
-    unsigned g_BestPathBaseSystem = 0;
+    BaseWatcher s_BestPathBaseWatcher;
+    // The star system of s_BestPathBaseID (0 until Universe::GetBase answers).
+    unsigned s_BestPathBaseSystem = 0;
     // The base id the watcher was resolved for.
-    unsigned g_BestPathBaseID = 0;
-    // The client object database's solar list was searched for g_BestPathBaseID's solar.
-    unsigned char g_BestPathBaseSearched = 0;
+    unsigned s_BestPathBaseID = 0;
+    // The client object database's solar list was searched for s_BestPathBaseID's solar.
+    unsigned char s_BestPathBaseSearched = 0;
 
     // The first solar of the client object database's solar list whose docking base is
-    // g_BestPathBaseID becomes the watched object.
+    // s_BestPathBaseID becomes the watched object.
     // Retail: 0x004c5090
     void SearchBaseSolar()
     {
-        g_BestPathBaseSearched = 1;
+        s_BestPathBaseSearched = 1;
         int const solarKind = 2;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
@@ -53,9 +53,9 @@ namespace
             CEqObj* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CEqObj*>(obj);
-            if (solar->GetBase() == g_BestPathBaseID)
+            if (solar->GetBase() == s_BestPathBaseID)
             {
-                g_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
+                s_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
                 return;
             }
         }
@@ -66,24 +66,24 @@ namespace
     // is in the player's system. A base in another system returns the empty watcher at once.
     IObjRW* ResolveBaseObject(unsigned baseID)
     {
-        if (g_BestPathBaseID != baseID)
+        if (s_BestPathBaseID != baseID)
         {
-            g_BestPathBaseID = baseID;
-            g_BestPathBaseSystem = 0;
-            g_BestPathBaseWatcher.Set(nullptr);
-            g_BestPathBaseSearched = 0;
+            s_BestPathBaseID = baseID;
+            s_BestPathBaseSystem = 0;
+            s_BestPathBaseWatcher.Set(nullptr);
+            s_BestPathBaseSearched = 0;
             Universe::IBase* const base = Universe::GetBase(baseID);
             if (base != nullptr)
             {
-                g_BestPathBaseSystem = base->SystemID;
-                if (g_BestPathBaseSystem != GetPlayerStarSystemID())
-                    return WatchedObject(g_BestPathBaseWatcher);
+                s_BestPathBaseSystem = base->SystemID;
+                if (s_BestPathBaseSystem != GetPlayerStarSystemID())
+                    return WatchedObject(s_BestPathBaseWatcher);
                 SearchBaseSolar();
             }
         }
-        if (g_BestPathBaseSystem == GetPlayerStarSystemID() && g_BestPathBaseSearched == 0)
+        if (s_BestPathBaseSystem == GetPlayerStarSystemID() && s_BestPathBaseSearched == 0)
             SearchBaseSolar();
-        return WatchedObject(g_BestPathBaseWatcher);
+        return WatchedObject(s_BestPathBaseWatcher);
     }
 
     // The first FmtStr::TAG_BASE or FmtStr::TAG_REP_INSTANCE token of the record's marker.

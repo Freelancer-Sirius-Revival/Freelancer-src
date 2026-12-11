@@ -35,7 +35,7 @@ using CmnGoods::MallocCopy;
 // Helpers local to this file.
 namespace
 {
-    const char g_RoomDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
+    const char ROOM_DATA_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
 
     // The %s argument of ReadHotspotBlock's zoom_in / zoom_out errors: the original passes the
     // address of INIReader::GetName, not its result, so the message prints that function's
@@ -101,7 +101,7 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: a flashlight block has more than %d hardpoint and "
                   "setpoint lines; %s is left out\n",
-                  g_RoomDataSource, __LINE__, reader.GetFileName(), (int)LIGHT_SLOTS,
+                  ROOM_DATA_SOURCE, __LINE__, reader.GetFileName(), (int)LIGHT_SLOTS,
                   reader.GetValueString());
         }
         else if (reader.IsValue("hardpoint"))
@@ -267,7 +267,7 @@ void RoomData::ReadSetScript(char const* relPath)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Entity %s in hardpoint script %s does not have a "
                       "category.\nIt might be incorrectly marked as a reference.",
-                      g_RoomDataSource, 0x293, name, relPath);
+                      ROOM_DATA_SOURCE, 0x293, name, relPath);
                 continue;
             }
             // Category 0 is the room's main prop as well.
@@ -400,7 +400,7 @@ void RoomData::ReadFromINI(char const* relPath)
         }
         else if (reader.IsHeader("Cloud"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Cloud] is obsolete in %s", g_RoomDataSource,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Cloud] is obsolete in %s", ROOM_DATA_SOURCE,
                   0x7fe, fullPath);
         }
         else if (reader.IsHeader("Room_Sound") || reader.IsHeader("Sound"))
@@ -411,7 +411,7 @@ void RoomData::ReadFromINI(char const* relPath)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Fog] is obsolete in %s, fog settings should be in scripts",
-                  g_RoomDataSource, 0x807, fullPath);
+                  ROOM_DATA_SOURCE, 0x807, fullPath);
         }
         else if (reader.IsHeader("Camera"))
         {
@@ -424,21 +424,21 @@ void RoomData::ReadFromINI(char const* relPath)
         else if (reader.IsHeader("GoodsCartPlacement"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsCartPlacement] is obsolete in %s",
-                  g_RoomDataSource, 0x813, fullPath);
+                  ROOM_DATA_SOURCE, 0x813, fullPath);
         }
         else if (reader.IsHeader("RepairRobotPlacement"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RepairRobotPlacement] is obsolete in %s",
-                  g_RoomDataSource, 0x817, fullPath);
+                  ROOM_DATA_SOURCE, 0x817, fullPath);
         }
         else if (reader.IsHeader("GoodsPilePlacement"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsPilePlacement] is obsolete in %s",
-                  g_RoomDataSource, 0x81b, fullPath);
+                  ROOM_DATA_SOURCE, 0x81b, fullPath);
         }
         else if (reader.IsHeader("ShipPlacement"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x81f,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x81f,
                   "[ShipPlacement] is obsolete");
         }
         else if (reader.IsHeader("PlayerShipPlacement"))
@@ -452,17 +452,17 @@ void RoomData::ReadFromINI(char const* relPath)
         }
         else if (reader.IsHeader("MonitorPlacement"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x82b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x82b,
                   "[MonitorPlacement] is obsolete");
         }
         else if (reader.IsHeader("Effect"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x82f,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x82f,
                   "[Effect] is obsolete");
         }
         else if (reader.IsHeader("AvailableShip"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x833,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x833,
                   "[AvailableShip] is obsolete");
         }
         else if (reader.IsHeader("Hotspot"))
@@ -479,17 +479,17 @@ void RoomData::ReadFromINI(char const* relPath)
         }
         else if (reader.IsHeader("Billboard"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x843,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x843,
                   "[Billboard] is obsolete");
         }
         else if (reader.IsHeader("Light"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x847,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x847,
                   "[Light] is obsolete");
         }
         else if (reader.IsHeader("Lighting"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x84b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ROOM_DATA_SOURCE, 0x84b,
                   "[Lighting] is obsolete");
         }
     }
@@ -800,7 +800,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: mesh is obsolete in %s, use the setscript to specify the "
                   "room mesh\n",
-                  g_RoomDataSource, 0x3d7, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x3d7, reader->GetFileName());
         }
         else if ((reader->IsValue("animation") || reader->IsValue("animation_oneshot")) &&
                  AnimationCount >= ANIMATION_SLOTS)
@@ -810,7 +810,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Room] block has more than %d animation lines; %s is "
                   "left out\n",
-                  g_RoomDataSource, __LINE__, reader->GetFileName(), (int)ANIMATION_SLOTS,
+                  ROOM_DATA_SOURCE, __LINE__, reader->GetFileName(), (int)ANIMATION_SLOTS,
                   reader->GetValueString());
         }
         else if (reader->IsValue("animation"))
@@ -828,18 +828,18 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         else if (reader->IsValue("background_script"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: background_script is obsolete in %s, use scene\n",
-                  g_RoomDataSource, 0x3f5, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x3f5, reader->GetFileName());
         }
         else if (reader->IsValue("background_script_oneshot"))
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: background_script_oneshot is obsolete in %s, use scene\n",
-                  g_RoomDataSource, 0x3f9, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x3f9, reader->GetFileName());
         }
         else if (reader->IsValue("mission_vendor_type"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: mission_vendor_type is obsolete in %s\n",
-                  g_RoomDataSource, 0x3fd, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x3fd, reader->GetFileName());
         }
         else if (reader->IsValue("goodscart_script"))
         {
@@ -857,21 +857,21 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_fighter is obsolete in %s, use "
                   "goodscart_script\n",
-                  g_RoomDataSource, 0x410, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x410, reader->GetFileName());
         }
         else if (reader->IsValue("goodscart_script_elite"))
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_elite is obsolete in %s, use "
                   "goodscart_script\n",
-                  g_RoomDataSource, 0x414, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x414, reader->GetFileName());
         }
         else if (reader->IsValue("goodscart_script_freighter"))
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_freighter is obsolete in %s, use "
                   "goodscart_script\n",
-                  g_RoomDataSource, 0x418, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x418, reader->GetFileName());
         }
         else if (reader->IsValue("cutoff_shadow_z"))
         {
@@ -885,12 +885,12 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         else if (reader->IsValue("news_material"))
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: news_material is obsolete in %s\n",
-                  g_RoomDataSource, 0x427, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x427, reader->GetFileName());
         }
         else if (reader->IsValue("is_outside"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: is_outside is obsolete in %s\n",
-                  g_RoomDataSource, 0x42b, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x42b, reader->GetFileName());
         }
         else if (reader->IsValue("scene"))
         {
@@ -917,7 +917,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
                   "A value is longer than %d characters\n",
-                  g_RoomDataSource, __LINE__, reader->GetFileName(), (int)sizeof(values[0]) - 1);
+                  ROOM_DATA_SOURCE, __LINE__, reader->GetFileName(), (int)sizeof(values[0]) - 1);
             return;
         }
         strcpy(values[valueCount], reader->GetValueString(valueCount));
@@ -933,7 +933,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
               "Expecting: scene = ambient|traffic|once, script.thn, [priority]\n",
-              g_RoomDataSource, 0x38a, reader->GetFileName());
+              ROOM_DATA_SOURCE, 0x38a, reader->GetFileName());
         return;
     }
 
@@ -952,7 +952,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
     {
         type = AMBIENT_SCRIPT_TRAFFIC;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: traffic ambient is obsolete in room .ini %s\n",
-              g_RoomDataSource, 0x3a3, reader->GetFileName());
+              ROOM_DATA_SOURCE, 0x3a3, reader->GetFileName());
     }
     else if (CallDacomStricmp(typeName, "once") == 0)
     {
@@ -963,7 +963,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
               "Expecting: scene = ambient|traffic|once, script.thn\n",
-              g_RoomDataSource, 0x3ad, reader->GetFileName());
+              ROOM_DATA_SOURCE, 0x3ad, reader->GetFileName());
         return;
     }
 
@@ -990,15 +990,15 @@ void RoomData::ReadCameraBlock(INIReader* reader)
             MallocStrcpy(&CameraName, reader->GetValueString());
         else if (reader->IsValue("index"))
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
-                  g_RoomDataSource, 0x4d7, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x4d7, reader->GetFileName());
         else if (reader->IsValue("near_plane"))
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: near_plane is obsolete in %s, use a camera name\n",
-                  g_RoomDataSource, 0x4db, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x4db, reader->GetFileName());
         else if (reader->IsValue("far_plane"))
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: far_plane is obsolete in %s, use a camera name\n",
-                  g_RoomDataSource, 0x4df, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x4df, reader->GetFileName());
         else
             reader->GetFileName();
     }
@@ -1049,10 +1049,10 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
             MallocStrcpy(&startScript, reader->GetValueString());
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in in file %s is obsolete\n",
-                  g_RoomDataSource, 0x635, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x635, reader->GetFileName());
         else if (reader->IsValue("zoom_out"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out in file %s is obsolete\n",
-                  g_RoomDataSource, 0x639, reader->GetFileName());
+                  ROOM_DATA_SOURCE, 0x639, reader->GetFileName());
         else
             reader->GetFileName(); // called, result unused
     }
@@ -1061,7 +1061,7 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
     if (name == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: [CharacterPlacement] in file %s did not supply name\n",
-              g_RoomDataSource, 0x647, reader->GetFileName());
+              ROOM_DATA_SOURCE, 0x647, reader->GetFileName());
         MallocStrfree(&startScript);
         return;
     }
@@ -1082,7 +1082,7 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [CharacterPlacement] in file %s refers to setpoint %s which does "
               "not exist\n",
-              g_RoomDataSource, 0x656, reader->GetFileName(), name);
+              ROOM_DATA_SOURCE, 0x656, reader->GetFileName(), name);
 
     MallocStrfree(&name);
     MallocStrfree(&startScript);
@@ -1190,10 +1190,10 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         // %s is the address of INIReader::GetName (see INIReaderGetNameCode), as in the original.
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
-                  g_RoomDataSource, 0x6e7, INIReaderGetNameCode());
+                  ROOM_DATA_SOURCE, 0x6e7, INIReaderGetNameCode());
         else if (reader->IsValue("zoom_out"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
-                  g_RoomDataSource, 0x6eb, INIReaderGetNameCode());
+                  ROOM_DATA_SOURCE, 0x6eb, INIReaderGetNameCode());
         else if (reader->IsValue("room_switch"))
             button.RoomSwitch = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("virtual_room"))
@@ -1324,7 +1324,7 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: script %s calls for camera %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x557, scriptName, name, FilePath);
+              ROOM_DATA_SOURCE, 0x557, scriptName, name, FilePath);
     return found;
 }
 
@@ -1349,7 +1349,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
               "exist in room .ini = %s\n",
-              g_RoomDataSource, 0x578, scriptName, generic, FilePath);
+              ROOM_DATA_SOURCE, 0x578, scriptName, generic, FilePath);
     return found;
 }
 
@@ -1368,7 +1368,7 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x5a8, scriptName, name, FilePath);
+              ROOM_DATA_SOURCE, 0x5a8, scriptName, name, FilePath);
     return found;
 }
 
@@ -1393,7 +1393,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x5c8, scriptName, pattern, FilePath);
+              ROOM_DATA_SOURCE, 0x5c8, scriptName, pattern, FilePath);
     return found;
 }
 

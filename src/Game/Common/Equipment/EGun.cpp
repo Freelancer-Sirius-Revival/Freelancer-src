@@ -44,7 +44,7 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    const char g_CEGunSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEGun.cpp";
+    const char CE_GUN_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CEGun.cpp";
     const float DEG_TO_RAD = 0.017453292f;
     const float GUN_PI = 3.1415927f;
     const float GUN_TWO_PI = 6.2831855f;
@@ -214,7 +214,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     // No null guards on the owner chain.
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: ID(0x%X) Failed to get_joint_state() for gun.  Get Scott. ARCH(%s) FILE(%s)",
-          g_CEGunSource, 0x336, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetString(),
+          CE_GUN_SOURCE, 0x336, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetString(),
           m_Owner->m_Arch->DAArchetype.Value);
 }
 

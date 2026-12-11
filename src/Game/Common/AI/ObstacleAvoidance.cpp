@@ -35,8 +35,8 @@ namespace
 {
     // A 25-entry all-zero table that ObstacleAvoidance::Update shuffles once and nothing ever
     // reads; the only observable effect is the 50 rand() calls of the first tick.
-    unsigned g_AvoidIndexTable[25] = {};
-    unsigned g_AvoidIndexTableShuffled = 0;
+    unsigned s_AvoidIndexTable[25] = {};
+    unsigned s_AvoidIndexTableShuffled = 0;
 
     // The largest avoidance radius of an obstacle that is still flown around, and the part of
     // the radius added as margin.
@@ -67,7 +67,7 @@ namespace
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
 
     // A writable global (2.0f) that SteerTowardTarget reads.
-    float g_AvoidTurnGain = 2.0f;
+    float s_AvoidTurnGain = 2.0f;
 } // namespace
 
 // ============================================================================
@@ -235,18 +235,18 @@ namespace
     // One-time XOR shuffle of the all-zero, never-read table: 50 rand() calls on the first tick.
     void ShuffleIndexTableOnce()
     {
-        if (g_AvoidIndexTableShuffled != 0)
+        if (s_AvoidIndexTableShuffled != 0)
             return;
 
         for (int round = 0; round < 25; ++round)
         {
             int const a = (std::rand() * 25) >> 15;
             int const b = (std::rand() * 25) >> 15;
-            g_AvoidIndexTable[a] ^= g_AvoidIndexTable[b];
-            g_AvoidIndexTable[b] ^= g_AvoidIndexTable[a];
-            g_AvoidIndexTable[a] ^= g_AvoidIndexTable[b];
+            s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
+            s_AvoidIndexTable[b] ^= s_AvoidIndexTable[a];
+            s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
         }
-        g_AvoidIndexTableShuffled = 1;
+        s_AvoidIndexTableShuffled = 1;
     }
 
     // Walks the probe hits. A hit counts when it is a satellite, gate, station, non-targetable,
@@ -327,7 +327,7 @@ namespace
 
     // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
     // leaves, and a steering target that a ray from the nose hits on the way, Forward is turned
-    // toward the target by (1 - dot) * g_AvoidTurnGain, or the target direction is taken when
+    // toward the target by (1 - dot) * s_AvoidTurnGain, or the target direction is taken when
     // the two are nearly parallel; AvoidDirection and an AvoidPoint 1000 along it are set and
     // Active is left as it is. Otherwise Active is cleared. The branch is kept although it is
     // never taken.
@@ -373,7 +373,7 @@ namespace
         }
         else
         {
-            double const halfAngle = (1.0 - dot) * g_AvoidTurnGain * 0.5f;
+            double const halfAngle = (1.0 - dot) * s_AvoidTurnGain * 0.5f;
             heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
         }
 

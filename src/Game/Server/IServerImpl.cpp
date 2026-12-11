@@ -64,7 +64,7 @@ namespace
     // ElapseTime adds ReadDt() into, never reset; g_ServerTimeBase is the base a loaded game
     // or world file sets (Server_LoadSinglePlayerState, Server_LoadWorldState) and Startup
     // zeroes.
-    Timing::Delta g_TimingDelta;
+    Timing::Delta s_TimingDelta;
 } // namespace
 double g_ElapsedTimeAccum = 0.0;
 double g_ServerTimeBase = 0.0;
@@ -99,7 +99,7 @@ void Server_LoadSinglePlayerState(INIReader& reader) {
     }
     reader.SetState(saved);
     g_ServerTimeBase = time;
-    g_TimingDelta.Start();
+    s_TimingDelta.Start();
     ::Reputation::FreeFeelings();
     ::Reputation::LoadFeelings(reader);
     Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
@@ -127,7 +127,7 @@ namespace
 // Retail: 0x06d44b70
 bool IServerImpl::Startup(const StartupInfo& info) {
     g_ServerTimeBase = 0.0;             // the base only; g_ElapsedTimeAccum is not reset
-    g_TimingDelta.Start();
+    s_TimingDelta.Start();
     srand(timeGetTime());
     RefreshLoadingProgress();
     if (CreateID("Freelancer") == 0)
@@ -186,7 +186,7 @@ int IServerImpl::Update() {
 }
 
 void IServerImpl::ElapseTime(float dt) {
-    double realDt = g_TimingDelta.ReadDt();
+    double realDt = s_TimingDelta.ReadDt();
     if (realDt < 0.0) realDt = 0.0;
     g_ElapsedTimeAccum += realDt;
     Server_PhysicsUpdate(dt);
@@ -795,7 +795,7 @@ namespace
         }
         reader.SetState(saved);
         g_ServerTimeBase = time;
-        g_TimingDelta.Start();
+        s_TimingDelta.Start();
         ::Reputation::FreeFeelings();
         ::Reputation::LoadFeelings(reader);
         Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
@@ -844,10 +844,10 @@ extern "C" {
 // Variables local to this file.
 namespace
 {
-    HMODULE g_Instance = nullptr;
+    HMODULE s_Instance = nullptr;
 } // namespace
 
 BOOL WINAPI DllMain(HMODULE module, DWORD fdwReason, LPVOID reserved) {
-    if (fdwReason == DLL_PROCESS_ATTACH) { g_Instance = module; DisableThreadLibraryCalls(module); }
+    if (fdwReason == DLL_PROCESS_ATTACH) { s_Instance = module; DisableThreadLibraryCalls(module); }
     return TRUE;
 }

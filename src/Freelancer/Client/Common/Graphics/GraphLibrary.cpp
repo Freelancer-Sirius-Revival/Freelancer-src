@@ -21,16 +21,16 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_GraphLibraryCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
+    char const* const GRAPH_LIBRARY_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
 
     // How far below Max a clamped parameter stops.
     double const GRAPH_CLAMP_MARGIN = 0.001;
 
     // Initialised to 1 and only ever read: non-zero interpolates between the bracketing keys,
     // zero snaps to the nearer one.
-    unsigned char g_GraphInterpolate = 1;
+    unsigned char s_GraphInterpolate = 1;
 
-    std::list<CGraphData> g_GraphLibrary;
+    std::list<CGraphData> s_GraphLibrary;
 
     // The bracketing-key search shared by Evaluate and EvaluateColor. Every compare's
     // unordered outcome follows the original: a NaN x searches, and moves lo up.
@@ -59,7 +59,7 @@ namespace
             } while (hi - lo > 1);
         }
 
-        if (g_GraphInterpolate == 0)
+        if (s_GraphInterpolate == 0)
         {
             // Not farther from hi (or unordered) snaps both to hi.
             if (!((keys[hi].x - x) > (x - keys[lo].x)))
@@ -312,12 +312,12 @@ int CGraphData::Release()
 
     // Walk the library for the node holding `this`; erase runs the destructor and frees the
     // node.
-    for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
+    for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin(); it != s_GraphLibrary.end();
          ++it)
     {
         if (&*it == this)
         {
-            g_GraphLibrary.erase(it);
+            s_GraphLibrary.erase(it);
             return 0;
         }
     }
@@ -337,7 +337,7 @@ bool CGraphData::SetName(char const* newName)
 // Retail: 0x00419760
 IGraph* GraphLibraryFind(char const* name)
 {
-    for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
+    for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin(); it != s_GraphLibrary.end();
          ++it)
     {
         if (_stricmp(it->GetName(), name) == 0)
@@ -348,7 +348,7 @@ IGraph* GraphLibraryFind(char const* name)
         }
     }
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", g_GraphLibraryCpp,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", GRAPH_LIBRARY_CPP,
           0x1b3, name);
     return nullptr;
 }
@@ -459,8 +459,8 @@ int GraphLibraryLoad(char const* path)
                 }
 
                 bool duplicate = false;
-                for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin();
-                     it != g_GraphLibrary.end(); ++it)
+                for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin();
+                     it != s_GraphLibrary.end(); ++it)
                 {
                     if (_stricmp(it->GetName(), name) == 0)
                     {
@@ -473,9 +473,9 @@ int GraphLibraryLoad(char const* path)
                 {
                     {
                         CGraphData temp;
-                        g_GraphLibrary.push_back(temp);
+                        s_GraphLibrary.push_back(temp);
                     }
-                    CGraphData* const graph = &g_GraphLibrary.back();
+                    CGraphData* const graph = &s_GraphLibrary.back();
                     if (graph->SetName(name))
                     {
                         GraphDesc desc;
@@ -487,7 +487,7 @@ int GraphLibraryLoad(char const* path)
                         pointCount = 0;
                         continue;
                     }
-                    g_GraphLibrary.pop_back();
+                    s_GraphLibrary.pop_back();
                 }
 
                 MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", 0);
@@ -504,7 +504,7 @@ int GraphLibraryLoad(char const* path)
 void GraphLibraryShutdown()
 {
     // Release the head until it drops off the list (the library holds the last reference).
-    while (!g_GraphLibrary.empty())
-        g_GraphLibrary.front().Release();
-    g_GraphLibrary.clear();
+    while (!s_GraphLibrary.empty())
+        s_GraphLibrary.front().Release();
+    s_GraphLibrary.clear();
 }

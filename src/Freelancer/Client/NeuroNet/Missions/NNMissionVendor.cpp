@@ -47,19 +47,19 @@ MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
 // Helpers local to this file.
 namespace
 {
-    char const g_MissionVendorCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_MissionVendor.cpp";
-    char const g_NoMaterialInVendor[] = "%s(%d) : *** ERROR: Cannot find material %s in vendor\n";
-    char const g_VideoMaterialName[] = "MV_vidmaterial";
-    char const g_VideoTextureLibrary[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
-    char const g_VideoScreenMesh[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
-    char const g_HeadlineIconMesh[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
+    char const MISSION_VENDOR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_MissionVendor.cpp";
+    char const NO_MATERIAL_IN_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in vendor\n";
+    char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
+    char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
+    char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
+    char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
     // The tooltip ids of the seven icons, indexed by MissionVendorProperties::MissionClass.
-    int const g_MissionVendorIconIDs[7] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
+    int const MISSION_VENDOR_ICON_IDS[7] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
 
     // The seven paths Create stores into m_IconPaths, in that order.
-    char const* const g_MissionIconMeshes[7] = {
-        g_HeadlineIconMesh,
+    char const* const MISSION_ICON_MESHES[7] = {
+        HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroyinstall.3db",
         "Interface\\NeuroNet\\MissionVendor\\MV_missionassassinate.3db",
@@ -258,10 +258,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                             "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db", &position,
                             nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
     }
-    m_MaterialGroup = MiscUtilLoadMaterialLibrary(g_VideoScreenMesh);
+    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
     {
         Vector const position = {x + 0.364f, y + 0.288f, z};
-        CreateStaticControl("MissionVendorVideoScreen", g_VideoScreenMesh, &position, nullptr, &zero, 0,
+        CreateStaticControl("MissionVendorVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, 0,
                             0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
     }
     {
@@ -290,7 +290,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         sprintf(name, "MissionVendorSummaryIcon%d", row);
         {
             Vector const position = {rowPos[0] - 0.125f, rowPos[1], rowPos[2]};
-            m_SummaryIcons[row] = CreateStaticControl(name, g_HeadlineIconMesh, &position, nullptr, &zero, 0,
+            m_SummaryIcons[row] = CreateStaticControl(name, HEADLINE_ICON_MESH, &position, nullptr, &zero, 0,
                                                     0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
         }
         sprintf(name, "MissionVendorIconFrame%d", row);
@@ -361,7 +361,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
         Vector const half = {0.03f, 0.03f, 0.0f};
-        m_MissionIcon = CreateStaticControl("MissionVendorIcon", g_HeadlineIconMesh, &position, nullptr,
+        m_MissionIcon = CreateStaticControl("MissionVendorIcon", HEADLINE_ICON_MESH, &position, nullptr,
                                           &half, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     }
 
@@ -369,7 +369,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     m_IconPathCount = 7;
     m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
     for (int index = 0; index < 7; ++index)
-        m_IconPaths[index] = g_MissionIconMeshes[index];
+        m_IconPaths[index] = MISSION_ICON_MESHES[index];
 
     LoadOffers();
     RefreshRows();
@@ -431,7 +431,7 @@ void CNNMissionVendor::RefreshRows()
         if (offer.MissionClass < m_IconPathCount)
         {
             path = m_IconPaths[offer.MissionClass];
-            ids = g_MissionVendorIconIDs[offer.MissionClass];
+            ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
         }
         m_SummaryIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
@@ -518,16 +518,16 @@ void CNNMissionVendor::UpdateVideo()
     ResetVideo();
     m_VideoTexture.assign(texture, strlen(texture));
 
-    if (!m_VideoMaterial.Init(g_VideoMaterialName))
-        g_Fdump(FDUMP_ERROR, g_NoMaterialInVendor, g_MissionVendorCpp, 0x3af, g_VideoMaterialName);
-    m_VideoMaterial.Swap(m_VideoTexture.c_str(), g_VideoTextureLibrary);
+    if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
+        g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_VENDOR, MISSION_VENDOR_CPP, 0x3af, VIDEO_MATERIAL_NAME);
+    m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
 
     char const* path = m_IconPaths[0];
     int ids = 0;
     if (offer.MissionClass < m_IconPathCount)
     {
         path = m_IconPaths[offer.MissionClass];
-        ids = g_MissionVendorIconIDs[offer.MissionClass];
+        ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
     }
     m_MissionIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
     m_MissionIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);

@@ -200,11 +200,11 @@ namespace
 {
     // The sync tolerances CheckForSync scales by blendScale. The original reads each once and
     // never writes them.
-    double g_RemoteSyncPositionTolerance = 2.0;
-    double g_RemoteSyncOrientTolerance   = 0.5;
+    double s_RemoteSyncPositionTolerance = 2.0;
+    double s_RemoteSyncOrientTolerance   = 0.5;
 
     // The c:\flservertrace.txt handle Tracef keeps open for the life of the process.
-    FILE* g_RemotePhysTraceFile = nullptr;
+    FILE* s_RemotePhysTraceFile = nullptr;
 } // namespace
 
 // Nothing calls it; it exists only as an export.
@@ -233,13 +233,13 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     }
 
     // MP server: the handle is opened once and never closed.
-    if (g_RemotePhysTraceFile == nullptr)
-        g_RemotePhysTraceFile = fopen("c:\\flservertrace.txt", "wt");
+    if (s_RemotePhysTraceFile == nullptr)
+        s_RemotePhysTraceFile = fopen("c:\\flservertrace.txt", "wt");
     // Without the file the line is dropped; the next call tries to open it again.
-    if (g_RemotePhysTraceFile == nullptr)
+    if (s_RemotePhysTraceFile == nullptr)
         return;
-    fputs(buffer, g_RemotePhysTraceFile);
-    fflush(g_RemotePhysTraceFile);
+    fputs(buffer, s_RemotePhysTraceFile);
+    fflush(s_RemotePhysTraceFile);
 }
 
 // Member construction plus Reset. As in the original, m_Orientation, m_Unread2D0 and m_Logging
@@ -463,7 +463,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
         float const ez = position.z - tracked.z;
         // (Ey^2 + Ez^2) + Ex^2.
         double const posError = sqrt(((double)ey * ey + (double)ez * ez) + (double)ex * ex);
-        if (posError > g_RemoteSyncPositionTolerance * blendScale)
+        if (posError > s_RemoteSyncPositionTolerance * blendScale)
             forceSync = true;
     }
 
@@ -475,7 +475,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
         math->QuaternionToMatrix(basis, orientation);
 
         // One product reused for both axis tests.
-        double const axisThreshold = g_RemoteSyncOrientTolerance * blendScale;
+        double const axisThreshold = s_RemoteSyncOrientTolerance * blendScale;
 
         // Column 0 against the world-X dead-reckoner's m_TrackedPosition. (Xy^2 + Xz^2) + Xx^2.
         Vector const& axisXTracked = m_OrientAxisXDRV.GetTrackedPosition();

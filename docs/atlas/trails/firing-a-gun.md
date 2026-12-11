@@ -8,7 +8,7 @@ The player holds the fire key in space. The client fires its own guns at once an
 
 ## The fire key sets a latch
 
-Key commands reach the in-flight camera as events. `USER_FIRE_WEAPONS` sets `g_HUDFireHeld` while the key is down and marks the change, unless the mouse shows the arrow cursor of the interface.
+Key commands reach the in-flight camera as events. `USER_FIRE_WEAPONS` sets `s_HUDFireHeld` while the key is down and marks the change, unless the mouse shows the arrow cursor of the interface.
 
 :::excerpt CHUDCamera::OnEvent
 from: case USER_FIRE_WEAPONS:
@@ -20,7 +20,7 @@ to: break;
 [[CHUDCamera::Update]] fires while the latch is up. The first frame after the key changes fires every active launcher (a null list); later frames build a list of the active guns whose munition has no seeker, so holding the key does not empty the missile racks.
 
 :::excerpt CHUDCamera::Update
-from: if \(g_HUDFireChanged != 0\)
+from: if \(s_HUDFireChanged != 0\)
 to: firing->FireWeapons\(hardpointIDs
 :::
 

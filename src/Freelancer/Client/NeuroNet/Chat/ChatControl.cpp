@@ -48,22 +48,19 @@ namespace
     // The panel layout values, in the original's initializer order. Create reads only the
     // history width and the Broadcast and Private list positions and widths; the
     // g_ChatUnused values feed only the initializers after them.
-    float g_ChatHistoryWidth = 0.46f;
-    float g_ChatUnused4d4 = 0.8f * -0.5f;
-    float g_ChatUnused4d0 = g_ChatUnused4d4;
-    float g_ChatUnused4cc = (float)((double)0.6f * 0.7);
-    float g_ChatUnused4c8 = -0.45f;
-    float g_ChatUnused4c4 = (float)((double)0.46f +
-                                               (double)(-0.05f) -
-                                               (double)0.35f);
-    float g_ChatUnused4c0 = g_ChatUnused4c4;
-    float g_ChatUnused4bc = (float)(0.2 - (double)(g_ChatUnused4cc * 0.5f));
-    float g_ChatBroadcastWidth = 0.35f;
-    float g_ChatBroadcastX = -0.45f;
-    float g_ChatPrivateWidth = 0.35f;
-    float g_ChatPrivateX = -0.45f;
-    float g_ChatPrivateY = (float)((double)0.215f - 0.075 -
-                                              (double)0.03f);
+    float s_ChatHistoryWidth = 0.46f;
+    float s_ChatUnused4d4 = 0.8f * -0.5f;
+    float s_ChatUnused4d0 = s_ChatUnused4d4;
+    float s_ChatUnused4cc = (float)((double)0.6f * 0.7);
+    float s_ChatUnused4c8 = -0.45f;
+    float s_ChatUnused4c4 = (float)((double)0.46f + (double)(-0.05f) - (double)0.35f);
+    float s_ChatUnused4c0 = s_ChatUnused4c4;
+    float s_ChatUnused4bc = (float)(0.2 - (double)(s_ChatUnused4cc * 0.5f));
+    float s_ChatBroadcastWidth = 0.35f;
+    float s_ChatBroadcastX = -0.45f;
+    float s_ChatPrivateWidth = 0.35f;
+    float s_ChatPrivateX = -0.45f;
+    float s_ChatPrivateY = (float)((double)0.215f - 0.075 - (double)0.03f);
     // The history pane's height in the panel; its title sits 0.03 above it.
     float s_ChatHistoryY = 0.215f;
 
@@ -77,10 +74,10 @@ namespace
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
-    unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
+    unsigned const CHAT_HEADER_IDS[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
     // The private list's first four column edges.
-    float const g_ChatPrivateColumnEdges[4] = {0.0f, 0.086143f, 0.163329f, 0.234f};
-    wchar_t const g_ChatGap[] = L"  ";
+    float const CHAT_PRIVATE_COLUMN_EDGES[4] = {0.0f, 0.086143f, 0.163329f, 0.234f};
+    wchar_t const CHAT_GAP[] = L"  ";
 
     // The zero record both lists fall back to when a name has no player info.
     ChatPlayerInfo* ChatZeroPlayerInfo()
@@ -174,9 +171,9 @@ namespace
     typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
 
     // The comparators by sort column: ascending for a non-zero direction byte, descending for zero.
-    ChatCompareFn const g_ChatCompareAsc[4] = {ChatCompareNameAsc, ChatCompareGroupAsc,
+    ChatCompareFn const CHAT_COMPARE_ASC[4] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
-    ChatCompareFn const g_ChatCompareDesc[4] = {ChatCompareNameDesc, ChatCompareGroupDesc,
+    ChatCompareFn const CHAT_COMPARE_DESC[4] = {ChatCompareNameDesc, ChatCompareGroupDesc,
                                                 ChatCompareRankDesc, ChatCompareSystemDesc};
 
     // Retail: 0x004650f0
@@ -283,7 +280,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     // The headers have no debug fallback.
     for (unsigned column = 0; column < 4; ++column)
     {
-        if (LoadIDsIntoRdl(g_ChatHeaderIDs[column], m_Headers[column]))
+        if (LoadIDsIntoRdl(CHAT_HEADER_IDS[column], m_Headers[column]))
             RdlRemoveLastParagraph(m_Headers[column]);
     }
 
@@ -292,7 +289,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     {
         Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
-        m_HistoryDisplay->SetNormSize(g_ChatHistoryWidth, 0.335f);
+        m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
         m_HistoryDisplay->SetSnapshotGeneration(0);
         m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);
@@ -313,7 +310,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         UIPayloadTable payload;
-        payload.Right = g_ChatBroadcastWidth;
+        payload.Right = s_ChatBroadcastWidth;
         payload.Bottom = 0.05f;
         payload.Int5 = 2;
         payload.Int6 = 1;
@@ -322,7 +319,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     }
     if (m_BroadcastList != nullptr)
     {
-        Vector const attachOffset = {g_ChatBroadcastX, 0.215f, 0.0f};
+        Vector const attachOffset = {s_ChatBroadcastX, 0.215f, 0.0f};
         m_BroadcastList->SetAttachOffset(&attachOffset);
         m_BroadcastList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_BroadcastList->SetResizable(false, false);
@@ -338,7 +335,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         UIPayloadTable payload;
-        payload.Right = g_ChatPrivateWidth;
+        payload.Right = s_ChatPrivateWidth;
         payload.Bottom = 0.235f;
         payload.Int5 = 0xb;
         payload.Int6 = 4;
@@ -347,7 +344,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     }
     if (m_PrivateList != nullptr)
     {
-        Vector const attachOffset = {g_ChatPrivateX, g_ChatPrivateY, 0.0f};
+        Vector const attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
         m_PrivateList->SetAttachOffset(&attachOffset);
         m_PrivateList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_PrivateList->SetResizable(false, false);
@@ -367,7 +364,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         UIFastTableEdges edges;
         m_PrivateList->GetEdges(&edges);
         for (unsigned column = 0; column < 4; ++column)
-            edges.Cols[column] = g_ChatPrivateColumnEdges[column];
+            edges.Cols[column] = CHAT_PRIVATE_COLUMN_EDGES[column];
         m_PrivateList->SetEdges(&edges);
     }
 
@@ -383,7 +380,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     // The three titles sit 0.03 above their panels.
     {
-        Vector const attachOffset = {g_ChatBroadcastX, 0.03f + 0.215f, 0.0f};
+        Vector const attachOffset = {s_ChatBroadcastX, 0.03f + 0.215f, 0.0f};
         m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, 0.03f, &attachOffset, false);
         CRDLRefNode ref(m_BroadcastTitleText);
         m_BroadcastTitle->AppendNode(ref);
@@ -395,7 +392,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryTitle->AppendNode(ref);
     }
     {
-        Vector const attachOffset = {g_ChatPrivateX, 0.03f + g_ChatPrivateY, 0.0f};
+        Vector const attachOffset = {s_ChatPrivateX, 0.03f + s_ChatPrivateY, 0.0f};
         m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, 0.03f, &attachOffset, false);
         CRDLRefNode ref(m_PrivateTitleText);
         m_PrivateTitle->AppendNode(ref);
@@ -575,7 +572,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     RdlAppendClone(text, style);
                 }
                 {
-                    CTextNode gap(g_ChatGap, -1);
+                    CTextNode gap(CHAT_GAP, -1);
                     RdlAppendClone(text, gap);
                 }
                 if (enabled)
@@ -597,7 +594,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     RdlAppendClone(text, image);
                 }
                 {
-                    CTextNode gap(g_ChatGap, -1);
+                    CTextNode gap(CHAT_GAP, -1);
                     RdlAppendClone(text, gap);
                 }
                 RdlAppendCopy(text, *entry.Name);
@@ -815,7 +812,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
     // Sort the group block and the rest separately.
     ChatCompareFn const compare =
-        m_SortAscending[m_SortColumn] != 0 ? g_ChatCompareAsc[m_SortColumn] : g_ChatCompareDesc[m_SortColumn];
+        m_SortAscending[m_SortColumn] != 0 ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
     if (groupCount != 0)
         qsort(&entries[1], (size_t)groupCount, sizeof(ChatControlEntry), compare);
     if (otherCount != 0)

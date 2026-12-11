@@ -58,7 +58,7 @@ std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 namespace
 {
     // The heartbeat period; nothing changes it.
-    float g_SpaceSupportHeartbeat = 1.0f;
+    float s_SpaceSupportHeartbeat = 1.0f;
 
     // The reputation group of the Nomads, MakeID("fc_n_grp").
     unsigned int const NOMAD_GROUP_ID = 0x62e8;
@@ -85,11 +85,11 @@ namespace
     // A module-wide unique id taken at static initialisation. Only read by the timer case:
     // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so
     // it is ready before this dynamic initialiser runs.
-    unsigned int g_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
+    unsigned int s_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
 
     // Whether PrepareLoot has reported the missing default loot record of commodities
     // ([0]) and of equipment ([1]).
-    bool g_ReportedMissingDefaultLoot[2] = {false, false};
+    bool s_ReportedMissingDefaultLoot[2] = {false, false};
 
     struct CSpaceSupport : IDLL
     {
@@ -170,7 +170,7 @@ namespace
     }
 
     // The radius of the players whose worth scales a loot drop (PrepareLoot).
-    float g_SpaceSupportLootRadius = 5000.0f;
+    float s_SpaceSupportLootRadius = 5000.0f;
 
     // Retail: 0x06f5e550
     CContentShipBase* CSpaceSupport::PickFormationLeader(std::list<CContentShipBase*>* ships)
@@ -300,7 +300,7 @@ namespace
     CSpaceSupport::CSpaceSupport(unsigned int inControllerID)
     {
         g_SpaceSupportControllerID = inControllerID;
-        pub::Controller::SetHeartbeatInterval(g_SpaceSupportControllerID, g_SpaceSupportHeartbeat);
+        pub::Controller::SetHeartbeatInterval(g_SpaceSupportControllerID, s_SpaceSupportHeartbeat);
         InitGcs();
     }
 
@@ -375,11 +375,11 @@ namespace
         if (ship == nullptr)
             return;
 
-        // The players within g_SpaceSupportLootRadius of the ship.
+        // The players within s_SpaceSupportLootRadius of the ship.
         std::vector<CContentPlayerState*> players;
         Vector position;
         ship->GetPosition(&position);
-        system->FindPlayersNear(&position, &g_SpaceSupportLootRadius, &players);
+        system->FindPlayersNear(&position, &s_SpaceSupportLootRadius, &players);
 
         // Their worth summed in a float (rounded per player).
         float worth = 0.0f;
@@ -410,7 +410,7 @@ namespace
                         props = FindDefaultCommodityLootProps();
                     else
                         props = FindDefaultEquipmentLootProps();
-                    bool& reported = g_ReportedMissingDefaultLoot[commodity ? 0 : 1];
+                    bool& reported = s_ReportedMissingDefaultLoot[commodity ? 0 : 1];
                     if (props == nullptr && !reported)
                     {
                         reported = true;
@@ -859,22 +859,22 @@ namespace
     void CSpaceSupport::OnHeartbeat(float const* elapsed)
     {
         // Every system runs its NPC ship lives, then every system drops its flagged
-        // objects (both with the heartbeat period g_SpaceSupportHeartbeat, not the elapsed
+        // objects (both with the heartbeat period s_SpaceSupportHeartbeat, not the elapsed
         // time).
         std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
         for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
              it != systems->end(); ++it)
         {
-            it->second.UpdateNpcShipLives(g_SpaceSupportHeartbeat);
+            it->second.UpdateNpcShipLives(s_SpaceSupportHeartbeat);
         }
         for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
              it != systems->end(); ++it)
         {
-            it->second.DestroyFlaggedObjectsAwayFromPlayers(g_SpaceSupportHeartbeat);
+            it->second.DestroyFlaggedObjectsAwayFromPlayers(s_SpaceSupportHeartbeat);
         }
         UpdateDockQueues();
         LaunchQueuedShips();
-        OnHeartbeatReputation(g_SpaceSupportHeartbeat);
+        OnHeartbeatReputation(s_SpaceSupportHeartbeat);
         float deltaTime = *elapsed;
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
@@ -988,7 +988,7 @@ namespace
     {
         // The music timer cancels the player's music; any other timer goes to the faction
         // name queues and the message router.
-        if (timer->TimerID == g_SpaceSupportMusicTimerID)
+        if (timer->TimerID == s_SpaceSupportMusicTimerID)
         {
             pub::Audio::CancelMusic(timer->UserData);
             return;

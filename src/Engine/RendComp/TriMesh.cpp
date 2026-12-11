@@ -36,12 +36,12 @@ namespace
 {
     // The archetype's texcoord-0 stream, saved while a g_TriMesh instance with a UV0 track
     // draws.
-    RpVertexStream g_TriMeshSavedUV0;
+    RpVertexStream s_TriMeshSavedUV0;
 
     Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
 
     // The buffer TriMeshPluginReadProfile reads the "Tristrips" value into.
-    char g_TriMeshProfileValue[0x400];
+    char s_TriMeshProfileValue[0x400];
 
     Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
     {
@@ -68,26 +68,26 @@ namespace
             void* section = parser->OpenSection(g_NameTriMesh, 3);
             if (section != nullptr)
             {
-                if (parser->GetString(section, "Tristrips", g_TriMeshProfileValue,
-                                      sizeof(g_TriMeshProfileValue)) != 0)
+                if (parser->GetString(section, "Tristrips", s_TriMeshProfileValue,
+                                      sizeof(s_TriMeshProfileValue)) != 0)
                 {
                     const char tokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-                    const size_t span = std::strspn(g_TriMeshProfileValue, tokenChars);
+                    const size_t span = std::strspn(s_TriMeshProfileValue, tokenChars);
                     if (span != 0)
-                        g_TriMeshProfileValue[span] = '\0';
-                    if (_stricmp(g_TriMeshProfileValue, "true") == 0)
+                        s_TriMeshProfileValue[span] = '\0';
+                    if (_stricmp(s_TriMeshProfileValue, "true") == 0)
                         *flag = 1;
-                    else if (_stricmp(g_TriMeshProfileValue, "yes") == 0)
+                    else if (_stricmp(s_TriMeshProfileValue, "yes") == 0)
                         *flag = 1;
-                    else if (_stricmp(g_TriMeshProfileValue, "false") == 0)
+                    else if (_stricmp(s_TriMeshProfileValue, "false") == 0)
                         *flag = 0;
-                    else if (_stricmp(g_TriMeshProfileValue, "no") == 0)
+                    else if (_stricmp(s_TriMeshProfileValue, "no") == 0)
                         *flag = 0;
-                    else if (std::strchr(g_TriMeshProfileValue, 'x') != nullptr ||
-                             std::strchr(g_TriMeshProfileValue, 'X') != nullptr)
-                        *flag = (int)(std::strtoul(g_TriMeshProfileValue, nullptr, 16));
+                    else if (std::strchr(s_TriMeshProfileValue, 'x') != nullptr ||
+                             std::strchr(s_TriMeshProfileValue, 'X') != nullptr)
+                        *flag = (int)(std::strtoul(s_TriMeshProfileValue, nullptr, 16));
                     else
-                        *flag = MsvcrtAtoi(g_TriMeshProfileValue);
+                        *flag = MsvcrtAtoi(s_TriMeshProfileValue);
                 }
                 parser->CloseSection(section);
             }
@@ -304,7 +304,7 @@ public:
         unsigned long drawFlags = flags | 0xC;
         if (m_UVTrack != nullptr)
         {
-            g_TriMeshSavedUV0 = desc->Tex[0];
+            s_TriMeshSavedUV0 = desc->Tex[0];
             desc->Tex[0] = *m_UVTrack;
             drawFlags &= ~0x4ul;
         }
@@ -354,7 +354,7 @@ public:
         }
 
         if (m_UVTrack != nullptr)
-            desc->Tex[0] = g_TriMeshSavedUV0;
+            desc->Tex[0] = s_TriMeshSavedUV0;
         return 1;
     }
 

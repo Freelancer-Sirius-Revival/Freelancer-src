@@ -161,7 +161,7 @@ struct VmeshFvfChannel
 // Constants local to this file.
 namespace
 {
-    const VmeshFvfChannel g_FvfChannelTable[] = {
+    const VmeshFvfChannel FVF_CHANNEL_TABLE[] = {
         {MESH_CHANNEL_POSITION, 0xE, 0xC},
         {0x800, 0xC, 0x30},
         {MESH_CHANNEL_NORMAL, D3DFVF_NORMAL, 0xC},
@@ -171,7 +171,7 @@ namespace
     };
 
     const unsigned int FVF_CHANNEL_COUNT =
-        (unsigned int)(sizeof(g_FvfChannelTable) / sizeof(g_FvfChannelTable[0]));
+        (unsigned int)(sizeof(FVF_CHANNEL_TABLE) / sizeof(FVF_CHANNEL_TABLE[0]));
 } // namespace
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
@@ -179,7 +179,7 @@ bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
     bool present = false;
     for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
     {
-        const VmeshFvfChannel* entry = &g_FvfChannelTable[index];
+        const VmeshFvfChannel* entry = &FVF_CHANNEL_TABLE[index];
         if (channelID != entry->ChannelID)
             continue;
         if ((entry->FvfMask & D3DFVF_TEXCOUNT_MASK) == 0)
@@ -204,7 +204,7 @@ int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID)
         return offset;
     for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
     {
-        const VmeshFvfChannel* entry = &g_FvfChannelTable[index];
+        const VmeshFvfChannel* entry = &FVF_CHANNEL_TABLE[index];
         if (channelID == entry->ChannelID)
             break;
         if (VMeshChannelPresent(fvf, entry->ChannelID))
@@ -220,8 +220,8 @@ namespace
     {
         for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
         {
-            if (g_FvfChannelTable[index].ChannelID == channelID)
-                return (int)(g_FvfChannelTable[index].ElemBytes);
+            if (FVF_CHANNEL_TABLE[index].ChannelID == channelID)
+                return (int)(FVF_CHANNEL_TABLE[index].ElemBytes);
         }
         return 0;
     }
@@ -291,14 +291,14 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
 namespace
 {
     // Mesh data indexed by CRC.
-    std::map<unsigned long, VmeshData*> g_VmeshDataMap;
+    std::map<unsigned long, VmeshData*> s_VmeshDataMap;
 } // namespace
 
 // Retail: 0x06c2e720
 VmeshData* VMeshDataFind(const NameKey* key)
 {
-    std::map<unsigned long, VmeshData*>::iterator it = g_VmeshDataMap.find(key->CRC);
-    if (it == g_VmeshDataMap.end())
+    std::map<unsigned long, VmeshData*>::iterator it = s_VmeshDataMap.find(key->CRC);
+    if (it == s_VmeshDataMap.end())
         return nullptr;
     return it->second;
 }
@@ -312,7 +312,7 @@ namespace
     {
         if (data == nullptr)
             return false;
-        g_VmeshDataMap[data->CRC] = data;
+        s_VmeshDataMap[data->CRC] = data;
         return true;
     }
 
@@ -322,6 +322,6 @@ namespace
     {
         if (data == nullptr)
             return;
-        g_VmeshDataMap.erase(data->CRC);
+        s_VmeshDataMap.erase(data->CRC);
     }
 } // namespace

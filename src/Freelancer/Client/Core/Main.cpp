@@ -78,11 +78,11 @@ namespace
 {
     // The application name InstallClientCrashFilter hands Dr. Watson (0x80 wchar, the last one
     // forced to zero).
-    wchar_t g_CrashAppName[0x80];
+    wchar_t s_CrashAppName[0x80];
 
     // The '|'-separated list of files Dr. Watson attaches: OpenSpewLog puts the spew log path
     // here, AppendDxDiagReport appends the dxdiag report. 0x410 wchar.
-    wchar_t g_CrashReportFiles[0x410];
+    wchar_t s_CrashReportFiles[0x410];
 
     // Whether OpenSpewLog opens the spew log ([Log] spew_log), and its file name in the user's
     // local data folder ([Log] spew_file).
@@ -136,7 +136,7 @@ namespace
     }
 
     // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
-    // and, unless it timed out, append the report path to g_CrashReportFiles. Nothing without
+    // and, unless it timed out, append the report path to s_CrashReportFiles. Nothing without
     // [Crash] run_dxdiag.
     // Retail: 0x005a5390
     void AppendDxDiagReport()
@@ -165,14 +165,14 @@ namespace
 
         if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
         {
-            if (wcslen(g_CrashReportFiles) != 0)
-                wcscat(g_CrashReportFiles, L"|");
-            const size_t length = wcslen(g_CrashReportFiles);
-            MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, g_CrashReportFiles + length,
+            if (wcslen(s_CrashReportFiles) != 0)
+                wcscat(s_CrashReportFiles, L"|");
+            const size_t length = wcslen(s_CrashReportFiles);
+            MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, s_CrashReportFiles + length,
                                 (int)(0x410 - length));
             // Retail's terminator lands 0x104 wchar past the old end, not after the
             // appended text.
-            g_CrashReportFiles[length + 0x104] = L'\0';
+            s_CrashReportFiles[length + 0x104] = L'\0';
         }
         CloseHandle(processInfo.hProcess);
         CloseHandle(processInfo.hThread);
@@ -240,7 +240,7 @@ namespace
                                 info->ExceptionRecord->ExceptionAddress;
                             block->OfferFlags = 1;
                             block->LetRunFlags = 0x10;
-                            wcscpy(block->FormalAppName, g_CrashAppName);
+                            wcscpy(block->FormalAppName, s_CrashAppName);
                             strcpy(block->RegSubPath,
                                    "Microsoft\\PCHealth\\ErrorReporting\\DW");
                             strcpy(block->PidRegKey,
@@ -270,8 +270,8 @@ namespace
                                                 block->ModuleFileName, 0x104);
 
                             AppendDxDiagReport();
-                            memcpy(block->AdditionalFiles, g_CrashReportFiles,
-                                   wcslen(g_CrashReportFiles) * 2 + 2);
+                            memcpy(block->AdditionalFiles, s_CrashReportFiles,
+                                   wcslen(s_CrashReportFiles) * 2 + 2);
 
                             ErrorHandler::Deactivate();
 
@@ -352,8 +352,8 @@ namespace
     // Retail: 0x005a5910
     void InstallClientCrashFilter(const wchar_t* appName)
     {
-        wcsncpy(g_CrashAppName, appName, 0x80);
-        g_CrashAppName[0x7f] = L'\0';
+        wcsncpy(s_CrashAppName, appName, 0x80);
+        s_CrashAppName[0x7f] = L'\0';
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
@@ -454,8 +454,8 @@ namespace
     }
 
     // Writable char arrays (only RunEulaGate reads them), handed to EBUEula as-is.
-    char g_EulaFile[] = "..\\EULA.rtf";
-    char g_WarrantyFile[] = "..\\Warranty.rtf";
+    char s_EulaFile[] = "..\\EULA.rtf";
+    char s_WarrantyFile[] = "..\\Warranty.rtf";
 
     // EBUEula.dll's "EBUEula" export as RunEulaGate calls it: four arguments, an int result
     // tested for non-zero. EBUEula.dll is the third-party binary shipped in bin\ (not Digital
@@ -506,11 +506,11 @@ namespace
         }
 
         char* const warranty =
-            (GetFileAttributesA(g_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? g_WarrantyFile : nullptr;
+            (GetFileAttributesA(s_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? s_WarrantyFile : nullptr;
 
         // The registry key is the string g_FreelancerRegKey points to.
         int const result =
-            eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", g_EulaFile, warranty, 1);
+            eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", s_EulaFile, warranty, 1);
 
         FreeLibrary(eula);
         return result != 0;
@@ -624,7 +624,7 @@ namespace
         ShutdownClientSoundArch();
         ShutdownRenderMgr(false);
         // The original frees the PerfOptions std::list here. The decomp's
-        // registry is the static g_Options table (PerfOptions.cpp), so there is nothing to free.
+        // registry is the static s_Options table (PerfOptions.cpp), so there is nothing to free.
         if (Reputation::Vibe::Count() != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
@@ -776,7 +776,7 @@ void OpenSpewLog()
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
     if (ErrorHandler::NewLog(path, -1, 7, false, false) != nullptr)
-        MultiByteToWideChar(CP_UTF8, 0, path, -1, g_CrashReportFiles, 0x104);
+        MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, 0x104);
 }
 
 // Client/main.cpp WinMain.

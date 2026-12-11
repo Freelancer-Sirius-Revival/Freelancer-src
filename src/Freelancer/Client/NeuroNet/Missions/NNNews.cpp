@@ -54,21 +54,21 @@ CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
 // Helpers local to this file.
 namespace
 {
-    char const g_NewsVendorCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NewsVendor.cpp";
-    char const g_NoMaterialInNewsVendor[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
-    char const g_NoStringForGood[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
-    char const g_VideoMaterialName[] = "MV_vidmaterial";
-    char const g_VideoTextureLibrary[] = "Interface\\NeuroNet\\NewsVendor\\NewsVendor.txm";
-    char const g_VideoScreenMesh[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
-    char const g_HeadlineIconMesh[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
+    char const NEWS_VENDOR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NewsVendor.cpp";
+    char const NO_MATERIAL_IN_NEWS_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
+    char const NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
+    char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
+    char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\NewsVendor\\NewsVendor.txm";
+    char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
+    char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
     // The ticker's text style and the font whose character widths BuildTicker takes. Nothing
     // writes it.
-    char const* g_NewsTickerStyle = "NewsTicker";
+    char const* s_NewsTickerStyle = "NewsTicker";
 
     // The seven paths Create stores into m_IconPaths, in that order.
-    char const* const g_NewsIconMeshes[7] = {
-        g_HeadlineIconMesh,
+    char const* const NEWS_ICON_MESHES[7] = {
+        HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_worldnews.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missionlead.3db",
@@ -77,7 +77,7 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
     // The seven tooltip ids Create stores into m_IconIDs.
-    int const g_NewsIconIDs[7] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
+    int const NEWS_ICON_IDS[7] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
     // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
@@ -212,10 +212,10 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f, IDS_NEWS, FONT_ALIGN_CENTER,
                           0, 0);
     }
-    m_MaterialGroup = MiscUtilLoadMaterialLibrary(g_VideoScreenMesh);
+    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
     {
         Vector const position = {x + 0.364f, y + 0.24f, z};
-        CreateStaticControl("NewsVideoScreen", g_VideoScreenMesh, &position, nullptr, &zero, 0, 0, 0, 1,
+        CreateStaticControl("NewsVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, 0, 0, 0, 1,
                             1, 0, 1, 0, 0, 0, &zero);
     }
     {
@@ -237,7 +237,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         sprintf(name, "NewsHeadlineIcon%d", row);
         {
             Vector const position = {top[0] - 0.125f, rowY, top[2]};
-            m_HeadlineIcons[row] = CreateStaticControl(name, g_HeadlineIconMesh, &position, nullptr, &zero,
+            m_HeadlineIcons[row] = CreateStaticControl(name, HEADLINE_ICON_MESH, &position, nullptr, &zero,
                                                      0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
         }
         sprintf(name, "NewsHeadlineIconFrame%d", row);
@@ -275,14 +275,14 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     }
     {
         Vector const position = {x + 0.105f, y - 0.342f, z};
-        m_Ticker = CreateTextControl("NewsTicker", g_NewsTickerStyle, &position, nullptr, 1.35f, 0.03f,
+        m_Ticker = CreateTextControl("NewsTicker", s_NewsTickerStyle, &position, nullptr, 1.35f, 0.03f,
                                    2.7f, 0, FONT_ALIGN_START, 0, 0);
     }
     // Fixed x / y, the base's z.
     {
         Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
         Vector const half = {0.03f, 0.03f, 0.0f};
-        m_StoryIcon = CreateStaticControl("NewsStoryIcon", g_HeadlineIconMesh, &position, nullptr, &half, 0,
+        m_StoryIcon = CreateStaticControl("NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr, &half, 0,
                                         0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     }
     // The name goes through the buffer first, as in the original.
@@ -304,9 +304,9 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     m_IconPathCount = 7;
     m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
     for (int index = 0; index < 7; ++index)
-        m_IconPaths[index] = g_NewsIconMeshes[index];
+        m_IconPaths[index] = NEWS_ICON_MESHES[index];
     for (int index = 0; index < 7; ++index)
-        m_IconIDs[index] = g_NewsIconIDs[index];
+        m_IconIDs[index] = NEWS_ICON_IDS[index];
 
     LoadNews();
     BuildTicker();
@@ -473,9 +473,9 @@ void CNNNews::ShowSelected()
             m_VideoTexture = nullptr;
             m_VideoMaterial.Reset();
             MallocStrcpy(&m_VideoTexture, texture);
-            if (!m_VideoMaterial.Init(g_VideoMaterialName))
-                g_Fdump(FDUMP_ERROR, g_NoMaterialInNewsVendor, g_NewsVendorCpp, 0x426, g_VideoMaterialName);
-            m_VideoMaterial.Swap(m_VideoTexture, g_VideoTextureLibrary);
+            if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
+                g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, NEWS_VENDOR_CPP, 0x426, VIDEO_MATERIAL_NAME);
+            m_VideoMaterial.Swap(m_VideoTexture, VIDEO_TEXTURE_LIBRARY);
         }
 
         // Not shown or hidden here.
@@ -543,7 +543,7 @@ void CNNNews::BuildTicker()
             {
                 IDString goodName; // the good's nickname id
                 goodName.ID = good->ID;
-                g_Fdump(FDUMP_WARNING, g_NoStringForGood, g_NewsVendorCpp, 0x35f, good->IDsName,
+                g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, NEWS_VENDOR_CPP, 0x35f, good->IDsName,
                       goodName.GetString());
             }
             // wcslen is taken again every pass, as in the original.
@@ -568,7 +568,7 @@ void CNNNews::BuildTicker()
     m_TickerText = _wcsdup(tickerBuffer);
     m_TickerLength = (int)wcslen(m_TickerText);
     m_TickerWidths = static_cast<int*>(::operator new((size_t)m_TickerLength * 4));
-    FindMenuFontImp(g_NewsTickerStyle)->GetCharWidths(m_TickerText, -1, m_TickerWidths);
+    FindMenuFontImp(s_NewsTickerStyle)->GetCharWidths(m_TickerText, -1, m_TickerWidths);
 
     TickerShow(0, 0.0f);
 }

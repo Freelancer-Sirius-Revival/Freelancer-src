@@ -136,7 +136,7 @@ namespace
     // terminates both explicitly.
     // ===========================================================================
 
-    LoginInfo g_StaticLoginInfo;
+    LoginInfo s_StaticLoginInfo;
 
     bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
                       unsigned int argCount) {
@@ -163,14 +163,14 @@ namespace
             &packet.Wire;
         // wcsncpy pads with NULs up to the count. The original never clears the static; bytes
         // not overwritten keep their initial zeros.
-        wcsncpy(g_StaticLoginInfo.AccountName, wire->AccountName, 0x28);
-        wcsncpy(g_StaticLoginInfo.Password, wire->Password, 0x10);
+        wcsncpy(s_StaticLoginInfo.AccountName, wire->AccountName, 0x28);
+        wcsncpy(s_StaticLoginInfo.Password, wire->Password, 0x10);
         // A byte store into CreateFlag; its upper three bytes stay as they were.
-        *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
+        *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
         // The original's two explicit terminator stores.
-        g_StaticLoginInfo.AccountName[0x27] = 0;
-        g_StaticLoginInfo.Password[0x0f] = 0;
-        server->Login(g_StaticLoginInfo, sessionID);
+        s_StaticLoginInfo.AccountName[0x27] = 0;
+        s_StaticLoginInfo.Password[0x0f] = 0;
+        server->Login(s_StaticLoginInfo, sessionID);
         return true;
     }
 
@@ -815,7 +815,7 @@ namespace
     // ch3 0x39 CREATENEWCHAR -- IServer::CreateNewCharacter. As with LOGIN, the receiver
     // fills a file-static CreateCharacterInfo and passes its address.
     // ===========================================================================
-    CreateCharacterInfo g_StaticCreateCharacterInfo;
+    CreateCharacterInfo s_StaticCreateCharacterInfo;
 
     bool MarshalCreateNewCharacter(CClientCreateNewCharacterPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
@@ -837,12 +837,12 @@ namespace
         const PayloadClientCreateNewChar& wire = packet.Wire;
         // Retail quirk: unbounded wcscpy into the static's Name, no clearing; the four dwords
         // stored after it overwrite whatever a long name spilled into them.
-        wcscpy(g_StaticCreateCharacterInfo.Name, wire.Name);
-        g_StaticCreateCharacterInfo.FactionID = wire.FactionID;
-        g_StaticCreateCharacterInfo.BaseID = wire.BaseID;
-        g_StaticCreateCharacterInfo.PackageID = wire.PackageID;
-        g_StaticCreateCharacterInfo.PilotID = wire.PilotID;
-        server->CreateNewCharacter(g_StaticCreateCharacterInfo, sessionID);
+        wcscpy(s_StaticCreateCharacterInfo.Name, wire.Name);
+        s_StaticCreateCharacterInfo.FactionID = wire.FactionID;
+        s_StaticCreateCharacterInfo.BaseID = wire.BaseID;
+        s_StaticCreateCharacterInfo.PackageID = wire.PackageID;
+        s_StaticCreateCharacterInfo.PilotID = wire.PilotID;
+        server->CreateNewCharacter(s_StaticCreateCharacterInfo, sessionID);
         return true;
     }
 
@@ -950,12 +950,12 @@ namespace
     // The six debug-only channel-3 types. Retail registers them but release has no sender; the
     // dispatcher answers each with an FDUMP naming retail's source file and line.
     // ===========================================================================
-    const char* const g_ServerPacketHandlerFile =
+    const char* const SERVER_PACKET_HANDLER_FILE =
         "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp";
 
     // A DACOM FDUMP at error severity; the format has no trailing newline.
     bool ReportDebugPacket(int line, const char* message) {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ServerPacketHandlerFile, line, message);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SERVER_PACKET_HANDLER_FILE, line, message);
         return false;
     }
 

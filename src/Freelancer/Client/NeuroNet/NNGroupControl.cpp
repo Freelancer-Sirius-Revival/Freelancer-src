@@ -35,7 +35,7 @@ CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
 // Types and helpers local to this file.
 namespace
 {
-    const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
+    const char NN_CHAT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
 
     // The group channel's record: HandleInviteMessage reads it, SetProperty and
     // NNGroupSendWireMessage build it for SubmitChat.
@@ -47,7 +47,7 @@ namespace
 
     // m_BtnLeave's X. The original keeps it in a variable nothing writes, so it is 0.0f, where the
     // other button coordinates are constants.
-    float g_GroupBtnLeaveX = 0.0f;
+    float s_GroupBtnLeaveX = 0.0f;
 
     // The clock()/1000*1000 stamp.
     int GroupNowMsRounded()
@@ -58,7 +58,7 @@ namespace
 
     void GroupNotice(int line, char const* message)
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_NNChatCpp, line, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", NN_CHAT_CPP, line, message);
     }
 
     // One text of Create's table: an optional CStyleNode clone pushed first, then the IDS text
@@ -243,9 +243,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
         (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
     }
-    // m_BtnLeave: half extents {0.089, 0.021} at {g_GroupBtnLeaveX, -0.1}.
+    // m_BtnLeave: half extents {0.089, 0.021} at {s_GroupBtnLeaveX, -0.1}.
     {
-        Vector const position = {g_GroupBtnLeaveX, -0.1f, 0.0f};
+        Vector const position = {s_GroupBtnLeaveX, -0.1f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
         CRichTextWireButtonControl* const leave =
             CreateRichTextWireButtonControl(

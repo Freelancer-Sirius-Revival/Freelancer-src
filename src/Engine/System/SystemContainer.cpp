@@ -26,15 +26,15 @@ namespace
     const unsigned long REGISTER_PRIORITY = 0x40000000;
     const int LOAD_COMPONENTS_LINE = 0x123;
 
-    const char g_ComponentName[] = "SystemContainer";
-    const char g_SystemSection[] = "System";
-    const char g_StatusOk[] = "[OK]";
-    const char g_StatusFailed[] = "[FAILED]";
-    const char g_EmptyExtra[] = "";
-    const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
-    const char g_SourcePath[] =
+    const char COMPONENT_NAME[] = "SystemContainer";
+    const char SYSTEM_SECTION[] = "System";
+    const char STATUS_OK_TEXT[] = "[OK]";
+    const char STATUS_FAILED_TEXT[] = "[FAILED]";
+    const char EMPTY_EXTRA[] = "";
+    const char LOAD_FORMAT[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
+    const char SOURCE_PATH[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
-    const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
+    const char FDUMP_PREFIX[] = "%s(%d) : NOTICE:General:%s";
     const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer
 } // namespace
@@ -288,7 +288,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
     IProfileParser* parser = nullptr;
     if (g_Dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(&parser)) == GR_OK)
     {
-        void* section = parser->OpenSection(g_SystemSection, 3);
+        void* section = parser->OpenSection(SYSTEM_SECTION, 3);
         if (section != nullptr)
         {
             char line[LINE_BUFFER_SIZE];
@@ -340,20 +340,20 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 if (g_Dacom->CreateInstance(&desc,
                                            reinterpret_cast<void**>(&node->Object)) != GR_OK)
                 {
-                    status = g_StatusFailed;
+                    status = STATUS_FAILED_TEXT;
                     ReleaseNodeInner(node);
                     delete node;
                 }
                 else
                 {
-                    status = g_StatusOk;
+                    status = STATUS_OK_TEXT;
                     LinkAndProbeNode(node);
                 }
 
                 char scratch[FDUMP_SCRATCH_SIZE];
-                g_Fdump((int)FDUMP_NOTICE, g_FdumpPrefix, g_SourcePath, LOAD_COMPONENTS_LINE,
-                      FormatFdumpText(scratch, g_LoadFormat, desc.InterfaceName,
-                                   desc.Value != nullptr ? desc.Value : g_EmptyExtra, status));
+                g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, SOURCE_PATH, LOAD_COMPONENTS_LINE,
+                      FormatFdumpText(scratch, LOAD_FORMAT, desc.InterfaceName,
+                                   desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
             }
 
             if (m_Aggregated == 0)
@@ -481,7 +481,7 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
 // Retail: 0x06f110e0
 Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
 {
-    if (desc->Value != nullptr && strcmp(desc->Value, g_ComponentName) == 0)
+    if (desc->Value != nullptr && strcmp(desc->Value, COMPONENT_NAME) == 0)
         return GR_GENERIC;
     if (desc->Outer != nullptr)
     {
@@ -492,7 +492,7 @@ Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
     return GR_OK;
 }
 
-CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_ComponentName) {}
+CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
 // Retail: 0x06f118a0
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc, void** instance)
@@ -536,7 +536,7 @@ namespace
         CSystemContainerFactory* factory = new (std::nothrow) CSystemContainerFactory();
         if (factory == nullptr)
             return;
-        dacom->RegisterComponent(factory, g_ComponentName, reinterpret_cast<void*>(REGISTER_PRIORITY));
+        dacom->RegisterComponent(factory, COMPONENT_NAME, reinterpret_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
     }
 } // namespace

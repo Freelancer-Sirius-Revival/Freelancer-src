@@ -47,7 +47,7 @@ unsigned char g_InternetServerList = 1;
 // Helpers local to this file.
 namespace
 {
-    char const g_LoginMgrSource[] = "E:\\FL\\Scratch\\Source\\Client\\LoginMgr.cpp";
+    char const LOGIN_MGR_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\LoginMgr.cpp";
 
     // m_LoginStatus until the server answers a login; no LoginStatus value of the server.
     constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
@@ -724,7 +724,7 @@ int CLoginMgr::Connect(bool disconnectFirst)
     char address[0x400];
     if (SinglePlayer())
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_LoginMgrSource, 0x15f,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", LOGIN_MGR_SOURCE, 0x15f,
               "Starting single player game.\n");
         SetupSinglePlayer();        // its result is not read
         sprintf(address, "%s", "localpass");
@@ -738,7 +738,7 @@ int CLoginMgr::Connect(bool disconnectFirst)
         _snprintf(notice, sizeof(notice) - 1, "MP Connect: Server %S, IP %S\n",
                   m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
         notice[sizeof(notice) - 1] = '\0';
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_LoginMgrSource, 0x165, notice);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", LOGIN_MGR_SOURCE, 0x165, notice);
 
         size_t const room = sizeof(address) - 1;
         int written = _snprintf(address, room, "tcpip, %S:", m_CurrentServer.Address.c_str());

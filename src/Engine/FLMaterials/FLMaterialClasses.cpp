@@ -18,109 +18,109 @@ namespace
 {
 
     // RS/TSS table: start state/type in [0].
-    const unsigned long g_GlassTss0[] = {
+    const unsigned long GLASS_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long g_GlassTss1[] = {
+    const unsigned long GLASS_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_GlassRs[] = {
+    const unsigned long GLASS_RS[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
 
-    const unsigned long g_HUDIconRsOpaque[] = {
+    const unsigned long HUD_ICON_RS_OPAQUE[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-    const unsigned long g_HUDIconRsBlend[] = {
+    const unsigned long HUD_ICON_RS_BLEND[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    // The same values as g_GlassTss1.
-    const unsigned long g_HUDAnimTss1[] = {
+    // The same values as GLASS_TSS1.
+    const unsigned long HUD_ANIM_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const unsigned long g_NomadRs[] = {
+    const unsigned long NOMAD_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_NomadTss0[] = {
+    const unsigned long NOMAD_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long g_NomadTssTail[] = {
+    const unsigned long NOMAD_TSS_TAIL[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const unsigned long g_WireRsBlend[] = {
+    const unsigned long WIRE_RS_BLEND[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_WireRsPlain[] = {
+    const unsigned long WIRE_RS_PLAIN[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-    const unsigned long g_WireTss0[] = {
+    const unsigned long WIRE_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const unsigned long g_CloakTss[] = {
+    const unsigned long CLOAK_TSS[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_CloakRsBlend[] = {
+    const unsigned long CLOAK_RS_BLEND[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_CloakRsPlain[] = {
+    const unsigned long CLOAK_RS_PLAIN[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
 
-    const unsigned long g_EngineGlowTss[] = {
+    const unsigned long ENGINE_GLOW_TSS[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_EngineGlowRs[] = {
+    const unsigned long ENGINE_GLOW_RS[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
 
-    const unsigned long g_ExclusionTss0[] = {
+    const unsigned long EXCLUSION_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long g_ExclusionTss1[] = {
+    const unsigned long EXCLUSION_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_ExclusionRs[] = {
+    const unsigned long EXCLUSION_RS[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
-    const unsigned long g_PlanetTss0[] = {
+    const unsigned long PLANET_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long g_PlanetTss1[] = {
+    const unsigned long PLANET_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_PlanetRsBlend[] = {
+    const unsigned long PLANET_RS_BLEND[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_PlanetRsPlain[] = {
+    const unsigned long PLANET_RS_PLAIN[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
 
-    unsigned char g_EnvMapGlassGuard = 0;
-    unsigned long g_EnvMapGlassCRC = 0;
+    unsigned char s_EnvMapGlassGuard = 0;
+    unsigned long s_EnvMapGlassCRC = 0;
     // Does nothing; registered as an exit callback at the first CRC use.
     // Retail: 0x066f6320
     void FlmDestroyEnvMapGlassCRC() {}
 
-    const unsigned long g_EnvMapTss0[] = {
+    const unsigned long ENV_MAP_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_EnvMapTss1[] = {
+    const unsigned long ENV_MAP_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const unsigned long g_ShadowTss1[] = {
+    const unsigned long SHADOW_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
@@ -170,20 +170,20 @@ namespace
         FlmMaterialParamDesc Entry;
         bool Constructed;
     };
-    FlmWireParameterState g_FlmWireParameters = {};
-    FlmWireParameterState g_FlmWire2Parameters = {};
+    FlmWireParameterState s_FlmWireParameters = {};
+    FlmWireParameterState s_FlmWire2Parameters = {};
 
     // Exit callbacks of the one-entry Wire and Wire2 tables.
     // Retail: 0x066fba30
     void FlmDestroyWireParameters()
     {
-        g_FlmWireParameters.Entry.Reset();
+        s_FlmWireParameters.Entry.Reset();
     }
 
     // Retail: 0x066fc7f0
     void FlmDestroyWire2Parameters()
     {
-        g_FlmWire2Parameters.Entry.Reset();
+        s_FlmWire2Parameters.Entry.Reset();
     }
 
     const void* FlmColorizeParamsBase(bool cloak)
@@ -346,7 +346,7 @@ namespace
     const double NOMAD_HALF = 0.5;
     const unsigned long NOMAD_COLOR_LO = 0x000AEAF5;
     const unsigned long NOMAD_COLOR_HI = 0x000AFFE6;
-    CI3DMathEngine* g_NomadMath = nullptr;
+    CI3DMathEngine* s_NomadMath = nullptr;
 
     unsigned long NomadLockFvf(unsigned long stage)
     {
@@ -382,10 +382,10 @@ namespace
     // Retail: 0x066f9500
     void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out)
     {
-        if (g_NomadMath == nullptr)
-            g_NomadMath = Create3DMathEngine();
+        if (s_NomadMath == nullptr)
+            s_NomadMath = Create3DMathEngine();
         Transform combined;
-        g_NomadMath->MulTransform(combined, *view, *world);
+        s_NomadMath->MulTransform(combined, *view, *world);
         *out = combined;
     }
 
@@ -394,10 +394,10 @@ namespace
         Transform combined;
         NomadComposeViewWorld(world, view, &combined);
         // Tests the cached math engine again after the multiply, as the original does.
-        if (g_NomadMath == nullptr)
-            g_NomadMath = Create3DMathEngine();
+        if (s_NomadMath == nullptr)
+            s_NomadMath = Create3DMathEngine();
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
-        g_NomadMath->InverseRotate(*outLight, combined, minusZ);
+        s_NomadMath->InverseRotate(*outLight, combined, minusZ);
     }
 
     // A destination cursor into locked vertex memory.
@@ -622,7 +622,7 @@ namespace
     }
 
     // Restore the shared material render-state table after the draw.
-    const unsigned long g_EnvGlassDrawTailRs[] = {
+    const unsigned long ENV_GLASS_DRAW_TAIL_RS[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
@@ -664,10 +664,10 @@ namespace
     const float WIRE_EDGE_QUAD_HALF_OFFSET = 0.005f;
 
     // Counters of the Wire and Wire2 IMesh edge-draw paths; nothing in this module reads them.
-    unsigned long g_WireLockFailCount = 0;
-    unsigned long g_WireDrawAttemptCount = 0;
-    unsigned long g_Wire2LockFailCount = 0;
-    unsigned long g_Wire2DrawAttemptCount = 0;
+    unsigned long s_WireLockFailCount = 0;
+    unsigned long s_WireDrawAttemptCount = 0;
+    unsigned long s_Wire2LockFailCount = 0;
+    unsigned long s_Wire2DrawAttemptCount = 0;
 
     struct MeshEdgeArrays
     {
@@ -785,15 +785,15 @@ namespace
             // The results are ignored; a failed query leaves probe at its start value.
             if (probe == 1)
             {
-                PipelineApplyTssTable(pipeline, stage, g_EnvMapTss0);
-                PipelineApplyTssTable(pipeline, stage + 1, g_EnvMapTss1);
+                PipelineApplyTssTable(pipeline, stage, ENV_MAP_TSS0);
+                PipelineApplyTssTable(pipeline, stage + 1, ENV_MAP_TSS1);
                 pipeline->SetTextureStageTexture((int)stage, (void*)(envMapResolvedHandle));
                 pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
                 pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
                 pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
             }
         }
-        PipelineApplyRsTable(pipeline, g_EnvGlassDrawTailRs);
+        PipelineApplyRsTable(pipeline, ENV_GLASS_DRAW_TAIL_RS);
         FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
                         flags);
         return (Genresult)(count);
@@ -856,7 +856,7 @@ namespace
         if (pass1 < 0)
             return pass1;
 
-        PipelineApplyRsTable(pipeline, g_EnvGlassDrawTailRs);
+        PipelineApplyRsTable(pipeline, ENV_GLASS_DRAW_TAIL_RS);
 
         return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
                               indexSpan, flags);
@@ -870,7 +870,7 @@ unsigned char FlmWireColorByte(float component)
 
 void* FlmWireColorDescBase(bool wire2)
 {
-    FlmWireParameterState& state = wire2 ? g_FlmWire2Parameters : g_FlmWireParameters;
+    FlmWireParameterState& state = wire2 ? s_FlmWire2Parameters : s_FlmWireParameters;
     if (!state.Constructed)
     {
         state.Constructed = true;
@@ -993,17 +993,17 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
             PipelineDrawPrimitiveVB(pipeline, wire2 ? D3DPT_TRIANGLELIST : D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
                 lockOut.Listing.BaseVertex, validVertexCount, nullptr);
         if (wire2)
-            ++g_Wire2DrawAttemptCount;
+            ++s_Wire2DrawAttemptCount;
         else
-            ++g_WireDrawAttemptCount;
+            ++s_WireDrawAttemptCount;
     }
     else if (wire2)
     {
-        ++g_Wire2LockFailCount;
+        ++s_Wire2LockFailCount;
     }
     else
     {
-        ++g_WireLockFailCount;
+        ++s_WireLockFailCount;
     }
     MeshFinalizeIteration(mesh);
     return GR_OK;
@@ -1206,8 +1206,8 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
         // No candidate: texture-block-driven TSS setup instead.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, g_CloakTss);
-        PipelineApplyTssTable(m_Pipeline, 1, g_CloakTss);
+        PipelineApplyTssTable(m_Pipeline, 0, CLOAK_TSS);
+        PipelineApplyTssTable(m_Pipeline, 1, CLOAK_TSS);
     }
 
     m_Material.Diffuse.a = base;
@@ -1215,12 +1215,12 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
     if ((double)base < CLOAK_COLORIZE_THRESHOLD)
     {
         m_AlphaBlend = 1;
-        PipelineApplyRsTable(m_Pipeline, g_CloakRsBlend);
+        PipelineApplyRsTable(m_Pipeline, CLOAK_RS_BLEND);
     }
     else
     {
         m_AlphaBlend = 0;
-        PipelineApplyRsTable(m_Pipeline, g_CloakRsPlain);
+        PipelineApplyRsTable(m_Pipeline, CLOAK_RS_PLAIN);
     }
     return GR_OK;
 }
@@ -1368,8 +1368,8 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         // Only this branch binds our texture/TSS.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, g_CloakTss);
-        PipelineApplyTssTable(m_Pipeline, 1, g_CloakTss);
+        PipelineApplyTssTable(m_Pipeline, 0, CLOAK_TSS);
+        PipelineApplyTssTable(m_Pipeline, 1, CLOAK_TSS);
     }
     else
     {
@@ -1419,7 +1419,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
     PipelineApplyRsTable(m_Pipeline, (double)opacity < CLOAK_COLORIZE_THRESHOLD
-        ? g_CloakRsBlend : g_CloakRsPlain);
+        ? CLOAK_RS_BLEND : CLOAK_RS_PLAIN);
     return GR_OK;
 }
 
@@ -1474,8 +1474,8 @@ Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
-    PipelineApplyTssTable(m_Pipeline, 0, g_EngineGlowTss);
-    PipelineApplyRsTable(m_Pipeline, g_EngineGlowRs);
+    PipelineApplyTssTable(m_Pipeline, 0, ENGINE_GLOW_TSS);
+    PipelineApplyRsTable(m_Pipeline, ENGINE_GLOW_RS);
     m_Pipeline->SetMaterial(&m_Material);
     return GR_OK;
 }
@@ -1549,13 +1549,13 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
         }
         else
         {
-            if ((g_EnvMapGlassGuard & 1) == 0)
+            if ((s_EnvMapGlassGuard & 1) == 0)
             {
-                g_EnvMapGlassGuard |= 1;
-                g_EnvMapGlassCRC = DACOM_CRC::GetCRC32("GlassMaterial");
+                s_EnvMapGlassGuard |= 1;
+                s_EnvMapGlassCRC = DACOM_CRC::GetCRC32("GlassMaterial");
                 std::atexit(FlmDestroyEnvMapGlassCRC);
             }
-            m_EnvMapFlag = DACOM_CRC::GetCRC32(candidate->ClassName()) == g_EnvMapGlassCRC;
+            m_EnvMapFlag = DACOM_CRC::GetCRC32(candidate->ClassName()) == s_EnvMapGlassCRC;
             candidate->Bind(context);
         }
         if (m_EnvMapFlag != 0)
@@ -1620,8 +1620,8 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
         if (probe != 1)
             return GR_OK;
     }
-    PipelineApplyTssTable(m_Pipeline, stage, g_EnvMapTss0);
-    PipelineApplyTssTable(m_Pipeline, stage + 1, g_EnvMapTss1);
+    PipelineApplyTssTable(m_Pipeline, stage, ENV_MAP_TSS0);
+    PipelineApplyTssTable(m_Pipeline, stage + 1, ENV_MAP_TSS1);
     PipelineSetTextureStageTexture(m_Pipeline, stage, m_EnvMapResolvedHandle);
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
     PipelineSetRenderState(m_Pipeline, D3DRS_LOCALVIEWER, TRUE);
@@ -1670,9 +1670,9 @@ Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext* /*Contex
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_ExclusionTss0);
-    PipelineApplyTssTable(m_Pipeline, 1, g_ExclusionTss1);
-    PipelineApplyRsTable(m_Pipeline, g_ExclusionRs);
+    PipelineApplyTssTable(m_Pipeline, 0, EXCLUSION_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 1, EXCLUSION_TSS1);
+    PipelineApplyRsTable(m_Pipeline, EXCLUSION_RS);
     return GR_OK;
 }
 
@@ -1708,9 +1708,9 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_GlassTss0);
-    PipelineApplyTssTable(m_Pipeline, 1, g_GlassTss1);
-    PipelineApplyRsTable(m_Pipeline, g_GlassRs);
+    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
+    PipelineApplyRsTable(m_Pipeline, GLASS_RS);
     return GR_OK;
 }
 
@@ -1737,8 +1737,8 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_GlassTss0);
-    PipelineApplyTssTable(m_Pipeline, 1, g_GlassTss1);
+    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
         MaterialSubmitContext* submit = context;
@@ -1753,9 +1753,9 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     // Unordered follows opaque when bAlphaBlend is clear, like equal/greater.
     if (!((double)(GetDiffuseAlpha()) < 1.0) && m_AlphaBlend == 0)
-        PipelineApplyRsTable(m_Pipeline, g_HUDIconRsOpaque);
+        PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_OPAQUE);
     else
-        PipelineApplyRsTable(m_Pipeline, g_HUDIconRsBlend);
+        PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_BLEND);
     return GR_OK;
 }
 
@@ -1873,11 +1873,11 @@ void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
 Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_StageCounter = 0;
-    PipelineApplyRsTable(m_Pipeline, g_NomadRs);
+    PipelineApplyRsTable(m_Pipeline, NOMAD_RS);
     PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, m_StageCounter, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(m_StageCounter, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, m_StageCounter, g_NomadTss0);
+    PipelineApplyTssTable(m_Pipeline, m_StageCounter, NOMAD_TSS0);
     m_StageCounter += 1;
     if (m_SecondTexture != 0)
     {
@@ -1893,7 +1893,7 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
         PipelineSetTextureStageState(m_Pipeline, m_StageCounter, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
         m_StageCounter += 1;
     }
-    PipelineApplyTssTable(m_Pipeline, m_StageCounter, g_NomadTssTail);
+    PipelineApplyTssTable(m_Pipeline, m_StageCounter, NOMAD_TSS_TAIL);
     return GR_OK;
 }
 
@@ -1976,12 +1976,12 @@ Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_PlanetTss0);
-    PipelineApplyTssTable(m_Pipeline, 1, g_PlanetTss1);
+    PipelineApplyTssTable(m_Pipeline, 0, PLANET_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 1, PLANET_TSS1);
     if (m_AlphaBlend != 0)
-        PipelineApplyRsTable(m_Pipeline, g_PlanetRsBlend);
+        PipelineApplyRsTable(m_Pipeline, PLANET_RS_BLEND);
     else
-        PipelineApplyRsTable(m_Pipeline, g_PlanetRsPlain);
+        PipelineApplyRsTable(m_Pipeline, PLANET_RS_PLAIN);
     if (m_MatAnim == nullptr)
         return GR_OK;
 
@@ -2090,8 +2090,8 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     if (stage == 1)
     {
         IRenderPipeline* tablePipeline = m_Pipeline;
-        for (unsigned long index = 0; g_ShadowTss1[index] != 0; index += 2)
-            tablePipeline->SetTextureStageState(1, g_ShadowTss1[index], g_ShadowTss1[index + 1]);
+        for (unsigned long index = 0; SHADOW_TSS1[index] != 0; index += 2)
+            tablePipeline->SetTextureStageState(1, SHADOW_TSS1[index], SHADOW_TSS1[index + 1]);
     }
     m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
@@ -2343,11 +2343,11 @@ Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if ((double)m_WireColorA < WIRE_BLEND_THRESHOLD)
-        PipelineApplyRsTable(m_Pipeline, g_WireRsBlend);
+        PipelineApplyRsTable(m_Pipeline, WIRE_RS_BLEND);
     else
-        PipelineApplyRsTable(m_Pipeline, g_WireRsPlain);
+        PipelineApplyRsTable(m_Pipeline, WIRE_RS_PLAIN);
     PipelineSetTextureStageTexture(m_Pipeline, 0, 0);
-    PipelineApplyTssTable(m_Pipeline, 0, g_WireTss0);
+    PipelineApplyTssTable(m_Pipeline, 0, WIRE_TSS0);
     return GR_OK;
 }
 
@@ -2484,9 +2484,9 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_GlassTss0);
-    PipelineApplyTssTable(m_Pipeline, 1, g_HUDAnimTss1);
-    PipelineApplyRsTable(m_Pipeline, m_AlphaBlend != 0 ? g_HUDIconRsBlend : g_HUDIconRsOpaque);
+    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 1, HUD_ANIM_TSS1);
+    PipelineApplyRsTable(m_Pipeline, m_AlphaBlend != 0 ? HUD_ICON_RS_BLEND : HUD_ICON_RS_OPAQUE);
     if (m_MatAnim == nullptr)
         return GR_OK;
 

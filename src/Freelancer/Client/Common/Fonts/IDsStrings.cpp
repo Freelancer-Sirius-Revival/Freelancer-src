@@ -24,7 +24,7 @@
 namespace
 {
     // The ids resource DLLs. An ids value's high word indexes it.
-    std::vector<HMODULE> g_IDsModules;
+    std::vector<HMODULE> s_IDsModules;
 
     // The module the high word of *ids names. In range the high word is cleared and the element
     // returned -- a registered null handle included; otherwise null and *ids untouched.
@@ -32,10 +32,10 @@ namespace
     HMODULE TakeIDsModule(unsigned int* ids)
     {
         unsigned int const index = *ids >> 16;
-        if (index >= g_IDsModules.size())
+        if (index >= s_IDsModules.size())
             return nullptr;
         *ids &= 0xffff;
-        return g_IDsModules[index];
+        return s_IDsModules[index];
     }
 
     // The resource of type 0x17 named by the numeric id.
@@ -69,8 +69,8 @@ namespace
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {
     // Returns the ids base of this DLL. No null test and no duplicate test.
-    unsigned int const base = (unsigned int)g_IDsModules.size() << 16;
-    g_IDsModules.push_back(module);
+    unsigned int const base = (unsigned int)s_IDsModules.size() << 16;
+    s_IDsModules.push_back(module);
     return base;
 }
 

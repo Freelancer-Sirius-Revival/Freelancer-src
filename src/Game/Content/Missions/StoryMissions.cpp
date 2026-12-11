@@ -36,8 +36,8 @@
 namespace
 {
     // Base ids looked up by the Mission_01a ctor.
-    unsigned int g_Li0101BaseID = 0;
-    unsigned int g_Li0102BaseID = 0;
+    unsigned int s_Li0101BaseID = 0;
+    unsigned int s_Li0102BaseID = 0;
 
     // GenericMission: a script mission whose ini path comes from the story save.
     class CGenericMission : public CMissionScript
@@ -82,8 +82,8 @@ namespace
         pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
         m_MissionState = 3;
         LoadMissionINI("Missions\\M01a\\m01a.ini");
-        pub::GetBaseID(g_Li0101BaseID, "Li01_01_Base");
-        pub::GetBaseID(g_Li0102BaseID, "Li01_02_Base");
+        pub::GetBaseID(s_Li0101BaseID, "Li01_01_Base");
+        pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
     }
 
     // Retail: 0x06ea1b60
@@ -98,7 +98,7 @@ namespace
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
             if (baseEnter->PlayerID != PlayerState->GetPlayerID())
                 return;
-            if (baseEnter->BaseID != g_Li0101BaseID)
+            if (baseEnter->BaseID != s_Li0101BaseID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;

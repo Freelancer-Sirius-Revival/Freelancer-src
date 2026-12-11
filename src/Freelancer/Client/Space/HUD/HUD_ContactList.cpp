@@ -161,20 +161,20 @@ namespace
 
     DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
-    // Set while building the list once an entry for the player's target (g_ContactTargetID)
+    // Set while building the list once an entry for the player's target (s_ContactTargetID)
     // has been pushed; RebuildContacts() adds the target itself when it is not.
-    unsigned char g_ContactTargetListed = 0;
+    unsigned char s_ContactTargetListed = 0;
     // The CSimple id of the player ship's target, 0 without one.
-    unsigned g_ContactTargetID = 0;
+    unsigned s_ContactTargetID = 0;
     // The player's position at the start of the rebuild.
-    Vector g_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
+    Vector s_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
     // The 3DMathEngine the layout pass's cursor ray uses, acquired on first use.
-    CI3DMathEngine* g_ContactListMath = nullptr;
+    CI3DMathEngine* s_ContactListMath = nullptr;
     // The scroll position the rows were last laid out for. Only Draw() uses it.
-    int g_ContactListLastScroll = -1;
+    int s_ContactListLastScroll = -1;
 
     // The icon mesh of each row kind (the two waypoint kinds share one mesh).
-    char const* const g_ContactIconPaths[16] = {
+    char const* const CONTACT_ICON_PATHS[16] = {
         "interface\\HUD\\HUD_contactship.3db",          // 0  ship
         "interface\\HUD\\HUD_contactplanet.3db",        // 1  planet
         "interface\\HUD\\HUD_contactstation.3db",       // 2  station
@@ -193,9 +193,9 @@ namespace
         "interface\\HUD\\HUD_contactgroup.3db",         // 15 a player of the own group
     };
     // The icon of a row whose object is on the comm list.
-    char const* const g_ContactChatIconPath = "interface\\HUD\\HUD_chat.3db";
+    char const* const CONTACT_CHAT_ICON_PATH = "interface\\HUD\\HUD_chat.3db";
     // The icon tooltip ids of each row kind.
-    unsigned const g_ContactTooltipIDs[16] = {
+    unsigned const CONTACT_TOOLTIP_IDS[16] = {
         0x44a, 0x44b, 0x44c, 0x44d, 0x44e, 0x46e, 0x46f, 0x4fa,
         0x502, 0x503, 0x504, 0x520, 0x56c, 0x56d, 0x60e, 0x60f,
     };
@@ -440,9 +440,9 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
     if (watched != nullptr)
     {
         ID = watched->GetID();
-        if (g_ContactTargetID == ID)
+        if (s_ContactTargetID == ID)
         {
-            g_ContactTargetListed = 1;
+            s_ContactTargetListed = 1;
         }
         // Not the player -- distance from the player to the surface of the physical sphere,
         // z / y / x squared in that order, clamped at 0.
@@ -450,9 +450,9 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
         {
             Vector center;
             float const radius = watched->Cobject()->GetPhysicalRadiusR(center);
-            double const dx = (double)center.x - g_ContactPlayerPos.x;
-            double const dy = (double)center.y - g_ContactPlayerPos.y;
-            double const dz = (double)center.z - g_ContactPlayerPos.z;
+            double const dx = (double)center.x - s_ContactPlayerPos.x;
+            double const dy = (double)center.y - s_ContactPlayerPos.y;
+            double const dz = (double)center.z - s_ContactPlayerPos.z;
             Distance = (float)(sqrt(dz * dz + dy * dy + dx * dx) - radius);
             if (Distance < 0.0f)
             {
@@ -470,9 +470,9 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
         else
         {
             PlayerWaypointRecord* const record = GetPlayerWaypoint(Index);
-            double const dx = (double)record->Pos.x - g_ContactPlayerPos.x;
-            double const dy = (double)record->Pos.y - g_ContactPlayerPos.y;
-            double const dz = (double)record->Pos.z - g_ContactPlayerPos.z;
+            double const dx = (double)record->Pos.x - s_ContactPlayerPos.x;
+            double const dy = (double)record->Pos.y - s_ContactPlayerPos.y;
+            double const dz = (double)record->Pos.z - s_ContactPlayerPos.z;
             Distance = (float)sqrt(dz * dz + dy * dy + dx * dx);
             if (record->ObjectID != 0)
             {
@@ -488,17 +488,17 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
                 }
             }
         }
-        if (g_ContactTargetListed == 0 && IsEntryTarget(this, g_ContactTargetID, true))
+        if (s_ContactTargetListed == 0 && IsEntryTarget(this, s_ContactTargetID, true))
         {
-            g_ContactTargetListed = 1;
+            s_ContactTargetListed = 1;
         }
     }
     else if (Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         // A best-path waypoint; the latch first.
-        if (g_ContactTargetListed == 0 && IsEntryTarget(this, g_ContactTargetID, true))
+        if (s_ContactTargetListed == 0 && IsEntryTarget(this, s_ContactTargetID, true))
         {
-            g_ContactTargetListed = 1;
+            s_ContactTargetListed = 1;
         }
         if (Index >= BestPathGetWaypointCount())
         {
@@ -522,9 +522,9 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
             }
             // The differences are stored as floats; z is multiplied by its unrounded self,
             // y and x are squared as floats.
-            double const dx = (double)pos.x - g_ContactPlayerPos.x;
-            double const dy = (double)pos.y - g_ContactPlayerPos.y;
-            double const dz = (double)pos.z - g_ContactPlayerPos.z;
+            double const dx = (double)pos.x - s_ContactPlayerPos.x;
+            double const dy = (double)pos.y - s_ContactPlayerPos.y;
+            double const dz = (double)pos.z - s_ContactPlayerPos.z;
             float const dxF = (float)dx;
             float const dyF = (float)dy;
             float const dzF = (float)dz;
@@ -612,7 +612,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 {
     // Preload the 16 icon meshes into the Win3D model cache; the result is not looked at.
     for (int index = 0; index < 16; ++index)
-        Win3DModelCachePreload(g_ContactIconPaths[index], nullptr);
+        Win3DModelCachePreload(CONTACT_ICON_PATHS[index], nullptr);
 
     // The formation-list title, hidden.
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};
@@ -701,9 +701,9 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 
     for (int kind = 0; kind < 16; ++kind)
     {
-        m_Tiles[kind] = FindButtonMontageTile(std::string(g_ContactIconPaths[kind]));
+        m_Tiles[kind] = FindButtonMontageTile(std::string(CONTACT_ICON_PATHS[kind]));
     }
-    m_ChatTile = FindButtonMontageTile(std::string(g_ContactChatIconPath));
+    m_ChatTile = FindButtonMontageTile(std::string(CONTACT_CHAT_ICON_PATH));
 
     return CWin3D::Create(newParent, data);
 }
@@ -1091,10 +1091,10 @@ void CHUD_ContactList::RebuildContacts()
         return;
     }
 
-    g_ContactPlayerPos = player->GetPosition();
-    Vector const playerPos = g_ContactPlayerPos;
-    g_ContactTargetID = 0;
-    g_ContactTargetListed = 0;
+    s_ContactPlayerPos = player->GetPosition();
+    Vector const playerPos = s_ContactPlayerPos;
+    s_ContactTargetID = 0;
+    s_ContactTargetListed = 0;
     unsigned excludeID = 0;
 
     // With the "important" / "all" filter, the target's id and the id of the first best-path
@@ -1105,7 +1105,7 @@ void CHUD_ContactList::RebuildContacts()
         if (target != nullptr)
         {
             CSimple const* const targetSimple = AsSimple(target->Cobject());
-            g_ContactTargetID = targetSimple->GetID();    // no test of the narrowing, as in the original
+            s_ContactTargetID = targetSimple->GetID();    // no test of the narrowing, as in the original
         }
         if (BestPathGetWaypointCount() > 0)
         {
@@ -1159,7 +1159,7 @@ void CHUD_ContactList::RebuildContacts()
         (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL))
     {
         IObjRW* const target = playerShip->GetTarget();
-        if (target != nullptr && g_ContactTargetListed == 0)
+        if (target != nullptr && s_ContactTargetListed == 0)
         {
             CSimple const* const simple = AsSimple(target->Cobject());
             int const kind = ClassifyContact(simple);
@@ -1876,7 +1876,7 @@ void CHUD_ContactList::Draw()
         ++it;
     }
 
-    if (g_ContactListLastScroll == (int)m_ScrollPos && !rebuilt)
+    if (s_ContactListLastScroll == (int)m_ScrollPos && !rebuilt)
     {
         // The same rows as last time -- labels, icons and colours only.
         int row = 0;
@@ -1903,7 +1903,7 @@ void CHUD_ContactList::Draw()
     }
 
     // Lay the rows out again.
-    g_ContactListLastScroll = (int)m_ScrollPos;
+    s_ContactListLastScroll = (int)m_ScrollPos;
     bool refreshNames = false;
     if (m_NameRefreshTimer > NAME_REFRESH_SECONDS)
     {
@@ -1968,12 +1968,12 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
 
     unsigned char const target =
         IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL) ? 1 : 0;
-    char const* path = g_ContactIconPaths[entry.Kind];
+    char const* path = CONTACT_ICON_PATHS[entry.Kind];
     ButtonMontageTile* tile = m_Tiles[entry.Kind];
     if (obj != nullptr && HUDCommIsWatchedObjectID(obj->GetID()))
     {
         tile = m_ChatTile;
-        path = g_ContactChatIconPath;
+        path = CONTACT_CHAT_ICON_PATH;
     }
     char meshPath[0x100];
     m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), 0x100);
@@ -2090,11 +2090,11 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
 
     unsigned char const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL) ? 1 : 0;
     ButtonMontageTile* tile = m_Tiles[entry.Kind];
-    char const* path = g_ContactIconPaths[entry.Kind];
+    char const* path = CONTACT_ICON_PATHS[entry.Kind];
     if (obj != nullptr && HUDCommIsWatchedObjectID(obj->GetID()))
     {
         tile = m_ChatTile;
-        path = g_ContactChatIconPath;
+        path = CONTACT_CHAT_ICON_PATH;
     }
     char meshPath[0x100];
     m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), 0x100);
@@ -2123,7 +2123,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     else
     {
         Vector ray;
-        Win3DCursorRayThroughEngine(&ray, g_ContactListMath);
+        Win3DCursorRayThroughEngine(&ray, s_ContactListMath);
         if ((m_Icons[row]->HitTest(&ray) || m_RangeTexts[row]->HitTest(&ray) ||
              m_NameTexts[row]->HitTest(&ray)) &&
             !HUDIsMousePickBlocked())
@@ -2136,7 +2136,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     m_Icons[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
     m_RangeTexts[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
     m_NameTexts[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-    m_Icons[row]->SetProperty(WIN_PROP_TOOL_TIP, g_ContactTooltipIDs[entry.Kind], 0);
+    m_Icons[row]->SetProperty(WIN_PROP_TOOL_TIP, CONTACT_TOOLTIP_IDS[entry.Kind], 0);
     return true;
 }
 
@@ -2413,5 +2413,5 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_ContactList> g_HUDContactListFactory("ContactList");
+    CHudfactory<CHUD_ContactList> s_HUDContactListFactory("ContactList");
 } // namespace

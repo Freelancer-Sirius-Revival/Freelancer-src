@@ -14,7 +14,7 @@ namespace
 {
     // Zero-initialised before any dynamic initializer runs, so CWinfactory<T>
     // globals may register from their own static constructors in any order.
-    CWinFactory* g_WinFactoryHead = nullptr;
+    CWinFactory* s_WinFactoryHead = nullptr;
 } // namespace
 
 CWinFactory::CWinFactory(char const* name)
@@ -44,15 +44,15 @@ CWinFactory::~CWinFactory()
 // Retail: 0x0059dab0
 void WinFactoryRegister(CWinFactory* factory)
 {
-    factory->Next = g_WinFactoryHead;
-    g_WinFactoryHead = factory;
+    factory->Next = s_WinFactoryHead;
+    s_WinFactoryHead = factory;
 }
 
 // Retail: 0x0059dad0
 void WinFactoryUnregister(CWinFactory* factory)
 {
     CWinFactory* prev = nullptr;
-    CWinFactory* walk = g_WinFactoryHead;
+    CWinFactory* walk = s_WinFactoryHead;
     while (walk != nullptr)
     {
         if (walk == factory)
@@ -65,7 +65,7 @@ void WinFactoryUnregister(CWinFactory* factory)
     if (prev != nullptr)
         prev->Next = walk->Next;
     else
-        g_WinFactoryHead = walk->Next;
+        s_WinFactoryHead = walk->Next;
     factory->Next = nullptr;
 }
 
@@ -76,7 +76,7 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     if (className == nullptr)
         return nullptr;
 
-    CWinFactory* factory = g_WinFactoryHead;
+    CWinFactory* factory = s_WinFactoryHead;
     while (factory != nullptr)
     {
         if (strcmp(factory->ClassName, className) == 0)

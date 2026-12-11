@@ -999,8 +999,8 @@ HUDContactRecord const* g_HUDHoverRecord = nullptr;
 namespace
 {
     // Render's half-second toggle. The phase byte is written here and read nowhere else.
-    float g_HUDTargetableBlinkTimer = 0.0f;
-    unsigned char g_HUDTargetableBlinkPhase = 1;
+    float s_HUDTargetableBlinkTimer = 0.0f;
+    unsigned char s_HUDTargetableBlinkPhase = 1;
 
     // Render's tooltip feed for one object: an unvisited solar shows its type caption
     // (HUDObjectTypeIDs) under unvisitedIDs; anything else its caption (HUDBuildObjectCaption,
@@ -1078,19 +1078,18 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 
     // The half-second toggle: only above 0.5 (NaN not) is it wound down, flipping
     // the phase once per 0.5 taken off.
-    double blinkTimer =
-        (double)g_HUDTargetableBlinkTimer + (double)deltaSeconds;
-    g_HUDTargetableBlinkTimer = (float)blinkTimer;
+    double blinkTimer = (double)s_HUDTargetableBlinkTimer + (double)deltaSeconds;
+    s_HUDTargetableBlinkTimer = (float)blinkTimer;
     if (blinkTimer > 0.5)
     {
-        unsigned char phase = g_HUDTargetableBlinkPhase;
+        unsigned char phase = s_HUDTargetableBlinkPhase;
         do
         {
             blinkTimer -= 0.5;
             phase = (phase == 0) ? 1 : 0;
         } while (blinkTimer > 0.5);
-        g_HUDTargetableBlinkTimer = (float)blinkTimer;
-        g_HUDTargetableBlinkPhase = phase;
+        s_HUDTargetableBlinkTimer = (float)blinkTimer;
+        s_HUDTargetableBlinkPhase = phase;
     }
 
     RebuildContacts();
@@ -2789,7 +2788,7 @@ bool HUDIsWaypointObjectID(unsigned objectID)
 namespace
 {
     // The factory that builds the element for the "Targetable_Objects" section.
-    CHudfactory<CHUDTargetableObjects> g_TargetableFactory("Targetable_Objects");
+    CHudfactory<CHUDTargetableObjects> s_TargetableFactory("Targetable_Objects");
 } // namespace
 
 // Queues a hazard voice line.

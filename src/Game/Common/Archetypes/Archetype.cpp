@@ -305,7 +305,7 @@ namespace Archetype
         };
 
         // The 29 OBJECT_TYPE names DecodeType knows.
-        ObjectTypeEntry const g_ObjectTypes[] = {
+        ObjectTypeEntry const OBJECT_TYPES[] = {
             { "NONE", OBJ_NONE },
             { "MOON", OBJ_MOON },
             { "PLANET", OBJ_PLANET },
@@ -362,14 +362,14 @@ namespace Archetype
 // Retail: 0x062ef3d0
 unsigned __cdecl DecodeType(char const* name)
 {
-    unsigned count = sizeof(Archetype::g_ObjectTypes) / sizeof(Archetype::g_ObjectTypes[0]);
+    unsigned count = sizeof(Archetype::OBJECT_TYPES) / sizeof(Archetype::OBJECT_TYPES[0]);
     for (unsigned index = 0; index < count; ++index)
     {
-        if (Archetype::g_ObjectTypes[index].Name == nullptr)
+        if (Archetype::OBJECT_TYPES[index].Name == nullptr)
             continue;
         // DACOM.DLL stricmp, not the CRT one.
-        if (CallDacomStricmp(name, Archetype::g_ObjectTypes[index].Name) == 0)
-            return Archetype::g_ObjectTypes[index].Bits;
+        if (CallDacomStricmp(name, Archetype::OBJECT_TYPES[index].Name) == 0)
+            return Archetype::OBJECT_TYPES[index].Bits;
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown OBJECT_TYPE = '%s'\n",

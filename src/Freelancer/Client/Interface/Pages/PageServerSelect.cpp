@@ -45,7 +45,7 @@
 // Helpers local to this file.
 namespace
 {
-    CPageServerSelect g_PageServerSelect;
+    CPageServerSelect s_PageServerSelect;
 
     // Whether the server list starts with its version filter on ([ServerList]
     // version_filter_starts_on), and whether the first Create has applied it.
@@ -62,18 +62,18 @@ namespace
 
     DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
-    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
-    char const g_ServerTableKey[] = "ServerTable"; // also the widget name
+    char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
     // The column captions.
-    unsigned const g_ColumnHeaderIDs[8] = {0x747, 0x745, 0x746, 0x748,
+    unsigned const COLUMN_HEADER_IDS[8] = {0x747, 0x745, 0x746, 0x748,
                                           0x749, 0x74a, 0x74b, 0x74c};
     // The header cells' tool tips.
-    unsigned const g_ColumnHeaderTipIDs[8] = {0xac0, 0xabe, 0xabf, 0xac1,
+    unsigned const COLUMN_HEADER_TIP_IDS[8] = {0xac0, 0xabe, 0xabf, 0xac1,
                                              0xac2, 0xac3, 0xac4, 0xac5};
     // The column edges Create writes when the registry has none.
-    float const g_DefaultColumnEdges[8] = {0.0f,         0.371596009f, 0.553894997f,
+    float const DEFAULT_COLUMN_EDGES[8] = {0.0f,         0.371596009f, 0.553894997f,
                                           0.664525986f, 0.756824017f, 0.875788987f,
                                           0.992121994f, 1.06441998f};
 
@@ -269,10 +269,10 @@ namespace
         return std::less<ServerInfo const*>()(b, a);
     }
 
-    ServerCompareFn const g_AscendingCompare[8] = {
+    ServerCompareFn const ASCENDING_COMPARE[8] = {
         CompareNameAsc,    CompareAddressAsc, CompareKnownAsc,  ComparePingAsc,
         ComparePlayersAsc, CompareVersionAsc, CompareLanAsc, CompareLockAsc};
-    ServerCompareFn const g_DescendingCompare[8] = {
+    ServerCompareFn const DESCENDING_COMPARE[8] = {
         CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
         ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
 
@@ -354,7 +354,7 @@ bool CPageServerSelect::SaveEdges()
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
-    if (keys.Create(g_ServerTableKey, KEY_READ | KEY_WRITE) == nullptr)
+    if (keys.Create(SERVER_TABLE_KEY, KEY_READ | KEY_WRITE) == nullptr)
         return false;
     if (m_Edges.SaveToRegistry(&keys))
         saved = true;
@@ -429,7 +429,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Connect = static_cast<CUITextMsgButton*>(FindWidget("Connect"));
     m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
     m_SetFilter = static_cast<CUITextMsgButton*>(FindWidget("SetFilter"));
-    m_ServerTable = static_cast<CUIFastTable*>(FindWidget(g_ServerTableKey));
+    m_ServerTable = static_cast<CUIFastTable*>(FindWidget(SERVER_TABLE_KEY));
     m_ServerScroll = static_cast<CUIScroll*>(FindWidget("ServerScroll"));
     m_ServerDetails = static_cast<CUIRichTextWin*>(FindWidget("ServerDetails"));
     m_ListServerStatus = static_cast<CUIRichTextWin*>(FindWidget("ListServerStatus"));
@@ -522,10 +522,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     for (unsigned column = 0; column < 8; ++column)
     {
-        LoadIDs(m_ColumnHeaders[column], g_ColumnHeaderIDs[column]);
+        LoadIDs(m_ColumnHeaders[column], COLUMN_HEADER_IDS[column]);
         ToolTipHoverInfo* const tip = m_ServerTable->GetCellTip(0, column);
         if (tip != nullptr)
-            tip->IDsAlt = g_ColumnHeaderTipIDs[column];
+            tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
     }
 
     unsigned long const* const chromeColor =
@@ -556,7 +556,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         RegKeyStack keys;
         if (keys.Open(g_FreelancerRegKey, 0x20019) != nullptr &&
-            keys.Open(g_ServerTableKey, 0x20019) != nullptr)
+            keys.Open(SERVER_TABLE_KEY, 0x20019) != nullptr)
         {
             if (m_Edges.LoadFromRegistry(&keys))
                 loaded = true;
@@ -571,7 +571,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerTable->GetEdges(&m_Edges);
         float* const cols = m_Edges.Cols.data();
         for (int index = 0; index < 8; ++index)
-            cols[index] = g_DefaultColumnEdges[index];
+            cols[index] = DEFAULT_COLUMN_EDGES[index];
     }
     m_ServerTable->SetEdges(&m_Edges);
 
@@ -776,8 +776,8 @@ void CPageServerSelect::RebuildTable()
     // The comparator for the sort column and direction (none past column 7).
     ServerCompareFn compare = nullptr;
     if (m_SortColumn < 8)
-        compare = m_Ascending[m_SortColumn] != 0 ? g_AscendingCompare[m_SortColumn]
-                                              : g_DescendingCompare[m_SortColumn];
+        compare = m_Ascending[m_SortColumn] != 0 ? ASCENDING_COMPARE[m_SortColumn]
+                                              : DESCENDING_COMPARE[m_SortColumn];
     std::vector<ServerInfo*> servers;
     g_LoginMgr.GetFilteredServers(servers, compare, &m_Filter);
     m_ServerTable->ClearSelection();
@@ -1219,7 +1219,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 
     if (!g_LoginMgr.SetCurrentServer(*server))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_IntroCpp, 0x14cb,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x14cb,
               "Internal error: invalid server data.\n");
         return false;
     }
@@ -1229,7 +1229,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     std::wstring password(L"");
     if (server->Password != 0 && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_IntroCpp, 0x14b4,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", INTRO_CPP, 0x14b4,
               "Password cancelled.\n");
         return false;
     }
@@ -1239,7 +1239,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     if (::ConnectToServer(g_Display.INIPath.CStr()))
         return true;
     g_LoginMgr.CreateGun();
-    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_IntroCpp, 0x14c5,
+    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", INTRO_CPP, 0x14c5,
           "Failed to connect to the server.\n");
     return false;
 }
@@ -1398,5 +1398,5 @@ bool CPageServerSelect::OnEvent(unsigned msgID)
 
 CPageServerSelect& GetPageServerSelect()
 {
-    return g_PageServerSelect;
+    return s_PageServerSelect;
 }

@@ -19,7 +19,7 @@
 namespace AlchemyImpl
 {
     // The UTF folder of the effect library file.
-    static const char g_ALENodeName[] = "ALEffectLib";
+    static const char ALE_NODE_NAME[] = "ALEffectLib";
 
     CFXEffectLibrary::~CFXEffectLibrary() noexcept(false)
     {
@@ -178,9 +178,9 @@ namespace AlchemyImpl
     {
         ALEChunk chunk;
         chunk.SetFilesys(filesys);
-        chunk.CreateNode(g_ALENodeName);
-        chunk.OpenNode(g_ALENodeName);
-        chunk.OpenChunk(filesys, g_ALENodeName, 1);
+        chunk.CreateNode(ALE_NODE_NAME);
+        chunk.OpenNode(ALE_NODE_NAME);
+        chunk.OpenChunk(filesys, ALE_NODE_NAME, 1);
         const unsigned long versionBits = ALE_VERSION11_BITS;
         chunk.WriteBytes(&versionBits, 4);
         chunk.WriteBytes(&m_EntryCount, 4);
@@ -222,11 +222,11 @@ namespace AlchemyImpl
     // Retail: 0x06220310
     Genresult DACOM_API CFXEffectLibrary::LoadALE(IFileSystem* filesys)
     {
-        if (filesys->OpenNode(g_ALENodeName) == 0)
+        if (filesys->OpenNode(ALE_NODE_NAME) == 0)
             return GR_ALE_LOAD_FAIL;
 
         ALEChunk chunk;
-        chunk.OpenChunk(filesys, g_ALENodeName, 0);
+        chunk.OpenChunk(filesys, ALE_NODE_NAME, 0);
         unsigned long versionBits = 0;
         long count = 0;
         if (chunk.ReadBytes(&versionBits, 4) < 0 || chunk.ReadBytes(&count, 4) < 0)

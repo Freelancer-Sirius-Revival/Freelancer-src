@@ -42,7 +42,7 @@ namespace
 
     // The [PlayerToughnessScale] points, filled by LoadPlayerToughnessScale and read by
     // RecalculateRank.
-    std::vector<PlayerToughPt> g_PlayerToughnessScale;
+    std::vector<PlayerToughPt> s_PlayerToughnessScale;
 
     // The highest rank a ptough_graph_pt line gives.
     int s_RankMaxLevel = 0x28;
@@ -134,8 +134,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
             if (reader->IsHeader("PlayerToughnessScale"))
             {
                 // Room for 0x29 points when the capacity is below that.
-                if (g_PlayerToughnessScale.capacity() < 0x29)
-                    g_PlayerToughnessScale.reserve(0x29u);
+                if (s_PlayerToughnessScale.capacity() < 0x29)
+                    s_PlayerToughnessScale.reserve(0x29u);
 
                 while (reader->ReadValue())
                 {
@@ -157,7 +157,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
                     PlayerToughPt point;
                     point.Experience = experience;
                     point.Toughness = toughness;
-                    g_PlayerToughnessScale.push_back(point);
+                    s_PlayerToughnessScale.push_back(point);
                 }
                 break;
             }
@@ -177,8 +177,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
 
         PlayerToughPt point;
         point.Experience = maxExperience;
-        point.Toughness = (int)g_PlayerToughnessScale.size();
-        g_PlayerToughnessScale.push_back(point);
+        point.Toughness = (int)s_PlayerToughnessScale.size();
+        s_PlayerToughnessScale.push_back(point);
     }
 }
 
@@ -196,8 +196,8 @@ void CContentPlayerState::RecalculateRank()
     unsigned int tableRank = 0;
 
     PlayerToughPt const* begin =
-        g_PlayerToughnessScale.empty() ? nullptr : &g_PlayerToughnessScale[0];
-    PlayerToughPt const* end = begin + g_PlayerToughnessScale.size();
+        s_PlayerToughnessScale.empty() ? nullptr : &s_PlayerToughnessScale[0];
+    PlayerToughPt const* end = begin + s_PlayerToughnessScale.size();
     PlayerToughPt const* lastAtOrBelow = begin;
     PlayerToughPt const* cursor = begin;
 

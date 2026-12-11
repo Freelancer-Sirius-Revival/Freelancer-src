@@ -79,15 +79,14 @@ namespace
     }
 } // namespace
 
-// The width-product table g_WidthProducts is indexed by dispatch[2]. Slots 1..4, 6, 8 and 12
+// The width-product table WIDTH_PRODUCTS is indexed by dispatch[2]. Slots 1..4, 6, 8 and 12
 // are the Multiply*LimbPairs kernels; the other slots are empty.
 typedef void (__stdcall *WidthProductFn)(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int scale);
 
 // Helpers local to this file.
 namespace
 {
-    WidthProductFn const g_WidthProducts[13] =
-    {
+    WidthProductFn const WIDTH_PRODUCTS[13] = {
         0,
         MultiplyOneLimbPairs,
         MultiplyTwoLimbPairs,
@@ -105,8 +104,7 @@ namespace
 
     // 3^0 through 3^15. The loops below start at index halvings-1 and walk down to
     // index 0, so nothing reads before the table.
-    unsigned int const g_PowersOfThree[16] =
-    {
+    unsigned int const POWERS_OF_THREE[16] = {
         0x00000001u, 0x00000003u, 0x00000009u, 0x0000001bu,
         0x00000051u, 0x000000f3u, 0x000002d9u, 0x0000088bu,
         0x000019a1u, 0x00004ce3u, 0x0000e6a9u, 0x0002b3fbu,
@@ -297,14 +295,14 @@ void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail,
     unsigned int halvings = dispatch[1];
     unsigned int width = dispatch[0];
     unsigned int selector = dispatch[2];
-    g_WidthProducts[selector](left, right, product, g_PowersOfThree[halvings]);
+    WIDTH_PRODUCTS[selector](left, right, product, POWERS_OF_THREE[halvings]);
     if (halvings == 0)
     {
         return;
     }
     unsigned int shift = halvings;
     unsigned int* factor = dispatch + 2;
-    unsigned int const* power = g_PowersOfThree + (halvings - 1);
+    unsigned int const* power = POWERS_OF_THREE + (halvings - 1);
     while (shift != 0)
     {
         unsigned int scale = *power;
@@ -330,7 +328,7 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* left
 {
     unsigned int selector = dispatch[2];
     unsigned int halvings = dispatch[1];
-    WidthProductFn productFn = g_WidthProducts[selector];
+    WidthProductFn productFn = WIDTH_PRODUCTS[selector];
     if (halvings == 0)
     {
         productFn(left, right, product, 1u);
@@ -340,12 +338,12 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* left
     unsigned int slot = dispatch[halvings + 1];
     unsigned int width = dispatch[0];
     unsigned int mask = (leftMark[0] == rightMark[0]) ? 0 : 0xffffffff;
-    productFn(left + slot, right + slot, product + (slot * 2), g_PowersOfThree[halvings - 1] << 1);
+    productFn(left + slot, right + slot, product + (slot * 2), POWERS_OF_THREE[halvings - 1] << 1);
     if (halvings != 1)
     {
         unsigned int shift = halvings;
         unsigned int leftTrips = halvings - 1;
-        unsigned int const* power = g_PowersOfThree + (halvings - 2);
+        unsigned int const* power = POWERS_OF_THREE + (halvings - 2);
         unsigned int* factor = dispatch + 2;
         while (leftTrips != 0)
         {
@@ -460,7 +458,7 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
     unsigned int* factor = dispatch + depth + 1;
     while (level != depth)
     {
-        unsigned int power = g_PowersOfThree[level];
+        unsigned int power = POWERS_OF_THREE[level];
         unsigned int scale = *factor;
         Movie_SubtractHalves(
             dest + wordIndex,

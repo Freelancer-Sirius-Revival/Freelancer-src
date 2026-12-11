@@ -19,15 +19,15 @@ static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine flo
 
 // The FDUMP flags and source path of MixerWalkPlayback's "Unknown data type!" report.
 const int MIXER_FDUMP_FATAL = 0x100000;
-const char* const g_MixerFdumpFile =
+const char* const MIXER_FDUMP_FILE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 
 // 3.14159 / 255.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
 // The ease table and its ready byte.
-float g_MixerEaseTable[0x100];
-unsigned char g_MixerEaseReady = 0;
+float s_MixerEaseTable[0x100];
+unsigned char s_MixerEaseReady = 0;
 
 // Truncation to a 64-bit integer, of which the callers keep the low 32 bits.
 long MixerFtol(double value)
@@ -61,17 +61,17 @@ unsigned long MixerJointValueCount(unsigned long jointType)
 // Retail: 0x0661d050
 float MixerEase(long index)
 {
-    if (g_MixerEaseReady != 0)
-        return g_MixerEaseTable[index];
+    if (s_MixerEaseReady != 0)
+        return s_MixerEaseTable[index];
 
     long step = 0;
     while (step < 0x100)
     {
-        g_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
+        s_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
         step += 1;
     }
-    g_MixerEaseReady = 1;
-    return g_MixerEaseTable[index];
+    s_MixerEaseReady = 1;
+    return s_MixerEaseTable[index];
 }
 
 // Lerp of the positions, then QuatSlerp of the quaternions into a local, copied to the
@@ -702,8 +702,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
             kind = 0;
         else
         {
-            FdumpAt(MIXER_FDUMP_FATAL, g_MixerFdumpFile, 0x3D0,
-                    "Unknown data type!\n");
+            FdumpAt(MIXER_FDUMP_FATAL, MIXER_FDUMP_FILE, 0x3D0, "Unknown data type!\n");
             kind = (unsigned long)index;            // the loop counter, as in the original
         }
 

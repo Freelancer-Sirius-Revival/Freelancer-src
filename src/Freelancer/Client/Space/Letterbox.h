@@ -13,11 +13,11 @@
 //
 // The state (Letterbox.cpp):
 //
-//   g_LetterboxAmount      from no bars at 0 to full 1.85 bars at 1. Interpolated.
-//   g_LetterboxTarget      where the amount is heading
-//   g_LetterboxSpeed       amount units per second
-//   g_LetterboxAnimating   whether the amount is still moving
-//   g_LetterboxLastCamera  the camera the current bars were applied to
+//   s_LetterboxAmount      from no bars at 0 to full 1.85 bars at 1. Interpolated.
+//   s_LetterboxTarget      where the amount is heading
+//   s_LetterboxSpeed       amount units per second
+//   s_LetterboxAnimating   whether the amount is still moving
+//   s_LetterboxLastCamera  the camera the current bars were applied to
 //
 // The last camera is what makes the effect survive a camera switch: the update reapplies
 // the viewport whenever the camera it is handed differs from the one it saw last, even if the
@@ -50,7 +50,7 @@ float GetLetterboxTarget();
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 
 // CRoomCamera::UpdateLetterbox is the room camera's twin of the above and shares
-// g_LetterboxLastCamera with it.
+// s_LetterboxLastCamera with it.
 
 // The bar height in pixels for a given amount, on the current surface. Exposed because it is the
 // whole of the geometry and is worth being able to check on its own:

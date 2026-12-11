@@ -27,12 +27,12 @@ namespace
     //
     // The dictionary is a fixed, null-terminated array of names; it is not read from a file
     // and cannot grow. RPCBuildHardpointDictionary runs once from the packet factory's
-    // construction, filling g_RPCHardpointMap and g_RPCHardpointCount. Codes start at 1 (the
+    // construction, filling s_RPCHardpointMap and s_RPCHardpointCount. Codes start at 1 (the
     // code is the index into this array), so code 0 means "not in the dictionary".
     //
     // The gap is the original's: there is no HpRunningLight08 or 09.
     // ===========================================================================
-    const char* const g_RPCHardpointNames[] = {
+    const char* const RPC_HARDPOINT_NAMES[] = {
         nullptr,               // code 0, never a valid hardpoint
         "HpCM01",
         "HpCargo01",
@@ -82,21 +82,21 @@ namespace
     // A CRT-initialised global, as in the original. Its builder runs from the packet
     // factory's constructor (RPCGetPacketFactory, reached only from IServerImpl::Startup, the
     // IClient proxy's Startup or DumpPacketStats), long after static initialisation.
-    std::map<std::string, int> g_RPCHardpointMap;
+    std::map<std::string, int> s_RPCHardpointMap;
 
     // The count RPCBuildHardpointDictionary leaves: 42.
-    unsigned int g_RPCHardpointCount = 0;
+    unsigned int s_RPCHardpointCount = 0;
 } // namespace
 
 // Codes start at 1.
 // Retail: 0x06da2820
 void RPCBuildHardpointDictionary() {
-    g_RPCHardpointCount = 0;
+    s_RPCHardpointCount = 0;
     int code = 1;
-    for (const char* const* entry = &g_RPCHardpointNames[1]; *entry != nullptr; ++entry) {
-        g_RPCHardpointMap[std::string(*entry)] = code;
+    for (const char* const* entry = &RPC_HARDPOINT_NAMES[1]; *entry != nullptr; ++entry) {
+        s_RPCHardpointMap[std::string(*entry)] = code;
         ++code;
-        ++g_RPCHardpointCount;
+        ++s_RPCHardpointCount;
     }
 }
 

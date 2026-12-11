@@ -74,7 +74,7 @@ namespace
 
     // The hardpoint dictionary: 42 null-terminated names, the same in both DLLs, the
     // name-to-code map and the count.
-    const char* const g_RPCServerHardpointNames[] = {
+    const char* const RPC_SERVER_HARDPOINT_NAMES[] = {
         "HpCM01", "HpCargo01", "HpCargo02", "HpContrail01", "HpContrail02",
         "HpDockLight01", "HpDockLight02", "HpDockLight03", "HpHeadlight", "HpMine01",
         "HpRunningLight01", "HpRunningLight02", "HpRunningLight03", "HpRunningLight04",
@@ -86,19 +86,19 @@ namespace
         "HpTurret_U3_01", "HpWeapon01", "HpWeapon02", "HpWeapon03", "HpWeapon04",
         nullptr
     };
-    std::map<std::string, int> g_RPCServerHardpointMap;
-    unsigned int g_RPCServerHardpointCount = 0;
+    std::map<std::string, int> s_RPCServerHardpointMap;
+    unsigned int s_RPCServerHardpointCount = 0;
 } // namespace
 
 // Codes start at 1.
 // Retail: 0x06bed590 (RemoteServer), 0x06b4fee0 (RemoteClient)
 void RPCServerBuildHardpointDictionary() {
-    g_RPCServerHardpointCount = 0;
+    s_RPCServerHardpointCount = 0;
     int code = 1;
-    for (const char* const* entry = &g_RPCServerHardpointNames[0]; *entry != nullptr; ++entry) {
-        g_RPCServerHardpointMap[std::string(*entry)] = code;
+    for (const char* const* entry = &RPC_SERVER_HARDPOINT_NAMES[0]; *entry != nullptr; ++entry) {
+        s_RPCServerHardpointMap[std::string(*entry)] = code;
         ++code;
-        ++g_RPCServerHardpointCount;
+        ++s_RPCServerHardpointCount;
     }
 }
 
@@ -109,16 +109,16 @@ namespace
     // Retail: 0x06bed6f0 (RemoteServer), 0x06b50040 (RemoteClient)
     int RPCServerHardpointNameToCode(const char* name) {
         std::map<std::string, int>::const_iterator it =
-            g_RPCServerHardpointMap.find(std::string(name));
-        if (it == g_RPCServerHardpointMap.end()) return 0;
+            s_RPCServerHardpointMap.find(std::string(name));
+        if (it == s_RPCServerHardpointMap.end()) return 0;
         return it->second;
     }
 
     // Retail: 0x06bed7f0 (RemoteServer), 0x06b50140 (RemoteClient)
     const char* RPCServerHardpointCodeToName(unsigned int code) {
         if (code == 0) return nullptr;
-        if (code > g_RPCServerHardpointCount) return nullptr;
-        return g_RPCServerHardpointNames[code - 1];
+        if (code > s_RPCServerHardpointCount) return nullptr;
+        return RPC_SERVER_HARDPOINT_NAMES[code - 1];
     }
 } // namespace
 

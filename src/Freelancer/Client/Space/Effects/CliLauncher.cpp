@@ -59,7 +59,7 @@
 namespace
 {
     // The FDUMP file argument.
-    char const g_CliLauncherCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp";
+    char const CLI_LAUNCHER_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp";
 
     // PlayMuzzleFX makes the light_anim muzzle light in every camera, followed by the flash
     // particle ([Effects] gun_light_every_camera).
@@ -358,7 +358,7 @@ namespace
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  g_CliLauncherCpp, 0x140, companion->LightAnim);
+                  CLI_LAUNCHER_CPP, 0x140, companion->LightAnim);
             return;
         }
 
@@ -369,7 +369,7 @@ namespace
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
-                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->Nickname.GetString());
+                  CLI_LAUNCHER_CPP, 0x13b, launch->EquipArch()->Nickname.GetString());
             return;
         }
 

@@ -29,20 +29,20 @@
 // Helpers local to this file.
 namespace
 {
-    char const g_DebrisSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
+    char const DEBRIS_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
 
     // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
 
     // The [Debris] table, keyed by the nickname id (built and torn down with the program's
     // statics).
-    std::map<unsigned, DebrisArch> g_DebrisArchDB;
+    std::map<unsigned, DebrisArch> s_DebrisArchDB;
 
     // The record GetDefaultDebrisArch hands out when a name is unknown.
-    DebrisArch g_DefaultDebrisArch;
+    DebrisArch s_DefaultDebrisArch;
 
     // Debris.cpp's lazily acquired 3D math engine.
-    CI3DMathEngine* g_DebrisMathEngine = nullptr;
+    CI3DMathEngine* s_DebrisMathEngine = nullptr;
 
     // The object narrowed by (ObjectClass & mask) == mask, null otherwise (used by
     // CreateDebrisGameobjFromArch).
@@ -137,14 +137,14 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     if (nickname.IsEmpty())
         return false;
     std::pair<std::map<unsigned, DebrisArch>::iterator, bool> const inserted =
-        g_DebrisArchDB.insert(std::make_pair(nickname.ID, arch));
+        s_DebrisArchDB.insert(std::make_pair(nickname.ID, arch));
     if (inserted.second)
         return true;
     if (!quiet)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Duplicate [Debris] name(%s).  First overwritten with second!",
-              g_DebrisSourceFile, 0xf8, nickname.GetString());
+              DEBRIS_SOURCE_FILE, 0xf8, nickname.GetString());
     }
     return false;
 }
@@ -152,7 +152,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
 // Retail: 0x00530d20
 int LoadDebrisArchFile(char const* path, bool quiet)
 {
-    size_t const sizeBefore = g_DebrisArchDB.size();
+    size_t const sizeBefore = s_DebrisArchDB.size();
     INIReader reader;
     if (reader.Open(path, false))
     {
@@ -165,22 +165,22 @@ int LoadDebrisArchFile(char const* path, bool quiet)
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open debris file[%s].",
-              g_DebrisSourceFile, 0x147, path);
+              DEBRIS_SOURCE_FILE, 0x147, path);
     }
-    return (int)(g_DebrisArchDB.size() - sizeBefore);
+    return (int)(s_DebrisArchDB.size() - sizeBefore);
 }
 
 // Retail: 0x00530fa0
 void ShutdownDebrisArchDB()
 {
-    g_DebrisArchDB.clear();
+    s_DebrisArchDB.clear();
 }
 
 // Retail: 0x005309c0
 DebrisArch* FindDebrisArch(IDString const* nickname)
 {
-    std::map<unsigned, DebrisArch>::iterator const it = g_DebrisArchDB.find(nickname->ID);
-    if (it == g_DebrisArchDB.end())
+    std::map<unsigned, DebrisArch>::iterator const it = s_DebrisArchDB.find(nickname->ID);
+    if (it == s_DebrisArchDB.end())
         return nullptr;
     return &it->second;
 }
@@ -188,7 +188,7 @@ DebrisArch* FindDebrisArch(IDString const* nickname)
 // Retail: 0x00530a10
 DebrisArch* GetDefaultDebrisArch()
 {
-    return &g_DefaultDebrisArch;
+    return &s_DefaultDebrisArch;
 }
 
 // ===========================================================================
@@ -359,10 +359,10 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         inverse.translation.y = -rotated.y;
         inverse.translation.z = -rotated.z;
 
-        if (g_DebrisMathEngine == nullptr)
-            g_DebrisMathEngine = Acquire3DMathEngine();
+        if (s_DebrisMathEngine == nullptr)
+            s_DebrisMathEngine = Acquire3DMathEngine();
         Transform local;
-        g_DebrisMathEngine->MulTransform(local, inverse, world);
+        s_DebrisMathEngine->MulTransform(local, inverse, world);
 
         // The trail id is tested again, as in the original.
         int const index = (int)GetIndex();

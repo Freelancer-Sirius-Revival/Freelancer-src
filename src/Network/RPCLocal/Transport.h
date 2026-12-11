@@ -231,10 +231,10 @@ private:
 // ===========================================================================
 // The CDAConnection. The original keeps three pointers to the same singleton:
 //   RPCCreateConnection's own cache          -> g_RPCConnection (here)
-//   the server-side pointer (IServerImpl)    -> g_ServerConnection (IServerImpl.cpp)
-//   the client-side pointer (IClient proxy)  -> g_ClientConnection (LocalClientProxy.cpp)
+//   the server-side pointer (IServerImpl)    -> s_ServerConnection (IServerImpl.cpp)
+//   the client-side pointer (IClient proxy)  -> s_ClientConnection (LocalClientProxy.cpp)
 // As in the original: IServerImpl::Shutdown frees the object and clears only
-// g_ServerConnection, so a second Connect in the same load would get the freed pointer back.
+// s_ServerConnection, so a second Connect in the same load would get the freed pointer back.
 // freelancer.exe never does that: it FreeLibrary()s the module right after Shutdown
 // (ShutdownServerConnection, FreeServerModule; src/Freelancer/Client/Network/ServerConnect.cpp).
 extern RPCConnection* g_RPCConnection;

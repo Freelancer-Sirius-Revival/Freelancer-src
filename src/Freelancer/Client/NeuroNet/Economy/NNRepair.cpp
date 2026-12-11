@@ -45,13 +45,13 @@ CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
 // Helpers local to this file.
 namespace
 {
-    char const g_BackgroundMesh[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
-    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
-    char const g_BlackBoxMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
-    char const g_CheckToggleMesh[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
-    char const g_SelectSound[] = "ui_select_item";
-    wchar_t const g_CountFormat[] = L"%d";
+    char const BACKGROUND_MESH[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
+    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    char const CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    char const BLACK_BOX_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const CHECK_TOGGLE_MESH[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
+    char const SELECT_SOUND[] = "ui_select_item";
+    wchar_t const COUNT_FORMAT[] = L"%d";
 
     // The voice line the OK button plays.
     unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
@@ -141,7 +141,7 @@ int CNNRepair::SelectedTotal() const
 void CNNRepair::ShowTotalCost()
 {
     wchar_t buffer[0x100];
-    swprintf(buffer, 0x100, g_CountFormat, SelectedTotal());
+    swprintf(buffer, 0x100, COUNT_FORMAT, SelectedTotal());
     m_TotalCost->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
@@ -155,7 +155,7 @@ void CNNRepair::ShowPlayerCash()
 // Retail: 0x004b2c90
 bool CNNRepair::Create(CWin3D* newParent, void* data)
 {
-    SetMesh(g_BackgroundMesh, 0);
+    SetMesh(BACKGROUND_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
@@ -174,7 +174,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.22f, 0.231f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CancelButton = CreateButtonControl("RepairCancelButton", g_CloseMesh, nullptr, g_SelectSound,
+        m_CancelButton = CreateButtonControl("RepairCancelButton", CLOSE_MESH, nullptr, SELECT_SOUND,
                                            nullptr, &position, nullptr, &half, 0, 0, 0, 0, IDS_DIALOG_CANCEL, 0,
                                            0);
     }
@@ -193,27 +193,27 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         sprintf(name, "RepairCheckBox%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxes[index] = CreateToggleButtonControl(name, g_CheckMesh, g_BlackBoxMesh,
-                                                          g_SelectSound, nullptr, &position, nullptr,
+            m_CheckBoxes[index] = CreateToggleButtonControl(name, CHECK_MESH, BLACK_BOX_MESH,
+                                                          SELECT_SOUND, nullptr, &position, nullptr,
                                                           &smallObject, 0, 0, 1, 0, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR, 0);
         }
         sprintf(name, "RepairCheckBoxFrame%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxFrames[index] = CreateWireButtonControl(name, g_SelectSound, &position, &smallObject, 0, 0,
+            m_CheckBoxFrames[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &smallObject, 0, 0,
                                                             0, 0, 0);
         }
         sprintf(name, "RepairIconFrames%d", index);
         {
             Vector const position = {-0.176f, rowY, 0.0f};
-            m_IconFrames[index] = CreateWireButtonControl(name, g_SelectSound, &position, &smallObject, 0, 0, 0,
+            m_IconFrames[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &smallObject, 0, 0, 0,
                                                         0, 0);
         }
         sprintf(name, "RepairSmallIcons%d", index);
         {
             Vector const position = {-0.176f, rowY, -1.1f};
             Vector const zero = {0.0f, 0.0f, 0.0f};
-            m_SmallIcons[index] = CreateStaticControl(name, g_BlackBoxMesh, &position, nullptr, &smallObject, 0,
+            m_SmallIcons[index] = CreateStaticControl(name, BLACK_BOX_MESH, &position, nullptr, &smallObject, 0,
                                                     0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &zero);
             // Not pickable.
             m_SmallIcons[index]->Flags &= ~WIN3D_PICKABLE;
@@ -222,7 +222,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {0.02f, rowY, 0.0f};
             Vector const half = {0.171f, 0.014f, 0.0f};
-            m_TextAreas[index] = CreateWireButtonControl(name, g_SelectSound, &position, &half, 0, 0, 0, 0,
+            m_TextAreas[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &half, 0, 0, 0, 0,
                                                        0);
         }
         sprintf(name, "RepairItemName%d", index);
@@ -260,8 +260,8 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.215f, -0.13f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_ToggleChecks = CreateButtonControl("RepairToggleChecks", g_CheckToggleMesh, nullptr,
-                                           g_SelectSound, nullptr, &position, nullptr, &half, 0, 0, 0,
+        m_ToggleChecks = CreateButtonControl("RepairToggleChecks", CHECK_TOGGLE_MESH, nullptr,
+                                           SELECT_SOUND, nullptr, &position, nullptr, &half, 0, 0, 0,
                                            0, IDS_TIP_TOGGLE_ALL_REPAIR_SELECTIONS, 0, 0);
     }
     {
@@ -603,12 +603,12 @@ void CNNRepair::RefreshRows()
         m_ItemDamages[row]->Show();
 
         m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.NameIDs, 0);
-        swprintf(buffer, 0x100, g_CountFormat, item.Cost);
+        swprintf(buffer, 0x100, COUNT_FORMAT, item.Cost);
         m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
         m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.Selected, 0);
 
         if (item.IconMesh == nullptr)
-            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(g_BlackBoxMesh), 0);
+            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(BLACK_BOX_MESH), 0);
         else
             m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.IconMesh), PointerArg(item.IconMaterial));
 

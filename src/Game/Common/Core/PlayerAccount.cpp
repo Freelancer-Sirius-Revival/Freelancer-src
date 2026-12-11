@@ -23,7 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    const char g_AccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
+    const char ACCOUNT_KEY_PATH[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
     // The tail the text-key checksum uses: str + strlen(str) - 4, the last four characters
     // of an MD5 text.
@@ -187,7 +187,7 @@ bool CPlayerAccount::LoadAccount()
     m_HashVerify = new CMD5Hash();
 
     HKEY key = nullptr;
-    if (RegOpenKeyA(HKEY_CURRENT_USER, g_AccountKeyPath, &key) != ERROR_SUCCESS)
+    if (RegOpenKeyA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, &key) != ERROR_SUCCESS)
         return false;
 
     char buffer[0x400];
@@ -277,7 +277,7 @@ bool CPlayerAccount::SetTextKey(char* key)
 
     HKEY regKey = nullptr;
     DWORD disposition = 0;
-    if (RegCreateKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, nullptr, 0,
+    if (RegCreateKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, nullptr, 0,
                         KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &regKey, &disposition) !=
         ERROR_SUCCESS)
         return false;
@@ -312,7 +312,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
     bool result = false;
     // Decomp-only: the original leaves the 0x2c-byte stack buffer unset; here it starts zeroed.
     char buffer[0x2c] = {};
-    if (RegOpenKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, KEY_QUERY_VALUE, &key) ==
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
     {
         DWORD bufSize = 0x29;

@@ -28,7 +28,7 @@ using CmnGoods::PATH_CHARS;
 // Constants local to this file.
 namespace
 {
-    const char g_BaseDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
+    const char BASE_DATA_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
 
     // The ship_repair_cost of a base whose section does not set it.
     float s_DefaultShipRepairCost = 0.33f;
@@ -142,7 +142,7 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Base 0x%08x: market good 0x%08x does not exist; the market "
               "entry is not set\n",
-              g_BaseDataSource, __LINE__, BaseID, goodID);
+              BASE_DATA_SOURCE, __LINE__, BaseID, goodID);
         return;
     }
 
@@ -184,13 +184,13 @@ void BaseData::ReadBaseBlock(INIReader* reader)
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  g_BaseDataSource, 0x89, reader->GetFileName());
+                  BASE_DATA_SOURCE, 0x89, reader->GetFileName());
         }
     }
     if (StartRoomID == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base ini file %s\n",
-              g_BaseDataSource, 0x90, reader->GetFileName());
+              BASE_DATA_SOURCE, 0x90, reader->GetFileName());
     }
 }
 
@@ -216,7 +216,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  g_BaseDataSource, 0xb5, reader->GetFileName());
+                  BASE_DATA_SOURCE, 0xb5, reader->GetFileName());
         }
     }
     if (nickname.length() != 0 && file.length() != 0)
@@ -230,7 +230,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid [Room] entry in ini file %s, nickname or file is missing\n",
-              g_BaseDataSource, 0xc1, reader->GetFileName());
+              BASE_DATA_SOURCE, 0xc1, reader->GetFileName());
     }
 }
 
@@ -259,7 +259,7 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini block in file %s\n",
-                      g_BaseDataSource, 0xe2, reader.GetFileName());
+                      BASE_DATA_SOURCE, 0xe2, reader.GetFileName());
             }
         }
         reader.Close();
@@ -267,14 +267,14 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open base .ini file %s\n",
-              g_BaseDataSource, 0xea, fullPath);
+              BASE_DATA_SOURCE, 0xea, fullPath);
     }
 }
 
 // Variables local to this file.
 namespace
 {
-    BaseDataList* g_BaseDataList = nullptr;
+    BaseDataList* s_BaseDataList = nullptr;
 } // namespace
 
 // Copy ctor / operator= are defaulted.
@@ -296,7 +296,7 @@ BaseData* BaseDataList::GetBaseData(unsigned baseID) const
     std::map<unsigned, BaseData*>::const_iterator found = m_ByID.find(baseID);
     if (found != m_ByID.end())
         return found->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %u\n", g_BaseDataSource, 0x1e8,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %u\n", BASE_DATA_SOURCE, 0x1e8,
           baseID);
     return nullptr;
 }
@@ -321,7 +321,7 @@ RoomData* BaseDataList::GetRoomData(unsigned roomID) const
     std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
     if (found != m_RoomByID.end())
         return found->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", g_BaseDataSource, 0x1fc,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", BASE_DATA_SOURCE, 0x1fc,
           roomID);
     return nullptr;
 }
@@ -332,7 +332,7 @@ RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
     std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
     if (found != m_RoomByID.end())
         return found->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", g_BaseDataSource, 0x1fc,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", BASE_DATA_SOURCE, 0x1fc,
           roomID);
     return nullptr;
 }
@@ -355,7 +355,7 @@ void BaseDataList::Load()
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No ini file for base %u\n", g_BaseDataSource,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No ini file for base %u\n", BASE_DATA_SOURCE,
                   0x11b, base->GetID());
         }
 
@@ -385,7 +385,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
     if (!reader.Open(fullPath, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open market .ini file %s\n",
-              g_BaseDataSource, 0x1d2, fullPath);
+              BASE_DATA_SOURCE, 0x1d2, fullPath);
         return;
     }
 
@@ -395,7 +395,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Unknown ini block [%s] in market .ini file %s - ignoring\n",
-                  g_BaseDataSource, 0x1ca, reader.GetHeaderPtr(), fullPath);
+                  BASE_DATA_SOURCE, 0x1ca, reader.GetHeaderPtr(), fullPath);
             continue;
         }
 
@@ -410,7 +410,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: base name %s is unknown in market data file %s",
-                          g_BaseDataSource, 0x153, nickname, fullPath);
+                          BASE_DATA_SOURCE, 0x153, nickname, fullPath);
                 }
                 else
                 {
@@ -481,7 +481,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Unknown ini data: [%s]  %s = %s in market .ini file - ignoring\n",
-                      g_BaseDataSource, 0x1c2, reader.GetHeaderPtr(), reader.GetNamePtr(),
+                      BASE_DATA_SOURCE, 0x1c2, reader.GetHeaderPtr(), reader.GetNamePtr(),
                       reader.GetValueString());
             }
         }
@@ -493,24 +493,24 @@ void BaseDataList::LoadMarketData(char const* relPath)
 // Retail: 0x06266110
 void __cdecl BaseDataListLoad()
 {
-    g_BaseDataList = new BaseDataList();
-    g_BaseDataList->Load();
+    s_BaseDataList = new BaseDataList();
+    s_BaseDataList->Load();
 }
 
 // No null test of the global.
 // Retail: 0x06266270
 void __cdecl BaseDataListLoadMarketData(char const* relPath)
 {
-    g_BaseDataList->LoadMarketData(relPath);
+    s_BaseDataList->LoadMarketData(relPath);
 }
 
 void __cdecl BaseDataListDestroy()
 {
-    delete g_BaseDataList;
-    g_BaseDataList = nullptr;
+    delete s_BaseDataList;
+    s_BaseDataList = nullptr;
 }
 
 BaseDataList* __cdecl BaseDataListGet()
 {
-    return g_BaseDataList;
+    return s_BaseDataList;
 }

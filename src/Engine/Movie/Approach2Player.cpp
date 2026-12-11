@@ -29,7 +29,7 @@ static_assert(MCIWNDM_OPENA == 0x499 && MCI_PLAY == 0x806 && MCI_STOP == 0x808 &
 namespace
 {
     // Four zero bytes; MCIWndCreateA reads them as an empty C string.
-    const char g_Approach2EmptyFile[4] = { 0, 0, 0, 0 };
+    const char APPROACH2_EMPTY_FILE[4] = { 0, 0, 0, 0 };
 
     // Every CApproach2Base method after the destructor aborts the runtime, as in the original.
     void Approach2BaseAbort()
@@ -201,7 +201,7 @@ LRESULT CApproach2Player::HandleParentMessage(UINT message, WPARAM wParam, LPARA
         const char* fileName = m_Path.Ptr;
         if (fileName == nullptr)
         {
-            fileName = g_Approach2EmptyFile;
+            fileName = APPROACH2_EMPTY_FILE;
         }
         HMODULE instance = GetModuleHandleA(nullptr);
         HWND mci = MCIWndCreateA(m_ParentWindow, instance, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR, fileName);

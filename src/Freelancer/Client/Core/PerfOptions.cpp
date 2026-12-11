@@ -46,24 +46,24 @@
 namespace
 {
     // Retail source coordinates for the FDUMP below.
-    char const g_PerfOptionsCpp[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
+    char const PERF_OPTIONS_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
 
     // Seven floats read back through GetPerfOptionSlot(index).
     int const PERF_SLOT_COUNT = 7;
-    float g_Slots[PERF_SLOT_COUNT] = {};
+    float s_Slots[PERF_SLOT_COUNT] = {};
 
-    bool g_SkipMachineWarnings = false;
+    bool s_SkipMachineWarnings = false;
 
-    int   g_MaxSubmittedSounds = 0x20;
-    bool  g_EnableTooltips = true;
-    bool  g_EnableRollover = true;
-    bool  g_Cockpit = false;
-    bool  g_AutohideManeuverBar = false;
-    bool  g_AdvancedGraphics = false;
-    int   g_GeneralGraphics = -1;
-    int   g_DefaultGraphics = 0;
-    float g_SpaceDustDetail = 1.0f;
-    float g_GenericEffectPerf = 1.0f;
+    int   s_MaxSubmittedSounds = 0x20;
+    bool  s_EnableTooltips = true;
+    bool  s_EnableRollover = true;
+    bool  s_Cockpit = false;
+    bool  s_AutohideManeuverBar = false;
+    bool  s_AdvancedGraphics = false;
+    int   s_GeneralGraphics = -1;
+    int   s_DefaultGraphics = 0;
+    float s_SpaceDustDetail = 1.0f;
+    float s_GenericEffectPerf = 1.0f;
 
     // Whether the graphics level of a first start rates the CPU by its clock speed
     // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
@@ -104,69 +104,69 @@ namespace
     void ApplySoundMaxDistScale(float value)
     {
         // Readers go through GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE).
-        g_Slots[PERF_SLOT_SOUND_MAX_DIST_SCALE] = value;
+        s_Slots[PERF_SLOT_SOUND_MAX_DIST_SCALE] = value;
     }
 
     // Retail: 0x005b4bd0
     void ApplySoundLevelOfDetail(float value)
     {
         // floor(2 * (1 - v)) in double, as on the x87 stack.
-        g_Slots[PERF_SLOT_SOUND_LEVEL_OF_DETAIL] = value;
+        s_Slots[PERF_SLOT_SOUND_LEVEL_OF_DETAIL] = value;
         SetClientSoundLOD((int)floor(2.0 * (1.0 - (double)value)));
     }
 
     // Retail: 0x005b6240
     void ApplyUse3DSounds(float value)
     {
-        g_Slots[PERF_SLOT_USE3D_SOUNDS] = value;
+        s_Slots[PERF_SLOT_USE3D_SOUNDS] = value;
     }
 
     // Retail: 0x005b6250
     void ApplyDynamicCommHead(float value)
     {
-        g_Slots[PERF_SLOT_DYNAMIC_COMM_HEAD] = value;
+        s_Slots[PERF_SLOT_DYNAMIC_COMM_HEAD] = value;
     }
 
     // Retail: 0x005b6260
     void ApplyDifficultyScale(float value)
     {
-        g_Slots[PERF_SLOT_DIFFICULTY_SCALE] = value;
+        s_Slots[PERF_SLOT_DIFFICULTY_SCALE] = value;
     }
 
     // Retail: 0x005b3870
     void ApplyMaxSubmittedSounds(float value)
     {
         // The product and sum stay on the x87 stack, so they are not rounded to float.
-        g_MaxSubmittedSounds = (int)((double)value * 100.0 + 0.5);
+        s_MaxSubmittedSounds = (int)((double)value * 100.0 + 0.5);
     }
 
     // Retail: 0x005b37e0
-    void ApplyEnableTooltips(float value) { g_EnableTooltips = value > 0.5f; }
+    void ApplyEnableTooltips(float value) { s_EnableTooltips = value > 0.5f; }
     // Retail: 0x005b3800
-    void ApplyEnableRollover(float value) { g_EnableRollover = value > 0.5f; }
+    void ApplyEnableRollover(float value) { s_EnableRollover = value > 0.5f; }
     // Retail: 0x005b3820
-    void ApplyCockpit(float value) { g_Cockpit = value > 0.5f; }
+    void ApplyCockpit(float value) { s_Cockpit = value > 0.5f; }
 
     // Retail: 0x005b3840
     void ApplyAutohideManeuverBar(float value)
     {
-        g_AutohideManeuverBar = value > 0.5f;
+        s_AutohideManeuverBar = value > 0.5f;
     }
 
     // Retail: 0x005b3890
-    void ApplyGeneralGraphics(float value) { g_GeneralGraphics = Ftol(value); }
+    void ApplyGeneralGraphics(float value) { s_GeneralGraphics = Ftol(value); }
     // Retail: 0x005b38a0
-    void ApplyAdvancedGraphics(float value) { g_AdvancedGraphics = value != 0.f; }
+    void ApplyAdvancedGraphics(float value) { s_AdvancedGraphics = value != 0.f; }
     // Retail: 0x005b38c0
-    void ApplyDefaultGraphics(float value) { g_DefaultGraphics = Ftol(value); }
+    void ApplyDefaultGraphics(float value) { s_DefaultGraphics = Ftol(value); }
 
     // Retail: 0x0054c3e0
-    void ApplySpaceDustDetail(float value) { g_SpaceDustDetail = value; }
+    void ApplySpaceDustDetail(float value) { s_SpaceDustDetail = value; }
     // Subtracted from the double 1.0.
     // Retail: 0x004f7090
     void ApplyGenericEffectPerf(float value)
     {
-        g_GenericEffectPerf = (float)(1.0 - (double)value);
+        s_GenericEffectPerf = (float)(1.0 - (double)value);
     }
     // Retail: 0x00510bf0
     void ApplySunEffect(float value)
@@ -233,11 +233,11 @@ namespace
             pipe->QueryDeviceAbility(8, &ability);
             if (ability != 0)
             {
-                g_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = value;
+                s_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = value;
                 return;
             }
         }
-        g_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = 0.f;
+        s_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = 0.f;
     }
 
     // Retail: 0x005b4870
@@ -265,7 +265,7 @@ namespace
         }
         if (DALib::g_TextureLib != nullptr)
             DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, highDetail != 0 ? 0u : 0x80u);
-        g_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;
+        s_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;
         pipe = DALib::g_Pipeline;
         if (pipe != nullptr)
             pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, pipelineState4);
@@ -288,16 +288,16 @@ namespace
         }
     };
 
-    CFLevelOfDetailEnumerator g_LevelOfDetailEnumerator;
-    bool g_LevelOfDetailLow = false;
-    float g_LevelOfDetailScale = 0.f;
+    CFLevelOfDetailEnumerator s_LevelOfDetailEnumerator;
+    bool s_LevelOfDetailLow = false;
+    float s_LevelOfDetailScale = 0.f;
 
     // Retail: 0x005b4560
     void ApplyLevelOfDetail(float value)
     {
         // A NaN v is not low.
         bool const low = (double)value < 0.75;
-        g_LevelOfDetailLow = low;
+        s_LevelOfDetailLow = low;
 
         // All on the x87 stack in double constants, then rounded once to float.
         double scale = 0.0;
@@ -305,16 +305,16 @@ namespace
             scale = (double)value * (4.0 / 3.0) * 0.5 + 0.5;
         else
             scale = ((double)value - 0.75) * 4.0 + 1.0;
-        g_LevelOfDetailScale = (float)scale;
+        s_LevelOfDetailScale = (float)scale;
 
-        Archetype::SetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale);
+        Archetype::SetArchLODGlobals(low ? 1 : 0, s_LevelOfDetailScale);
 
-        Archetype::EnumSimples(&g_LevelOfDetailEnumerator);
-        Archetype::EnumShips(&g_LevelOfDetailEnumerator);
-        Archetype::EnumEquipment(&g_LevelOfDetailEnumerator);
-        Archetype::EnumSolars(&g_LevelOfDetailEnumerator);
+        Archetype::EnumSimples(&s_LevelOfDetailEnumerator);
+        Archetype::EnumShips(&s_LevelOfDetailEnumerator);
+        Archetype::EnumEquipment(&s_LevelOfDetailEnumerator);
+        Archetype::EnumSolars(&s_LevelOfDetailEnumerator);
 
-        SolarSpheresApplyDetail(g_LevelOfDetailScale);
+        SolarSpheresApplyDetail(s_LevelOfDetailScale);
     }
 
     // ------------------------------------------------------------------
@@ -324,7 +324,7 @@ namespace
     // order drives ApplyChangedPerfOptions and SavePerfOptions. The [PerfCount] check compares
     // against the full original count of 36.
     // ------------------------------------------------------------------
-    PerfOption g_Options[] = {
+    PerfOption s_Options[] = {
         { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },
         { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },
         { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },
@@ -371,7 +371,7 @@ namespace
         { "max_submitted_sounds",     0x687, 0, 0.f, -1.f, ApplyMaxSubmittedSounds },
     };
 
-    unsigned const OPTION_COUNT = sizeof(g_Options) / sizeof(g_Options[0]);
+    unsigned const OPTION_COUNT = sizeof(s_Options) / sizeof(s_Options[0]);
 } // namespace
 
     // Hardware graphics score in [0.25, 1.0], through
@@ -444,8 +444,8 @@ PerfOption* FindPerfOption(char const* name)
     // The first option whose name matches; name is not null-tested.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (strcmp(g_Options[index].Name, name) == 0)
-            return &g_Options[index];
+        if (strcmp(s_Options[index].Name, name) == 0)
+            return &s_Options[index];
     }
     return nullptr;
 }
@@ -457,8 +457,8 @@ PerfOption* FindPerfOptionByIDs(int idsName)
     // first option registered without an IDS name.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (g_Options[index].IDsName == idsName)
-            return &g_Options[index];
+        if (s_Options[index].IDsName == idsName)
+            return &s_Options[index];
     }
     return nullptr;
 }
@@ -467,7 +467,7 @@ PerfOption* FindPerfOptionByIDs(int idsName)
 float GetPerfOptionSlot(int index)
 {
     // No bounds check.
-    return g_Slots[index];
+    return s_Slots[index];
 }
 
 // Retail: 0x005b40f0
@@ -475,7 +475,7 @@ void ApplyChangedPerfOptions()
 {
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        PerfOption& option = g_Options[index];
+        PerfOption& option = s_Options[index];
         if (option.Applied == option.Value)
             continue;
         option.Applied = option.Value;
@@ -486,22 +486,22 @@ void ApplyChangedPerfOptions()
 
 bool GetSkipMachineWarnings()
 {
-    return g_SkipMachineWarnings;
+    return s_SkipMachineWarnings;
 }
 
 void SetSkipMachineWarnings(bool skip)
 {
-    g_SkipMachineWarnings = skip;
+    s_SkipMachineWarnings = skip;
 }
 
 // Retail: 0x005b3860
 int GetMaxSubmittedSounds()
 {
-    return g_MaxSubmittedSounds;
+    return s_MaxSubmittedSounds;
 }
 
-float GetPerfSpaceDustDetail() { return g_SpaceDustDetail; }
-float GetPerfGenericEffectPerf() { return g_GenericEffectPerf; }
+float GetPerfSpaceDustDetail() { return s_SpaceDustDetail; }
+float GetPerfGenericEffectPerf() { return s_GenericEffectPerf; }
 
 // Retail: 0x005b38d0
 bool LoadPerfOptions(char const* fileName, RenderMode* display)
@@ -514,7 +514,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
     _makepath(iniPath, nullptr, userPath, fileName, nullptr);
 
     for (int slot = 0; slot < PERF_SLOT_COUNT; ++slot)
-        g_Slots[slot] = 0.f;
+        s_Slots[slot] = 0.f;
 
     bool ok = false;
     bool versionOk = false;
@@ -538,7 +538,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                     if (ini.IsValue("version"))
                         ok = ini.GetValueFloat(0) >= 5.f;
                     else if (ini.IsValue("SkipMachineWarnings"))
-                        g_SkipMachineWarnings = ini.GetValueBool(0);
+                        s_SkipMachineWarnings = ini.GetValueBool(0);
                 } while (ini.ReadValue());
                 // Retail stashes the version verdict here and restores it after every accepted
                 // [PerfOptions] entry, so the last entry cannot decide the whole file.
@@ -558,7 +558,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             {
                 if (!ok)
                 {
-                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", g_PerfOptionsCpp, 0x127,
+                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", PERF_OPTIONS_CPP, 0x127,
                           "perfoptions out of date -- reverting to defaults");
                     break;
                 }
@@ -632,15 +632,14 @@ void SavePerfOptions(char const* fileName)
 
     // 5.0f, pushed as a double.
     fprintf(file, "[PerfVersion]\nversion=%g\n", 5.0);
-    fprintf(file, "SkipMachineWarnings=%s\n\n", g_SkipMachineWarnings ? "TRUE" : "FALSE");
+    fprintf(file, "SkipMachineWarnings=%s\n\n", s_SkipMachineWarnings ? "TRUE" : "FALSE");
     fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)OPTION_COUNT);
     fprintf(file, "[PerfOptions]\n");
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         // Only options applied at least once (Applied >= 0) are written.
-        if (g_Options[index].Applied >= 0.f)
-            fprintf(file, "%s = %.2f\n", g_Options[index].Name,
-                    (double)g_Options[index].Applied);
+        if (s_Options[index].Applied >= 0.f)
+            fprintf(file, "%s = %.2f\n", s_Options[index].Name, (double)s_Options[index].Applied);
     }
     // Always written, from the options object; the size is the resolution of the options, which
     // the borderless window keeps while it runs at its monitor's size.

@@ -69,11 +69,11 @@
 namespace
 {
     // This file's 3D math engine, acquired on first use.
-    CI3DMathEngine* g_HUDStatusMath = nullptr;
+    CI3DMathEngine* s_HUDStatusMath = nullptr;
 
     // The one CHUD_Status, set by its constructor and cleared by its destructor; others read
     // it through GetHUDStatus.
-    CHUD_Status* g_HUDStatus = nullptr;
+    CHUD_Status* s_HUDStatus = nullptr;
 } // namespace
 
 bool g_TurretViewKeysTurnCamera = true;
@@ -188,18 +188,18 @@ namespace
 
 CHUD_Status* GetHUDStatus()
 {
-    return g_HUDStatus;
+    return s_HUDStatus;
 }
 
 bool HUDStatusIsTurretView()
 {
     // No null test, as in the original.
-    return g_HUDStatus->TurretView != 0;
+    return s_HUDStatus->TurretView != 0;
 }
 
 bool HUDStatusIsRearView()
 {
-    return g_HUDStatus->RearView != 0;
+    return s_HUDStatus->RearView != 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ bool HUDStatusIsRearView()
 namespace
 {
     // The 0x3b command ids the ctor registers on its handler, in order.
-    unsigned const g_StatusCommandIDs[0x3b] = {
+    unsigned const STATUS_COMMAND_IDS[0x3b] = {
         USER_STATUS, USER_LAUNCH_MISSILES, USER_LAUNCH_TORPEDOS, USER_LAUNCH_CRUISE_DISRUPTORS,
         USER_LAUNCH_MINES, USER_LAUNCH_COUNTERMEASURES, USER_AFTERBURN, USER_AFTERBURN_ON,
         USER_AFTERBURN_OFF, USER_TOGGLE_AUTO_LEVEL, USER_TOGGLE_AUTO_AVOIDANCE,
@@ -232,7 +232,7 @@ namespace
     };
 
     // The wide placeholder both count texts start with. TEXT_PROP_SET_TEXT reads a wchar_t*.
-    wchar_t const g_StatusCountPlaceholder[] = L"123";
+    wchar_t const STATUS_COUNT_PLACEHOLDER[] = L"123";
 } // namespace
 
 HUDStatusCaption::HUDStatusCaption()
@@ -271,7 +271,7 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
 {
     // m_HomePosition, m_ShowWeaponList / m_LastShowWeaponList and the CHUDItem name are
     // written before the Create call; the rest after it (Create reads none of them).
-    g_HUDStatus = this;
+    s_HUDStatus = this;
 
     m_HomePosition.x = 0.295f;
     m_HomePosition.y = -0.367f;
@@ -290,14 +290,14 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
 
     for (unsigned index = 0; index < 0x3b; ++index)
     {
-        RegisterEvent(g_StatusCommandIDs[index]);
+        RegisterEvent(STATUS_COMMAND_IDS[index]);
     }
 }
 
 // Retail: 0x004da740
 CHUD_Status::~CHUD_Status()
 {
-    g_HUDStatus = nullptr;
+    s_HUDStatus = nullptr;
 }
 
 // Retail: 0x004db120
@@ -398,7 +398,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     // A count text of no width shows nothing.
     m_RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &repairCountPos, nullptr,
                                         s_ShowNanobotCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, 1);
-    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
+    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
                                  0x10);
 
     Vector const batteryPos = {0.397f, -0.371f, 0.0f};
@@ -409,7 +409,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
     m_BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
                                          s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
-    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
+    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
                                   0x10);
 
     // The scroll bar, then the expanded controls hidden.
@@ -639,7 +639,7 @@ void CHUD_Status::RefreshWeaponRows()
     // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera, through a
     // copy of its orientation, then normalised.
     Vector ray;
-    Win3DCursorRayThroughEngine(&ray, g_HUDStatusMath);
+    Win3DCursorRayThroughEngine(&ray, s_HUDStatusMath);
 
     // Up to ten rows from m_WeaponTopRow (signed compares against count). The active
     // launcher's row is g_NNPaletteGreen, the rest g_NNPaletteCyan; a hovered row is pulsed
@@ -974,14 +974,14 @@ namespace
 {
     // The last IsMouseFlightUnlocked / IsMouseFlightHoldThresholdReached that Update saw. Only
     // Update reads or writes them.
-    unsigned char g_StatusLastMouseFlightUnlocked = 0;
-    unsigned char g_StatusLastMouseFlightHoldReached = 0;
+    unsigned char s_StatusLastMouseFlightUnlocked = 0;
+    unsigned char s_StatusLastMouseFlightHoldReached = 0;
 
     // The shared scratch buffers (TextScratch.h): the special-mode caption's format is
     // g_NNTextScratchA, its line and the weapon rows' name scratch g_NNTextScratchB. Each
     // capacity passed is g_NNTextScratchCapacity.
-    wchar_t* const g_StatusScratchFormat = g_NNTextScratchA;
-    wchar_t* const g_StatusScratchLine = g_NNTextScratchB;
+    wchar_t* const STATUS_SCRATCH_FORMAT = g_NNTextScratchA;
+    wchar_t* const STATUS_SCRATCH_LINE = g_NNTextScratchB;
 } // namespace
 
 // Retail: 0x004db340
@@ -999,15 +999,15 @@ void CHUD_Status::Update()
     }
 
     // The captions follow the mouse-flight state.
-    if ((IsMouseFlightUnlocked() ? 1 : 0) != g_StatusLastMouseFlightUnlocked)
+    if ((IsMouseFlightUnlocked() ? 1 : 0) != s_StatusLastMouseFlightUnlocked)
     {
         UpdateSpecialModeCaptions();
-        g_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
+        s_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
     }
-    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != g_StatusLastMouseFlightHoldReached)
+    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != s_StatusLastMouseFlightHoldReached)
     {
         UpdateSpecialModeCaptions();
-        g_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
+        s_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
     }
 
     // The player ship and its behaviour manager.
@@ -1304,7 +1304,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     // key bound to the command that leaves the mode ("???" when none is bound):
     // USER_AUTO_TURRET in the turret view, USER_CANCEL with mouse flight unlocked,
     // USER_TURN_SHIP otherwise.
-    GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, g_StatusScratchFormat,
+    GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, STATUS_SCRATCH_FORMAT,
                                  g_NNTextScratchCapacity);
     wchar_t keyName[0x100];
     wcscpy(keyName, L"???");
@@ -1322,8 +1322,8 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     {
         KeyMapFormatBindingName(&binding, keyName, 0x100);
     }
-    swprintf(g_StatusScratchLine, 0x1000, g_StatusScratchFormat, keyName);
-    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
+    swprintf(STATUS_SCRATCH_LINE, 0x1000, STATUS_SCRATCH_FORMAT, keyName);
+    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_SCRATCH_LINE), 0);
 }
 
 // Retail: 0x004de2f0
@@ -1450,12 +1450,12 @@ void CHUD_Status::ShowWeaponRows()
         for (;;)
         {
             HUDStatusWeapon const& weapon = m_Weapons[index];
-            g_StatusScratchLine[0] = 0;
-            GetIDsStringWWithRawFallback((unsigned)weapon.IDsName, g_StatusScratchLine,
+            STATUS_SCRATCH_LINE[0] = 0;
+            GetIDsStringWWithRawFallback((unsigned)weapon.IDsName, STATUS_SCRATCH_LINE,
                                          g_NNTextScratchCapacity);
             m_WeaponText[row]->Show();
             m_WeaponNumberText[row]->Show();
-            m_WeaponText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
+            m_WeaponText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_SCRATCH_LINE), 0);
 
             ++index;
             char numberText[0x20];
@@ -1509,7 +1509,7 @@ namespace
     // The auto-avoidance toggle that OnEvent USER_TOGGLE_AUTO_AVOIDANCE flips. Nothing else
     // touches it. The auto-level toggle is freelancer.exe's PlayerStart::g_AutoLevel, which
     // starts as [Player] auto_level of decomp_extended.ini says.
-    unsigned char g_StatusAutoAvoidance = 0;
+    unsigned char s_StatusAutoAvoidance = 0;
 
     // The ship's first tractor pulls in every object of targets (IObjAffect::TractorAll).
     // False without a tractor. Only TractorInAllLoot calls it.
@@ -1819,8 +1819,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_TOGGLE_AUTO_AVOIDANCE:
-        g_StatusAutoAvoidance = (g_StatusAutoAvoidance == 0) ? 1 : 0;
-        SetPlayerAutoAvoidance(g_StatusAutoAvoidance != 0);
+        s_StatusAutoAvoidance = (s_StatusAutoAvoidance == 0) ? 1 : 0;
+        SetPlayerAutoAvoidance(s_StatusAutoAvoidance != 0);
         return true;
 
     case USER_TOGGLE_AUTO_LEVEL:
@@ -2101,5 +2101,5 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_Status> g_HUDStatusFactory("Status");
+    CHudfactory<CHUD_Status> s_HUDStatusFactory("Status");
 } // namespace

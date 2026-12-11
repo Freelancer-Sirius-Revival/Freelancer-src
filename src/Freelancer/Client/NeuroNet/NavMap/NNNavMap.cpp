@@ -132,7 +132,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 namespace
 {
     // The window factory entry that creates the nav map by the name "NeuroNetNavMap".
-    CWinfactory<CNNNavMap> g_NNNavMapFactory("NeuroNetNavMap");
+    CWinfactory<CNNNavMap> s_NNNavMapFactory("NeuroNetNavMap");
 
     // The defaults the derived values compare against.
     constexpr float NAV_MAP_UNIVERSE_POS_SCALE = 0.06666667f;
@@ -374,12 +374,13 @@ namespace
     float const NAV_MAP_PANEL_BASE_A = -0.434f;
     float const NAV_MAP_PANEL_BASE_B = 0.421f;
 
-    char const g_NavMapSpaceObjectsDir[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const g_NavMapSpaceObjectsMat[] =
+    char const NAV_MAP_SPACE_OBJECTS_DIR[] =
+        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
+    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     // The terrain shape names (the last entry repeats nav_terrain_ice).
-    char const* const g_NavMapTerrainShapeNames[9] = {
+    char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[9] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
@@ -1309,7 +1310,7 @@ void CNNNavMap::LoadMapResources()
     // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
     for (int index = 0; index < 9; ++index)
-        m_TerrainShapes[index] = m_Shapes.Find(g_NavMapTerrainShapeNames[index], g_ShapeDBHeaderLower);
+        m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index], g_ShapeDBHeaderLower);
     m_WaypathShape = m_Shapes.Find("nav_waypathtexture", g_ShapeDBHeaderLower);
     char name[0x20];
     for (int index = 1; index < 0x11; ++index)
@@ -1505,7 +1506,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     item->Visit = visit;
 
     char path[0x104];
-    strcpy(path, g_NavMapSpaceObjectsDir);
+    strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
     strcat(path, meshName);
     strcat(path, ".3db");
 
@@ -1518,7 +1519,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     }
 
     // The material path is used on a FindArchetype miss.
-    item->Mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
+    item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
 
     m_Items.push_back(item);
     return item;

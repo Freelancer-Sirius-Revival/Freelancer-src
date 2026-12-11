@@ -5,7 +5,7 @@
 //
 // Retail: Content.dll.
 
-// First, so that the static IDs are initialised before g_ContentBases.
+// First, so that the static IDs are initialised before s_ContentBases.
 #include "Core/StaticIDs.h"
 
 #include "BaseDB.h"
@@ -30,7 +30,7 @@ namespace
     char const BASE_DB_SOURCE[] = "BaseDB.cpp";
 
     // The base table, keyed by base id.
-    std::map<unsigned int, CContentBase> g_ContentBases;
+    std::map<unsigned int, CContentBase> s_ContentBases;
 
     // Clamp of a "misn" difficulty (values 1 and 2) to [0, g_RmMaxDifficulty] in the x87
     // compare order: an unordered value passes the low test and becomes the maximum at the
@@ -404,8 +404,8 @@ BaseRoomState* CContentBase::FindRoomState(unsigned int const* roomID)
 // Retail: 0x06eac0c0
 CContentBase* FindContentBaseInfo(unsigned int const* baseID)
 {
-    std::map<unsigned int, CContentBase>::iterator it = g_ContentBases.find(*baseID);
-    if (it == g_ContentBases.end())
+    std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(*baseID);
+    if (it == s_ContentBases.end())
         return nullptr;
     return &it->second;
 }
@@ -428,7 +428,7 @@ void __cdecl BuildContentBases()
     while (pub::NextBaseID(baseID))
     {
         CContentBase base(&baseID);
-        g_ContentBases.insert(std::pair<unsigned int const, CContentBase>(baseID, base));
+        s_ContentBases.insert(std::pair<unsigned int const, CContentBase>(baseID, base));
     }
 
     INIReader reader;
@@ -442,8 +442,8 @@ void __cdecl BuildContentBases()
         unsigned int id;
         if (pub::GetBaseID(id, reader.GetValueString()) == 0)
         {
-            std::map<unsigned int, CContentBase>::iterator it = g_ContentBases.find(id);
-            if (it != g_ContentBases.end())
+            std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(id);
+            if (it != s_ContentBases.end())
             {
                 it->second.LoadFactions(&reader);
                 continue;
@@ -456,7 +456,7 @@ void __cdecl BuildContentBases()
 // Retail: 0x06eabf40
 void __cdecl LoadDynBaseInfo(INIReader* reader)
 {
-    g_ContentBases.clear();
+    s_ContentBases.clear();
     BuildContentBases();
 
     while (reader->ReadHeader())
@@ -471,7 +471,7 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
             // The base is looked up and the result discarded.
             unsigned int id;
             pub::GetBaseID(id, reader->GetValueString());
-            g_ContentBases.find(id);
+            s_ContentBases.find(id);
             break;
         } while (reader->ReadValue());
     }
@@ -480,15 +480,15 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
 // Retail: 0x06eabe80
 void __cdecl UnloadContentBases()
 {
-    g_ContentBases.clear();
+    s_ContentBases.clear();
 }
 
 // Iterates the whole table with an empty body.
 // Retail: 0x06eac090
 void __cdecl SaveContentBases(FILE* /*File*/)
 {
-    for (std::map<unsigned int, CContentBase>::iterator it = g_ContentBases.begin();
-         it != g_ContentBases.end(); ++it)
+    for (std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.begin();
+         it != s_ContentBases.end(); ++it)
     {
     }
 }

@@ -14,10 +14,10 @@ namespace AlchemyImpl
     namespace
     {
         // The name every texture key carries.
-        const char g_TexInfoKeyName[] = "???";
-        const char g_TexInfoCppPath[] =
+        const char TEX_INFO_KEY_NAME[] = "???";
+        const char TEX_INFO_CPP_PATH[] =
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxTexInfo.cpp";
-        const char g_TexInfoResolveFailFmt[] = "couldnt get effect texture %s";
+        const char TEX_INFO_RESOLVE_FAIL_FMT[] = "couldnt get effect texture %s";
 
         ITextureLibrary2* TexInfoLibrary()
         {
@@ -73,13 +73,13 @@ namespace AlchemyImpl
             return;
         NameKey key;
         key.CRC = m_TexCRC;
-        key.Name = g_TexInfoKeyName;
+        key.Name = TEX_INFO_KEY_NAME;
         void* record = nullptr;
         if (TexInfoLibrary()->FindTextureByCRC(&key, &record) < 0)
         {
             char message[0x2000];
-            g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, g_TexInfoCppPath, 0x63,
-                  FormatFdumpText(message, g_TexInfoResolveFailFmt, g_TexInfoKeyName));
+            g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, TEX_INFO_CPP_PATH, 0x63,
+                  FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
             return;
         }
         TexInfoLibrary()->CreatePlaybackGroup(record, &id);

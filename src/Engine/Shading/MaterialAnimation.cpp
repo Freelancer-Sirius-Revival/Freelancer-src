@@ -8,9 +8,9 @@
 // Variables local to this file.
 namespace
 {
-    CImaInstance* g_ImaHead = nullptr;
-    CImaInstance* g_ImaTail = nullptr;
-    unsigned long g_ImaCount = 0;
+    CImaInstance* s_ImaHead = nullptr;
+    CImaInstance* s_ImaTail = nullptr;
+    unsigned long s_ImaCount = 0;
 } // namespace
 
 struct MatAnimLoadEntry
@@ -27,13 +27,13 @@ struct MatAnimLoadGroup
 void CImaInstance::LinkInstance()
 {
     m_Next = nullptr;
-    m_Prev = g_ImaTail;
-    if (g_ImaTail != nullptr)
-        g_ImaTail->m_Next = this;
+    m_Prev = s_ImaTail;
+    if (s_ImaTail != nullptr)
+        s_ImaTail->m_Next = this;
     else
-        g_ImaHead = this;
-    g_ImaTail = this;
-    ++g_ImaCount;
+        s_ImaHead = this;
+    s_ImaTail = this;
+    ++s_ImaCount;
 }
 
 void CImaInstance::UnlinkInstance()
@@ -41,13 +41,13 @@ void CImaInstance::UnlinkInstance()
     if (m_Prev != nullptr)
         m_Prev->m_Next = m_Next;
     else
-        g_ImaHead = m_Next;
+        s_ImaHead = m_Next;
     if (m_Next != nullptr)
         m_Next->m_Prev = m_Prev;
     else
-        g_ImaTail = m_Prev;
+        s_ImaTail = m_Prev;
     // The dying instance's own links stay intact through Data->Release.
-    --g_ImaCount;
+    --s_ImaCount;
 }
 
 // Helpers local to this file.
@@ -547,7 +547,7 @@ Genresult DACOM_API CMaterialAnimation::TickAnimationInstances(int filter, float
 {
     if (filter != -1)
         return GR_OK;
-    CImaInstance* inst = g_ImaHead;
+    CImaInstance* inst = s_ImaHead;
     while (inst != nullptr)
     {
         inst->Tick(dt);

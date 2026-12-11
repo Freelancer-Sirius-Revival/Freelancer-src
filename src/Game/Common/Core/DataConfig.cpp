@@ -28,23 +28,23 @@
 // Helpers local to this file.
 namespace
 {
-    const char g_DataConfigSource[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
+    const char DATA_CONFIG_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
     const unsigned long PATH_CHARS = 0x104;
 
     // The startup refcount.
-    int g_DataConfigRefCount = 0;
+    int s_DataConfigRefCount = 0;
 
-    const char g_FmtEquipmentEmpty[] =
+    const char FMT_EQUIPMENT_EMPTY[] =
         "%s(%d) : *** WARNING: EQUIPMENT file '%s' contains no new definitions.\n";
-    const char g_FmtSolarEmpty[] =
+    const char FMT_SOLAR_EMPTY[] =
         "%s(%d) : *** WARNING: SOLAR file '%s' contains no new definitions.\n";
-    const char g_FmtShipsEmpty[] =
+    const char FMT_SHIPS_EMPTY[] =
         "%s(%d) : *** WARNING: SHIPS file '%s' contains no new definitions.\n";
-    const char g_FmtAsteroidsEmpty[] =
+    const char FMT_ASTEROIDS_EMPTY[] =
         "%s(%d) : *** WARNING: ASTEROIDS file '%s' contains no new definitions.\n";
-    const char g_FmtExplosionsEmpty[] =
+    const char FMT_EXPLOSIONS_EMPTY[] =
         "%s(%d) : *** WARNING: Explosion file '%s' contains no new definitions.\n";
-    const char g_FmtLoadoutsEmpty[] =
+    const char FMT_LOADOUTS_EMPTY[] =
         "%s(%d) : *** WARNING: LOADOUTS file '%s' contains no new definitions.\n";
 
     int CallProgressCb(DataConfig::CProgressCB* progress, char const* valueString)
@@ -70,7 +70,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadEquipment(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, g_FmtEquipmentEmpty, g_DataConfigSource, 0x5c, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_EQUIPMENT_EMPTY, DATA_CONFIG_SOURCE, 0x5c, fullPath);
             }
         }
         else if (reader.IsValue("solar"))
@@ -78,7 +78,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadSolar(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, g_FmtSolarEmpty, g_DataConfigSource, 0x68, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_SOLAR_EMPTY, DATA_CONFIG_SOURCE, 0x68, fullPath);
             }
         }
         else if (reader.IsValue("ships"))
@@ -86,7 +86,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadShips(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, g_FmtShipsEmpty, g_DataConfigSource, 0x75, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_SHIPS_EMPTY, DATA_CONFIG_SOURCE, 0x75, fullPath);
             }
         }
         else if (reader.IsValue("asteroids"))
@@ -94,7 +94,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadAsteroids(fullPath, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, g_FmtAsteroidsEmpty, g_DataConfigSource, 0x82, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_ASTEROIDS_EMPTY, DATA_CONFIG_SOURCE, 0x82, fullPath);
             }
         }
         else if (reader.IsValue("loadouts"))
@@ -103,7 +103,7 @@ namespace
             if (Loadout::Load(fullPath, false) == 0)
             {
                 // Called through the FDUMP pointer with no test.
-                g_Fdump(FDUMP_WARNING, g_FmtLoadoutsEmpty, g_DataConfigSource, 0x8e, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_LOADOUTS_EMPTY, DATA_CONFIG_SOURCE, 0x8e, fullPath);
             }
         }
         else if (reader.IsValue("bodyparts"))
@@ -142,7 +142,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadSimples(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, g_FmtExplosionsEmpty, g_DataConfigSource, 0xd3, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_EXPLOSIONS_EMPTY, DATA_CONFIG_SOURCE, 0xd3, fullPath);
             }
         }
         else if (reader.IsValue("fuses"))
@@ -175,14 +175,14 @@ namespace
 int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)
 {
-    if (g_DataConfigRefCount != 0)
+    if (s_DataConfigRefCount != 0)
     {
-        g_DataConfigRefCount += 1;
+        s_DataConfigRefCount += 1;
         return 0;
     }
 
     // Incremented before the open (a failed open still counts).
-    g_DataConfigRefCount = 1;
+    s_DataConfigRefCount = 1;
 
     // Decomp-only: the game's FDUMP handler is in place by now, so the decomp_extended error lines
     // kept so far go out. The decomp's own settings (docs/ini/decomp_extended.md) are read before
@@ -238,8 +238,8 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
 // Retail: 0x06309850
 void __cdecl DataConfig::Shutdown()
 {
-    g_DataConfigRefCount -= 1;
-    if (g_DataConfigRefCount != 0)
+    s_DataConfigRefCount -= 1;
+    if (s_DataConfigRefCount != 0)
         return;
 
     pub::StateGraph::Free();

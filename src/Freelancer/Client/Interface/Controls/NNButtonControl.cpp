@@ -74,13 +74,13 @@ namespace
 
     // The 3DMathEngine this file acquires on first use, shared by SetOrientation and
     // MouseEvent.
-    CI3DMathEngine* g_ButtonMathEngine = nullptr;
+    CI3DMathEngine* s_ButtonMathEngine = nullptr;
 
     CI3DMathEngine* ButtonMathEngine()
     {
-        if (g_ButtonMathEngine == nullptr)
-            g_ButtonMathEngine = Acquire3DMathEngine();
-        return g_ButtonMathEngine;
+        if (s_ButtonMathEngine == nullptr)
+            s_ButtonMathEngine = Acquire3DMathEngine();
+        return s_ButtonMathEngine;
     }
 
     float const ONE = 1.0f;
@@ -693,7 +693,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         // The cursor ray, through the math engine.
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
+        Win3DCursorRayFromNearPlane(&ray, s_ButtonMathEngine);
 
         if (!HitTest(&ray))
         {
@@ -1133,7 +1133,7 @@ void CNNToggleButtonControl::Update()
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
+        Win3DCursorRayFromNearPlane(&ray, s_ButtonMathEngine);
 
         bool const hit = HitTest(&ray);
         unsigned char const bits = m_ButtonBits; // read after the call

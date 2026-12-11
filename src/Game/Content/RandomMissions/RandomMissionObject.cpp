@@ -59,7 +59,7 @@
 namespace
 {
     // Live random mission objects. Nothing reads it.
-    int g_RmMissionObjectCount = 0;
+    int s_RmMissionObjectCount = 0;
 
     // A position counts as set when one axis squared exceeds it.
     float const RM_POSITION_AXIS_SQ = 1.0f;
@@ -103,7 +103,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
     HeartbeatInterval = 1.0f;
     pub::Controller::SetHeartbeatInterval(ControllerID, 1.0f);
     SetPlayer(m_Data->PlayerID);
-    ++g_RmMissionObjectCount;
+    ++s_RmMissionObjectCount;
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
         CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->GetPlayerID());
@@ -125,7 +125,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
 // Retail: 0x06f4b460
 CRandomMissionObject::~CRandomMissionObject()
 {
-    --g_RmMissionObjectCount;
+    --s_RmMissionObjectCount;
 }
 
 // No null test on the record.

@@ -126,8 +126,8 @@ void GFCameraPool::Free(int slot)
 // Helpers local to this file.
 namespace
 {
-    char const* const g_ScriptCameraFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCamera.cpp";
-    char const* const g_InvalidCameraReference =
+    char const* const SCRIPT_CAMERA_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCamera.cpp";
+    char const* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
     // The pool slot of a camera. A camera has slot -1 when Allocate found the 256 slots full;
@@ -181,7 +181,7 @@ namespace
 
     Genresult ReportInvalidReference(char const* name, int line)
     {
-        g_Fdump(FDUMP_ERROR, g_InvalidCameraReference, g_ScriptCameraFile, line, name);
+        g_Fdump(FDUMP_ERROR, INVALID_CAMERA_REFERENCE, SCRIPT_CAMERA_FILE, line, name);
         return THORN_REFERENCE_MISSING;
     }
 } // namespace

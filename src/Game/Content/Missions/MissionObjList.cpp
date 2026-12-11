@@ -175,8 +175,7 @@ namespace
     };
 
     // The directive keys LoadObjList tests, in the original order.
-    ObjListKey const g_ObjListKeys[] =
-    {
+    ObjListKey const OBJ_LIST_DIRECTIVE_KEYS[] = {
         {"Avoidance", OBJLIST_AVOIDANCE},
         {"BreakFormation", OBJLIST_BREAK_FORMATION},
         {"CancelObjective", OBJLIST_CANCEL_OBJECTIVE},
@@ -221,12 +220,13 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
             continue;
 
         int type = -1;
-        for (int index = 0; index < (int)(sizeof(g_ObjListKeys) / sizeof(g_ObjListKeys[0]));
+        for (int index = 0;
+             index < (int)(sizeof(OBJ_LIST_DIRECTIVE_KEYS) / sizeof(OBJ_LIST_DIRECTIVE_KEYS[0]));
              ++index)
         {
-            if (reader->IsValue(g_ObjListKeys[index].Key))
+            if (reader->IsValue(OBJ_LIST_DIRECTIVE_KEYS[index].Key))
             {
-                type = g_ObjListKeys[index].Type;
+                type = OBJ_LIST_DIRECTIVE_KEYS[index].Type;
                 break;
             }
         }

@@ -218,7 +218,7 @@ namespace
     constexpr float FAST_INV_SQRT_HALF = 0.5f;
     constexpr float FAST_INV_SQRT_THREE_HALVES = 1.5f;
     constexpr float BLINK_PEAK = 2.0f;
-    constexpr char const g_FlashLightCpp[] =
+    constexpr char const FLASH_LIGHT_CPP[] =
         "E:\\FL\\Scratch\\Source\\Client\\space\\FlashLight.cpp";
 
     // The glow factor of a light equipment's flare outside its flare cone's fade.
@@ -343,7 +343,7 @@ namespace
         // Only an exact 0.0 rate is quiet.
         if (m_BlinkRate != 0.0f)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_FlashLightCpp, 0x8d,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", FLASH_LIGHT_CPP, 0x8d,
                   "CliEquipLight: real light sources so no longer blink");
         }
 
@@ -1286,10 +1286,10 @@ namespace
         void ClearNozzles();
     };
 
-    unsigned char const g_EngineSoundLoop[ENGINE_SOUND_COUNT] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
+    unsigned char const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
 
     // AvgNozzleLocalPos's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_EngineNozzleMath = nullptr;
+    CI3DMathEngine* s_EngineNozzleMath = nullptr;
 
     // The average nozzle position in the HOST's frame. Adds into *outPos (the callers zero it)
     // and returns how many nozzles resolved.
@@ -1316,10 +1316,10 @@ namespace
             // World = instance frame of the nozzle's part (no test) * hardpoint.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 cur->ParentInstance);
-            if (g_EngineNozzleMath == nullptr)
-                g_EngineNozzleMath = Acquire3DMathEngine();
+            if (s_EngineNozzleMath == nullptr)
+                s_EngineNozzleMath = Acquire3DMathEngine();
             Transform combined;
-            g_EngineNozzleMath->MulTransform(combined, *instance, hpXform);
+            s_EngineNozzleMath->MulTransform(combined, *instance, hpXform);
             Transform const world = combined;
 
             // The inverse of the host's transform: rotation transposed, position -(M^T * P).
@@ -1340,10 +1340,10 @@ namespace
             inverse.translation.z = -rotated.z;
 
             // local = inverse * world; its position is added into *outPos.
-            if (g_EngineNozzleMath == nullptr)
-                g_EngineNozzleMath = Acquire3DMathEngine();
+            if (s_EngineNozzleMath == nullptr)
+                s_EngineNozzleMath = Acquire3DMathEngine();
             Transform local;
-            g_EngineNozzleMath->MulTransform(local, inverse, world);
+            s_EngineNozzleMath->MulTransform(local, inverse, world);
             Transform const localCopy = local;
             outPos->x = (float)((double)localCopy.translation.x +
                                            (double)outPos->x);
@@ -1450,7 +1450,7 @@ namespace
             }
             emitter->SetPose((int)m_Host->GetIndex(),
                              &poseXform);
-            emitter->SetLooping(g_EngineSoundLoop[index]);
+            emitter->SetLooping(ENGINE_SOUND_LOOP[index]);
         }
 
         // In cruise (no class test) the cruise loop starts, otherwise rumble, character start

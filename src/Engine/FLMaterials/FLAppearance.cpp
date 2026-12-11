@@ -22,9 +22,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char* const g_FlmFile = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
+    const char* const FLM_FILE = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
 
-    const char* const g_OverrideNames[] = {
+    const char* const OVERRIDE_NAMES[] = {
         "ColorizeMaterial",        // 0
         "WireMaterial",            // 1
         "WireMaterial2",           // 2
@@ -37,35 +37,35 @@ namespace
     };
     const int OVERRIDE_COUNT = 9;
 
-    IMaterial* g_Overrides[OVERRIDE_COUNT] = {};
+    IMaterial* s_Overrides[OVERRIDE_COUNT] = {};
 
     // SetDirectionalLight and SetDirectionalLightEnabled write these; nothing in this module
     // reads them.
-    float g_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
-    float g_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
-    unsigned char g_DirectionalLightEnabled = 0;
+    float s_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
+    float s_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
+    unsigned char s_DirectionalLightEnabled = 0;
 
     // The values of SetInstanceValue, keyed by instance id.
-    std::map<int, void*> g_IDValues;
+    std::map<int, void*> s_IDValues;
 
     // Options of DrawFadingShadows and DrawFixedShadows; nothing changes them.
-    unsigned char g_FadingShadowFadeAlpha = 1;
-    unsigned char g_FadingShadowScaleQuad = 1;
-    unsigned char g_FadingShadowAddExtent = 0;
-    unsigned char g_FadingShadowUseBounds = 1;
-    unsigned char g_FixedShadowFadeAlpha = 0;
-    unsigned char g_FixedShadowScaleQuad = 0;
-    unsigned char g_FixedShadowAddExtent = 1;
-    unsigned char g_FixedShadowUseBounds = 0;
+    unsigned char s_FadingShadowFadeAlpha = 1;
+    unsigned char s_FadingShadowScaleQuad = 1;
+    unsigned char s_FadingShadowAddExtent = 0;
+    unsigned char s_FadingShadowUseBounds = 1;
+    unsigned char s_FixedShadowFadeAlpha = 0;
+    unsigned char s_FixedShadowScaleQuad = 0;
+    unsigned char s_FixedShadowAddExtent = 1;
+    unsigned char s_FixedShadowUseBounds = 0;
 
-    const unsigned long g_ShadowDrawRs[] = {
+    const unsigned long SHADOW_DRAW_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_ShadowDrawTss0[] = {
+    const unsigned long SHADOW_DRAW_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long g_ShadowDrawTss1[] = {
+    const unsigned long SHADOW_DRAW_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
@@ -85,9 +85,9 @@ namespace
     const float SHADOW_FADE_FORCE = 10.0f;
     const double SHADOW_SCALE_BIAS = 0.8;
     const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    float g_ShadowQuadScale = 1.0f;
-    unsigned char g_ShadowFadeForce = 0;
-    CI3DMathEngine* g_MathEngine = nullptr;
+    float s_ShadowQuadScale = 1.0f;
+    unsigned char s_ShadowFadeForce = 0;
+    CI3DMathEngine* s_MathEngine = nullptr;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
     class CCameraBlob : public IDAComponent
@@ -299,9 +299,9 @@ namespace
         // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
-            if (g_MathEngine == nullptr)
-                g_MathEngine = Create3DMathEngine();
-            CI3DMathEngine* math = g_MathEngine;
+            if (s_MathEngine == nullptr)
+                s_MathEngine = Create3DMathEngine();
+            CI3DMathEngine* math = s_MathEngine;
             Vector dest;
             math->TransposeTransform(dest,
                                      m_CameraTransform.rotation,
@@ -347,24 +347,24 @@ namespace
     {
         for (int index = 0; index < OVERRIDE_COUNT; ++index)
         {
-            if (g_Overrides[index] != nullptr)
+            if (s_Overrides[index] != nullptr)
             {
-                g_Overrides[index]->Release();
-                g_Overrides[index] = nullptr;
+                s_Overrides[index]->Release();
+                s_Overrides[index] = nullptr;
             }
         }
     }
 
     void CreateOneOverride(IDAComponent* library, int index)
     {
-        const char* name = g_OverrideNames[index];
-        g_Overrides[index] = nullptr;
+        const char* name = OVERRIDE_NAMES[index];
+        s_Overrides[index] = nullptr;
         IMaterialLibrary* materials = static_cast<IMaterialLibrary*>(library);
-        const Genresult found = materials->FindOrCreate(name, name, 0, &g_Overrides[index]);
+        const Genresult found = materials->FindOrCreate(name, name, 0, &s_Overrides[index]);
         if (found != GR_OK)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
-                  g_FlmFile, 0x49 + index, name);
+                  FLM_FILE, 0x49 + index, name);
             return;
         }
 
@@ -598,7 +598,7 @@ namespace
             QueryInterface(Iids::g_Engine, (void**)(&m_Engine));
         if (engineQi < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0xCA, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0xCA, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
             return GR_GENERIC;
         }
@@ -607,7 +607,7 @@ namespace
         m_System = desc->SystemContainer;
         if (m_System == nullptr)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0xD1, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0xD1, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
             return GR_GENERIC;
         }
@@ -638,7 +638,7 @@ namespace
             m_System->QueryInterface(Iids::g_MaterialLibrary, (void**)(&reference.Library));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x118, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x118, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
             return GR_GENERIC;
         }
@@ -646,7 +646,7 @@ namespace
         result = m_System->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x11E, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x11E, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
@@ -657,7 +657,7 @@ namespace
             m_System->QueryInterface(Iids::g_VertexBufferManager, (void**)&m_VertexBuffers);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x125, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x125, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
             return GR_GENERIC;
         }
@@ -667,7 +667,7 @@ namespace
             m_System->QueryInterface(Iids::g_TextureLibraryA, (void**)(&m_TextureLibrary));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 300, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 300, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
             return GR_GENERIC;
         }
@@ -676,7 +676,7 @@ namespace
         result = m_Engine->QueryInterface(Iids::g_Renderer, (void**)&m_Renderer);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x133, "ERROR",
+            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x133, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
             return GR_GENERIC;
         }
@@ -696,7 +696,7 @@ namespace
     {
         if (id == -1)
             return (Genresult)-1;
-        g_IDValues[id] = value;
+        s_IDValues[id] = value;
         return GR_OK;
     }
 
@@ -704,8 +704,8 @@ namespace
     {
         if (id == -1)
             return (Genresult)-1;
-        std::map<int, void*>::const_iterator found = g_IDValues.find(id);
-        if (found == g_IDValues.end())
+        std::map<int, void*>::const_iterator found = s_IDValues.find(id);
+        if (found == s_IDValues.end())
             return (Genresult)-1;
         *out = found->second;
         return GR_OK;
@@ -715,7 +715,7 @@ namespace
     {
         if (key == -1)
             return (Genresult)-1;
-        g_IDValues.erase(key);
+        s_IDValues.erase(key);
         return GR_OK;
     }
 
@@ -723,21 +723,21 @@ namespace
     // Retail: 0x066fe1f0
     Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* first, const float* second)
     {
-        g_DirectionalLightEnabled = 1;
-        CopyVec3(g_DirectionalLightDir, first);
-        CopyVec3(g_DirectionalLightColor, second);
+        s_DirectionalLightEnabled = 1;
+        CopyVec3(s_DirectionalLightDir, first);
+        CopyVec3(s_DirectionalLightColor, second);
         return GR_OK;
     }
 
     Genresult DACOM_API CFLAppearanceBase::SetDirectionalLightEnabled(unsigned char flag)
     {
-        g_DirectionalLightEnabled = flag;
+        s_DirectionalLightEnabled = flag;
         return GR_OK;
     }
 
     Genresult DACOM_API CFLAppearanceBase::GetOverrideMaterial(unsigned long index, void** out)
     {
-        *out = g_Overrides[index];
+        *out = s_Overrides[index];
         if (*out != nullptr)
             return GR_OK;
         return (Genresult)-1;
@@ -977,7 +977,7 @@ namespace
         if (handle == 0)
             return (Genresult)-1;
 
-        PipelineApplyRsTable(m_Pipeline, g_ShadowDrawRs);
+        PipelineApplyRsTable(m_Pipeline, SHADOW_DRAW_RS);
         PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(a)->GetViewTransform());
         ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
@@ -985,8 +985,8 @@ namespace
         ShadowRenderStateScope depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
         PipelineSetTextureStageTexture(m_Pipeline, 0, handle);
-        PipelineApplyTssTable(m_Pipeline, 0, g_ShadowDrawTss0);
-        PipelineApplyTssTable(m_Pipeline, 1, g_ShadowDrawTss1);
+        PipelineApplyTssTable(m_Pipeline, 0, SHADOW_DRAW_TSS0);
+        PipelineApplyTssTable(m_Pipeline, 1, SHADOW_DRAW_TSS1);
 
         ShadowInterfacesScope interfaces(m_Pipeline, m_VertexBuffers);
         const unsigned long quadVertsBits = (unsigned long)instanceCount * 4;
@@ -1036,14 +1036,14 @@ namespace
                 // Unordered is kept; only negative becomes zero.
                 if (fade < 0.0)
                     fade = 0.0;
-                if (g_ShadowFadeForce != 0)
+                if (s_ShadowFadeForce != 0)
                     fade = SHADOW_FADE_FORCE;
                 // Skips only ordered-greater values.
                 if (fade > SHADOW_FADE_RANGE)
                     continue;
                 fade /= SHADOW_FADE_RANGE;
                 if (scaleQuad != 0)
-                    g_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
+                    s_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
                 double alpha = SHADOW_ALPHA_CONST;
                 if (fadeAlpha != 0)
                 {
@@ -1060,8 +1060,8 @@ namespace
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
                 writer.ColorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
                 const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
-                const double sinA = std::sin(angle) * g_ShadowQuadScale;
-                const double cosA = std::cos(angle) * g_ShadowQuadScale;
+                const double sinA = std::sin(angle) * s_ShadowQuadScale;
+                const double cosA = std::cos(angle) * s_ShadowQuadScale;
                 const double widthX = (double)extents[0] - extents[1];
                 const float widthZ = (float)((double)extents[4] - extents[5]);
                 const float centerX = (float)((0.5 * widthX + extents[1]) + posX);
@@ -1103,7 +1103,7 @@ namespace
         if (m_Renderer == nullptr)
             return GR_OK;
         CCameraBlob* camera = m_Camera;
-        IDAComponent* const override = g_Overrides[5];
+        IDAComponent* const override = s_Overrides[5];
         camera->BindArg(a, 1, 0);
         CallSetPerspective(m_Pipeline, camera);
         FillLocalAxes(camera);
@@ -1135,7 +1135,7 @@ namespace
             return GR_OK;
         // m_Pipeline is used with no null test, as in the original.
         AppearanceRenderStateScope savedState(m_Pipeline);
-        IDAComponent* const override = g_Overrides[6];
+        IDAComponent* const override = s_Overrides[6];
         CCameraBlob* camera = m_Camera;
         camera->BindArg(a, 0, 1);
         {
@@ -1162,13 +1162,13 @@ namespace
 
     Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(g_FadingShadowFadeAlpha, g_FadingShadowScaleQuad, g_FadingShadowAddExtent, g_FadingShadowUseBounds, a, b, c, d);
+        DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent, s_FadingShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 
     Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(g_FixedShadowFadeAlpha, g_FixedShadowScaleQuad, g_FixedShadowAddExtent, g_FixedShadowUseBounds, a, b, c, d);
+        DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent, s_FixedShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 
@@ -1193,8 +1193,8 @@ bool FlmLookupIDValue(int id, void** out)
 {
     if (id == -1)
         return false;
-    std::map<int, void*>::const_iterator found = g_IDValues.find(id);
-    if (found == g_IDValues.end())
+    std::map<int, void*>::const_iterator found = s_IDValues.find(id);
+    if (found == s_IDValues.end())
         return false;
     *out = found->second;
     return true;

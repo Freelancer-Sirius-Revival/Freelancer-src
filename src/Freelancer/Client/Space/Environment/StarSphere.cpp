@@ -110,26 +110,26 @@ namespace
     DecompExtended::Registration s_SunKeysRegistration(SUN_KEYS);
 
     // Enable gates, all on.
-    unsigned char g_StarBillboardEnabled = 1;
-    unsigned char g_StarSpinesEnabled = 1;
-    unsigned char g_StarCoronaDrawEnabled = 1;
-    unsigned char g_StarLensFlareEnabled = 1;
+    unsigned char s_StarBillboardEnabled = 1;
+    unsigned char s_StarSpinesEnabled = 1;
+    unsigned char s_StarCoronaDrawEnabled = 1;
+    unsigned char s_StarLensFlareEnabled = 1;
 
     // Corona "draw without blending" byte: DrawCorona turns blending off before the corona and
     // back on after it when set. Nothing writes it, so it stays 0.
-    unsigned char g_SunCoronaNoBlend = 0;
+    unsigned char s_SunCoronaNoBlend = 0;
 
     // LOD >= 3 outer-ring walk start index.
-    int g_CoronaLOD3Start = 0;
+    int s_CoronaLOD3Start = 0;
 
     // SunRayIsOccluded call counter; zeroed by the Draw, read nowhere.
-    unsigned g_SunRayQueryCount = 0;
+    unsigned s_SunRayQueryCount = 0;
 
     // SunRayIsOccluded's 6-entry RayHit buffer.
-    PhySys::RayHit g_SunRayHits[6];
+    PhySys::RayHit s_SunRayHits[6];
 
     // Lazy 3DMathEngine shared by SunRayIsOccluded and the Draw.
-    CI3DMathEngine* g_SunRayMath = nullptr;
+    CI3DMathEngine* s_SunRayMath = nullptr;
 
     // ZoneOcclusionFactor's nebula arm: walk the StarSys nebula list; each nebula's GetZone
     // gives its zone, and the zone's Intersect(cam, sun, &hit) decides. Stops at the first hit.
@@ -447,7 +447,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    ICamera* cam)
     {
         // Counted (reset by the Draw, never read).
-        ++g_SunRayQueryCount;
+        ++s_SunRayQueryCount;
 
         // The sun's own solar is excluded when it is a CLASS_SOLAR.
         CObject* excludeOwn = nullptr;
@@ -466,15 +466,15 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 excludePlayer = player;
         }
 
-        // FindRayCollisions into g_SunRayHits.
+        // FindRayCollisions into s_SunRayHits.
         int const count =
-            PhySys::FindRayCollisions(StarSysGetActiveSystemID(), *from, *to, g_SunRayHits, 6);
+            PhySys::FindRayCollisions(StarSysGetActiveSystemID(), *from, *to, s_SunRayHits, 6);
 
         float const threshold = sphere->GetPixelScale() * 0.65f;
 
         for (int index = 0; index < count; ++index)
         {
-            PhySys::RayHit const& hit = g_SunRayHits[index];
+            PhySys::RayHit const& hit = s_SunRayHits[index];
             CObject* const obj = hit.Object;
 
             // Skip a hit on a shield part (the original inlines CObject::IsShieldPart's scan
@@ -487,15 +487,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 continue;
 
             // The object's centre into view space through the lazily acquired math engine
-            // g_SunRayMath.
+            // s_SunRayMath.
             float const radius = obj->GetRadius();
             ICamera* const camera = cam;
             Transform const* const view = camera->GetViewTransform();
-            if (g_SunRayMath == nullptr)
-                g_SunRayMath = Acquire3DMathEngine();
+            if (s_SunRayMath == nullptr)
+                s_SunRayMath = Acquire3DMathEngine();
             Vector viewPos;
-            g_SunRayMath->TransformXform(viewPos, *view,
-                                         obj->GetPosition());
+            s_SunRayMath->TransformXform(viewPos, *view, obj->GetPosition());
 
             // z <= -0.1f, or unordered, is kept.
             float z = viewPos.z;
@@ -855,7 +854,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         int const blendSrc = (*alphaFlag == 0) ? 2 : 5;
         Win3DSetBlendFunc(blendSrc, WIN3D_BLEND_ONE);
-        if (g_SunCoronaNoBlend != 0)
+        if (s_SunCoronaNoBlend != 0)
             Win3DDisable(WIN3D_BLEND);
 
         // The scale is rounded to a float.
@@ -885,13 +884,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         else
         {
-            // The shape's texture bound, triangles from the g_CoronaLOD3Start slot while below
+            // The shape's texture bound, triangles from the s_CoronaLOD3Start slot while below
             // CORONA_OUTER_COUNT. For mid slot i: A = i + 1 (0 past 11) in the mid ring, B = i + 1
             // and C = i + 2 (1 past 12) in the outer ring; the edge flag m_EdgeFlags[i] picks the
             // diagonal.
             Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLES);
-            int index = g_CoronaLOD3Start;
+            int index = s_CoronaLOD3Start;
             while (index < CORONA_OUTER_COUNT)
             {
                 int const local = index + 1;
@@ -970,7 +969,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
         }
         // Blending back on if it was turned off.
-        if (g_SunCoronaNoBlend != 0)
+        if (s_SunCoronaNoBlend != 0)
             Win3DEnable(WIN3D_BLEND);
     }
 
@@ -1630,8 +1629,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // Retail: 0x005118d0
     void CStarSphere::DrawBillboard(CSpaceCamera* cam, float a, float b)
     {
-        // No option gates and no null tests: only g_StarBillboardEnabled.
-        if (g_StarBillboardEnabled == 0)
+        // No option gates and no null tests: only s_StarBillboardEnabled.
+        if (s_StarBillboardEnabled == 0)
             return;
 
         Win3DDisable(WIN3D_CULL_FACE);
@@ -1767,16 +1766,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Vector localPos;
         localPos = {ownerPos[0], ownerPos[1], ownerPos[2]};
         float const radius = this->m_Radius;
-        g_SunRayQueryCount = 0;
+        s_SunRayQueryCount = 0;
 
         // m_WorldPos = the position in view space through the lazily acquired math engine
-        // g_SunRayMath.
+        // s_SunRayMath.
         Transform const* const view =
             camera->GetViewTransform();
-        if (g_SunRayMath == nullptr)
-            g_SunRayMath = Acquire3DMathEngine();
+        if (s_SunRayMath == nullptr)
+            s_SunRayMath = Acquire3DMathEngine();
         Vector viewPos;
-        g_SunRayMath->TransformXform(viewPos, *view, localPos);
+        s_SunRayMath->TransformXform(viewPos, *view, localPos);
         m_WorldPos = viewPos;
 
         // 1.0 is a double. The original calls ComputeCoronaFactor on the body untested; here a
@@ -1901,10 +1900,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
 
-        if (spinesOnScreen && g_StarSpinesEnabled != 0)
+        if (spinesOnScreen && s_StarSpinesEnabled != 0)
             m_Spines->SpinesDraw(cam, this, 1.0f - m_ZoneOcclusion);
         // DrawCorona takes no camera argument here.
-        if (bodyOnScreen && g_StarCoronaDrawEnabled != 0)
+        if (bodyOnScreen && s_StarCoronaDrawEnabled != 0)
             body->DrawCorona(this, 1.0f - m_ZoneOcclusion);
 
         Win3DEnable(WIN3D_DEPTH_TEST);
@@ -1943,7 +1942,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DSetProjection((float)vp[0], (float)vp[2],
                            (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
-        if (g_StarLensFlareEnabled != 0)
+        if (s_StarLensFlareEnabled != 0)
             m_LensFlare->LensFlareDraw(camera, this, faded);
 
         Win3DEnable(WIN3D_DEPTH_TEST);
@@ -2681,13 +2680,13 @@ namespace
         }
     };
 
-    StarSphereListOwner g_StarSphereListOwner;
+    StarSphereListOwner s_StarSphereListOwner;
 } // namespace
 
 // Retail: 0x0050c620
 StarSphereList* GetStarSphereList()
 {
-    return &g_StarSphereListOwner.List;
+    return &s_StarSphereListOwner.List;
 }
 
 // Retail: 0x005125f0
@@ -2719,7 +2718,7 @@ CStarSphere* StarSphereCreateListed(IObjInspect* owner)
     // push_back -- the new node's Next is the sentinel, its Prev the old
     // tail (the node itself if the sentinel's Prev were null), the sentinel's Prev and the old
     // tail's Next become the node; the value is stored and the size bumped.
-    StarSphereList* const list = &g_StarSphereListOwner.List;
+    StarSphereList* const list = &s_StarSphereListOwner.List;
     StarSphereListNode* const sentinel = list->Sentinel;
     StarSphereListNode* const node =
         static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
@@ -2738,7 +2737,7 @@ CStarSphere* StarSphereCreateListed(IObjInspect* owner)
 void StarSphereDestroyAll()
 {
     // The deleting destructor on every non-null element.
-    StarSphereList* const list = &g_StarSphereListOwner.List;
+    StarSphereList* const list = &s_StarSphereListOwner.List;
     StarSphereListNode* const sentinel = list->Sentinel;
     for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {

@@ -31,7 +31,7 @@ namespace
     // The BasePop controller: bar characters for the rooms players enter.
     class CBasePop;
     // The BasePop instance is process-wide.
-    CBasePop* g_BasePopInstance = nullptr;
+    CBasePop* s_BasePopInstance = nullptr;
 
     class CBasePop : public IDLL
     {
@@ -209,13 +209,13 @@ namespace
         : m_ControllerID(inControllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
-        if (g_BasePopInstance != nullptr)
+        if (s_BasePopInstance != nullptr)
         {
             // The original asserts on a second BasePop, which ends the process without a
-            // debugger; with one it takes over g_BasePopInstance. The decomp takes over without
+            // debugger; with one it takes over s_BasePopInstance. The decomp takes over without
             // the assertion.
         }
-        g_BasePopInstance = this;
+        s_BasePopInstance = this;
     }
 
     // Retail: 0x06eb30d0
@@ -283,7 +283,7 @@ namespace
 // Retail: 0x06eb3390
 bool __cdecl BasePopHasPlayer(unsigned int playerID)
 {
-    CBasePop* instance = g_BasePopInstance;
+    CBasePop* instance = s_BasePopInstance;
     if (instance == nullptr)
         return false;
     return instance->HasPlayer(playerID);

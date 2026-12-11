@@ -17,17 +17,18 @@
 namespace AlchemyImpl
 {
     // The FDUMP messages of initialisation and the draw bracket.
-    static const char g_MsgAcquirePipeline[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
-    static const char g_MsgAcquireTexLib[] = "Alchemy: init: unable to acquire IID_ITextureLibrary";
-    static const char g_MsgAcquireVB[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
-    static const char g_MsgAcquireIB[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
-    static const char g_MsgAcquireDraw[] = "Alchemy: init: unable to acquire IID_IRPDraw";
-    static const char g_MsgCreateVB[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
-    static const char g_MsgDrawWithoutBegin[] =
+    static const char MSG_ACQUIRE_PIPELINE[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
+    static const char MSG_ACQUIRE_TEX_LIB[] =
+        "Alchemy: init: unable to acquire IID_ITextureLibrary";
+    static const char MSG_ACQUIRE_VB[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
+    static const char MSG_ACQUIRE_IB[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
+    static const char MSG_ACQUIRE_DRAW[] = "Alchemy: init: unable to acquire IID_IRPDraw";
+    static const char MSG_CREATE_VB[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
+    static const char MSG_DRAW_WITHOUT_BEGIN[] =
         "You must call begin_draw method before call any draw method of Alchemy.\n";
-    static const char g_MsgBeginWithoutEnd[] =
+    static const char MSG_BEGIN_WITHOUT_END[] =
         "You must call end_draw method before call beging_draw method.\n";
-    static const char g_MsgEndWithoutBegin[] =
+    static const char MSG_END_WITHOUT_BEGIN[] =
         "You must call begin_draw method before call end_draw method.\n";
 
     CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr;
@@ -81,9 +82,9 @@ namespace AlchemyImpl
 
         // The parent transform the node walk hands to every node's compose. It starts as the
         // identity and ComposeNodeTransforms resets it to the identity.
-        Transform g_NodeWalkXform = {Matrix(1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f), {0.f, 0.f, 0.f}};
+        Transform s_NodeWalkXform = {Matrix(1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f), {0.f, 0.f, 0.f}};
 
-        // For node and each following sibling, compose against g_NodeWalkXform; a node with
+        // For node and each following sibling, compose against s_NodeWalkXform; a node with
         // children replaces the accumulator with its own world transform for the subtree,
         // then restores it.
         // Retail: 0x06201620
@@ -92,17 +93,17 @@ namespace AlchemyImpl
             while (node != nullptr)
             {
                 IGenericFx* const fx = AsFXNode(node);
-                fx->ComposeNodeTransform(a, &g_NodeWalkXform);
+                fx->ComposeNodeTransform(a, &s_NodeWalkXform);
                 IDAComponent* const child = fx->GetFirstChild();
                 if (child != nullptr)
                 {
                     Transform* world = nullptr;
                     fx->GetNodeTransform(0, &world);
                     Transform saved;
-                    saved = g_NodeWalkXform;
-                    g_NodeWalkXform = *world;
+                    saved = s_NodeWalkXform;
+                    s_NodeWalkXform = *world;
                     PropagateNodeChainTransform(child, a);
-                    g_NodeWalkXform = saved;
+                    s_NodeWalkXform = saved;
                 }
                 node = fx->GetNextSibling();
             }
@@ -305,7 +306,7 @@ namespace AlchemyImpl
         if (result >= 0)
             return GR_OK;
 
-        FdumpAlchemyError(0x43, g_MsgCreateVB);
+        FdumpAlchemyError(0x43, MSG_CREATE_VB);
         vertexBuffer = g_RpVertexBuffer;
         if (vertexBuffer != nullptr)
             vertexBuffer->DestroyVB(&g_VBHandle);
@@ -326,7 +327,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* a, IDAComponent* b)
     {
         // The start node is b, or g_RootNode when b is null, and is dereferenced without a
-        // null test. Its world transform replaces g_NodeWalkXform and is not restored; the
+        // null test. Its world transform replaces s_NodeWalkXform and is not restored; the
         // child loop is PropagateNodeChainTransform. The start node's own siblings are not
         // visited.
         IDAComponent* startNode = b;
@@ -334,12 +335,12 @@ namespace AlchemyImpl
             startNode = g_RootNode;
         static const float IDENTITY_XFORM12[12] = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f,
                                                    0.f, 0.f, 1.f, 0.f, 0.f, 0.f};
-        std::memcpy(&g_NodeWalkXform, IDENTITY_XFORM12, sizeof(g_NodeWalkXform));
+        std::memcpy(&s_NodeWalkXform, IDENTITY_XFORM12, sizeof(s_NodeWalkXform));
         IGenericFx* const startFX = AsFXNode(startNode);
-        startFX->ComposeNodeTransform(a, &g_NodeWalkXform);
+        startFX->ComposeNodeTransform(a, &s_NodeWalkXform);
         Transform* world = nullptr;
         startFX->GetNodeTransform(0, &world);
-        g_NodeWalkXform = *world;
+        s_NodeWalkXform = *world;
         PropagateNodeChainTransform(startFX->GetFirstChild(), a);
         return GR_OK;
     }
@@ -376,7 +377,7 @@ namespace AlchemyImpl
         // ancestor traversal reads the parent even after finding a sibling.
         if (!g_InDraw)
         {
-            FdumpAlchemyWarning(0x12C, g_MsgDrawWithoutBegin);
+            FdumpAlchemyWarning(0x12C, MSG_DRAW_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
         g_DrawCookie = static_cast<ICamera*>(cookie);
@@ -571,7 +572,7 @@ namespace AlchemyImpl
     {
         if (g_InDraw)
         {
-            FdumpAlchemyWarning(0x151, g_MsgBeginWithoutEnd);
+            FdumpAlchemyWarning(0x151, MSG_BEGIN_WITHOUT_END);
             return GR_GENERIC;
         }
         g_InDraw = true;
@@ -591,7 +592,7 @@ namespace AlchemyImpl
                     ALCHEMY_VB_FVF, g_MaxVertices,
                     reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC) < 0)
             {
-                FdumpAlchemyError(0x43, g_MsgCreateVB);
+                FdumpAlchemyError(0x43, MSG_CREATE_VB);
                 if (g_RpVertexBuffer != nullptr)
                     g_RpVertexBuffer->DestroyVB(&g_VBHandle);
                 g_VBHandle = nullptr;
@@ -619,7 +620,7 @@ namespace AlchemyImpl
     {
         if (!g_InDraw)
         {
-            FdumpAlchemyError(0x180, g_MsgEndWithoutBegin);
+            FdumpAlchemyError(0x180, MSG_END_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
         const unsigned char useMaterialBatcher = g_Defaults.UseMaterialBatcher;
@@ -678,7 +679,7 @@ namespace AlchemyImpl
             Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
         if (result < 0)
         {
-            FdumpAlchemyError(0x75, g_MsgAcquirePipeline);
+            FdumpAlchemyError(0x75, MSG_ACQUIRE_PIPELINE);
             return GR_GENERIC;
         }
         g_RenderPipeline->Release();
@@ -687,7 +688,7 @@ namespace AlchemyImpl
             Iids::g_TextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
         if (result < 0)
         {
-            FdumpAlchemyError(0x7C, g_MsgAcquireTexLib);
+            FdumpAlchemyError(0x7C, MSG_ACQUIRE_TEX_LIB);
             return GR_GENERIC;
         }
         g_TextureLibrary->Release();
@@ -696,7 +697,7 @@ namespace AlchemyImpl
             Iids::g_RPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
         if (result < 0)
         {
-            FdumpAlchemyError(0x8D, g_MsgAcquireVB);
+            FdumpAlchemyError(0x8D, MSG_ACQUIRE_VB);
             return GR_GENERIC;
         }
         g_RpVertexBuffer->Release();
@@ -705,7 +706,7 @@ namespace AlchemyImpl
             Iids::g_RPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
         if (result < 0)
         {
-            FdumpAlchemyError(0x94, g_MsgAcquireIB);
+            FdumpAlchemyError(0x94, MSG_ACQUIRE_IB);
             return GR_GENERIC;
         }
         g_RpIndexBuffer->Release();
@@ -714,7 +715,7 @@ namespace AlchemyImpl
             Iids::g_RPDraw, reinterpret_cast<void**>(&g_RpDraw));
         if (result < 0)
         {
-            FdumpAlchemyError(0x9B, g_MsgAcquireDraw);
+            FdumpAlchemyError(0x9B, MSG_ACQUIRE_DRAW);
             return GR_GENERIC;
         }
         g_RpDraw->Release();

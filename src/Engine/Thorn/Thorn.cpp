@@ -140,11 +140,11 @@ namespace
         ThornFactoryWarning AllocationFailure;
     };
 
-    const char* const g_ParamCurveRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
-    const char* const g_SplineRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\SplinePath.cpp";
-    const char* const g_ThornRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp";
+    const char* const PARAM_CURVE_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
+    const char* const SPLINE_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\SplinePath.cpp";
+    const char* const THORN_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp";
 
-    const ThornCurveRegistration g_ParamCurveRegistrations[] = {
+    const ThornCurveRegistration PARAM_CURVE_REGISTRATIONS[] = {
         {"CatmullRomPCurve",
          {"ParamCurve: DllMain: unable to register CLSID_CR_PCurve component!\n", 852},
          {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", 858}},
@@ -183,7 +183,7 @@ namespace
          {"ParamCurve: DllMain: unable to create CLSID_FreeForm_PCurve component factory!\n", 1001}},
     };
 
-    const char* const g_SplineNames[] = {
+    const char* const SPLINE_NAMES[] = {
         "CV_CRSplinePath",
         "CV_CROrientationSplinePath",
     };
@@ -197,7 +197,7 @@ namespace
         {
             if (warnings != nullptr)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                      g_ParamCurveRegistrationSource, warnings->AllocationFailure.Line,
+                      PARAM_CURVE_REGISTRATION_SOURCE, warnings->AllocationFailure.Line,
                       warnings->AllocationFailure.Message);
             return;
         }
@@ -207,7 +207,7 @@ namespace
             manager->RegisterComponent(factory, name, reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
         if (result != GR_OK && warnings != nullptr)
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  g_ParamCurveRegistrationSource, warnings->RegisterFailure.Line,
+                  PARAM_CURVE_REGISTRATION_SOURCE, warnings->RegisterFailure.Line,
                   warnings->RegisterFailure.Message);
         factory->Release();
     }
@@ -218,14 +218,14 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  g_ParamCurveRegistrationSource, 0x34c, "register_param_curve_components: unable to get DACOM!\n");
+                  PARAM_CURVE_REGISTRATION_SOURCE, 0x34c, "register_param_curve_components: unable to get DACOM!\n");
             return;
         }
 
-        const int count = (int)(sizeof(g_ParamCurveRegistrations) / sizeof(g_ParamCurveRegistrations[0]));
+        const int count = (int)(sizeof(PARAM_CURVE_REGISTRATIONS) / sizeof(PARAM_CURVE_REGISTRATIONS[0]));
         for (int index = 0; index < count; ++index)
         {
-            const ThornCurveRegistration& registration = g_ParamCurveRegistrations[index];
+            const ThornCurveRegistration& registration = PARAM_CURVE_REGISTRATIONS[index];
             const bool deadSecondLinear = index == 6;
             RegisterOneFactory(registration.Name, KIND_PARAM_CURVE, deadSecondLinear, &registration);
         }
@@ -237,15 +237,15 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  g_SplineRegistrationSource, 0x2bc, "register_spline_path_components: unable to get DACOM!\n");
+                  SPLINE_REGISTRATION_SOURCE, 0x2bc, "register_spline_path_components: unable to get DACOM!\n");
             return;
         }
 
-        const int count = (int)(sizeof(g_SplineNames) / sizeof(g_SplineNames[0]));
+        const int count = (int)(sizeof(SPLINE_NAMES) / sizeof(SPLINE_NAMES[0]));
         for (int index = 0; index < count; ++index)
         {
             const ThornFactoryKind kind = index == 0 ? KIND_SPLINE_POS : KIND_SPLINE_ORIENT;
-            RegisterOneFactory(g_SplineNames[index], kind, false, nullptr);
+            RegisterOneFactory(SPLINE_NAMES[index], kind, false, nullptr);
         }
     }
 
@@ -255,7 +255,7 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  g_ThornRegistrationSource, 0x6a6, "Thorn: DllMain: unable to get DACOM!\n");
+                  THORN_REGISTRATION_SOURCE, 0x6a6, "Thorn: DllMain: unable to get DACOM!\n");
             return;
         }
 

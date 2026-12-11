@@ -15,7 +15,7 @@
 // Constants local to this file.
 namespace
 {
-    const char g_SrcDx8VertexBuffer[] =
+    const char SRC_DX8_VERTEX_BUFFER[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_vertex_buffer.h";
 
     // Usage flags of the pooled vertex buffers.
@@ -575,7 +575,7 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
                   (unsigned int)((UINT_PTR)wrapper->GPU),
                   (int)wrapper->Count, (int)count);
         text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_NOTICE, 169, "NOTICE", text, g_SrcDx8VertexBuffer);
+        Rp9Fdump(FDUMP_NOTICE, 169, "NOTICE", text, SRC_DX8_VERTEX_BUFFER);
         hr = E_FAIL;
     }
     else

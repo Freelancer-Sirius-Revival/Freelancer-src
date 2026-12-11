@@ -54,8 +54,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const* const g_StarSysFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
-    char const* const g_StarSphereFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSphere.h";
+    char const* const STAR_SYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
+    char const* const STAR_SPHERE_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSphere.h";
 
     // {voice, msg} pair of the [Archetype] voice = list.
     struct StarSysVoiceLine
@@ -65,41 +65,41 @@ namespace
     };
 
     // Roots still loaded when the previous system was left (CKeepLoadedRoots).
-    std::list<Archetype::CRootArchetype*> g_KeepAliveRoots;
+    std::list<Archetype::CRootArchetype*> s_KeepAliveRoots;
     // [Archetype] voice = pairs.
-    std::list<StarSysVoiceLine> g_PreloadVoices;
+    std::list<StarSysVoiceLine> s_PreloadVoices;
     // [Archetype] snd = ids.
-    std::list<unsigned> g_PreloadSounds;
+    std::list<unsigned> s_PreloadSounds;
     // [Archetype] archetype preloads.
-    std::list<Archetype::CRootArchetype*> g_PreloadArchetypes;
+    std::list<Archetype::CRootArchetype*> s_PreloadArchetypes;
     // [Object] archetype= preloads (PreloadSystemObjectArchetypes), released once the INI loaded.
-    std::list<Archetype::CRootArchetype*> g_ObjectArchetypes;
+    std::list<Archetype::CRootArchetype*> s_ObjectArchetypes;
     // The [TexturePanels] shape DB.
-    ShapeDB g_StarSysShapeDB;
+    ShapeDB s_StarSysShapeDB;
     // The nebulae of the current system.
-    std::list<CNebulaEffect*> g_Nebulae;
+    std::list<CNebulaEffect*> s_Nebulae;
 
     // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
     // Nothing initialises them statically in the original; StarSysEnter stores 1 / -1.0f /
     // 1000.0f on every system enter.
-    unsigned char g_MusicOverrideNoFade = 0;
-    float g_MusicOverrideFade = 0.0f;
-    unsigned g_MusicOverrideTrack = 0;
-    unsigned g_MusicOverrideBattle = 0;
-    unsigned g_MusicOverrideDanger = 0;
-    unsigned g_MusicOverrideSpace = 0;
-    // The system's own tracks ([Music] battle/danger/space; g_MusicSystemOverride is only
+    unsigned char s_MusicOverrideNoFade = 0;
+    float s_MusicOverrideFade = 0.0f;
+    unsigned s_MusicOverrideTrack = 0;
+    unsigned s_MusicOverrideBattle = 0;
+    unsigned s_MusicOverrideDanger = 0;
+    unsigned s_MusicOverrideSpace = 0;
+    // The system's own tracks ([Music] battle/danger/space; s_MusicSystemOverride is only
     // ever zeroed).
-    unsigned g_MusicSystemOverride = 0;
-    unsigned g_MusicSystemBattle = 0;
-    unsigned g_MusicSystemDanger = 0;
-    unsigned g_MusicSystemSpace = 0;
+    unsigned s_MusicSystemOverride = 0;
+    unsigned s_MusicSystemBattle = 0;
+    unsigned s_MusicSystemDanger = 0;
+    unsigned s_MusicSystemSpace = 0;
 
     // The current system.
-    Universe::ISystem const* g_System = nullptr;
+    Universe::ISystem const* s_System = nullptr;
 
     // Music state machine.
-    // g_MusicState: the track the music state machine plays.
+    // s_MusicState: the track the music state machine plays.
     enum MusicState
     {
         MUSIC_STATE_SPACE = 0,
@@ -108,19 +108,19 @@ namespace
         MUSIC_STATE_OVERRIDE = 3,
         MUSIC_STATE_SILENT = 4 // the player's ship is jumping
     };
-    int g_MusicState = MUSIC_STATE_SPACE;
-    unsigned g_MusicTrack = 0;
-    unsigned char g_MusicCrossFading = 0;
-    float g_MusicCrossFadeTime = 0.0f;
-    unsigned char g_MusicBattleHit = 0;
-    float g_MusicDangerScanTime = 0.0f;
-    unsigned char g_MusicDanger = 0;
+    int s_MusicState = MUSIC_STATE_SPACE;
+    unsigned s_MusicTrack = 0;
+    unsigned char s_MusicCrossFading = 0;
+    float s_MusicCrossFadeTime = 0.0f;
+    unsigned char s_MusicBattleHit = 0;
+    float s_MusicDangerScanTime = 0.0f;
+    unsigned char s_MusicDanger = 0;
 
     // Player collisions are not reported until this client time.
-    double g_PlayerCollisionsSuppressedUntil = 0.0;
+    double s_PlayerCollisionsSuppressedUntil = 0.0;
 
     // [System] space_color.
-    unsigned char g_SpaceColor[3] = {0x00, 0x00, 0x40};
+    unsigned char s_SpaceColor[3] = {0x00, 0x00, 0x40};
 
     // The player's IObjRW; the CObject behind it is IObjInspectImpl's CBase::Object.
     IObjRW* PlayerObjRW()
@@ -173,7 +173,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no solar archetype; "
                         "it is not preloaded\n",
-                        g_StarSysFile, __LINE__, fileName, name);
+                        STAR_SYS_FILE, __LINE__, fileName, name);
         }
         else if (kind == PRELOAD_ARCH_ASTEROID)
         {
@@ -186,14 +186,14 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no asteroid "
                         "archetype; it is not preloaded\n",
-                        g_StarSysFile, __LINE__, fileName, name);
+                        STAR_SYS_FILE, __LINE__, fileName, name);
         }
 
         if (arch == nullptr)
             return;
         Archetype::CliObjPreloadMaterials(arch->Companion, false);
         arch->AddRef();
-        g_ObjectArchetypes.push_back(arch);
+        s_ObjectArchetypes.push_back(arch);
     }
 
     void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
@@ -201,7 +201,7 @@ namespace
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
         if (voice == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", g_StarSysFile, 0x2d1,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", STAR_SYS_FILE, 0x2d1,
                   voiceID);
             return;
         }
@@ -209,14 +209,14 @@ namespace
         if (msg == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
-                  g_StarSysFile, 0x2cc, msgID, voiceID);
+                  STAR_SYS_FILE, 0x2cc, msgID, voiceID);
             return;
         }
         msg->Acquire();
         StarSysVoiceLine line;
         line.VoiceID = voiceID;
         line.MsgID = msgID;
-        g_PreloadVoices.push_back(line);
+        s_PreloadVoices.push_back(line);
     }
 
     // Walk the system file's [Object] blocks and pin every archetype= as a solar.
@@ -276,7 +276,7 @@ namespace
         INIReader reader;
         if (!reader.Open(path, false))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown system (%s)\n", g_StarSysFile, 0x446,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown system (%s)\n", STAR_SYS_FILE, 0x446,
                   path);
             ClientObjDB_RebuildSpatial(); // no close on this path
             return;
@@ -290,9 +290,9 @@ namespace
                 {
                     if (reader.IsValue("space_color"))
                     {
-                        g_SpaceColor[0] = FloatToByte(reader.GetValueFloat(0));
-                        g_SpaceColor[1] = FloatToByte(reader.GetValueFloat(1));
-                        g_SpaceColor[2] = FloatToByte(reader.GetValueFloat(2));
+                        s_SpaceColor[0] = FloatToByte(reader.GetValueFloat(0));
+                        s_SpaceColor[1] = FloatToByte(reader.GetValueFloat(1));
+                        s_SpaceColor[2] = FloatToByte(reader.GetValueFloat(2));
                     }
                     else if (reader.IsValue("space_farclip"))
                     {
@@ -305,16 +305,16 @@ namespace
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("space"))
-                        g_MusicSystemSpace = CreateID(reader.GetValueString());
+                        s_MusicSystemSpace = CreateID(reader.GetValueString());
                     else if (reader.IsValue("danger"))
-                        g_MusicSystemDanger = CreateID(reader.GetValueString());
+                        s_MusicSystemDanger = CreateID(reader.GetValueString());
                     else if (reader.IsValue("battle"))
-                        g_MusicSystemBattle = CreateID(reader.GetValueString());
+                        s_MusicSystemBattle = CreateID(reader.GetValueString());
                     else if (reader.IsValue("explore"))
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: explore music is obsolete in system file "
                               "%s, valid types are space, danger and battle",
-                              g_StarSysFile, 0x3c1, path);
+                              STAR_SYS_FILE, 0x3c1, path);
                 }
             }
             else if (reader.IsHeader("Archetype"))
@@ -327,7 +327,7 @@ namespace
                         IDString snd;
                         snd.ID = CreateID(value);
                         PreloadClientSoundArch(&snd);
-                        g_PreloadSounds.push_back(CreateID(value));
+                        s_PreloadSounds.push_back(CreateID(value));
                         continue;
                     }
                     if (reader.IsValue("voice"))
@@ -354,19 +354,19 @@ namespace
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: unknown (or old-style) preload archetype\n"
                               "  (%s)",
-                              g_StarSysFile, 0x315, reader.GetLinePtr());
+                              STAR_SYS_FILE, 0x315, reader.GetLinePtr());
 
                     if (arch != nullptr)
                     {
                         arch->Load();
                         if (arch->Companion != nullptr)
                             arch->Companion->Load(1);
-                        g_PreloadArchetypes.push_back(arch);
+                        s_PreloadArchetypes.push_back(arch);
                     }
                     else
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to preload archetype\n  %s",
-                              g_StarSysFile, 0x321, reader.GetLinePtr());
+                              STAR_SYS_FILE, 0x321, reader.GetLinePtr());
                     }
                 }
             }
@@ -429,15 +429,14 @@ namespace
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("file"))
-                        g_StarSysShapeDB.Load(GetFullFilename(reader.GetValueString()),
-                                              nullptr);
+                        s_StarSysShapeDB.Load(GetFullFilename(reader.GetValueString()), nullptr);
                 }
             }
             else if (reader.IsHeader("Asteroids"))
             {
                 if (!asteroidsLoaded)
                 {
-                    CmnAsteroid::Load(g_System != nullptr ? g_System->GetID() : 0);
+                    CmnAsteroid::Load(s_System != nullptr ? s_System->GetID() : 0);
                     asteroidsLoaded = true;
                 }
                 char file[0x100];  // TString<256>
@@ -483,12 +482,12 @@ namespace
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "
                             "system does not have; the nebula is left out\n",
-                            g_StarSysFile, __LINE__, path, file, zone);
+                            STAR_SYS_FILE, __LINE__, path, file, zone);
                     NebulaDestroy(nebula);
                     continue;
                 }
                 nebula->Load(file, zone);
-                g_Nebulae.push_back(nebula);
+                s_Nebulae.push_back(nebula);
             }
         }
         reader.Close();
@@ -499,27 +498,27 @@ namespace
     // Retail: 0x00554ce0
     void ReleaseSystemPreloads()
     {
-        for (std::list<Archetype::CRootArchetype*>::iterator it = g_PreloadArchetypes.begin();
-             it != g_PreloadArchetypes.end(); ++it)
+        for (std::list<Archetype::CRootArchetype*>::iterator it = s_PreloadArchetypes.begin();
+             it != s_PreloadArchetypes.end(); ++it)
             (*it)->Release();
-        g_PreloadArchetypes.clear();
+        s_PreloadArchetypes.clear();
 
-        for (std::list<unsigned>::iterator it = g_PreloadSounds.begin();
-             it != g_PreloadSounds.end(); ++it)
+        for (std::list<unsigned>::iterator it = s_PreloadSounds.begin();
+             it != s_PreloadSounds.end(); ++it)
         {
             IDString snd;
             snd.ID = *it;
             UnloadClientSoundArch(&snd);
         }
-        g_PreloadSounds.clear();
+        s_PreloadSounds.clear();
 
-        for (std::list<StarSysVoiceLine>::iterator it = g_PreloadVoices.begin();
-             it != g_PreloadVoices.end(); ++it)
+        for (std::list<StarSysVoiceLine>::iterator it = s_PreloadVoices.begin();
+             it != s_PreloadVoices.end(); ++it)
         {
             CVoiceProfile* const voice = LookupClientVoice(it->VoiceID);
             if (voice == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", g_StarSysFile,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", STAR_SYS_FILE,
                       0x354, it->VoiceID);
                 continue;
             }
@@ -529,9 +528,9 @@ namespace
             else
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
-                      g_StarSysFile, 0x34f, it->MsgID, it->VoiceID);
+                      STAR_SYS_FILE, 0x34f, it->MsgID, it->VoiceID);
         }
-        g_PreloadVoices.clear();
+        s_PreloadVoices.clear();
     }
 
     // The Archetype::Enum* callback of the leave path: keep every loaded root alive across the
@@ -544,14 +543,14 @@ namespace
             if (record->LoadCount > 0)
             {
                 record->AddRef();
-                g_KeepAliveRoots.push_back(record);
+                s_KeepAliveRoots.push_back(record);
             }
             return true;
         }
     };
 
     // PhySys::g_CollisionFilter while in a system: in multiplayer, collisions that involve the
-    // local player's own objects are ignored until g_PlayerCollisionsSuppressedUntil.
+    // local player's own objects are ignored until s_PlayerCollisionsSuppressedUntil.
     // Retail: 0x005544e0
     IVP_BOOL __cdecl StarSysCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -580,8 +579,8 @@ namespace
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
-        // TRUE once now > g_PlayerCollisionsSuppressedUntil (or unordered).
-        if (GetClientElapsedTime() <= g_PlayerCollisionsSuppressedUntil)
+        // TRUE once now > s_PlayerCollisionsSuppressedUntil (or unordered).
+        if (GetClientElapsedTime() <= s_PlayerCollisionsSuppressedUntil)
             return IVP_FALSE;
         return IVP_TRUE;
     }
@@ -635,7 +634,7 @@ void StarSphereLayer::Load()
         }
         if (!Holder.HasInstance())
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
-                  g_StarSphereFile, 0x35, Name.Value);
+                  STAR_SPHERE_FILE, 0x35, Name.Value);
     }
     (void)Holder.HasInstance(); // the return value is unused
 }
@@ -751,21 +750,21 @@ void StarSphereApplyDetail(float value)
 // Retail: 0x005556a0
 Universe::ISystem const* StarSysGetSystem()
 {
-    return g_System;
+    return s_System;
 }
 
 // Retail: 0x00554e90
 unsigned StarSysGetActiveSystemID()
 {
-    if (g_System == nullptr)
+    if (s_System == nullptr)
         return 0;
-    return g_System->GetID();
+    return s_System->GetID();
 }
 
 // Retail: 0x005553a0
 std::list<CNebulaEffect*>& StarSysNebulaList()
 {
-    return g_Nebulae;
+    return s_Nebulae;
 }
 
 // Retail: 0x005553b0
@@ -783,7 +782,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
                 return hint;
             }
         }
-        for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin(); it != g_Nebulae.end();
+        for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin(); it != s_Nebulae.end();
              ++it)
         {
             CNebulaEffect* const nebula = *it;
@@ -815,15 +814,15 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
         outRGB[2] = FloatToByte(rgb.b * 255.0f);
         return;
     }
-    outRGB[0] = g_SpaceColor[0];
-    outRGB[1] = g_SpaceColor[1];
-    outRGB[2] = g_SpaceColor[2];
+    outRGB[0] = s_SpaceColor[0];
+    outRGB[1] = s_SpaceColor[1];
+    outRGB[2] = s_SpaceColor[2];
 }
 
 // Retail: 0x00555460
 unsigned char const* StarSysSpaceColor()
 {
-    return g_SpaceColor;
+    return s_SpaceColor;
 }
 
 // Retail: 0x00555470
@@ -844,32 +843,32 @@ unsigned char const* StarSysAmbientColor()
 void StarSysEnter(unsigned systemID)
 {
     RefreshLoadingProgress();
-    g_System = Universe::GetSystem(systemID);
-    if (g_System == nullptr)
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StarSysFile, 0x48b,
+    s_System = Universe::GetSystem(systemID);
+    if (s_System == nullptr)
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_FILE, 0x48b,
               "Player trying to ENTER invalid system");
 
     // Retail continues without a test: a null system faults on the next line.
     char path[0x104];
-    Universe::GetFilename(path, g_System->GetFile());
+    Universe::GetFilename(path, s_System->GetFile());
 
-    g_MusicOverrideTrack = 0;
-    g_MusicSystemOverride = 0;
-    g_MusicOverrideBattle = 0;
-    g_MusicSystemBattle = 0;
-    g_MusicOverrideDanger = 0;
-    g_MusicSystemDanger = 0;
-    g_MusicOverrideSpace = 0;
-    g_MusicSystemSpace = 0;
-    g_MusicOverrideNoFade = 1;
-    g_MusicOverrideFade = -1.0f;
-    g_MusicState = MUSIC_STATE_SPACE;
-    g_MusicTrack = 0;
-    g_MusicCrossFading = 0;
-    g_MusicCrossFadeTime = 0.0f;
-    g_MusicBattleHit = 0;
-    g_MusicDangerScanTime = 1000.0f;
-    g_MusicDanger = 0;
+    s_MusicOverrideTrack = 0;
+    s_MusicSystemOverride = 0;
+    s_MusicOverrideBattle = 0;
+    s_MusicSystemBattle = 0;
+    s_MusicOverrideDanger = 0;
+    s_MusicSystemDanger = 0;
+    s_MusicOverrideSpace = 0;
+    s_MusicSystemSpace = 0;
+    s_MusicOverrideNoFade = 1;
+    s_MusicOverrideFade = -1.0f;
+    s_MusicState = MUSIC_STATE_SPACE;
+    s_MusicTrack = 0;
+    s_MusicCrossFading = 0;
+    s_MusicCrossFadeTime = 0.0f;
+    s_MusicBattleHit = 0;
+    s_MusicDangerScanTime = 1000.0f;
+    s_MusicDanger = 0;
 
     PreloadSystemObjectArchetypes(&systemID);
 
@@ -880,10 +879,10 @@ void StarSysEnter(unsigned systemID)
     StarSysLoadINI(path);
     RefreshLoadingProgress();
 
-    for (std::list<Archetype::CRootArchetype*>::iterator it = g_ObjectArchetypes.begin();
-         it != g_ObjectArchetypes.end(); ++it)
+    for (std::list<Archetype::CRootArchetype*>::iterator it = s_ObjectArchetypes.begin();
+         it != s_ObjectArchetypes.end(); ++it)
         (*it)->Release();
-    g_ObjectArchetypes.clear();
+    s_ObjectArchetypes.clear();
     RefreshLoadingProgress();
 
     IObjRW* const player = PlayerObjRW();
@@ -894,10 +893,10 @@ void StarSysEnter(unsigned systemID)
             static_cast<CSimple*>(obj)->Connect(GetClientObjDB());
     }
 
-    for (std::list<Archetype::CRootArchetype*>::iterator it = g_KeepAliveRoots.begin();
-         it != g_KeepAliveRoots.end(); ++it)
+    for (std::list<Archetype::CRootArchetype*>::iterator it = s_KeepAliveRoots.begin();
+         it != s_KeepAliveRoots.end(); ++it)
         (*it)->Release();
-    g_KeepAliveRoots.clear();
+    s_KeepAliveRoots.clear();
 }
 
 // Retail: 0x00554ab0
@@ -947,12 +946,12 @@ void StarSysLeave(IObjRW* player)
     RefreshLoadingProgress();
     StarSphereDestroyAll();
 
-    for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin(); it != g_Nebulae.end(); ++it)
+    for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin(); it != s_Nebulae.end(); ++it)
         NebulaDestroy(*it);
-    g_Nebulae.clear();
+    s_Nebulae.clear();
 
     TexturePanelsDestroyAll();
-    g_StarSysShapeDB.Clear();
+    s_StarSysShapeDB.Clear();
     ReleaseSystemPreloads();
     RefreshLoadingProgress();
 }
@@ -969,21 +968,21 @@ void StarSysUpdate(float dt)
     CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     if (camera != nullptr)
     {
-        SpaceDustUpdate(g_System, camera);
+        SpaceDustUpdate(s_System, camera);
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StarSysFile, 0x513,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_FILE, 0x513,
               "No active camera available upon StarSys update");
     }
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
         // Every nebula's Update with (camera, dt).
-        if (GetGameOption(GAME_OPT_NEBULA) != 0 && !g_Nebulae.empty())
+        if (GetGameOption(GAME_OPT_NEBULA) != 0 && !s_Nebulae.empty())
         {
-            for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin();
-                 it != g_Nebulae.end(); ++it)
+            for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin();
+                 it != s_Nebulae.end(); ++it)
                 (*it)->Update(camera, dt);
         }
         TexturePanelsUpdateAll(camera, dt);
@@ -1005,23 +1004,23 @@ void StarSysUpdate(float dt)
         source->Release();
     }
 
-    unsigned spaceTrack = g_MusicOverrideSpace != 0 ? g_MusicOverrideSpace : g_MusicSystemSpace;
+    unsigned spaceTrack = s_MusicOverrideSpace != 0 ? s_MusicOverrideSpace : s_MusicSystemSpace;
     unsigned const dangerTrack =
-        g_MusicOverrideDanger != 0 ? g_MusicOverrideDanger : g_MusicSystemDanger;
+        s_MusicOverrideDanger != 0 ? s_MusicOverrideDanger : s_MusicSystemDanger;
     unsigned const battleTrack =
-        g_MusicOverrideBattle != 0 ? g_MusicOverrideBattle : g_MusicSystemBattle;
+        s_MusicOverrideBattle != 0 ? s_MusicOverrideBattle : s_MusicSystemBattle;
     unsigned const overrideTrack =
-        g_MusicOverrideTrack != 0 ? g_MusicOverrideTrack : g_MusicSystemOverride;
+        s_MusicOverrideTrack != 0 ? s_MusicOverrideTrack : s_MusicSystemOverride;
 
-    if (g_MusicOverrideSpace == 0)
+    if (s_MusicOverrideSpace == 0)
     {
         IObjRW* const player = PlayerObjRW();
-        if (g_System != nullptr && player != nullptr)
+        if (s_System != nullptr && player != nullptr)
         {
             // The smallest music zone at the player's position; its music replaces the
             // system's space track.
             Universe::IZone const* const zone =
-                g_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
+                s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
             if (zone != nullptr)
             {
                 IDString const zoneMusic = zone->GetMusic();
@@ -1031,9 +1030,9 @@ void StarSysUpdate(float dt)
         }
     }
 
-    bool const wasBattle = g_MusicState == MUSIC_STATE_BATTLE;
-    bool const battleHit = g_MusicBattleHit == 1;
-    g_MusicBattleHit = 0;
+    bool const wasBattle = s_MusicState == MUSIC_STATE_BATTLE;
+    bool const battleHit = s_MusicBattleHit == 1;
+    s_MusicBattleHit = 0;
 
     bool playerFlag = false;
     {
@@ -1049,59 +1048,59 @@ void StarSysUpdate(float dt)
     double crossFade = 0.0;
     if (wasBattle && battleHit)
     {
-        g_MusicCrossFading = 1;
+        s_MusicCrossFading = 1;
         crossFade = 0.0 + (double)dt;
         timeCrossFade = true;
     }
-    else if (g_MusicCrossFading != 0)
+    else if (s_MusicCrossFading != 0)
     {
-        crossFade = (double)g_MusicCrossFadeTime + (double)dt;
+        crossFade = (double)s_MusicCrossFadeTime + (double)dt;
         timeCrossFade = true;
     }
     if (timeCrossFade)
     {
-        g_MusicCrossFadeTime = (float)crossFade;
+        s_MusicCrossFadeTime = (float)crossFade;
         if (crossFade >= (double)g_MusicCrossFadeDelay)
         {
-            g_MusicCrossFading = 0;
-            g_MusicCrossFadeTime = 0.0f;
-            g_MusicDangerScanTime = 1000.0f;
+            s_MusicCrossFading = 0;
+            s_MusicCrossFadeTime = 0.0f;
+            s_MusicDangerScanTime = 1000.0f;
         }
     }
 
     if (overrideTrack != 0)
-        g_MusicCrossFading = 0;
-    else if (g_MusicCrossFading != 0)
+        s_MusicCrossFading = 0;
+    else if (s_MusicCrossFading != 0)
         return;
 
     // The same unrounded compare against 2.0f.
-    double const scanTime = (double)g_MusicDangerScanTime + (double)dt;
-    g_MusicDangerScanTime = (float)scanTime;
+    double const scanTime = (double)s_MusicDangerScanTime + (double)dt;
+    s_MusicDangerScanTime = (float)scanTime;
     if (scanTime >= 2.0)
     {
-        g_MusicDanger = ScannerSeesHostile() ? 1 : 0;
-        g_MusicDangerScanTime = 0.0f;
+        s_MusicDanger = ScannerSeesHostile() ? 1 : 0;
+        s_MusicDangerScanTime = 0.0f;
     }
 
     int state = MUSIC_STATE_SPACE;
     if (battleHit)
         state = MUSIC_STATE_BATTLE;
-    else if (g_MusicDanger != 0)
+    else if (s_MusicDanger != 0)
         state = MUSIC_STATE_DANGER;
     else
         state = playerFlag ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
     if (overrideTrack != 0)
         state = MUSIC_STATE_OVERRIDE;
 
-    if (state != g_MusicState)
+    if (state != s_MusicState)
     {
-        g_MusicState = state;
-        g_MusicCrossFading = 1;
-        g_MusicCrossFadeTime = 0.0f;
+        s_MusicState = state;
+        s_MusicCrossFading = 1;
+        s_MusicCrossFadeTime = 0.0f;
     }
 
     unsigned track = 0;
-    switch (g_MusicState)
+    switch (s_MusicState)
     {
     case MUSIC_STATE_SPACE:
         track = spaceTrack;
@@ -1120,18 +1119,18 @@ void StarSysUpdate(float dt)
         break;
     }
 
-    if (g_MusicTrack != track)
+    if (s_MusicTrack != track)
     {
-        SetClientBackgroundMusic(track, g_MusicOverrideNoFade, g_MusicOverrideFade);
-        g_MusicTrack = track;
+        SetClientBackgroundMusic(track, s_MusicOverrideNoFade, s_MusicOverrideFade);
+        s_MusicTrack = track;
     }
 }
 
 // Retail: 0x00553660
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
 {
-    for (std::list<StarSysVoiceLine>::iterator it = g_PreloadVoices.begin();
-         it != g_PreloadVoices.end(); ++it)
+    for (std::list<StarSysVoiceLine>::iterator it = s_PreloadVoices.begin();
+         it != s_PreloadVoices.end(); ++it)
     {
         if (it->MsgID == msgID && it->VoiceID == voiceID)
             return true;
@@ -1150,24 +1149,24 @@ void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned
                              unsigned overrideMusic, float fade, bool noFadeFlag)
 {
     // The byte flag stores the negation of noFadeFlag.
-    g_MusicOverrideSpace = spaceMusic;
-    g_MusicOverrideTrack = overrideMusic;
-    g_MusicOverrideDanger = dangerMusic;
-    g_MusicOverrideBattle = battleMusic;
-    g_MusicOverrideFade = fade;
-    g_MusicOverrideNoFade = noFadeFlag ? 0 : 1;
+    s_MusicOverrideSpace = spaceMusic;
+    s_MusicOverrideTrack = overrideMusic;
+    s_MusicOverrideDanger = dangerMusic;
+    s_MusicOverrideBattle = battleMusic;
+    s_MusicOverrideFade = fade;
+    s_MusicOverrideNoFade = noFadeFlag ? 0 : 1;
 }
 
 // Retail: 0x00553380
 void StarSysClearMusicOverride()
 {
     // The original inlines the same six stores in StarSysUpdate.
-    g_MusicOverrideTrack = 0;
-    g_MusicOverrideBattle = 0;
-    g_MusicOverrideDanger = 0;
-    g_MusicOverrideSpace = 0;
-    g_MusicOverrideFade = -1.0f;
-    g_MusicOverrideNoFade = 1;
+    s_MusicOverrideTrack = 0;
+    s_MusicOverrideBattle = 0;
+    s_MusicOverrideDanger = 0;
+    s_MusicOverrideSpace = 0;
+    s_MusicOverrideFade = -1.0f;
+    s_MusicOverrideNoFade = 1;
 }
 
 // Retail: 0x00553250
@@ -1190,12 +1189,12 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
     {
         if (GetAttitudeClass(PlayerObjRW(), victim) == -1)
         {
-            g_MusicBattleHit = 1;
+            s_MusicBattleHit = 1;
             return;
         }
     }
     if (flag)
-        g_MusicBattleHit = 1;
+        s_MusicBattleHit = 1;
 }
 
 // Retail: 0x005532d0
@@ -1218,13 +1217,13 @@ void StarSysNoteTargetChange(unsigned shipID)
     if (target == nullptr)
         return;
     if (GetAttitudeClass(PlayerObjRW(), target) == -1)
-        g_MusicBattleHit = 1;
+        s_MusicBattleHit = 1;
 }
 
 // Retail: 0x005544d0
 void StarSysSuppressPlayerCollisions(double seconds)
 {
-    g_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
+    s_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 
 namespace

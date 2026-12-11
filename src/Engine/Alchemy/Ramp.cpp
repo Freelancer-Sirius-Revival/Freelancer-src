@@ -46,7 +46,7 @@ namespace AlchemyImpl
     namespace
     {
         // The source name of this file's FDUMP reports.
-        const char g_RampSource[] = "Ramp.cpp";
+        const char RAMP_SOURCE[] = "Ramp.cpp";
 
         // A nested ramp's segment search ends on the last key only when the outer time or a
         // key time is not a number. The first such evaluation is reported; the ramp then
@@ -61,7 +61,7 @@ namespace AlchemyImpl
                     "%s(%d) : *** ERROR: An Alchemy nested ramp is evaluated at outer time %f, "
                     "which lies in none of its key segments because it or a key time is not a "
                     "number; the last key's value is used\n",
-                    g_RampSource, __LINE__, (double)outerTime);
+                    RAMP_SOURCE, __LINE__, (double)outerTime);
         }
     } // namespace
 
@@ -165,7 +165,7 @@ namespace AlchemyImpl
     // original's tables are adjacent in memory, so they are one array here: x87 entries
     // 0..6, SSE entries 7..13. SetMode refuses a mode above 6.
     typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
-    static const RampSingleInterpolatorFn g_RampSingleInterpolators[14] = {
+    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[14] = {
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
         RampSingleSmooth,   RampSingleEaseByRise, RampSingleEaseByFall,
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
@@ -284,7 +284,7 @@ namespace AlchemyImpl
 
     // CRampColor::SetMode's two adjacent seven-entry tables, picked like the single ramp's.
     typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
-    static const RampColorInterpolatorFn g_RampColorInterpolators[14] = {
+    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[14] = {
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
         RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
@@ -504,7 +504,7 @@ namespace AlchemyImpl
         return m_Mode;
     }
 
-    // See g_RampSingleInterpolators.
+    // See RAMP_SINGLE_INTERPOLATORS.
     // Retail: 0x06242880
     Genresult DACOM_API CRampSingle::SetMode(unsigned long mode)
     {
@@ -514,7 +514,7 @@ namespace AlchemyImpl
             return GR_GENERIC;
         m_Mode = mode;
         const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
-        m_Interpolator = g_RampSingleInterpolators[tableBase + mode];
+        m_Interpolator = RAMP_SINGLE_INTERPOLATORS[tableBase + mode];
         return GR_OK;
     }
 
@@ -737,7 +737,7 @@ namespace AlchemyImpl
         return m_Mode;
     }
 
-    // See g_RampColorInterpolators.
+    // See RAMP_COLOR_INTERPOLATORS.
     // Retail: 0x06241b50
     Genresult DACOM_API CRampColor::SetMode(unsigned long mode)
     {
@@ -746,7 +746,7 @@ namespace AlchemyImpl
             return GR_GENERIC;
         m_Mode = mode;
         const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
-        m_Interpolator = g_RampColorInterpolators[tableBase + mode];
+        m_Interpolator = RAMP_COLOR_INTERPOLATORS[tableBase + mode];
         return GR_OK;
     }
 

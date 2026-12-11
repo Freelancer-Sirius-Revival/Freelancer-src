@@ -53,7 +53,7 @@ namespace
     // In the original, row 0's y and DataX (0.12f) are constant data and every other field is
     // set by a static initializer. The rows are, in order, FilterPing, FilterKnown,
     // FilterVersion, FilterPassword and FilterLan.
-    ServerFilterRowDesc const g_ServerFilterRows[5] = {
+    ServerFilterRowDesc const SERVER_FILTER_ROWS[5] = {
         {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
         {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_KNOWN,
@@ -68,17 +68,17 @@ namespace
 
     // The number in the rows' names ("FilterCheck%d" ...), starts at 1 and is raised by every
     // Build; nothing resets it, so each dialog gets fresh names.
-    int g_ServerFilterRowCounter = 1;
+    int s_ServerFilterRowCounter = 1;
 
-    char const* const g_ServerFilterDialogClass = "ServerFilterDialog";
+    char const* const SERVER_FILTER_DIALOG_CLASS = "ServerFilterDialog";
 
-    char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
-    char const g_CheckAltMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
-    char const g_CheckSound[] = "ui_shipview_select";
-    char const g_BackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const g_BackgroundMesh[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp";
-    char const g_CancelMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const g_SelectSound[] = "ui_select_item";
+    char const CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    char const CHECK_ALT_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const CHECK_SOUND[] = "ui_shipview_select";
+    char const BACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const BACKGROUND_MESH[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp";
+    char const CANCEL_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    char const SELECT_SOUND[] = "ui_select_item";
 } // namespace
 
 CServerFilterDialog::CServerFilterDialog()
@@ -105,14 +105,14 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     // The row's tool tip twice, then BUTTON_PROP_GLOW = 1.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
-    _snprintf(name, 0x2000, "FilterCheck%d", g_ServerFilterRowCounter);
-    Check = dialog->CreateToggleButtonControl(name, g_CheckMesh, g_CheckAltMesh, g_CheckSound,
+    _snprintf(name, 0x2000, "FilterCheck%d", s_ServerFilterRowCounter);
+    Check = dialog->CreateToggleButtonControl(name, CHECK_MESH, CHECK_ALT_MESH, CHECK_SOUND,
                                               nullptr, &checkOffset, nullptr, &checkHalfExtents,
                                               0, 0, 0, 0, desc.ToolTipIDs,
                                               desc.ToolTipIDs);
     Check->SetProperty(BUTTON_PROP_GLOW, 1, 0);
 
-    _snprintf(name, 0x2000, "FilterLabel%d", g_ServerFilterRowCounter);
+    _snprintf(name, 0x2000, "FilterLabel%d", s_ServerFilterRowCounter);
     Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
     {
         RenderDisplayList text;
@@ -147,7 +147,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     else
     {
         // The edit box: fixed style TEXT_STYLE_BODY, no IME, a centred one-space prefix, four characters.
-        _snprintf(name, 0x2000, "FilterData%d", g_ServerFilterRowCounter);
+        _snprintf(name, 0x2000, "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = {
@@ -180,7 +180,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Edit->SetAlignMode(RICH_ALIGN_MIDDLE);
     }
 
-    ++g_ServerFilterRowCounter;
+    ++s_ServerFilterRowCounter;
 }
 
 // Retail: 0x00562fd0
@@ -240,13 +240,13 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
         return false;
 
     Offset.z = -1.0f;
-    SetMesh(g_BackPlaneMesh, nullptr);
+    SetMesh(BACK_PLANE_MESH, nullptr);
 
     // "Filter_BG" 0.01 behind the plane; not kept.
     Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.00999999978f};
     Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zeroVector338 = {0.0f, 0.0f, 0.0f};
-    CreateStaticControl("Filter_BG", g_BackgroundMesh, &backgroundOffset, nullptr, &zeroHalfExtents,
+    CreateStaticControl("Filter_BG", BACKGROUND_MESH, &backgroundOffset, nullptr, &zeroHalfExtents,
                         0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zeroVector338);
 
     m_Target = static_cast<CServerFilter*>(data);
@@ -273,17 +273,17 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 
     Vector const cancelOffset = {0.224999994f, 0.174999997f, -1.0f};
     Vector const cancelHalfExtents = {0.0199999996f, 0.0199999996f, 0.0f};
-    m_CancelButton = CreateButtonControl("FilterCancel", g_CancelMesh, nullptr, g_SelectSound, nullptr,
+    m_CancelButton = CreateButtonControl("FilterCancel", CANCEL_MESH, nullptr, SELECT_SOUND, nullptr,
                                        &cancelOffset, nullptr, &cancelHalfExtents, 0, 0, 0, 0,
                                        IDS_TIP_CLOSE, 0, 0);
 
     Vector const okOffset = {0.0f, -0.170000002f, -1.0f};
     Vector const okHalfExtents = {0.0500000007f, 0.0170000009f, 0.0f};
-    m_OkButton = CreateRichTextWireButtonControl("FilterOk", g_SelectSound, &okOffset, &okHalfExtents,
+    m_OkButton = CreateRichTextWireButtonControl("FilterOk", SELECT_SOUND, &okOffset, &okHalfExtents,
                                                0, 0, IDS_TIP_ACCEPT, IDS_OK, 0, 0);
 
     for (int index = 0; index < 5; ++index)
-        m_Rows[index].Build(this, g_ServerFilterRows[index]);
+        m_Rows[index].Build(this, SERVER_FILTER_ROWS[index]);
 
     WriteControls();
     CaptureMouse();
@@ -386,7 +386,7 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
 {
     CWin3D* const created =
-        WinFactoryCreate(g_ServerFilterDialogClass, g_ServerFilterDialogClass, parent, filter);
+        WinFactoryCreate(SERVER_FILTER_DIALOG_CLASS, SERVER_FILTER_DIALOG_CLASS, parent, filter);
     if (created == nullptr)
         return true;
     CServerFilterDialog* const dialog = static_cast<CServerFilterDialog*>(created);
@@ -395,7 +395,7 @@ bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
     dialog->CaptureMouse();
 
     int exitCode = 0;
-    while (Win3DFindByClassName(g_ServerFilterDialogClass) != nullptr)
+    while (Win3DFindByClassName(SERVER_FILTER_DIALOG_CLASS) != nullptr)
     {
         if (!PumpMessages(&exitCode))
             return false;

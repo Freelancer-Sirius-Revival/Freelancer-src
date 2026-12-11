@@ -11,10 +11,10 @@
 // Helpers local to this file.
 namespace
 {
-    int g_MovieMbCodePage = 1;
-    int g_MovieLocaleUseOs = 0;
-    LONG g_MovieLocaleRefs = 0;
-    int g_MovieLocaleOwned = 0;
+    int s_MovieMbCodePage = 1;
+    int s_MovieLocaleUseOs = 0;
+    LONG s_MovieLocaleRefs = 0;
+    int s_MovieLocaleOwned = 0;
 
     // The C locale ctype word of a byte.
     // 0x20 is 0x48, 0x09..0x0D are 0x28, 0x00..0x1F and 0x7F are 0x20, '0'..'9' are 0x84.
@@ -61,23 +61,23 @@ namespace
         return 0x10;
     }
 
-    // Loads the ctype word of a byte and ANDs the mask. g_MovieMbCodePage starts at 1, so
+    // Loads the ctype word of a byte and ANDs the mask. s_MovieMbCodePage starts at 1, so
     // strtol takes the single-byte path.
     unsigned int MovieCtypeMask(unsigned int byte, unsigned int mask)
     {
         // The single-byte and the multibyte path both load this word for a byte.
         unsigned int word = (unsigned int)MovieCtypeWord(byte & 0xFF);
-        if (g_MovieMbCodePage <= 1)
+        if (s_MovieMbCodePage <= 1)
         {
             return word & mask;
         }
         return word & mask;
     }
 
-    // g_MovieLcMapKind caches the probe of MovieLcMapString; g_MovieLcCodePage is the code
+    // s_MovieLcMapKind caches the probe of MovieLcMapString; s_MovieLcCodePage is the code
     // page and starts at 0.
-    int g_MovieLcMapKind = 0;
-    unsigned int g_MovieLcCodePage = 0;
+    int s_MovieLcMapKind = 0;
+    unsigned int s_MovieLcCodePage = 0;
 
     // Stop at a zero or after Count bytes. A zero returns the offset; otherwise Count.
     // Retail: 0x06ad7d8f
@@ -114,15 +114,15 @@ namespace
     // Retail: 0x06ad7b6b
     int MovieLcMapString(unsigned int locale, unsigned int flags, const char* source, int sourceCount, char* dest, int destCount, unsigned int codePage, int multiFlag)
     {
-        if (g_MovieLcMapKind == 0)
+        if (s_MovieLcMapKind == 0)
         {
             if (LCMapStringW(0, 0x100, L"", 1, nullptr, 0) != 0)
             {
-                g_MovieLcMapKind = 1;
+                s_MovieLcMapKind = 1;
             }
             else if (LCMapStringA(0, 0x100, "", 1, nullptr, 0) != 0)
             {
-                g_MovieLcMapKind = 2;
+                s_MovieLcMapKind = 2;
             }
             else
             {
@@ -133,17 +133,17 @@ namespace
         {
             sourceCount = MovieLcMapBound(source, sourceCount);
         }
-        if (g_MovieLcMapKind == 2)
+        if (s_MovieLcMapKind == 2)
         {
             return LCMapStringA(locale, flags, source, sourceCount, dest, destCount);
         }
-        if (g_MovieLcMapKind != 1)
+        if (s_MovieLcMapKind != 1)
         {
             return 0;
         }
         if (codePage == 0)
         {
-            codePage = g_MovieLcCodePage;
+            codePage = s_MovieLcCodePage;
         }
         int mbFlags = 1;
         if (multiFlag != 0)
@@ -231,7 +231,7 @@ namespace
     // Retail: 0x06ad8c00
     unsigned int MovieCrtToUpperOs(unsigned int byte)
     {
-        if (g_MovieLocaleUseOs == 0)
+        if (s_MovieLocaleUseOs == 0)
         {
             if ((int)byte >= 0x61 && (int)byte <= 0x7A)
             {
@@ -270,7 +270,7 @@ namespace
         out[1] = 0;
         out[2] = 0;
         out[3] = 0;
-        int mapped = MovieLcMapString(g_MovieLocaleUseOs, 0x200, bytes, count, out, 3, 0, 1);
+        int mapped = MovieLcMapString(s_MovieLocaleUseOs, 0x200, bytes, count, out, 3, 0, 1);
         if (mapped == 0)
         {
             return byte;
@@ -287,7 +287,7 @@ namespace
     // Retail: 0x06ad8b91
     unsigned int MovieCrtToUpper(unsigned int byte)
     {
-        if (g_MovieLocaleUseOs == 0)
+        if (s_MovieLocaleUseOs == 0)
         {
             if ((int)byte >= 0x61 && (int)byte <= 0x7A)
             {
@@ -296,10 +296,10 @@ namespace
             return byte;
         }
         int held = 0;
-        InterlockedIncrement(&g_MovieLocaleRefs);
-        if (g_MovieLocaleOwned != 0)
+        InterlockedIncrement(&s_MovieLocaleRefs);
+        if (s_MovieLocaleOwned != 0)
         {
-            InterlockedDecrement(&g_MovieLocaleRefs);
+            InterlockedDecrement(&s_MovieLocaleRefs);
             MovieLock(0x13);
             held = 1;
         }
@@ -310,7 +310,7 @@ namespace
         }
         else
         {
-            InterlockedDecrement(&g_MovieLocaleRefs);
+            InterlockedDecrement(&s_MovieLocaleRefs);
         }
         return result;
     }

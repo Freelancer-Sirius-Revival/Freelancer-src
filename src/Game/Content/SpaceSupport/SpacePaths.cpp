@@ -66,8 +66,8 @@ namespace
 
     // The unit vectors (cos(i * pi / 8), 0, sin(i * pi / 8)) of PickPointsAround, built on its
     // first call.
-    Vector g_RingDirections[16];
-    bool g_RingDirectionsBuilt = false;
+    Vector s_RingDirections[16];
+    bool s_RingDirectionsBuilt = false;
 
     // PickPointsAround sends each point in a random direction in place of the fixed ring
     // ([Wander] random_directions).
@@ -580,15 +580,15 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints)
 {
-    if (!g_RingDirectionsBuilt)
+    if (!s_RingDirectionsBuilt)
     {
         for (int index = 0; index < 16; ++index)
         {
             double const angle = (double)index * 0.3926990926265717;
-            g_RingDirections[index] = {(float)std::cos(angle), 0.0f,
+            s_RingDirections[index] = {(float)std::cos(angle), 0.0f,
                                       (float)std::sin(angle)};
         }
-        g_RingDirectionsBuilt = true;
+        s_RingDirectionsBuilt = true;
     }
 
     for (int index = 0; index < 16; ++index)
@@ -596,7 +596,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
         float const low = *minRange;
         double const range = (double)rand() * 3.0517578125e-05 *
                              ((double)maxRange - low) + low;
-        Vector direction = g_RingDirections[index];
+        Vector direction = s_RingDirections[index];
         if (s_WanderRandomDirections)
             direction = RandomLevelDirection();
         float const offsetY = (float)(range * direction.y);

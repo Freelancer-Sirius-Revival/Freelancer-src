@@ -18,26 +18,26 @@ namespace
         bool Flag = false;
         std::vector<unsigned> Items;
     };
-    FormationMemberList g_FormationMembers;
+    FormationMemberList s_FormationMembers;
 } // namespace
 
 // clear() without releasing storage.
 // Retail: 0x004c5680
 void ClearFormationMembers()
 {
-    g_FormationMembers.Items.clear();
+    s_FormationMembers.Items.clear();
 }
 
 // Retail: 0x004c56b0
 void AddFormationMember(unsigned value)
 {
-    g_FormationMembers.Items.push_back(value);
+    s_FormationMembers.Items.push_back(value);
 }
 
 // Retail: 0x004c5890
 unsigned GetFormationMemberCount()
 {
-    return (unsigned)g_FormationMembers.Items.size();
+    return (unsigned)s_FormationMembers.Items.size();
 }
 
 // Out of range gives 0. A negative int converts to an unsigned above any size,
@@ -45,7 +45,7 @@ unsigned GetFormationMemberCount()
 // Retail: 0x004c58b0
 unsigned GetFormationMemberID(unsigned index)
 {
-    if (index >= g_FormationMembers.Items.size())
+    if (index >= s_FormationMembers.Items.size())
         return 0;
-    return g_FormationMembers.Items[index];
+    return s_FormationMembers.Items[index];
 }

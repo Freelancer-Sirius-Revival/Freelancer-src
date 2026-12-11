@@ -3,7 +3,7 @@
 //
 // Also the good-item helpers (add / remove / find), TradeResponseInfo, the GoodList_* entry
 // points, and the exported COwnerList<CargoDesc>, CMetaList<GoodDesc> and COwnerList<GoodDesc>
-// instantiations. g_GoodInfoList is dynamically initialised: this file follows EquipDesc.cpp,
+// instantiations. s_GoodInfoList is dynamically initialised: this file follows EquipDesc.cpp,
 // Constants.cpp and Loadout.cpp in static-initialisation order.
 //
 // Retail: Common.dll, Common\GoodList.cpp.
@@ -31,12 +31,12 @@ using CmnGoods::PATH_CHARS;
 // Helpers local to this file.
 namespace
 {
-    const char g_GoodListSource[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
+    const char GOOD_LIST_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
 
     // Set by ReadGoodBlock when the good is not taken into the list: its nickname is already in
     // the list, or it is a Commodity or Equipment good whose equipment does not exist. Read by
     // Load.
-    bool g_GoodBlockRejected = false;
+    bool s_GoodBlockRejected = false;
 
     // The longest nickname an error line quotes.
     constexpr size_t NICKNAME_CHARS = 0x80;
@@ -212,7 +212,7 @@ void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 // Variables local to this file.
 namespace
 {
-    GoodInfoList g_GoodInfoList;
+    GoodInfoList s_GoodInfoList;
 } // namespace
 
 CGoodInfo::CGoodInfo()
@@ -318,7 +318,7 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
 // Retail: 0x06270620
 void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
-    g_GoodBlockRejected = false;
+    s_GoodBlockRejected = false;
 
     // {name, category} pairs, walked with DACOM stricmp; a null name is skipped.
     struct CategoryName
@@ -349,7 +349,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
             if (found != m_ByID.end() && found->second != nullptr)
             {
-                g_GoodBlockRejected = true;
+                s_GoodBlockRejected = true;
                 return;
             }
             info->ID = nicknameID;
@@ -393,7 +393,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             if (!found)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown value: category = %s",
-                      g_GoodListSource, 0xab, reader->GetValueString());
+                      GOOD_LIST_SOURCE, 0xab, reader->GetValueString());
             }
         }
         else if (reader->IsValue("ship"))
@@ -465,15 +465,15 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // earlier in the goods files. A ship package whose hull good does not exist is left
             // out of the list.
             unsigned const hullID = CreateID(reader->GetValueString());
-            std::map<unsigned, CGoodInfo*>::const_iterator found = g_GoodInfoList.m_ByID.find(hullID);
-            if (found == g_GoodInfoList.m_ByID.end())
+            std::map<unsigned, CGoodInfo*>::const_iterator found = s_GoodInfoList.m_ByID.find(hullID);
+            if (found == s_GoodInfoList.m_ByID.end())
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names hull %s, which is no earlier good; "
                       "the good is left out\n",
-                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname,
+                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname,
                       reader->GetValueString());
-                g_GoodBlockRejected = true;
+                s_GoodBlockRejected = true;
                 return;
             }
             info->HullGoodID = found->second->ID;
@@ -488,7 +488,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names addon %s, which is no equipment; "
                       "the addon is left out\n",
-                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname,
+                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname,
                       reader->GetValueString(0));
                 continue;
             }
@@ -556,16 +556,16 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s has no equipment line; the good is left out\n",
-                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname);
+                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname);
             }
             else
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names equipment %s, which does not exist; "
                       "the good is left out\n",
-                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname, equipmentName);
+                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname, equipmentName);
             }
-            g_GoodBlockRejected = true;
+            s_GoodBlockRejected = true;
             return;
         }
         if (info->IDsName == 0)
@@ -603,7 +603,7 @@ void GoodInfoList::Load(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open goods file %s\n", g_GoodListSource,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open goods file %s\n", GOOD_LIST_SOURCE,
               0x1c2, fullPath);
         return;
     }
@@ -619,7 +619,7 @@ void GoodInfoList::Load(char const* relPath)
             // line) lands in the list and in m_ByID[0] / m_ByArch[0]. Here it is dropped; the
             // first good with that nickname stays. A good without its equipment is dropped
             // too.
-            if (g_GoodBlockRejected)
+            if (s_GoodBlockRejected)
             {
                 delete info;
                 continue;
@@ -631,7 +631,7 @@ void GoodInfoList::Load(char const* relPath)
                 IDString name;
                 name.ID = info->ID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Good (%s) nickname different from equipment",
-                      g_GoodListSource, 0x1b0, name.GetString());
+                      GOOD_LIST_SOURCE, 0x1b0, name.GetString());
             }
             // No zero-key test: a later good with the same key overwrites the earlier one.
             m_ByID[info->ID] = info;
@@ -641,7 +641,7 @@ void GoodInfoList::Load(char const* relPath)
         {
             // The argument is the caller's relative path, not the reader's name.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodType] is obsolete in ini file %s\n",
-                  g_GoodListSource, 0x1ba, relPath);
+                  GOOD_LIST_SOURCE, 0x1ba, relPath);
         }
     }
     reader.Close();
@@ -649,40 +649,40 @@ void GoodInfoList::Load(char const* relPath)
 
 void __cdecl GoodListLoad(char const* relPath)
 {
-    g_GoodInfoList.Load(relPath);
+    s_GoodInfoList.Load(relPath);
 }
 
 void __cdecl GoodListDestroy()
 {
-    g_GoodInfoList.Destroy();
+    s_GoodInfoList.Destroy();
 }
 
 GoodInfoList* __cdecl GoodListGet()
 {
-    return &g_GoodInfoList;
+    return &s_GoodInfoList;
 }
 
 // Retail: 0x06271490
 CGoodInfo const* __cdecl GoodList::FindByID(unsigned id)
 {
-    return g_GoodInfoList.FindByID(id);
+    return s_GoodInfoList.FindByID(id);
 }
 
 // Retail: 0x062714f0
 CGoodInfo const* __cdecl GoodList::FindByNickname(char const* name)
 {
-    return g_GoodInfoList.FindByName(name);
+    return s_GoodInfoList.FindByName(name);
 }
 
 // Retail: 0x06271550
 CGoodInfo const* __cdecl GoodList::FindByArchetype(unsigned archID)
 {
-    return g_GoodInfoList.FindByArchetype(archID);
+    return s_GoodInfoList.FindByArchetype(archID);
 }
 
 unsigned int __cdecl Good2Arch(unsigned int goodID)
 {
-    CGoodInfo const* info = g_GoodInfoList.FindByID(goodID);
+    CGoodInfo const* info = s_GoodInfoList.FindByID(goodID);
     if (info == nullptr)
         return 0;
     return info->ArchID;
@@ -690,7 +690,7 @@ unsigned int __cdecl Good2Arch(unsigned int goodID)
 
 unsigned int __cdecl Arch2Good(unsigned int archID)
 {
-    CGoodInfo const* info = g_GoodInfoList.FindByArchetype(archID);
+    CGoodInfo const* info = s_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return 0;
     return info->ID;
@@ -698,7 +698,7 @@ unsigned int __cdecl Arch2Good(unsigned int archID)
 
 bool __cdecl ArchIsCombinable(unsigned int archID)
 {
-    CGoodInfo const* info = g_GoodInfoList.FindByArchetype(archID);
+    CGoodInfo const* info = s_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return false;
     return info->Combinable;

@@ -26,7 +26,7 @@ static_assert(sizeof(EngineCharacterBodyDesc) == 0x5c8, "BodyDesc is 0x5c8");
 // Helpers local to this file.
 namespace
 {
-    char const g_EngineCharacterH[] = "cmn\\EngineCharacter.h";
+    char const ENGINE_CHARACTER_H[] = "cmn\\EngineCharacter.h";
 
     // The accessory holders of a body (EngineCharacterBody::m_Accessories).
     int const ACCESSORY_HOLDER_COUNT = 4;
@@ -205,7 +205,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: BodyDesc - failed to create deformable with %d parts\n",
-              g_EngineCharacterH, 0xd5, m_Count);
+              ENGINE_CHARACTER_H, 0xd5, m_Count);
         instance = nullptr;
     }
 
@@ -267,7 +267,7 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Accessory - connection failed! (%s)  acc_hp='%s'  "
           "obj_hp='%s'\n",
-          g_EngineCharacterH, 0x4e, Mesh.Data, AccessoryHardpoint.Data,
+          ENGINE_CHARACTER_H, 0x4e, Mesh.Data, AccessoryHardpoint.Data,
           CharacterHardpoint.Data);
     return instance;
 }
@@ -476,7 +476,7 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
     if (result != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
-              g_EngineCharacterH, 0x1f7, name);
+              ENGINE_CHARACTER_H, 0x1f7, name);
     }
     return result == 0;
 }

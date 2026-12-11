@@ -36,19 +36,19 @@ CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputD
 namespace
 {
     // The target frame colours (RGBA bytes in memory order, read as one dword by SetFrameColor).
-    unsigned char const g_ColorUniverse[4] = {0xff, 0xff, 0xff, 0xff};
-    unsigned char const g_ColorSystem[4] = {0x87, 0xc3, 0xe0, 0xff};
-    unsigned char const g_ColorLocal[4] = {0x3b, 0xbf, 0x1d, 0xff};
-    unsigned char const g_ColorPlayer[4] = {0x3b, 0xbf, 0x1d, 0xff};
-    unsigned char const g_ColorGroup[4] = {0xff, 0x7e, 0xfd, 0xff};
-    unsigned char const g_ColorConsole[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    unsigned char const COLOR_UNIVERSE[4] = {0xff, 0xff, 0xff, 0xff};
+    unsigned char const COLOR_SYSTEM[4] = {0x87, 0xc3, 0xe0, 0xff};
+    unsigned char const COLOR_LOCAL[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    unsigned char const COLOR_PLAYER[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    unsigned char const COLOR_GROUP[4] = {0xff, 0x7e, 0xfd, 0xff};
+    unsigned char const COLOR_CONSOLE[4] = {0x3b, 0xbf, 0x1d, 0xff};
 
-    wchar_t const g_TargetSpace[] = L" ";
-    wchar_t const g_TargetUnknown[] = L" ????";
-    wchar_t const g_TargetArrow[] = L"->";
+    wchar_t const TARGET_SPACE[] = L" ";
+    wchar_t const TARGET_UNKNOWN[] = L" ????";
+    wchar_t const TARGET_ARROW[] = L"->";
 
     // The send buffer m_Writer fills before SubmitChat.
-    char g_ChatSendBuffer[0x400];
+    char s_ChatSendBuffer[0x400];
 
     // True without a group control or with an empty group.
     bool ChatGroupIsEmpty()
@@ -149,17 +149,17 @@ namespace
         int Type;
         int Value;
     };
-    ChatBgStageState const g_ChatBgStage0[] = {{D3DTSS_COLOROP, D3DTOP_MODULATE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+    ChatBgStageState const CHAT_BG_STAGE0[] = {{D3DTSS_COLOROP, D3DTOP_MODULATE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
                                                  {D3DTSS_COLORARG2, D3DTA_DIFFUSE}, {D3DTSS_ALPHAOP, D3DTOP_MODULATE},
                                                  {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
                                                  {0, 0}};
-    ChatBgStageState const g_ChatBgStage1[] = {{D3DTSS_COLOROP, D3DTOP_DISABLE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+    ChatBgStageState const CHAT_BG_STAGE1[] = {{D3DTSS_COLOROP, D3DTOP_DISABLE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
                                                  {D3DTSS_COLORARG2, D3DTA_CURRENT}, {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
                                                  {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
                                                  {0, 0}};
 
     // The quad's vertex colour, copied byte by byte into the batch.
-    unsigned char const g_ChatBgColor[4] = {0x00, 0x00, 0x80, 0xb0};
+    unsigned char const CHAT_BG_COLOR[4] = {0x00, 0x00, 0x80, 0xb0};
 
     // The vertex batch ChatBackground::Draw builds on its stack.
     struct ChatBgBatch
@@ -195,10 +195,10 @@ void EffectVertexBatch::InitChatBackground()
     m_StripCounter = 0;
     m_V = 0.0f;
     m_U = 0.0f;
-    m_ColorR = g_ChatBgColor[0];
-    m_ColorG = g_ChatBgColor[1];
-    m_ColorB = g_ChatBgColor[2];
-    m_ColorA = g_ChatBgColor[3];
+    m_ColorR = CHAT_BG_COLOR[0];
+    m_ColorG = CHAT_BG_COLOR[1];
+    m_ColorB = CHAT_BG_COLOR[2];
+    m_ColorA = CHAT_BG_COLOR[3];
 }
 
 // Retail: 0x0045e470
@@ -225,7 +225,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     // until a zero one.
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
-        ChatBgStageState const* entry = g_ChatBgStage0;
+        ChatBgStageState const* entry = CHAT_BG_STAGE0;
         int type = D3DTSS_COLOROP;
         for (;;)
         {
@@ -238,7 +238,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     }
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
-        ChatBgStageState const* entry = g_ChatBgStage1;
+        ChatBgStageState const* entry = CHAT_BG_STAGE1;
         int type = D3DTSS_COLOROP;
         for (;;)
         {
@@ -353,7 +353,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
 {
     // A player target uses its name from the channel table ("????" text when
     // there is no table).
-    wchar_t const* text = g_TargetSpace;
+    wchar_t const* text = TARGET_SPACE;
     unsigned short style = 0;
     RenderDisplayList const* name = nullptr;
     unsigned char const* color = nullptr;
@@ -361,31 +361,31 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     {
         style = TEXT_STYLE_CHAT_SYSTEM;
         name = &m_PrefixSystem;
-        color = g_ColorSystem;
+        color = COLOR_SYSTEM;
     }
     else if (id.ID == CHAT_ID_CHANNEL2.ID)
     {
         style = TEXT_STYLE_CHAT_LOCAL;
         name = &m_PrefixLocal;
-        color = g_ColorLocal;
+        color = COLOR_LOCAL;
     }
     else if (id.ID == CHAT_ID_CHANNEL3.ID)
     {
         style = TEXT_STYLE_CHAT_GROUP;
         name = &m_PrefixGroup;
-        color = g_ColorGroup;
+        color = COLOR_GROUP;
     }
     else if (id.ID == CHAT_ID_CHANNEL0.ID)
     {
         style = TEXT_STYLE_CHAT_UNIVERSE;
         name = &m_PrefixUniverse;
-        color = g_ColorUniverse;
+        color = COLOR_UNIVERSE;
     }
     else if (id.ID == CHAT_ID_NONE.ID)
     {
         style = TEXT_STYLE_CHAT_CONSOLE;
         name = &m_PrefixConsole;
-        color = g_ColorConsole;
+        color = COLOR_CONSOLE;
     }
     else
     {
@@ -393,8 +393,8 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
         if (m_Table != nullptr)
             name = m_Table->FindName(id);
         else
-            text = g_TargetUnknown;
-        color = g_ColorPlayer;
+            text = TARGET_UNKNOWN;
+        color = COLOR_PLAYER;
     }
 
     unsigned long colorWord = 0;
@@ -416,7 +416,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
         RdlAppendCopy(m_Prefix, *name);
 
     {
-        CTextNode const node(g_TargetArrow, -1);
+        CTextNode const node(TARGET_ARROW, -1);
         RdlAppendClone(m_Prefix, node);
     }
 
@@ -615,13 +615,13 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                     RememberSentLine(sent);
                 }
                 unsigned outSize = 0;
-                if (m_Writer.WriteBuffer(m_TextDisplay, g_ChatSendBuffer, 0x400, outSize))
+                if (m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, 0x400, outSize))
                 {
                     IChatServer* const chatServer = g_ChatServer;
                     if (chatServer != nullptr)
                     {
                         chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), outSize,
-                                               g_ChatSendBuffer, m_Target, -1);
+                                               s_ChatSendBuffer, m_Target, -1);
                     }
                 }
             }

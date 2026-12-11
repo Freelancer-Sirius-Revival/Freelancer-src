@@ -15,14 +15,14 @@
 namespace
 {
     // Formats of the leaf serialisers.
-    const wchar_t g_FormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
-    const wchar_t g_FormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
+    const wchar_t FORMAT_PAGE[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
+    const wchar_t FORMAT_PAGE_RES[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
 
     // Element names.
-    const char g_ElementHostData[] = "HostData";
-    const char g_ElementHostDataRes[] = "HostDataRes";
-    const char g_ElementPage[] = "Page";
-    const char g_ElementPageRes[] = "PageRes";
+    const char ELEMENT_HOST_DATA[] = "HostData";
+    const char ELEMENT_HOST_DATA_RES[] = "HostDataRes";
+    const char ELEMENT_PAGE[] = "Page";
+    const char ELEMENT_PAGE_RES[] = "PageRes";
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
 HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, g_ElementHostData, maxChars, &written);
+    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_HOST_DATA, maxChars, &written);
     if (result < 0)
         return result;
     int total = written;
@@ -119,7 +119,7 @@ HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int*
     maxChars -= written;
     buffer += written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, g_ElementHostData);
+    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_HOST_DATA);
     if (result < 0)
         return result;
     *length = total + written;
@@ -166,7 +166,7 @@ HRESULT __stdcall CGunHostDataResMsg::Parse()
 HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementHostDataRes, maxChars, &written);
+    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_HOST_DATA_RES, maxChars, &written);
     if (result < 0)
         return result;
     const int total = written;
@@ -271,7 +271,7 @@ HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* len
 {
     wchar_t* escaped = nullptr;
     int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, g_ElementPage, maxChars, &written);
+    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_PAGE, maxChars, &written);
     if (result >= 0)
     {
         const int total = written;
@@ -280,7 +280,7 @@ HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* len
         result = GunXMLEscape(m_Str, &escaped);
         if (result >= 0)
         {
-            result = GunXMLPrintf(buffer, maxChars, &written, g_FormatPage, g_GunAttr_Vid, m_Vid, g_GunAttr_PageNo, m_PageNo,
+            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE, g_GunAttr_Vid, m_Vid, g_GunAttr_PageNo, m_PageNo,
                                   g_GunAttr_Num, m_Num, g_GunAttr_Str, escaped);
             if (result >= 0)
                 *length = total + written;
@@ -392,13 +392,13 @@ Failed:
 HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementPageRes, maxChars, &written);
+    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_PAGE_RES, maxChars, &written);
     if (result < 0)
         return result;
     int total = written;
     maxChars -= written;
     buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatPageRes, g_GunAttr_Cnt, m_RowCount, g_GunAttr_Vid, m_Vid,
+    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE_RES, g_GunAttr_Cnt, m_RowCount, g_GunAttr_Vid, m_Vid,
                           g_GunAttr_VIdx, m_VIdx, g_GunAttr_VTotal, m_VTotal);
     if (result < 0)
         return result;
@@ -411,7 +411,7 @@ HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* 
     buffer += written;
     maxChars -= written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, g_ElementPageRes);
+    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_PAGE_RES);
     if (result < 0)
         return result;
     *length = total + written;

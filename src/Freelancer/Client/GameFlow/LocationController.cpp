@@ -60,7 +60,7 @@ namespace
 
     // Raised by EnterGameflowBase; while it is set ApplyLocationAudio keeps a music / ambience
     // whose loop flag is clear, and it clears the flag itself. No other writer.
-    static bool g_LocationKeepAudio = false;
+    static bool s_LocationKeepAudio = false;
 
     // ------------------------------------------------------------------
     // LocationController registry.
@@ -116,9 +116,9 @@ namespace
         std::list<FLocationRoomEntry> Rooms;
     };
 
-    static std::list<FLocationBaseEntry> g_LocationBases;
-    static std::map<unsigned, FLocationRoomEntry*> g_LocationRooms;
-    static std::map<unsigned, FLocationBaseEntry*> g_LocationBaseByID;
+    static std::list<FLocationBaseEntry> s_LocationBases;
+    static std::map<unsigned, FLocationRoomEntry*> s_LocationRooms;
+    static std::map<unsigned, FLocationBaseEntry*> s_LocationBaseByID;
 
     void UnloadLocationBase(unsigned baseID);
     FLocationBaseEntry* FindLocationBaseEntry(unsigned baseID);
@@ -127,27 +127,27 @@ namespace
     IServer* GetLocationServer();
 
     // LocationController scalars: the base the player is in and the location.
-    static unsigned g_LocationCurrentBase = 0;
-    static unsigned g_LocationCurrentRoom = 0;
+    static unsigned s_LocationCurrentBase = 0;
+    static unsigned s_LocationCurrentRoom = 0;
     // The base and room records of the current location, set by ChangeClientLocation and
-    // cleared with g_LocationCurrentRoom whenever the location is left. DrawClientLocation draws
+    // cleared with s_LocationCurrentRoom whenever the location is left. DrawClientLocation draws
     // through the room record's runtime.
-    static FLocationBaseEntry* g_LocationCurrentBaseEntry = nullptr;
-    static FLocationRoomEntry* g_LocationCurrentRoomEntry = nullptr;
+    static FLocationBaseEntry* s_LocationCurrentBaseEntry = nullptr;
+    static FLocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
     // A queued location change (QueueClientLocationChange): the location, whether its audio runs
     // too, the time waited and the time to wait. TickClientLocationController counts
-    // g_LocationPendingElapsed up and makes the change once it reaches g_LocationPendingDelay.
-    static unsigned g_LocationPendingRoom = 0;
-    static bool g_LocationPendingAudio = false;
-    static float g_LocationPendingElapsed = 0.0f;
-    static float g_LocationPendingDelay = 0.0f;
+    // s_LocationPendingElapsed up and makes the change once it reaches s_LocationPendingDelay.
+    static unsigned s_LocationPendingRoom = 0;
+    static bool s_LocationPendingAudio = false;
+    static float s_LocationPendingElapsed = 0.0f;
+    static float s_LocationPendingDelay = 0.0f;
     // The loaded base's solar object id (CreateID of the nickname of the system object whose
     // "base =" is it), written by LoadLocationBase, read through GetClientLocationBaseSolarID.
-    static unsigned g_LocationBaseSolarID = 0;
+    static unsigned s_LocationBaseSolarID = 0;
     // Raised for the length of a room transition (ChangeClientLocation).
-    static bool g_LocationInTransition = false;
+    static bool s_LocationInTransition = false;
     // Set by CIntroFocus::Init, cleared when the intro base is left.
-    static bool g_LocationNoServerNotify = false;
+    static bool s_LocationNoServerNotify = false;
 
     // The controller's teardown at exit: ClearClientLocationMaps first, then the base map, the
     // room map and the base list freed. The containers above are those three; declared before
@@ -160,7 +160,7 @@ namespace
             ClearClientLocationMaps();
         }
     };
-    static FLocationControllerTeardown g_LocationControllerTeardown;
+    static FLocationControllerTeardown s_LocationControllerTeardown;
 
     // Retail: 0x0043bab0
     void ApplyLocationAudio(unsigned locationID)
@@ -172,10 +172,10 @@ namespace
             return;
         RoomData* const room = entry->Room;
 
-        // Unless g_LocationKeepAudio is set, a non-looping music / ambience is cleared.
+        // Unless s_LocationKeepAudio is set, a non-looping music / ambience is cleared.
         unsigned musicID = room->Music.ID;
         unsigned ambientID = room->Ambient.ID;
-        if (!g_LocationKeepAudio)
+        if (!s_LocationKeepAudio)
         {
             if (!room->MusicLoop)
                 musicID = 0;
@@ -185,7 +185,7 @@ namespace
 
         SetClientBackgroundMusic(musicID, room->MusicLoop ? 1u : 0u, -1.f);
         SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? 1u : 0u, -1.f);
-        g_LocationKeepAudio = false;
+        s_LocationKeepAudio = false;
 
         // music_fade_time; the fades go through the GameFlow script manager.
         float fadeSeconds = 0.f;
@@ -197,7 +197,7 @@ namespace
 
 void SetClientLocationNoServerNotify(bool disabled)
 {
-    g_LocationNoServerNotify = disabled;
+    s_LocationNoServerNotify = disabled;
 }
 
 void ApplyClientLocationAudio(unsigned locationID)
@@ -208,7 +208,7 @@ void ApplyClientLocationAudio(unsigned locationID)
 
 void SetClientLocationKeepAudio()
 {
-    g_LocationKeepAudio = true;
+    s_LocationKeepAudio = true;
 }
 
 // Retail: 0x004393b0
@@ -223,8 +223,8 @@ void BuildClientLocationMaps()
          baseIt != baseDataItems->end(); ++baseIt)
     {
         BaseData* const base = *baseIt;
-        g_LocationBases.push_back(FLocationBaseEntry());
-        FLocationBaseEntry& entry = g_LocationBases.back();
+        s_LocationBases.push_back(FLocationBaseEntry());
+        FLocationBaseEntry& entry = s_LocationBases.back();
         entry.Base = base;
         entry.Runtime = nullptr;
         entry.RefCount = 0;
@@ -242,15 +242,15 @@ void BuildClientLocationMaps()
     }
 
     // Unique-key inserts: an existing key is kept.
-    for (std::list<FLocationBaseEntry>::iterator it = g_LocationBases.begin();
-         it != g_LocationBases.end(); ++it)
+    for (std::list<FLocationBaseEntry>::iterator it = s_LocationBases.begin();
+         it != s_LocationBases.end(); ++it)
     {
-        g_LocationBaseByID.insert(
+        s_LocationBaseByID.insert(
             std::map<unsigned, FLocationBaseEntry*>::value_type(it->Base->BaseID, &(*it)));
         for (std::list<FLocationRoomEntry>::iterator roomIt = it->Rooms.begin();
              roomIt != it->Rooms.end(); ++roomIt)
         {
-            g_LocationRooms.insert(std::map<unsigned, FLocationRoomEntry*>::value_type(
+            s_LocationRooms.insert(std::map<unsigned, FLocationRoomEntry*>::value_type(
                 roomIt->Room->RoomID, &(*roomIt)));
         }
     }
@@ -260,8 +260,8 @@ void BuildClientLocationMaps()
 void ClearClientLocationMaps()
 {
     // Each base's still-referenced rooms are unloaded, then the base itself.
-    for (std::list<FLocationBaseEntry>::iterator baseIt = g_LocationBases.begin();
-         baseIt != g_LocationBases.end(); ++baseIt)
+    for (std::list<FLocationBaseEntry>::iterator baseIt = s_LocationBases.begin();
+         baseIt != s_LocationBases.end(); ++baseIt)
     {
         for (std::list<FLocationRoomEntry>::iterator roomIt = baseIt->Rooms.begin();
              roomIt != baseIt->Rooms.end(); ++roomIt)
@@ -284,9 +284,9 @@ void ClearClientLocationMaps()
         }
     }
 
-    g_LocationBases.clear();
-    g_LocationRooms.clear();
-    g_LocationBaseByID.clear();
+    s_LocationBases.clear();
+    s_LocationRooms.clear();
+    s_LocationBaseByID.clear();
 
     CNavBar::DestroyBar();
 }
@@ -294,8 +294,8 @@ void ClearClientLocationMaps()
 RoomData* LookupClientLocationRoom(unsigned locationID)
 {
     // Decomp-only: a miss returns null; the original reads through null.
-    std::map<unsigned, FLocationRoomEntry*>::const_iterator it = g_LocationRooms.find(locationID);
-    if (it == g_LocationRooms.end() || it->second == nullptr)
+    std::map<unsigned, FLocationRoomEntry*>::const_iterator it = s_LocationRooms.find(locationID);
+    if (it == s_LocationRooms.end() || it->second == nullptr)
         return nullptr;
     return it->second->Room;
 }
@@ -313,7 +313,7 @@ BaseData* LookupClientLocationBase(unsigned baseID)
 // Helpers local to this file.
 namespace
 {
-    char const* const g_LocationControllerCpp =
+    char const* const LOCATION_CONTROLLER_CPP =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\LocationController.cpp";
 
     // Whether a base entered without a start location from the server logs a warning ([Log]
@@ -335,11 +335,11 @@ namespace
     FLocationBaseEntry* FindLocationBaseEntry(unsigned baseID)
     {
         std::map<unsigned, FLocationBaseEntry*>::const_iterator it =
-            g_LocationBaseByID.find(baseID);
-        if (it != g_LocationBaseByID.end())
+            s_LocationBaseByID.find(baseID);
+        if (it != s_LocationBaseByID.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base id %d\n",
-              g_LocationControllerCpp, 0x100, baseID);
+              LOCATION_CONTROLLER_CPP, 0x100, baseID);
         return nullptr;
     }
 
@@ -350,7 +350,7 @@ namespace
         FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
         if (entry == nullptr)
         {
-            DACOM_FatalError(g_LocationControllerCpp, __LINE__,
+            DACOM_FatalError(LOCATION_CONTROLLER_CPP, __LINE__,
                              "The player enters base 0x%08x, which has no base ini file in "
                              "universe.ini; the game cannot go on",
                              baseID);
@@ -363,11 +363,11 @@ namespace
     FLocationRoomEntry* FindLocationRoomEntry(unsigned locationID)
     {
         std::map<unsigned, FLocationRoomEntry*>::const_iterator it =
-            g_LocationRooms.find(locationID);
-        if (it != g_LocationRooms.end())
+            s_LocationRooms.find(locationID);
+        if (it != s_LocationRooms.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location id %d\n",
-              g_LocationControllerCpp, 0x110, locationID);
+              LOCATION_CONTROLLER_CPP, 0x110, locationID);
         return nullptr;
     }
 
@@ -394,7 +394,7 @@ namespace
         // The three buckets are synchronized in turn. A flag still clear after the wait ends the
         // load without the scenes: quit in single player, disconnect otherwise. A set flag stays
         // set (the IClient completion slots wrote it).
-        if (!g_LocationNoServerNotify)
+        if (!s_LocationNoServerNotify)
         {
             unsigned char* const syncFlags[3] = {
                 &entry->State->Characters.Complete,
@@ -407,7 +407,7 @@ namespace
                 unsigned char* const flag = syncFlags[syncIndex];
                 if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x108,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x108,
                           "Synchronization failed\n");
                     *flag = 0;
                 }
@@ -426,7 +426,7 @@ namespace
     }
 
     // Loads a base: its runtime, RoomData::Load on every room, and (with
-    // g_LocationNoServerNotify clear) the server's base info, the MirrorDatabase sync of the
+    // s_LocationNoServerNotify clear) the server's base info, the MirrorDatabase sync of the
     // mission and news buckets, the random news item, the market, the base's solar object id and
     // its visit flags. Callers do the base lookup themselves and load only at a zero count,
     // after UnloadLocationBase cleared Runtime.
@@ -443,7 +443,7 @@ namespace
             it->Room->Load();
         }
 
-        if (g_LocationNoServerNotify)
+        if (s_LocationNoServerNotify)
             return;
 
         entry->Runtime->MissionOffers.Complete = 0;
@@ -463,7 +463,7 @@ namespace
             unsigned char* const flag = syncFlags[syncIndex];
             if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x108,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x108,
                       "Synchronization failed\n");
                 *flag = 0;
             }
@@ -541,7 +541,7 @@ namespace
         }
         // The visit flags are read into a zeroed byte (the result ignored), | 0x1e stored back
         // with the server told.
-        g_LocationBaseSolarID = solarID;
+        s_LocationBaseSolarID = solarID;
         if (solarID != 0)
         {
             unsigned char visitFlags = 0;
@@ -554,10 +554,10 @@ namespace
     }
 
     // The IServer every LocationController notification goes to, gated at every site on
-    // g_LocationNoServerNotify being clear and the server existing.
+    // s_LocationNoServerNotify being clear and the server existing.
     IServer* GetLocationServer()
     {
-        if (g_LocationNoServerNotify)
+        if (s_LocationNoServerNotify)
             return nullptr;
         return GetLocalServerInterface();
     }
@@ -623,7 +623,7 @@ ClientMarket* GetClientLocationBaseMarket(unsigned baseID)
 // Retail: 0x0043b630
 BaseData* GetClientCurrentLocationBaseData()
 {
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(g_LocationCurrentBase);
+    FLocationBaseEntry* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
     return entry->Base;
 }
 
@@ -637,7 +637,7 @@ void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Start location 0x%08x of base 0x%08x is no room of any base; "
               "the base's start room is used\n",
-              g_LocationControllerCpp, __LINE__, locationID, baseID);
+              LOCATION_CONTROLLER_CPP, __LINE__, locationID, baseID);
         locationID = 0;
     }
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
@@ -824,9 +824,9 @@ CRoomRuntime* GetClientCurrentLocationRuntime()
 {
     // Only the low 30 bits are tested, but the map is searched with the whole
     // value.
-    if ((g_LocationCurrentRoom & ID_VALUE_MASK) == 0)
+    if ((s_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
-    FLocationRoomEntry* const entry = FindLocationRoomEntry(g_LocationCurrentRoom);
+    FLocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
     return entry->Runtime;
 }
 
@@ -849,9 +849,9 @@ void UnloadClientLocationRoomState(unsigned locationID)
 ICamera* GetClientRoomCamera()
 {
     // Same low-30-bit test as GetClientCurrentLocationRuntime.
-    if ((g_LocationCurrentRoom & ID_VALUE_MASK) == 0)
+    if ((s_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
-    FLocationRoomEntry* const entry = FindLocationRoomEntry(g_LocationCurrentRoom);
+    FLocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (entry->Runtime == nullptr)
         return nullptr;
     return GetRoomRuntimeCamera(entry->Runtime);
@@ -873,12 +873,12 @@ namespace
     }
 
     // Leave the current location while the base changes. location is the caller's
-    // g_LocationCurrentRoom; the body re-reads it itself.
+    // s_LocationCurrentRoom; the body re-reads it itself.
     // Retail: 0x0043b970
     void LeaveClientLocationRoom(unsigned location)
     {
         NNArrivalTextDestroy();
-        unsigned const current = g_LocationCurrentRoom;
+        unsigned const current = s_LocationCurrentRoom;
         FLocationRoomEntry* const entry = FindLocationRoomEntry(current);
         entry->RefCount -= 1;
         if (entry->RefCount == 0)
@@ -894,13 +894,13 @@ namespace
             delete again->State;
             again->State = nullptr;
         }
-        // LocationExit gets the argument, not g_LocationCurrentRoom.
+        // LocationExit gets the argument, not s_LocationCurrentRoom.
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(location, GetPlayerConnectionID());
-        g_LocationCurrentRoom = 0;
-        g_LocationCurrentBaseEntry = nullptr;
-        g_LocationCurrentRoomEntry = nullptr;
+        s_LocationCurrentRoom = 0;
+        s_LocationCurrentBaseEntry = nullptr;
+        s_LocationCurrentRoomEntry = nullptr;
         NotifyInventoryLocationLeft();
     }
 
@@ -935,7 +935,7 @@ namespace
         if (room == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  g_LocationControllerCpp, 0x120, location);
+                  LOCATION_CONTROLLER_CPP, 0x120, location);
             return 0;
         }
         FLocationBaseEntry* const entry = FindLocationBaseEntry(room->BaseID);
@@ -948,28 +948,28 @@ namespace
 // Retail: 0x00439200
 void ResetClientLocationController()
 {
-    g_LocationCurrentBase = 0;
-    g_LocationCurrentRoom = 0;
-    g_LocationCurrentBaseEntry = nullptr;
-    g_LocationCurrentRoomEntry = nullptr;
-    g_LocationPendingRoom = 0;
-    g_LocationPendingAudio = false;
-    g_LocationPendingElapsed = 0.0f;
-    g_LocationPendingDelay = 0.0f;
-    g_LocationInTransition = false;
+    s_LocationCurrentBase = 0;
+    s_LocationCurrentRoom = 0;
+    s_LocationCurrentBaseEntry = nullptr;
+    s_LocationCurrentRoomEntry = nullptr;
+    s_LocationPendingRoom = 0;
+    s_LocationPendingAudio = false;
+    s_LocationPendingElapsed = 0.0f;
+    s_LocationPendingDelay = 0.0f;
+    s_LocationInTransition = false;
 }
 
 // Retail: 0x00439540
 void TickClientLocationController(float deltaSeconds)
 {
-    unsigned const pending = g_LocationPendingRoom;
+    unsigned const pending = s_LocationPendingRoom;
     if ((pending & ID_VALUE_MASK) == 0)
         return;
     // x87 compare: less or unordered keeps waiting.
-    g_LocationPendingElapsed += deltaSeconds;
-    if (g_LocationPendingElapsed < g_LocationPendingDelay ||
-        g_LocationPendingElapsed != g_LocationPendingElapsed ||
-        g_LocationPendingDelay != g_LocationPendingDelay)
+    s_LocationPendingElapsed += deltaSeconds;
+    if (s_LocationPendingElapsed < s_LocationPendingDelay ||
+        s_LocationPendingElapsed != s_LocationPendingElapsed ||
+        s_LocationPendingDelay != s_LocationPendingDelay)
     {
         return;
     }
@@ -979,32 +979,32 @@ void TickClientLocationController(float deltaSeconds)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Room change to location 0x%08x, which is no room of any base, "
               "is refused\n",
-              g_LocationControllerCpp, __LINE__, pending);
-        g_LocationPendingRoom = 0;
-        g_LocationPendingAudio = false;
+              LOCATION_CONTROLLER_CPP, __LINE__, pending);
+        s_LocationPendingRoom = 0;
+        s_LocationPendingAudio = false;
         return;
     }
     ChangeClientLocation(pending);
-    // g_LocationPendingRoom is re-read after the change.
-    if (g_LocationPendingAudio)
-        ApplyLocationAudio(g_LocationPendingRoom);
-    g_LocationPendingRoom = 0;
-    g_LocationPendingAudio = false;
+    // s_LocationPendingRoom is re-read after the change.
+    if (s_LocationPendingAudio)
+        ApplyLocationAudio(s_LocationPendingRoom);
+    s_LocationPendingRoom = 0;
+    s_LocationPendingAudio = false;
 }
 
 // Retail: 0x0043ba90
 void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
 {
-    g_LocationPendingRoom = location;
-    g_LocationPendingAudio = withAudio;
-    g_LocationPendingElapsed = 0.0f;
-    g_LocationPendingDelay = delay;
+    s_LocationPendingRoom = location;
+    s_LocationPendingAudio = withAudio;
+    s_LocationPendingElapsed = 0.0f;
+    s_LocationPendingDelay = delay;
 }
 
 // Retail: 0x0043b290
 void EnterClientLocationBase(unsigned baseID)
 {
-    g_LocationCurrentBase = baseID;
+    s_LocationCurrentBase = baseID;
     IServer* const server = GetLocationServer();
     if (server != nullptr)
         server->BaseEnter(baseID, GetPlayerConnectionID());
@@ -1021,7 +1021,7 @@ void EnterClientLocationBase(unsigned baseID)
     {
         if (s_WarnMissingStartLocation && GetLocalServerInterface() != nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x405,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x405,
                   "Failed to get start location\n");
         }
         startLocation = FindLocationBaseEntry(baseID)->Base->StartRoomID;
@@ -1030,7 +1030,7 @@ void EnterClientLocationBase(unsigned baseID)
     // A base with no room to start in cannot be shown.
     if (LookupClientLocationRoom(startLocation) == nullptr)
     {
-        DACOM_FatalError(g_LocationControllerCpp, __LINE__,
+        DACOM_FatalError(LOCATION_CONTROLLER_CPP, __LINE__,
                          "Base 0x%08x has start room 0x%08x, which is no room of the base in its "
                          "base ini file; the game cannot go on",
                          baseID, startLocation);
@@ -1043,7 +1043,7 @@ void EnterClientLocationBase(unsigned baseID)
 // Retail: 0x0043b570
 void SetClientLocationBase(unsigned baseID)
 {
-    g_LocationCurrentBase = baseID;
+    s_LocationCurrentBase = baseID;
     IServer* const server = GetLocationServer();
     if (server != nullptr)
         server->BaseEnter(baseID, GetPlayerConnectionID());
@@ -1056,17 +1056,17 @@ void SetClientLocationBase(unsigned baseID)
 // Retail: 0x0043b6b0
 void ChangeClientLocation(unsigned location)
 {
-    g_LocationInTransition = true;
+    s_LocationInTransition = true;
 
     // The current location is tested whole here, not masked.
-    unsigned const oldBase = LocationBaseOf(g_LocationCurrentRoom);
+    unsigned const oldBase = LocationBaseOf(s_LocationCurrentRoom);
     unsigned const newBase = LocationBaseOf(location);
 
     if (oldBase != 0 && newBase != 0 && oldBase != newBase)
     {
         // A base change.
-        if ((g_LocationCurrentRoom & ID_VALUE_MASK) != 0)
-            LeaveClientLocationRoom(g_LocationCurrentRoom);
+        if ((s_LocationCurrentRoom & ID_VALUE_MASK) != 0)
+            LeaveClientLocationRoom(s_LocationCurrentRoom);
         FLocationBaseEntry* const oldEntry = FindLocationBaseEntry(oldBase);
         oldEntry->RefCount -= 1;
         if (oldEntry->RefCount == 0)
@@ -1074,9 +1074,9 @@ void ChangeClientLocation(unsigned location)
         IServer* server = GetLocationServer();
         if (server != nullptr)
             server->BaseExit(oldBase, GetPlayerConnectionID());
-        g_LocationCurrentBase = 0;
+        s_LocationCurrentBase = 0;
         CNavBar::DestroyBar();
-        g_LocationCurrentBase = newBase;
+        s_LocationCurrentBase = newBase;
         server = GetLocationServer();
         if (server != nullptr)
             server->BaseEnter(newBase, GetPlayerConnectionID());
@@ -1088,46 +1088,46 @@ void ChangeClientLocation(unsigned location)
         SetPlayerLocationID(location);
         SetGameflowLocationBase(newBase);
     }
-    else if ((g_LocationCurrentRoom & ID_VALUE_MASK) != 0)
+    else if ((s_LocationCurrentRoom & ID_VALUE_MASK) != 0)
     {
         // The same base: leave the current location.
-        unsigned const current = g_LocationCurrentRoom;
+        unsigned const current = s_LocationCurrentRoom;
         NNArrivalTextDestroy();
-        ReleaseClientLocationRoom(g_LocationCurrentRoom);
+        ReleaseClientLocationRoom(s_LocationCurrentRoom);
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(current, GetPlayerConnectionID());
-        g_LocationCurrentRoom = 0;
-        g_LocationCurrentBaseEntry = nullptr;
-        g_LocationCurrentRoomEntry = nullptr;
+        s_LocationCurrentRoom = 0;
+        s_LocationCurrentBaseEntry = nullptr;
+        s_LocationCurrentRoomEntry = nullptr;
         NotifyInventoryLocationLeft();
     }
 
     // The new location and its two records.
-    g_LocationCurrentRoom = location;
+    s_LocationCurrentRoom = location;
     if (location != 0)
     {
         RoomData* const room = BaseDataListGet()->GetUnloadedRoomData(location);
         if (room != nullptr)
         {
-            g_LocationCurrentBaseEntry = FindLocationBaseEntry(room->BaseID);
+            s_LocationCurrentBaseEntry = FindLocationBaseEntry(room->BaseID);
         }
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  g_LocationControllerCpp, 0x120, location);
-            g_LocationCurrentBaseEntry = nullptr;
+                  LOCATION_CONTROLLER_CPP, 0x120, location);
+            s_LocationCurrentBaseEntry = nullptr;
         }
-        g_LocationCurrentRoomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);
+        s_LocationCurrentRoomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
     }
     else
     {
-        g_LocationCurrentBaseEntry = nullptr;
-        g_LocationCurrentRoomEntry = nullptr;
+        s_LocationCurrentBaseEntry = nullptr;
+        s_LocationCurrentRoomEntry = nullptr;
     }
     // The queued change's timer is reset, not its target.
-    g_LocationPendingElapsed = 0.0f;
-    g_LocationPendingDelay = 0.0f;
+    s_LocationPendingElapsed = 0.0f;
+    s_LocationPendingDelay = 0.0f;
 
     IServer* const server = GetLocationServer();
     if (server != nullptr)
@@ -1135,34 +1135,34 @@ void ChangeClientLocation(unsigned location)
 
     // The room lookup (every caller passes a room of a loaded base); at a zero count
     // EnsureRoomRuntime loads the room.
-    FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);
+    FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (roomEntry->RefCount == 0)
-        EnsureRoomRuntime(roomEntry, g_LocationCurrentRoom);
+        EnsureRoomRuntime(roomEntry, s_LocationCurrentRoom);
     roomEntry->RefCount += 1;
-    g_LocationInTransition = false;
+    s_LocationInTransition = false;
 }
 
 // Retail: 0x0043b3e0
 void LeaveClientLocationBase()
 {
-    unsigned const base = g_LocationCurrentBase;
+    unsigned const base = s_LocationCurrentBase;
     if ((base & ID_VALUE_MASK) == 0)
         return;
 
-    unsigned const current = g_LocationCurrentRoom;
+    unsigned const current = s_LocationCurrentRoom;
     if ((current & ID_VALUE_MASK) != 0)
     {
         NNArrivalTextDestroy();
-        FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);
+        FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
         roomEntry->RefCount -= 1;
         if (roomEntry->RefCount == 0)
-            UnloadClientLocationRoomState(g_LocationCurrentRoom);
+            UnloadClientLocationRoomState(s_LocationCurrentRoom);
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(current, GetPlayerConnectionID());
-        g_LocationCurrentRoom = 0;
-        g_LocationCurrentBaseEntry = nullptr;
-        g_LocationCurrentRoomEntry = nullptr;
+        s_LocationCurrentRoom = 0;
+        s_LocationCurrentBaseEntry = nullptr;
+        s_LocationCurrentRoomEntry = nullptr;
         NotifyInventoryLocationLeft();
     }
 
@@ -1175,16 +1175,16 @@ void LeaveClientLocationBase()
     IServer* const server = GetLocationServer();
     if (server != nullptr)
         server->BaseExit(base, GetPlayerConnectionID());
-    g_LocationCurrentBase = 0;
+    s_LocationCurrentBase = 0;
     CNavBar::DestroyBar();
 }
 
 // Retail: 0x0043bbc0
 void DrawClientLocation()
 {
-    if (g_LocationCurrentRoomEntry == nullptr)
+    if (s_LocationCurrentRoomEntry == nullptr)
         return;
-    CRoomRuntime* const runtime = g_LocationCurrentRoomEntry->Runtime;
+    CRoomRuntime* const runtime = s_LocationCurrentRoomEntry->Runtime;
     if (runtime == nullptr)
         return;
     runtime->Draw();
@@ -1192,13 +1192,13 @@ void DrawClientLocation()
 
 unsigned GetClientLocationCurrentBase()
 {
-    return g_LocationCurrentBase;
+    return s_LocationCurrentBase;
 }
 
 // Retail: 0x0043bc90
 unsigned GetClientLocationBaseSolarID()
 {
-    return g_LocationBaseSolarID;
+    return s_LocationBaseSolarID;
 }
 
 // Retail: 0x0043bbe0
@@ -1206,7 +1206,7 @@ int GetClientCurrentBaseStridName()
 {
     // On a miss (no base entered, current base 0) the lookup writes an error to the debug log
     // and there is no name.
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(g_LocationCurrentBase);
+    FLocationBaseEntry* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
     if (entry == nullptr)
         return 0;
     BaseData* const base = entry->Base;
@@ -1220,15 +1220,15 @@ int GetClientCurrentBaseStridName()
 
 unsigned GetClientLocationCurrentRoom()
 {
-    return g_LocationCurrentRoom;
+    return s_LocationCurrentRoom;
 }
 
 bool IsClientLocationInTransition()
 {
-    return g_LocationInTransition;
+    return s_LocationInTransition;
 }
 
 void SetClientLocationInTransition()
 {
-    g_LocationInTransition = true;
+    s_LocationInTransition = true;
 }

@@ -70,7 +70,7 @@ CommDuck g_CommDuck = {0.0f, 0.0f, -1.0f, 0};
 // Helpers local to this file.
 namespace
 {
-    CHUD_Receiver* g_HUDCommInstance = nullptr;
+    CHUD_Receiver* s_HUDCommInstance = nullptr;
 
     // Whether the comm window draws while the nav map is open ([Comm] show_window_on_nav_map)
     // and whether the end of a comm line goes to a multiplayer server too ([Comm]
@@ -100,10 +100,10 @@ namespace
 
     DecompExtended::Registration s_CommWindowKeysRegistration(COMM_WINDOW_KEYS);
 
-    CHudfactory<CHUD_Receiver> g_HUDReceiverFactory("Receiver");
+    CHudfactory<CHUD_Receiver> s_HUDReceiverFactory("Receiver");
 
-    char const g_HUDCommCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Comm.cpp";
-    char const g_RadioH[] = "E:\\FL\\Scratch\\Source\\Client\\space\\radio.h";
+    char const HUD_COMM_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Comm.cpp";
+    char const RADIO_H[] = "E:\\FL\\Scratch\\Source\\Client\\space\\radio.h";
 
     unsigned const COMM_INBOX_CAPACITY = 16;
 
@@ -330,7 +330,7 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
 
     if (inbox->Count >= COMM_INBOX_CAPACITY)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RadioH, 0x7c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", RADIO_H, 0x7c,
               "inbox overflow - too many comm messages");
         return;
     }
@@ -479,7 +479,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         wchar_t orderText[0x100];
         if (GetIDsStringWWithRawFallback(msg->PermutationIDs, orderText, 0x100) == 0)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error loading resource string %d\n", g_HUDCommCpp,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error loading resource string %d\n", HUD_COMM_CPP,
                   0x2e8, msg->PermutationIDs);
         }
         else
@@ -510,7 +510,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: No permutation for comm, playing %d messages in order\n",
-                  g_HUDCommCpp, 0x2f3, msg->TextCount);
+                  HUD_COMM_CPP, 0x2f3, msg->TextCount);
         }
         for (int index = 0; index < msg->TextCount; ++index)
         {
@@ -528,7 +528,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Comm message index %d is >= permutation size %d, "
                   "skipping message part\n",
-                  g_HUDCommCpp, 0x305, index, permutationCount);
+                  HUD_COMM_CPP, 0x305, index, permutationCount);
             continue;
         }
         int const part = permutation[index];
@@ -539,7 +539,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Ignoring comm sequence permutation index %d which is >= "
                   "message count %d\n",
-                  g_HUDCommCpp, 0x30f, part, msg->TextCount);
+                  HUD_COMM_CPP, 0x30f, part, msg->TextCount);
             continue;
         }
         unsigned const msgID = msg->TextIDs[part];
@@ -547,7 +547,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         if (voiceMsg == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid MSG id (%u) for voice profile (%s)\n",
-                  g_HUDCommCpp, 0x318, msgID, profile->GetName());
+                  HUD_COMM_CPP, 0x318, msgID, profile->GetName());
             continue;
         }
         CommLine line;
@@ -991,7 +991,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
             }
             else
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_HUDCommCpp, 0x523,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", HUD_COMM_CPP, 0x523,
                       "Invalid gender for comm appearance\n");
                 pose.translation = m_MaleOffset;
             }
@@ -1377,7 +1377,7 @@ void CommChannel::DrawFrame()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG);
     ICamera* const cam = AsCamera(Win3DGetCamera());
-    Win3DSetViewport(cam, g_HUDCommCpp, 0x660);
+    Win3DSetViewport(cam, HUD_COMM_CPP, 0x660);
     Win3DApplyCamera(cam);
     CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
@@ -1421,7 +1421,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, void* back
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_BLEND);
     Win3DApplyCamera(camIface);
-    Win3DSetViewport(camIface, g_HUDCommCpp, 0x6a1);
+    Win3DSetViewport(camIface, HUD_COMM_CPP, 0x6a1);
     Win3DDisable(WIN3D_BLEND);
     Win3DBindTexture(backdropTexture);
     Win3DColor3Ub(0x80, 0x80, 0xc8);
@@ -1559,7 +1559,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: speaker_offset is obsolete in hud ini file %s, use "
                   "male_speaker_offset or female_speaker_offset instead\n",
-                  g_HUDCommCpp, 0x7e7, reader.GetFileName());
+                  HUD_COMM_CPP, 0x7e7, reader.GetFileName());
         }
         else if (reader.IsValue("male_speaker_offset"))
         {
@@ -1749,9 +1749,9 @@ void CHUD_Receiver::Draw()
             if (m_PlayerChannel.m_Body != nullptr && m_PlayerChannel.m_Body->GetDeformable() != nullptr)
             {
                 m_PlayerChannel.DrawPortrait(&m_Camera, portraitLight, backdropTexture);
-                Win3DSetViewport(win3DCam, g_HUDCommCpp, 0x6ee);
+                Win3DSetViewport(win3DCam, HUD_COMM_CPP, 0x6ee);
             }
-            Win3DSetViewport(win3DCam, g_HUDCommCpp, 0xbd8);
+            Win3DSetViewport(win3DCam, HUD_COMM_CPP, 0xbd8);
             m_PlayerChannel.m_Window.DrawCorners();
             Win3DSetOrtho2D();
             Win3DDisable(WIN3D_CULL_FACE);
@@ -1761,7 +1761,7 @@ void CHUD_Receiver::Draw()
             }
         }
         ICamera* const win3DCam = AsCamera(Win3DGetCamera());
-        Win3DSetViewport(win3DCam, g_HUDCommCpp, 0x6f5);
+        Win3DSetViewport(win3DCam, HUD_COMM_CPP, 0x6f5);
         Win3DApplyCamera(win3DCam);
     }
     DrawChildren();
@@ -1865,7 +1865,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     if (profile == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid VOICE id (%u) attempted to speak\n",
-              g_HUDCommCpp, 0x934, msg->VoiceID);
+              HUD_COMM_CPP, 0x934, msg->VoiceID);
         return;
     }
     msg->Attenuation = 0.0f;
@@ -1988,13 +1988,13 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 
 void SetHUDCommInstance(CHUD_Receiver* instance)
 {
-    g_HUDCommInstance = instance;
+    s_HUDCommInstance = instance;
 }
 
 // Retail: 0x004cc880
 bool HUDCommIsWatchedObjectID(unsigned objectID)
 {
-    CHUD_Receiver const* const instance = g_HUDCommInstance;
+    CHUD_Receiver const* const instance = s_HUDCommInstance;
     if (instance == nullptr)
     {
         return false;
@@ -2020,7 +2020,7 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
 bool HUDCommIsWindowOpen()
 {
     // The window byte, masked while the letterbox is up.
-    CHUD_Receiver const* const instance = g_HUDCommInstance;
+    CHUD_Receiver const* const instance = s_HUDCommInstance;
     if (instance == nullptr)
     {
         return false;
@@ -2032,13 +2032,13 @@ bool HUDCommIsWindowOpen()
 // Retail: 0x004cc900
 void HUDCommPreloadCostume(Costume const* speakerCostume)
 {
-    if (g_HUDCommInstance == nullptr)
+    if (s_HUDCommInstance == nullptr)
     {
         return;
     }
     if (g_EngineCharacterCache.FindOrCreate(*speakerCostume) == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load costume %d/%d\n", g_HUDCommCpp, 0x119,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load costume %d/%d\n", HUD_COMM_CPP, 0x119,
               speakerCostume->PartIDs[1], speakerCostume->PartIDs[0]);
     }
 }

@@ -112,7 +112,7 @@ private:
     CUIRichTextWin* m_ServerDetails;            // "ServerDetails"
     CUIRichTextWin* m_Motd;                     // "MOTD"
     int m_MotdVersion;                         // ChatGetServerMotdVersion at the last copy
-    RenderDisplayList m_ColumnHeaders[5];      // g_ColumnHeaderIDs
+    RenderDisplayList m_ColumnHeaders[5];      // COLUMN_HEADER_IDS
     RenderDisplayList m_TitleText;             // IDS_SELECT_A_CHARACTER, trailing paragraph cut
     RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"
     RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION

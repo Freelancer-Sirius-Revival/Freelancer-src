@@ -28,8 +28,8 @@ CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 // Constants local to this file.
 namespace
 {
-    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
-    char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
+    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 
     constexpr unsigned IDS_EXIT_GAME_QUESTION = 0x726;   // "EXIT GAME?" (resources.dll)
 } // namespace
@@ -66,12 +66,12 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("ExitFrame", g_ExitFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+    CreateStaticControl("ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
     Vector textFramePosition = {0.0f, 0.029999986f, -1.0f};
-    CreateStaticControl("ExitTextFrame", g_ExitTextFrameMesh, &textFramePosition, nullptr, &zero, 0,
-                        0, 1, 0, 1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl("ExitTextFrame", EXIT_TEXT_FRAME_MESH, &textFramePosition, nullptr, &zero,
+                        0, 0, 1, 0, 1, 0, 1, 0, 0, 0, &zero);
 
     Vector textPosition = {0.0f, 0.033999994f, -1.0f};
     m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr,

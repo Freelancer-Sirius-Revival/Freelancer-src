@@ -21,7 +21,7 @@ CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperatio
 // Constants local to this file.
 namespace
 {
-    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 
 CNNNetworkOperation::CNNNetworkOperation()
@@ -49,7 +49,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("ExitFrame", g_ExitFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+    CreateStaticControl("ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
     Vector textPosition = {0.0f, 0.059f, -1.0f};

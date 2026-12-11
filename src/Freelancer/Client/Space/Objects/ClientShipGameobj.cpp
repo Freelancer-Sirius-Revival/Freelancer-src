@@ -83,7 +83,7 @@
 namespace
 {
     // The FDUMP file argument of RequestLand, RequestReturned and SetJumpState.
-    char const g_ShipSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\ship.cpp";
+    char const SHIP_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\ship.cpp";
 } // namespace
 
 // ===========================================================================
@@ -190,7 +190,7 @@ CClientShipGameobj::~CClientShipGameobj()
 // Types and helpers local to this file.
 namespace
 {
-    char const g_CreateEffectSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\createeffect.h";
+    char const CREATE_EFFECT_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\createeffect.h";
 
     // The createeffect.h companion {arch, sound, particle, light}: cleared on the normal and on
     // the exception path.
@@ -251,7 +251,7 @@ namespace
                 IDString name;
                 name.ID = arch->NicknameID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt open light",
-                      g_CreateEffectSourceFile, 0xce, name.GetString());
+                      CREATE_EFFECT_SOURCE_FILE, 0xce, name.GetString());
                 light->Release();
                 companion->Light = nullptr;
             }
@@ -1758,7 +1758,7 @@ void CClientShipGameobj::RequestReturned(int result, int code, int extra)
 {
     if (m_PendingRequestCB == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShipSourceFile, 0x863,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SHIP_SOURCE_FILE, 0x863,
               "stale request detected");
         return;
     }
@@ -1889,7 +1889,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
         // to a covered screen.
         if (*baseID == 0)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ShipSourceFile, 0x2a8,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SHIP_SOURCE_FILE, 0x2a8,
                   "Cannot land on BASE_ID_NONE");
         }
         SetPendingLandBase(baseID);
@@ -2021,7 +2021,7 @@ void CClientShipGameobj::SetJumpState(int state)
         break;
     }
     default:
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShipSourceFile, 0x272,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SHIP_SOURCE_FILE, 0x272,
               "invalid jump state set in ship");
         break;
     }

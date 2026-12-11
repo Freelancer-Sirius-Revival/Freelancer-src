@@ -55,10 +55,10 @@ CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase")
 namespace
 {
     // This file's 3DMathEngine, acquired on first use by Update.
-    CI3DMathEngine* g_CommodityByBaseMath = nullptr;
+    CI3DMathEngine* s_CommodityByBaseMath = nullptr;
 
-    char const g_CommodityByBaseMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const g_CommodityByBaseCloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
     // The column layout Create pushes as immediates: each column's x (shared by its title and
     // its 13 line texts), the title row's y, and the texts' widths, height and font scale.
@@ -140,7 +140,7 @@ namespace
     }
 
     // What every name lookup below falls back to on a miss.
-    wchar_t const g_CommodityUnknownName[] = L"???";
+    wchar_t const COMMODITY_UNKNOWN_NAME[] = L"???";
 
     // The name of spaceObjectID in names, L"???" without one.
     wchar_t const* CommodityByBaseName(std::map<unsigned, std::wstring> const& names,
@@ -148,7 +148,7 @@ namespace
     {
         std::map<unsigned, std::wstring>::const_iterator found = names.find(spaceObjectID);
         if (found == names.end())
-            return g_CommodityUnknownName;
+            return COMMODITY_UNKNOWN_NAME;
         return found->second.c_str();
     }
 
@@ -408,7 +408,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     m_FirstRow = 0;
     m_SortColumn = 0;
 
-    SetMesh(g_CommodityByBaseMesh, 0);
+    SetMesh(COMMODITY_BY_BASE_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
@@ -438,7 +438,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     {
         Vector const position = {0.401f, 0.237f, 0.0f};
         Vector const extents = {0.018f, 0.018f, 0.0f};
-        m_CloseButton = CreateButtonControl("CommodityByBaseCloseButton", g_CommodityByBaseCloseMesh,
+        m_CloseButton = CreateButtonControl("CommodityByBaseCloseButton", COMMODITY_BY_BASE_CLOSE_MESH,
                                           nullptr, "ui_select_item", nullptr, &position, nullptr,
                                           &extents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
@@ -671,7 +671,7 @@ void CNNCommodityByBase::Update()
 
     // The cursor ray through the Win3D camera.
     Vector ray;
-    Win3DCursorRayThroughEngine(&ray, g_CommodityByBaseMath);
+    Win3DCursorRayThroughEngine(&ray, s_CommodityByBaseMath);
 
     // Column titles: the sorted column is amber, one under the mouse pulses.
     CWinControl* const titles[5] = {nullptr, m_PriceTitle, m_BaseTitle, m_SystemTitle, m_BuySellTitle};

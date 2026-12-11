@@ -17,7 +17,7 @@
 // Helpers local to this file.
 namespace
 {
-    const unsigned char g_KeyName[] = "CD-KEY";      // with its NUL: 7 bytes
+    const unsigned char KEY_NAME[] = "CD-KEY";      // with its NUL: 7 bytes
 
     std::string Failure(const char* step)
     {
@@ -128,7 +128,7 @@ bool KeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, con
         *why = "key name not decrypted";
         return false;
     }
-    if (length != sizeof(g_KeyName) || memcmp(plain, g_KeyName, sizeof(g_KeyName)) != 0)
+    if (length != sizeof(KEY_NAME) || memcmp(plain, KEY_NAME, sizeof(KEY_NAME)) != 0)
     {
         *why = "key name is not CD-KEY";
         return false;

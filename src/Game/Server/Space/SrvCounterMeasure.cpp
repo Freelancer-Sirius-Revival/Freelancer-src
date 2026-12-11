@@ -20,7 +20,7 @@
 namespace
 {
     // The hit buffer DivertMissiles hands to FindSphereCollisions.
-    CObject* g_CounterMeasureHits[0x1e];
+    CObject* s_CounterMeasureHits[0x1e];
 } // namespace
 
 // No field of its own is written.
@@ -96,12 +96,12 @@ void CSrvCounterMeasure::DivertMissiles()
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
     int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
                                                    GetPosition(), arch->Range,
-                                                   g_CounterMeasureHits, 0x1e);
+                                                   s_CounterMeasureHits, 0x1e);
 
     for (int index = 0; index < count; ++index)
     {
         // Missiles (CGuided) only.
-        CObject* const hit = g_CounterMeasureHits[index];
+        CObject* const hit = s_CounterMeasureHits[index];
         if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
 

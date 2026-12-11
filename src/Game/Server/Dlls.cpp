@@ -31,15 +31,15 @@
 // Variables local to this file.
 namespace
 {
-    IClient* g_LoadedClientInterface = nullptr;
+    IClient* s_LoadedClientInterface = nullptr;
 
-    IChatClient* g_LoadedChatClientInterface = nullptr;
+    IChatClient* s_LoadedChatClientInterface = nullptr;
 
     // There are TWO pairs of client-interface pointers: the pair as loaded from the
     // client DLL (here), and the live pair every caller uses. Startup copies the loaded
     // pair into the live pair; Server_FreeClientDll clears only the loaded pair. Shutdown
     // zeroes the live IClient and never the live IChatClient.
-    HMODULE g_ClientDll = nullptr;
+    HMODULE s_ClientDll = nullptr;
 } // namespace
 
     // IServerImpl holds no player storage: besides its two interfaces it has one dword
@@ -49,20 +49,20 @@ namespace
 // The module handle is stored even when LoadLibraryA fails. Startup ignores the return value.
 // Retail: 0x06d43340
 IClient* Server_LoadClientDll(const char* modulePath) {
-    g_ClientDll = LoadLibraryA(modulePath);
-    if (!g_ClientDll)
-        return g_LoadedClientInterface;
+    s_ClientDll = LoadLibraryA(modulePath);
+    if (!s_ClientDll)
+        return s_LoadedClientInterface;
     typedef IClient* (__cdecl *GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
     // A DLL without one of the exports (a wrong path in the data) leaves that interface null,
     // as a DLL that does not load leaves both.
-    GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(g_ClientDll, "GetClientInterface");
+    GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(s_ClientDll, "GetClientInterface");
     if (pfn != nullptr)
-        g_LoadedClientInterface = pfn();
-    GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(g_ClientDll, "GetChatClientInterface");
+        s_LoadedClientInterface = pfn();
+    GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(s_ClientDll, "GetChatClientInterface");
     if (pfn2 != nullptr)
-        g_LoadedChatClientInterface = pfn2();
-    return g_LoadedClientInterface;
+        s_LoadedChatClientInterface = pfn2();
+    return s_LoadedClientInterface;
 }
 
 // Only the LOADED pair is cleared; Shutdown zeroes the live IClient, and the
@@ -70,24 +70,24 @@ IClient* Server_LoadClientDll(const char* modulePath) {
 // never reads; here the function takes none.
 // Retail: 0x06d43390
 void Server_FreeClientDll() {
-    if (!g_ClientDll)
+    if (!s_ClientDll)
         return;
-    FreeLibrary(g_ClientDll);
-    g_ClientDll = nullptr;
-    g_LoadedClientInterface = nullptr;
-    g_LoadedChatClientInterface = nullptr;
+    FreeLibrary(s_ClientDll);
+    s_ClientDll = nullptr;
+    s_LoadedClientInterface = nullptr;
+    s_LoadedChatClientInterface = nullptr;
 }
 
 // Sole caller Startup.
 // Retail: 0x06d433c0
 IChatClient* Server_GetLoadedChatClientInterface() {
-    return g_LoadedChatClientInterface;
+    return s_LoadedChatClientInterface;
 }
 
 // Sole caller Startup.
 // Retail: 0x06d433d0
 IClient* Server_GetLoadedClientInterface() {
-    return g_LoadedClientInterface;
+    return s_LoadedClientInterface;
 }
 
 // A length and up to 0x104 chars: the `path` value of the [Initial SP/MP DLLs] section,
@@ -114,31 +114,31 @@ struct ControllerNode {
 // Helpers local to this file.
 namespace
 {
-    ControllerNode g_ControllerListSentinel = { &g_ControllerListSentinel, &g_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+    ControllerNode s_ControllerListSentinel = { &s_ControllerListSentinel, &s_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
-    ControllerNode g_DeferredListSentinel = { &g_DeferredListSentinel, &g_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+    ControllerNode s_DeferredListSentinel = { &s_DeferredListSentinel, &s_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
     // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
     // during a broadcast is already addressable. The original returns the record inside
     // the node; here the node itself.
     // Retail: 0x06d43600
     ControllerNode* Server_ControllerFind(unsigned int flid) {
-        ControllerNode* node = g_ControllerListSentinel.Next;
-        while (node != &g_ControllerListSentinel) {
+        ControllerNode* node = s_ControllerListSentinel.Next;
+        while (node != &s_ControllerListSentinel) {
             if (node->Flid == flid) return node;
             node = node->Next;
         }
-        node = g_DeferredListSentinel.Next;
-        while (node != &g_DeferredListSentinel) {
+        node = s_DeferredListSentinel.Next;
+        while (node != &s_DeferredListSentinel) {
             if (node->Flid == flid) return node;
             node = node->Next;
         }
         return nullptr;
     }
 
-    unsigned int g_DeferredCount = 0;
+    unsigned int s_DeferredCount = 0;
 
-    unsigned int g_ControllerCount = 0;
+    unsigned int s_ControllerCount = 0;
 
     void ListRemove(ControllerNode* node) {
         node->Prev->Next = node->Next;
@@ -150,13 +150,13 @@ namespace
     // Deferred-create drain, shared by the heartbeat walk and by the broadcast arm of
     // Server_ControllerDispatch (the original inlines it in both places).
     void Server_ControllerDrainDeferred() {
-        ControllerNode* cur = g_DeferredListSentinel.Next;
-        while (cur != &g_DeferredListSentinel) {
+        ControllerNode* cur = s_DeferredListSentinel.Next;
+        while (cur != &s_DeferredListSentinel) {
             ControllerNode* next = cur->Next;
             ListRemove(cur);
-            g_DeferredCount--;
-            ControllerNode* insertCur = g_ControllerListSentinel.Next;
-            while (insertCur != &g_ControllerListSentinel) {
+            s_DeferredCount--;
+            ControllerNode* insertCur = s_ControllerListSentinel.Next;
+            while (insertCur != &s_ControllerListSentinel) {
                 if (cur->Priority <= insertCur->Priority) break;
                 insertCur = insertCur->Next;
             }
@@ -164,16 +164,16 @@ namespace
             cur->Prev = insertCur->Prev;
             insertCur->Prev->Next = cur;
             insertCur->Prev = cur;
-            g_ControllerCount++;
+            s_ControllerCount++;
             cur = next;
         }
     }
 
     // POINTERS to active-list nodes. pub::Controller::Destroy only queues here; the
     // heartbeat walk (Server_TimerTick) does the real teardown next tick.
-    std::list<ControllerNode*> g_DestroyPending;
+    std::list<ControllerNode*> s_DestroyPending;
 
-    unsigned int g_ReentrancyGuard = 0;
+    unsigned int s_ReentrancyGuard = 0;
 } // namespace
 
 typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
@@ -190,8 +190,8 @@ namespace
 // and gets a HEARTBEAT message with the whole periods elapsed.
 // Retail: 0x06d43680
 void Server_TimerTick(float dt) {
-    for (std::list<ControllerNode*>::iterator it = g_DestroyPending.begin();
-         it != g_DestroyPending.end(); ++it) {
+    for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
+         it != s_DestroyPending.end(); ++it) {
         ControllerNode* node = *it;
         ControllerDestroyInstanceFn DestroyInstance =
             (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
@@ -201,13 +201,13 @@ void Server_TimerTick(float dt) {
         FreeLibrary(node->ModuleHandle);
         ListRemove(node);
         free(node);
-        g_ControllerCount--;
+        s_ControllerCount--;
     }
-    g_DestroyPending.clear();
+    s_DestroyPending.clear();
 
-    g_ReentrancyGuard++;
-    ControllerNode* cur = g_ControllerListSentinel.Next;
-    while (cur != &g_ControllerListSentinel) {
+    s_ReentrancyGuard++;
+    ControllerNode* cur = s_ControllerListSentinel.Next;
+    while (cur != &s_ControllerListSentinel) {
         if (cur->HeartbeatPeriod >= 0.0f) {
             // x87: the compare and the divide use the unrounded sum; only the store is
             // rounded.
@@ -222,8 +222,8 @@ void Server_TimerTick(float dt) {
         }
         cur = cur->Next;
     }
-    g_ReentrancyGuard--;
-    if (g_ReentrancyGuard == 0)
+    s_ReentrancyGuard--;
+    if (s_ReentrancyGuard == 0)
         Server_ControllerDrainDeferred();
 }
 
@@ -277,18 +277,18 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     node->Flid = flid;
     node->Priority = priority;
 
-    const bool deferred = (g_ReentrancyGuard != 0);
+    const bool deferred = (s_ReentrancyGuard != 0);
     if (deferred) {
-        ListInsertBefore(&g_DeferredListSentinel, node);
-        g_DeferredCount++;
+        ListInsertBefore(&s_DeferredListSentinel, node);
+        s_DeferredCount++;
     } else {
-        ControllerNode* cur = g_ControllerListSentinel.Next;
-        while (cur != &g_ControllerListSentinel) {
+        ControllerNode* cur = s_ControllerListSentinel.Next;
+        while (cur != &s_ControllerListSentinel) {
             if ((int)cur->Priority >= (int)priority) break;
             cur = cur->Next;
         }
         ListInsertBefore(cur, node);
-        g_ControllerCount++;
+        s_ControllerCount++;
     }
 
     RefreshLoadingProgress();
@@ -305,8 +305,8 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     GetModuleFileNameA(node->ModuleHandle, moduleName, 0x104);
     FreeLibrary(node->ModuleHandle);
     ListRemove(node);
-    if (deferred) g_DeferredCount--;
-    else g_ControllerCount--;
+    if (deferred) s_DeferredCount--;
+    else s_ControllerCount--;
     free(node);
     return 0;
 }
@@ -390,14 +390,14 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
                                                  const void* msgData) {
     RefreshLoadingProgress();
     if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) {
-        g_ReentrancyGuard++;
-        ControllerNode* cur = g_ControllerListSentinel.Next;
-        while (cur != &g_ControllerListSentinel) {
+        s_ReentrancyGuard++;
+        ControllerNode* cur = s_ControllerListSentinel.Next;
+        while (cur != &s_ControllerListSentinel) {
             cur->InterfacePtr->HandleMessage(msgID, msgData);
             cur = cur->Next;
         }
-        g_ReentrancyGuard--;
-        if (g_ReentrancyGuard == 0)
+        s_ReentrancyGuard--;
+        if (s_ReentrancyGuard == 0)
             Server_ControllerDrainDeferred();
         return 0;
     }
@@ -413,14 +413,14 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
 // sees a freed node. The deferred-create list is not searched.
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(unsigned int flid) {
-    for (std::list<ControllerNode*>::iterator it = g_DestroyPending.begin();
-         it != g_DestroyPending.end(); ++it) {
+    for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
+         it != s_DestroyPending.end(); ++it) {
         if ((*it)->Flid == flid) return;
     }
-    ControllerNode* cur = g_ControllerListSentinel.Next;
-    while (cur != &g_ControllerListSentinel) {
+    ControllerNode* cur = s_ControllerListSentinel.Next;
+    while (cur != &s_ControllerListSentinel) {
         if (cur->Flid == flid) {
-            g_DestroyPending.push_back(cur);
+            s_DestroyPending.push_back(cur);
             unsigned int destroyedFlid = cur->Flid;
             Server_ControllerDispatch(0, pub::Controller::Message::CONTROLLER_DESTROYED, &destroyedFlid);
         }
@@ -435,27 +435,27 @@ void Server_ControllerDestroy(unsigned int flid) {
 void Server_ControllerCleanup() {
     // Stable ascending sort by flid. A stable insertion into a fresh chain gives the
     // same order as the original's merge sort.
-    if (g_ControllerListSentinel.Next != &g_ControllerListSentinel) {
-        ControllerNode* pending = g_ControllerListSentinel.Next;
-        g_ControllerListSentinel.Prev->Next = nullptr;
-        g_ControllerListSentinel.Next = &g_ControllerListSentinel;
-        g_ControllerListSentinel.Prev = &g_ControllerListSentinel;
+    if (s_ControllerListSentinel.Next != &s_ControllerListSentinel) {
+        ControllerNode* pending = s_ControllerListSentinel.Next;
+        s_ControllerListSentinel.Prev->Next = nullptr;
+        s_ControllerListSentinel.Next = &s_ControllerListSentinel;
+        s_ControllerListSentinel.Prev = &s_ControllerListSentinel;
         while (pending != nullptr) {
             ControllerNode* nextPending = pending->Next;
-            ControllerNode* before = g_ControllerListSentinel.Prev;
-            while (before != &g_ControllerListSentinel && pending->Flid < before->Flid)
+            ControllerNode* before = s_ControllerListSentinel.Prev;
+            while (before != &s_ControllerListSentinel && pending->Flid < before->Flid)
                 before = before->Prev;
             ListInsertBefore(before->Next, pending);
             pending = nextPending;
         }
     }
 
-    ControllerNode* cur = &g_ControllerListSentinel;
+    ControllerNode* cur = &s_ControllerListSentinel;
     if (cur != cur->Next) {
         do {
             Server_ControllerDestroy(cur->Prev->Flid);
             cur = cur->Prev;
-        } while (cur != g_ControllerListSentinel.Next);
+        } while (cur != s_ControllerListSentinel.Next);
     }
     Server_TimerTick(0.0f);
 }

@@ -46,13 +46,13 @@ using CmnUniverse::CSystem;
 // Helpers local to this file.
 namespace
 {
-    const char g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
+    const char SYSTEMS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
     const unsigned long PATH_CHARS = 0x104;
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     const unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
-    int g_UniverseRefCount = 0;
-    IFileSystem* g_UniverseDirFs = nullptr;
+    int s_UniverseRefCount = 0;
+    IFileSystem* s_UniverseDirFs = nullptr;
 
     // ReadSystemObject: a next_ring line sets the object's visit value to 1.
     bool s_TradeLaneRingsVisited = false;
@@ -86,16 +86,16 @@ namespace
     // The universe tables: the system, base and zone maps and the gate map. As in the
     // original, the records sit by value in the map nodes, copied from a stack record through
     // an {id, record} pair (LoadUniverseINI).
-    std::map<unsigned, CSystem> g_Systems;
-    std::map<unsigned, CBase> g_Bases;
-    std::map<unsigned, CZone> g_Zones;
-    std::map<unsigned, unsigned> g_GateSystems;
+    std::map<unsigned, CSystem> s_Systems;
+    std::map<unsigned, CBase> s_Bases;
+    std::map<unsigned, CZone> s_Zones;
+    std::map<unsigned, unsigned> s_GateSystems;
 
     // The GetFirst/GetNext walks. The original keeps a bare node
     // pointer that starts as 0 and is written only by those four functions, so a GetNext
     // before any GetFirst dereferences it; a value-initialised iterator is the same null node.
-    std::map<unsigned, CSystem>::iterator g_SystemWalk;
-    std::map<unsigned, CBase>::iterator g_BaseWalk;
+    std::map<unsigned, CSystem>::iterator s_SystemWalk;
+    std::map<unsigned, CBase>::iterator s_BaseWalk;
 } // namespace
 
 namespace CmnUniverse
@@ -124,11 +124,11 @@ namespace
 
     void ReleaseUniverseDirFs()
     {
-        if (g_UniverseDirFs == nullptr)
+        if (s_UniverseDirFs == nullptr)
             return;
 
-        g_UniverseDirFs->Release();
-        g_UniverseDirFs = nullptr;
+        s_UniverseDirFs->Release();
+        s_UniverseDirFs = nullptr;
     }
 
     // The four erases Startup, LoadUniverseINI and Shutdown make, in this order. Strings are
@@ -136,12 +136,12 @@ namespace
     // leaves them pointing into the erased nodes.
     void ClearUniverseTables()
     {
-        g_SystemWalk = g_Systems.end();
-        g_BaseWalk = g_Bases.end();
-        g_Systems.clear();
-        g_Bases.clear();
-        g_Zones.clear();
-        g_GateSystems.clear();
+        s_SystemWalk = s_Systems.end();
+        s_BaseWalk = s_Bases.end();
+        s_Systems.clear();
+        s_Bases.clear();
+        s_Zones.clear();
+        s_GateSystems.clear();
     }
 
     // Inlined in Startup: a DOS file system rooted at the universe directory. DALib::g_Dacom is
@@ -154,7 +154,7 @@ namespace
 
         void* object = nullptr;
         Genresult result = DALib::g_Dacom->CreateInstance(&desc, &object);
-        g_UniverseDirFs = (result == GR_OK) ? reinterpret_cast<IFileSystem*>(object) : nullptr;
+        s_UniverseDirFs = (result == GR_OK) ? reinterpret_cast<IFileSystem*>(object) : nullptr;
     }
 
     bool IDIsValid(unsigned nicknameID)
@@ -251,18 +251,18 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert system \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xb39, record.Nickname.Value);
+                  SYSTEMS_SOURCE, 0xb39, record.Nickname.Value);
         }
         else
         {
             bool inserted = false;
             {
                 std::pair<unsigned, CSystem> const pair(record.GetID(), record);
-                inserted = g_Systems.insert(pair).second;
+                inserted = s_Systems.insert(pair).second;
             }
             if (!inserted)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_SystemsSource, 0xb34,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SYSTEMS_SOURCE, 0xb34,
                       "Failed to insert new system into system DB due to ID collision.\n");
             }
         }
@@ -294,7 +294,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: System \"%s\" has no msg_id_prefix information, which it "
               "will need to be referred to by space GCS - See TAYBRO",
-              g_SystemsSource, 0xb49, name);
+              SYSTEMS_SOURCE, 0xb49, name);
     }
 
     struct ZoneShapeName
@@ -317,7 +317,7 @@ namespace
 
         if (text == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", g_SystemsSource,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", SYSTEMS_SOURCE,
                   0x24c, "");
             return Universe::ZONE_SHAPE_INVALID;
         }
@@ -329,7 +329,7 @@ namespace
                 return SHAPES[index].Value;
         }
 
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", g_SystemsSource, 0x24c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", SYSTEMS_SOURCE, 0x24c,
               text);
         return Universe::ZONE_SHAPE_INVALID;
     }
@@ -441,7 +441,7 @@ void CZone::ReadZoneValues(INIReader& reader)
                 zoneID.ID = m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
-                      g_SystemsSource, 0x9cd, zoneID.GetString(), fileName);
+                      SYSTEMS_SOURCE, 0x9cd, zoneID.GetString(), fileName);
             }
             if (s_AllowDragModifierBelowOne)
             {
@@ -530,7 +530,7 @@ namespace
         std::pair<std::map<unsigned, CZone>::iterator, bool> inserted;
         {
             std::pair<unsigned, CZone> const pair(record.GetNicknameID(), record);
-            inserted = g_Zones.insert(pair);
+            inserted = s_Zones.insert(pair);
         }
         if (!inserted.second)
             return nullptr;
@@ -542,9 +542,9 @@ namespace
     unsigned LookupObjectBaseID(char const* nickname)
     {
         unsigned nicknameID = CreateID(nickname);
-        if (g_Bases.find(nicknameID) == g_Bases.end())
+        if (s_Bases.find(nicknameID) == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", g_SystemsSource, 0xbff,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", SYSTEMS_SOURCE, 0xbff,
                   nickname);
             return 0;
         }
@@ -653,10 +653,10 @@ namespace
     {
         // Inlined in LoadUniverseINI and LoadSystemObjectPool. No absolute-path test (unlike
         // GetFileSysPath).
-        if (g_UniverseDirFs != nullptr)
+        if (s_UniverseDirFs != nullptr)
         {
             char root[PATH_CHARS];
-            g_UniverseDirFs->GetFileSysPath(root, PATH_CHARS);
+            s_UniverseDirFs->GetFileSysPath(root, PATH_CHARS);
             _makepath(fullPath, nullptr, root, relFile, nullptr);
         }
         else
@@ -756,7 +756,7 @@ namespace
                 // Keyed by the nickname read so far in this object, else the carried one;
                 // inserted without overwrite.
                 gotoID = CreateID(reader.GetValueString(0));
-                g_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
+                s_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
                 sawGoto = true;
             }
         } while (reader.ReadValue());
@@ -786,10 +786,10 @@ namespace
         // An object that names a base updates that base.
         if (baseID == 0 || !IDIsValid(baseID))
             return;
-        std::map<unsigned, CBase>::iterator found = g_Bases.find(baseID);
-        if (found == g_Bases.end())
+        std::map<unsigned, CBase>::iterator found = s_Bases.find(baseID);
+        if (found == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", g_SystemsSource, 0xbf3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", SYSTEMS_SOURCE, 0xbf3,
                   baseID);
             return;
         }
@@ -955,18 +955,18 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert base \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xbc0, record.Nickname.Value);
+                  SYSTEMS_SOURCE, 0xbc0, record.Nickname.Value);
             return;
         }
 
         bool inserted = false;
         {
             std::pair<unsigned, CBase> const pair(record.GetID(), record);
-            inserted = g_Bases.insert(pair).second;
+            inserted = s_Bases.insert(pair).second;
         }
         if (!inserted)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_SystemsSource, 0xbbb,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SYSTEMS_SOURCE, 0xbbb,
                   "Failed to insert new base into system DB due to ID collision.\n");
         }
     }
@@ -988,7 +988,7 @@ namespace
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
-            return (unsigned)g_Systems.size();
+            return (unsigned)s_Systems.size();
 
         Reputation::Vibe::BeginStaticLoad();
 
@@ -1019,7 +1019,7 @@ namespace
         // Only on the opened path.
         Reputation::Vibe::EndStaticLoad();
 
-        return (unsigned)g_Systems.size();
+        return (unsigned)s_Systems.size();
     }
 } // namespace
 
@@ -1062,7 +1062,7 @@ namespace Universe
     // Retail: 0x06337060
     bool __cdecl Startup(char const* relPath)
     {
-        if (g_UniverseRefCount == 0)
+        if (s_UniverseRefCount == 0)
         {
             ClearUniverseTables();
             Reputation::Vibe::FreeStatic();
@@ -1083,19 +1083,19 @@ namespace Universe
             if (systemCount == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not create universe '%s'\n",
-                      g_SystemsSource, 0xc2d, fullPath);
+                      SYSTEMS_SOURCE, 0xc2d, fullPath);
             }
         }
 
-        g_UniverseRefCount += 1;
-        return g_UniverseDirFs != nullptr;
+        s_UniverseRefCount += 1;
+        return s_UniverseDirFs != nullptr;
     }
 
     // Retail: 0x0633bd80
     void __cdecl Shutdown()
     {
-        g_UniverseRefCount -= 1;
-        if (g_UniverseRefCount != 0)
+        s_UniverseRefCount -= 1;
+        if (s_UniverseRefCount != 0)
             return;
 
         ClearUniverseTables();
@@ -1105,15 +1105,15 @@ namespace Universe
 
     unsigned __cdecl NumSystems()
     {
-        return (unsigned)g_Systems.size();
+        return (unsigned)s_Systems.size();
     }
 
     unsigned __cdecl GetSystemID(char const* nickname)
     {
         unsigned nicknameID = CreateID(nickname);
-        if (g_Systems.find(nicknameID) == g_Systems.end())
+        if (s_Systems.find(nicknameID) == s_Systems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", g_SystemsSource, 0xbe4,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", SYSTEMS_SOURCE, 0xbe4,
                   nickname);
             return 0;
         }
@@ -1125,10 +1125,10 @@ namespace Universe
         if (!IDIsValid(nicknameID))
             return nullptr;
 
-        std::map<unsigned, CSystem>::iterator found = g_Systems.find(nicknameID);
-        if (found == g_Systems.end())
+        std::map<unsigned, CSystem>::iterator found = s_Systems.find(nicknameID);
+        if (found == s_Systems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%#X) failed.\n", g_SystemsSource, 0xbd8,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%#X) failed.\n", SYSTEMS_SOURCE, 0xbd8,
                   nicknameID);
             return nullptr;
         }
@@ -1139,10 +1139,10 @@ namespace Universe
     void __cdecl GetFilename(char* dest, char const* relPath)
     {
         // No argument checks.
-        if (g_UniverseDirFs != nullptr)
+        if (s_UniverseDirFs != nullptr)
         {
             char root[PATH_CHARS];
-            g_UniverseDirFs->GetFileSysPath(root, PATH_CHARS);
+            s_UniverseDirFs->GetFileSysPath(root, PATH_CHARS);
             _makepath(dest, nullptr, root, relPath, nullptr);
             return;
         }
@@ -1154,35 +1154,35 @@ namespace Universe
     // Retail: 0x0633c030
     ISystem* __cdecl GetFirstSystem()
     {
-        g_SystemWalk = g_Systems.begin();
-        if (g_SystemWalk == g_Systems.end())
+        s_SystemWalk = s_Systems.begin();
+        if (s_SystemWalk == s_Systems.end())
             return nullptr;
-        CSystem* const current = &g_SystemWalk->second;
-        ++g_SystemWalk;
+        CSystem* const current = &s_SystemWalk->second;
+        ++s_SystemWalk;
         return current;
     }
 
     // Retail: 0x0633c0a0
     ISystem* __cdecl GetNextSystem()
     {
-        if (g_SystemWalk == g_Systems.end())
+        if (s_SystemWalk == s_Systems.end())
             return nullptr;
-        CSystem* const current = &g_SystemWalk->second;
-        ++g_SystemWalk;
+        CSystem* const current = &s_SystemWalk->second;
+        ++s_SystemWalk;
         return current;
     }
 
     unsigned __cdecl NumBases()
     {
-        return (unsigned)g_Bases.size();
+        return (unsigned)s_Bases.size();
     }
 
     unsigned __cdecl GetBaseID(char const* nickname)
     {
         unsigned nicknameID = CreateID(nickname);
-        if (g_Bases.find(nicknameID) == g_Bases.end())
+        if (s_Bases.find(nicknameID) == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", g_SystemsSource, 0xbff,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", SYSTEMS_SOURCE, 0xbff,
                   nickname);
             return 0;
         }
@@ -1194,10 +1194,10 @@ namespace Universe
         if (!IDIsValid(nicknameID))
             return nullptr;
 
-        std::map<unsigned, CBase>::iterator found = g_Bases.find(nicknameID);
-        if (found == g_Bases.end())
+        std::map<unsigned, CBase>::iterator found = s_Bases.find(nicknameID);
+        if (found == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", g_SystemsSource, 0xbf3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", SYSTEMS_SOURCE, 0xbf3,
                   nicknameID);
             return nullptr;
         }
@@ -1208,21 +1208,21 @@ namespace Universe
     // Retail: 0x0633c230
     IBase* __cdecl GetFirstBase()
     {
-        g_BaseWalk = g_Bases.begin();
-        if (g_BaseWalk == g_Bases.end())
+        s_BaseWalk = s_Bases.begin();
+        if (s_BaseWalk == s_Bases.end())
             return nullptr;
-        CBase* const current = &g_BaseWalk->second;
-        ++g_BaseWalk;
+        CBase* const current = &s_BaseWalk->second;
+        ++s_BaseWalk;
         return current;
     }
 
     // Retail: 0x0633c2a0
     IBase* __cdecl GetNextBase()
     {
-        if (g_BaseWalk == g_Bases.end())
+        if (s_BaseWalk == s_Bases.end())
             return nullptr;
-        CBase* const current = &g_BaseWalk->second;
-        ++g_BaseWalk;
+        CBase* const current = &s_BaseWalk->second;
+        ++s_BaseWalk;
         return current;
     }
 
@@ -1230,10 +1230,10 @@ namespace Universe
     IZone const* __cdecl GetZone(unsigned nicknameID)
     {
         // No ID_VALUE_MASK test.
-        std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
-        if (found == g_Zones.end())
+        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", g_SystemsSource, 0xc8e,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", SYSTEMS_SOURCE, 0xc8e,
                   nicknameID);
             return nullptr;
         }
@@ -1247,10 +1247,10 @@ namespace Universe
         (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
-        if (found == g_Zones.end())
+        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", g_SystemsSource, 0xc9c,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", SYSTEMS_SOURCE, 0xc9c,
                   name);
             return nullptr;
         }
@@ -1262,10 +1262,10 @@ namespace Universe
         (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
-        if (found == g_Zones.end())
+        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", g_SystemsSource,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", SYSTEMS_SOURCE,
                   0xcaa, name);
             return nullptr;
         }
@@ -1275,10 +1275,10 @@ namespace Universe
     IZone* __cdecl GetNonConstZone(unsigned systemID, unsigned nicknameID)
     {
         (void)systemID;
-        std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
-        if (found == g_Zones.end())
+        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", g_SystemsSource,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", SYSTEMS_SOURCE,
                   0xcb7, nicknameID);
             return nullptr;
         }
@@ -1288,8 +1288,8 @@ namespace Universe
     // Retail: 0x0633c4f0
     IZone const* __cdecl FirstZone(unsigned systemID)
     {
-        std::map<unsigned, CSystem>::iterator found = g_Systems.find(systemID);
-        if (found == g_Systems.end())
+        std::map<unsigned, CSystem>::iterator found = s_Systems.find(systemID);
+        if (found == s_Systems.end())
             return nullptr;
         if (found->second.GetZoneList().size() == 0)
             return nullptr;
@@ -1303,8 +1303,8 @@ namespace Universe
         if (current == nullptr)
             return nullptr;
 
-        std::map<unsigned, CSystem>::iterator found = g_Systems.find(current->GetSystem());
-        if (found == g_Systems.end())
+        std::map<unsigned, CSystem>::iterator found = s_Systems.find(current->GetSystem());
+        if (found == s_Systems.end())
             return nullptr;
 
         std::list<SystemZone> const& zones = found->second.GetZoneList();
@@ -1328,10 +1328,10 @@ namespace Universe
     unsigned __cdecl GetGateSystem(unsigned nicknameID)
     {
         // The gate map: object id -> goto system.
-        std::map<unsigned, unsigned>::iterator found = g_GateSystems.find(nicknameID);
-        if (found == g_GateSystems.end())
+        std::map<unsigned, unsigned>::iterator found = s_GateSystems.find(nicknameID);
+        if (found == s_GateSystems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", g_SystemsSource,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", SYSTEMS_SOURCE,
                   0xd15, nicknameID);
             return 0;
         }

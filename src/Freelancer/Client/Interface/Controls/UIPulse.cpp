@@ -48,12 +48,12 @@ namespace
     DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);
 
     // Phase in seconds and direction; zero until the first NNUIPulseReset().
-    float g_PulsePhase = 0.0f;
-    unsigned char g_PulseDir = 0;
+    float s_PulsePhase = 0.0f;
+    unsigned char s_PulseDir = 0;
     // A function-local static of NNUIPulseBlendARGB() in the original: zero until the first
     // call stores 0xFFB9B9B9.
-    bool g_PulseMidInited = false;
-    unsigned long g_PulseMidARGB = 0;
+    bool s_PulseMidInited = false;
+    unsigned long s_PulseMidARGB = 0;
 
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
@@ -85,8 +85,8 @@ namespace
 void NNUIPulseReset()
 {
     // 0.3f * 0.5f; halving is exact.
-    g_PulseDir = 0;
-    g_PulsePhase = (float)((double)0.3f * (double)0.5f);
+    s_PulseDir = 0;
+    s_PulsePhase = (float)((double)0.3f * (double)0.5f);
 }
 
 void NNUIPulseAdvance(double deltaSeconds)
@@ -94,18 +94,18 @@ void NNUIPulseAdvance(double deltaSeconds)
     // The start of the per-frame window update. The sum is compared against 0.3f before it is
     // rounded; the wrap loop keeps the unrounded value, flips the direction once per wrap and
     // stores once at the end. "<= or unordered" leaves the loop.
-    double phase = (double)g_PulsePhase + deltaSeconds;
-    g_PulsePhase = (float)phase;
+    double phase = (double)s_PulsePhase + deltaSeconds;
+    s_PulsePhase = (float)phase;
     if (!(phase > (double)0.3f))
         return;
-    unsigned char dir = g_PulseDir;
+    unsigned char dir = s_PulseDir;
     do
     {
         phase -= (double)0.3f;
         dir = (dir == 0) ? 1 : 0;
     } while (phase > (double)0.3f);
-    g_PulsePhase = (float)phase;
-    g_PulseDir = dir;
+    s_PulsePhase = (float)phase;
+    s_PulseDir = dir;
 }
 
 unsigned long NNUIPulseIdleARGB()
@@ -117,42 +117,42 @@ unsigned long NNUIPulseIdleARGB()
 float NNUIPulsePhaseNorm()
 {
     // Every caller stores it as a float.
-    return g_PulsePhase / 0.3f;
+    return s_PulsePhase / 0.3f;
 }
 
 // Retail: 0x0059d560
 unsigned char NNUIPulseDirection()
 {
-    return g_PulseDir;
+    return s_PulseDir;
 }
 
 // Retail: 0x00561da0
 void NNUIPulseBlendARGB(unsigned long* outARGB)
 {
-    if (!g_PulseMidInited)
+    if (!s_PulseMidInited)
     {
         // The local static's atexit registration is not ported.
-        g_PulseMidInited = true;
-        g_PulseMidARGB = 0xFFB9B9B9;
+        s_PulseMidInited = true;
+        s_PulseMidARGB = 0xFFB9B9B9;
     }
 
-    float const norm = g_PulsePhase / 0.3f;
+    float const norm = s_PulsePhase / 0.3f;
     unsigned long from = 0;
     unsigned long to = 0;
     float t = 0.0f;
 
-    if (g_PulseDir == 0)
+    if (s_PulseDir == 0)
     {
         if (norm < 0.5f)
         {
-            from = g_PulseMidARGB;
+            from = s_PulseMidARGB;
             to = g_NNPaletteCyan;
             t = norm + norm;
         }
         else
         {
             from = g_NNPaletteAmber;
-            to = g_PulseMidARGB;
+            to = s_PulseMidARGB;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
@@ -160,14 +160,14 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
     {
         if (norm < 0.5f)
         {
-            from = g_PulseMidARGB;
+            from = s_PulseMidARGB;
             to = g_NNPaletteAmber;
             t = norm + norm;
         }
         else
         {
             from = g_NNPaletteCyan;
-            to = g_PulseMidARGB;
+            to = s_PulseMidARGB;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
@@ -178,8 +178,8 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
 // Retail: 0x00561f20
 void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
 {
-    float const norm = g_PulsePhase / 0.3f;
-    unsigned char const dir = g_PulseDir;
+    float const norm = s_PulsePhase / 0.3f;
+    unsigned char const dir = s_PulseDir;
 
     // Per channel, byte arithmetic with a double -0.5; dimARGB is the grey of their mean at
     // full alpha.

@@ -25,7 +25,7 @@
 namespace
 {
     // The 3DMathEngine pointer OnUpdate fetches lazily through Acquire3DMathEngine.
-    CI3DMathEngine* g_TrailMathEngine = nullptr;
+    CI3DMathEngine* s_TrailMathEngine = nullptr;
 
     // The owner's own AITarget record (SelfTarget).
     AITarget* NavOf(SystemManager* sys)
@@ -55,8 +55,6 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca350
 CTrailBehavior::CTrailBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -98,8 +96,6 @@ CTrailBehavior::~CTrailBehavior()
 {
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca570
 bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -121,8 +117,6 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return ok;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca640
 void CTrailBehavior::OnEngage()
 {
@@ -177,8 +171,6 @@ void CTrailBehavior::OnEngage()
     m_MatchThrottleDriving = 0;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca7b0
 void CTrailBehavior::OnDisengage()
 {
@@ -192,8 +184,6 @@ void CTrailBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca820
 int CTrailBehavior::OnEvaluateReadiness(float unused)
 {
@@ -235,8 +225,6 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
     return m_Readiness;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca940
 EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 {
@@ -276,8 +264,6 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     return EVAL_BLOCKED;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062caa40
 void CTrailBehavior::PostUpdate()
 {
@@ -285,8 +271,6 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062caa60
 int CTrailBehavior::OnUpdate()
 {
@@ -458,10 +442,10 @@ int CTrailBehavior::OnUpdate()
     local.x = 0.0f;
     local.y = 0.0f;
     local.z = m_TrailOffset;
-    if (g_TrailMathEngine == nullptr)
-        g_TrailMathEngine = Acquire3DMathEngine();
+    if (s_TrailMathEngine == nullptr)
+        s_TrailMathEngine = Acquire3DMathEngine();
     Vector offset;
-    g_TrailMathEngine->TransformMatrix(offset, leaderRotation, local);
+    s_TrailMathEngine->TransformMatrix(offset, leaderRotation, local);
     Vector trailPoint;
     trailPoint.x = offset.x + leaderCenter.x;
     trailPoint.y = offset.y + leaderCenter.y;
@@ -507,8 +491,6 @@ int CTrailBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062cb110
 bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -529,8 +511,6 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {

@@ -71,18 +71,18 @@ namespace
     const unsigned int MAKE_ID_COPY_BYTES = 128;
     const unsigned int ID_STRING_HEX_SLOTS = 4;
     const unsigned int ID_STRING_HEX_SLOT_BYTES = 0x20;
-    const char g_FlidMakerSource[] = "E:\\FL\\Scratch\\Source\\Common\\FLIDMaker.cpp";
+    const char FLID_MAKER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\FLIDMaker.cpp";
 
-    char g_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
-    unsigned int g_IDStringHexSlot = 0;
+    char s_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
+    unsigned int s_IDStringHexSlot = 0;
 
-    unsigned short g_MakeIDTable[256];
-    bool g_MakeIDTableReady = false;
+    unsigned short s_MakeIDTable[256];
+    bool s_MakeIDTableReady = false;
 
     void InitMakeIDTable()
     {
         // CRC-16-CCITT poly 0x1021, MSB-first table.
-        if (g_MakeIDTableReady)
+        if (s_MakeIDTableReady)
             return;
 
         unsigned int byteIndex = 0;
@@ -99,11 +99,11 @@ namespace
                 work &= 0xFFFF;
                 bit -= 1;
             } while (bit != 0);
-            g_MakeIDTable[byteIndex] = (unsigned short)work;
+            s_MakeIDTable[byteIndex] = (unsigned short)work;
             byteIndex += 1;
         } while (byteIndex < 256);
 
-        g_MakeIDTableReady = true;
+        s_MakeIDTableReady = true;
     }
 
     unsigned int ReflectBits(unsigned int value, int bitCount)
@@ -307,7 +307,7 @@ unsigned int __cdecl CreateID(char const* name)
     FLIDMaker* maker = FLIDMaker::GetInstance();
     if (maker == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_FlidMakerSource, 0x88,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", FLID_MAKER_SOURCE, 0x88,
               "Failed to get pointer to global ID maker instance.\n");
         return 0;
     }
@@ -327,9 +327,9 @@ bool IDString::IsEmpty() const
 char const* IDString::GetString() const
 {
     // Four rotating 0x20-byte slots; "0x" + hex.
-    unsigned int slotOffset = (g_IDStringHexSlot & 3) * ID_STRING_HEX_SLOT_BYTES;
-    g_IDStringHexSlot += 1;
-    char* slot = g_IDStringHexScratch + slotOffset;
+    unsigned int slotOffset = (s_IDStringHexSlot & 3) * ID_STRING_HEX_SLOT_BYTES;
+    s_IDStringHexSlot += 1;
+    char* slot = s_IDStringHexScratch + slotOffset;
     slot[0] = '0';
     slot[1] = 'x';
     _itoa((int)ID, slot + 2, 16);
@@ -400,7 +400,7 @@ unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
     return CreateID(local);
 }
 
-// Lower-cased, CRC from 0xFFFF through g_MakeIDTable. No null check. Decomp-only: the original's
+// Lower-cased, CRC from 0xFFFF through s_MakeIDTable. No null check. Decomp-only: the original's
 // copy into the 0x80-byte buffer is unbounded; here at most 0x7f bytes are copied. The original's
 // table is initialised data; here the same table is computed on first use.
 // Retail: 0x0630e510
@@ -424,7 +424,7 @@ unsigned short __cdecl MakeID(char const* name)
     while (remain > 0)
     {
         unsigned int index = (crc & 0xFFu) ^ (unsigned char)*ptr;
-        crc = (unsigned short)(g_MakeIDTable[index] ^ (crc >> 8));
+        crc = (unsigned short)(s_MakeIDTable[index] ^ (crc >> 8));
         ptr += 1;
         remain -= 1;
     }

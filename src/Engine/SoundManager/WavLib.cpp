@@ -34,7 +34,7 @@ namespace
 
     // ---- WavLib (statically linked into SoundManager.dll) ----
 
-    HACMDRIVER g_WavLibDriver = nullptr;
+    HACMDRIVER s_WavLibDriver = nullptr;
 
     // Enumerates the ACM drivers for longName, then opens whatever id the search left (still 0
     // when nothing matched - acmDriverOpen then fails).
@@ -52,13 +52,13 @@ namespace
         return driver;
     }
 
-    // Unconditional; the caller WavLibAcmDecode tests g_WavLibDriver first. The codec is the
+    // Unconditional; the caller WavLibAcmDecode tests s_WavLibDriver first. The codec is the
     // "(advanced)" one, the same as SoundStreamer's.
     // Retail: 0x06ee8660
     void WavLibInitAcmDriver()
     {
-        g_WavLibDriver = WavLibOpenAcmDriver("Fraunhofer IIS MPEG Layer-3 Codec (advanced)");
-        if (g_WavLibDriver == nullptr)
+        s_WavLibDriver = WavLibOpenAcmDriver("Fraunhofer IIS MPEG Layer-3 Codec (advanced)");
+        if (s_WavLibDriver == nullptr)
             FdumpWavLib(FDUMP_ERROR, 0x20, "StreamingSound: missing MP3 codec?");
     }
 
@@ -100,7 +100,7 @@ namespace
     unsigned char WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
                                   unsigned long trimSamples, unsigned long factSamples, CWavSink* sink)
     {
-        if (g_WavLibDriver == nullptr)
+        if (s_WavLibDriver == nullptr)
             WavLibInitAcmDriver();
         ACMSTREAMHEADER header;
         memset(&header, 0, sizeof(header));
@@ -108,10 +108,10 @@ namespace
         dst.wFormatTag = WAVE_FORMAT_PCM;
         unsigned char ok = 0;
         HACMSTREAM acm = nullptr;
-        if (acmFormatSuggest(g_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, 0x12,
+        if (acmFormatSuggest(s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, 0x12,
                              ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
             return 0;
-        if (acmStreamOpen(&acm, g_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
+        if (acmStreamOpen(&acm, s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
                           ACM_STREAMOPENF_NONREALTIME) != 0)
             return 0;
         header.cbStruct = 0x54;

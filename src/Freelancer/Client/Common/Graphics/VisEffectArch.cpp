@@ -38,13 +38,13 @@ namespace
 
     // The EffectArch registry, keyed by the nickname's CreateID (unsigned compare), holding
     // operator-new'd EffectArchs.
-    std::map<unsigned, EffectArch*> g_EffectArchs;
+    std::map<unsigned, EffectArch*> s_EffectArchs;
 
     // Set by VisEffectBindFXRuntime once the FX runtime is bound, cleared by
     // VisEffectUnbindFXRuntime.
-    bool g_FXRuntimeBound = false;
+    bool s_FXRuntimeBound = false;
 
-    char const g_EffectArchCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EffectArch.cpp";
+    char const EFFECT_ARCH_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EffectArch.cpp";
 
     // The nickname id as IDString::GetString formats it.
     char const* EffectArchNickname(EffectArch const* arch)
@@ -69,23 +69,23 @@ namespace
         int Handle;
     };
 
-    std::map<std::string, ALELibEntry, ALENameLess> g_ALELib;
-    int g_ALELibNextHandle = 1;                                 // starts at 1
+    std::map<std::string, ALELibEntry, ALENameLess> s_ALELib;
+    int s_ALELibNextHandle = 1;                                 // starts at 1
 
     // Client\cmn\VisEffectArch.cpp's VisEffect map. The original keys it by the StringAlloc'd
     // nickname POINTER; StringAlloc(text, false) interns through Common's stricmp-ordered
     // StringCache, so two keys are one entry exactly when their texts are stricmp-equal. The
     // decomp keys the map by the text under the same stricmp, which gives the same entries and
     // lookups. Only the iteration order differs, and only the exit teardown walks it.
-    // Teardown order as in the original: g_ALELib (above in this file) and the material cache
+    // Teardown order as in the original: s_ALELib (above in this file) and the material cache
     // (MaterialLib.cpp, linked before this file -- see the note in Freelancer.vcxproj) are
     // built first, so both outlive this map, whose ~VisEffectArch releases through them.
-    std::map<std::string, VisEffectArch, ALENameLess> g_VisEffects;
+    std::map<std::string, VisEffectArch, ALENameLess> s_VisEffects;
 
     // The BeamSpear / BeamBolt map, the same shape: the original keys it by the StringAlloc'd
     // nickname pointer, a new value starting from BeamEffectArch::InitDefaults. Keyed here by
-    // the text under stricmp for the reason given on g_VisEffects.
-    std::map<std::string, BeamEffectArch, ALENameLess> g_BeamArches;
+    // the text under stricmp for the reason given on s_VisEffects.
+    std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
 
     void CopyZ(char* dest, int destChars, char const* src)
     {
@@ -134,13 +134,13 @@ namespace
         // The map's operator[] with InitDefaults defaults. An existing entry is returned
         // untouched.
         std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
-            g_BeamArches.find(std::string(nickname));
-        if (found != g_BeamArches.end())
+            s_BeamArches.find(std::string(nickname));
+        if (found != s_BeamArches.end())
             return &found->second;
         BeamEffectArch defaults;
         defaults.InitDefaults();
         std::pair<std::map<std::string, BeamEffectArch, ALENameLess>::iterator, bool> inserted =
-            g_BeamArches.insert(
+            s_BeamArches.insert(
                 std::pair<std::string const, BeamEffectArch>(std::string(nickname), defaults));
         return &inserted.first->second;
     }
@@ -197,7 +197,7 @@ namespace
             arch->ParseValue(reader);
 
         std::pair<std::map<unsigned, EffectArch*>::iterator, bool> const inserted =
-            g_EffectArchs.insert(std::make_pair(arch->NicknameID, arch));
+            s_EffectArchs.insert(std::make_pair(arch->NicknameID, arch));
         if (inserted.second)
             return;
 
@@ -210,7 +210,7 @@ namespace
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Effect] nickname = %s value is not unique. Aborted "
                   "second version.",
-                  g_EffectArchCpp, 0xfc, EffectArchNickname(arch));
+                  EFFECT_ARCH_CPP, 0xfc, EffectArchNickname(arch));
         }
 
         if (arch != nullptr)
@@ -220,14 +220,14 @@ namespace
         }
     }
 
-    // Once (g_FXRuntimeBound), with an FX runtime: BindUnknown and BindAlchemy get
+    // Once (s_FXRuntimeBound), with an FX runtime: BindUnknown and BindAlchemy get
     // DALib::g_Alchemy, BindEffectLibrary gets DALib::g_FxEffectLibrary.
     // Retail: 0x0042e290
     void VisEffectBindFXRuntime()
     {
-        if (g_FXRuntimeBound)
+        if (s_FXRuntimeBound)
             return;
-        g_FXRuntimeBound = true;
+        s_FXRuntimeBound = true;
         if (DALib::g_FxRuntime == nullptr)
             return;
         DALib::g_FxRuntime->BindUnknown(DALib::g_Alchemy);
@@ -244,10 +244,10 @@ namespace
             DALib::g_Alchemy->ClearNodeLibrary();
         if (DALib::g_FxEffectLibrary != nullptr)
             DALib::g_FxEffectLibrary->ClearEffects();
-        g_FXRuntimeBound = false;
+        s_FXRuntimeBound = false;
     }
 
-    // One [VisEffect] section: "nickname" selects the entry (find-or-insert in g_VisEffects);
+    // One [VisEffect] section: "nickname" selects the entry (find-or-insert in s_VisEffects);
     // every other key goes to the selected entry, and keys before the first nickname are
     // dropped. Returns whether an entry was selected; the one caller drops it.
     // Retail: 0x0042dc40
@@ -262,7 +262,7 @@ namespace
             {
                 // Find or insert; the nickname is stored either way.
                 char const* const nick = StringAlloc(reader->GetValueString(), false);
-                entry = &g_VisEffects[std::string(nick)];
+                entry = &s_VisEffects[std::string(nick)];
                 entry->Nickname = nick;
             }
             else if (entry != nullptr)
@@ -315,8 +315,8 @@ int EffectArchLoadINI(char const* path, bool reload)
 {
     VisEffectBindFXRuntime();
 
-    // The answer is the growth of g_EffectArchs.
-    size_t const oldCount = g_EffectArchs.size();
+    // The answer is the growth of s_EffectArchs.
+    size_t const oldCount = s_EffectArchs.size();
 
     INIReader reader;
     if (reader.Open(path, false) && reader.ReadHeader())
@@ -348,7 +348,7 @@ int EffectArchLoadINI(char const* path, bool reload)
         } while (reader.ReadHeader());
     }
 
-    return (int)(g_EffectArchs.size() - oldCount);
+    return (int)(s_EffectArchs.size() - oldCount);
 }
 
 // Retail: 0x0040e250
@@ -386,7 +386,7 @@ void EffectArch::Destruct()
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Destroying effect archetype (%s) with %d dangling references. "
           "See SSTEVENS",
-          g_EffectArchCpp, 0x25, EffectArchNickname(this), dangling);
+          EFFECT_ARCH_CPP, 0x25, EffectArchNickname(this), dangling);
     while (dangling > 0)
     {
         Release();
@@ -413,7 +413,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
             reader->LogLink("");
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_EffectArchCpp, 0x3a,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", EFFECT_ARCH_CPP, 0x3a,
                   "unknown effect type");
             return true;
         }
@@ -423,7 +423,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: EffectTypeInfo missing for EffectType (%d)",
-                  g_EffectArchCpp, 0x47, EffectType);
+                  EFFECT_ARCH_CPP, 0x47, EffectType);
             return true;
         }
         // An unordered run_time clears the bit.
@@ -538,7 +538,7 @@ void EffectArch::Merge(EffectArch const* incoming)
         char const* const newName =
             incoming->VisEffect != nullptr ? incoming->VisEffect->AlchemyPath : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
-              g_EffectArchCpp, 0x89, EffectArchNickname(this), newName);
+              EFFECT_ARCH_CPP, 0x89, EffectArchNickname(this), newName);
         VisEffect = incoming->VisEffect;
         VisEffectName = incoming->VisEffectName;
     }
@@ -551,7 +551,7 @@ void EffectArch::Merge(EffectArch const* incoming)
                 ? incoming->SndEffect->GetFileName()
                 : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'snd_effect' changed to %s",
-              g_EffectArchCpp, 0x93, EffectArchNickname(this), newName);
+              EFFECT_ARCH_CPP, 0x93, EffectArchNickname(this), newName);
         SndEffect = incoming->SndEffect;
     }
 
@@ -559,7 +559,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (strcmp(LgtEffect, incoming->LgtEffect) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
-              g_EffectArchCpp, 0x97, LgtEffect, incoming->LgtEffect);
+              EFFECT_ARCH_CPP, 0x97, LgtEffect, incoming->LgtEffect);
         size_t len = strlen(incoming->LgtEffect);
         if (len >= 0x20)
             len = 0x1f;
@@ -573,7 +573,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-              g_EffectArchCpp, 0x98, (double)LgtRangeScale,
+              EFFECT_ARCH_CPP, 0x98, (double)LgtRangeScale,
               (double)incoming->LgtRangeScale);
         LgtRangeScale = incoming->LgtRangeScale;
     }
@@ -581,7 +581,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-              g_EffectArchCpp, 0x99, (double)LgtTimeScale,
+              EFFECT_ARCH_CPP, 0x99, (double)LgtTimeScale,
               (double)incoming->LgtTimeScale);
         LgtTimeScale = incoming->LgtTimeScale;
     }
@@ -591,7 +591,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (newColor != oldColor)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
-              g_EffectArchCpp, 0x9b, oldColor, newColor);
+              EFFECT_ARCH_CPP, 0x9b, oldColor, newColor);
         LgtColorR = incoming->LgtColorR;
         LgtColorG = incoming->LgtColorG;
         LgtColorB = incoming->LgtColorB;
@@ -601,7 +601,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (incoming->LgtRadius != LgtRadius)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-              g_EffectArchCpp, 0x9c, (double)LgtRadius,
+              EFFECT_ARCH_CPP, 0x9c, (double)LgtRadius,
               (double)incoming->LgtRadius);
         LgtRadius = incoming->LgtRadius;
     }
@@ -611,7 +611,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (newFlags == oldFlags)
         return;
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", g_EffectArchCpp,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", EFFECT_ARCH_CPP,
           0x9e, oldFlags, newFlags);
     Flags = incoming->Flags;
     FlagsHigh[0] = incoming->FlagsHigh[0];
@@ -623,8 +623,8 @@ void EffectArch::Merge(EffectArch const* incoming)
 void EffectArchShutdown()
 {
     // The nodes stay until the clear below.
-    for (std::map<unsigned, EffectArch*>::iterator it = g_EffectArchs.begin();
-         it != g_EffectArchs.end(); ++it)
+    for (std::map<unsigned, EffectArch*>::iterator it = s_EffectArchs.begin();
+         it != s_EffectArchs.end(); ++it)
     {
         EffectArch* const arch = it->second;
         if (arch == nullptr)
@@ -633,7 +633,7 @@ void EffectArchShutdown()
         operator delete(arch);
     }
 
-    g_EffectArchs.clear();
+    s_EffectArchs.clear();
 
     // Then the FX runtime is unbound.
     VisEffectUnbindFXRuntime();
@@ -644,8 +644,8 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
 {
     // Every caller passes a StringAlloc result, which is never null (an empty text is a valid key).
     std::map<std::string, VisEffectArch, ALENameLess>::iterator found =
-        g_VisEffects.find(std::string(nickname));
-    if (found == g_VisEffects.end())
+        s_VisEffects.find(std::string(nickname));
+    if (found == s_VisEffects.end())
         return nullptr;
     return &found->second;
 }
@@ -821,8 +821,8 @@ BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 {
     // The one caller (vis_beam) passes a StringAlloc result.
     std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
-        g_BeamArches.find(std::string(nickname));
-    if (found == g_BeamArches.end())
+        s_BeamArches.find(std::string(nickname));
+    if (found == s_BeamArches.end())
         return nullptr;
     return &found->second;
 }
@@ -831,8 +831,8 @@ BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 EffectArch* FindEffectArch(unsigned const* nicknameID)
 {
     // lower_bound, unsigned key compare.
-    std::map<unsigned, EffectArch*>::iterator const found = g_EffectArchs.lower_bound(*nicknameID);
-    if (found == g_EffectArchs.end() || *nicknameID < found->first)
+    std::map<unsigned, EffectArch*>::iterator const found = s_EffectArchs.lower_bound(*nicknameID);
+    if (found == s_EffectArchs.end() || *nicknameID < found->first)
         return nullptr;
     return found->second;
 }
@@ -969,8 +969,8 @@ int ALELibLoad(char const* aleName)
 
     int handle = -1;
     std::map<std::string, ALELibEntry, ALENameLess>::iterator found =
-        g_ALELib.find(std::string(aleName));
-    if (found != g_ALELib.end())
+        s_ALELib.find(std::string(aleName));
+    if (found != s_ALELib.end())
     {
         found->second.RefCount += 1;
         handle = found->second.Handle;
@@ -994,12 +994,12 @@ int ALELibLoad(char const* aleName)
         DALib::g_Alchemy->LoadNodeLibrary(filesys);
         DALib::g_FxEffectLibrary->LoadALE(filesys);
 
-        handle = g_ALELibNextHandle;
-        g_ALELibNextHandle += 1;
+        handle = s_ALELibNextHandle;
+        s_ALELibNextHandle += 1;
         ALELibEntry entry;
         entry.RefCount = 1;
         entry.Handle = handle;
-        g_ALELib.insert(std::make_pair(std::string(aleName), entry));
+        s_ALELib.insert(std::make_pair(std::string(aleName), entry));
     }
     else
     {
@@ -1019,14 +1019,14 @@ int ALELibRelease(int handle)
         return -1;
 
     // Linear walk for the entry holding Handle.
-    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
-    while (it != g_ALELib.end())
+    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = s_ALELib.begin();
+    while (it != s_ALELib.end())
     {
         if (it->second.Handle == handle)
             break;
         ++it;
     }
-    if (it == g_ALELib.end())
+    if (it == s_ALELib.end())
         return -1;
 
     // Nothing is unloaded.
@@ -1044,8 +1044,8 @@ int ALELibRelease(int handle)
 int ALELibShutdown()
 {
     int dangling = 0;
-    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
-    for (; it != g_ALELib.end(); ++it)
+    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = s_ALELib.begin();
+    for (; it != s_ALELib.end(); ++it)
     {
         if (it->second.RefCount <= 0)
             continue;
@@ -1056,7 +1056,7 @@ int ALELibShutdown()
         ++dangling;
     }
 
-    // The handle counter g_ALELibNextHandle is left alone.
-    g_ALELib.clear();
+    // The handle counter s_ALELibNextHandle is left alone.
+    s_ALELib.clear();
     return dangling;
 }

@@ -27,7 +27,7 @@ namespace
 {
     static const int UI_SOUND_TABLE_COUNT = 0x2d;
 
-    static const char* g_UISoundNames[UI_SOUND_TABLE_COUNT] = {
+    static const char* s_UISoundNames[UI_SOUND_TABLE_COUNT] = {
         "ui_select_item",                    // 0
         "ui_item_select",                    // 1
         "ui_window_open",                    // 2
@@ -76,7 +76,7 @@ namespace
     };
 
     // Cached SoundArch pointers.
-    Archetype::ISound* g_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
+    Archetype::ISound* s_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
 } // namespace
 
@@ -84,7 +84,7 @@ namespace
 void InitUISoundTable()
 {
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
-        g_UISoundTable[index] = nullptr;
+        s_UISoundTable[index] = nullptr;
 }
 
 // Retail: 0x00564610
@@ -93,7 +93,7 @@ int FindUISoundSlot(const char* name)
     // As in the original, name is not tested for null.
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (_stricmp(g_UISoundNames[index], name) == 0)
+        if (_stricmp(s_UISoundNames[index], name) == 0)
             return index;
     }
     return -1;
@@ -104,15 +104,15 @@ void PlayUISoundSlot(unsigned int slot)
 {
     // No range check and no init latch. An empty cache slot is filled lazily, with
     // no null test on the lookup.
-    if (g_UISoundTable[slot] == nullptr)
+    if (s_UISoundTable[slot] == nullptr)
     {
-        char const* const name = g_UISoundNames[slot];
+        char const* const name = s_UISoundNames[slot];
         IDString nicknameID;
         nicknameID.ID = CreateID(name);
-        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(g_UISoundTable[slot]);
+        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(s_UISoundTable[slot]);
     }
-    PlayClientSoundArchIfIdle(g_UISoundTable[slot], nullptr, nullptr);
+    PlayClientSoundArchIfIdle(s_UISoundTable[slot], nullptr, nullptr);
 }
 
 // Retail: 0x00564650
@@ -120,40 +120,40 @@ void PlayUISoundSlotLooped(unsigned int slot)
 {
     // The play key's Flags has bit 0 set. The original leaves the other bits of Flags and the
     // bytes after it unset; here they are zero.
-    if (g_UISoundTable[slot] == nullptr)
+    if (s_UISoundTable[slot] == nullptr)
     {
-        char const* const name = g_UISoundNames[slot];
+        char const* const name = s_UISoundNames[slot];
         IDString nicknameID;
         nicknameID.ID = CreateID(name);
-        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(g_UISoundTable[slot]);
+        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(s_UISoundTable[slot]);
     }
     SoundPlayKey key = {};
     key.Flags = 1;
-    PlayClientSoundArchIfIdle(g_UISoundTable[slot], &key, nullptr);
+    PlayClientSoundArchIfIdle(s_UISoundTable[slot], &key, nullptr);
 }
 
 // Retail: 0x005645c0
 void PlayOrRewindUISoundSlot(unsigned int slot)
 {
     // No range check, no init latch.
-    if (g_UISoundTable[slot] == nullptr)
+    if (s_UISoundTable[slot] == nullptr)
     {
-        char const* const name = g_UISoundNames[slot];
+        char const* const name = s_UISoundNames[slot];
         IDString nicknameID;
         nicknameID.ID = CreateID(name);
-        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(g_UISoundTable[slot]);
+        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(s_UISoundTable[slot]);
     }
     // It never stops anything.
-    PlayOrRewindClientSoundArch(g_UISoundTable[slot], nullptr, nullptr);
+    PlayOrRewindClientSoundArch(s_UISoundTable[slot], nullptr, nullptr);
 }
 
 // Retail: 0x005646e0
 void StopUISoundSlot(unsigned int slot)
 {
     // No lazy fill, no range check.
-    StopClientSoundArch(g_UISoundTable[slot]);
+    StopClientSoundArch(s_UISoundTable[slot]);
 }
 
 // Retail: 0x00564700
@@ -163,15 +163,15 @@ void PlayUIRolloverSound()
     if (!IsClientIntroEnvironment() && !IsClientServerTickPaused())
         return;
     unsigned int const slot = UI_SOUND_ROLLOVER;
-    if (g_UISoundTable[slot] == nullptr)
+    if (s_UISoundTable[slot] == nullptr)
     {
-        char const* const name = g_UISoundNames[slot];
+        char const* const name = s_UISoundNames[slot];
         IDString nicknameID;
         nicknameID.ID = CreateID(name);
-        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(g_UISoundTable[slot]);
+        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(s_UISoundTable[slot]);
     }
-    PlayClientSoundArch(g_UISoundTable[slot], nullptr, nullptr, 0);
+    PlayClientSoundArch(s_UISoundTable[slot], nullptr, nullptr, 0);
 }
 
 // Retail: 0x00564760
@@ -179,9 +179,9 @@ bool IsAnyUISoundPlaying()
 {
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (g_UISoundTable[index] == nullptr)
+        if (s_UISoundTable[index] == nullptr)
             continue;
-        if (CountClientSoundArchSources(g_UISoundTable[index]) != 0)
+        if (CountClientSoundArchSources(s_UISoundTable[index]) != 0)
             return true;
     }
     return false;
@@ -193,9 +193,9 @@ void ShutdownUISoundTable()
 {
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (g_UISoundTable[index] == nullptr)
+        if (s_UISoundTable[index] == nullptr)
             continue;
-        ReleaseClientSoundArch(g_UISoundTable[index]);
-        g_UISoundTable[index] = nullptr;
+        ReleaseClientSoundArch(s_UISoundTable[index]);
+        s_UISoundTable[index] = nullptr;
     }
 }

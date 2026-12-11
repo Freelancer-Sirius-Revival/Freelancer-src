@@ -55,17 +55,17 @@
 // Helpers local to this file.
 namespace
 {
-    char const g_ObjectDeformableCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\ObjectDeformable.cpp";
+    char const OBJECT_DEFORMABLE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\ObjectDeformable.cpp";
 
     // rand()'s range onto [0, 1): 1 / 32768.
     const float RAND_SCALE = 1.0f / 32768.0f;
 
     // ResolveBgcsContextToken's result buffer; every exit returns its address. That function is
     // its only reader and writer.
-    char g_BgcsContextBuffer[256];
+    char s_BgcsContextBuffer[256];
 
     // The body every "pc" character shares; it starts zeroed.
-    CharacterLODSet g_SharedCharacterLOD;
+    CharacterLODSet s_SharedCharacterLOD;
 
     // Factor on the level-of-detail switch distances of characters ([Graphics]
     // character_detail_scale).
@@ -368,7 +368,7 @@ CCharacterObject::~CCharacterObject()
 {
     if (m_ScriptState == CHARACTER_SCRIPT_TAKEN_OVER)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ObjectDeformableCpp, 0x175,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", OBJECT_DEFORMABLE_CPP, 0x175,
               "Character is being destroyed while still scripted, GAME IS ABOUT TO CRASH!!!\n");
     }
     // The own script is forgotten, not destroyed.
@@ -457,16 +457,16 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     }
     else
     {
-        if (g_SharedCharacterLOD.Instance == nullptr)
-            g_SharedCharacterLOD.BuildDeformable(bodyParts);
-        m_LOD.Instance = g_SharedCharacterLOD.Instance;
+        if (s_SharedCharacterLOD.Instance == nullptr)
+            s_SharedCharacterLOD.BuildDeformable(bodyParts);
+        m_LOD.Instance = s_SharedCharacterLOD.Instance;
         for (index = 0; index < 4; ++index)
         {
-            m_LOD.Counts[index] = g_SharedCharacterLOD.Counts[index];
-            m_LOD.Tables[index] = g_SharedCharacterLOD.Tables[index];
+            m_LOD.Counts[index] = s_SharedCharacterLOD.Counts[index];
+            m_LOD.Tables[index] = s_SharedCharacterLOD.Tables[index];
             int lod16 = 0;
             for (lod16 = 0; lod16 < 16; ++lod16)
-                m_LOD.SwitchObject[index][lod16] = g_SharedCharacterLOD.SwitchObject[index][lod16];
+                m_LOD.SwitchObject[index][lod16] = s_SharedCharacterLOD.SwitchObject[index][lod16];
         }
     }
 
@@ -848,7 +848,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     if (sequence == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ObjectDeformableCpp, 0x453,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", OBJECT_DEFORMABLE_CPP, 0x453,
               "Cannot allocate thorn script\n");
         return sequence;
     }
@@ -1140,17 +1140,17 @@ void CCharacterObject::ReplaceProps(CharacterProperties const& props)
 // Retail: 0x00445720
 char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
 {
-    // Every exit returns g_BgcsContextBuffer.
+    // Every exit returns s_BgcsContextBuffer.
 
     int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
-        strcpy(g_BgcsContextBuffer, "gcs_ml_");
+        strcpy(s_BgcsContextBuffer, "gcs_ml_");
     else if (gender == GENDER_FEMALE)
-        strcpy(g_BgcsContextBuffer, "gcs_fm_");
+        strcpy(s_BgcsContextBuffer, "gcs_fm_");
     else
     {
-        g_BgcsContextBuffer[0] = '\0';
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ObjectDeformableCpp, 0x51f,
+        s_BgcsContextBuffer[0] = '\0';
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", OBJECT_DEFORMABLE_CPP, 0x51f,
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
@@ -1159,31 +1159,31 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
         // A trailing "_base" is dropped when the whole buffer is longer.
-        strcat(g_BgcsContextBuffer, "W02aF_");
-        strcat(g_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
-        int const length = (int)strlen(g_BgcsContextBuffer);
+        strcat(s_BgcsContextBuffer, "W02aF_");
+        strcat(s_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
+        int const length = (int)strlen(s_BgcsContextBuffer);
         int const suffixLength = (int)strlen("_base");
         if (length <= suffixLength)
-            return g_BgcsContextBuffer;
-        char* const suffix = g_BgcsContextBuffer + (length - suffixLength);
+            return s_BgcsContextBuffer;
+        char* const suffix = s_BgcsContextBuffer + (length - suffixLength);
         if (_stricmp(suffix, "_base") != 0)
-            return g_BgcsContextBuffer;
+            return s_BgcsContextBuffer;
         *suffix = '\0';
-        return g_BgcsContextBuffer;
+        return s_BgcsContextBuffer;
     }
 
     if (_stricmp(templateName, "$BGCS_Base_Run_By") == 0)
     {
         // An empty BGCS_base_run_by is reported with a second GetBase for the nickname.
         char const* const runBy = Universe::GetBase(baseID)->GetBgcsBaseRunBy();
-        strcat(g_BgcsContextBuffer, runBy);
+        strcat(s_BgcsContextBuffer, runBy);
         if (runBy[0] != '\0')
-            return g_BgcsContextBuffer;
+            return s_BgcsContextBuffer;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
               "voice profile message %s\n",
-              g_ObjectDeformableCpp, 0x54a, Universe::GetBase(baseID)->Nickname.Value, templateName);
-        return g_BgcsContextBuffer;
+              OBJECT_DEFORMABLE_CPP, 0x54a, Universe::GetBase(baseID)->Nickname.Value, templateName);
+        return s_BgcsContextBuffer;
     }
 
     char const* prefix = nullptr;
@@ -1200,18 +1200,18 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown GCS generic voice profile message %s\n",
-              g_ObjectDeformableCpp, 0x571, templateName);
-        return g_BgcsContextBuffer;
+              OBJECT_DEFORMABLE_CPP, 0x571, templateName);
+        return s_BgcsContextBuffer;
     }
 
     // The faction nickname.
-    strcat(g_BgcsContextBuffer, prefix);
+    strcat(s_BgcsContextBuffer, prefix);
     FixedString<16> nickname;
     nickname.Length = 0;
     nickname.Data[0] = '\0';
     Reputation::GetNickname(nickname, m_Props.FactionID);
-    strcat(g_BgcsContextBuffer, nickname.Data);
-    return g_BgcsContextBuffer;
+    strcat(s_BgcsContextBuffer, nickname.Data);
+    return s_BgcsContextBuffer;
 }
 
 // ============================================================================================
@@ -1221,14 +1221,14 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 // Retail: 0x00443e90
 void ReleaseSharedCharacterLOD()
 {
-    if (g_SharedCharacterLOD.Instance != nullptr)
-        DALib::g_Deform->Destroy(g_SharedCharacterLOD.Instance);
-    g_SharedCharacterLOD.Instance = nullptr;
+    if (s_SharedCharacterLOD.Instance != nullptr)
+        DALib::g_Deform->Destroy(s_SharedCharacterLOD.Instance);
+    s_SharedCharacterLOD.Instance = nullptr;
     int index = 0;
     for (index = 0; index < 4; ++index)
     {
-        g_SharedCharacterLOD.Counts[index] = 0;
-        g_SharedCharacterLOD.Tables[index] = nullptr;
+        s_SharedCharacterLOD.Counts[index] = 0;
+        s_SharedCharacterLOD.Tables[index] = nullptr;
     }
 }
 

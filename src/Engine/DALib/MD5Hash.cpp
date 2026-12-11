@@ -205,7 +205,7 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
 namespace
 {
     // 0x80 then zeros (the only reader is CalcValue).
-    unsigned char g_Md5Padding[64] = {0x80};
+    unsigned char s_Md5Padding[64] = {0x80};
 } // namespace
 
 // Append padding and the original 64-bit bit count.
@@ -217,7 +217,7 @@ bool CMD5Hash::CalcValue()
 
     const unsigned long bufferIndex = (m_BitCountLow >> 3) & 0x3F;
     const unsigned long padLength = (bufferIndex < 56) ? (56 - bufferIndex) : (120 - bufferIndex);
-    AddData(g_Md5Padding, padLength);
+    AddData(s_Md5Padding, padLength);
     AddData(bits, 8);
     return true;
 }

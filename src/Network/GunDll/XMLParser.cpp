@@ -17,12 +17,12 @@
 // Types and helpers local to this file.
 namespace
 {
-    // 0x101 classes, filled once by GunXMLInitCharClasses (g_XMLCharClassReady).
-    int g_XMLCharClass[0x101];
-    bool g_XMLCharClassReady = false;
+    // 0x101 classes, filled once by GunXMLInitCharClasses (s_XMLCharClassReady).
+    int s_XMLCharClass[0x101];
+    bool s_XMLCharClassReady = false;
 
     // The character the cursor points at once the text is used up.
-    wchar_t g_XMLEndOfText = 0;
+    wchar_t s_XMLEndOfText = 0;
 
     enum XMLCharClass
     {
@@ -45,7 +45,7 @@ namespace
         wchar_t Character;
     };
 
-    const FXMLEntity g_XMLEntities[4] = {
+    const FXMLEntity XML_ENTITIES[4] = {
         {L"quot;", 5, L'"'},
         {L"amp;", 4, L'&'},
         {L"lt;", 3, L'<'},
@@ -355,14 +355,14 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
         unsigned long entity = 0;
         for (; entity < 4; ++entity)
         {
-            const FXMLEntity& candidate = g_XMLEntities[entity];
+            const FXMLEntity& candidate = XML_ENTITIES[entity];
             if (text[in + 1] == candidate.Name[0] && wcsncmp(&text[in + 1], candidate.Name, candidate.Length) == 0)
                 break;
         }
         if (entity >= 4)
             return GUN_E_XML_AMPERSAND;
-        text[out++] = g_XMLEntities[entity].Character;
-        in += g_XMLEntities[entity].Length;
+        text[out++] = XML_ENTITIES[entity].Character;
+        in += XML_ENTITIES[entity].Length;
     }
     text[out] = L'\0';
     *outLength = out;
@@ -377,25 +377,25 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
 void GunXMLInitCharClasses()
 {
     for (int index = 0; index < 0x101; ++index)
-        g_XMLCharClass[index] = XML_CLASS_OTHER;
-    g_XMLCharClass['<'] = XML_CLASS_PUNCT;
-    g_XMLCharClass['>'] = XML_CLASS_PUNCT;
-    g_XMLCharClass['='] = XML_CLASS_PUNCT;
-    g_XMLCharClass['/'] = XML_CLASS_PUNCT;
-    g_XMLCharClass[' '] = XML_CLASS_SPACE;
-    g_XMLCharClass['\t'] = XML_CLASS_SPACE;
-    g_XMLCharClass['\n'] = XML_CLASS_SPACE;
-    g_XMLCharClass['\r'] = XML_CLASS_SPACE;
-    g_XMLCharClass['"'] = XML_CLASS_QUOTE;
-    g_XMLCharClass['_'] = XML_CLASS_UNDERSCORE;
+        s_XMLCharClass[index] = XML_CLASS_OTHER;
+    s_XMLCharClass['<'] = XML_CLASS_PUNCT;
+    s_XMLCharClass['>'] = XML_CLASS_PUNCT;
+    s_XMLCharClass['='] = XML_CLASS_PUNCT;
+    s_XMLCharClass['/'] = XML_CLASS_PUNCT;
+    s_XMLCharClass[' '] = XML_CLASS_SPACE;
+    s_XMLCharClass['\t'] = XML_CLASS_SPACE;
+    s_XMLCharClass['\n'] = XML_CLASS_SPACE;
+    s_XMLCharClass['\r'] = XML_CLASS_SPACE;
+    s_XMLCharClass['"'] = XML_CLASS_QUOTE;
+    s_XMLCharClass['_'] = XML_CLASS_UNDERSCORE;
     for (int index = 0; index < 26; ++index)
     {
-        g_XMLCharClass['a' + index] = XML_CLASS_LETTER;
-        g_XMLCharClass['A' + index] = XML_CLASS_LETTER;
+        s_XMLCharClass['a' + index] = XML_CLASS_LETTER;
+        s_XMLCharClass['A' + index] = XML_CLASS_LETTER;
     }
     for (int index = 0; index < 10; ++index)
-        g_XMLCharClass['0' + index] = XML_CLASS_DIGIT;
-    g_XMLCharClass[0] = XML_CLASS_NUL;
+        s_XMLCharClass['0' + index] = XML_CLASS_DIGIT;
+    s_XMLCharClass[0] = XML_CLASS_NUL;
 }
 
 // Retail: 0x1002e2a0
@@ -423,10 +423,10 @@ HRESULT XMLLexer::Init(CXmlSaxHandler* handlerIn)
     if (handlerIn == nullptr)
         return E_INVALIDARG;
     m_Handler = handlerIn;
-    if (!g_XMLCharClassReady)
+    if (!s_XMLCharClassReady)
     {
         GunXMLInitCharClasses();
-        g_XMLCharClassReady = true;
+        s_XMLCharClassReady = true;
     }
     return S_OK;
 }
@@ -552,7 +552,7 @@ int XMLLexer::ScanCloseQuote()
 int XMLLexer::ScanSpace(XMLLexState nextState)
 {
     const wchar_t character = *m_Cursor;
-    if (character <= 0x7f && g_XMLCharClass[character] == XML_CLASS_SPACE)
+    if (character <= 0x7f && s_XMLCharClass[character] == XML_CLASS_SPACE)
         return XML_TOKEN_MORE;
     if (character != 0)
         Unget();
@@ -566,7 +566,7 @@ int XMLLexer::ScanName()
     const wchar_t character = *m_Cursor;
     if (character > 0x7f)
         return XML_TOKEN_ERROR;
-    const int classValue = g_XMLCharClass[character];
+    const int classValue = s_XMLCharClass[character];
     if (classValue == XML_CLASS_LETTER || classValue == XML_CLASS_DIGIT || classValue == XML_CLASS_UNDERSCORE)
         return XML_TOKEN_MORE;
     m_TokenLength = (int)(m_Cursor - m_TokenStart);
@@ -581,7 +581,7 @@ int XMLLexer::ScanContent()
     const wchar_t character = *m_Cursor;
     if (character <= 0x7f)
     {
-        if (g_XMLCharClass[character] == XML_CLASS_SPACE)
+        if (s_XMLCharClass[character] == XML_CLASS_SPACE)
         {
             m_State = XML_STATE_CONTENT_SPACE;
             return XML_TOKEN_MORE;
@@ -615,7 +615,7 @@ int XMLLexer::ScanTag()
     const wchar_t character = *m_Cursor;
     if (character > 0x7f)
         return XML_TOKEN_ERROR;
-    switch (g_XMLCharClass[character])
+    switch (s_XMLCharClass[character])
     {
     case XML_CLASS_SPACE:
         m_State = XML_STATE_TAG_SPACE;
@@ -642,7 +642,7 @@ int XMLLexer::ScanTag()
 // Retail: 0x1002e750
 int XMLLexer::NextToken()
 {
-    while (m_Cursor != &g_XMLEndOfText)
+    while (m_Cursor != &s_XMLEndOfText)
     {
         const int next = m_Index + 1;
         if (next < m_Length)
@@ -652,7 +652,7 @@ int XMLLexer::NextToken()
         }
         else
         {
-            m_Cursor = &g_XMLEndOfText;
+            m_Cursor = &s_XMLEndOfText;
         }
         if (*m_Cursor == L'\n')
         {

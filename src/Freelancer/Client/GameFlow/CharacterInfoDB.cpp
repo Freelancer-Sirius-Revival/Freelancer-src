@@ -21,8 +21,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const g_CharacterInfoCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp";
-    char const g_FailedToOpen[] = "%s(%d) : *** WARNING: Failed to open %s\n";
+    char const CHARACTER_INFO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp";
+    char const FAILED_TO_OPEN[] = "%s(%d) : *** WARNING: Failed to open %s\n";
 
     // The "no script" value of m_AnimScript.
     void* NoAnimScript()
@@ -45,7 +45,7 @@ namespace
         ctx->DB->AddScript(name, ctx->File);
     }
 
-    CharacterInfoDB g_CharacterInfoDB;
+    CharacterInfoDB s_CharacterInfoDB;
 } // namespace
 
 // Retail: 0x004349f0
@@ -91,7 +91,7 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, g_FailedToOpen, g_CharacterInfoCpp, 0x92, path);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x92, path);
         }
     }
     // Counted on both paths.
@@ -189,7 +189,7 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, g_FailedToOpen, g_CharacterInfoCpp, 0x149, fileName);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x149, fileName);
         }
     }
 }
@@ -264,7 +264,7 @@ void CharacterInfoDB::FlushQueuedScripts()
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, g_FailedToOpen, g_CharacterInfoCpp, 0x1c2, path);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x1c2, path);
         }
     }
 }
@@ -272,26 +272,26 @@ void CharacterInfoDB::FlushQueuedScripts()
 // Retail: 0x004356c0
 CharacterInfoDB* GetCharacterInfoDB()
 {
-    return &g_CharacterInfoDB;
+    return &s_CharacterInfoDB;
 }
 
 // Retail: 0x004354e0
 void LoadCharacterInfo()
 {
-    g_CharacterInfoDB.Load(GetCostumeDescriptions());
+    s_CharacterInfoDB.Load(GetCostumeDescriptions());
 }
 
 // Retail: 0x00435500
 void CharacterInfoDB::Shutdown()
 {
     // No test of DALib::g_Anim, as in the original.
-    g_CharacterInfoDB.m_ScriptFiles.clear();
-    g_CharacterInfoDB.m_Scripts.clear();
-    g_CharacterInfoDB.m_Queued.clear();
-    if (g_CharacterInfoDB.m_AnimScript != NoAnimScript())
+    s_CharacterInfoDB.m_ScriptFiles.clear();
+    s_CharacterInfoDB.m_Scripts.clear();
+    s_CharacterInfoDB.m_Queued.clear();
+    if (s_CharacterInfoDB.m_AnimScript != NoAnimScript())
     {
-        DALib::g_Anim->CloseScript(g_CharacterInfoDB.m_AnimScript);
-        g_CharacterInfoDB.m_AnimScript = NoAnimScript();
+        DALib::g_Anim->CloseScript(s_CharacterInfoDB.m_AnimScript);
+        s_CharacterInfoDB.m_AnimScript = NoAnimScript();
     }
 }
 
@@ -302,15 +302,15 @@ void PreloadCharacterScripts()
     for (std::list<std::string>::const_iterator it = descs->PreloadNames.begin();
          it != descs->PreloadNames.end(); ++it)
     {
-        g_CharacterInfoDB.AcquireScript(CreateID(it->c_str()));
+        s_CharacterInfoDB.AcquireScript(CreateID(it->c_str()));
     }
 }
 
 // Retail: 0x00435630
 void CharacterInfoDB::ResetScripts()
 {
-    for (std::map<unsigned, CharacterScript>::iterator it = g_CharacterInfoDB.m_Scripts.begin();
-         it != g_CharacterInfoDB.m_Scripts.end(); ++it)
+    for (std::map<unsigned, CharacterScript>::iterator it = s_CharacterInfoDB.m_Scripts.begin();
+         it != s_CharacterInfoDB.m_Scripts.end(); ++it)
     {
         it->second.RefCount = 0;
     }
@@ -318,10 +318,10 @@ void CharacterInfoDB::ResetScripts()
     {
         return;
     }
-    if (g_CharacterInfoDB.m_AnimScript != NoAnimScript())
+    if (s_CharacterInfoDB.m_AnimScript != NoAnimScript())
     {
-        DALib::g_Anim->CloseScript(g_CharacterInfoDB.m_AnimScript);
-        g_CharacterInfoDB.m_AnimScript = NoAnimScript();
+        DALib::g_Anim->CloseScript(s_CharacterInfoDB.m_AnimScript);
+        s_CharacterInfoDB.m_AnimScript = NoAnimScript();
     }
-    g_CharacterInfoDB.m_AnimScript = DALib::g_Anim->CreateEmptyScript();
+    s_CharacterInfoDB.m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 }

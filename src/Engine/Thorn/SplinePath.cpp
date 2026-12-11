@@ -41,21 +41,21 @@ namespace
 
     // The lazily cached math engine the wrappers share; it is never released. Quaternion
     // interpolation uses its own cache below.
-    CI3DMathEngine* g_SplineMathEngine = nullptr;
+    CI3DMathEngine* s_SplineMathEngine = nullptr;
 
     CI3DMathEngine* AcquireSplineMathEngine()
     {
-        return MathEngineCached(g_SplineMathEngine);
+        return MathEngineCached(s_SplineMathEngine);
     }
 
     // A separate cache for quaternion interpolation.
-    CI3DMathEngine* g_SplineCoreMathEngine = nullptr;
+    CI3DMathEngine* s_SplineCoreMathEngine = nullptr;
 
 } // namespace
 
 CI3DMathEngine* AcquireSplineCoreMathEngine()
 {
-    return MathEngineCached(g_SplineCoreMathEngine);
+    return MathEngineCached(s_SplineCoreMathEngine);
 }
 
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
@@ -215,13 +215,13 @@ namespace
         ThornSplineMath::CatmullRomTangent3D(&p0.x, &p1.x, &p2.x, &p3.x, u, &out.x);
     }
 
-    static const char g_PersistOpen[] = "OPEN";
-    static const char g_PersistClosed[] = "CLOSED";
-    static const char g_PersistFlagFmt[] = "%s, ";
-    static const char g_PersistVec3Fmt[] = "{%f,%f,%f}, ";
-    static const char g_PersistQuatFmt[] = "{%f,%f,%f,%f}, ";
-    static const char g_PersistDigits[] = "0123456789.";
-    static const char g_PersistNumberChars[] = "-0123456789.";
+    static const char PERSIST_OPEN[] = "OPEN";
+    static const char PERSIST_CLOSED[] = "CLOSED";
+    static const char PERSIST_FLAG_FMT[] = "%s, ";
+    static const char PERSIST_VEC3_FMT[] = "{%f,%f,%f}, ";
+    static const char PERSIST_QUAT_FMT[] = "{%f,%f,%f,%f}, ";
+    static const char PERSIST_DIGITS[] = "0123456789.";
+    static const char PERSIST_NUMBER_CHARS[] = "-0123456789.";
     static const unsigned long PERSIST_PREFIX_BYTES = 10;
     static const unsigned long PERSIST_VEC3_BYTES = 36;       // Per point, position variant.
     static const unsigned long PERSIST_ORIENT_VEC3_BYTES = 40; // Per point, orientation variant.
@@ -234,16 +234,15 @@ namespace
         int index = 0;
         do
         {
-            const char* number = strpbrk(*cursor, g_PersistNumberChars);
+            const char* number = strpbrk(*cursor, PERSIST_NUMBER_CHARS);
             if (number == nullptr)
             {
                 if (index == 0)
                     *cursor = nullptr;
                 return false;
             }
-            strspn(number, g_PersistDigits);
-            const unsigned int span =
-                (unsigned int)strspn(number, g_PersistNumberChars);
+            strspn(number, PERSIST_DIGITS);
+            const unsigned int span = (unsigned int)strspn(number, PERSIST_NUMBER_CHARS);
             if (span == 0)
                 return false;
             local[index] = (float)atof(number);
@@ -887,8 +886,7 @@ namespace
                 parsedQuats.emplace();
 
             // Both containers exist before the CLOSED comparison, as in the original.
-            const bool closed =
-                (strncmp(text, g_PersistClosed, sizeof(g_PersistClosed) - 1) == 0);
+            const bool closed = (strncmp(text, PERSIST_CLOSED, sizeof(PERSIST_CLOSED) - 1) == 0);
             unsigned int pointIndex = 0;
             bool readQuaternions = m_Orientation;
             bool missingQuaternion = false;
@@ -979,7 +977,7 @@ namespace
 
             const bool closedToken = m_Closed;
             const int used =
-                sprintf(buffer, g_PersistFlagFmt, closedToken ? g_PersistClosed : g_PersistOpen);
+                sprintf(buffer, PERSIST_FLAG_FMT, closedToken ? PERSIST_CLOSED : PERSIST_OPEN);
 
             unsigned long offset = (unsigned long)used;
 
@@ -997,7 +995,7 @@ namespace
                 volatile double pointY = (double)point.y;
                 volatile double pointX = (double)point.x;
                 const int vecWrote =
-                    sprintf(buffer + offset, g_PersistVec3Fmt, pointX, pointY, pointZ);
+                    sprintf(buffer + offset, PERSIST_VEC3_FMT, pointX, pointY, pointZ);
 
                 offset += (unsigned long)vecWrote;
 
@@ -1010,7 +1008,7 @@ namespace
                     volatile double quatX = (double)quat.x;
                     volatile double quatW = (double)quat.w;
                     const int quatWrote =
-                        sprintf(buffer + offset, g_PersistQuatFmt, quatW, quatX, quatY, quatZ);
+                        sprintf(buffer + offset, PERSIST_QUAT_FMT, quatW, quatX, quatY, quatZ);
 
                     offset += (unsigned long)quatWrote;
                 }

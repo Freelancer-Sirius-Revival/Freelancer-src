@@ -63,10 +63,10 @@ namespace
     // How many CNNTextControls hold a typewriter run (m_Typing). The ctor clamps it to 0 from
     // below; the dtor and TEXT_PROP_TYPEWRITER decrement it and stop
     // UI_SOUND_TYPING_CHARACTERS when it reaches zero.
-    int g_TextControlTypingCount = 0;
+    int s_TextControlTypingCount = 0;
 
     // CNNTextControl's cached 3D math engine, acquired on first use.
-    CI3DMathEngine* g_TextControlMath = nullptr;
+    CI3DMathEngine* s_TextControlMath = nullptr;
 
     // The second argument every FontString scale call of this class gets.
     float TextDepth(CNNTextControl const* self)
@@ -117,8 +117,8 @@ CNNTextControl::CNNTextControl()
     m_BlinkElapsed = 0.0f;
     m_HoverPulse = 1;
     m_Typing = 0;
-    if (g_TextControlTypingCount < 0)
-        g_TextControlTypingCount = 0;
+    if (s_TextControlTypingCount < 0)
+        s_TextControlTypingCount = 0;
 
     m_FontString = static_cast<FontString*>(::operator new(sizeof(FontString)));
     m_FontString->Construct();
@@ -134,8 +134,8 @@ CNNTextControl::~CNNTextControl()
     {
         // End the typewriter run; the full pending text goes into the FontString.
         m_Typing = 0;
-        --g_TextControlTypingCount;
-        if (g_TextControlTypingCount <= 0)
+        --s_TextControlTypingCount;
+        if (s_TextControlTypingCount <= 0)
             StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
         wchar_t* const text = m_PendingText;
         m_FontString->SetScale(m_Width, TextDepth(this));
@@ -379,11 +379,10 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     m_Attached = 1;
     Matrix attach;
     GetAttachOrientation(&attach);
-    if (g_TextControlMath == nullptr)
-        g_TextControlMath = Acquire3DMathEngine();
+    if (s_TextControlMath == nullptr)
+        s_TextControlMath = Acquire3DMathEngine();
     Matrix product;
-    g_TextControlMath->MulMatrix(product, *newOrientation,
-                                 attach);
+    s_TextControlMath->MulMatrix(product, *newOrientation, attach);
     Placement.rotation = product;
 }
 
@@ -401,8 +400,8 @@ void CNNTextControl::UpdateInactive()
         return;
 
     m_Typing = 0;
-    --g_TextControlTypingCount;
-    if (g_TextControlTypingCount <= 0)
+    --s_TextControlTypingCount;
+    if (s_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
     m_FontString->SetScale(m_Width, TextDepth(this));
     m_FontString->SetText(m_PendingText);
@@ -450,7 +449,7 @@ void CNNTextControl::Update()
                 if (m_Typing == 0)
                 {
                     m_Typing = 1;
-                    ++g_TextControlTypingCount;
+                    ++s_TextControlTypingCount;
                 }
             }
             m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
@@ -469,8 +468,8 @@ void CNNTextControl::Update()
                     continue;
 
                 m_Typing = 0;
-                --g_TextControlTypingCount;
-                if (g_TextControlTypingCount <= 0)
+                --s_TextControlTypingCount;
+                if (s_TextControlTypingCount <= 0)
                     StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                 m_FontString->SetScale(m_Width, TextDepth(this));
                 m_FontString->SetText(m_PendingText);
@@ -484,8 +483,8 @@ void CNNTextControl::Update()
         if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
         {
             m_Typing = 0;
-            --g_TextControlTypingCount;
-            if (g_TextControlTypingCount <= 0)
+            --s_TextControlTypingCount;
+            if (s_TextControlTypingCount <= 0)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             m_FontString->SetScale(m_Width, TextDepth(this));
             m_FontString->SetText(m_PendingText);
@@ -657,8 +656,8 @@ void CNNTextControl::Draw()
                 if (m_Typing != 0)
                 {
                     m_Typing = 0;
-                    --g_TextControlTypingCount;
-                    if (g_TextControlTypingCount <= 0)
+                    --s_TextControlTypingCount;
+                    if (s_TextControlTypingCount <= 0)
                         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                     wchar_t* const whole = m_PendingText;
                     Vector sum;
@@ -847,8 +846,8 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_Typing != 0)
         {
             m_Typing = 0;
-            --g_TextControlTypingCount;
-            if (g_TextControlTypingCount <= 0)
+            --s_TextControlTypingCount;
+            if (s_TextControlTypingCount <= 0)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             // The pending text goes in whole.
             wchar_t* const text = m_PendingText;
@@ -897,7 +896,7 @@ CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
 // Constants local to this file.
 namespace
 {
-    wchar_t const g_EditCursor[] = L"|";
+    wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;
 } // namespace
 
@@ -960,7 +959,7 @@ void CNNEditControl::Update()
                 unsigned const len =
                     copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
                 copy.Reserve(len + 2);
-                wcsncpy(&copy.Text[len], g_EditCursor, 1);
+                wcsncpy(&copy.Text[len], EDIT_CURSOR, 1);
                 copy.Text[len + 1] = L'\0';
                 SetText(copy.Text);
                 m_CursorShown = 1;

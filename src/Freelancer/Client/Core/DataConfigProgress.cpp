@@ -32,10 +32,10 @@
 namespace
 {
     // The source path LoadClientINIData's FDUMP names.
-    const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
+    const char MAIN_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
 
     // Every string field starts {0, ""}; DrawScripts starts true.
-    IntroConfigState g_IntroConfigState = {
+    IntroConfigState s_IntroConfigState = {
         {0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}},
         {{0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}}},
         {0u, {0}}, 0, true};
@@ -76,32 +76,32 @@ namespace
             do
             {
                 if (reader.IsValue("TgaPath"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.TGAPath);
+                    ReadIntroPathValue(reader, s_IntroConfigState.TGAPath);
                 else if (reader.IsValue("ScreenType"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenType);
+                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenType);
                 else if (reader.IsValue("ScreenExit"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenExit);
+                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenExit);
                 else if (reader.IsValue("ScreenReset"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenReset);
+                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenReset);
                 else if (reader.IsValue("Screen1"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[0]);
+                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[0]);
                 else if (reader.IsValue("Screen2"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[1]);
+                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[1]);
                 else if (reader.IsValue("Screen3"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[2]);
+                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[2]);
                 else if (reader.IsValue("Screen4"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[3]);
+                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[3]);
                 else if (reader.IsValue("bDrawScripts"))
-                    g_IntroConfigState.DrawScripts = reader.GetValueBool(0);
+                    s_IntroConfigState.DrawScripts = reader.GetValueBool(0);
                 else
                     reader.LogLink("unknown ini parameter");
             } while (reader.ReadValue());
         }
 
-        g_IntroConfigState.Logo.Length =
-            CopyBoundedString(g_IntroConfigState.Logo.Text, 0x40, "FRONT_freelancerlogo.tga");
+        s_IntroConfigState.Logo.Length =
+            CopyBoundedString(s_IntroConfigState.Logo.Text, 0x40, "FRONT_freelancerlogo.tga");
         // (rand() * 3) >> 15, i.e. 0, 1 or 2.
-        g_IntroConfigState.IntroBasePick = (rand() * 3) / 0x8000;
+        s_IntroConfigState.IntroBasePick = (rand() * 3) / 0x8000;
     }
 
     // One [Data] value of LoadClientINIData: an IsValue chain in the original order. Every key but fonts /
@@ -167,7 +167,7 @@ namespace
 
 IntroConfigState const* GetIntroConfigState()
 {
-    return &g_IntroConfigState;
+    return &s_IntroConfigState;
 }
 
 // Retail: 0x005b0c30
@@ -208,7 +208,7 @@ bool LoadClientINIData(char const* iniPath)
                         DWORD const error = GetLastError();
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
-                              g_MainCppPath, 0x22c, name, error);
+                              MAIN_CPP_PATH, 0x22c, name, error);
                     }
                     RegisterIDsResourceModule(module);
                 } while (reader.ReadValue());

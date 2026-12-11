@@ -27,10 +27,10 @@ bool g_ButtonMontageLoaded = false;
 // Variables local to this file.
 namespace
 {
-    TexShape* g_ButtonShapeMontage32 = nullptr;
-    TexShape* g_ButtonShapeMontage64 = nullptr;
-    TexShape* g_ButtonShapeTargetingElement = nullptr;
-    TexShape* g_ButtonShapeTalkElement = nullptr;
+    TexShape* s_ButtonShapeMontage32 = nullptr;
+    TexShape* s_ButtonShapeMontage64 = nullptr;
+    TexShape* s_ButtonShapeTargetingElement = nullptr;
+    TexShape* s_ButtonShapeTalkElement = nullptr;
 
     // How far each side of a tile's texture rectangle moves inwards ([Interface]
     // icon_texture_inset).
@@ -57,11 +57,11 @@ void LoadButtonMontage()
 
     g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem);
 
-    g_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", g_ShapeDBHeaderLower);
-    g_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", g_ShapeDBHeaderLower);
-    g_ButtonShapeTargetingElement =
+    s_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", g_ShapeDBHeaderLower);
+    s_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", g_ShapeDBHeaderLower);
+    s_ButtonShapeTargetingElement =
         g_ButtonShapeDB.Find("HUD_targetingelement", g_ShapeDBHeaderLower);
-    g_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", g_ShapeDBHeaderLower);
+    s_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", g_ShapeDBHeaderLower);
 
     char path[0x100];
     GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_DataFileSystem);
@@ -104,20 +104,20 @@ void LoadButtonMontage()
                 TexShape* shape = nullptr;
                 if (textureIndex == 2)
                 {
-                    shape = g_ButtonShapeTargetingElement;
+                    shape = s_ButtonShapeTargetingElement;
                 }
                 else if (textureIndex == 3)
                 {
-                    shape = g_ButtonShapeTalkElement;
+                    shape = s_ButtonShapeTalkElement;
                     step = 0.5f;
                 }
                 else if (size == 32)
                 {
-                    shape = g_ButtonShapeMontage32;
+                    shape = s_ButtonShapeMontage32;
                 }
                 else if (size == 64)
                 {
-                    shape = g_ButtonShapeMontage64;
+                    shape = s_ButtonShapeMontage64;
                 }
 
                 float scale = 0.0f;

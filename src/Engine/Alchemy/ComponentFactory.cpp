@@ -30,7 +30,7 @@
 
 namespace AlchemyImpl
 {
-    static const void* const g_RegisterPriority = reinterpret_cast<void*>(0x80000000);
+    static const void* const REGISTER_PRIORITY = reinterpret_cast<void*>(0x80000000);
 
     static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name);
 
@@ -357,7 +357,7 @@ namespace AlchemyImpl
         CComponentFactory* factory = new (std::nothrow) CComponentFactory(spec);
         if (factory == nullptr)
             return;
-        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
     }
 
@@ -368,7 +368,7 @@ namespace AlchemyImpl
             return;
         // The 31 standalone registration functions allocate before acquiring.
         ICOManager* manager = DACOM_Acquire();
-        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
     }
 

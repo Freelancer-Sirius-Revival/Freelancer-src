@@ -40,24 +40,24 @@
 // Helpers local to this file.
 namespace
 {
-    CHUDItemFactory* g_HUDFactoryHead = nullptr;
-    CHUDItemFactory* g_HUDFactoryTail = nullptr;
+    CHUDItemFactory* s_HUDFactoryHead = nullptr;
+    CHUDItemFactory* s_HUDFactoryTail = nullptr;
 
-    CHUDItem* g_HUDItemHead = nullptr;
-    CHUDItem* g_HUDItemTail = nullptr;
+    CHUDItem* s_HUDItemHead = nullptr;
+    CHUDItem* s_HUDItemTail = nullptr;
 
     // SetHUDINIPath()'s copy of the hud.ini path (at most 0x103 characters).
-    unsigned g_HUDINIPathLength = 0;
-    char g_HUDINIPath[0x104] = {};
+    unsigned s_HUDINIPathLength = 0;
+    char s_HUDINIPath[0x104] = {};
 
     // The [HUD] static_txm texture.
-    TextureRef g_HUDStaticTexture;
+    TextureRef s_HUDStaticTexture;
 
     // [HUD] static_blend.
-    HUDStaticBlend g_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
+    HUDStaticBlend s_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
 
     // CHUD_Steer::Render()'s 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_HUDSteerMath = nullptr;
+    CI3DMathEngine* s_HUDSteerMath = nullptr;
 
     // CHUD_Steer::Render()'s arrow row: whether and where its length is clamped, the arrow
     // spacing and the growth of the arrow scale with the length ([SteeringArrows]).
@@ -90,7 +90,7 @@ namespace
 
     DecompExtended::Registration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
-    char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
+    char const HUD_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
 
     // The player's ship: the player's IObjRW, its CBase sub-object tested against null, the
     // CEqObj that CBase holds, and the ship class test.
@@ -320,28 +320,28 @@ CHUDItem* CHUDItemFactory::Slot1(void* arg)
 // Retail: 0x004c72a0
 void HUDElementFactoryListInit()
 {
-    g_HUDFactoryHead = nullptr;
-    g_HUDFactoryTail = nullptr;
+    s_HUDFactoryHead = nullptr;
+    s_HUDFactoryTail = nullptr;
 }
 
 // Retail: 0x004c72b0
 void CHUDItemFactory::AddToFactoryList()
 {
-    if (g_HUDFactoryTail != nullptr)
+    if (s_HUDFactoryTail != nullptr)
     {
-        g_HUDFactoryTail->m_Next = this;
-        g_HUDFactoryTail = this;
+        s_HUDFactoryTail->m_Next = this;
+        s_HUDFactoryTail = this;
         return;
     }
-    g_HUDFactoryHead = this;
-    g_HUDFactoryTail = this;
+    s_HUDFactoryHead = this;
+    s_HUDFactoryTail = this;
 }
 
 // Retail: 0x004c72e0
 void CHUDItemFactory::RemoveFromFactoryList()
 {
     CHUDItemFactory* prev = nullptr;
-    CHUDItemFactory* cur = g_HUDFactoryHead;
+    CHUDItemFactory* cur = s_HUDFactoryHead;
     if (cur == nullptr)
         return;
     while (cur != this)
@@ -354,30 +354,30 @@ void CHUDItemFactory::RemoveFromFactoryList()
     if (prev != nullptr)
         prev->m_Next = cur->m_Next;
     else
-        g_HUDFactoryHead = cur->m_Next;
-    if (cur == g_HUDFactoryTail)
-        g_HUDFactoryTail = prev;
+        s_HUDFactoryHead = cur->m_Next;
+    if (cur == s_HUDFactoryTail)
+        s_HUDFactoryTail = prev;
     m_Next = nullptr;
 }
 
 // Retail: 0x004c7260
 void HUDElementListInit()
 {
-    g_HUDItemHead = nullptr;
-    g_HUDItemTail = nullptr;
+    s_HUDItemHead = nullptr;
+    s_HUDItemTail = nullptr;
 }
 
 // Retail: 0x004c7330
 void HUDElementListSetTarget(IObjRW* newTarget)
 {
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
         item->SetTarget(newTarget);
 }
 
 // Retail: 0x004c78a0
 void HUDElementListSetViewport(int const* viewRect4)
 {
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
         item->SetViewport(viewRect4);
 }
 
@@ -385,7 +385,7 @@ void HUDElementListSetViewport(int const* viewRect4)
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 {
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
         item->Render(camera, deltaSeconds);
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
@@ -393,7 +393,7 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 // Retail: 0x004c7820
 bool HUDElementListAnySlot7(SpaceCommand* command)
 {
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot7(command))
             return true;
@@ -404,7 +404,7 @@ bool HUDElementListAnySlot7(SpaceCommand* command)
 // Retail: 0x004c7860
 bool HUDElementListAnySlot8(SpaceCommand* command)
 {
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot8(command))
             return true;
@@ -415,22 +415,22 @@ bool HUDElementListAnySlot8(SpaceCommand* command)
 // Retail: 0x004c77a0
 void HUDElementListShutdown()
 {
-    if (g_HUDStaticTexture.Texture != nullptr)
+    if (s_HUDStaticTexture.Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.Texture);
-        g_HUDStaticTexture.Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(s_HUDStaticTexture.Texture);
+        s_HUDStaticTexture.Texture = nullptr;
     }
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
+    for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
         item->Shutdown();
-    CHUDItem* item = g_HUDItemHead;
+    CHUDItem* item = s_HUDItemHead;
     while (item != nullptr)
     {
         CHUDItem* const nextItem = item->Next;
         delete item;
         item = nextItem;
     }
-    g_HUDItemTail = nullptr;
-    g_HUDItemHead = nullptr;
+    s_HUDItemTail = nullptr;
+    s_HUDItemHead = nullptr;
     g_HUDShapeDB.Clear();
 }
 
@@ -439,36 +439,36 @@ void SetHUDINIPath(char const* path)
 {
     if (path == nullptr)
     {
-        g_HUDINIPathLength = 0;
-        g_HUDINIPath[0] = '\0';
+        s_HUDINIPathLength = 0;
+        s_HUDINIPath[0] = '\0';
         return;
     }
     unsigned len = (unsigned)strlen(path);
     if (len >= 0x104)
         len = 0x103;
-    memcpy(g_HUDINIPath, path, len);
-    g_HUDINIPath[len] = '\0';
-    g_HUDINIPathLength = len;
+    memcpy(s_HUDINIPath, path, len);
+    s_HUDINIPath[len] = '\0';
+    s_HUDINIPathLength = len;
 }
 
 TextureRef* GetHUDStaticTexture()
 {
-    return &g_HUDStaticTexture;
+    return &s_HUDStaticTexture;
 }
 
 HUDStaticBlend GetHUDStaticBlend()
 {
-    return g_HUDStaticBlend;
+    return s_HUDStaticBlend;
 }
 
 // Retail: 0x004c73d0
 void LoadHUDElementsFromINI()
 {
     INIReader reader;
-    if (!reader.Open(g_HUDINIPath, false))
+    if (!reader.Open(s_HUDINIPath, false))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hud file not found '%s'\n", g_HUDCpp, 0x13d,
-              g_HUDINIPath);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hud file not found '%s'\n", HUD_CPP, 0x13d,
+              s_HUDINIPath);
     }
     else if (reader.ReadHeader())
     {
@@ -484,12 +484,12 @@ void LoadHUDElementsFromINI()
                     }
                     else if (reader.IsValue("static_txm"))
                     {
-                        g_HUDStaticTexture.Load(reader.GetValueString());
+                        s_HUDStaticTexture.Load(reader.GetValueString());
                     }
                     else if (reader.IsValue("static_blend"))
                     {
                         // Read as a float, then truncated.
-                        g_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
+                        s_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
                     }
                 }
                 continue;
@@ -498,7 +498,7 @@ void LoadHUDElementsFromINI()
             // Every factory whose name matches the header is asked in chain order; the first one
             // that returns an element wins.
             CHUDItem* item = nullptr;
-            for (CHUDItemFactory* factory = g_HUDFactoryHead; factory != nullptr;
+            for (CHUDItemFactory* factory = s_HUDFactoryHead; factory != nullptr;
                  factory = factory->GetNext())
             {
                 if (!reader.IsHeader(factory->GetSectionName().Data))
@@ -510,22 +510,22 @@ void LoadHUDElementsFromINI()
 
             if (item == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", g_HUDCpp,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", HUD_CPP,
                       0x136, reader.GetHeaderPtr());
                 continue;
             }
 
             if (item->Init())
             {
-                if (g_HUDItemTail != nullptr)
+                if (s_HUDItemTail != nullptr)
                 {
-                    g_HUDItemTail->Next = item;
-                    g_HUDItemTail = item;
+                    s_HUDItemTail->Next = item;
+                    s_HUDItemTail = item;
                 }
                 else
                 {
-                    g_HUDItemHead = item;
-                    g_HUDItemTail = item;
+                    s_HUDItemHead = item;
+                    s_HUDItemTail = item;
                 }
             }
             else
@@ -711,21 +711,21 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             local.x = 0.0f;
             local.y = (float)((double)t * 0.26499998569488525);
             local.z = 0.0f;
-            if (g_HUDSteerMath == nullptr)
-                g_HUDSteerMath = Acquire3DMathEngine();
+            if (s_HUDSteerMath == nullptr)
+                s_HUDSteerMath = Acquire3DMathEngine();
             Vector placed;
-            g_HUDSteerMath->TransformMatrix(placed, rotation, local);
+            s_HUDSteerMath->TransformMatrix(placed, rotation, local);
 
             Transform xform;
             xform.rotation = rotation;
             xform.translation.x = placed.x;
             xform.translation.y = placed.y;
             xform.translation.z = -1.0f;
-            if (g_HUDSteerMath == nullptr)
-                g_HUDSteerMath = Acquire3DMathEngine();
+            if (s_HUDSteerMath == nullptr)
+                s_HUDSteerMath = Acquire3DMathEngine();
             float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
                                                    0.10000000149011612);
-            g_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
+            s_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
             DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
@@ -752,5 +752,5 @@ CHUDItem* CHUD_SteerFactory::Create(INIReader& reader)
 // Variables local to this file.
 namespace
 {
-    CHUD_SteerFactory g_HUDSteerFactory("Steer");
+    CHUD_SteerFactory s_HUDSteerFactory("Steer");
 } // namespace

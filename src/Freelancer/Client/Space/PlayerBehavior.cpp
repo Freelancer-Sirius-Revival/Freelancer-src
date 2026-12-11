@@ -32,29 +32,29 @@ namespace
 {
     // The clamped throttle is kept here rather than on any object, and GetLastPlayerThrottle
     // both refreshes and returns it.
-    float g_PlayerThrottle = 0.0f;
+    float s_PlayerThrottle = 0.0f;
 
     // See the mouse-flight lock toggle section in the header.
-    bool g_MouseFlightLocked = false;
+    bool s_MouseFlightLocked = false;
 
     // UpdateMouseFlightDirection's own state.
-    float g_MouseFlightHoldTimer = 0.0f;    // seconds accumulated this hold
-    bool g_MouseFlightEngaged = false;      // latched true once forwarded
-    bool g_MouseFlightButtonTrigger = false;// OnMouseFlightRawMessage's one-shot
-    float g_MouseFlightOriginX = 0.0f;      // cursor X latched at timer==0
+    float s_MouseFlightHoldTimer = 0.0f;    // seconds accumulated this hold
+    bool s_MouseFlightEngaged = false;      // latched true once forwarded
+    bool s_MouseFlightButtonTrigger = false;// OnMouseFlightRawMessage's one-shot
+    float s_MouseFlightOriginX = 0.0f;      // cursor X latched at timer==0
     // Cursor Y latched at timer==0 (the same invert-aware reading as every other cursor Y below).
-    float g_MouseFlightOriginY = 0.0f;
+    float s_MouseFlightOriginY = 0.0f;
 
     // The hold threshold.
     constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
     // The invert-aware cursor Y block repeated at all four sites in UpdateMouseFlightDirection. Reading
-    // g_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
+    // s_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
     int MouseFlightAdjustedCursorY(int rawCursorY)
     {
         bool const lockOrHoldReady =
-            (!NNMainButtonHasActivePanel() && g_MouseFlightLocked) ||
-            (g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD);
+            (!NNMainButtonHasActivePanel() && s_MouseFlightLocked) ||
+            (s_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD);
         // The created surface height.
         if (lockOrHoldReady && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
             return (int)g_RenderSurfaceHeight - rawCursorY;
@@ -222,20 +222,20 @@ void SetPlayerEngageEngine(bool on)
 void SetPlayerThrottle(float throttle)
 {
     // The argument is stored first, unclamped, as in the original.
-    g_PlayerThrottle = throttle;
+    s_PlayerThrottle = throttle;
 
     // The low bound is compared as a double, the high as a float.
     if ((double)throttle < -1.0)
-        g_PlayerThrottle = -1.0f;
+        s_PlayerThrottle = -1.0f;
     else if (throttle > 1.0f)
-        g_PlayerThrottle = 1.0f;
+        s_PlayerThrottle = 1.0f;
 
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
-        manager->UpdateCurrentBehaviorThrottle(g_PlayerThrottle);
+        manager->UpdateCurrentBehaviorThrottle(s_PlayerThrottle);
 
     // A zero throttle (ordered equal only) cancels cruise.
-    if (g_PlayerThrottle != 0.0f)
+    if (s_PlayerThrottle != 0.0f)
         return;
 
     // As in the original, the manager is fetched again rather than reused.
@@ -252,8 +252,8 @@ float GetLastPlayerThrottle()
         return 0.0f;
 
     IObjRW* const player = GetPlayerObjRW();
-    player->GetThrottle(g_PlayerThrottle);
-    return g_PlayerThrottle;
+    player->GetThrottle(s_PlayerThrottle);
+    return s_PlayerThrottle;
 }
 
 // Retail: 0x004c78d0
@@ -285,7 +285,7 @@ bool IsMouseFlightUnlocked()
 {
     if (NNMainButtonHasActivePanel())
         return true;
-    return !g_MouseFlightLocked;
+    return !s_MouseFlightLocked;
 }
 
 // Retail: 0x004c7c80
@@ -293,13 +293,13 @@ bool IsMouseFlightLocked()
 {
     if (NNMainButtonHasActivePanel())
         return false;
-    return g_MouseFlightLocked;
+    return s_MouseFlightLocked;
 }
 
 // Retail: 0x004c7c40
 void ToggleMouseFlightLock()
 {
-    g_MouseFlightLocked = !g_MouseFlightLocked;
+    s_MouseFlightLocked = !s_MouseFlightLocked;
     PlayOrRewindUISoundSlot(UI_SOUND_TOGGLE_MOUSE_FLIGHT);
 }
 
@@ -308,7 +308,7 @@ void OnMouseFlightRawMessage(unsigned msg)
 {
     // WM_LBUTTONDOWN only.
     if (msg == WM_LBUTTONDOWN)
-        g_MouseFlightButtonTrigger = true;
+        s_MouseFlightButtonTrigger = true;
 }
 
 // Retail: 0x004c7cb0
@@ -336,15 +336,15 @@ void UpdateMouseFlightDirection()
     // Bit 0 is the left button (Mouse.cpp).
     bool const mouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
 
-    if ((!mouseButtonHeld && !g_MouseFlightLocked) || suppressMouseFlight)
+    if ((!mouseButtonHeld && !s_MouseFlightLocked) || suppressMouseFlight)
     {
         // Reset. The header describes the original's empty call here.
-        g_MouseFlightHoldTimer = 0.0f;
-        if (!g_MouseFlightEngaged)
+        s_MouseFlightHoldTimer = 0.0f;
+        if (!s_MouseFlightEngaged)
             return;
 
-        g_MouseFlightEngaged = false;
-        g_MouseFlightButtonTrigger = false;
+        s_MouseFlightEngaged = false;
+        s_MouseFlightButtonTrigger = false;
 
         IBehaviorManager* const manager = PlayerBehaviorManager();
         if (manager == nullptr)
@@ -357,13 +357,13 @@ void UpdateMouseFlightDirection()
         return;
     }
 
-    if (!(g_MouseFlightButtonTrigger || g_MouseFlightLocked))
+    if (!(s_MouseFlightButtonTrigger || s_MouseFlightLocked))
         return;
 
     // Not engaged yet and something under the mouse: the timer goes back to zero.
-    if (!g_MouseFlightEngaged && Win3DGetHover() != nullptr)
+    if (!s_MouseFlightEngaged && Win3DGetHover() != nullptr)
     {
-        g_MouseFlightHoldTimer = 0.0f;
+        s_MouseFlightHoldTimer = 0.0f;
         return;
     }
 
@@ -373,17 +373,16 @@ void UpdateMouseFlightDirection()
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
     // Only an ordered-equal zero timer latches the origin.
-    if (g_MouseFlightHoldTimer == 0.0f)
+    if (s_MouseFlightHoldTimer == 0.0f)
     {
-        g_MouseFlightOriginX = (float)cursorX;
-        g_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(cursorY);
+        s_MouseFlightOriginX = (float)cursorX;
+        s_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(cursorY);
     }
 
     // The sum is stored as float; the unrounded sum is compared (less or unordered goes to the
     // cancel-radius test).
-    double const holdSum =
-        GetClientFrameTimeCapped() + (double)g_MouseFlightHoldTimer;
-    g_MouseFlightHoldTimer = (float)holdSum;
+    double const holdSum = GetClientFrameTimeCapped() + (double)s_MouseFlightHoldTimer;
+    s_MouseFlightHoldTimer = (float)holdSum;
 
     if (holdSum >= (double)MOUSE_FLIGHT_HOLD_THRESHOLD)
     {
@@ -404,40 +403,38 @@ void UpdateMouseFlightDirection()
         SetDirectionUnlessViewBlocks(normX, normY, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f,
                                      !g_TurretViewMouseFliesShip);
 
-        g_MouseFlightEngaged = true;
+        s_MouseFlightEngaged = true;
         return;
     }
 
     // Below the threshold. dx is stored as a float, dy stays on the FPU. Only an ordered
     // r*r < sum forces the timer to the threshold.
-    float const deltaX =
-        (float)((double)cursorX - (double)g_MouseFlightOriginX);
+    float const deltaX = (float)((double)cursorX - (double)s_MouseFlightOriginX);
     int const adjustedY2 = MouseFlightAdjustedCursorY(cursorY);
-    double const deltaY =
-        (double)adjustedY2 - (double)g_MouseFlightOriginY;
+    double const deltaY = (double)adjustedY2 - (double)s_MouseFlightOriginY;
     double const cancelRadius =
         800.0 / (double)(int)g_RenderSurfaceWidth * 50.0;
     double const distSq =
         (double)deltaX * (double)deltaX + deltaY * deltaY;
     if (cancelRadius * cancelRadius < distSq)
-        g_MouseFlightHoldTimer = MOUSE_FLIGHT_HOLD_THRESHOLD;
+        s_MouseFlightHoldTimer = MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
 void ResetMouseFlightState()
 {
     // In the order the original's HUD loader stores them.
-    g_MouseFlightLocked = false;
-    g_MouseFlightHoldTimer = 0.0f;
-    g_MouseFlightEngaged = false;
-    g_MouseFlightButtonTrigger = false;
-    g_MouseFlightOriginX = 0.0f;
-    g_MouseFlightOriginY = 0.0f;
+    s_MouseFlightLocked = false;
+    s_MouseFlightHoldTimer = 0.0f;
+    s_MouseFlightEngaged = false;
+    s_MouseFlightButtonTrigger = false;
+    s_MouseFlightOriginX = 0.0f;
+    s_MouseFlightOriginY = 0.0f;
 }
 
 // Retail: 0x004c7c60
 bool IsMouseFlightHoldThresholdReached()
 {
-    return g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
+    return s_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
 // Variables local to this file.
@@ -446,18 +443,18 @@ namespace
     // The server's "target_window" / "status_window" interface notification parameters
     // (IClientImpl::SendServerCfgInterfaceNotification). Only the setters below write them;
     // nothing reads them, in the original either.
-    float g_TargetWindowNotification = 0.0f;
-    float g_StatusWindowNotification = 0.0f;
+    float s_TargetWindowNotification = 0.0f;
+    float s_StatusWindowNotification = 0.0f;
 } // namespace
 
 // Retail: 0x004c83a0
 void SetTargetWindowNotification(float value)
 {
-    g_TargetWindowNotification = value;
+    s_TargetWindowNotification = value;
 }
 
 // Retail: 0x004c83b0
 void SetStatusWindowNotification(float value)
 {
-    g_StatusWindowNotification = value;
+    s_StatusWindowNotification = value;
 }

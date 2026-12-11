@@ -57,26 +57,26 @@ namespace
 {
     // Server_GetAccountsRoot's result buffer: one static buffer, so a caller can pass the
     // result as _makepath's `dir` and reuse its own locals.
-    char g_AccountsRoot[260];
+    char s_AccountsRoot[260];
 
-    // g_CheatMessage / LoadCheatMessage -- the last thing PlayerDB::Init does. MP only:
+    // s_CheatMessage / LoadCheatMessage -- the last thing PlayerDB::Init does. MP only:
     // <exe dir>\CheatMessage.txt is read as raw UTF-16 (at most 0x50 wchar) over the default
     // L"Possible cheating detected: ". The consumer is PlayerData::ReportCheat below.
-    wchar_t g_CheatMessage[0x50] = L"Possible cheating detected: ";
+    wchar_t s_CheatMessage[0x50] = L"Possible cheating detected: ";
 } // namespace
 
 // See SaveGame.h.
 char g_ServerLastSavePath[0x104];
 
-// Returns the accounts root in g_AccountsRoot. Declared in SaveGame.h (also used by
+// Returns the accounts root in s_AccountsRoot. Declared in SaveGame.h (also used by
 // CharacterFile.cpp).
 // Retail: 0x06d460f0
 char const* Server_GetAccountsRoot() {
     char userDataPath[260];
     GetUserDataPath(userDataPath);
-    _makepath(g_AccountsRoot, nullptr, userDataPath,
+    _makepath(s_AccountsRoot, nullptr, userDataPath,
               IsMPServer() ? "Accts\\MultiPlayer" : "Accts", nullptr);
-    return g_AccountsRoot;
+    return s_AccountsRoot;
 }
 
 // Server_AccountDirName builds the MP account-directory name "%02x-%08x" (wcslen(name),
@@ -94,7 +94,7 @@ namespace {
 
     const unsigned int ACCOUNT_CRC_WIDTH = 31;
 
-    unsigned int g_AccountCRCTable[256];
+    unsigned int s_AccountCRCTable[256];
 
     // The bit-overlay reflect CFLIDMaker uses; Server.dll has its own copy.
     unsigned int AccountCRCReflect(unsigned int value, unsigned int bitCount) {
@@ -113,10 +113,10 @@ namespace {
 
     const unsigned int ACCOUNT_CRC_POLY = 0x8005;
 
-    bool g_AccountCRCTableReady = false;
+    bool s_AccountCRCTableReady = false;
 
     void AccountCRCBuildTable() {
-        if (g_AccountCRCTableReady)
+        if (s_AccountCRCTableReady)
             return;
         unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
         unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
@@ -132,9 +132,9 @@ namespace {
             }
             // Reflect-out folds the entry back.
             work = AccountCRCReflect(work, ACCOUNT_CRC_WIDTH);
-            g_AccountCRCTable[index] = work & mask;
+            s_AccountCRCTable[index] = work & mask;
         }
-        g_AccountCRCTableReady = true;
+        s_AccountCRCTableReady = true;
     }
 
     const unsigned int ACCOUNT_CRC_REGISTER_WIDTH = 32;
@@ -149,7 +149,7 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 
     unsigned int crc = 0; // XorIn
     for (unsigned int i = 0; i < byteCount; ++i)
-        crc = g_AccountCRCTable[(crc & 0xff) ^ bytes[i]] ^ (crc >> 8);
+        crc = s_AccountCRCTable[(crc & 0xff) ^ bytes[i]] ^ (crc >> 8);
 
     // Finalize, reflect path: mask with XorOut (0), then the byte-gather loop.
     unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
@@ -213,20 +213,20 @@ namespace {
         wchar_t buffer[0x50];
         size_t count = fread(buffer, 2, 0x50, file);
         if (count != 0) {
-            memcpy(g_CheatMessage, buffer, count * sizeof(wchar_t));
+            memcpy(s_CheatMessage, buffer, count * sizeof(wchar_t));
             if (count < 0x4f) {
-                g_CheatMessage[count] = 0;
+                s_CheatMessage[count] = 0;
                 fclose(file);
                 return;
             }
-            g_CheatMessage[0x4f] = 0;
+            s_CheatMessage[0x4f] = 0;
         }
         fclose(file);
     }
 
 
     // Five entries, indexed by CheatReason.
-    const char* const g_CheatReason[5] = {
+    const char* const CHEAT_REASON[5] = {
         "None",
         "Ship Related",
         "Ship or Equipment not sold on base",
@@ -235,7 +235,7 @@ namespace {
     };
 
     // The 0x200-byte scratch the writer fills and SubmitChat sends.
-    unsigned char g_CheatChatBuffer[0x200];
+    unsigned char s_CheatChatBuffer[0x200];
 
     // The chat target of the cheat message; the original sets it once at startup.
     const unsigned int CHEAT_CHAT_TARGET_ID = 0x00010000;
@@ -250,7 +250,7 @@ namespace {
         return out;
     }
 
-    const wchar_t g_CheatBadName[] = L">>>BAD   NAME<<<";
+    const wchar_t CHEAT_BAD_NAME[] = L">>>BAD   NAME<<<";
 
 } // namespace
 
@@ -272,29 +272,29 @@ std::wstring Server_LogName(wchar_t const* name) {
 //      character name (from the vibe, fallback L">>>BAD   NAME<<<", three spaces) and the
 //      slot's AccountName, both as NARROW copies built with a truncating (char) cast, with
 //      control characters written as '?' (Server_LogName).
-//  (2) CStyleNode(0xd681) + CTextNode(g_CheatMessage) + CTextNode(characterName).
+//  (2) CStyleNode(0xd681) + CTextNode(s_CheatMessage) + CTextNode(characterName).
 //  (3) On a successful encode, IServerImpl::SubmitChat(ChatID(0), size, buffer,
 //      CHEAT_CHAT_TARGET_ID, -1); the `unsigned long` is the BYTE COUNT.
 //  (4) A line appended to <UserDataPath>\Accts[\MultiPlayer]\cheaters.log.
 // Retail: 0x06d4f570
 void PlayerData::ReportCheat(CheatReason reason) {
     // (1) resolve the character name off the reputation vibe.
-    const wchar_t* characterNameWide = g_CheatBadName;
+    const wchar_t* characterNameWide = CHEAT_BAD_NAME;
     {
         FmtStr nameA;
         FmtStr nameB;
-        const wchar_t* resolved = g_CheatBadName;
+        const wchar_t* resolved = CHEAT_BAD_NAME;
         int result = ::Reputation::Vibe::GetName(RepVibe, nameA, nameB, resolved);
         // Only -2 re-forces the fallback; any other failure code leaves whatever GetName
         // wrote into the out-parameter in place.
-        characterNameWide = (result == -2) ? g_CheatBadName : resolved;
+        characterNameWide = (result == -2) ? CHEAT_BAD_NAME : resolved;
     }
 
     const std::string characterName = NarrowCopy(characterNameWide);
     const std::string accountName = NarrowCopy(this->AccountName);
 
     // The reason table is indexed with no range clamp, as in the original.
-    const char* reasonText = g_CheatReason[reason];
+    const char* reasonText = CHEAT_REASON[reason];
 
     g_Fdump(FDUMP_ERROR, "LOG: Possible cheating detected (%s) by %s (%s)!",
           reasonText,
@@ -308,18 +308,18 @@ void PlayerData::ReportCheat(CheatReason reason) {
         Server_RdlAppend(rdl, style);
     }
     {
-        CTextNode prefix(g_CheatMessage, -1);
+        CTextNode prefix(s_CheatMessage, -1);
         Server_RdlAppend(rdl, prefix);
     }
     {
         // The name from (1) is NOT reused: GetName is called again, as in the original.
-        wchar_t const* nodeName = g_CheatBadName;
+        wchar_t const* nodeName = CHEAT_BAD_NAME;
         {
             FmtStr nameC;
             FmtStr nameD;
             int const result = ::Reputation::Vibe::GetName(RepVibe, nameC, nameD, nodeName);
             if (result == -2)
-                nodeName = g_CheatBadName;
+                nodeName = CHEAT_BAD_NAME;
         }
         CTextNode name(nodeName, -1);
         Server_RdlAppend(rdl, name);
@@ -329,12 +329,11 @@ void PlayerData::ReportCheat(CheatReason reason) {
     {
         CBinaryRDLWriter writer;
         unsigned int size = 0;
-        if (writer.WriteBuffer(rdl, reinterpret_cast<char*>(g_CheatChatBuffer),
-                                sizeof(g_CheatChatBuffer), size)) {
+        if (writer.WriteBuffer(rdl, reinterpret_cast<char*>(s_CheatChatBuffer),
+                                sizeof(s_CheatChatBuffer), size)) {
             // g_Server's IChatServer subobject, a static object: no null test.
             IChatServer* chat = static_cast<IChatServer*>(GetChatServerInterface());
-            chat->SubmitChat(ChatID(0), size, g_CheatChatBuffer,
-                             ChatID(CHEAT_CHAT_TARGET_ID), -1);
+            chat->SubmitChat(ChatID(0), size, s_CheatChatBuffer, ChatID(CHEAT_CHAT_TARGET_ID), -1);
         }
     }
 
@@ -526,7 +525,7 @@ PlayerData::~PlayerData() {
 namespace
 {
     // The accounts root, kept in a global char buffer.
-    char g_AccountRootDir[260] = { 0 };
+    char s_AccountRootDir[260] = { 0 };
 
     // Server-account bootstrap, part of PlayerDB::Init. Builds
     // <UserData>\Accts[\MultiPlayer], then for an MP server opens <root>\accounts.cfg,
@@ -538,16 +537,16 @@ namespace
         char userDataPath[260];
         GetUserDataPath(userDataPath);
         const char* subDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
-        _makepath_s(g_AccountRootDir, sizeof(g_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
+        _makepath_s(s_AccountRootDir, sizeof(s_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
 
         if (!IsMPServer()) {
             return;
         }
 
-        BuildDirectory(g_AccountRootDir);
+        BuildDirectory(s_AccountRootDir);
 
         char cfgPath[260];
-        _makepath_s(cfgPath, sizeof(cfgPath), nullptr, g_AccountRootDir, "accounts", "cfg");
+        _makepath_s(cfgPath, sizeof(cfgPath), nullptr, s_AccountRootDir, "accounts", "cfg");
 
         // The original loops forever here; this code bounds the retry count.
         for (int attempt = 0; attempt < 4; ++attempt) {
@@ -612,9 +611,9 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
     }
     m_PlayerArrayEnd = m_PlayerArray ? (m_PlayerArray + maxPlayers) : nullptr;
     InitServerAccount(m_ServerAccount, m_ServerID);
-    if (IsMPServer() && g_AccountRootDir[0] != 0) {
+    if (IsMPServer() && s_AccountRootDir[0] != 0) {
         char SearchPath[260];
-        _makepath_s(SearchPath, sizeof(SearchPath), nullptr, g_AccountRootDir, "*", nullptr);
+        _makepath_s(SearchPath, sizeof(SearchPath), nullptr, s_AccountRootDir, "*", nullptr);
 
         std::list<std::string> accountDirs;
         struct _finddata_t dirFind;
@@ -632,7 +631,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
         std::list<std::string>::const_iterator dirIt = accountDirs.begin();
         for (; dirIt != accountDirs.end(); ++dirIt) {
             char accountDir[260];
-            _makepath_s(accountDir, sizeof(accountDir), nullptr, g_AccountRootDir,
+            _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
                         dirIt->c_str(), nullptr);
 
             CAccount* account = new CAccount();
@@ -903,13 +902,13 @@ namespace
     // The account "name" file is obfuscated with a CONSTANT key: the low 16 bits of the CRC of
     // this wide marker (PlayerDB::CreateAccount, LoadUserData, CAccount::InitFromFolder).
     // Unlike the password file, it is reversible.
-    const wchar_t* const g_AccountNameFileKeySource = L"AKL!8167fGBA0712";
+    const wchar_t* const ACCOUNT_NAME_FILE_KEY_SOURCE = L"AKL!8167fGBA0712";
 } // namespace
 
 unsigned short AccountNameFileXorKey() {
     return (unsigned short)Server_AccountCRC(
-        reinterpret_cast<const unsigned char*>(g_AccountNameFileKeySource),
-        (unsigned int)(wcslen(g_AccountNameFileKeySource) * sizeof(wchar_t)));
+        reinterpret_cast<const unsigned char*>(ACCOUNT_NAME_FILE_KEY_SOURCE),
+        (unsigned int)(wcslen(ACCOUNT_NAME_FILE_KEY_SOURCE) * sizeof(wchar_t)));
 }
 
 // PlayerDB::CreateAccount -- false when the directory already exists (read AND write

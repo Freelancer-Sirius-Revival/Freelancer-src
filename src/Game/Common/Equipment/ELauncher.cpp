@@ -40,7 +40,7 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    const char g_CELauncherSource[] = "E:\\FL\\Scratch\\Source\\Common\\CELauncher.cpp";
+    const char CE_LAUNCHER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CELauncher.cpp";
 
     // The barrel count every CELauncher member uses: the leading run of bound barrels. The
     // original has no upper bound, so with all eight bound it reads past m_Barrels[7] (CEGun's
@@ -83,7 +83,7 @@ namespace
 
     // Connect's hardpoint name ("HPFire0", capital P as in the original); the digit at index 7
     // is patched per barrel.
-    char g_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
+    char s_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
 
     // CanFire refuses while the owning ship travels in a trade lane.
     bool s_FireInTradeLane = false;
@@ -118,7 +118,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Failed to find projectile archetype for gun.  Archetype is \"%s\"",
-              g_CELauncherSource, 0x22, launcherArch->ProjectileArchetype.GetString());
+              CE_LAUNCHER_SOURCE, 0x22, launcherArch->ProjectileArchetype.GetString());
     }
     else
     {
@@ -205,14 +205,14 @@ bool CELauncher::Connect(char const* hpName)
     unsigned barrel = 0;
     for (; barrel < 8; ++barrel)
     {
-        g_LauncherHPFireName[7] = (char)('1' + barrel);
+        s_LauncherHPFireName[7] = (char)('1' + barrel);
         long found = -1;   // read only after a hit
         HardpointInfo info;
-        if (!FindHardpointOS(GetRootIndex(), g_LauncherHPFireName, found, info))
+        if (!FindHardpointOS(GetRootIndex(), s_LauncherHPFireName, found, info))
         {
             if (barrel != 0)
                 return true;
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no HpFire01 hardpoint.", g_CELauncherSource,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no HpFire01 hardpoint.", CE_LAUNCHER_SOURCE,
                   0x6f, m_Arch->DAArchetype.Value);
             return false;
         }
@@ -373,7 +373,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
     }
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CELauncher::DrawAmmoFromCargo(%d).  Ammo pack not found!",
-          g_CELauncherSource, 0x197, barrelCount);
+          CE_LAUNCHER_SOURCE, 0x197, barrelCount);
 }
 
 // Retail: 0x0629a1d0

@@ -31,11 +31,11 @@
 // Helpers local to this file.
 namespace
 {
-    CPageAccountSelect g_PageAccountSelect;
+    CPageAccountSelect s_PageAccountSelect;
 
     // The key field's allow list, handed to AddFilterChars with a count of 0x12 -- the
     // seventeen characters and the terminator.
-    wchar_t const g_AccountIDChars[] = L"0123456789-ABCDEF";
+    wchar_t const ACCOUNT_ID_CHARS[] = L"0123456789-ABCDEF";
 } // namespace
 
 // Retail: 0x005726c0
@@ -104,7 +104,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetDrawFrame(true);
     m_AccountID->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
     m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);
-    m_AccountID->AddFilterChars(g_AccountIDChars, 0x12);
+    m_AccountID->AddFilterChars(ACCOUNT_ID_CHARS, 0x12);
     m_AccountID->SetReplacementChar(L'-');
     m_AccountID->SetCaseMode(RICH_CASE_UPPER);
     m_AccountID->SetFilterIsAllowList(true);
@@ -307,5 +307,5 @@ void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
 
 CPageAccountSelect& GetPageAccountSelect()
 {
-    return g_PageAccountSelect;
+    return s_PageAccountSelect;
 }

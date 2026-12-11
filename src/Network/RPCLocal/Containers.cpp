@@ -81,8 +81,6 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
-// ===========================================================================
 // Retail: 0x06d913e0
 RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const {
     return m_List;

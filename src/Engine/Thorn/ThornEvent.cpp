@@ -30,7 +30,7 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned int g_NextEventID = 0; // Module lifetime, wrapping counter.
+    unsigned int s_NextEventID = 0; // Module lifetime, wrapping counter.
 
     // The audio target defaults: inner and outer cone angles (degrees) and the minimum and
     // maximum distances.
@@ -213,7 +213,7 @@ void CThornEvent::ReleaseFloorOwnedState()
 }
 
 CThornEvent::CThornEvent(int descriptorStorageType)
-    : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)g_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
+    : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)s_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
       m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
       m_ParamCurve(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
           ? m_FogDesc.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM

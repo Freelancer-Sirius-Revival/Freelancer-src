@@ -35,7 +35,7 @@ namespace
         return (int)handle;
     }
 
-    void* const g_NoArchetype = (void*)((intptr_t)-1);
+    void* const NO_ARCHETYPE = (void*)((intptr_t)-1);
 
     // The bits of 1.0f; QueryGeometryAtLOD passes them as the plugin's LOD argument.
     constexpr int LOD_ONE_BITS = 0x3f800000;
@@ -165,7 +165,7 @@ void FLODSet::Resize(int count)
     if (count == 0)
         return;
     FLODEntry empty;
-    empty.Handle = g_NoArchetype;
+    empty.Handle = NO_ARCHETYPE;
     empty.Plugin = nullptr;
     Entries.assign((size_t)count, empty);
     LODRanges.assign((size_t)count + 1, 0.0f);
@@ -278,7 +278,7 @@ struct RenderManagerIIDEntry
 // Constants local to this file.
 namespace
 {
-    const RenderManagerIIDEntry g_RenderManagerIIDMap[] = {
+    const RenderManagerIIDEntry RENDER_MANAGER_IID_MAP[] = {
         {Iids::g_Renderer2, 1},
         {Iids::g_Renderer, 1},
         {Iids::g_EngineComponent, 0},
@@ -290,12 +290,12 @@ namespace
 // Retail: 0x06c34cb0
 Genresult DACOM_API CRenderManager::CInner::QueryInterface(const char* iid, void** out)
 {
-    for (int index = 0; g_RenderManagerIIDMap[index].InterfaceID != nullptr; ++index)
+    for (int index = 0; RENDER_MANAGER_IID_MAP[index].InterfaceID != nullptr; ++index)
     {
-        if (std::strcmp(g_RenderManagerIIDMap[index].InterfaceID, iid) != 0)
+        if (std::strcmp(RENDER_MANAGER_IID_MAP[index].InterfaceID, iid) != 0)
             continue;
         IDAComponent* found = nullptr;
-        if (g_RenderManagerIIDMap[index].Renderer != 0)
+        if (RENDER_MANAGER_IID_MAP[index].Renderer != 0)
             found = static_cast<IRenderer2*>(m_Owner);
         else
             found = static_cast<IEngineComponent*>(m_Owner);

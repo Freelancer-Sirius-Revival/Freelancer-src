@@ -34,9 +34,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    CNNToolTipControl* g_ToolTipSingleton = nullptr;
-    int g_TipCursorX = 0;
-    int g_TipCursorY = 0;
+    CNNToolTipControl* s_ToolTipSingleton = nullptr;
+    int s_TipCursorX = 0;
+    int s_TipCursorY = 0;
 
     // The background colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
     unsigned long s_TooltipBackgroundColour = 0xFF706143;
@@ -57,7 +57,7 @@ namespace
     DecompExtended::Registration s_TooltipKeysRegistration(TOOLTIP_KEYS);
 
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_ToolTipMath = nullptr;
+    CI3DMathEngine* s_ToolTipMath = nullptr;
 
     struct ProjectedPoint
     {
@@ -100,8 +100,8 @@ CNNToolTipControl::CNNToolTipControl()
 CNNToolTipControl::~CNNToolTipControl()
 {
     // The member and base destructors do the rest.
-    if (g_ToolTipSingleton == this)
-        g_ToolTipSingleton = nullptr;
+    if (s_ToolTipSingleton == this)
+        s_ToolTipSingleton = nullptr;
 }
 
 // Retail: 0x004bd770
@@ -162,10 +162,10 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // Through this file's own engine.
     Matrix orientation;
     orientation = cam->WorldXform.rotation;
-    if (g_ToolTipMath == nullptr)
-        g_ToolTipMath = Acquire3DMathEngine();
+    if (s_ToolTipMath == nullptr)
+        s_ToolTipMath = Acquire3DMathEngine();
     Vector topLeft;
-    g_ToolTipMath->TransformMatrix(topLeft, orientation, topLeftLocal);
+    s_ToolTipMath->TransformMatrix(topLeft, orientation, topLeftLocal);
 
     // The bottom-right corner, with the other operation order, then Win3DTransformByMatrix.
     Vector bottomRightLocal;
@@ -478,12 +478,12 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    if (g_TipCursorX == cursorX && g_TipCursorY == cursorY)
+    if (s_TipCursorX == cursorX && s_TipCursorY == cursorY)
         m_DelayAccum += deltaSeconds;
     else
     {
-        g_TipCursorX = cursorX;
-        g_TipCursorY = cursorY;
+        s_TipCursorX = cursorX;
+        s_TipCursorY = cursorY;
         m_DelayAccum = 0.0f;
     }
 
@@ -504,9 +504,9 @@ void CNNToolTipControl::HideNow()
 void NNToolTipFeedHover(ToolTipHoverInfo const* info)
 {
     // Only the singleton is tested; info is passed on as is.
-    if (g_ToolTipSingleton == nullptr)
+    if (s_ToolTipSingleton == nullptr)
         return;
-    g_ToolTipSingleton->UpdateFromHover(info);
+    s_ToolTipSingleton->UpdateFromHover(info);
 }
 
 void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
@@ -526,9 +526,9 @@ void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
 // Retail: 0x004be2f0
 bool NNToolTipReadHover(ToolTipHoverInfo* out)
 {
-    if (g_ToolTipSingleton == nullptr)
+    if (s_ToolTipSingleton == nullptr)
         return false;
-    g_ToolTipSingleton->ReadHover(out);
+    s_ToolTipSingleton->ReadHover(out);
     return true;
 }
 
@@ -546,31 +546,31 @@ void ToolTipHoverInfo::Reset()
 // Retail: 0x004be2b0
 void NNToolTipTickGlobal(double deltaSeconds)
 {
-    if (g_ToolTipSingleton == nullptr)
+    if (s_ToolTipSingleton == nullptr)
         return;
-    g_ToolTipSingleton->TickToolTip(deltaSeconds);
+    s_ToolTipSingleton->TickToolTip(deltaSeconds);
 }
 
 // Retail: 0x004be390
 void NNToolTipHideGlobal()
 {
-    if (g_ToolTipSingleton == nullptr)
+    if (s_ToolTipSingleton == nullptr)
         return;
-    g_ToolTipSingleton->HideNow();
+    s_ToolTipSingleton->HideNow();
 }
 
 // Retail: 0x004be2d0
 bool NNToolTipWasFedThisFrame()
 {
     // The singleton's m_FedThisFrame, false without one.
-    if (g_ToolTipSingleton == nullptr)
+    if (s_ToolTipSingleton == nullptr)
         return false;
-    return g_ToolTipSingleton->BFedThisFrame() != 0;
+    return s_ToolTipSingleton->BFedThisFrame() != 0;
 }
 
 CNNToolTipControl* GetNNToolTipSingleton()
 {
-    return g_ToolTipSingleton;
+    return s_ToolTipSingleton;
 }
 
 CToolTipFactory g_ToolTipFactory("ToolTip");
@@ -580,7 +580,7 @@ CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
 {
     CNNToolTipControl* const tip = new CNNToolTipControl();
     tip->Flags &= ~WIN3D_VISIBLE;
-    g_ToolTipSingleton = tip;
+    s_ToolTipSingleton = tip;
     tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))
     {

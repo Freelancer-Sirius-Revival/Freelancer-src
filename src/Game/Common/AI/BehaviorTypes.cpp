@@ -61,8 +61,8 @@ namespace
     // array. Static zero-initialisation clears both ahead of every dynamic initialiser in this
     // translation unit.
     int const BEHAVIOR_REGISTRY_SIZE = 0x15;
-    int g_BehaviorCount;
-    CBehaviorTypeDesc* g_BehaviorRegistry[BEHAVIOR_REGISTRY_SIZE];
+    int s_BehaviorCount;
+    CBehaviorTypeDesc* s_BehaviorRegistry[BEHAVIOR_REGISTRY_SIZE];
 } // namespace
 
 class CBehaviorTypeDesc
@@ -77,8 +77,8 @@ public:
         memcpy(m_Name, inName, (size_t)length);
         m_Name[length] = '\0';
         m_NameLength = length;
-        g_BehaviorRegistry[m_TypeID] = this;
-        ++g_BehaviorCount;
+        s_BehaviorRegistry[m_TypeID] = this;
+        ++s_BehaviorCount;
     }
     // No virtual destructor: the descriptors are statics and are never deleted.
 
@@ -118,27 +118,27 @@ public:
 namespace
 {
     // In id order.
-    CBehaviorTypeDescImpl<CNullBehavior>             g_DescNull(BEHAVIOR_NULL, "NULL");
-    CBehaviorTypeDescImpl<CBuzzBehavior>             g_DescBuzz(BEHAVIOR_BUZZ, "Buzz");
-    CBehaviorTypeDescImpl<CGotoBehavior>             g_DescGoto(BEHAVIOR_GOTO, "Goto");
-    CBehaviorTypeDescImpl<CTrailBehavior>            g_DescTrail(BEHAVIOR_TRAIL, "Trail");
-    CBehaviorTypeDescImpl<CFleeBehavior>             g_DescFlee(BEHAVIOR_FLEE, "Flee");
-    CBehaviorTypeDescImpl<CEvadeBehavior>            g_DescEvade(BEHAVIOR_EVADE, "Evade");
-    CBehaviorTypeDescImpl<CIdleBehavior>             g_DescIdle(BEHAVIOR_IDLE, "Idle");
-    CBehaviorTypeDescImpl<CDockBehavior>             g_DescDock(BEHAVIOR_DOCK, "Dock");
-    CBehaviorTypeDescImpl<CLaunchBehavior>           g_DescLaunch(BEHAVIOR_LAUNCH, "Launch");
-    CBehaviorTypeDescImpl<CInstantTradeLaneBehavior> g_DescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane");
-    CBehaviorTypeDescImpl<CFormationBehavior>        g_DescFormation(BEHAVIOR_FORMATION, "Formation");
-    CBehaviorTypeDescImpl<CLargeShipBehavior>        g_DescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");
-    CBehaviorTypeDescImpl<CCruiseBehavior>           g_DescCruise(BEHAVIOR_CRUISE, "Cruise");
-    CBehaviorTypeDescImpl<CStrafeBehavior>           g_DescStrafe(BEHAVIOR_STRAFE, "Strafe");
-    CBehaviorTypeDescImpl<CGuideBehavior>            g_DescGuide(BEHAVIOR_GUIDE, "Guide");
-    CBehaviorTypeDescImpl<CFaceBehavior>             g_DescFace(BEHAVIOR_FACE, "Face");
-    CBehaviorTypeDescImpl<CLootBehavior>             g_DescLoot(BEHAVIOR_LOOT, "Loot");
-    CBehaviorTypeDescImpl<CFollowBehavior>           g_DescFollow(BEHAVIOR_FOLLOW, "Follow");
-    CBehaviorTypeDescImpl<CDrasticEvadeBehavior>     g_DescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade");
-    CBehaviorTypeDescImpl<CFreeFlightBehavior>       g_DescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");
-    CBehaviorTypeDescImpl<CDelayBehavior>            g_DescDelay(BEHAVIOR_DELAY, "Delay");
+    CBehaviorTypeDescImpl<CNullBehavior>             s_DescNull(BEHAVIOR_NULL, "NULL");
+    CBehaviorTypeDescImpl<CBuzzBehavior>             s_DescBuzz(BEHAVIOR_BUZZ, "Buzz");
+    CBehaviorTypeDescImpl<CGotoBehavior>             s_DescGoto(BEHAVIOR_GOTO, "Goto");
+    CBehaviorTypeDescImpl<CTrailBehavior>            s_DescTrail(BEHAVIOR_TRAIL, "Trail");
+    CBehaviorTypeDescImpl<CFleeBehavior>             s_DescFlee(BEHAVIOR_FLEE, "Flee");
+    CBehaviorTypeDescImpl<CEvadeBehavior>            s_DescEvade(BEHAVIOR_EVADE, "Evade");
+    CBehaviorTypeDescImpl<CIdleBehavior>             s_DescIdle(BEHAVIOR_IDLE, "Idle");
+    CBehaviorTypeDescImpl<CDockBehavior>             s_DescDock(BEHAVIOR_DOCK, "Dock");
+    CBehaviorTypeDescImpl<CLaunchBehavior>           s_DescLaunch(BEHAVIOR_LAUNCH, "Launch");
+    CBehaviorTypeDescImpl<CInstantTradeLaneBehavior> s_DescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane");
+    CBehaviorTypeDescImpl<CFormationBehavior>        s_DescFormation(BEHAVIOR_FORMATION, "Formation");
+    CBehaviorTypeDescImpl<CLargeShipBehavior>        s_DescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");
+    CBehaviorTypeDescImpl<CCruiseBehavior>           s_DescCruise(BEHAVIOR_CRUISE, "Cruise");
+    CBehaviorTypeDescImpl<CStrafeBehavior>           s_DescStrafe(BEHAVIOR_STRAFE, "Strafe");
+    CBehaviorTypeDescImpl<CGuideBehavior>            s_DescGuide(BEHAVIOR_GUIDE, "Guide");
+    CBehaviorTypeDescImpl<CFaceBehavior>             s_DescFace(BEHAVIOR_FACE, "Face");
+    CBehaviorTypeDescImpl<CLootBehavior>             s_DescLoot(BEHAVIOR_LOOT, "Loot");
+    CBehaviorTypeDescImpl<CFollowBehavior>           s_DescFollow(BEHAVIOR_FOLLOW, "Follow");
+    CBehaviorTypeDescImpl<CDrasticEvadeBehavior>     s_DescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade");
+    CBehaviorTypeDescImpl<CFreeFlightBehavior>       s_DescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");
+    CBehaviorTypeDescImpl<CDelayBehavior>            s_DescDelay(BEHAVIOR_DELAY, "Delay");
 } // namespace
 
 // The game passes GetBehaviorName and CreateBehavior ids 0..20 (IBehaviorManager's
@@ -150,9 +150,9 @@ int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
 {
     // The count is re-read every pass; no null test on the entry; the entry's name goes first
     // to the compare.
-    for (int i = 0; i < g_BehaviorCount; ++i)
+    for (int i = 0; i < s_BehaviorCount; ++i)
     {
-        if (CallDacomStricmp(g_BehaviorRegistry[i]->GetName(), name) == 0)
+        if (CallDacomStricmp(s_BehaviorRegistry[i]->GetName(), name) == 0)
             return i;
     }
     return BEHAVIOR_NONE;
@@ -166,7 +166,7 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
     // An id outside the registry names no behavior.
     if (id < 0 || id >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
-    CBehaviorTypeDesc* desc = g_BehaviorRegistry[id];
+    CBehaviorTypeDesc* desc = s_BehaviorRegistry[id];
     if (desc == nullptr)
         return nullptr;
     return desc->GetName();
@@ -178,7 +178,7 @@ CBehavior* __cdecl CreateBehavior(int typeID)
     // An id outside the registry creates no behavior.
     if (typeID < 0 || typeID >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
-    CBehaviorTypeDesc* desc = g_BehaviorRegistry[typeID];
+    CBehaviorTypeDesc* desc = s_BehaviorRegistry[typeID];
     if (desc == nullptr)
         return nullptr;
     return desc->CreateBehavior();

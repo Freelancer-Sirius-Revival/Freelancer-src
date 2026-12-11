@@ -71,7 +71,7 @@ CWin3D* g_WinDebugRoot = nullptr;
 // Types and helpers local to this file.
 namespace
 {
-    const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
+    const char MAIN_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
 
     // Whether the [Startup] movies of freelancer.ini play ([Startup] play_movies).
     bool s_PlayStartupMovies = false;
@@ -333,49 +333,49 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     if (DALib::g_DataFileSystem == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", g_MainCppPath,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", MAIN_CPP_PATH,
               0x2f8, g_Display.DataPath.Text);
         return false;
     }
     if (DALib::g_Hardpoint == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x2fd,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x2fd,
               "IHardpoint");
         return false;
     }
     if (DALib::g_Renderer == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x302,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x302,
               "IRenderer");
         return false;
     }
     if (DALib::g_TextureLib == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x307,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x307,
               "ITextureLibrary");
         return false;
     }
     if (DALib::g_MaterialLib == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x30c,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x30c,
               "IMaterialLibrary");
         return false;
     }
     if (DALib::g_VertexBuffer == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x311,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x311,
               "IVertexBufferManager");
         return false;
     }
     if (DALib::g_Alchemy == nullptr)
     {
         // Reported, not fatal.
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x316,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x316,
               "IAlchemy");
     }
     if (DALib::g_MaterialBatcher == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x31b,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x31b,
               Iids::g_MaterialBatcher2);
         return false;
     }
@@ -490,7 +490,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // A stack Image shows the picture for two frames, then drops its BigImage. The object
     // itself lives to the end of the function.
     CUIImage splash;
-    Win3DSetViewport(nullptr, g_MainCppPath, 0x3a4);
+    Win3DSetViewport(nullptr, MAIN_CPP_PATH, 0x3a4);
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (splash.Load(splashPath))
     {
@@ -518,7 +518,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     srand(timeGetTime());
     if (CreateID("Freelancer") == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_MainCppPath, 0x3d1,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", MAIN_CPP_PATH, 0x3d1,
               "Failed to initialize global ID maker instance.\n");
         return false;
     }
@@ -532,7 +532,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
         return false;
     if (configResult != 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_MainCppPath, 0x3e1,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", MAIN_CPP_PATH, 0x3e1,
               "Config::startup() failed.\n");
         return false;
     }

@@ -57,12 +57,10 @@ CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 // Helpers local to this file.
 namespace
 {
-    char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const g_CloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const g_UnfriendlyBarMesh[] =
-        "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
-    char const g_FriendlyBarMesh[] =
-        "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
+    char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
+    char const FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
     // Outside single player the worth row is shown (the next-level row stays hidden).
     bool s_ShowWorthInMultiplayer = true;
@@ -93,12 +91,12 @@ namespace
         return stat == 2 || (stat == 1 && !s_ShowWorthInMultiplayer);
     }
 
-    wchar_t const g_IntFormat[] = L"%d";
-    wchar_t const g_TimeFormat[] = L"%.02d:%.02d:%.02d";
+    wchar_t const INT_FORMAT[] = L"%d";
+    wchar_t const TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
 
     // Create's heading table: the ids of each statistic, 1 for a
     // gap of 0.015, 0 ends it.
-    unsigned const g_HeadingIDs[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
+    unsigned const HEADING_IDS[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
                                       0x648, 0x649, 1,     0x64a, 0x64c, 0x64d, 0x64e, 0};
 
     // The "%d" line every statistic of OnPlayerStats writes.
@@ -109,7 +107,7 @@ namespace
 
     void SetIntText(CWinControl* control, int value)
     {
-        _swprintf(g_NNTextScratchB, g_IntFormat, value);
+        _swprintf(g_NNTextScratchB, INT_FORMAT, value);
         SetScratchText(control);
     }
 
@@ -209,13 +207,13 @@ CNNPlayerInfo::~CNNPlayerInfo()
 // Retail: 0x004a78c0
 bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 {
-    SetMesh(g_InfoWindowMesh, 0);
+    SetMesh(INFO_WINDOW_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
         Vector const position = {0.405f, 0.239f, 0.0f};
         Vector const half = {0.018f, 0.018f, 0.0f};
-        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", g_CloseButtonMesh, nullptr,
+        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", CLOSE_BUTTON_MESH, nullptr,
                                           "ui_select_item", nullptr, &position, nullptr, &half, 0, 0,
                                           0, 0, IDS_TIP_CLOSE, 0, 0);
     }
@@ -299,7 +297,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         sprintf(controlName,"PlayerInfoUnfriendlyBar%d", row);
         {
             Vector const position = {-0.292f, barY, 0.0f};
-            m_UnfriendlyBars[row] = CreateStaticControl(controlName,g_UnfriendlyBarMesh, &position, nullptr,
+            m_UnfriendlyBars[row] = CreateStaticControl(controlName,UNFRIENDLY_BAR_MESH, &position, nullptr,
                                                       &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
         // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
@@ -313,7 +311,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         sprintf(controlName,"PlayerInfofriendlyBar%d", row);
         {
             Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
-            m_FriendlyBars[row] = CreateStaticControl(controlName,g_FriendlyBarMesh, &position, nullptr,
+            m_FriendlyBars[row] = CreateStaticControl(controlName,FRIENDLY_BAR_MESH, &position, nullptr,
                                                     &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
         m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
@@ -331,7 +329,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     float y = 0.0f;
     int pair = 0;
     unsigned tableIndex = 0;
-    unsigned ids = g_HeadingIDs[0];
+    unsigned ids = HEADING_IDS[0];
     while (ids != 0)
     {
         if (ids == 1)
@@ -368,7 +366,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             ++pair;
         }
         ++tableIndex;
-        ids = g_HeadingIDs[tableIndex];
+        ids = HEADING_IDS[tableIndex];
     }
 
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
@@ -609,7 +607,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         int const totalMinutes = totalSeconds / 60;
         int const minutes = totalMinutes % 60;
         int const hours = totalMinutes / 60;
-        _swprintf(g_NNTextScratchB, g_TimeFormat, hours, minutes, seconds);
+        _swprintf(g_NNTextScratchB, TIME_FORMAT, hours, minutes, seconds);
         SetScratchText(m_StatValues[5]);
     }
 

@@ -36,10 +36,10 @@ namespace
         }
     };
 
-    GunClockInitializer g_GunClockInitializer;
+    GunClockInitializer s_GunClockInitializer;
 
     // The event-log types by HRESULT severity: success, informational, warning, error.
-    const WORD g_GunEventTypes[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
+    const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
 
     // DirectPlay's DPNERR_USERCANCEL, the result of a session the library closes itself.
@@ -356,7 +356,7 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
     if (eventLog == nullptr)
         return;
     const char* strings[2] = {first, second};
-    ReportEventA(eventLog, g_GunEventTypes[eventID >> 30], 0, eventID, nullptr, 2, 0, strings, nullptr);
+    ReportEventA(eventLog, GUN_EVENT_TYPES[eventID >> 30], 0, eventID, nullptr, 2, 0, strings, nullptr);
     DeregisterEventSource(eventLog);
 }
 

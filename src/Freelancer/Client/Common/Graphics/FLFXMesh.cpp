@@ -42,7 +42,7 @@ namespace
             }
         }
     };
-    FXMeshFactoryAtExit g_FXMeshFactoryAtExit;
+    FXMeshFactoryAtExit s_FXMeshFactoryAtExit;
 
     // FXMeshPathFormat's destination: a length and 32 characters.
     struct FXMeshPath
@@ -51,11 +51,11 @@ namespace
         char Text[32];
     };
 
-    char const g_FXMeshPathFormat[] = "fx\\misc\\%s.3db";
+    char const FX_MESH_PATH_FORMAT[] = "fx\\misc\\%s.3db";
 
     // The longest mesh name whose path, with its terminator, fits the 32 characters of
     // FXMeshPathFormat's buffer: 19.
-    const size_t FX_MESH_NAME_MAX = sizeof(FXMeshPath::Text) - (sizeof(g_FXMeshPathFormat) - 2);
+    const size_t FX_MESH_NAME_MAX = sizeof(FXMeshPath::Text) - (sizeof(FX_MESH_PATH_FORMAT) - 2);
 
     // CreateMesh loads the mesh the appearance names ([Fixes] effect_mesh_name); off, it
     // formats the path with a null name, and every load fails.
@@ -309,7 +309,7 @@ namespace
             char const* name = static_cast<char const*>(meshName);
             if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
                 name = nullptr;
-            FXMeshPathFormat(&path, g_FXMeshPathFormat, name);
+            FXMeshPathFormat(&path, FX_MESH_PATH_FORMAT, name);
 
             // CMeshHolder::Load resolves the file's material library before it creates the mesh
             // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
@@ -329,7 +329,7 @@ namespace
         // As in the original, "fx\misc\%s.3db" is formatted with the empty path object itself
         // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
         // always "(null)".
-        FXMeshPathFormat(&path, g_FXMeshPathFormat, path);
+        FXMeshPathFormat(&path, FX_MESH_PATH_FORMAT, path);
 
         // The load fails on every call; it returns 0 with *out untouched, and the new mesh is
         // released.

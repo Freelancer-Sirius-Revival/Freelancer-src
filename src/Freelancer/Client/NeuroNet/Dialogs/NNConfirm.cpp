@@ -25,8 +25,8 @@ CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 // Constants local to this file.
 namespace
 {
-    char const g_ConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
-    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
+    char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    char const NN_LOAD_SAVE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
 } // namespace
 
 CNNConfirm::CNNConfirm()
@@ -60,7 +60,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
-    m_Frame = CreateStaticControl("Confirm_deleteBox", g_ConfirmFrameMesh, &framePosition, nullptr,
+    m_Frame = CreateStaticControl("Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr,
                                 &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     float const ROW_OFFSET_Y = 0.05f;
@@ -149,7 +149,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
             Answer(0);
             return 0;
         }
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x5af,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x5af,
               "Invalid button in confirmation dialog\n");
         return 0;
     }

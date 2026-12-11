@@ -16,9 +16,9 @@
 // Variables local to this file.
 namespace {
 // Raw lazy cache: Shutdown does not clear it or add another owning reference.
-CPacketFactory* g_RemotePacketFactory = nullptr;
+CPacketFactory* s_RemotePacketFactory = nullptr;
 // A distinct private global in each Remote DLL, as in both retail images.
-std::map<unsigned int, RPCWireStats> g_RemoteWireStats;
+std::map<unsigned int, RPCWireStats> s_RemoteWireStats;
 } // namespace
 
 CRPCRefObject::~CRPCRefObject() {}
@@ -56,10 +56,10 @@ unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, u
 // Access alone does not register any packet types or add a reference.
 // Retail: 0x06be12a0
 CPacketFactory* RPCGetRemotePacketFactory() {
-    if (g_RemotePacketFactory == nullptr) {
-        g_RemotePacketFactory = new (std::nothrow) CPacketFactory;
+    if (s_RemotePacketFactory == nullptr) {
+        s_RemotePacketFactory = new (std::nothrow) CPacketFactory;
     }
-    return g_RemotePacketFactory;
+    return s_RemotePacketFactory;
 }
 
 CPacketFactory::CPacketFactory() {
@@ -103,7 +103,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
 }
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID) {
-    return &g_RemoteWireStats[packetID];
+    return &s_RemoteWireStats[packetID];
 }
 
 void CPacketFactory::DumpStats(const char* name) const {

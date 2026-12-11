@@ -19,7 +19,7 @@
 // Helpers local to this file.
 namespace
 {
-    const char g_LoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadout.cpp";
+    const char LOADOUT_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Loadout.cpp";
 
     // ReadEquipLine / ReadCargoLine: MSVCRT atoi of the token; when that is 0, CreateID of it
     // (through the identity Archetype::GetAsteroidID). No null or empty test.
@@ -65,7 +65,7 @@ namespace
 namespace
 {
     // The loadout table, each Loadout::Map held by value.
-    std::map<unsigned, Loadout::Map> g_Loadouts;
+    std::map<unsigned, Loadout::Map> s_Loadouts;
 } // namespace
 
 // Equipped, count 1, arch, hardpoint (internal when empty), health.
@@ -134,7 +134,7 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 int __cdecl Loadout::Load(char const* path, bool reload)
 {
     (void)reload;
-    size_t const saved = g_Loadouts.size();
+    size_t const saved = s_Loadouts.size();
 
     INIReader reader;
     if (reader.Open(path, false))
@@ -156,7 +156,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     Loadout::Map fresh;
                     fresh.NicknameID = 0;
                     std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
-                        g_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
+                        s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
                     current = &inserted.first->second;
                     current->NicknameID = nicknameID;
                     if (!inserted.second)
@@ -174,7 +174,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
                               "is left out\n",
-                              g_LoadoutSource, __LINE__, reader.GetFileName(), reader.GetName());
+                              LOADOUT_SOURCE, __LINE__, reader.GetFileName(), reader.GetName());
                     }
                 }
                 else if (reader.IsValue("equip"))
@@ -201,25 +201,25 @@ int __cdecl Loadout::Load(char const* path, bool reload)
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", g_LoadoutSource,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", LOADOUT_SOURCE,
               0xb3, path);
     }
 
-    return (int)(g_Loadouts.size() - saved);
+    return (int)(s_Loadouts.size() - saved);
 }
 
 // Destroys every Map in place.
 // Retail: 0x06311ab0
 void __cdecl Loadout::Free()
 {
-    g_Loadouts.clear();
+    s_Loadouts.clear();
 }
 
 // Retail: 0x06311580
 Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
 {
-    std::map<unsigned, Loadout::Map>::iterator found = g_Loadouts.find(id);
-    if (found == g_Loadouts.end())
+    std::map<unsigned, Loadout::Map>::iterator found = s_Loadouts.find(id);
+    if (found == s_Loadouts.end())
         return nullptr;
     return &found->second;
 }

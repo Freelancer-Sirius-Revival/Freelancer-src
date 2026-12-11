@@ -11,8 +11,8 @@
 // Variables local to this file.
 namespace
 {
-    double g_ToolbarLastTick = 0.0; // written only by IMEUI_RenderToolbar
-    unsigned g_ToolbarPhase = 0;
+    double s_ToolbarLastTick = 0.0; // written only by IMEUI_RenderToolbar
+    unsigned s_ToolbarPhase = 0;
 } // namespace
 
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
@@ -58,17 +58,17 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     if (active)
     {
         // <= or unordered skips; greater advances exactly once, without catch-up.
-        if ((double)GetTickCount() - g_ToolbarLastTick > 250.0)
+        if ((double)GetTickCount() - s_ToolbarLastTick > 250.0)
         {
-            ++g_ToolbarPhase;
-            g_ToolbarLastTick = (double)GetTickCount();
-            if (g_ToolbarPhase > 13) g_ToolbarPhase = 0;
+            ++s_ToolbarPhase;
+            s_ToolbarLastTick = (double)GetTickCount();
+            if (s_ToolbarPhase > 13) s_ToolbarPhase = 0;
         }
     }
-    else g_ToolbarPhase = 0;
+    else s_ToolbarPhase = 0;
 
     const float angleStep = 0.4487989246845245361328125f; // 2*pi/14
-    unsigned step = active ? g_ToolbarPhase : 0;
+    unsigned step = active ? s_ToolbarPhase : 0;
     for (unsigned index = 1; index < 16; ++index, ++step)
     {
         const double angle = (double)step * angleStep;

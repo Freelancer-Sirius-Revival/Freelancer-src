@@ -2335,7 +2335,7 @@ namespace
 {
     // The good-deal icons FillItemRow indexes with the market verdict (0..2 selling to the
     // dealer, 3..5 buying from it).
-    char const* const g_NNGoodDealIcons[6] = {
+    char const* const NN_GOOD_DEAL_ICONS[6] = {
         "Interface\\NeuroNet\\Inventory\\INV_green_circle.3db",
         "Interface\\NeuroNet\\Inventory\\INV_red_circle.3db",
         "Interface\\NeuroNet\\Inventory\\INV_yellow_circle.3db",
@@ -2671,12 +2671,12 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                     }
                 }
             }
-            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_NNGoodDealIcons[iconIndex]), 0);
+            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
             m_ItemGoodDeal[row]->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
             if (transfer != 0)
             {
                 m_TransferItemGoodDeal->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
-                m_TransferItemGoodDeal->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_NNGoodDealIcons[iconIndex]), 0);
+                m_TransferItemGoodDeal->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
             }
         }
 
@@ -3285,7 +3285,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 namespace
 {
     // The info-card text of an empty hardpoint row, by ShipViewHPEntry::Class.
-    unsigned const g_NNHPClassInfoIDs[10] = {
+    unsigned const NN_HP_CLASS_INFO_IDS[10] = {
         0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
     };
 
@@ -3744,7 +3744,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
     else if (!allModes && m_SelectedIndex != -1)
     {
         if (selectedHPClass != -1)
-            ShowInfoCard(0, g_NNHPClassInfoIDs[selectedHPClass]);
+            ShowInfoCard(0, NN_HP_CLASS_INFO_IDS[selectedHPClass]);
         else if (firstSelected != nullptr)
             ShowInfoCard(firstSelected->ArchID, 0);
         else
@@ -3869,7 +3869,6 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
         created = true;
     }
 
-    // {-0.64, 0.33, -1.288}.
     Vector const panelOrigin = {-0.64f, 0.33f,
                                 -1.288f};
     NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);

@@ -16,23 +16,23 @@ namespace
 {
     // The entity texts; the original keeps the same strings in two places, one for GunXMLEscape
     // and one for GunXMLEscapeTree.
-    const wchar_t g_EntityQuot[] = L"&quot;";
-    const wchar_t g_EntityAmp[] = L"&amp;";
-    const wchar_t g_EntityLt[] = L"&lt;";
-    const wchar_t g_EntityGt[] = L"&gt;";
+    const wchar_t ENTITY_QUOT[] = L"&quot;";
+    const wchar_t ENTITY_AMP[] = L"&amp;";
+    const wchar_t ENTITY_LT[] = L"&lt;";
+    const wchar_t ENTITY_GT[] = L"&gt;";
 
     const wchar_t* EntityOf(wchar_t character)
     {
         switch (character)
         {
         case L'"':
-            return g_EntityQuot;
+            return ENTITY_QUOT;
         case L'&':
-            return g_EntityAmp;
+            return ENTITY_AMP;
         case L'<':
-            return g_EntityLt;
+            return ENTITY_LT;
         case L'>':
-            return g_EntityGt;
+            return ENTITY_GT;
         default:
             return nullptr;
         }

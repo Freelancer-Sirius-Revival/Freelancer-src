@@ -18,7 +18,7 @@ namespace
 {
     // The encoder indexes it with `i & 3`, so only "Gene" is ever reachable; the whole
     // literal is kept as the original has it.
-    char const* const g_FLS1KeyString =
+    char const* const FLS1_KEY_STRING =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
 
     // RewriteEncoded replaces the plain text save with its FLS1 form ([Saves]
@@ -42,8 +42,7 @@ void Server_FLS1Transform(char* data, int length) {
         return;
 
     for (int i = 0; i < length; ++i) {
-        unsigned char const keyByte =
-            (unsigned char)g_FLS1KeyString[i & 3];
+        unsigned char const keyByte = (unsigned char)FLS1_KEY_STRING[i & 3];
         // 8-bit add that wraps; the forced top bit keeps the mask non-zero.
         unsigned char const mask = (unsigned char)(
             (unsigned char)(keyByte + (unsigned char)i) | 0x80u);

@@ -36,8 +36,8 @@ namespace
     constexpr unsigned char TGA_COLOUR_MAPPED = 1;
     constexpr unsigned char TGA_GREYSCALE = 3;
 
-    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
-    char const g_BigImageFailed[] = "Failed to create a BigImage from an image source!\n";
+    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
     // Sets one render state and puts the saved value back when destroyed. CUIImage::Draw builds
     // seven; they are destroyed in reverse order.
@@ -71,9 +71,9 @@ namespace
         int Type;
         int Value;
     };
-    TextureStageSetting const g_ImageStage0[] = {
+    TextureStageSetting const IMAGE_STAGE0[] = {
         {1, 4}, {2, 2}, {3, 0}, {4, 4}, {5, 2}, {6, 0}, {0, 0}};
-    TextureStageSetting const g_ImageStage1[] = {
+    TextureStageSetting const IMAGE_STAGE1[] = {
         {1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
     // A file mapped into memory through an IFileSystem; CUIImage::LoadTGA keeps one on the
@@ -323,7 +323,7 @@ bool CUIImage::LoadBmp(char const* path)
             }
             else
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_IntroCpp, 0x1ab, g_BigImageFailed);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x1ab, BIG_IMAGE_FAILED);
                 result = false;
             }
         }
@@ -415,8 +415,8 @@ bool CUIImage::LoadTGA(char const* path)
                 }
                 else
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_IntroCpp, 0x1ff,
-                          g_BigImageFailed);
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x1ff,
+                          BIG_IMAGE_FAILED);
                 }
             }
         }
@@ -431,12 +431,12 @@ bool CUIImage::LoadTGA(char const* path)
 // Variables local to this file.
 namespace
 {
-    int g_ImageWidescreenAlign = 0;
+    int s_ImageWidescreenAlign = 0;
 } // namespace
 
 void ImageSetWidescreenAlign(int side)
 {
-    g_ImageWidescreenAlign = side;
+    s_ImageWidescreenAlign = side;
 }
 
 // Retail: 0x00565a10
@@ -459,10 +459,10 @@ void CUIImage::Draw()
 
     // The two stage tables are not restored.
     IRenderPipeline* pipeline = DALib::g_Pipeline;
-    for (TextureStageSetting const* setting = g_ImageStage0; setting->Type != 0; ++setting)
+    for (TextureStageSetting const* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(0, setting->Type, setting->Value);
     pipeline = DALib::g_Pipeline;
-    for (TextureStageSetting const* setting = g_ImageStage1; setting->Type != 0; ++setting)
+    for (TextureStageSetting const* setting = IMAGE_STAGE1; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
@@ -471,9 +471,9 @@ void CUIImage::Draw()
     // it over the whole surface: left 0, top = height, right = width, bottom 0.
     LONG const imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
     LONG const spare = (LONG)g_RenderSurfaceWidth - imageWidth;
-    if (g_ImageWidescreenAlign < 0)
+    if (s_ImageWidescreenAlign < 0)
         dest.left = 0;
-    else if (g_ImageWidescreenAlign > 0)
+    else if (s_ImageWidescreenAlign > 0)
         dest.left = spare;
     else
         dest.left = spare / 2;

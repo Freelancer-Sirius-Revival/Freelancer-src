@@ -125,9 +125,9 @@ namespace
 {
     // Both events come from static initialisers, client first: manual reset, initially
     // signalled. Nothing closes them.
-    HANDLE g_RunPermissionClientEvent =
+    HANDLE s_RunPermissionClientEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerClientCanRunEvent");
-    HANDLE g_RunPermissionServerEvent =
+    HANDLE s_RunPermissionServerEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerServerCanRunEvent");
 
     unsigned long const CLIENT_RUN_TIMEOUT_MS = 0x1388;   // 5000
@@ -137,30 +137,30 @@ namespace
 // Retail: 0x0631d9b0
 void __cdecl WaitForClientRunPermission()
 {
-    ResetEvent(g_RunPermissionServerEvent);
-    if (WaitForSingleObject(g_RunPermissionClientEvent, CLIENT_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
-        SetEvent(g_RunPermissionClientEvent);
+    ResetEvent(s_RunPermissionServerEvent);
+    if (WaitForSingleObject(s_RunPermissionClientEvent, CLIENT_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
+        SetEvent(s_RunPermissionClientEvent);
 }
 
 // The mirror image of WaitForClientRunPermission, with the shorter budget.
 // Retail: 0x0631d9f0
 void __cdecl WaitForServerRunPermission()
 {
-    ResetEvent(g_RunPermissionClientEvent);
-    if (WaitForSingleObject(g_RunPermissionServerEvent, SERVER_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
-        SetEvent(g_RunPermissionServerEvent);
+    ResetEvent(s_RunPermissionClientEvent);
+    if (WaitForSingleObject(s_RunPermissionServerEvent, SERVER_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
+        SetEvent(s_RunPermissionServerEvent);
 }
 
 // Retail: 0x0631da30
 void __cdecl GiveClientRunPermission()
 {
-    SetEvent(g_RunPermissionClientEvent);
+    SetEvent(s_RunPermissionClientEvent);
 }
 
 // Retail: 0x0631da40
 void __cdecl GiveServerRunPermission()
 {
-    SetEvent(g_RunPermissionServerEvent);
+    SetEvent(s_RunPermissionServerEvent);
 }
 
 // Waits on one object but keeps the message queue moving. WM_QUIT stops the wait and reports a
@@ -224,14 +224,14 @@ namespace
         return strtoul(buf, nullptr, 16);
     }
 
-    char const g_NullGUIDText[] = "{00000000-0000-0000-0000-000000000000}";
+    char const NULL_GUID_TEXT[] = "{00000000-0000-0000-0000-000000000000}";
 } // namespace
 
 // Variables local to this file.
 namespace
 {
     // One shared buffer that every FiletimeToWstring call overwrites.
-    wchar_t g_FileTimeText[0x100];
+    wchar_t s_FileTimeText[0x100];
 } // namespace
 
 // Retail: 0x06303360
@@ -240,8 +240,8 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
     if (time.dwHighDateTime == 0 && time.dwLowDateTime == 0)
     {
         // A zero FILETIME is the empty string, not "01/01/1601".
-        wcscpy(g_FileTimeText, L"");
-        return g_FileTimeText;
+        wcscpy(s_FileTimeText, L"");
+        return s_FileTimeText;
     }
 
     SYSTEMTIME local;
@@ -259,10 +259,10 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
     wchar_t wideDate[0x40];
     mbstowcs(wideDate, dateText, 0x40);
 
-    wcscpy(g_FileTimeText, wideDate);
-    wcscat(g_FileTimeText, L" ");
-    wcscat(g_FileTimeText, wideTime);
-    return g_FileTimeText;
+    wcscpy(s_FileTimeText, wideDate);
+    wcscat(s_FileTimeText, L" ");
+    wcscat(s_FileTimeText, wideTime);
+    return s_FileTimeText;
 }
 
 // The empty string takes the hex path too, where the first sscanf fails and only the
@@ -326,7 +326,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     while (*cursor != '\0' && *cursor != '{')
         cursor += 1;
 
-    if (strncmp(text, g_NullGUIDText, strlen(g_NullGUIDText)) == 0)
+    if (strncmp(text, NULL_GUID_TEXT, strlen(NULL_GUID_TEXT)) == 0)
     {
         out->Data1 = 0;
         out->Data2 = 0;
@@ -786,13 +786,13 @@ void __cdecl DebugPrint(char const* format, ...)
 // Helpers local to this file.
 namespace
 {
-    const char g_CmnMiscSource[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
+    const char CMN_MISC_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
     const unsigned long PATH_CHARS = 0x104;
 
     // The static buffer GetFullFilename returns.
-    char g_FullFilename[PATH_CHARS];
+    char s_FullFilename[PATH_CHARS];
 
-    bool g_IsMPServer = false;
+    bool s_IsMPServer = false;
 
     // The folder in the user's Pictures folder that GetScreenShotPath returns.
     char s_ScreenshotFolder[0x20] = "FreelancerShots";
@@ -906,12 +906,12 @@ void __cdecl SetMultiPlayer(bool multiPlayer)
 
 bool __cdecl IsMPServer()
 {
-    return g_IsMPServer;
+    return s_IsMPServer;
 }
 
 void __cdecl SetIsMPServer(bool isMPServer)
 {
-    g_IsMPServer = isMPServer;
+    s_IsMPServer = isMPServer;
     if (isMPServer) {
         g_SinglePlayer = false;
     }
@@ -975,8 +975,8 @@ char const* __cdecl GetFullFilename(char const* relOrAbs)
     char joined[PATH_CHARS];
     CallIfsGetRootPath(filesys, rootDir, PATH_CHARS);
     _makepath(joined, nullptr, rootDir, relOrAbs, nullptr);
-    _fullpath(g_FullFilename, joined, PATH_CHARS);
-    return g_FullFilename;
+    _fullpath(s_FullFilename, joined, PATH_CHARS);
+    return s_FullFilename;
 }
 
 // Retail: 0x06302f10
@@ -1028,7 +1028,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
 
     if (*out == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not load file %s\n", g_CmnMiscSource, 0xd8,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not load file %s\n", CMN_MISC_SOURCE, 0xd8,
               path);
     }
 }

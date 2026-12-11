@@ -24,19 +24,19 @@ unsigned int g_ContentNextUniqueID = 1;
 namespace
 {
     // Starts at 1 and stores the inverse of the GCS clamp switch.
-    unsigned char g_ContentGcsClampDisabled = 1;
+    unsigned char s_ContentGcsClampDisabled = 1;
 } // namespace
 
 // Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte)
 {
-    g_ContentGcsClampDisabled = enabledByte == 0 ? 1 : 0;
+    s_ContentGcsClampDisabled = enabledByte == 0 ? 1 : 0;
 }
 
 // Retail: 0x06eeba20
 bool __cdecl ContentIsGcsClampEnabled()
 {
-    return g_ContentGcsClampDisabled == 0;
+    return s_ContentGcsClampDisabled == 0;
 }
 
 // Retail: 0x06f5cf60
@@ -87,7 +87,7 @@ namespace
 
     // CreateInstance compares the name case-insensitively against the entries in this order;
     // the first match wins. A failed new or an unknown name returns null.
-    FactoryEntry const g_Factories[] = {
+    FactoryEntry const FACTORIES[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },
         { "BaseSupport", &CreateBaseSupport },
@@ -113,7 +113,7 @@ namespace
         { "GenericMission", &CreateGenericMission },
     };
 
-    int const FACTORY_COUNT = sizeof(g_Factories) / sizeof(g_Factories[0]);
+    int const FACTORY_COUNT = sizeof(FACTORIES) / sizeof(FACTORIES[0]);
     static_assert(FACTORY_COUNT == 23, "retail CreateInstance has 23 names");
 } // namespace
 
@@ -122,9 +122,9 @@ IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void c
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)
     {
-        if (_stricmp(name, g_Factories[index].Name) == 0)
+        if (_stricmp(name, FACTORIES[index].Name) == 0)
         {
-            return g_Factories[index].Create(g_Factories[index].Name, controllerID, parms);
+            return FACTORIES[index].Create(FACTORIES[index].Name, controllerID, parms);
         }
     }
 

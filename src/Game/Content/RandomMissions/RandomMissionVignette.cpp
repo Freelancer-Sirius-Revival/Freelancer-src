@@ -88,11 +88,11 @@ namespace
 
     // The cookie counter of OnStateEvent's function-local statics; every cookie is the
     // counter's value the first time its code is reached, post-incremented.
-    unsigned int g_RmVignetteNextCookie = 0;
+    unsigned int s_RmVignetteNextCookie = 0;
 
     unsigned int RmNextVignetteCookie()
     {
-        return g_RmVignetteNextCookie++;
+        return s_RmVignetteNextCookie++;
     }
 
     // The three statics initialised on every entry of OnStateEvent, in this order.

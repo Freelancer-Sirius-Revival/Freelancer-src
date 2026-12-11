@@ -275,7 +275,7 @@ namespace
                                     (double)xform->rotation.e[2][1] * direction[1]);
     }
 
-    const char* const g_FdumpFileDeformablePart =
+    const char* const FDUMP_FILE_DEFORMABLE_PART =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePart.cpp";
 
     // Reuse a valid VB or recreate it at the descriptor capacity.
@@ -364,7 +364,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 vb->Listing.VertexBuffer, (unsigned int*)&vb->Listing.BaseVertex, &streamDesc, 0,
                 (unsigned int)m_PointIndexCount) < 0)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformablePart, 0x134,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_PART, 0x134,
                   "failed to copy deformable verts during update_verts");
             g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
             return 0;

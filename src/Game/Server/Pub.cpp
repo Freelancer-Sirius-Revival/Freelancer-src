@@ -51,7 +51,7 @@ namespace
 
     // The systems pub::System::EnumerateConnections has reported as having more connections
     // than a ConnectionEnumerator holds.
-    std::set<unsigned int> g_ReportedFullConnectionSystems;
+    std::set<unsigned int> s_ReportedFullConnectionSystems;
 } // namespace
 
 namespace pub {
@@ -316,7 +316,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
             continue;
         }
         if (enumerator.Count >= ConnectionEnumerator::CAPACITY) {
-            if (g_ReportedFullConnectionSystems.insert(systemID).second) {
+            if (s_ReportedFullConnectionSystems.insert(systemID).second) {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: System %s has more than %u jump gates and jump "
                       "holes; the ones past the %uth are left out of its connection list\n",

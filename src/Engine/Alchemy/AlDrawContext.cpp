@@ -35,9 +35,9 @@ namespace AlchemyImpl
         "MORE indices submitted to vertex buffer, than requested at lock";
     // The dynamic VB and IB capacity checks of AlDrawContext::Begin. As in the original,
     // the text names both overflow cases "vertices".
-    const char g_MsgMaxVerticesExceeded[] =
+    const char MSG_MAX_VERTICES_EXCEEDED[] =
         "Max Vertices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
-    const char g_MsgMaxIndicesExceeded[] =
+    const char MSG_MAX_INDICES_EXCEEDED[] =
         "Max Indices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
     const char g_MsgEndBeforeDraw[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
@@ -368,7 +368,7 @@ namespace AlchemyImpl
         if ((long)g_DrawMaxVertices < (long)verts)
         {
             char message[256];
-            _snprintf(message, sizeof(message), g_MsgMaxVerticesExceeded, verts,
+            _snprintf(message, sizeof(message), MSG_MAX_VERTICES_EXCEEDED, verts,
                       g_DrawMaxVertices);
             message[sizeof(message) - 1] = '\0';
             FdumpDrawContextError(0x76, message);
@@ -377,7 +377,7 @@ namespace AlchemyImpl
         if ((long)g_DrawMaxIndices < (long)indices)
         {
             char message[256];
-            _snprintf(message, sizeof(message), g_MsgMaxIndicesExceeded, indices,
+            _snprintf(message, sizeof(message), MSG_MAX_INDICES_EXCEEDED, indices,
                       g_DrawMaxIndices);
             message[sizeof(message) - 1] = '\0';
             FdumpDrawContextError(0x7D, message);

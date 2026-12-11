@@ -20,7 +20,7 @@ namespace
 {
     // Indexed by m_MissionNum. The CStory ctor writes s_NextMissionWorth into the indices of
     // STORY_WORTH_CHAPTERS; the rest stay zero.
-    float g_StoryRankThresholds[43] = {};
+    float s_StoryRankThresholds[43] = {};
 
     // The chapters after each story mission that has a worth to reach.
     constexpr int STORY_WORTH_CHAPTER_COUNT = 13;
@@ -65,10 +65,10 @@ namespace
     DecompExtended::Registration s_StoryKeysRegistration(STORY_KEYS);
 
     // CStory save and load share this process-wide flag.
-    unsigned char g_StoryDebugFlag = 0;
+    unsigned char s_StoryDebugFlag = 0;
 
     // The last campaign controller created by CStory.
-    unsigned int g_StoryMissionController = 0;
+    unsigned int s_StoryMissionController = 0;
 
 
     class CStory : public IDLL, public IStoryMissionEvents
@@ -106,7 +106,7 @@ namespace
         : m_ControllerID(*inControllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
-            g_StoryRankThresholds[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
+            s_StoryRankThresholds[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
 
         m_PlayerID = parms->PlayerID;
         m_MissionNum = 0;
@@ -143,7 +143,7 @@ namespace
         pub::Player::InspectCash(m_PlayerID, cash);
         pub::Player::GetAssetValue(m_PlayerID, assetValue);
         double const newWorth = (double)cash + (double)assetValue +
-                                (double)g_StoryRankThresholds[chapter];
+                                (double)s_StoryRankThresholds[chapter];
         m_DeltaWorth = (float)newWorth;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)newWorth);
     }
@@ -170,9 +170,9 @@ namespace
         CStoryMissionCreateParms createParms;
         createParms.PlayerID = m_PlayerID;
         createParms.StoryEvents = this;
-        g_StoryMissionController = pub::Controller::Create(
+        s_StoryMissionController = pub::Controller::Create(
             "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
-        pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
     }
 
     // Retail: 0x06ea6c70
@@ -281,9 +281,9 @@ namespace
             CStoryMissionCreateParms createParms;
             createParms.PlayerID = m_PlayerID;
             createParms.StoryEvents = this;
-            g_StoryMissionController = pub::Controller::Create(
+            s_StoryMissionController = pub::Controller::Create(
                 "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
-            pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+            pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
             break;
         }
         case 4:
@@ -345,7 +345,7 @@ namespace
             fprintf(file, "%s = %d\n", "MissionNum", m_MissionNum);
             fprintf(file, "%s = %f\n", "delta_worth", (double)m_DeltaWorth);
         }
-        fprintf(file, "%s = %d\n", "debug", g_StoryDebugFlag != 0 ? 1 : 0);
+        fprintf(file, "%s = %d\n", "debug", s_StoryDebugFlag != 0 ? 1 : 0);
     }
 
     // The original copies both values (m_MissionName, GenericMissionPath) with unbounded
@@ -383,7 +383,7 @@ namespace
                         }
                         createParms.PlayerID = m_PlayerID;
                         createParms.StoryEvents = this;
-                        g_StoryMissionController = pub::Controller::Create(
+                        s_StoryMissionController = pub::Controller::Create(
                             "Content.dll", m_MissionName, &createParms, pub::Controller::NORMAL);
                     }
                 }
@@ -395,13 +395,13 @@ namespace
                     {
                         missionPlayerState->SetMissionNumber((unsigned int)m_MissionNum, 0);
                     }
-                    if ((g_StoryMissionController & ID_VALUE_MASK) != 0)
+                    if ((s_StoryMissionController & ID_VALUE_MASK) != 0)
                     {
                         pub::Controller::PlayerLoadMessage loadMessage;
                         loadMessage.PlayerID = m_PlayerID;
                         loadMessage.Reader = reader;
-                        pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::PLAYER_LOAD, &loadMessage);
-                        pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+                        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::PLAYER_LOAD, &loadMessage);
+                        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
                     }
                 }
                 else if (reader->IsValue("delta_worth"))
@@ -415,7 +415,7 @@ namespace
                 }
                 else if (reader->IsValue("debug"))
                 {
-                    g_StoryDebugFlag = reader->GetValueBool(0) ? 1 : 0;
+                    s_StoryDebugFlag = reader->GetValueBool(0) ? 1 : 0;
                 }
             } while (reader->ReadValue());
         }

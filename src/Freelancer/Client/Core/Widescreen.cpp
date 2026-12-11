@@ -26,7 +26,7 @@ namespace
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
     // The original's five resolutions, as Create writes them.
-    int const g_PrefClassicResolutions[5][2] = {
+    int const PREF_CLASSIC_RESOLUTIONS[5][2] = {
         {0x320, 0x258}, {0x400, 0x300}, {0x480, 0x360}, {0x500, 0x3c0}, {0x640, 0x4b0}};
 
     bool HasResolution(std::vector<PrefVideoMode> const& list, int width, int height)
@@ -108,8 +108,8 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
     std::vector<PrefVideoMode> extra;
     for (int index = 0; index < 5 && !borderless; ++index)
     {
-        int const width = g_PrefClassicResolutions[index][0];
-        int const height = g_PrefClassicResolutions[index][1];
+        int const width = PREF_CLASSIC_RESOLUTIONS[index][0];
+        int const height = PREF_CLASSIC_RESOLUTIONS[index][1];
         if (windowed && !FitsWorkArea(width, height))
             continue;
         AddResolution(extra, width, height);

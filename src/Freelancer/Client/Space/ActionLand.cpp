@@ -20,13 +20,13 @@
 namespace
 {
     // The ship code's 3D math engine, acquired on first use at every site.
-    CI3DMathEngine* g_ShipMath = nullptr;
+    CI3DMathEngine* s_ShipMath = nullptr;
 
     CI3DMathEngine* ShipMath()
     {
-        if (g_ShipMath == nullptr)
-            g_ShipMath = Acquire3DMathEngine();
-        return g_ShipMath;
+        if (s_ShipMath == nullptr)
+            s_ShipMath = Acquire3DMathEngine();
+        return s_ShipMath;
     }
 
     // The eased fraction's cap.

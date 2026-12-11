@@ -70,7 +70,7 @@ namespace
             node->Fs->MapFileView((unsigned long)node->Mapping, 4, 0, 0, 0))));
     }
 
-    const char* const g_FdumpFileDeformablePartArchetype =
+    const char* const FDUMP_FILE_DEFORMABLE_PART_ARCHETYPE =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePartArchetype.cpp";
 } // namespace
 
@@ -122,7 +122,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                                    (void**)(&child)) < 0)
             {
                 char message[0x2000];
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformablePartArchetype,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_PART_ARCHETYPE,
                       0x37, FormatFdumpText(message, "couldnt open dfm face group"));
                 DropFileSystem(&child);
             }
@@ -155,7 +155,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                         // names the material and the face group's node (the mesh keeps only the
                         // CRC of its own name).
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              g_FdumpFileDeformablePartArchetype, 0x45,
+                              FDUMP_FILE_DEFORMABLE_PART_ARCHETYPE, 0x45,
                               FormatFdumpText(message, "couldnt find material %s for %s",
                                                   materialName, findData.cFileName));
                         materialNode.Close();

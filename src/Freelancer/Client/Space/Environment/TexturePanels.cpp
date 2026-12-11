@@ -45,12 +45,12 @@ namespace
     float const ZERO = 0.0f;
 
     // Global TexturePanels instance list (TexturePanelsCreate).
-    TexturePanelsGlobalNode g_PanelsListSentinel = {&g_PanelsListSentinel, &g_PanelsListSentinel,
+    TexturePanelsGlobalNode s_PanelsListSentinel = {&s_PanelsListSentinel, &s_PanelsListSentinel,
                                                      nullptr};
-    int g_PanelsListCount = 0;
+    int s_PanelsListCount = 0;
 
     // The panels detail level TexturePanelsApplyDetailAll stores.
-    float g_PanelsDetail = 1.0f;
+    float s_PanelsDetail = 1.0f;
 
     // StarSys active-system id.
     unsigned QueryActiveSystemIDStarSys()
@@ -60,24 +60,24 @@ namespace
 
     // The {state, value} tables below are the original's, terminator included.
     // Render states of both texture paths.
-    unsigned long const g_RsPanelBoth[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                           D3DRS_ALPHABLENDENABLE, 1,
                                           D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                           D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
     // Texture stages 0, 1 and 2: COLOROP, COLORARG1, COLORARG2, ALPHAOP, ALPHAARG1, ALPHAARG2.
-    unsigned long const g_TssStage0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
+    unsigned long const TSS_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
                                         D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                         D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                         D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    unsigned long const g_TssStage1[] = {D3DTSS_COLOROP, D3DTOP_MODULATE2X,
+    unsigned long const TSS_STAGE1[] = {D3DTSS_COLOROP, D3DTOP_MODULATE2X,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_CURRENT,
                                         D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                         D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                         D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    unsigned long const g_TssStage2[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    unsigned long const TSS_STAGE2[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_CURRENT,
                                         D3DTSS_ALPHAOP, D3DTOP_DISABLE,
@@ -156,8 +156,8 @@ namespace
     };
 
     // The static initializer sets the batch up with a vertex growth of 0x80; the original then
-    // registers its exit cleanup with atexit (g_PanelBatcherAtExit below).
-    PanelVertexBatcher g_PanelBatcher = {
+    // registers its exit cleanup with atexit (s_PanelBatcherAtExit below).
+    PanelVertexBatcher s_PanelBatcher = {
         1u, nullptr, 0, 0x242u, nullptr, 0, nullptr, 0x80, 0u, 0u, 0, 0, 0,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
@@ -173,23 +173,23 @@ namespace
                   "EffectVertexBatch::Destroy releases the pipeline");
 
     // Once-flag of the batch's exit cleanup.
-    unsigned char g_PanelBatcherDtorOnce = 0;
+    unsigned char s_PanelBatcherDtorOnce = 0;
 
-    // The exit cleanup, once-guarded by g_PanelBatcherDtorOnce. A file-scope object's destructor
+    // The exit cleanup, once-guarded by s_PanelBatcherDtorOnce. A file-scope object's destructor
     // stands in for the original's atexit registration, as for the effect batch.
     struct PanelBatcherAtExit
     {
         // Retail: 0x0050a020
         ~PanelBatcherAtExit()
         {
-            if ((g_PanelBatcherDtorOnce & 1) != 0)
+            if ((s_PanelBatcherDtorOnce & 1) != 0)
                 return;
-            g_PanelBatcherDtorOnce = (unsigned char)(g_PanelBatcherDtorOnce | 1u);
-            (reinterpret_cast<EffectVertexBatch*>(&g_PanelBatcher))->Destroy();
+            s_PanelBatcherDtorOnce = (unsigned char)(s_PanelBatcherDtorOnce | 1u);
+            (reinterpret_cast<EffectVertexBatch*>(&s_PanelBatcher))->Destroy();
         }
     };
 
-    PanelBatcherAtExit g_PanelBatcherAtExit;
+    PanelBatcherAtExit s_PanelBatcherAtExit;
 
     // Grow vertex buffer when vertCount >= vertCap.
     // Retail: 0x0050c120
@@ -314,10 +314,10 @@ int CTexturePanels::SetupPipeline()
         pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
         pipe->SetTextureStageTexture(1, m_DetailShape->GetGPUHandle(0));
         pipe->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
-        PipelineApplyTssTable(pipe, 0, g_TssStage0);
-        PipelineApplyTssTable(pipe, 1, g_TssStage1);
-        PipelineApplyTssTable(pipe, 2, g_TssStage2);
-        PipelineApplyRsTable(pipe, g_RsPanelBoth);
+        PipelineApplyTssTable(pipe, 0, TSS_STAGE0);
+        PipelineApplyTssTable(pipe, 1, TSS_STAGE1);
+        PipelineApplyTssTable(pipe, 2, TSS_STAGE2);
+        PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
         pipe->VerifyState();
         return 1;
     }
@@ -326,9 +326,9 @@ int CTexturePanels::SetupPipeline()
 
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    PipelineApplyTssTable(pipe, 0, g_TssStage0);
-    PipelineApplyTssTable(pipe, 1, g_TssStage2);
-    PipelineApplyRsTable(pipe, g_RsPanelBoth);
+    PipelineApplyTssTable(pipe, 0, TSS_STAGE0);
+    PipelineApplyTssTable(pipe, 1, TSS_STAGE2);
+    PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
     return 1;
 }
 
@@ -470,11 +470,11 @@ CTexturePanels* TexturePanelsCreate()
     TexturePanelsGlobalNode* const node =
         static_cast<TexturePanelsGlobalNode*>(operator new(sizeof(TexturePanelsGlobalNode)));
     node->Panels = panels;
-    node->Next = &g_PanelsListSentinel;
-    node->Prev = g_PanelsListSentinel.Prev;
-    g_PanelsListSentinel.Prev->Next = node;
-    g_PanelsListSentinel.Prev = node;
-    g_PanelsListCount += 1;
+    node->Next = &s_PanelsListSentinel;
+    node->Prev = s_PanelsListSentinel.Prev;
+    s_PanelsListSentinel.Prev->Next = node;
+    s_PanelsListSentinel.Prev = node;
+    s_PanelsListCount += 1;
     return panels;
 }
 
@@ -482,7 +482,7 @@ CTexturePanels* TexturePanelsCreate()
 // NebulaClouds::Update.
 void TexturePanelsUpdateAll(ICamera* camera, float dt)
 {
-    for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
+    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
          n = n->Next)
         n->Panels->Update(camera, dt);
 }
@@ -492,10 +492,10 @@ void TexturePanelsUpdateAll(ICamera* camera, float dt)
 // Retail: 0x00509f60
 void TexturePanelsApplyDetailAll(float detail)
 {
-    g_PanelsDetail = detail;
-    for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
+    s_PanelsDetail = detail;
+    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
          n = n->Next)
-        n->Panels->ApplyDetail(g_PanelsDetail);
+        n->Panels->ApplyDetail(s_PanelsDetail);
 }
 
 // DrawPanels with the camera on every live TexturePanels. Caller: the space draw pass, after
@@ -503,7 +503,7 @@ void TexturePanelsApplyDetailAll(float detail)
 // Retail: 0x00509f30
 void TexturePanelsDrawAll(CSpaceCamera* camera)
 {
-    for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
+    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
          n = n->Next)
         n->Panels->DrawPanels(camera);
 }
@@ -512,26 +512,26 @@ void TexturePanelsDrawAll(CSpaceCamera* camera)
 // Retail: 0x00509f20
 TexturePanelsGlobalNode* TexturePanelsListSentinel()
 {
-    return &g_PanelsListSentinel;
+    return &s_PanelsListSentinel;
 }
 
 // Retail: 0x0050c040
 void TexturePanelsDestroyAll()
 {
-    for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
+    for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
          n = n->Next)
     {
         if (n->Panels != nullptr)
             delete n->Panels;
     }
-    TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next;
-    while (n != &g_PanelsListSentinel)
+    TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next;
+    while (n != &s_PanelsListSentinel)
     {
         TexturePanelsGlobalNode* const next = n->Next;
         n->Prev->Next = n->Next;
         n->Next->Prev = n->Prev;
         operator delete(n);
-        g_PanelsListCount -= 1;
+        s_PanelsListCount -= 1;
         n = next;
     }
 }
@@ -557,9 +557,9 @@ int CTexturePanels::GetPieceCount()
 // Constants local to this file.
 namespace
 {
-    char const g_PlanetRingCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp";
-    char const g_PieceOutOfRange[] = "piece num specified in plantary ring is out of range";
-    char const g_ShapeNotFoundForRings[] =
+    char const PLANET_RING_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp";
+    char const PIECE_OUT_OF_RANGE[] = "piece num specified in plantary ring is out of range";
+    char const SHAPE_NOT_FOUND_FOR_RINGS[] =
         "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings";
 } // namespace
 
@@ -569,7 +569,7 @@ Vector const* CTexturePanels::GetPiece(int index)
     // Signed compare: a negative index is not caught.
     if (index < m_PieceCount)
         return &m_Pieces[index].Center;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PlanetRingCppPath, 0x279, g_PieceOutOfRange);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x279, PIECE_OUT_OF_RANGE);
     return nullptr;
 }
 
@@ -579,7 +579,7 @@ float CTexturePanels::GetPieceFloat(int index)
     // Same bounds test.
     if (index < m_PieceCount)
         return m_Pieces[index].Radius;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PlanetRingCppPath, 0x284, g_PieceOutOfRange);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x284, PIECE_OUT_OF_RANGE);
     return ZERO;
 }
 
@@ -759,28 +759,28 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     int const last = piece->LastSegment;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (g_PanelBatcher.Pipeline != nullptr)
+    if (s_PanelBatcher.Pipeline != nullptr)
     {
-        g_PanelBatcher.Pipeline->Release();
-        g_PanelBatcher.Pipeline = nullptr;
+        s_PanelBatcher.Pipeline->Release();
+        s_PanelBatcher.Pipeline = nullptr;
     }
     if (pipe != nullptr)
     {
-        g_PanelBatcher.Pipeline = pipe;
+        s_PanelBatcher.Pipeline = pipe;
         pipe->AddRef();
     }
 
     // Primitive 5 (triangle strip).
-    g_PanelBatcher.Reset();
-    g_PanelBatcher.PrimitiveType = 5;
-    g_PanelBatcher.CloseLoop = 0;
-    g_PanelBatcher.StripMode = 0;
+    s_PanelBatcher.Reset();
+    s_PanelBatcher.PrimitiveType = 5;
+    s_PanelBatcher.CloseLoop = 0;
+    s_PanelBatcher.StripMode = 0;
     // Scaled by the double 255.0, truncated, low byte kept. No clamp.
     double const k255 = 255.0;
-    g_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * k255);
-    g_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * k255);
-    g_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * k255);
-    g_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * k255);
+    s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * k255);
+    s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * k255);
+    s_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * k255);
+    s_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * k255);
 
     // 2*i indexes the ring mesh, wrapped by one subtraction each.
     int twice = first * 2;
@@ -810,50 +810,50 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         float const detailU = (float)detailUInt;
 
         // Vertex a (the original inlines PushVert here).
-        g_PanelBatcher.StageV = shape->v0;
-        g_PanelBatcher.StageU = u;
-        g_PanelBatcher.StageV1 = 0.0f;
-        g_PanelBatcher.StageU1 = detailU;
-        g_PanelBatcher.PushVert(ax, ay, az);
+        s_PanelBatcher.StageV = shape->v0;
+        s_PanelBatcher.StageU = u;
+        s_PanelBatcher.StageV1 = 0.0f;
+        s_PanelBatcher.StageU1 = detailU;
+        s_PanelBatcher.PushVert(ax, ay, az);
 
         // Vertex b: detail V = detail_tile U.
-        g_PanelBatcher.StageV = shape->v1;
-        g_PanelBatcher.StageU = u;
-        g_PanelBatcher.StageV1 = m_DetailTileU;
-        g_PanelBatcher.StageU1 = detailU;
-        g_PanelBatcher.PushVert(bx, by, bz);
+        s_PanelBatcher.StageV = shape->v1;
+        s_PanelBatcher.StageU = u;
+        s_PanelBatcher.StageV1 = m_DetailTileU;
+        s_PanelBatcher.StageU1 = detailU;
+        s_PanelBatcher.PushVert(bx, by, bz);
 
         twice += 2;
     }
 
     // Flush. With CloseLoop set vertex 0 is copied past the end (no grow). The held pipeline
     // is released either way.
-    int count = g_PanelBatcher.VertCount;
+    int count = s_PanelBatcher.VertCount;
     if (count != 0)
     {
-        if (g_PanelBatcher.CloseLoop != 0)
+        if (s_PanelBatcher.CloseLoop != 0)
         {
-            g_PanelBatcher.Verts[count] = g_PanelBatcher.Verts[0];
+            s_PanelBatcher.Verts[count] = s_PanelBatcher.Verts[0];
             count += 1;
-            g_PanelBatcher.VertCount = count;
+            s_PanelBatcher.VertCount = count;
         }
-        if (g_PanelBatcher.Pipeline != nullptr)
+        if (s_PanelBatcher.Pipeline != nullptr)
         {
-            g_PanelBatcher.Pipeline->DrawPrimitive(g_PanelBatcher.PrimitiveType,
-                                                   (unsigned int)g_PanelBatcher.Fvf,
-                                                   g_PanelBatcher.Verts,
+            s_PanelBatcher.Pipeline->DrawPrimitive(s_PanelBatcher.PrimitiveType,
+                                                   (unsigned int)s_PanelBatcher.Fvf,
+                                                   s_PanelBatcher.Verts,
                                                    (unsigned int)count, nullptr);
         }
     }
-    if (g_PanelBatcher.Pipeline != nullptr)
+    if (s_PanelBatcher.Pipeline != nullptr)
     {
-        g_PanelBatcher.Pipeline->Release();
-        g_PanelBatcher.Pipeline = nullptr;
+        s_PanelBatcher.Pipeline->Release();
+        s_PanelBatcher.Pipeline = nullptr;
     }
 
-    // With a detail shape, stage 1 goes back to g_TssStage2.
+    // With a detail shape, stage 1 goes back to TSS_STAGE2.
     if (m_DetailShape != nullptr)
-        PipelineApplyTssPairTable(DALib::g_Pipeline, 1, g_TssStage2);
+        PipelineApplyTssPairTable(DALib::g_Pipeline, 1, TSS_STAGE2);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
 }
@@ -929,7 +929,7 @@ void CTexturePanels::Load(char const* iniPath,
                         // The inlined ShapeDB.h find warns on a miss too.
                         m_Shape = m_Shapes.Find(reader.GetValueString());
                         if (m_Shape == nullptr)
-                            g_Fdump(FDUMP_ERROR, g_ShapeNotFoundForRings, g_PlanetRingCppPath, 0x108,
+                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, PLANET_RING_CPP_PATH, 0x108,
                                   reader.GetValueString());
                     }
                     else if (reader.IsValue("detail_shape"))
@@ -939,7 +939,7 @@ void CTexturePanels::Load(char const* iniPath,
                         m_DetailShape =
                             m_Shapes.Find(reader.GetValueString());
                         if (m_DetailShape == nullptr)
-                            g_Fdump(FDUMP_ERROR, g_ShapeNotFoundForRings, g_PlanetRingCppPath, 0x10f,
+                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, PLANET_RING_CPP_PATH, 0x10f,
                                   reader.GetValueString());
                     }
                     else if (reader.IsValue("detail_tile"))
@@ -981,7 +981,7 @@ void CTexturePanels::Load(char const* iniPath,
     m_Loaded = 1;
     if (m_Zone == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PlanetRingCppPath, 0x135,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x135,
               "planet ring must have zone");
         return;
     }

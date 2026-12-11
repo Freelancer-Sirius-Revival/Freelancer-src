@@ -23,7 +23,7 @@ namespace
     float const CULL_PI = 3.1415927f;
 
     // The number of steps of FrustumCull's far-cap sweep, re-read on every iteration.
-    int g_FrustumCapSteps = 5;
+    int s_FrustumCapSteps = 5;
 
     // Column 0 / 1 / 2 of the frustum matrix.
     Vector FrustumColumn(Geometry::Frustum const& frustum, int column)
@@ -410,7 +410,7 @@ namespace
     // step's plane.
     bool CapStepCulls(ZoneEllipsoid const& ellipsoid, Vector const& center, float sweep, int step, bool horizontal)
     {
-        double const angle = ((double)step * sweep) / g_FrustumCapSteps;
+        double const angle = ((double)step * sweep) / s_FrustumCapSteps;
         // One rounding each (negation is exact).
         float const sin = X87SinF(angle);
         float const negCos = -X87CosF(angle);
@@ -481,7 +481,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
             center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
             sweep = (float)(((double)frustum.angleX + CULL_PI) * 0.5);
         }
-        for (int step = 1; step < g_FrustumCapSteps; ++step)
+        for (int step = 1; step < s_FrustumCapSteps; ++step)
         {
             if (CapStepCulls(ellipsoid, center, sweep, step, true))
                 return true;
@@ -508,7 +508,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
         center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
         sweep = (float)(((double)frustum.angleY + CULL_PI) * -0.5);
     }
-    for (int step = 1; step < g_FrustumCapSteps; ++step)
+    for (int step = 1; step < s_FrustumCapSteps; ++step)
     {
         if (CapStepCulls(ellipsoid, center, sweep, step, false))
             return true;

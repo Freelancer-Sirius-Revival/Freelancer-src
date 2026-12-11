@@ -4,7 +4,7 @@ Reference for the 44 conditions a `[Trigger]` section can use in a mission scrip
 
 ## File location / how it is found
 
-`Cnd_*` lines are keys inside `[Trigger]` sections of mission script files (story missions `Missions\Mnn\mnn.ini`, generic missions, see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataINI` relative to the Data path. The key names are matched case-insensitively against the factory table `g_CndFactory` ([MissionScript.cpp:112](../../src/Game/Content/Missions/MissionScript.cpp#L112)); each condition class is in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). The same condition classes also write/read one line of state in the save game's `[TriggerSave]` section, shown in the "Save line" column where it exists (see [missions-saves.md](missions-saves.md)).
+`Cnd_*` lines are keys inside `[Trigger]` sections of mission script files (story missions `Missions\Mnn\mnn.ini`, generic missions, see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataINI` relative to the Data path. The key names are matched case-insensitively against the factory table `CND_FACTORY` ([MissionScript.cpp:112](../../src/Game/Content/Missions/MissionScript.cpp#L112)); each condition class is in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). The same condition classes also write/read one line of state in the save game's `[TriggerSave]` section, shown in the "Save line" column where it exists (see [missions-saves.md](missions-saves.md)).
 
 ## Conventions
 
@@ -69,4 +69,4 @@ Reference for the 44 conditions a `[Trigger]` section can use in a mission scrip
 
 ### Trigger events used (`Wakes on`)
 
-Heartbeat-polled: `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe`. Event driven: the others, with the message named in the table. The mapping is the table `g_CndFactory` in [MissionScript.cpp:112](../../src/Game/Content/Missions/MissionScript.cpp#L112), not configurable from the INI.
+Heartbeat-polled: `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe`. Event driven: the others, with the message named in the table. The mapping is the table `CND_FACTORY` in [MissionScript.cpp:112](../../src/Game/Content/Missions/MissionScript.cpp#L112), not configurable from the INI.

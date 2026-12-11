@@ -28,15 +28,15 @@
 namespace
 {
     // The fallback when the ship archetype names no cockpit.
-    static const char g_DefaultCockpitINIRel[] = "cockpits\\cockpit.ini";
+    static const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";
     // The source file and line the fallback warning reports.
-    static const char g_SpaceCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp";
+    static const char SPACE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp";
     static const int NO_COCKPIT_WARNING_LINE = 0x5d5;
 
     // Empty (instance -1); nothing in this file binds a mesh to it.
-    static CCockpitMeshHolder g_CockpitMeshHolder;
+    static CCockpitMeshHolder s_CockpitMeshHolder;
 
-    bool g_CockpitResourceStringLoading = false;
+    bool s_CockpitResourceStringLoading = false;
 
 
     // The archetype of the ship behind the IObjRW. The object counts only when it is a
@@ -73,9 +73,9 @@ bool InitPlayerCockpitSlice()
     char fullPath[MAX_PATH];
     if (cockpitPath[0] == '\0')
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_SpaceCpp, NO_COCKPIT_WARNING_LINE,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SPACE_CPP, NO_COCKPIT_WARNING_LINE,
               "ship has no cockpit definition");
-        GetFileSysPath(fullPath, g_DefaultCockpitINIRel, nullptr);
+        GetFileSysPath(fullPath, DEFAULT_COCKPIT_INI_REL, nullptr);
     }
     else
     {
@@ -94,10 +94,10 @@ bool InitPlayerCockpitSlice()
 // Retail: 0x004c7290
 void SetCockpitResourceStringLoading(bool loading)
 {
-    g_CockpitResourceStringLoading = loading;
+    s_CockpitResourceStringLoading = loading;
 }
 
 bool IsCockpitResourceStringLoading()
 {
-    return g_CockpitResourceStringLoading;
+    return s_CockpitResourceStringLoading;
 }

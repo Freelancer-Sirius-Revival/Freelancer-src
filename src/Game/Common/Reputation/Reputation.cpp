@@ -32,7 +32,7 @@ using CmnReputation::g_StoryFactionIDs;
 // Helpers local to this file.
 namespace
 {
-    const char g_ReputationSource[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
+    const char REPUTATION_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
     const unsigned MISSING_GROUP = 0xFFFFFFFF;
 
     // The story factions' nicknames, separated by commas ([Reputation] story_factions).
@@ -51,7 +51,7 @@ namespace
 
     DecompExtended::Registration s_ReputationKeysRegistration(REPUTATION_KEYS);
 
-    std::map<unsigned, Group> g_Groups;
+    std::map<unsigned, Group> s_Groups;
 } // namespace
 
 namespace CmnReputation
@@ -60,8 +60,8 @@ namespace CmnReputation
 
     Group const* FindGroupConst(unsigned groupID)
     {
-        std::map<unsigned, Group>::const_iterator it = g_Groups.find(groupID);
-        if (it == g_Groups.end())
+        std::map<unsigned, Group>::const_iterator it = s_Groups.find(groupID);
+        if (it == s_Groups.end())
             return nullptr;
         return &it->second;
     }
@@ -110,8 +110,8 @@ namespace
 
     Group* FindGroup(unsigned groupID)
     {
-        std::map<unsigned, Group>::iterator it = g_Groups.find(groupID);
-        if (it == g_Groups.end())
+        std::map<unsigned, Group>::iterator it = s_Groups.find(groupID);
+        if (it == s_Groups.end())
             return nullptr;
         return &it->second;
     }
@@ -139,7 +139,7 @@ namespace
         // Unique insert of an empty record; an existing group keeps its feelings. The
         // original's stack record leaves the three ids uninitialised, but all are overwritten
         // below on every path.
-        Group& group = g_Groups[id];
+        Group& group = s_Groups[id];
         group.Nickname = name;
 
         reader.ReadValue();
@@ -182,15 +182,15 @@ bool __cdecl Reputation::Startup(char const* path)
 void __cdecl Reputation::Shutdown()
 {
     // The group registry only; the story-faction id list is left as it is.
-    g_Groups.clear();
+    s_Groups.clear();
 }
 
 // Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
     // No null check on writer.
-    std::map<unsigned, Group>::const_iterator it = g_Groups.begin();
-    for (; it != g_Groups.end(); ++it)
+    std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
+    for (; it != s_Groups.end(); ++it)
     {
         Group const& group = it->second;
         writer->WriteSection("Group");
@@ -233,7 +233,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Group] %s names no group of the [Data] groups file "
                   "(initialworld.ini); its rep lines are ignored\n",
-                  g_ReputationSource, __LINE__, reader.GetFileName(), name.Data);
+                  REPUTATION_SOURCE, __LINE__, reader.GetFileName(), name.Data);
         }
         unsigned repCount = 0;
         while (reader.ReadValue())
@@ -254,15 +254,15 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: FACTION: save game has corrupted reputation data for group "
               "%s, please re-create the savegame",
-              g_ReputationSource, 0x10e, groupNick);
+              REPUTATION_SOURCE, 0x10e, groupNick);
     }
 }
 
 // Retail: 0x0631f160
 void __cdecl Reputation::FreeFeelings()
 {
-    std::map<unsigned, Group>::iterator it = g_Groups.begin();
-    for (; it != g_Groups.end(); ++it)
+    std::map<unsigned, Group>::iterator it = s_Groups.begin();
+    for (; it != s_Groups.end(); ++it)
         it->second.Feelings.clear();
 }
 
@@ -323,15 +323,15 @@ unsigned __cdecl Reputation::GetInfoCard(unsigned groupID)
 // Retail: 0x0631f5f0
 unsigned __cdecl Reputation::GroupCount()
 {
-    return (unsigned)g_Groups.size();
+    return (unsigned)s_Groups.size();
 }
 
 // Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
     // No null test of callback.
-    std::map<unsigned, Group>::const_iterator it = g_Groups.begin();
-    for (; it != g_Groups.end(); ++it)
+    std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
+    for (; it != s_Groups.end(); ++it)
     {
         unsigned const& id = it->first;
         if (callback->Execute(&id) == 0)
@@ -422,8 +422,8 @@ bool __cdecl Reputation::IsStoryFaction(unsigned groupID)
 void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, unsigned count)
 {
     unsigned const id = MakeID(name.Data);
-    std::map<unsigned, Group>::iterator it = g_Groups.find(id);
-    if (it != g_Groups.end())
+    std::map<unsigned, Group>::iterator it = s_Groups.find(id);
+    if (it != s_Groups.end())
     {
         it->second.Feelings.clear();
     }
@@ -433,7 +433,7 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, 
         // IDsName, IDsInfo and IDsShortName into the registry; here they start at 0.
         Group record = Group();
         record.Nickname.Clear();
-        it = g_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
+        it = s_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
     }
 
     // Unique inserts: for a repeated GroupID in rels the first value wins.

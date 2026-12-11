@@ -302,7 +302,7 @@ namespace
     }
 
     // The "type" keys of a [SolarFormation] section.
-    RmNamedValue const g_RmSolarFormationTypes[4] = {
+    RmNamedValue const RM_SOLAR_FORMATION_TYPES[4] = {
         { "big_solar_formation", 0 },
         { "battle_background_formation", 1 },
         { "defensive_outpost_formation", 2 },
@@ -310,9 +310,9 @@ namespace
     };
 
     // ships\shiparch.ini is read once.
-    bool g_RmShipMissionPropertiesLoaded = false;
+    bool s_RmShipMissionPropertiesLoaded = false;
 
-    std::map<unsigned int, RmSolarFormation> g_RmSolarFormations;
+    std::map<unsigned int, RmSolarFormation> s_RmSolarFormations;
 
 } // namespace
 
@@ -406,7 +406,7 @@ bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
 // Retail: 0x06f584d0
 void __cdecl LoadShipMissionProperties(INIReader* reader)
 {
-    if (g_RmShipMissionPropertiesLoaded)
+    if (s_RmShipMissionPropertiesLoaded)
         return;
 
     while (reader->ReadHeader())
@@ -441,7 +441,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
     }
 
     // Set also when the file had no header at all.
-    g_RmShipMissionPropertiesLoaded = true;
+    s_RmShipMissionPropertiesLoaded = true;
 }
 
 // Retail: 0x06f587d0
@@ -465,7 +465,7 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
 // Retail: 0x06f58f20
 std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations()
 {
-    return &g_RmSolarFormations;
+    return &s_RmSolarFormations;
 }
 
 // [SolarFormation] nickname / type / pos.
@@ -501,7 +501,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
             else if (reader->IsValue("type"))
             {
                 int type = 0;
-                if (LookupNamedValue(g_RmSolarFormationTypes, reader->GetValueString(), &type, 4))
+                if (LookupNamedValue(RM_SOLAR_FORMATION_TYPES, reader->GetValueString(), &type, 4))
                     formation.Type = type;
             }
             else if (reader->IsValue("pos"))
@@ -555,7 +555,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 
         formation.Nickname = nickname.ID;
         // Insert-unique; the pair dies before the record.
-        g_RmSolarFormations.insert(
+        s_RmSolarFormations.insert(
             std::map<unsigned int, RmSolarFormation>::value_type(nickname.ID, formation));
     }
 }

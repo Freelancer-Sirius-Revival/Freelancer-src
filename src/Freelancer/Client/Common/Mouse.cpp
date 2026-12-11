@@ -52,7 +52,7 @@ static_assert(sizeof(DIMOUSESTATE2) == 0x14, "FUN_0041fd90 reads 0x14 bytes into
 // Types and helpers local to this file.
 namespace
 {
-    char const g_MouseCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp";
+    char const MOUSE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp";
 
     // The bits of MouseDevice::Flags.
     unsigned char const MOUSE_ACTIVE = 0x01;
@@ -195,27 +195,27 @@ namespace
         }
     };
 
-    MouseDevice g_Mouse;
+    MouseDevice s_Mouse;
 
-    bool g_DeviceCreated = false;
-    bool g_CursorsReady = false;
-    bool g_InputActive = false;
-    int g_DispatchDepth = 0;           // MouseDispatchEvents nesting; written only
+    bool s_DeviceCreated = false;
+    bool s_CursorsReady = false;
+    bool s_InputActive = false;
+    int s_DispatchDepth = 0;           // MouseDispatchEvents nesting; written only
 
-    int g_CursorX = 0;
-    int g_CursorY = 0;
-    int g_CursorZ = 0;
-    int g_MouseWheel = 0;
-    unsigned g_MouseButtons = 0;
+    int s_CursorX = 0;
+    int s_CursorY = 0;
+    int s_CursorZ = 0;
+    int s_MouseWheel = 0;
+    unsigned s_MouseButtons = 0;
 
     // The axis multiplier; written only by ApplyMouseSpeedOption.
-    float g_MouseSpeed = 1.0f;
+    float s_MouseSpeed = 1.0f;
     // The cursor position at the last press.
-    int g_LastClickX = -777;
-    int g_LastClickY = -777;
+    int s_LastClickX = -777;
+    int s_LastClickY = -777;
     // The software-cursor draw latch (GetClientMouseCursorDrawFlag /
     // SetClientMouseCursorDrawFlag).
-    unsigned char g_MouseCursorDrawFlag = 1;
+    unsigned char s_MouseCursorDrawFlag = 1;
 
     // Blend mode of a cursor ("blend" in mouse.ini), named by the source and destination blend
     // factors the cursor draw selects.
@@ -299,10 +299,10 @@ namespace
         m_Fps = 0.0f;
     }
 
-    MouseCursor* g_Cursors[MAX_CURSORS] = {};
-    unsigned g_CursorCount = 0;
-    MouseCursor* g_CurrentCursor = nullptr;
-    FixedString<32> g_DefaultCursorName = {0, {0}};
+    MouseCursor* s_Cursors[MAX_CURSORS] = {};
+    unsigned s_CursorCount = 0;
+    MouseCursor* s_CurrentCursor = nullptr;
+    FixedString<32> s_DefaultCursorName = {0, {0}};
 
     // Retail: 0x0041e5a0
     int ClampColorByte(int value)
@@ -356,7 +356,7 @@ namespace
     {
         MouseEvent event;
         BuildButtonEvent(&event, buttonIndex, down, doubleFlag);
-        g_Mouse.Events.push_back(event);
+        s_Mouse.Events.push_back(event);
     }
 
     // Queue a move event -- only Move is written.
@@ -366,17 +366,17 @@ namespace
         MouseEvent event;
         memset(&event, 0, sizeof(event));
         event.Move = 1;
-        g_Mouse.Events.push_back(event);
+        s_Mouse.Events.push_back(event);
     }
 
     // Unacquire the device (when there is one), drop the acquired / exclusive bits and empty the
     // queue: the prologue SetBufferSize, SetExclusive and SetActive(false) share.
     void UnacquireAndFlush()
     {
-        if (g_Mouse.Device != nullptr)
-            g_Mouse.Device->Unacquire();
-        g_Mouse.Flags = (unsigned char)(g_Mouse.Flags & ~(MOUSE_ACQUIRED | MOUSE_EXCLUSIVE));
-        g_Mouse.Events.clear();
+        if (s_Mouse.Device != nullptr)
+            s_Mouse.Device->Unacquire();
+        s_Mouse.Flags = (unsigned char)(s_Mouse.Flags & ~(MOUSE_ACQUIRED | MOUSE_EXCLUSIVE));
+        s_Mouse.Events.clear();
     }
 
     // Resize the directInput buffer. Nothing happens when the
@@ -384,7 +384,7 @@ namespace
     // Retail: 0x0041e790
     bool SetBufferSize(unsigned entries)
     {
-        if (g_Mouse.BufferSize == entries)
+        if (s_Mouse.BufferSize == entries)
             return false;
 
         UnacquireAndFlush();
@@ -395,16 +395,16 @@ namespace
         property.diph.dwObj = 0;
         property.diph.dwHow = DIPH_DEVICE;
         property.dwData = entries;
-        if (g_Mouse.Device->SetProperty(DIPROP_BUFFERSIZE, &property.diph) < 0)
+        if (s_Mouse.Device->SetProperty(DIPROP_BUFFERSIZE, &property.diph) < 0)
             return false;
 
-        g_Mouse.BufferSize = entries;
-        operator delete(g_Mouse.Buffer);
-        g_Mouse.Buffer = nullptr;
-        if (g_Mouse.BufferSize != 0)
+        s_Mouse.BufferSize = entries;
+        operator delete(s_Mouse.Buffer);
+        s_Mouse.Buffer = nullptr;
+        if (s_Mouse.BufferSize != 0)
         {
-            g_Mouse.Buffer = static_cast<DIDEVICEOBJECTDATA*>(
-                operator new(g_Mouse.BufferSize * sizeof(DIDEVICEOBJECTDATA)));
+            s_Mouse.Buffer = static_cast<DIDEVICEOBJECTDATA*>(
+                operator new(s_Mouse.BufferSize * sizeof(DIDEVICEOBJECTDATA)));
         }
         return true;
     }
@@ -414,50 +414,50 @@ namespace
     // Retail: 0x00420060
     void CreateDevice(bool buffered)
     {
-        g_Mouse.DoubleClickTime = GetDoubleClickTime();
+        s_Mouse.DoubleClickTime = GetDoubleClickTime();
         // The game cannot be played without the mouse device.
         HRESULT result = DirectInput8Create(GetModuleHandleA(nullptr), DIRECTINPUT_VERSION,
                                             IID_IDirectInput8A,
-                                            reinterpret_cast<void**>(&g_Mouse.DirectInput),
+                                            reinterpret_cast<void**>(&s_Mouse.DirectInput),
                                             nullptr);
-        if (FAILED(result) || g_Mouse.DirectInput == nullptr)
+        if (FAILED(result) || s_Mouse.DirectInput == nullptr)
         {
-            DACOM_FatalError(g_MouseCpp, __LINE__,
+            DACOM_FatalError(MOUSE_CPP, __LINE__,
                              "DirectInput 8 cannot be created (error 0x%08x); the game cannot go "
                              "on without the mouse",
                              (unsigned)result);
         }
-        result = g_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &g_Mouse.Device, nullptr);
-        if (FAILED(result) || g_Mouse.Device == nullptr)
+        result = s_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &s_Mouse.Device, nullptr);
+        if (FAILED(result) || s_Mouse.Device == nullptr)
         {
-            DACOM_FatalError(g_MouseCpp, __LINE__,
+            DACOM_FatalError(MOUSE_CPP, __LINE__,
                              "DirectInput 8 has no system mouse device (error 0x%08x); the game "
                              "cannot go on without the mouse",
                              (unsigned)result);
         }
-        g_Mouse.Device->SetDataFormat(&c_dfDIMouse2);
+        s_Mouse.Device->SetDataFormat(&c_dfDIMouse2);
 
-        unsigned char const flags = (unsigned char)(g_Mouse.Flags | MOUSE_NEEDS_POLL);
-        g_Mouse.Flags = (unsigned char)((flags & ~MOUSE_BUFFERED) |
+        unsigned char const flags = (unsigned char)(s_Mouse.Flags | MOUSE_NEEDS_POLL);
+        s_Mouse.Flags = (unsigned char)((flags & ~MOUSE_BUFFERED) |
                                                    (buffered ? MOUSE_BUFFERED : 0));
-        if ((g_Mouse.Flags & MOUSE_BUFFERED) != 0)
+        if ((s_Mouse.Flags & MOUSE_BUFFERED) != 0)
             SetBufferSize(MOUSE_BUFFER_ENTRIES);
     }
 
     // The create-once block every entry point opens with.
     void EnsureDevice()
     {
-        if (g_DeviceCreated)
+        if (s_DeviceCreated)
             return;
-        g_DeviceCreated = true;
+        s_DeviceCreated = true;
         CreateDevice(true);
     }
 
     // The game's cursor lies inside the window's client area.
     bool IsCursorInsideWindow()
     {
-        return g_CursorX >= 0 && g_CursorY >= 0 && g_CursorX < (int)g_Display.Width &&
-               g_CursorY < (int)g_Display.Height;
+        return s_CursorX >= 0 && s_CursorY >= 0 && s_CursorX < (int)g_Display.Width &&
+               s_CursorY < (int)g_Display.Height;
     }
 
     // hide_cursor_outside_window, when the cursor has left the window: the Windows cursor is
@@ -475,8 +475,8 @@ namespace
             {
             }
         }
-        g_CursorX = point.x;
-        g_CursorY = point.y;
+        s_CursorX = point.x;
+        s_CursorY = point.y;
     }
 
     // edgeCrossing: the call comes from the cursor entering the window (a mouse move) or
@@ -486,30 +486,30 @@ namespace
     {
         if (active)
         {
-            g_Mouse.Flags = (unsigned char)(g_Mouse.Flags | MOUSE_ACTIVE);
-            g_Mouse.Remainder[1] = 0.0f;
-            g_Mouse.Remainder[0] = 0.0f;
+            s_Mouse.Flags = (unsigned char)(s_Mouse.Flags | MOUSE_ACTIVE);
+            s_Mouse.Remainder[1] = 0.0f;
+            s_Mouse.Remainder[0] = 0.0f;
 
             // A windowed session picks the cursor up where the OS pointer is.
             POINT point;
             if (g_Display.Width != 0 && g_Display.Height != 0 && g_Display.Fullscreen == 0 &&
                 GetCursorPos(&point) != 0 && ScreenToClient(g_ClientGlobals.Window, &point) != 0)
             {
-                g_CursorX = point.x;
-                g_CursorY = point.y;
-                g_CursorZ = 0;
+                s_CursorX = point.x;
+                s_CursorY = point.y;
+                s_CursorZ = 0;
             }
 
             int const width = (int)g_RenderSurfaceWidth;
             int const height = (int)g_RenderSurfaceHeight;
-            if (g_CursorX < 0)
-                g_CursorX = 0;
-            else if (g_CursorX >= width)
-                g_CursorX = width - 1;
-            if (g_CursorY < 0)
-                g_CursorY = 0;
-            else if (g_CursorY >= height && !(edgeCrossing && s_HideCursorOutsideWindow))
-                g_CursorY = height - 1;
+            if (s_CursorX < 0)
+                s_CursorX = 0;
+            else if (s_CursorX >= width)
+                s_CursorX = width - 1;
+            if (s_CursorY < 0)
+                s_CursorY = 0;
+            else if (s_CursorY >= height && !(edgeCrossing && s_HideCursorOutsideWindow))
+                s_CursorY = height - 1;
 
             while (ShowCursor(FALSE) >= 0)
             {
@@ -517,13 +517,13 @@ namespace
             return;
         }
 
-        g_Mouse.Flags = (unsigned char)(g_Mouse.Flags & ~MOUSE_ACTIVE);
+        s_Mouse.Flags = (unsigned char)(s_Mouse.Flags & ~MOUSE_ACTIVE);
         UnacquireAndFlush();
-        if (g_Mouse.Device != nullptr)
+        if (s_Mouse.Device != nullptr)
         {
-            g_Mouse.Device->SetCooperativeLevel(g_ClientGlobals.Window,
+            s_Mouse.Device->SetCooperativeLevel(g_ClientGlobals.Window,
                                                 DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
-            g_Mouse.Flags = (unsigned char)(g_Mouse.Flags & ~MOUSE_EXCLUSIVE);
+            s_Mouse.Flags = (unsigned char)(s_Mouse.Flags & ~MOUSE_EXCLUSIVE);
         }
 
         CURSORINFO info;
@@ -533,8 +533,8 @@ namespace
             return;
 
         POINT point;
-        point.x = g_CursorX;
-        point.y = g_CursorY;
+        point.x = s_CursorX;
+        point.y = s_CursorY;
         if (ClientToScreen(g_ClientGlobals.Window, &point) != 0)
             SetCursorPos(point.x, point.y);
         if (edgeCrossing && s_HideCursorOutsideWindow)
@@ -552,15 +552,15 @@ namespace
     // Retail: 0x0041f720
     bool SetExclusive()
     {
-        if ((g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0)
-            return (g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
+        if ((s_Mouse.Flags & MOUSE_EXCLUSIVE) != 0)
+            return (s_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
 
         UnacquireAndFlush();
-        HRESULT const result = g_Mouse.Device->SetCooperativeLevel(
+        HRESULT const result = s_Mouse.Device->SetCooperativeLevel(
             g_ClientGlobals.Window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
-        g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_EXCLUSIVE) |
+        s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_EXCLUSIVE) |
                                                    (result >= 0 ? MOUSE_EXCLUSIVE : 0));
-        return (g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
+        return (s_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
     }
 
     // Acquire while the game window is in front, retrying up to 100 times while
@@ -568,14 +568,14 @@ namespace
     // Retail: 0x0041f7b0
     bool Acquire()
     {
-        if ((g_Mouse.Flags & MOUSE_ACQUIRED) != 0 || GetForegroundWindow() != g_ClientGlobals.Window)
-            return (g_Mouse.Flags & MOUSE_ACQUIRED) != 0;
+        if ((s_Mouse.Flags & MOUSE_ACQUIRED) != 0 || GetForegroundWindow() != g_ClientGlobals.Window)
+            return (s_Mouse.Flags & MOUSE_ACQUIRED) != 0;
 
         HRESULT result = 0;
         int attempt = 0;
         do
         {
-            result = g_Mouse.Device->Acquire();
+            result = s_Mouse.Device->Acquire();
             if (result != DIERR_INPUTLOST)
                 break;
             ++attempt;
@@ -585,28 +585,28 @@ namespace
         if (result == DI_OK && g_Display.Fullscreen == 0)
         {
             POINT point;
-            point.x = g_CursorX;
-            point.y = g_CursorY;
+            point.x = s_CursorX;
+            point.y = s_CursorY;
             if (ClientToScreen(g_ClientGlobals.Window, &point) != 0)
                 SetCursorPos(point.x, point.y);
         }
 
-        g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_ACQUIRED) |
+        s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                    (result >= 0 ? MOUSE_ACQUIRED : 0));
-        if ((g_Mouse.Flags & MOUSE_ACQUIRED) != 0 && (g_Mouse.Flags & MOUSE_ABSOLUTE) != 0 &&
-            g_Mouse.Device->GetDeviceState(0x14, &g_Mouse.State) >= 0)
+        if ((s_Mouse.Flags & MOUSE_ACQUIRED) != 0 && (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0 &&
+            s_Mouse.Device->GetDeviceState(0x14, &s_Mouse.State) >= 0)
         {
-            g_Mouse.AbsoluteBase[0] = g_Mouse.State.lX - g_CursorX;
-            g_Mouse.AbsoluteBase[1] = g_Mouse.State.lY - g_CursorY;
-            g_Mouse.AbsoluteBase[2] = g_Mouse.State.lZ - g_CursorZ;
+            s_Mouse.AbsoluteBase[0] = s_Mouse.State.lX - s_CursorX;
+            s_Mouse.AbsoluteBase[1] = s_Mouse.State.lY - s_CursorY;
+            s_Mouse.AbsoluteBase[2] = s_Mouse.State.lZ - s_CursorZ;
         }
-        return (g_Mouse.Flags & MOUSE_ACQUIRED) != 0;
+        return (s_Mouse.Flags & MOUSE_ACQUIRED) != 0;
     }
 
-    // Surface width * s_MouseAxisScale * g_MouseSpeed, kept unrounded in double (x87).
+    // Surface width * s_MouseAxisScale * s_MouseSpeed, kept unrounded in double (x87).
     double AxisScale()
     {
-        return (double)(int)g_RenderSurfaceWidth * s_MouseAxisScale * (double)g_MouseSpeed;
+        return (double)(int)g_RenderSurfaceWidth * s_MouseAxisScale * (double)s_MouseSpeed;
     }
 
     // One X / Y / Z step. Absolute mode: the position is (value - base) * scale, truncated.
@@ -631,30 +631,30 @@ namespace
     // not pair with the second.
     bool DetectDoubleClick(unsigned buttonIndex, unsigned timestamp)
     {
-        unsigned const previous = g_Mouse.LastPressTime[buttonIndex];
+        unsigned const previous = s_Mouse.LastPressTime[buttonIndex];
         unsigned const elapsed = (timestamp > previous) ? timestamp - previous : 0;
-        int const dx = g_CursorX - g_LastClickX;
-        int const dy = g_CursorY - g_LastClickY;
-        g_LastClickX = g_CursorX;
-        g_LastClickY = g_CursorY;
-        if (elapsed < g_Mouse.DoubleClickTime && abs(dx) <= DOUBLE_CLICK_SLOP &&
+        int const dx = s_CursorX - s_LastClickX;
+        int const dy = s_CursorY - s_LastClickY;
+        s_LastClickX = s_CursorX;
+        s_LastClickY = s_CursorY;
+        if (elapsed < s_Mouse.DoubleClickTime && abs(dx) <= DOUBLE_CLICK_SLOP &&
             abs(dy) <= DOUBLE_CLICK_SLOP)
         {
-            g_Mouse.LastPressTime[buttonIndex] = timestamp - g_Mouse.DoubleClickTime;
+            s_Mouse.LastPressTime[buttonIndex] = timestamp - s_Mouse.DoubleClickTime;
             return true;
         }
-        g_Mouse.LastPressTime[buttonIndex] = timestamp;
+        s_Mouse.LastPressTime[buttonIndex] = timestamp;
         return false;
     }
 
-    // A button changed state: keep g_MouseButtons, detect the double click on a press, queue it.
+    // A button changed state: keep s_MouseButtons, detect the double click on a press, queue it.
     void OnButtonChange(unsigned buttonIndex, bool down, unsigned timestamp)
     {
         unsigned const bit = 1u << buttonIndex;
         if (down)
-            g_MouseButtons |= bit;
+            s_MouseButtons |= bit;
         else
-            g_MouseButtons &= ~bit;
+            s_MouseButtons &= ~bit;
 
         bool doubleFlag = false;
         if (down)
@@ -668,9 +668,9 @@ namespace
     // Retail: 0x0041fa10
     bool ReadBuffered()
     {
-        DWORD count = g_Mouse.BufferSize;
-        HRESULT const result = g_Mouse.Device->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
-                                                             g_Mouse.Buffer, &count, 0);
+        DWORD count = s_Mouse.BufferSize;
+        HRESULT const result = s_Mouse.Device->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
+                                                             s_Mouse.Buffer, &count, 0);
         bool const ok = result >= 0;
         if (!ok || count == 0)
             return ok;
@@ -678,30 +678,30 @@ namespace
         DWORD index = 0;
         for (; index < count; ++index)
         {
-            DIDEVICEOBJECTDATA const* const entry = &g_Mouse.Buffer[index];
-            bool const absolute = (g_Mouse.Flags & MOUSE_ABSOLUTE) != 0;
+            DIDEVICEOBJECTDATA const* const entry = &s_Mouse.Buffer[index];
+            bool const absolute = (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0;
             switch (entry->dwOfs)
             {
             case DIMOFS_X:
-                if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
+                if ((s_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[0],
-                              AxisScale(), &g_Mouse.Remainder[0], &g_CursorX);
+                    ApplyAxis((int)entry->dwData, absolute, s_Mouse.AbsoluteBase[0],
+                              AxisScale(), &s_Mouse.Remainder[0], &s_CursorX);
                 }
                 break;
             case DIMOFS_Y:
-                if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
+                if ((s_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[1],
-                              AxisScale(), &g_Mouse.Remainder[1], &g_CursorY);
+                    ApplyAxis((int)entry->dwData, absolute, s_Mouse.AbsoluteBase[1],
+                              AxisScale(), &s_Mouse.Remainder[1], &s_CursorY);
                 }
                 break;
             case DIMOFS_Z:
-                if ((g_Mouse.Flags & MOUSE_BUFFERED) == 0)
+                if ((s_Mouse.Flags & MOUSE_BUFFERED) == 0)
                 {
-                    ApplyAxis((int)entry->dwData, absolute, g_Mouse.AbsoluteBase[2],
-                              (double)WHEEL_SCALE, &g_Mouse.Remainder[2],
-                              &g_CursorZ);
+                    ApplyAxis((int)entry->dwData, absolute, s_Mouse.AbsoluteBase[2],
+                              (double)WHEEL_SCALE, &s_Mouse.Remainder[2],
+                              &s_CursorZ);
                 }
                 break;
             case DIMOFS_BUTTON0:
@@ -722,30 +722,30 @@ namespace
         return ok;
     }
 
-    // The immediate state -- all three axes, then every button whose bit in g_MouseButtons
+    // The immediate state -- all three axes, then every button whose bit in s_MouseButtons
     // disagrees with the device, stamped with the frame time.
     // Retail: 0x0041fd90
     bool ReadImmediate()
     {
-        HRESULT const result = g_Mouse.Device->GetDeviceState(0x14, &g_Mouse.State);
+        HRESULT const result = s_Mouse.Device->GetDeviceState(0x14, &s_Mouse.State);
         bool const ok = result >= 0;
         if (!ok)
             return false;
 
-        ApplyAxis(g_Mouse.State.lX, (g_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
-                  g_Mouse.AbsoluteBase[0], AxisScale(), &g_Mouse.Remainder[0], &g_CursorX);
-        ApplyAxis(g_Mouse.State.lY, (g_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
-                  g_Mouse.AbsoluteBase[1], AxisScale(), &g_Mouse.Remainder[1], &g_CursorY);
-        ApplyAxis(g_Mouse.State.lZ, (g_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
-                  g_Mouse.AbsoluteBase[2], (double)WHEEL_SCALE,
-                  &g_Mouse.Remainder[2], &g_CursorZ);
+        ApplyAxis(s_Mouse.State.lX, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
+                  s_Mouse.AbsoluteBase[0], AxisScale(), &s_Mouse.Remainder[0], &s_CursorX);
+        ApplyAxis(s_Mouse.State.lY, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
+                  s_Mouse.AbsoluteBase[1], AxisScale(), &s_Mouse.Remainder[1], &s_CursorY);
+        ApplyAxis(s_Mouse.State.lZ, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
+                  s_Mouse.AbsoluteBase[2], (double)WHEEL_SCALE,
+                  &s_Mouse.Remainder[2], &s_CursorZ);
 
         unsigned const timestamp = (unsigned)GetClientFrameTimestampMs();
         unsigned index = 0;
         for (; index < MOUSE_BUTTON_COUNT; ++index)
         {
-            bool const down = (g_Mouse.State.rgbButtons[index] >> 7) != 0;
-            bool const held = (g_MouseButtons & (1u << index)) != 0;
+            bool const down = (s_Mouse.State.rgbButtons[index] >> 7) != 0;
+            bool const held = (s_MouseButtons & (1u << index)) != 0;
             if (down == held)
                 continue;
             OnButtonChange(index, down, timestamp);
@@ -759,41 +759,41 @@ namespace
     // Retail: 0x0041f970
     bool ClampOrRelease(int dx, int dy)
     {
-        bool const mayRelease = (g_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0 && !s_ConfineCursor;
+        bool const mayRelease = (s_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0 && !s_ConfineCursor;
         bool release = false;
         if (dx != 0)
         {
-            if (g_CursorX < 0)
+            if (s_CursorX < 0)
             {
                 if (mayRelease)
                     release = true;
                 else
-                    g_CursorX = 0;
+                    s_CursorX = 0;
             }
-            else if (g_CursorX >= (int)g_RenderSurfaceWidth)
+            else if (s_CursorX >= (int)g_RenderSurfaceWidth)
             {
                 if (mayRelease)
                     release = true;
                 else
-                    g_CursorX = (int)g_RenderSurfaceWidth - 1;
+                    s_CursorX = (int)g_RenderSurfaceWidth - 1;
             }
         }
         if (dy == 0)
             return release;
 
-        if (g_CursorY < 0)
+        if (s_CursorY < 0)
         {
             if (mayRelease)
                 release = true;
             else
-                g_CursorY = 0;
+                s_CursorY = 0;
         }
-        else if (g_CursorY >= (int)g_RenderSurfaceHeight)
+        else if (s_CursorY >= (int)g_RenderSurfaceHeight)
         {
             if (mayRelease)
                 release = true;
             else
-                g_CursorY = (int)g_RenderSurfaceHeight - 1;
+                s_CursorY = (int)g_RenderSurfaceHeight - 1;
         }
         return release;
     }
@@ -826,7 +826,7 @@ namespace
             m_Shape = found;
             if (found == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", g_MouseCpp,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", MOUSE_CPP,
                       0x430, m_ShapeName.Data);
             }
         }
@@ -847,7 +847,7 @@ namespace
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
         if (m_Shape == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", g_MouseCpp, 0x401,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", MOUSE_CPP, 0x401,
                   m_Name.Data);
             return m_Shape != nullptr;
         }
@@ -913,22 +913,22 @@ namespace
     // The tail of MouseFrameUpdate: animate and draw the cursor in use.
     void MouseCursor::DrawCursor()
     {
-        if (g_MouseCursorDrawFlag == 0)
+        if (s_MouseCursorDrawFlag == 0)
             return;
         if (s_HideCursorOutsideWindow && !IsCursorInsideWindow())
             return;
 
-        if (g_CurrentCursor != nullptr)
+        if (s_CurrentCursor != nullptr)
         {
             float const time = (float)GetClientElapsedTime();
-            g_CurrentCursor->Animate(&g_MouseShapeDB, time);
+            s_CurrentCursor->Animate(&g_MouseShapeDB, time);
         }
 
         if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_DRAW_MOUSE) == 0)
             return;
-        if (g_CurrentCursor == nullptr)
+        if (s_CurrentCursor == nullptr)
             return;
-        TexShape* const shape = g_CurrentCursor->m_Shape;
+        TexShape* const shape = s_CurrentCursor->m_Shape;
         if (shape == nullptr)
             return;
 
@@ -945,12 +945,12 @@ namespace
         unsigned char filterToken = 0;                    // the token both filter calls get
         Win3DSetTextureFilterLinear(&filterToken);
         Win3DSetTextureFilterPoint();
-        Win3DColor4Ubv(g_CurrentCursor->m_Color);
+        Win3DColor4Ubv(s_CurrentCursor->m_Color);
 
         // The blend switch on m_Blend.
         int sourceBlend = D3DBLEND_ONE;
         int destBlend = D3DBLEND_ZERO;
-        switch (g_CurrentCursor->m_Blend)
+        switch (s_CurrentCursor->m_Blend)
         {
         case CURSOR_BLEND_ONE_ONE:
             sourceBlend = D3DBLEND_ONE;
@@ -982,10 +982,10 @@ namespace
         RenderStateSaveAndSet(&dstBlend, RS_DEST_BLEND, destBlend);
         RenderStateSave alphaBlend;
         RenderStateSaveAndSet(&alphaBlend, RS_ALPHA_BLEND_ENABLE,
-                              g_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? 1 : 0);
+                              s_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? 1 : 0);
 
         float quad[8];
-        if (g_CurrentCursor->ComputeQuad(quad, g_CursorX, g_CursorY))
+        if (s_CurrentCursor->ComputeQuad(quad, s_CursorX, s_CursorY))
         {
             Win3DBegin(WIN3D_QUADS);
             Win3DTexCoord2f(shape->u0, shape->v0);
@@ -1052,10 +1052,10 @@ namespace
             cursor->m_Name = nickname;
 
             // Past 0x14 cursors the record is still filled but never stored.
-            if (g_CursorCount < MAX_CURSORS)
+            if (s_CursorCount < MAX_CURSORS)
             {
-                g_Cursors[g_CursorCount] = cursor;
-                ++g_CursorCount;
+                s_Cursors[s_CursorCount] = cursor;
+                ++s_CursorCount;
             }
 
             if (!reader.ReadValue())
@@ -1141,10 +1141,10 @@ namespace
 
     MouseCursor* FindCursor(char const* name)
     {
-        for (unsigned index = 0; index < g_CursorCount; ++index)
+        for (unsigned index = 0; index < s_CursorCount; ++index)
         {
-            if (_stricmp(g_Cursors[index]->GetName().Data, name) == 0)
-                return g_Cursors[index];
+            if (_stricmp(s_Cursors[index]->GetName().Data, name) == 0)
+                return s_Cursors[index];
         }
         return nullptr;
     }
@@ -1184,8 +1184,8 @@ namespace
 // Retail: 0x0041e890
 void ClientInputOnMouseMove()
 {
-    // Gated on g_InputActive.
-    if (!g_InputActive)
+    // Gated on s_InputActive.
+    if (!s_InputActive)
         return;
     EnsureDevice();
     SetActive(true, true);
@@ -1196,7 +1196,7 @@ void ClientInputOnFocusGained()
 {
     EnsureDevice();
     SetActive(true);
-    g_InputActive = true;
+    s_InputActive = true;
 }
 
 // Retail: 0x0041ecf0
@@ -1204,7 +1204,7 @@ void ClientInputOnFocusLost()
 {
     EnsureDevice();
     SetActive(false);
-    g_InputActive = false;
+    s_InputActive = false;
 }
 
 // Retail: 0x00420350
@@ -1218,7 +1218,7 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     {
         EnsureDevice();
         SetActive(false);
-        g_InputActive = false;
+        s_InputActive = false;
         return;
     }
 
@@ -1227,23 +1227,23 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
         return;
 
     EnsureDevice();
-    g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_CLAMP_TO_SURFACE) |
+    s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_CLAMP_TO_SURFACE) |
                                                (fullscreen ? MOUSE_CLAMP_TO_SURFACE : 0));
     // The original repeats the object / device ensure; both are no-ops at this point.
     EnsureDevice();
     SetActive(true);
-    g_InputActive = true;
+    s_InputActive = true;
 }
 
 // Retail: 0x0041ef20
 void MouseDispatchEvents()
 {
     EnsureDevice();
-    ++g_DispatchDepth;
-    while (!g_Mouse.Events.empty())
+    ++s_DispatchDepth;
+    while (!s_Mouse.Events.empty())
     {
-        MouseEvent event = g_Mouse.Events.front();
-        g_Mouse.Events.pop_front();
+        MouseEvent event = s_Mouse.Events.front();
+        s_Mouse.Events.pop_front();
 
         if (event.Move != 0)
         {
@@ -1259,39 +1259,39 @@ void MouseDispatchEvents()
             NNMainButtonOnUnclaimedMouse(0x201, 0, 0);
         }
     }
-    --g_DispatchDepth;
+    --s_DispatchDepth;
 }
 
 // Retail: 0x0041f150
 void MouseFrameUpdate()
 {
     // Nothing at all until the cursors are loaded.
-    if (!g_CursorsReady)
+    if (!s_CursorsReady)
         return;
 
     EnsureDevice();
-    if (g_Mouse.Device != nullptr && (g_Mouse.Flags & MOUSE_ACTIVE) != 0 && SetExclusive() &&
+    if (s_Mouse.Device != nullptr && (s_Mouse.Flags & MOUSE_ACTIVE) != 0 && SetExclusive() &&
         Acquire())
     {
-        if ((g_Mouse.Flags & MOUSE_NEEDS_POLL) != 0)
-            g_Mouse.Device->Poll();
+        if ((s_Mouse.Flags & MOUSE_NEEDS_POLL) != 0)
+            s_Mouse.Device->Poll();
 
-        int const startX = g_CursorX;
-        int const startY = g_CursorY;
-        int const startZ = g_CursorZ;
+        int const startX = s_CursorX;
+        int const startY = s_CursorY;
+        int const startZ = s_CursorZ;
 
         // Buffered mode reads the buffer (its result lands in MOUSE_ACQUIRED for a moment) and
         // then the immediate state; otherwise the buffer when there is one, else the immediate
         // state. The last read decides MOUSE_ACQUIRED.
         bool read = false;
-        if ((g_Mouse.Flags & MOUSE_BUFFERED) != 0)
+        if ((s_Mouse.Flags & MOUSE_BUFFERED) != 0)
         {
             read = ReadBuffered();
-            g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_ACQUIRED) |
+            s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                        (read ? MOUSE_ACQUIRED : 0));
             read = ReadImmediate();
         }
-        else if (g_Mouse.BufferSize != 0)
+        else if (s_Mouse.BufferSize != 0)
         {
             read = ReadBuffered();
         }
@@ -1299,39 +1299,39 @@ void MouseFrameUpdate()
         {
             read = ReadImmediate();
         }
-        g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_ACQUIRED) |
+        s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                    (read ? MOUSE_ACQUIRED : 0));
 
         // touchpad_scrolling: the window's wheel deltas count only when the device reports no
         // wheel movement in this frame and the one before, so a wheel that reaches both is
         // counted once.
-        bool const deviceWheel = g_CursorZ != startZ;
+        bool const deviceWheel = s_CursorZ != startZ;
         if (s_WindowWheelDelta != 0 && !deviceWheel && !s_DeviceWheelLastFrame)
-            ApplyAxis(s_WindowWheelDelta, false, 0, (double)WHEEL_SCALE, &g_Mouse.Remainder[2],
-                      &g_CursorZ);
+            ApplyAxis(s_WindowWheelDelta, false, 0, (double)WHEEL_SCALE, &s_Mouse.Remainder[2],
+                      &s_CursorZ);
         s_DeviceWheelLastFrame = deviceWheel;
 
-        int const dx = g_CursorX - startX;
-        int const dy = g_CursorY - startY;
-        int wheel = g_CursorZ - startZ;
+        int const dx = s_CursorX - startX;
+        int const dy = s_CursorY - startY;
+        int wheel = s_CursorZ - startZ;
         if (dx == 0 && dy == 0)
         {
-            g_Mouse.Moved = false;
+            s_Mouse.Moved = false;
         }
         else
         {
-            g_Mouse.Moved = true;
+            s_Mouse.Moved = true;
             if (ClampOrRelease(dx, dy))
                 SetActive(false, true);
             QueueMoveEvent();
         }
 
         // The wheel delta is published and queued one notch at a time.
-        g_MouseWheel = wheel;
+        s_MouseWheel = wheel;
         if (wheel < 0)
             wheel = -wheel;
         for (; wheel > 0; --wheel)
-            QueueButtonEvent(MOUSE_WHEEL_BUTTON, g_MouseWheel < 0, false);
+            QueueButtonEvent(MOUSE_WHEEL_BUTTON, s_MouseWheel < 0, false);
     }
     // The window's wheel deltas are used in this frame or dropped (also while the mouse is
     // not active).
@@ -1345,7 +1345,7 @@ void MouseInitCursors()
 {
     g_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem);
     MouseCursor::LoadCursors("mouse.ini", DALib::g_DataFileSystem);
-    g_CursorsReady = true;
+    s_CursorsReady = true;
     MouseSetCursor("DEFAULT", false);
 }
 
@@ -1355,45 +1355,45 @@ void MouseShutdown()
     // The device ensure runs first, so a session that never created the device
     // creates it here only to release it.
     EnsureDevice();
-    if (g_Mouse.Device != nullptr)
+    if (s_Mouse.Device != nullptr)
     {
-        g_Mouse.Device->Unacquire();
-        if (g_Mouse.Device != nullptr)
+        s_Mouse.Device->Unacquire();
+        if (s_Mouse.Device != nullptr)
         {
-            g_Mouse.Device->Release();
-            g_Mouse.Device = nullptr;
+            s_Mouse.Device->Release();
+            s_Mouse.Device = nullptr;
         }
     }
-    if (g_Mouse.DirectInput != nullptr)
+    if (s_Mouse.DirectInput != nullptr)
     {
-        g_Mouse.DirectInput->Release();
-        g_Mouse.DirectInput = nullptr;
+        s_Mouse.DirectInput->Release();
+        s_Mouse.DirectInput = nullptr;
     }
 
-    g_CurrentCursor = nullptr;
+    s_CurrentCursor = nullptr;
     unsigned index = 0;
-    for (; index < g_CursorCount; ++index)
+    for (; index < s_CursorCount; ++index)
     {
-        operator delete(g_Cursors[index]);
-        g_Cursors[index] = nullptr;
+        operator delete(s_Cursors[index]);
+        s_Cursors[index] = nullptr;
     }
-    g_CursorCount = 0;
+    s_CursorCount = 0;
     s_TargetCursorVariantsBuilt = false;
     g_MouseShapeDB.Clear();
-    g_CursorsReady = false;
+    s_CursorsReady = false;
 }
 
 // Retail: 0x0041dde0
 void MouseSetCursor(char const* name, bool setDefault)
 {
     if (setDefault)
-        g_DefaultCursorName = name;
+        s_DefaultCursorName = name;
 
-    if (!g_CursorsReady)
+    if (!s_CursorsReady)
         return;
     // The cursor already in use is left alone. (A null name reaches _stricmp here only while a
     // cursor is set; no caller passes one.)
-    if (g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->GetName().Data, name) == 0)
+    if (s_CurrentCursor != nullptr && _stricmp(s_CurrentCursor->GetName().Data, name) == 0)
         return;
 
     MouseCursor* found = nullptr;
@@ -1401,24 +1401,24 @@ void MouseSetCursor(char const* name, bool setDefault)
     {
         char const* wanted = name;
         if (_stricmp(name, "DEFAULT") == 0)
-            wanted = g_DefaultCursorName.Data;
+            wanted = s_DefaultCursorName.Data;
         unsigned index = 0;
-        for (; index < g_CursorCount; ++index)
+        for (; index < s_CursorCount; ++index)
         {
-            if (_stricmp(g_Cursors[index]->GetName().Data, wanted) == 0)
+            if (_stricmp(s_Cursors[index]->GetName().Data, wanted) == 0)
             {
-                found = g_Cursors[index];
+                found = s_Cursors[index];
                 break;
             }
         }
     }
 
     if (found == nullptr && name != nullptr && name[0] != '\0' && _stricmp(name, "DEFAULT") != 0)
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor (%s)\n", g_MouseCpp, 0x4ad, name);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor (%s)\n", MOUSE_CPP, 0x4ad, name);
 
-    if (found == g_CurrentCursor)
+    if (found == s_CurrentCursor)
         return;
-    g_CurrentCursor = found;
+    s_CurrentCursor = found;
     // Restart the animation (0 % FrameCount).
     if (found != nullptr && found->GetFrameCount() != 0)
         found->SetFrame(0 % found->GetFrameCount());
@@ -1427,12 +1427,12 @@ void MouseSetCursor(char const* name, bool setDefault)
 // Retail: 0x0041ddb0
 bool MouseIsArrowCursor()
 {
-    return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->GetName().Data, "Arrow") == 0;
+    return s_CurrentCursor != nullptr && _stricmp(s_CurrentCursor->GetName().Data, "Arrow") == 0;
 }
 
 int GetClientMouseWheel()
 {
-    return g_MouseWheel;
+    return s_MouseWheel;
 }
 
 bool MouseOnWindowWheel(int delta)
@@ -1445,11 +1445,11 @@ bool MouseOnWindowWheel(int delta)
 
 unsigned GetClientMouseButtons()
 {
-    return g_MouseButtons;
+    return s_MouseButtons;
 }
 
 // Apply of the perf option "mouse_speed": clamp to [0.0, 1.0], then * s_MouseSpeedSpan +
-// s_MouseSpeedMin (1.75 and 0.25) into g_MouseSpeed, rounded once to float (x87). A NaN fails
+// s_MouseSpeedMin (1.75 and 0.25) into s_MouseSpeed, rounded once to float (x87). A NaN fails
 // both compares and passes through, as in the original.
 // Retail: 0x0041d970
 void ApplyMouseSpeedOption(float value)
@@ -1459,17 +1459,17 @@ void ApplyMouseSpeedOption(float value)
         clamped = 0.0f;
     else if (value > 1.0f)
         clamped = 1.0f;
-    g_MouseSpeed = (float)((double)clamped * (double)s_MouseSpeedSpan + (double)s_MouseSpeedMin);
+    s_MouseSpeed = (float)((double)clamped * (double)s_MouseSpeedSpan + (double)s_MouseSpeedMin);
 }
 
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)
 {
     if (outX != nullptr)
-        *outX = g_CursorX;
+        *outX = s_CursorX;
     if (outY != nullptr)
-        *outY = g_CursorY;
+        *outY = s_CursorY;
     if (outZ != nullptr)
-        *outZ = g_CursorZ;
+        *outZ = s_CursorZ;
 }
 
 void MouseCursorToSystemCursor()
@@ -1479,15 +1479,15 @@ void MouseCursorToSystemCursor()
     POINT point;
     if (GetCursorPos(&point) == 0 || ScreenToClient(g_ClientGlobals.Window, &point) == 0)
         return;
-    g_CursorX = point.x;
-    g_CursorY = point.y;
+    s_CursorX = point.x;
+    s_CursorY = point.y;
 }
 
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba)
 {
-    if (!g_CursorsReady || g_CurrentCursor == nullptr)
+    if (!s_CursorsReady || s_CurrentCursor == nullptr)
         return;
-    int const form = TargetCursorForm(g_CurrentCursor->GetName().Data);
+    int const form = TargetCursorForm(s_CurrentCursor->GetName().Data);
     if (form < 0)
         return;
     if (!s_TargetCursorVariantsBuilt)
@@ -1496,18 +1496,18 @@ void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba
         return;
     MouseCursor* const cursor = &s_TargetCursorVariants[variant][form];
     cursor->SetColour(rgba);
-    cursor->SetFrame(g_CurrentCursor->GetFrame());
-    g_CurrentCursor = cursor;
+    cursor->SetFrame(s_CurrentCursor->GetFrame());
+    s_CurrentCursor = cursor;
 }
 
 // Retail: 0x0041dd90
 unsigned char GetClientMouseCursorDrawFlag()
 {
-    return g_MouseCursorDrawFlag;
+    return s_MouseCursorDrawFlag;
 }
 
 // Retail: 0x0041dda0
 void SetClientMouseCursorDrawFlag(unsigned char value)
 {
-    g_MouseCursorDrawFlag = value;
+    s_MouseCursorDrawFlag = value;
 }

@@ -20,7 +20,7 @@ static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 namespace
 {
     // First byte 0x80, the other 63 bytes are 0. Md4Final absorbs at most 0x40 of these.
-    const unsigned char g_Md4Padding[64] = { 0x80 };
+    const unsigned char MD4_PADDING[64] = { 0x80 };
 
     unsigned int Md4F(unsigned int b, unsigned int c, unsigned int d)
     {
@@ -163,7 +163,7 @@ void __stdcall Md4Final(Md4Context* context)
 
     tail[0] = context->BitCountLow;
     tail[1] = context->BitCountHigh;
-    Md4Update(context, g_Md4Padding, padLength);
+    Md4Update(context, MD4_PADDING, padLength);
     Md4Update(context, context->Digest, 8);
     tail[0] = context->State[0];
     tail[1] = context->State[1];

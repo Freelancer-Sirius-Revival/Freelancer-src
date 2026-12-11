@@ -15,16 +15,16 @@
 namespace
 {
     // gundll.dll's class id and interface ids.
-    const GUID g_CLSIDGunConnection = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};
-    const GUID g_IIDGunConnection = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-    const GUID g_IIDGunHost = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-    const GUID g_IIDGunBrowser = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID CLSID_GUN_CONNECTION = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};
+    const GUID IID_GUN_CONNECTION = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID IID_GUN_HOST = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID IID_GUN_BROWSER = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
     // IID_IClassFactory, {00000001-0000-0000-C000-000000000046}.
-    const GUID g_IIDClassFactory = {0x00000001, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
+    const GUID IID_CLASS_FACTORY = {0x00000001, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
     // The cd-key used when the caller passes none.
-    const wchar_t g_DefaultCDKey[] = L"0";
-    const wchar_t g_CDKeyName[] = L"CD-KEY";
+    const wchar_t DEFAULT_CD_KEY[] = L"0";
+    const wchar_t CD_KEY_NAME[] = L"CD-KEY";
 
     typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
 } // namespace
@@ -52,15 +52,15 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
         return;
 
     IClassFactory* factory = nullptr;
-    if (getClassObject(g_CLSIDGunConnection, g_IIDClassFactory, (void**)(&factory)) != S_OK)
+    if (getClassObject(CLSID_GUN_CONNECTION, IID_CLASS_FACTORY, (void**)(&factory)) != S_OK)
         return;
     // The factory stays unreleased when CreateInstance fails, as in the original.
-    if (factory->CreateInstance(nullptr, g_IIDGunConnection, (void**)(&m_Connection)) != S_OK)
+    if (factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection)) != S_OK)
         return;
     factory->Release();
 
-    if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)g_DefaultCDKey, 0,
-                               g_CDKeyName) != 0)
+    if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)DEFAULT_CD_KEY, 0,
+                               CD_KEY_NAME) != 0)
         return;
     // The caller's server name (not the _strdup copy). The original pushes the whole port dword;
     // Connect reads its low 16 bits.
@@ -127,9 +127,9 @@ void CGunWrapper::Update()
     if (currentValue == IGunConnection::STATUS_CONNECTED)
     {
         if (m_Host == nullptr)
-            m_Connection->QueryInterface(g_IIDGunHost, (void**)(&m_Host));
+            m_Connection->QueryInterface(IID_GUN_HOST, (void**)(&m_Host));
         if (m_Browser == nullptr)
-            m_Connection->QueryInterface(g_IIDGunBrowser, (void**)(&m_Browser));
+            m_Connection->QueryInterface(IID_GUN_BROWSER, (void**)(&m_Browser));
         return;
     }
     // Signed compares: only STATUS_DISCONNECTED and STATUS_FAILED reconnect.

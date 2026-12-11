@@ -341,7 +341,7 @@ struct StandardFontStyle : CTextRenderContext::FontDesc
 // Types and helpers local to this file.
 namespace
 {
-    StandardFontStyle g_StandardFonts[MAX_FONT_INDICES];
+    StandardFontStyle s_StandardFonts[MAX_FONT_INDICES];
 
     // The face of the styles of patterns 0 and 1 before fonts.ini ([Fonts] default_face).
     char s_DefaultFontFace[0x20] = "Vibrocentric";
@@ -357,7 +357,7 @@ namespace
         for (int i = 0; i < MAX_FONT_INDICES; ++i)
         {
             const int pattern = (i + 2) % 4;
-            StandardFontStyle& style = g_StandardFonts[i];
+            StandardFontStyle& style = s_StandardFonts[i];
             style.Name = style.NameBuffer;
             SafeStrcpy(style.NameBuffer, 0x80, names[pattern]);
             style.Size = sizes[pattern];
@@ -375,7 +375,7 @@ namespace
         {
             ApplyDefaultStandardFonts();
         }
-    } g_DefaultStandardFontsInit;
+    } s_DefaultStandardFontsInit;
 
     // The file is read after the static initializer and before fonts.ini, so the changed
     // callback applies the defaults again.
@@ -399,12 +399,12 @@ struct RichFontCombination
 // Helpers local to this file.
 namespace
 {
-    const RichFontCombination g_FontCombinations[SUB_ENTRIES_PER_FONT] = {
+    const RichFontCombination FONT_COMBINATIONS[SUB_ENTRIES_PER_FONT] = {
         {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {1, 1, 1},
     };
 
     // The font scale (screen height / 768) InitializeRichText sets.
-    float g_RichTextFontScale = 1.0f;
+    float s_RichTextFontScale = 1.0f;
 } // namespace
 namespace CmnText
 {
@@ -413,8 +413,8 @@ namespace CmnText
 // Variables local to this file.
 namespace
 {
-    bool g_RichTextInitialised = false;
-    bool g_RichTextOsAboveNt4 = false;
+    bool s_RichTextInitialised = false;
+    bool s_RichTextOsAboveNt4 = false;
 } // namespace
 
 // s_Font's element constructor. UnscaledSize and the TEXTMETRICA are not touched.
@@ -488,9 +488,9 @@ namespace
             CTextRenderContext::FontDesc desc = {};
             desc.Name = base.Name;
             desc.Size = base.Size;
-            desc.Bold = g_FontCombinations[sub].Bold;
-            desc.Italic = g_FontCombinations[sub].Italic;
-            desc.Underline = g_FontCombinations[sub].Underline;
+            desc.Bold = FONT_COMBINATIONS[sub].Bold;
+            desc.Italic = FONT_COMBINATIONS[sub].Italic;
+            desc.Underline = FONT_COMBINATIONS[sub].Underline;
 
             CDeviceTRC::WinFont& entry = styleFonts[sub];
             entry.BuildRichTextLogFont(desc);
@@ -526,7 +526,7 @@ namespace
 void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc)
 {
     // No bounds check: an index outside 0..31 writes past the table, as in the original.
-    StandardFontStyle& style = g_StandardFonts[styleIndex];
+    StandardFontStyle& style = s_StandardFonts[styleIndex];
     SafeStrcpy(style.NameBuffer, 0x80, desc.Name);
     style.Name = style.NameBuffer;
     style.Bold = desc.Bold;
@@ -538,18 +538,18 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
 // Retail: 0x06326340
 bool __cdecl InitializeRichText(int screenHeight)
 {
-    if (g_RichTextInitialised)
+    if (s_RichTextInitialised)
     {
         ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
-        g_RichTextInitialised = false;
+        s_RichTextInitialised = false;
     }
 
     // The exe passes its surface height.
-    g_RichTextFontScale = (float)((double)screenHeight / 768.0);
+    s_RichTextFontScale = (float)((double)screenHeight / 768.0);
     g_RichTextImageScale = (float)((double)screenHeight / 600.0);
 
     // Doubled from the stored (float-rounded) scale.
-    CDeviceTRC::s_DropShadowX = (int)((double)g_RichTextFontScale + (double)g_RichTextFontScale);
+    CDeviceTRC::s_DropShadowX = (int)((double)s_RichTextFontScale + (double)s_RichTextFontScale);
     CDeviceTRC::s_DropShadowY = CDeviceTRC::s_DropShadowX;
 
     // Fonts are not created here (see ReinitializeRichTextFonts). GetVersionExA is
@@ -561,22 +561,22 @@ bool __cdecl InitializeRichText(int screenHeight)
 #pragma warning(disable : 4996)
     if (GetVersionExA(&version) != 0)
     {
-        g_RichTextOsAboveNt4 = version.dwMajorVersion > 4;
+        s_RichTextOsAboveNt4 = version.dwMajorVersion > 4;
     }
     else
     {
-        g_RichTextOsAboveNt4 = false;
+        s_RichTextOsAboveNt4 = false;
     }
 #pragma warning(pop)
 
-    g_RichTextInitialised = true;
+    s_RichTextInitialised = true;
     return true;
 }
 
 // Retail: 0x06326410
 void __cdecl ReinitializeRichTextFonts()
 {
-    // Fonts are scaled by g_RichTextFontScale.
+    // Fonts are scaled by s_RichTextFontScale.
     for (int styleIndex = 0; styleIndex < MAX_FONT_INDICES; ++styleIndex)
     {
         CDeviceTRC::WinFont* const styleFonts = &CDeviceTRC::s_Font[styleIndex * SUB_ENTRIES_PER_FONT];
@@ -589,11 +589,11 @@ void __cdecl ReinitializeRichTextFonts()
             }
         }
 
-        StandardFontStyle const& style = g_StandardFonts[styleIndex];
+        StandardFontStyle const& style = s_StandardFonts[styleIndex];
         CTextRenderContext::FontDesc base = {};
         base.Name = style.Name;
         base.Size = style.Size;
-        RebuildRichTextStyleFonts(styleFonts, base, g_RichTextFontScale);
+        RebuildRichTextStyleFonts(styleFonts, base, s_RichTextFontScale);
     }
 }
 
@@ -602,7 +602,7 @@ void __cdecl ShutdownRichText()
 {
     // The OS-version flag stays.
     ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
-    g_RichTextInitialised = false;
+    s_RichTextInitialised = false;
 }
 
 // Retail: 0x06327d50
@@ -615,7 +615,7 @@ void __cdecl CDeviceTRC::StaticSetFont(int index, const FontDesc& desc, float sc
 // Variables local to this file.
 namespace
 {
-    std::string g_ImageRoot;
+    std::string s_ImageRoot;
 } // namespace
 
 // Retail: 0x06327e60
@@ -625,13 +625,13 @@ void __cdecl CDeviceTRC::SetImageRoot(const char* path)
     // image names stay relative to the working directory.
     if (path == nullptr || path[0] == '\0')
     {
-        g_ImageRoot.clear();
+        s_ImageRoot.clear();
         return;
     }
-    g_ImageRoot = path;
-    if (g_ImageRoot[g_ImageRoot.size() - 1] != '\\')
+    s_ImageRoot = path;
+    if (s_ImageRoot[s_ImageRoot.size() - 1] != '\\')
     {
-        g_ImageRoot += '\\';
+        s_ImageRoot += '\\';
     }
 }
 
@@ -737,7 +737,7 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
         len = (int)wcslen(text);
     }
 
-    if (g_RichTextOsAboveNt4)
+    if (s_RichTextOsAboveNt4)
     {
         SIZE extent;
         if (GetTextExtentExPointW(m_MHdc, text, len, maxWidth, &fitCount, nullptr, &extent) == 0)
@@ -842,7 +842,7 @@ public:
         const bool unc = filename[0] == '\\' && filename[1] == '\\';
         if (!unc && filename[1] != ':')
         {
-            path.assign(g_ImageRoot, 0, std::string::npos);
+            path.assign(s_ImageRoot, 0, std::string::npos);
             path.append(filename);
             loadPath = path.c_str();
         }

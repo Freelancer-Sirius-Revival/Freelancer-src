@@ -23,7 +23,7 @@
 namespace
 {
     // Instantiate's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_UIPageMathEngine = nullptr;
+    CI3DMathEngine* s_UIPageMathEngine = nullptr;
 
     // -1e-08f, added to the depth of the top-left unproject in CMasterWin::Create.
     unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
@@ -32,14 +32,14 @@ namespace
 // Variables local to this file.
 namespace
 {
-    CI3DMathEngine* g_UIWidgetMathEngine = nullptr;
+    CI3DMathEngine* s_UIWidgetMathEngine = nullptr;
 } // namespace
 
 CI3DMathEngine* UIWidgetMathEngine()
 {
-    if (g_UIWidgetMathEngine == nullptr)
-        g_UIWidgetMathEngine = Acquire3DMathEngine();
-    return g_UIWidgetMathEngine;
+    if (s_UIWidgetMathEngine == nullptr)
+        s_UIWidgetMathEngine = Acquire3DMathEngine();
+    return s_UIWidgetMathEngine;
 }
 
 unsigned char g_UIPageLayoutFrames = 0;
@@ -173,11 +173,11 @@ namespace UIPage
             MatrixSetIdentity(local.rotation);
             local.translation = {entry->Left, entry->Top, 0.0f};
 
-            if (g_UIPageMathEngine == nullptr)
-                g_UIPageMathEngine = Acquire3DMathEngine();
+            if (s_UIPageMathEngine == nullptr)
+                s_UIPageMathEngine = Acquire3DMathEngine();
 
             Transform placed;
-            g_UIPageMathEngine->MulTransform(placed, *mat, local);
+            s_UIPageMathEngine->MulTransform(placed, *mat, local);
 
             // SetTransform gets a copy, as retail.
             Transform placedCopy = placed;

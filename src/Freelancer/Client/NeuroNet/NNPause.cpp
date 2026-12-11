@@ -39,8 +39,8 @@ CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 // Constants local to this file.
 namespace
 {
-    char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
+    char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 
     // The pause menu (F1) opens in space in multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
@@ -90,12 +90,11 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     // Flags: NoZEnable 0, ZClear 0, NoMeshRender 0, NoWireRender 1, NoColoring 1,
     // RenderToWindow 0, NoClearRender 1.
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("Pause_BlackPlane", g_PauseBlackPlaneMesh, &planePosition, nullptr, &zero, 0,
+    CreateStaticControl("Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, 0,
                         0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
-    // {0, 0.009, -1}
     Vector const framePosition = {0.0f, 0.009000003f, -1.0f};
-    CreateStaticControl("PauseFrame", g_PauseFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+    CreateStaticControl("PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
     // {-2^-26, 0.22, -1}, 0.35 x 0.03, 2.7.
@@ -154,7 +153,6 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
                                                   (double)rowStep);
         char name[0x100];
 
-        // Half extents {0.175, 0.028, 0}.
         sprintf(name, "PauseButtonBox%d", index);
         Vector const boxPosition = {0.0f, rowY, -1.0f};
         Vector const boxExtents = {0.175f, 0.028f, 0.0f};

@@ -13,7 +13,7 @@
 
 namespace AlchemyImpl
 {
-    static const char g_ALEFileSystemName[] = "FileSystem";
+    static const char ALE_FILE_SYSTEM_NAME[] = "FileSystem";
 
     int ALEChunk::OpenNode(const char* name)
     {
@@ -32,7 +32,7 @@ namespace AlchemyImpl
         m_Filesys = fs;
         m_Handle = 0xFFFFFFFF;
         FileSystemDesc desc;
-        desc.Init(name, g_ALEFileSystemName);
+        desc.Init(name, ALE_FILE_SYSTEM_NAME);
         if (write != 0)
         {
             desc.Access = GENERIC_READ | GENERIC_WRITE;

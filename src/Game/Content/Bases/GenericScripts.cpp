@@ -61,7 +61,7 @@ namespace
 
     // 0x42 {value, name} pairs read only by LoadGenericScripts; every value equals its
     // index.
-    GenericScriptSegment const g_GenericScriptSegments[GSEG_COUNT] = {
+    GenericScriptSegment const GENERIC_SCRIPT_SEGMENTS[GSEG_COUNT] = {
         {GSEG_FIDGET, "FIDGET"}, {GSEG_A01AG, "A01aG"}, {GSEG_A02AG, "A02aG"},
         {GSEG_A02CG, "A02cG"}, {GSEG_A02DG, "A02dG"}, {GSEG_A02EB, "A02eB"},
         {GSEG_A03AG, "A03aG"}, {GSEG_A04AG, "A04aG"}, {GSEG_C01AR, "C01aR"},
@@ -141,9 +141,9 @@ void __cdecl LoadGenericScripts(char const* path)
                 segment = GSEG_COUNT;
                 for (int index = 0; index < GSEG_COUNT; ++index)
                 {
-                    if (_stricmp(g_GenericScriptSegments[index].Name, name) == 0)
+                    if (_stricmp(GENERIC_SCRIPT_SEGMENTS[index].Name, name) == 0)
                     {
-                        segment = g_GenericScriptSegments[index].Value;
+                        segment = GENERIC_SCRIPT_SEGMENTS[index].Value;
                         break;
                     }
                 }

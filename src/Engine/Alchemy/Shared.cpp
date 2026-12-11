@@ -23,13 +23,13 @@ namespace AlchemyImpl
 {
     const char g_FXNodeFactory[] = "FxNode";
     // The misspelt field class name of old effect files and its correction (FixColideFieldAlias).
-    static const char g_ColideTypo[] = "FxColideField";
-    static const char g_CollideFixed[] = "FxCollideField";
+    static const char COLIDE_TYPO[] = "FxColideField";
+    static const char COLLIDE_FIXED[] = "FxCollideField";
     const char g_ALELeaveNode[] = "..";
     // The name CRC table, the same 256 entries as dacom.dll's (not the IEEE 0xEDB88320
     // table). The hash is case-preserving, unlike DACOM_CRC::GetCRC32, which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
-    static const unsigned long g_AlchemyCRC32Table[256] = {
+    static const unsigned long ALCHEMY_CRC32_TABLE[256] = {
         0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
         0xFEDB8832, 0xF7DCB8A4, 0xECD5E91E, 0xE5D2D988, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
         0xFDB71064, 0xF4B020F2, 0xEFB97148, 0xE6BE41DE, 0x02DAD47Du, 0x0BDDE4EBu, 0x10D4B551u, 0x19D385C7u,
@@ -76,7 +76,7 @@ namespace AlchemyImpl
         if (g_CRC32Ready != 0)
             return;
         for (unsigned long index = 0; index < 256; ++index)
-            g_CRC32Table[index] = g_AlchemyCRC32Table[index];
+            g_CRC32Table[index] = ALCHEMY_CRC32_TABLE[index];
         g_CRC32Ready = 1;
     }
 
@@ -124,7 +124,7 @@ namespace AlchemyImpl
     {
         if (name == nullptr)
             return;
-        const char* typo = g_ColideTypo;
+        const char* typo = COLIDE_TYPO;
         unsigned long index = 0;
         while (typo[index] != 0)
         {
@@ -134,7 +134,7 @@ namespace AlchemyImpl
         }
         if (name[index] != 0)
             return;
-        CopyCString(name, ALE_NAME_MAX, g_CollideFixed);
+        CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
     }
 
     // The Alchemy.cpp source path the FDUMP messages name.

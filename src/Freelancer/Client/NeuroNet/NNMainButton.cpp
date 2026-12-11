@@ -48,7 +48,7 @@ CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
 namespace
 {
     // MakeScaledBackground's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_NNMainButtonMath = nullptr;
+    CI3DMathEngine* s_NNMainButtonMath = nullptr;
 
     // The duration of every slide and scale.
     float s_BarAnimationSeconds = 0.3f;
@@ -64,7 +64,7 @@ namespace
     DecompExtended::Registration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
 
     // The "ScaledBackground" mesh of each panel slot.
-    char const* const g_ScaledBackgroundMeshes[7] = {
+    char const* const SCALED_BACKGROUND_MESHES[7] = {
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
@@ -759,7 +759,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     }
     else
     {
-        m_ScaledBackground = CreateStaticControl("ScaledBackground", g_ScaledBackgroundMeshes[slot],
+        m_ScaledBackground = CreateStaticControl("ScaledBackground", SCALED_BACKGROUND_MESHES[slot],
                                                &m_BackgroundPosition[slot], nullptr, &halfExtents, 0,
                                                0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
     }
@@ -771,11 +771,11 @@ void CNNMainButton::MakeScaledBackground(float scale)
     MatrixSetIdentity(xform.rotation);
     const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = current->translation;
-    if (g_NNMainButtonMath == nullptr)
+    if (s_NNMainButtonMath == nullptr)
     {
-        g_NNMainButtonMath = Acquire3DMathEngine();
+        s_NNMainButtonMath = Acquire3DMathEngine();
     }
-    g_NNMainButtonMath->Scale(xform.rotation, xform.rotation, scale);
+    s_NNMainButtonMath->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }

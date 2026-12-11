@@ -19,7 +19,7 @@
 // Constants local to this file.
 namespace
 {
-    char const* const g_EffectLODININames[EFFECT_LOD_TYPE_COUNT] = {
+    char const* const EFFECT_LOD_INI_NAMES[EFFECT_LOD_TYPE_COUNT] = {
         "none",
         "lod_type_trail",
         "lod_type_weapon",
@@ -30,7 +30,7 @@ namespace
     };
 
     // Names matched by [EffectType] lod_type=.
-    char const* const g_EffectLODTypeNames[EFFECT_LOD_TYPE_COUNT] = {
+    char const* const EFFECT_LOD_TYPE_NAMES[EFFECT_LOD_TYPE_COUNT] = {
         "EFT_LOD_NONE",
         "EFT_LOD_TRAIL",
         "EFT_LOD_WEAPON",
@@ -182,7 +182,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 int lod = 1;
                 for (lod = 1; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
                 {
-                    if (_stricmp(reader->GetValueString(), g_EffectLODTypeNames[lod]) == 0)
+                    if (_stricmp(reader->GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
                     {
                         current->LODType = lod;
                         break;
@@ -253,7 +253,7 @@ bool LoadEffectLODSection(INIReader* reader)
     unsigned lod = 1;
     for (lod = 1; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
     {
-        if (_stricmp(typeName, g_EffectLODININames[lod]) == 0)
+        if (_stricmp(typeName, EFFECT_LOD_INI_NAMES[lod]) == 0)
             break;
     }
     if (lod >= (unsigned)EFFECT_LOD_TYPE_COUNT)

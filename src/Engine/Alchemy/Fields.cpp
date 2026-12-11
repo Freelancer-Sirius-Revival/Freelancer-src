@@ -61,34 +61,34 @@ namespace AlchemyImpl
         const unsigned long SPHERE_EMITTER_MAX_RADIUS_HASH = 0x1874DE74;
 
         // The field sets' property tables, each enumerated after the base rows.
-        const NodePropertyRow g_GravityPropertyRows[] = {
+        const NodePropertyRow GRAVITY_PROPERTY_ROWS[] = {
             {"GravityField_Gravity", GRAVITY_FIELD_GRAVITY_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_AirPropertyRows[] = {
+        const NodePropertyRow AIR_PROPERTY_ROWS[] = {
             {"AirField_Magnitude", AIR_FIELD_MAGNITUDE_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
             {"AirField_Approach", AIR_FIELD_APPROACH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 2.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_RadialPropertyRows[] = {
+        const NodePropertyRow RADIAL_PROPERTY_ROWS[] = {
             {"RadialField_Radius", RADIAL_FIELD_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"RadialField_Attenuation", RADIAL_FIELD_ATTENUATION_HASH, FX_PROP_SINGLE_RAMP_RAMP, -1.0f, 1.0f},
             {"RadialField_Magnitude", RADIAL_FIELD_MAGNITUDE_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
             {"RadialField_Approach", RADIAL_FIELD_APPROACH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 10.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_TurbulencePropertyRows[] = {
+        const NodePropertyRow TURBULENCE_PROPERTY_ROWS[] = {
             {"TurbulenceField_Magnitude", TURBULENCE_FIELD_MAGNITUDE_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
             {"TurbulenceField_Approach", TURBULENCE_FIELD_APPROACH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 2.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_CollidePropertyRows[] = {
+        const NodePropertyRow COLLIDE_PROPERTY_ROWS[] = {
             {"CollideField_Reflectivity", COLLIDE_FIELD_REFLECTIVITY_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
             {"CollideField_Width", COLLIDE_FIELD_WIDTH_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"CollideField_Height", COLLIDE_FIELD_HEIGHT_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_DustFieldPropertyRows[] = {
+        const NodePropertyRow DUST_FIELD_PROPERTY_ROWS[] = {
             {"SphereEmitter_MaxRadius", SPHERE_EMITTER_MAX_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 60.1f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
@@ -298,7 +298,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_GravityPropertyRows, callback, context);
+        return WalkPropertyRows(GRAVITY_PROPERTY_ROWS, callback, context);
     }
 
     // m_Gravity = Gravity * dt.
@@ -389,7 +389,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_AirPropertyRows, callback, context);
+        return WalkPropertyRows(AIR_PROPERTY_ROWS, callback, context);
     }
 
     // m_Blend is kept when <= 1 or unordered.
@@ -491,7 +491,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_RadialPropertyRows, callback, context);
+        return WalkPropertyRows(RADIAL_PROPERTY_ROWS, callback, context);
     }
 
     // An ordered radius < 0.001 (compared in double) becomes float 0.001 before 1 / R.
@@ -612,7 +612,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_TurbulencePropertyRows, callback, context);
+        return WalkPropertyRows(TURBULENCE_PROPERTY_ROWS, callback, context);
     }
 
     // m_Blend is computed in double and kept when <= 1 or unordered.
@@ -745,7 +745,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_CollidePropertyRows, callback, context);
+        return WalkPropertyRows(COLLIDE_PROPERTY_ROWS, callback, context);
     }
 
     // m_Reflect = Eval(CollideField_Reflectivity), m_UpdateDt = dt.
@@ -920,7 +920,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_DustFieldPropertyRows, callback, context);
+        return WalkPropertyRows(DUST_FIELD_PROPERTY_ROWS, callback, context);
     }
 
     // m_UpdateDt is stored before TickLifetime; m_RadiusSq uses the unrounded radius.

@@ -74,13 +74,13 @@ static IVP_Controller* GetGolemController(CObject const* obj)
 // Global state
 // ============================================================================
 
-static AnimEntry* g_VChannelSentinel = nullptr;
-static int g_VChannelCount = 0;
+static AnimEntry* s_VChannelSentinel = nullptr;
+static int s_VChannelCount = 0;
 
-static PlayMap g_PlayMap;
+static PlayMap s_PlayMap;
 
-static AnimEntry* g_FreeList = nullptr;
-static int g_FreeCount = 0;
+static AnimEntry* s_FreeList = nullptr;
+static int s_FreeCount = 0;
 
 // ============================================================================
 // Internal helpers
@@ -92,11 +92,11 @@ static AnimEntry* AllocEntry()
     // Pops a node off the free list or allocates a new one. Recycled entries stay live C++
     // objects, so their sub-list is already empty; the clear() is defensive.
     AnimEntry* entry;
-    if (g_FreeList != nullptr)
+    if (s_FreeList != nullptr)
     {
-        entry = g_FreeList;
-        g_FreeList = g_FreeList->Next;
-        g_FreeCount--;
+        entry = s_FreeList;
+        s_FreeList = s_FreeList->Next;
+        s_FreeCount--;
     }
     else
     {
@@ -117,11 +117,11 @@ static void FreeEntry(AnimEntry* entry)
     entry->Sub.Members.clear();
     entry->Channel = nullptr;
     entry->Sub.Root = nullptr;
-    if (g_FreeCount < 0x7FFFFFFF)
+    if (s_FreeCount < 0x7FFFFFFF)
     {
-        entry->Next = g_FreeList;
-        g_FreeList = entry;
-        g_FreeCount++;
+        entry->Next = s_FreeList;
+        s_FreeList = entry;
+        s_FreeCount++;
     }
     else
     {
@@ -138,20 +138,20 @@ static void UnlinkVChannel(AnimEntry* entry)
 // Frees the recycled-node pool. Shutdown, the list constructor and the list destructor use it.
 static void FlushFreeList()
 {
-    AnimEntry* cur = g_FreeList;
+    AnimEntry* cur = s_FreeList;
     while (cur != nullptr)
     {
         AnimEntry* next = cur->Next;
         delete cur;
         cur = next;
     }
-    g_FreeList = nullptr;
-    g_FreeCount = 0;
+    s_FreeList = nullptr;
+    s_FreeCount = 0;
 }
 
 // How many live lists share the node pool. Only the global CVChannel list touches it, so it
 // is 1 from DLL load until the list's destructor at exit drops it to 0 and drains the pool.
-static int g_PoolListCount = 0;
+static int s_PoolListCount = 0;
 
 // The CVChannel list object. Its static constructor creates the sentinel node; its destructor
 // at exit frees every node and drains the pool.
@@ -161,14 +161,14 @@ struct FVChannelList
     FVChannelList()
     {
         // Two allocator copies are counted (the default-argument temporary and the list's own).
-        g_PoolListCount += 2;
+        s_PoolListCount += 2;
 
         AnimEntry* head;
-        if (g_FreeList != nullptr)
+        if (s_FreeList != nullptr)
         {
-            head = g_FreeList;
-            g_FreeList = head->Next;
-            --g_FreeCount;
+            head = s_FreeList;
+            s_FreeList = head->Next;
+            --s_FreeCount;
         }
         else
         {
@@ -177,18 +177,18 @@ struct FVChannelList
 
         head->Next = head;
         head->Prev = head;
-        g_VChannelSentinel = head;
-        g_VChannelCount = 0;
+        s_VChannelSentinel = head;
+        s_VChannelCount = 0;
 
         // The temporary allocator dies; drain the pool at zero.
-        if (--g_PoolListCount == 0)
+        if (--s_PoolListCount == 0)
             FlushFreeList();
     }
 
     // Retail: 0x0627e690
     ~FVChannelList()
     {
-        AnimEntry* const head = g_VChannelSentinel;
+        AnimEntry* const head = s_VChannelSentinel;
         AnimEntry* node = head->Next;
         while (node != head)
         {
@@ -196,22 +196,22 @@ struct FVChannelList
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             FreeEntry(node);
-            --g_VChannelCount;
+            --s_VChannelCount;
             node = next;
         }
 
         // The head goes back to the pool too.
         FreeEntry(head);
 
-        g_VChannelSentinel = nullptr;
-        g_VChannelCount = 0;
+        s_VChannelSentinel = nullptr;
+        s_VChannelCount = 0;
 
-        if (--g_PoolListCount == 0)
+        if (--s_PoolListCount == 0)
             FlushFreeList();
     }
 };
 
-static FVChannelList g_VChannelList;
+static FVChannelList s_VChannelList;
 
 // ============================================================================
 // Exported functions
@@ -229,8 +229,8 @@ void __cdecl Shutdown()
 void __cdecl Add(CVChannel* chan)
 {
     // No null test on chan.
-    AnimEntry* cur = g_VChannelSentinel->Next;
-    while (cur != g_VChannelSentinel)
+    AnimEntry* cur = s_VChannelSentinel->Next;
+    while (cur != s_VChannelSentinel)
     {
         if (cur->Channel == chan)
             return;
@@ -242,11 +242,11 @@ void __cdecl Add(CVChannel* chan)
         return;  // Unbound channel, skip
 
     AnimEntry* entry = AllocEntry();
-    entry->Next = g_VChannelSentinel;
-    entry->Prev = g_VChannelSentinel->Prev;
-    g_VChannelSentinel->Prev->Next = entry;
-    g_VChannelSentinel->Prev = entry;
-    g_VChannelCount++;
+    entry->Next = s_VChannelSentinel;
+    entry->Prev = s_VChannelSentinel->Prev;
+    s_VChannelSentinel->Prev->Next = entry;
+    s_VChannelSentinel->Prev = entry;
+    s_VChannelCount++;
 
     entry->Channel = chan;
 
@@ -266,14 +266,14 @@ void __cdecl Add(CVChannel* chan)
 void __cdecl Rem(CVChannel const* chan)
 {
     // Removes the first entry whose Channel is chan (pointer compare, no null test).
-    AnimEntry* cur = g_VChannelSentinel->Next;
-    while (cur != g_VChannelSentinel)
+    AnimEntry* cur = s_VChannelSentinel->Next;
+    while (cur != s_VChannelSentinel)
     {
         if (cur->Channel == chan)
         {
             UnlinkVChannel(cur);
             FreeEntry(cur);
-            g_VChannelCount--;
+            s_VChannelCount--;
             return;
         }
         cur = cur->Next;
@@ -294,7 +294,7 @@ COMMON_API void __cdecl Add(int playbackID)
 {
     // No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved instance, as
     // in the original. An id already present is a no-op.
-    std::pair<PlayMap::iterator, bool> const ins = g_PlayMap.try_emplace(playbackID);
+    std::pair<PlayMap::iterator, bool> const ins = s_PlayMap.try_emplace(playbackID);
     PlayMap::iterator const it = ins.first;
     if (!ins.second)
         return;
@@ -328,15 +328,15 @@ COMMON_API void __cdecl Add(int playbackID)
     else
     {
         // No instance resolved: the entry just inserted is removed again.
-        g_PlayMap.erase(it);
+        s_PlayMap.erase(it);
     }
 }
 
 // Retail: 0x0627dc80
 COMMON_API void __cdecl Rem(int playbackID)
 {
-    std::pair<PlayMap::iterator, PlayMap::iterator> const range = g_PlayMap.equal_range(playbackID);
-    g_PlayMap.erase(range.first, range.second);
+    std::pair<PlayMap::iterator, PlayMap::iterator> const range = s_PlayMap.equal_range(playbackID);
+    s_PlayMap.erase(range.first, range.second);
 }
 
 // ============================================================================
@@ -404,7 +404,7 @@ void __cdecl Update(float dt)
     std::vector<AnimSub*> subs;
 
     // ---- Phase A ----------------------------------------------------------
-    for (PlayMap::iterator it = g_PlayMap.begin(); it != g_PlayMap.end(); ++it)
+    for (PlayMap::iterator it = s_PlayMap.begin(); it != s_PlayMap.end(); ++it)
     {
         AnimSub& sub = it->second;
         int const instanceID = sub.Root->GetIndex();
@@ -420,7 +420,7 @@ void __cdecl Update(float dt)
 
     // ---- Phase B ----------------------------------------------------------
     // The head always exists (static FVChannelList).
-    for (AnimEntry* cur = g_VChannelSentinel->Next; cur != g_VChannelSentinel; cur = cur->Next)
+    for (AnimEntry* cur = s_VChannelSentinel->Next; cur != s_VChannelSentinel; cur = cur->Next)
     {
         cur->Channel->Tick(dt);
         // Result discarded; the insert keeps phase C from updating an instance twice.
@@ -498,24 +498,24 @@ void __cdecl Update(float dt)
 
     // ---- Phase F ----------------------------------------------------------
     {
-        AnimEntry* cur = g_VChannelSentinel->Next;
-        while (cur != g_VChannelSentinel)
+        AnimEntry* cur = s_VChannelSentinel->Next;
+        while (cur != s_VChannelSentinel)
         {
             AnimEntry* const next = cur->Next;  // FreeEntry overwrites cur->Next
             FreeEntry(cur);
             cur = next;
         }
-        g_VChannelSentinel->Next = g_VChannelSentinel;
-        g_VChannelSentinel->Prev = g_VChannelSentinel;
-        g_VChannelCount = 0;
+        s_VChannelSentinel->Next = s_VChannelSentinel;
+        s_VChannelSentinel->Prev = s_VChannelSentinel;
+        s_VChannelCount = 0;
     }
 
     // ---- Phase G: FilterObjects with the map key --------------------------
-    PlayMap::iterator playIt = g_PlayMap.begin();
-    while (playIt != g_PlayMap.end())
+    PlayMap::iterator playIt = s_PlayMap.begin();
+    while (playIt != s_PlayMap.end())
     {
         if (DALib::g_Anim->FilterObjects((void*)(intptr_t)playIt->first) != 0)
-            playIt = g_PlayMap.erase(playIt);
+            playIt = s_PlayMap.erase(playIt);
         else
             ++playIt;
     }
@@ -524,7 +524,7 @@ void __cdecl Update(float dt)
 // Retail: 0x0627e480
 unsigned int __cdecl Count()
 {
-    return (unsigned int)g_PlayMap.size() + (unsigned int)g_VChannelCount;
+    return (unsigned int)s_PlayMap.size() + (unsigned int)s_VChannelCount;
 }
 
 } // namespace AnimDB

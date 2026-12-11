@@ -23,8 +23,8 @@
 namespace
 {
     const int GF_LIGHT_REGISTRY_SIZE = 0x40;
-    GFLightWrapper* g_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
-    unsigned char g_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
+    GFLightWrapper* s_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
+    unsigned char s_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
 } // namespace
 
 // Retail: 0x00452f70
@@ -37,9 +37,9 @@ int GFLightRegistryCount()
 GFLightWrapper* GFLightRegistryGet(int index)
 {
     // Only an enable byte of exactly 1 returns the slot.
-    if (g_GFLightEnabled[index] != 1)
+    if (s_GFLightEnabled[index] != 1)
         return nullptr;
-    return g_GFLightRegistry[index];
+    return s_GFLightRegistry[index];
 }
 
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
@@ -48,10 +48,10 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
     int index = 0;
     for (index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
-        if (g_GFLightRegistry[index] == nullptr)
+        if (s_GFLightRegistry[index] == nullptr)
         {
-            g_GFLightRegistry[index] = wrapper;
-            g_GFLightEnabled[index] = on ? 1 : 0;
+            s_GFLightRegistry[index] = wrapper;
+            s_GFLightEnabled[index] = on ? 1 : 0;
             return index;
         }
     }
@@ -61,20 +61,20 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 void GFLightRegistrySetEnabled(int index, bool on)
 {
     // The caller (CThornLight::SetOn) tests the index for -1 first.
-    g_GFLightEnabled[index] = on ? 1 : 0;
+    s_GFLightEnabled[index] = on ? 1 : 0;
 }
 
 bool GFLightRegistryIsEnabled(int index)
 {
     // The byte only ever holds 0 or 1.
-    return g_GFLightEnabled[index] != 0;
+    return s_GFLightEnabled[index] != 0;
 }
 
 void GFLightRegistryRemove(int index)
 {
     // No range check, as in the original.
-    g_GFLightRegistry[index] = nullptr;
-    g_GFLightEnabled[index] = 0;
+    s_GFLightRegistry[index] = nullptr;
+    s_GFLightEnabled[index] = 0;
 }
 
 // Retail: 0x00556fd0
@@ -225,16 +225,16 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 // Helpers local to this file.
 namespace
 {
-    char const* const g_ScriptLightFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
+    char const* const SCRIPT_LIGHT_FILE = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
 
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_ThornLightMath = nullptr;
+    CI3DMathEngine* s_ThornLightMath = nullptr;
 
     CI3DMathEngine* ThornLightMath()
     {
-        if (g_ThornLightMath == nullptr)
-            g_ThornLightMath = Acquire3DMathEngine();
-        return g_ThornLightMath;
+        if (s_ThornLightMath == nullptr)
+            s_ThornLightMath = Acquire3DMathEngine();
+        return s_ThornLightMath;
     }
 
     CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
@@ -423,7 +423,7 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
     SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->Name));
     if (GetTarget() == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
-              g_ScriptLightFile, 0x177, desc->Name);
+              SCRIPT_LIGHT_FILE, 0x177, desc->Name);
 }
 
 // Each forwards to the target's function of the same name; THORN_REFERENCE_MISSING without

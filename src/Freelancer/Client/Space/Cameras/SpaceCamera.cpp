@@ -85,12 +85,12 @@ namespace
     }
 
     // The camera code's lazily acquired 3DMathEngine (Acquire3DMathEngine() on first use).
-    CI3DMathEngine* g_CameraMathEngine = nullptr;
+    CI3DMathEngine* s_CameraMathEngine = nullptr;
 
     // ---------------------------------------------------------------- mode dispatch state
     // The rest of it lives on the in-flight controller g_SpaceApp (SpaceApp.h), built at static
     // init as the original's is.
-    bool         g_LastModeWasScript = false;  // set by SwitchCameraMode()
+    bool         s_LastModeWasScript = false;  // set by SwitchCameraMode()
 } // namespace
 
 // The camera for one of SwitchCameraMode()'s names.
@@ -402,7 +402,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     // Set unconditionally, before any name test.
     g_SpaceCameraSwitched = 1;
 
-    g_LastModeWasScript = false;
+    s_LastModeWasScript = false;
 
     int selected = -1;
     bool crosshair = false;
@@ -448,7 +448,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     }
     else if (strcmp(name, "script") == 0)
     {
-        g_LastModeWasScript = true;
+        s_LastModeWasScript = true;
         selected = SPACE_CAMERA_SCRIPT;
     }
     else if (strcmp(name, "static") == 0)
@@ -485,7 +485,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     CGameCamera* cam = CameraForSlot(selected);
 
     // The "script" flag is the force argument.
-    InstallCamera(cam, g_LastModeWasScript);
+    InstallCamera(cam, s_LastModeWasScript);
 
     if (attachTarget != nullptr)
     {
@@ -771,11 +771,10 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear()
 // Retail: 0x0040ff50
 int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    if (g_CameraMathEngine == nullptr)
-        g_CameraMathEngine = Acquire3DMathEngine();
+    if (s_CameraMathEngine == nullptr)
+        s_CameraMathEngine = Acquire3DMathEngine();
     Vector local;
-    g_CameraMathEngine->InverseTransform(local, WorldXform,
-                                         *world);
+    s_CameraMathEngine->InverseTransform(local, WorldXform, *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
     if (!(-ZNear >= local.z))
@@ -801,10 +800,10 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     local.z = -ZNear;
     Matrix rotation;
     rotation = this->WorldXform.rotation;
-    if (g_CameraMathEngine == nullptr)
-        g_CameraMathEngine = Acquire3DMathEngine();
+    if (s_CameraMathEngine == nullptr)
+        s_CameraMathEngine = Acquire3DMathEngine();
     Vector dir;
-    g_CameraMathEngine->TransformMatrix(dir, rotation, local);
+    s_CameraMathEngine->TransformMatrix(dir, rotation, local);
     outDir->x = dir.x;
     outDir->y = dir.y;
     outDir->z = dir.z;
@@ -861,10 +860,10 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     if (ViewDirty == 0)
         return &ViewXform;
 
-    if (g_CameraMathEngine == nullptr)
-        g_CameraMathEngine = Acquire3DMathEngine();
+    if (s_CameraMathEngine == nullptr)
+        s_CameraMathEngine = Acquire3DMathEngine();
     Vector out;
-    g_CameraMathEngine->TransposeTransform(out, this->WorldXform.rotation,
+    s_CameraMathEngine->TransposeTransform(out, this->WorldXform.rotation,
                                            this->WorldXform.translation);
 
     const float* r = &this->WorldXform.rotation.e[0][0];

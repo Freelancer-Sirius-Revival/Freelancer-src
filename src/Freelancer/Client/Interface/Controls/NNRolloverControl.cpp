@@ -29,9 +29,9 @@
 // Helpers local to this file.
 namespace
 {
-    CNNRolloverControl* g_RolloverSingleton = nullptr;
-    int g_RolloverCursorX = 0;
-    int g_RolloverCursorY = 0;
+    CNNRolloverControl* s_RolloverSingleton = nullptr;
+    int s_RolloverCursorX = 0;
+    int s_RolloverCursorY = 0;
 
     // The applied value of "enable_rollover" against 0.999 (a double): only a value below it
     // bails (equal and unordered go on). No null test, as in the original.
@@ -71,8 +71,8 @@ CNNRolloverControl::CNNRolloverControl()
 CNNRolloverControl::~CNNRolloverControl()
 {
     // The members' own destructors run in the original's order (map, then the record).
-    if (g_RolloverSingleton == this)
-        g_RolloverSingleton = nullptr;
+    if (s_RolloverSingleton == this)
+        s_RolloverSingleton = nullptr;
 }
 
 // Retail: 0x004b4f10
@@ -196,15 +196,15 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     int cursorX = 0;
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-    if (g_RolloverCursorX == cursorX && g_RolloverCursorY == cursorY)
+    if (s_RolloverCursorX == cursorX && s_RolloverCursorY == cursorY)
     {
         m_CursorStillSeconds =
             (float)((double)m_CursorStillSeconds + deltaSeconds);
     }
     else
     {
-        g_RolloverCursorX = cursorX;
-        g_RolloverCursorY = cursorY;
+        s_RolloverCursorX = cursorX;
+        s_RolloverCursorY = cursorY;
         m_CursorStillSeconds = 0.0f;
     }
 
@@ -455,7 +455,7 @@ CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
 {
     CNNRolloverControl* const tip = new CNNRolloverControl();
     tip->Flags &= ~WIN3D_VISIBLE;
-    g_RolloverSingleton = tip;
+    s_RolloverSingleton = tip;
     tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))
     {
@@ -468,73 +468,73 @@ CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
 // Retail: 0x004b6290
 void NNRolloverTickGlobal(double deltaSeconds)
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->TickRollover(deltaSeconds);
+    s_RolloverSingleton->TickRollover(deltaSeconds);
 }
 
 // Retail: 0x004b62b0
 void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info)
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->FeedHover(info);
+    s_RolloverSingleton->FeedHover(info);
 }
 
 // Retail: 0x004b62d0
 void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds)
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->ShowHover(info, holdSeconds);
+    s_RolloverSingleton->ShowHover(info, holdSeconds);
 }
 
 // Retail: 0x004b62f0
 void NNRolloverShowIDsGlobal(int ids, float holdSeconds)
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
     ToolTipHoverInfo record;
     BuildIDsRecord(&record, ids);
-    g_RolloverSingleton->ShowHover(&record, holdSeconds);
+    s_RolloverSingleton->ShowHover(&record, holdSeconds);
 }
 
 // Retail: 0x004b6420
 void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
                                  float anchorX)
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->ShowHoverAt(info, holdSeconds, anchorX);
+    s_RolloverSingleton->ShowHoverAt(info, holdSeconds, anchorX);
 }
 
 // Retail: 0x004b6440
 void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX)
 {
     // NNRolloverShowIDsGlobal's shape around ShowHoverAt.
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
     ToolTipHoverInfo record;
     BuildIDsRecord(&record, ids);
-    g_RolloverSingleton->ShowHoverAt(&record, holdSeconds, anchorX);
+    s_RolloverSingleton->ShowHoverAt(&record, holdSeconds, anchorX);
 }
 
 // Retail: 0x004b65a0
 void NNRolloverHideGlobal()
 {
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->HideRollover();
+    s_RolloverSingleton->HideRollover();
 }
 
 // Retail: 0x004b6580
 void NNRolloverDestroyGlobal()
 {
     // The singleton is re-read between Destroy and delete.
-    if (g_RolloverSingleton == nullptr)
+    if (s_RolloverSingleton == nullptr)
         return;
-    g_RolloverSingleton->Destroy();
-    if (g_RolloverSingleton == nullptr)
+    s_RolloverSingleton->Destroy();
+    if (s_RolloverSingleton == nullptr)
         return;
-    delete g_RolloverSingleton;
+    delete s_RolloverSingleton;
 }

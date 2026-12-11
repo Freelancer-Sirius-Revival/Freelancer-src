@@ -42,13 +42,13 @@ namespace
     const unsigned long FLAG_REQUIRE_PASSWORD = 0x80;
 
     // Module-wide registry; critical section is destroyed before the list.
-    std::list<CDPClientProxy*> g_ClientProxies;
-    CRITICAL_SECTION g_ClientProxiesCs;
+    std::list<CDPClientProxy*> s_ClientProxies;
+    CRITICAL_SECTION s_ClientProxiesCs;
     struct ClientProxyRegistryInit
     {
-        ClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
-        ~ClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
-    } g_ClientProxyRegistryInit;
+        ClientProxyRegistryInit() { InitializeCriticalSection(&s_ClientProxiesCs); }
+        ~ClientProxyRegistryInit() { DeleteCriticalSection(&s_ClientProxiesCs); }
+    } s_ClientProxyRegistryInit;
 
     // DPN_APPLICATION_DESC::dwFlags bit of DirectPlay 9's fast-signed session
     // (DPNSESSION_FAST_SIGNED).
@@ -231,7 +231,7 @@ namespace
         CConnectionTable m_Table;
         CLogBudget m_Budget;
         std::vector<std::string> m_Lines;
-    } g_ConnectionGate;
+    } s_ConnectionGate;
 } // namespace
 
 // Retail: 0x065c4bf0
@@ -289,7 +289,7 @@ CDPServer::~CDPServer()
         m_Server = nullptr;
     }
     // The connections of the closed session are forgotten.
-    g_ConnectionGate.Clear();
+    s_ConnectionGate.Clear();
     s_Server = nullptr;
 }
 
@@ -346,7 +346,7 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
 // SetApplicationDesc carries it unchanged.
 void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
 {
-    g_ConnectionGate.SetSettings(settings);
+    s_ConnectionGate.SetSettings(settings);
     if (settings.m_SignedSession)
         m_AppDesc.dwFlags |= FLAG_FAST_SIGNED;
     else
@@ -355,7 +355,7 @@ void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
 
 void CDPServer::NoteLoginAccepted(CDPClientProxy* proxy)
 {
-    g_ConnectionGate.LoggedIn(proxy);
+    s_ConnectionGate.LoggedIn(proxy);
 }
 
 // Caches the GetLocalHostAddresses results and logs each URL to the debugger.
@@ -601,7 +601,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         CDPClientProxy* proxy = self->CreateClientProxy();
         // A connect the limits on connections that have not logged in refuse gets a failure:
         // DirectPlay creates no player, and the client's connect fails.
-        if (proxy == nullptr || !g_ConnectionGate.Admit(proxy, ConnectAddress(msg->pAddressPlayer)))
+        if (proxy == nullptr || !s_ConnectionGate.Admit(proxy, ConnectAddress(msg->pAddressPlayer)))
         {
             delete proxy;
             result = E_FAIL;
@@ -610,9 +610,9 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         proxy->m_Owner = self;
         msg->pvPlayerContext = proxy;
 
-        EnterCriticalSection(&g_ClientProxiesCs);
-        g_ClientProxies.push_back(proxy);
-        LeaveCriticalSection(&g_ClientProxiesCs);
+        EnterCriticalSection(&s_ClientProxiesCs);
+        s_ClientProxies.push_back(proxy);
+        LeaveCriticalSection(&s_ClientProxiesCs);
         break;
     }
     case DPN_MSGID_INDICATED_CONNECT_ABORTED:
@@ -705,15 +705,15 @@ void CDPServer::DispatchMsgs()
             {
                 proxy->OnConnect(0);
                 // The connection's login time starts.
-                g_ConnectionGate.Created(proxy);
+                s_ConnectionGate.Created(proxy);
             }
             break;
         case MSG_CONNECT_ABORTED:
         {
-            g_ConnectionGate.Closed(proxy);
-            EnterCriticalSection(&g_ClientProxiesCs);
-            g_ClientProxies.remove(proxy);
-            LeaveCriticalSection(&g_ClientProxiesCs);
+            s_ConnectionGate.Closed(proxy);
+            EnterCriticalSection(&s_ClientProxiesCs);
+            s_ClientProxies.remove(proxy);
+            LeaveCriticalSection(&s_ClientProxiesCs);
             delete proxy;
             break;
         }
@@ -721,10 +721,10 @@ void CDPServer::DispatchMsgs()
         {
             if (proxy != nullptr)
                 proxy->OnDisconnect();
-            g_ConnectionGate.Closed(proxy);
-            EnterCriticalSection(&g_ClientProxiesCs);
-            g_ClientProxies.remove(proxy);
-            LeaveCriticalSection(&g_ClientProxiesCs);
+            s_ConnectionGate.Closed(proxy);
+            EnterCriticalSection(&s_ClientProxiesCs);
+            s_ClientProxies.remove(proxy);
+            LeaveCriticalSection(&s_ClientProxiesCs);
             delete proxy;
             break;
         }
@@ -740,14 +740,14 @@ void CDPServer::DispatchMsgs()
     // so that a login that has arrived counts first.
     std::vector<CDPClientProxy*> closes;
     std::vector<std::string> lines;
-    g_ConnectionGate.Tick(closes, lines);
+    s_ConnectionGate.Tick(closes, lines);
     for (CDPClientProxy* const proxy : closes)
         proxy->Disconnect();
     for (const std::string& line : lines)
         g_Fdump(FDUMP_NOTICE, "%s", line.c_str());
 
-    EnterCriticalSection(&g_ClientProxiesCs);
-    for (std::list<CDPClientProxy*>::iterator it = g_ClientProxies.begin(); it != g_ClientProxies.end(); ++it)
+    EnterCriticalSection(&s_ClientProxiesCs);
+    for (std::list<CDPClientProxy*>::iterator it = s_ClientProxies.begin(); it != s_ClientProxies.end(); ++it)
         (*it)->UpdateQueueHistory();
-    LeaveCriticalSection(&g_ClientProxiesCs);
+    LeaveCriticalSection(&s_ClientProxiesCs);
 }

@@ -163,8 +163,8 @@ namespace
     // The default of the [NPC] target_scan_range key below.
     constexpr float TARGET_SCAN_RANGE = 5000.0f;
 
-    int g_TargetManagerEnemyClampMin = 2;
-    int g_TargetManagerEnemyClampMax = 2;
+    int s_TargetManagerEnemyClampMin = 2;
+    int s_TargetManagerEnemyClampMax = 2;
     // Whether SelectAttackCandidate applies the two clamp bounds to a player candidate.
     bool s_PlayerEnemyClamp = true;
     // Whether a player candidate matches an attack preference tier as FIGHTER | FREIGHTER
@@ -194,13 +194,13 @@ namespace
                             "attack_preference ranges apply only to ships inside it. A pilot's "
                             "range threshold uses two thirds or one third of it.")
             .AtLeast(0.0),
-        DecompExtended::Int("NPC", "player_enemy_clamp_min", &g_TargetManagerEnemyClampMin, 2,
+        DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin, 2,
                           DecompExtended::SIDE_SERVER, "ships",
                           "An NPC attacks a player outright when fewer than this many enemies "
                           "target him. Act_PlayerEnemyClamp of a mission replaces the value for "
                           "the rest of the session.")
             .AtLeast(0.0),
-        DecompExtended::Int("NPC", "player_enemy_clamp_max", &g_TargetManagerEnemyClampMax, 2,
+        DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax, 2,
                           DecompExtended::SIDE_SERVER, "ships",
                           "An NPC passes over a player that more than this many enemies target "
                           "while it has other candidates. Act_PlayerEnemyClamp of a mission "
@@ -233,8 +233,8 @@ namespace
 void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 {
     // `this` is not touched.
-    g_TargetManagerEnemyClampMin = minClamp;
-    g_TargetManagerEnemyClampMax = maxClamp;
+    s_TargetManagerEnemyClampMin = minClamp;
+    s_TargetManagerEnemyClampMax = maxClamp;
 }
 
 // Retail: 0x062eec10
@@ -513,7 +513,7 @@ namespace
     // The job attack-order class-mask table, indexed by an attack-order record's class id
     // (ATTACK_CLASS_FIGHTER .. ATTACK_CLASS_ANYTHING). Read by MatchesAttackOrder and
     // SelectAttackCandidate.
-    unsigned const g_AttackOrderClassMasks[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
+    unsigned const ATTACK_ORDER_CLASS_MASKS[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
         OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
         OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
         OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
@@ -521,7 +521,7 @@ namespace
         0xffffffff,
     };
 
-    // The original indexes g_AttackOrderClassMasks with a record's class id and no bounds
+    // The original indexes ATTACK_ORDER_CLASS_MASKS with a record's class id and no bounds
     // test. The loaders only write 0..11 and the terminator 12, but a personality set through
     // SetPersonality / CSetPersonalityParams can carry any value; for an id outside
     // 0..ATTACK_CLASS_ANYTHING this answers mask 0, which matches no candidate.
@@ -529,7 +529,7 @@ namespace
     {
         if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
             return 0;
-        return g_AttackOrderClassMasks[shipClass];
+        return ATTACK_ORDER_CLASS_MASKS[shipClass];
     }
 } // namespace
 
@@ -564,8 +564,8 @@ AITarget* CTargetManager::SelectAttackCandidate(
     AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outPriority)
 {
     // Read at every call.
-    int const ENEMY_CLAMP_MIN = g_TargetManagerEnemyClampMin;
-    int const ENEMY_CLAMP_MAX = g_TargetManagerEnemyClampMax;
+    int const ENEMY_CLAMP_MIN = s_TargetManagerEnemyClampMin;
+    int const ENEMY_CLAMP_MAX = s_TargetManagerEnemyClampMax;
 
     *outPriority = 0xf;
 

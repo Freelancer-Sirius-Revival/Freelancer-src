@@ -72,10 +72,10 @@ struct NebulaZoneShell
 namespace
 {
     // Detail defaults.
-    float g_NebulaDetail = 1.0f;
-    float g_NebulaDetailEase = 0.707f;
-    float g_NebulaDetailMix = 0.35f;
-    float g_NebulaDetailFog = 0.5f;
+    float s_NebulaDetail = 1.0f;
+    float s_NebulaDetailEase = 0.707f;
+    float s_NebulaDetailMix = 0.35f;
+    float s_NebulaDetailFog = 0.5f;
 
     // A zone shell without an exclusion_tint line starts untinted, white ([Fixes]
     // nebula_shell_untinted); off, black, which draws no shell.
@@ -677,7 +677,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                     clouds = static_cast<NebulaClouds*>(mem);
                     clouds->Construct();
                 }
-                clouds->SetDetail(g_NebulaDetail);
+                clouds->SetDetail(s_NebulaDetail);
                 clouds->ParseINI(reader, &m_Shapes);
                 clouds->SetOwner(m_Zone);
                 PushClouds(clouds);
@@ -1295,7 +1295,7 @@ CNebulaEffect::CNebulaEffect()
 CNebulaEffect* NebulaCreate()
 {
     CNebulaEffect* const nebula = new CNebulaEffect;
-    nebula->Detail(g_NebulaDetail);
+    nebula->Detail(s_NebulaDetail);
     return nebula;
 }
 
@@ -1324,7 +1324,7 @@ void NebulaApplyGlobalDetail(float detail)
 {
     // PerfOptions Nebula callback.
     CSpaceApp::RaiseActiveCameraCut(); // before the store
-    g_NebulaDetail = detail;
+    s_NebulaDetail = detail;
     std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
     for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
     {
@@ -1418,7 +1418,7 @@ void CNebulaEffect::Rebuild()
     m_ExteriorBitCount = 0;
 
     // Only an ordered "less" than 0.05 returns. The zone is the one pointer tested.
-    if ((double)g_NebulaDetail < 0.05 || m_Zone == nullptr)
+    if ((double)s_NebulaDetail < 0.05 || m_Zone == nullptr)
         return;
 
     // Every bit is drawn with a shape of [Exterior]: a nebula with no shape (no nebula file or
@@ -1434,15 +1434,13 @@ void CNebulaEffect::Rebuild()
     Vector const zonePos = m_Zone->GetPos();
 
     // Intermediates stay on the FPU.
-    double const oneMinusDetail = 1.0 - (double)g_NebulaDetail;
+    double const oneMinusDetail = 1.0 - (double)s_NebulaDetail;
     double const ease = 1.0f - oneMinusDetail * oneMinusDetail;
     double const oneMinusEase = 1.0f - ease;
-    float const scale = (float)((g_NebulaDetailEase * oneMinusEase + ease) *
-                                           m_BitRadius);
+    float const scale = (float)((s_NebulaDetailEase * oneMinusEase + ease) * m_BitRadius);
     float const density = (float)(
-        (1.0 - (double)g_NebulaDetail) * g_NebulaDetailMix + g_NebulaDetail);
-    m_BitAlpha =
-        (float)((oneMinusEase * g_NebulaDetailFog + ease) * m_Opacity);
+        (1.0 - (double)s_NebulaDetail) * s_NebulaDetailMix + s_NebulaDetail);
+    m_BitAlpha = (float)((oneMinusEase * s_NebulaDetailFog + ease) * m_Opacity);
 
     // Per-slice bit counts: max_bits at the middle slice, min_bits at the ends.
     int const midCount = (int)((double)m_MaxBits * density + 0.5f);
@@ -2348,10 +2346,10 @@ CNebulaEffect::~CNebulaEffect()
 namespace
 {
     // Write-only (zeroed by DrawCloudsPanels).
-    int g_NebulaCloudsPassWord = 0;
+    int s_NebulaCloudsPassWord = 0;
     // Read once and never written, so the back-buffer lock below never runs; kept with its
     // test as written.
-    int g_NebulaCloudsLockBackBuffer = 0;
+    int s_NebulaCloudsLockBackBuffer = 0;
 } // namespace
 
 // Draws the clouds list (m_Clouds) through NebulaClouds::DrawClouds. No null tests on
@@ -2372,7 +2370,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     Win3DSetDepthWrite(0);
 
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
-    g_NebulaCloudsPassWord = 0;
+    s_NebulaCloudsPassWord = 0;
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 1);
 
     NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
@@ -2387,8 +2385,8 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     Win3DSetDepthWrite(1);
     Win3DDisable(0xb60);
 
-    // Never runs (see g_NebulaCloudsLockBackBuffer).
-    if (g_NebulaCloudsLockBackBuffer == 0)
+    // Never runs (see s_NebulaCloudsLockBackBuffer).
+    if (s_NebulaCloudsLockBackBuffer == 0)
         return;
 
     unsigned long lockDesc[5];

@@ -50,10 +50,10 @@ namespace
     };
 
     // The voice queue, in FIFO order.
-    std::list<NNVoiceMessage> g_NNVoiceQueue;
+    std::list<NNVoiceMessage> s_NNVoiceQueue;
 
-    unsigned g_NNVoiceID = 0;
-    CVoiceProfile* g_NNVoiceProfile = nullptr;
+    unsigned s_NNVoiceID = 0;
+    CVoiceProfile* s_NNVoiceProfile = nullptr;
 
     // Queue length at which further lines are dropped with a warning.
     int const NN_VOICE_QUEUE_CAPACITY = 4;
@@ -66,19 +66,19 @@ namespace
         {
             return;
         }
-        if (g_NNVoiceProfile == nullptr)
+        if (s_NNVoiceProfile == nullptr)
         {
             return;
         }
         // With a player ship, make sure the line is on the system's preload list.
         if (GetPlayerObjRW() != nullptr)
         {
-            if (!StarSysHasVoiceMessage(g_NNVoiceID, MsgID))
+            if (!StarSysHasVoiceMessage(s_NNVoiceID, MsgID))
             {
-                StarSysPreloadVoiceMessage(g_NNVoiceID, MsgID);
+                StarSysPreloadVoiceMessage(s_NNVoiceID, MsgID);
             }
         }
-        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(MsgID);
+        CVoiceMsg* const msg = s_NNVoiceProfile->FindMessage(MsgID);
         if (msg == nullptr)
         {
             return;
@@ -106,7 +106,7 @@ namespace
     // Retail: 0x00489b50
     void NNVoiceQueuePush(unsigned msgID, unsigned char keyBit2)
     {
-        int const countBefore = (int)g_NNVoiceQueue.size();
+        int const countBefore = (int)s_NNVoiceQueue.size();
         if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -114,19 +114,19 @@ namespace
                   "NN Message inbox overflow!");
             return;
         }
-        for (std::list<NNVoiceMessage>::iterator it = g_NNVoiceQueue.begin();
-             it != g_NNVoiceQueue.end(); ++it)
+        for (std::list<NNVoiceMessage>::iterator it = s_NNVoiceQueue.begin();
+             it != s_NNVoiceQueue.end(); ++it)
         {
             if (it->MsgID == msgID)
             {
                 return;
             }
         }
-        g_NNVoiceQueue.emplace_back(msgID, keyBit2);
+        s_NNVoiceQueue.emplace_back(msgID, keyBit2);
         // The queue was empty: start the new head now.
         if (countBefore == 0)
         {
-            g_NNVoiceQueue.front().Play();
+            s_NNVoiceQueue.front().Play();
         }
     }
 } // namespace
@@ -134,27 +134,27 @@ namespace
 // Retail: 0x00489de0
 void NNVoiceInit()
 {
-    g_NNVoiceID = CreateID("NNVoice");
-    g_NNVoiceProfile = LookupClientVoice(g_NNVoiceID);
+    s_NNVoiceID = CreateID("NNVoice");
+    s_NNVoiceProfile = LookupClientVoice(s_NNVoiceID);
 }
 
 // Retail: 0x00489e00
 void NNVoiceTick(float unused)
 {
     (void)unused;
-    if (g_NNVoiceQueue.empty())
+    if (s_NNVoiceQueue.empty())
     {
         return;
     }
-    ISoundSource* const headSource = g_NNVoiceQueue.front().Source;
+    ISoundSource* const headSource = s_NNVoiceQueue.front().Source;
     if (headSource != nullptr && headSource->IsFinished() == 0)
     {
         return;
     }
-    g_NNVoiceQueue.pop_front();
-    if (!g_NNVoiceQueue.empty())
+    s_NNVoiceQueue.pop_front();
+    if (!s_NNVoiceQueue.empty())
     {
-        g_NNVoiceQueue.front().Play();
+        s_NNVoiceQueue.front().Play();
     }
 }
 

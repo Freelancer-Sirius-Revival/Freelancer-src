@@ -350,5 +350,5 @@ CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
 // Variables local to this file.
 namespace
 {
-    CHUD_ButtonFactory g_HUDButtonFactory("Button");
+    CHUD_ButtonFactory s_HUDButtonFactory("Button");
 } // namespace

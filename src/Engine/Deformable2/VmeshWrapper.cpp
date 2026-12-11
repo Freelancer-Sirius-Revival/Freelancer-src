@@ -24,7 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    CI3DMathEngine* g_MathEngine = nullptr;
+    CI3DMathEngine* s_MathEngine = nullptr;
 } // namespace
 
 // Enumerate FileSystem children using the published ReadFile contract.
@@ -69,10 +69,10 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
 // The original keeps one lazily filled math engine cache per call site; here all share one.
 CI3DMathEngine* AcquireMathEngine()
 {
-    if (g_MathEngine != nullptr)
-        return g_MathEngine;
-    g_MathEngine = Create3DMathEngine();
-    return g_MathEngine;
+    if (s_MathEngine != nullptr)
+        return s_MathEngine;
+    s_MathEngine = Create3DMathEngine();
+    return s_MathEngine;
 }
 
 // Saves one render state on construction and puts it back on destruction: CVmeshWrapper::Draw
@@ -104,7 +104,7 @@ namespace
     // 1 and never written; only CVmeshWrapper::Draw reads it. It gates the bone palette and feeds
     // D3DRS_SOFTWAREVERTEXPROCESSING / D3DRS_INDEXEDVERTEXBLENDENABLE and, as D3DVBF_3WEIGHTS or
     // D3DVBF_DISABLE, D3DRS_VERTEXBLEND.
-    unsigned long g_VmeshPaletteSkinning = 1;
+    unsigned long s_VmeshPaletteSkinning = 1;
 } // namespace
 
 // Retail: 0x065fdd10
@@ -116,7 +116,7 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
     if (m_VMeshPart == nullptr)
         return 1;
-    if (g_VmeshPaletteSkinning != 0 && holder->GetBindCursor() > 0)
+    if (s_VmeshPaletteSkinning != 0 && holder->GetBindCursor() > 0)
     {
         int worldIndex = 1;
         do
@@ -138,12 +138,12 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     }
 
     SavedRenderState softwareVertexProcessing(g_Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING);
-    g_Pipeline->SetRenderState(D3DRS_SOFTWAREVERTEXPROCESSING, (int)g_VmeshPaletteSkinning);
+    g_Pipeline->SetRenderState(D3DRS_SOFTWAREVERTEXPROCESSING, (int)s_VmeshPaletteSkinning);
     SavedRenderState indexedVertexBlend(g_Pipeline, D3DRS_INDEXEDVERTEXBLENDENABLE);
-    g_Pipeline->SetRenderState(D3DRS_INDEXEDVERTEXBLENDENABLE, (int)g_VmeshPaletteSkinning);
+    g_Pipeline->SetRenderState(D3DRS_INDEXEDVERTEXBLENDENABLE, (int)s_VmeshPaletteSkinning);
     SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND);
     g_Pipeline->SetRenderState(D3DRS_VERTEXBLEND,
-                              g_VmeshPaletteSkinning != 0 ? D3DVBF_3WEIGHTS : D3DVBF_DISABLE);
+                              s_VmeshPaletteSkinning != 0 ? D3DVBF_3WEIGHTS : D3DVBF_DISABLE);
     m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].Instance, 0, nullptr, nullptr);
     return 1;
 }

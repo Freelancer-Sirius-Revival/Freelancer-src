@@ -53,12 +53,12 @@ namespace
 
     // The two file-static trees, written by pub::SpaceObj::Create, erased by
     // pub::SpaceObj::Destroy, and referenced nowhere else:
-    //   g_SpaceObjCreatedShips -- the ship ids Create made.
-    //   g_SpaceObjShipControllers -- ship id -> the ShipInfo's ControllerID; Create inserts
+    //   s_SpaceObjCreatedShips -- the ship ids Create made.
+    //   s_SpaceObjShipControllers -- ship id -> the ShipInfo's ControllerID; Create inserts
     //     {id, 0} and then stores the controller id into the mapped dword.
-    std::set<unsigned int> g_SpaceObjCreatedShips;
+    std::set<unsigned int> s_SpaceObjCreatedShips;
 
-    std::map<unsigned int, unsigned int> g_SpaceObjShipControllers;
+    std::map<unsigned int, unsigned int> s_SpaceObjShipControllers;
 
     // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
     bool s_PlaySpaceScripts = true;
@@ -162,10 +162,10 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         unsigned int const id = request.ObjID;
         if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
             outID = id;
-            g_SpaceObjCreatedShips.insert(outID);
+            s_SpaceObjCreatedShips.insert(outID);
             result = 0;
             std::pair<std::map<unsigned int, unsigned int>::iterator, bool> const inserted =
-                g_SpaceObjShipControllers.insert(
+                s_SpaceObjShipControllers.insert(
                     std::pair<unsigned int const, unsigned int>(id, 0u));
             inserted.first->second = info.ControllerID;
         }
@@ -297,8 +297,8 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
         Server_DestroyInTransit(obj);
     }
 
-    g_SpaceObjCreatedShips.erase(objID);
-    g_SpaceObjShipControllers.erase(objID);
+    s_SpaceObjCreatedShips.erase(objID);
+    s_SpaceObjShipControllers.erase(objID);
     return result;
 }
 

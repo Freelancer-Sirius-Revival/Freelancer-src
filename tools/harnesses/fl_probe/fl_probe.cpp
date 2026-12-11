@@ -4709,7 +4709,7 @@ void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
     WriteLogLine(msg);
 }
 
-// The game's own cursor (g_CursorX / g_CursorY in freelancer.exe, Client/Common/Mouse.cpp) is
+// The game's own cursor (s_CursorX / s_CursorY in freelancer.exe, Client/Common/Mouse.cpp) is
 // the sum of the DirectInput mouse deltas times the mouse speed, so the virtual DirectInput
 // mouse cannot place it at an absolute point. The probe writes the two globals instead; their
 // addresses come from the staged freelancer.pdb.
@@ -4745,8 +4745,8 @@ void ResolveGameCursor() {
     g_GameCursorResolved = true;
     HMODULE exe = GetModuleHandleA(nullptr);
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F2F));
-    PdbGlobalSearch cursorX = {"g_CursorX", 0};
-    PdbGlobalSearch cursorY = {"g_CursorY", 0};
+    PdbGlobalSearch cursorX = {"s_CursorX", 0};
+    PdbGlobalSearch cursorY = {"s_CursorY", 0};
     if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
         char path[MAX_PATH] = {};
         GetModuleFileNameA(exe, path, MAX_PATH);
@@ -4756,8 +4756,8 @@ void ResolveGameCursor() {
                                              static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
                                              info.SizeOfImage, nullptr, 0);
         if (base != 0) {
-            SymEnumSymbols(symHandle, base, "*g_CursorX", FindPdbGlobal, &cursorX);
-            SymEnumSymbols(symHandle, base, "*g_CursorY", FindPdbGlobal, &cursorY);
+            SymEnumSymbols(symHandle, base, "*s_CursorX", FindPdbGlobal, &cursorX);
+            SymEnumSymbols(symHandle, base, "*s_CursorY", FindPdbGlobal, &cursorY);
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
@@ -4778,7 +4778,7 @@ void ResolveGameCursor() {
 //
 // The interface (nav bar, dealer windows, dialogs) is a tree of Win3D objects in a 3D
 // interface scene. On every mouse move the game builds the cursor ray and picks the object
-// under the cursor into its hover (g_Hover in Win3D.cpp). The probe sweeps the virtual mouse
+// under the cursor into its hover (s_Hover in Win3D.cpp). The probe sweeps the virtual mouse
 // over a grid, one point per frame, and reads the hover after each move, so it sees exactly
 // what a click at that point would hit. The hover address and the member offsets it reads
 // (CWin3D name and parent, CWinControl user data) come from freelancer.pdb; the class name
@@ -4792,7 +4792,7 @@ struct Win3DAccess {
     long nameOffset = -1;
     long parentOffset = -1;
     long userDataOffset = -1;
-    // The direct lookup: g_Registry (count, head, tail), the interface camera
+    // The direct lookup: s_Registry (count, head, tail), the interface camera
     // g_Win3DSceneCamera, CWin3D::Flags and CWin3D::Placement, and the CSpaceCamera members of
     // the screen mapping.
     bool registryOk = false;
@@ -4859,8 +4859,8 @@ void ResolveWin3DAccess() {
                                              static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
                                              info.SizeOfImage, nullptr, 0);
         if (base != 0) {
-            PdbGlobalSearch hover = {"g_Hover", 0};
-            SymEnumSymbols(symHandle, base, "*g_Hover", FindPdbGlobal, &hover);
+            PdbGlobalSearch hover = {"s_Hover", 0};
+            SymEnumSymbols(symHandle, base, "*s_Hover", FindPdbGlobal, &hover);
             g_Win3D.hover = reinterpret_cast<void* const*>(static_cast<uintptr_t>(hover.address));
             std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
             auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
@@ -4955,8 +4955,8 @@ void ResolveWin3DAccess() {
                 g_Win3D.camXScaleOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"XScale", 0);
                 g_Win3D.camYScaleOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"YScale", 0);
             }
-            PdbGlobalSearch registry = {"g_Registry", 0};
-            SymEnumSymbols(symHandle, base, "*g_Registry", FindPdbGlobal, &registry);
+            PdbGlobalSearch registry = {"s_Registry", 0};
+            SymEnumSymbols(symHandle, base, "*s_Registry", FindPdbGlobal, &registry);
             g_Win3D.registry = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(registry.address));
             PdbGlobalSearch camera = {"g_Win3DSceneCamera", 0};
             SymEnumSymbols(symHandle, base, "*g_Win3DSceneCamera", FindPdbGlobal, &camera);
@@ -5005,10 +5005,10 @@ void ResolveWin3DAccess() {
 //   std::list<GFScriptSequence*>. A letterboxed sequence (m_Letterbox, m_Active) is an animation
 //   the player watches: launch, landing, room entry. The game skips one on Escape (USER_CANCEL)
 //   when it is playing and skippable (m_Playing, m_Skippable); afterwards it leaves the list.
-// - The room camera (RoomControl.cpp): g_LocationCurrentRoomEntry->Runtime->m_CameraMoving, a
+// - The room camera (RoomControl.cpp): s_LocationCurrentRoomEntry->Runtime->m_CameraMoving, a
 //   camera move between room views (the NavBar ignores clicks while it runs).
-// - The main menu (TypeSelect.cpp): g_TypeSelect.m_Animating, during which it ignores commands.
-// - The player's base on the client (Core/Player.cpp): g_PlayerBaseID, 0 in space.
+// - The main menu (TypeSelect.cpp): s_TypeSelect.m_Animating, during which it ignores commands.
+// - The player's base on the client (Core/Player.cpp): s_PlayerBaseID, 0 in space.
 // - Table rows (UIFastTable.h): CUIFastTable::m_Rows, a std::vector<UIFastTableRow>; row 0 is the
 //   header, a row below it with Selectable set holds an entry (a server, a character).
 // Offsets come from the types of the globals and members, container layouts from their sizes
@@ -5034,15 +5034,15 @@ struct GameStateAccess {
     // in the PDB, Space/HUD/WidescreenHUDShiftScope.cpp); HudShiftPixels follows its rule.
     bool hudShift = false;
     // The inputs of HUDIsMousePickBlocked (Space/HUD/HUDTargetBase.cpp): g_NNScreenUp,
-    // g_MouseCursorDrawFlag (Common/Mouse.cpp), g_ServerTickPauseDepth (Core/FrameTimer.cpp),
-    // g_LocationInTransition (GameFlow/LocationController.cpp) and the player's ship,
-    // g_PlayerShipWatcher (Space/PlayerSpawn.cpp), whose first member BaseWatcher::m_Watched is
+    // s_MouseCursorDrawFlag (Common/Mouse.cpp), s_ServerTickPauseDepth (Core/FrameTimer.cpp),
+    // s_LocationInTransition (GameFlow/LocationController.cpp) and the player's ship,
+    // s_PlayerShipWatcher (Space/PlayerSpawn.cpp), whose first member BaseWatcher::m_Watched is
     // the ship's CWatchable.
     const bool* nnScreenUp = nullptr;
     const unsigned char* cursorDrawFlag = nullptr;
     const int* serverTickPauseDepth = nullptr;
     const bool* locationInTransition = nullptr;
-    // The full-screen fade (g_FadeAnimating, FadeToBlack.cpp): true while the fade level moves.
+    // The full-screen fade (s_FadeAnimating, FadeToBlack.cpp): true while the fade level moves.
     const bool* fadeAnimating = nullptr;
     const uint8_t* const* playerShipWatched = nullptr;
     // The ship object (IObjRW) from its CWatchable: the CWatchable base's offset in IObjRW, and
@@ -5058,8 +5058,8 @@ struct GameStateAccess {
     uint8_t* loginMgr = nullptr;
     long loginClientBase = -1;
     // Who takes key events first (key_down / key_up / key_tap log them): the input focus of the
-    // command registry, g_HUDCmdMode1Filter (Interface/EventHandler.cpp; while set, only it gets
-    // key commands), and the Win3D key focus, g_KeyFocus (Interface/Win3D.cpp; while set, only it
+    // command registry, s_HUDCmdMode1Filter (Interface/EventHandler.cpp; while set, only it gets
+    // key commands), and the Win3D key focus, s_KeyFocus (Interface/Win3D.cpp; while set, only it
     // gets raw keys).
     void* const* commandFocus = nullptr;
     void* const* keyFocus = nullptr;
@@ -5255,8 +5255,8 @@ void ResolveGameState() {
             gs.seqPlaying = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Playing", 0);
             gs.seqActive = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Active", 0);
         }
-        PdbGlobalSearch room = {"g_LocationCurrentRoomEntry", 0};
-        SymEnumSymbols(symHandle, base, "*g_LocationCurrentRoomEntry", FindPdbGlobal, &room);
+        PdbGlobalSearch room = {"s_LocationCurrentRoomEntry", 0};
+        SymEnumSymbols(symHandle, base, "*s_LocationCurrentRoomEntry", FindPdbGlobal, &room);
         const ULONG entryType = room.address != 0 ? PdbPointee(symHandle, base, room.typeIndex) : 0;
         ULONG runtimePointer = 0;
         const long runtimeOffset =
@@ -5267,14 +5267,14 @@ void ResolveGameState() {
             gs.roomRuntimeOffset = runtimeOffset;
             gs.cameraMovingOffset = PdbMemberOffset(symHandle, base, runtimeType, L"m_CameraMoving", 0);
         }
-        PdbGlobalSearch typeSelect = {"g_TypeSelect", 0};
-        SymEnumSymbols(symHandle, base, "*g_TypeSelect", FindPdbGlobal, &typeSelect);
+        PdbGlobalSearch typeSelect = {"s_TypeSelect", 0};
+        SymEnumSymbols(symHandle, base, "*s_TypeSelect", FindPdbGlobal, &typeSelect);
         if (typeSelect.address != 0) {
             gs.typeSelect = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(typeSelect.address));
             gs.typeSelectAnimatingOffset = PdbMemberOffset(symHandle, base, typeSelect.typeIndex, L"m_Animating", 0);
         }
-        PdbGlobalSearch playerBase = {"g_PlayerBaseID", 0};
-        SymEnumSymbols(symHandle, base, "*g_PlayerBaseID", FindPdbGlobal, &playerBase);
+        PdbGlobalSearch playerBase = {"s_PlayerBaseID", 0};
+        SymEnumSymbols(symHandle, base, "*s_PlayerBaseID", FindPdbGlobal, &playerBase);
         gs.playerBase = reinterpret_cast<const unsigned int*>(static_cast<uintptr_t>(playerBase.address));
         PdbGlobalSearch shift = {"WidescreenHUDShiftPixelsFor", 0};
         SymEnumSymbols(symHandle, base, "*WidescreenHUDShiftPixelsFor*", FindPdbGlobal, &shift);
@@ -5297,15 +5297,15 @@ void ResolveGameState() {
         gs.nnScreenUp = reinterpret_cast<const bool*>(
             static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_NNScreenUp")));
         gs.cursorDrawFlag = reinterpret_cast<const unsigned char*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_MouseCursorDrawFlag")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_MouseCursorDrawFlag")));
         gs.serverTickPauseDepth = reinterpret_cast<const int*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_ServerTickPauseDepth")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_ServerTickPauseDepth")));
         gs.locationInTransition = reinterpret_cast<const bool*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_LocationInTransition")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_LocationInTransition")));
         gs.playerShipWatched = reinterpret_cast<const uint8_t* const*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_PlayerShipWatcher")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_PlayerShipWatcher")));
         gs.fadeAnimating = reinterpret_cast<const bool*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_FadeAnimating")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_FadeAnimating")));
         sym->SizeOfStruct = sizeof(SYMBOL_INFO);
         sym->MaxNameLen = 255;
         if (SymGetTypeFromName(symHandle, base, "IObjRW", sym)) {
@@ -5319,9 +5319,9 @@ void ResolveGameState() {
             gs.getThrottleSlot = PdbVirtualSlot(symHandle, base, sym->TypeIndex, L"GetThrottle");
         }
         gs.commandFocus = reinterpret_cast<void* const*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_HUDCmdMode1Filter")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_HUDCmdMode1Filter")));
         gs.keyFocus = reinterpret_cast<void* const*>(
-            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_KeyFocus")));
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_KeyFocus")));
         ULONG loginType = 0;
         gs.loginMgr = reinterpret_cast<uint8_t*>(
             static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_LoginMgr", &loginType)));
@@ -5430,7 +5430,7 @@ bool ReadClientShipPosition(float pos[3]) {
 // Whether the player's ship on a client has a target (IObjInspect::GetTarget); false without a
 // ship or without the slot.
 // The throttle of the player's ship on a client (IObjInspect::GetThrottle); false without a ship
-// or without the slot. g_PlayerThrottle is only the last value the throttle keys or the wheel set.
+// or without the slot. s_PlayerThrottle is only the last value the throttle keys or the wheel set.
 bool ReadClientShipThrottle(float& throttle) {
     const GameStateAccess& gs = g_GameState;
     if (gs.playerShipWatched == nullptr || gs.watchableInObjRW < 0 || gs.inspectInObjRW < 0 ||
@@ -5717,7 +5717,7 @@ int g_HudPickSinceFrame = 0;
 
 // Once per frame on the client: the HUD's pick state, animation events (animation_started / animation_ended when the
 // first letterboxed sequence starts and the last one ends), the skip, and in a multiplayer
-// client, and in single player without trace, the player's moves from g_PlayerBaseID
+// client, and in single player without trace, the player's moves from s_PlayerBaseID
 // (entered_base, launched, docked).
 void TickClientState() {
     if (g_ProbeRole == "server") {
@@ -6105,7 +6105,7 @@ void DumpSweptControls(int stepOrder) {
 // Direct lookup through the Win3D registry
 // ---------------------------------------------------------------------------
 //
-// Win3D keeps every interface object in a registry list (g_Registry in Win3D.cpp: a count and a
+// Win3D keeps every interface object in a registry list (s_Registry in Win3D.cpp: a count and a
 // chain of nodes {prev +0, next +4, payload +8}, the payload being the CWin3D), which Win3DPick
 // walks. The probe reads that list (data only; the addresses and member offsets come from
 // freelancer.pdb), takes the objects that are active and visible with every ancestor visible
@@ -8030,7 +8030,7 @@ void MissileTick() {
 // Run once per frame by the process that runs the server (ServerTick in FLServer, SwapBuffers in
 // single player):
 // - random_population = false keeps Content.dll's population switch at 0: the byte
-//   g_SpacePopPopulationEnabled (SpacePop.cpp) that a mission's Act_RandomPop = false writes
+//   s_SpacePopPopulationEnabled (SpacePop.cpp) that a mission's Act_RandomPop = false writes
 //   through SpacePopSetPopulationEnabled. Its address comes from Content.pdb. Logged as
 //   `random_population` when the probe writes it.
 // - player_invulnerable = true calls pub::SpaceObj::SetInvincible(ship, true, false, 0) for every
@@ -8090,7 +8090,7 @@ void KeepRandomPopulationOff() {
     if (content != g_ServerSide.contentModule) {
         g_ServerSide.contentModule = content;
         g_ServerSide.populationEnabled =
-            reinterpret_cast<unsigned char*>(ResolvePdbGlobalAddress(content, "g_SpacePopPopulationEnabled"));
+            reinterpret_cast<unsigned char*>(ResolvePdbGlobalAddress(content, "s_SpacePopPopulationEnabled"));
         WriteLogLine(std::string("\"event\":\"random_population_access\",\"ok\":") +
                      (g_ServerSide.populationEnabled != nullptr ? "true" : "false") + ",\"frame\":" +
                      std::to_string(g_TotalFrames));
@@ -8759,7 +8759,7 @@ void ClientReportTick();
 extern int g_VirtMouseX;
 extern int g_VirtMouseY;
 
-// log_hover = true: the interface object under the cursor (g_Hover), logged as `hover` with its
+// log_hover = true: the interface object under the cursor (s_Hover), logged as `hover` with its
 // name, class and parent at every change (the client and single player).
 HWND ResolveMainWindow();
 
@@ -11832,7 +11832,7 @@ std::unordered_map<void*, DissectTexMeta> g_DissectTexCache;
 std::unordered_map<uintptr_t, DissectResolvedSymbol> g_DissectSymCache;
 IWICImagingFactory* g_DissectWicFactory = nullptr;
 
-// Standard D3D8/9 render-state IDs seeded at BeginScene (matches RP9 g_RenderStateProperties).
+// Standard D3D8/9 render-state IDs seeded at BeginScene (matches RP9 RENDER_STATE_PROPERTIES).
 constexpr unsigned int kTrackedRenderStateIds[] = {
     7,   8,   9,   10,  14,  15,  16,  19,  20,  22,  23,  24,  25,  26,  27,  28,
     29,  30,  34,  35,  36,  37,  38,  40,  47,  48,  52,  53,  54,  55,  56,  57,
@@ -13922,8 +13922,8 @@ void StopScenarioOnFailure(const ProbeStep& step, const char* reason) {
     RequestCleanQuit("scenario_stopped");
 }
 
-// The holders of the key focus at a key step: `"command_focus"` (g_HUDCmdMode1Filter) and
-// `"key_focus"` (g_KeyFocus) as class names, "" when not set, "?" when unknown.
+// The holders of the key focus at a key step: `"command_focus"` (s_HUDCmdMode1Filter) and
+// `"key_focus"` (s_KeyFocus) as class names, "" when not set, "?" when unknown.
 std::string KeyFocusJson() {
     auto describe = [](void* const* global) -> std::string {
         if (global == nullptr) {
@@ -19711,7 +19711,7 @@ void RunPairStep(const ProbeStep& step) {
 //
 // The step calls one method of the client's server interface (g_Server of freelancer.exe, in a
 // multiplayer client an object of RemoteServer.dll, derived from its IServerImpl) with the session id the client uses
-// (g_PlayerConnectionID), through RemoteServer.dll's exports, `count` times in one frame. It
+// (s_PlayerConnectionID), through RemoteServer.dll's exports, `count` times in one frame. It
 // sends only when the client's last DirectPlay connect named host 127.0.0.1 and the object's
 // vtable lies in RemoteServer.dll; otherwise it logs `client_report` with `ok` false and the reason and counts
 // `client_report_refused`. Values: an object id is a number, `own_ship` (the id of the client's
@@ -19736,7 +19736,7 @@ void RunPairStep(const ProbeStep& step) {
 struct ClientReportAccess {
     bool resolved = false;
     void* const* server = nullptr;            // &g_Server
-    const unsigned int* connection = nullptr;  // &g_PlayerConnectionID
+    const unsigned int* connection = nullptr;  // &s_PlayerConnectionID
 };
 ClientReportAccess g_ClientReport;
 
@@ -19811,7 +19811,7 @@ void ResolveClientReportAccess() {
     HMODULE exe = GetModuleHandleA(nullptr);
     g_ClientReport.server = reinterpret_cast<void* const*>(ResolvePdbGlobalAddress(exe, "g_Server"));
     g_ClientReport.connection =
-        reinterpret_cast<const unsigned int*>(ResolvePdbGlobalAddress(exe, "g_PlayerConnectionID"));
+        reinterpret_cast<const unsigned int*>(ResolvePdbGlobalAddress(exe, "s_PlayerConnectionID"));
 }
 
 // Client role, every frame: keeps the position-report hook on the client's server object.

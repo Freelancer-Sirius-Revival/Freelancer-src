@@ -37,43 +37,43 @@ static_assert(sizeof(BiniParam) == 5, "BINI param is type + 4-byte payload");
 // Helpers local to this file.
 namespace
 {
-    const char g_INISource[] = "E:\\FL\\Scratch\\Source\\Common\\Ini.cpp";
-    const char g_ParseSource[] = "E:\\FL\\Scratch\\Source\\Common\\Parse.cpp";
+    const char INI_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Ini.cpp";
+    const char PARSE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Parse.cpp";
     const unsigned int BINI_MAGIC = 0x494E4942; // 'BINI'
     const unsigned int BINI_HEADER_BYTES = sizeof(BINI_Header);
     const unsigned int BINI_BLOCK_BYTES = sizeof(BINI_Block);
     const unsigned int BINI_VALUE_BYTES = sizeof(BINI_Value);
     const unsigned int BINI_PARAM_BYTES = sizeof(BiniParam); // 5
-    const char g_EmptyC[] = "";
+    const char EMPTY_C[] = "";
 
-    char g_StringIndexScratch[0x400];
+    char s_StringIndexScratch[0x400];
 
     // The text-mode GetLinePtr buffer. The original's is 0x100 bytes and is filled by an
     // unbounded sprintf("%s = %s") -- a line past 0xff chars overruns it (undefined
     // behaviour). Name and parameters are each < 0x400 chars, so this size holds any line.
-    char g_TextLineScratch[0x808];
+    char s_TextLineScratch[0x808];
 
     // The BINI GetLinePtr buffer, 0x100 bytes in the original and likewise overrun by long
     // values (undefined behaviour); here it truncates past this size.
-    char g_BiniLineScratch[0x2000];
+    char s_BiniLineScratch[0x2000];
 
     // The "%d" / "%g" text of a numeric BINI parameter.
-    char g_BiniNumScratch[0x100];
+    char s_BiniNumScratch[0x100];
 
     // The BINI GetValueWstring result, written by mbstowcs(..., 0x100). The extra element is
     // never written and keeps the result terminated when mbstowcs fills all 0x100 (which in
     // the original needs a join that has already overrun its 0x100-byte buffer).
-    wchar_t g_BiniWideScratch[0x101];
+    wchar_t s_BiniWideScratch[0x101];
 
-    ILoadingScreen* g_LoadingScreen = nullptr;
+    ILoadingScreen* s_LoadingScreen = nullptr;
 
     // 128 bytes of character classes immediately followed by 128 bytes of digit values, as in
     // the original. Class bits: 0x01 letter, 0x02 upper, 0x04 lower, 0x08 decimal digit,
     // 0x10 hex digit, 0x20 identifier, 0x40 white space (\t \n \r ' '), 0x80 operator. The
     // class table is indexed with (c & 0x7f) and the digit table with the signed char, so a
-    // byte >= 0x80 reads the class table that precedes it, as in the original; g_ParseTables
+    // byte >= 0x80 reads the class table that precedes it, as in the original; PARSE_TABLES
     // keeps both in one array so that read is the same.
-    unsigned char const g_ParseTables[256] = {
+    unsigned char const PARSE_TABLES[256] = {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x40, 0x00, 0x00, 0x40, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x40, 0x80, 0x00, 0x20, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x80, 0x80, 0x00, 0x80, 0x00, 0x80,
@@ -98,12 +98,12 @@ namespace
 
     bool HasParseClass(char ch, unsigned char bits)
     {
-        return (g_ParseTables[ch & 0x7f] & bits) != 0;
+        return (PARSE_TABLES[ch & 0x7f] & bits) != 0;
     }
 
     int ParseDigitValue(char ch)
     {
-        return g_ParseTables[0x80 + (signed char)ch];
+        return PARSE_TABLES[0x80 + (signed char)ch];
     }
 
     // ParseNumber's base-N accumulation. The digit compare is signed. The sign is applied by
@@ -125,7 +125,7 @@ namespace
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: ParseNumber: illegal BASE-N digit(s) in argument! '%s'",
-                      g_ParseSource, 0x14e, original);
+                      PARSE_SOURCE, 0x14e, original);
                 break;
             }
             if (!(frac > 0.0))
@@ -166,7 +166,7 @@ namespace
 // Retail: 0x0631be30
 char const* __cdecl StringIndex(char const* text, unsigned int index)
 {
-    // Returns field index of a comma list, white space trimmed, in g_StringIndexScratch; a
+    // Returns field index of a comma list, white space trimmed, in s_StringIndexScratch; a
     // missing field gives "" (only byte 0 is written). No null check of text. The original's
     // copy is unbounded (a field of 0x400+ bytes overflows - undefined behaviour); here at
     // most 0x3ff bytes are copied.
@@ -182,8 +182,8 @@ char const* __cdecl StringIndex(char const* text, unsigned int index)
         {
             if (comma == nullptr)
             {
-                g_StringIndexScratch[0] = '\0';
-                return g_StringIndexScratch;
+                s_StringIndexScratch[0] = '\0';
+                return s_StringIndexScratch;
             }
             cursor = comma + 1;
             remain -= 1;
@@ -196,11 +196,11 @@ char const* __cdecl StringIndex(char const* text, unsigned int index)
         while (end > cursor && HasParseClass(end[-1], PARSE_CLASS_SPACE))
             end -= 1;
         size_t copy = end - cursor;
-        if (copy > sizeof(g_StringIndexScratch) - 1)
-            copy = sizeof(g_StringIndexScratch) - 1;
-        memcpy(g_StringIndexScratch, cursor, copy);
-        g_StringIndexScratch[copy] = '\0';
-        return g_StringIndexScratch;
+        if (copy > sizeof(s_StringIndexScratch) - 1)
+            copy = sizeof(s_StringIndexScratch) - 1;
+        memcpy(s_StringIndexScratch, cursor, copy);
+        s_StringIndexScratch[copy] = '\0';
+        return s_StringIndexScratch;
     }
 }
 
@@ -322,15 +322,15 @@ double __cdecl ValueNum(char const* text, unsigned int index)
 // Retail: 0x06311420
 void __cdecl RegisterLoadingScreen(ILoadingScreen* screen)
 {
-    g_LoadingScreen = screen;
+    s_LoadingScreen = screen;
 }
 
 // Retail: 0x06311430
 void __cdecl RefreshLoadingProgress()
 {
-    if (g_LoadingScreen == nullptr)
+    if (s_LoadingScreen == nullptr)
         return;
-    g_LoadingScreen->Refresh();
+    s_LoadingScreen->Refresh();
 }
 
 
@@ -410,31 +410,31 @@ void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
 char const* INIReader::BiniFile::FormatParam(unsigned int index)
 {
     // Also the BINI body of GetValueString(unsigned). A null m_Value returns "" without a
-    // report. An unknown type returns g_BiniNumScratch as it stands.
+    // report. An unknown type returns s_BiniNumScratch as it stands.
     if (m_Value == nullptr)
-        return g_EmptyC;
+        return EMPTY_C;
     if (index >= m_Value->ParamCount)
     {
         ReportMissingParam(index);
-        return g_EmptyC;
+        return EMPTY_C;
     }
 
     BiniParam const* const param = ParamAt(index);
     switch (param->Type)
     {
     case BINI_PARAM_BYTE:
-        sprintf(g_BiniNumScratch, "%d", param->Byte);
-        return g_BiniNumScratch;
+        sprintf(s_BiniNumScratch, "%d", param->Byte);
+        return s_BiniNumScratch;
     case BINI_PARAM_INT:
-        sprintf(g_BiniNumScratch, "%d", param->IntValue);
-        return g_BiniNumScratch;
+        sprintf(s_BiniNumScratch, "%d", param->IntValue);
+        return s_BiniNumScratch;
     case BINI_PARAM_FLOAT:
-        sprintf(g_BiniNumScratch, "%g", (double)param->FloatValue);
-        return g_BiniNumScratch;
+        sprintf(s_BiniNumScratch, "%g", (double)param->FloatValue);
+        return s_BiniNumScratch;
     case BINI_PARAM_STRING:
         return String(param->StringOffset);
     default:
-        return g_BiniNumScratch;
+        return s_BiniNumScratch;
     }
 }
 
@@ -591,7 +591,7 @@ int INIReader::GetLineNum() const
     // BINI has no lines.
     if (m_BiniFlag)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_INISource, 0x1f6,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", INI_SOURCE, 0x1f6,
               "INI_Reader behavior here differs from traditional behavior.");
         return 0;
     }
@@ -823,17 +823,17 @@ char const* INIReader::GetLinePtr()
     if (m_BiniFlag)
     {
         if (m_Bini.m_Value == nullptr)
-            return g_EmptyC;
-        _snprintf(g_BiniLineScratch, sizeof(g_BiniLineScratch), "%s = ",
+            return EMPTY_C;
+        _snprintf(s_BiniLineScratch, sizeof(s_BiniLineScratch), "%s = ",
                   m_Bini.String(m_Bini.m_Value->NameOffset));
-        g_BiniLineScratch[sizeof(g_BiniLineScratch) - 1] = '\0';
-        AppendBounded(g_BiniLineScratch, sizeof(g_BiniLineScratch), m_Bini.JoinParams());
-        return g_BiniLineScratch;
+        s_BiniLineScratch[sizeof(s_BiniLineScratch) - 1] = '\0';
+        AppendBounded(s_BiniLineScratch, sizeof(s_BiniLineScratch), m_Bini.JoinParams());
+        return s_BiniLineScratch;
     }
 
-    _snprintf(g_TextLineScratch, sizeof(g_TextLineScratch), "%s = %s", m_ValueName, m_ValueParams);
-    g_TextLineScratch[sizeof(g_TextLineScratch) - 1] = '\0';
-    return g_TextLineScratch;
+    _snprintf(s_TextLineScratch, sizeof(s_TextLineScratch), "%s = %s", m_ValueName, m_ValueParams);
+    s_TextLineScratch[sizeof(s_TextLineScratch) - 1] = '\0';
+    return s_TextLineScratch;
 }
 
 // Retail: 0x06310510
@@ -917,7 +917,7 @@ bool INIReader::GetValueBool(unsigned int index)
     if (CallDacomStricmp(field, "0") == 0)
         return false;
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid bool value %s in .ini file %s\n", g_INISource, 0x126,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid bool value %s in .ini file %s\n", INI_SOURCE, 0x126,
           field, m_Text.GetFileName());
     return false;
 }
@@ -1014,8 +1014,8 @@ wchar_t const* INIReader::GetValueWstring()
     // No terminator is added (m_ValueParams always fits).
     if (m_BiniFlag)
     {
-        mbstowcs(g_BiniWideScratch, m_Bini.JoinParams(), 0x100);
-        return g_BiniWideScratch;
+        mbstowcs(s_BiniWideScratch, m_Bini.JoinParams(), 0x100);
+        return s_BiniWideScratch;
     }
     mbstowcs(m_ValueWide, m_ValueParams, NAME_CHARS);
     return m_ValueWide;

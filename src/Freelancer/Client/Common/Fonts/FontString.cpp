@@ -49,7 +49,7 @@ unsigned NumberPackColor(unsigned char alpha, unsigned source);
 
 // The number faces by font, key compared unsigned. At exit only the tree nodes are freed -- a
 // face still referenced then is not deleted.
-std::map<unsigned, NumberFace*> g_NumberFaceMap;
+std::map<unsigned, NumberFace*> s_NumberFaceMap;
 
 wchar_t* AllocWideBytes(unsigned byteCount)
 {
@@ -1171,15 +1171,15 @@ namespace
 
 // The glyph text and its capacity (wcslen + 1 = 17). The original builds the pair at startup
 // and nothing else writes it, so here it is a constant.
-wchar_t const g_NumberGlyphText[] = L"-.0123456789MK%/";
+wchar_t const NUMBER_GLYPH_TEXT[] = L"-.0123456789MK%/";
 unsigned const NUMBER_GLYPH_TEXT_CAPACITY = 17;
 
 // The byte -> glyph index map Printf builds on first use: zeroed, then
 // map["-.0123456789MK%/"[i]] = i for i < 0x11 (the NUL included, so map[0] = 16). Any other byte
 // maps to 0, the '-' glyph.
-unsigned char g_NumberGlyphMap[0x100];
-unsigned char g_NumberGlyphMapBuilt = 0;
-char const g_NumberGlyphChars[] = "-.0123456789MK%/";
+unsigned char s_NumberGlyphMap[0x100];
+unsigned char s_NumberGlyphMapBuilt = 0;
+char const NUMBER_GLYPH_CHARS[] = "-.0123456789MK%/";
 
 // A null source clears a non-empty string; otherwise len (-1: wcslen) characters are copied
 // after growing the buffer to len + 1 (realloc, or malloc with the first character zeroed), and
@@ -1247,7 +1247,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
     CFontStringChild* const glyph = new CFontStringChild();
     face->Glyph = glyph;
     glyph->BindFont(face->FontKey);
-    glyph->AssignText(g_NumberGlyphText, NUMBER_GLYPH_TEXT_CAPACITY);
+    glyph->AssignText(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_TEXT_CAPACITY);
     if (glyph->EnsurePages(0) == nullptr)
     {
         glyph->Release();
@@ -1593,14 +1593,13 @@ void CNumberStringChild::Printf(char const* format, ...)
         m_GlyphLast = m_GlyphFirst;
     }
 
-    if (g_NumberGlyphMapBuilt == 0)
+    if (s_NumberGlyphMapBuilt == 0)
     {
-        g_NumberGlyphMapBuilt = 1;
-        std::memset(g_NumberGlyphMap, 0, sizeof(g_NumberGlyphMap));
+        s_NumberGlyphMapBuilt = 1;
+        std::memset(s_NumberGlyphMap, 0, sizeof(s_NumberGlyphMap));
         for (unsigned index = 0; index < 0x11; ++index)
         {
-            g_NumberGlyphMap[(unsigned char)g_NumberGlyphChars[index]] =
-                (unsigned char)index;
+            s_NumberGlyphMap[(unsigned char)NUMBER_GLYPH_CHARS[index]] = (unsigned char)index;
         }
     }
 
@@ -1609,7 +1608,7 @@ void CNumberStringChild::Printf(char const* format, ...)
     // only yields ASCII.
     for (char const* it = buffer; *it != '\0'; ++it)
     {
-        AppendGlyph(g_NumberGlyphMap[(unsigned char)(*it)]);
+        AppendGlyph(s_NumberGlyphMap[(unsigned char)(*it)]);
     }
 
     m_LayoutGen = 0;
@@ -1796,7 +1795,7 @@ NumberFace* NumberFaceGetOrCreate(IFont* fontKey)
     }
     // Insert (key, null) or land on the existing node.
     NumberFace*& slot =
-        g_NumberFaceMap
+        s_NumberFaceMap
             .insert(std::map<unsigned, NumberFace*>::value_type(
                 (unsigned)reinterpret_cast<uintptr_t>(fontKey), nullptr))
             .first->second;
@@ -1824,7 +1823,7 @@ void NumberFaceRelease(NumberFace* face)
     // The sequence CNumberStringChild::BindFont and its destructor share. The node is looked up
     // before the count drops. Callers test the face first.
     std::map<unsigned, NumberFace*>::iterator found =
-        g_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->FontKey));
+        s_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->FontKey));
     int const remaining = --face->RefCount;
     if (remaining <= 0)
     {
@@ -1836,16 +1835,16 @@ void NumberFaceRelease(NumberFace* face)
         face->LayoutGen = 0;
         delete face;
     }
-    if (found != g_NumberFaceMap.end() && remaining <= 0)
+    if (found != s_NumberFaceMap.end() && remaining <= 0)
     {
-        g_NumberFaceMap.erase(found);
+        s_NumberFaceMap.erase(found);
     }
 }
 
 void NumberFaceResetAll()
 {
-    std::map<unsigned, NumberFace*>::iterator it = g_NumberFaceMap.begin();
-    for (; it != g_NumberFaceMap.end(); ++it)
+    std::map<unsigned, NumberFace*>::iterator it = s_NumberFaceMap.begin();
+    for (; it != s_NumberFaceMap.end(); ++it)
     {
         NumberFace* const face = it->second;
         if (face == nullptr)

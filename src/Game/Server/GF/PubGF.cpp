@@ -55,9 +55,9 @@ SERVER_API unsigned int __cdecl GetSpaceflightLocation() {
 // ---- GetBasePosition ----
 
 // GetBasePosition's single-entry cache: the last base id found and its position.
-static unsigned int g_CachedBasePosID = 0;
+static unsigned int s_CachedBasePosID = 0;
 
-static Vector g_CachedBasePos = { 0, 0, 0 };
+static Vector s_CachedBasePos = { 0, 0, 0 };
 
 // The base id is tested before the system id; the Universe::GetSystem result is not
 // null-tested. Walks the system's objects for one whose DockWith is the base.
@@ -66,8 +66,8 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
 
-    if (baseID == g_CachedBasePosID) {
-        outPos = g_CachedBasePos;
+    if (baseID == s_CachedBasePosID) {
+        outPos = s_CachedBasePos;
         return 0;
     }
 
@@ -82,8 +82,8 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
     for (unsigned int index = 0; index < count; ++index) {
         if (!sys->GetSystemObject(index, &record)) continue;
         if (record.DockWith != baseID) continue;
-        g_CachedBasePosID = baseID;
-        g_CachedBasePos = record.Pos;
+        s_CachedBasePosID = baseID;
+        s_CachedBasePos = record.Pos;
         outPos = record.Pos;
         return 0;
     }

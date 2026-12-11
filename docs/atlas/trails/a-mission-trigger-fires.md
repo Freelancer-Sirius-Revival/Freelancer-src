@@ -29,7 +29,7 @@ to: m_InitiallyActive.insert
 [[Trigger::Load]] looks each key up in two tables. A `Cnd_` key creates the condition, lets it parse its arguments and adds the messages the condition listens for; an `Act_` key adds an action.
 
 :::excerpt Trigger::Load
-from: for \(int index = 0; index < \(int\)\(sizeof\(g_CndFactory\)
+from: for \(int index = 0; index < \(int\)\(sizeof\(CND_FACTORY\)
 to: break;
 :::
 
@@ -37,7 +37,7 @@ to: break;
 
 Each entry of the condition table pairs a key with its class and the controller messages it reacts to. Distance and zone conditions listen to `HEARTBEAT` and test the positions on every beat.
 
-:::excerpt g_CndFactory
+:::excerpt CND_FACTORY
 from: Cnd_BaseEnter
 to: Cnd_DistVec"
 :::

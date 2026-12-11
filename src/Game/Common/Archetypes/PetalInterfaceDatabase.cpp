@@ -27,14 +27,14 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char g_PetalSource[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
+    const char PETAL_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
 
     const unsigned PETAL_NAME_CHARS = 0x400;
     const int MAX_PETAL_EXTRAS = 0x10;
     // LoadFromINI's GetFileSysPath destination is 0x400 bytes, not MAX_PATH.
     const unsigned PETAL_PATH_CHARS = 0x400;
 
-    PetalInterfaceDatabase g_PetalDB;
+    PetalInterfaceDatabase s_PetalDB;
 
     // The original copies LoadFromINI's values with unbounded strcpy loops into 0x400-byte
     // heap buffers; here the copy stays inside the buffer. The source is never null:
@@ -98,7 +98,7 @@ int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
     if (std::strcmp(name, "Prop") == 0)
         return PETAL_CATEGORY_PROP;
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", g_PetalSource, 0xbb,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", PETAL_SOURCE, 0xbb,
           name);
     return -1;
 }
@@ -145,7 +145,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", g_PetalSource,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", PETAL_SOURCE,
               0x86, fullPath);
         return;
     }
@@ -164,14 +164,14 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             if (category < 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
-                      g_PetalSource, 0x59, valueName, fullPath);
+                      PETAL_SOURCE, 0x59, valueName, fullPath);
             }
 
             if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Invalid PetalDB entry %s in .ini file %s, cannot find nickname and mesh\n",
-                      g_PetalSource, 0x61, reader.GetValueString(), fullPath);
+                      PETAL_SOURCE, 0x61, reader.GetValueString(), fullPath);
             }
 
             char nicknameBuf[PETAL_NAME_CHARS];
@@ -208,15 +208,15 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 
 void __cdecl PetalDBLoad(char const* relPath)
 {
-    g_PetalDB.LoadFromINI(relPath);
+    s_PetalDB.LoadFromINI(relPath);
 }
 
 void __cdecl PetalDBDestroy()
 {
-    g_PetalDB.Destroy();
+    s_PetalDB.Destroy();
 }
 
 PetalInterfaceDatabase const* __cdecl PetalDBGet()
 {
-    return &g_PetalDB;
+    return &s_PetalDB;
 }

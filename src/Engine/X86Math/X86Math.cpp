@@ -19,16 +19,16 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char g_ComponentName[] = "3DMathEngine";
-    const char* g_ImplementationID = "x86";
+    const char COMPONENT_NAME[] = "3DMathEngine";
+    const char* s_ImplementationID = "x86";
     const float MIN_DET = 1e-8f;
     const unsigned int REGISTER_PRIORITY = 0x40000000;
     // The factory compares exactly 13 bytes (12 chars + NUL) of the interface name.
     const unsigned int COMPONENT_NAME_BYTES = 13;
-    static_assert(sizeof(g_ComponentName) == COMPONENT_NAME_BYTES, "CMPSB ECX=0xD");
+    static_assert(sizeof(COMPONENT_NAME) == COMPONENT_NAME_BYTES, "CMPSB ECX=0xD");
 
     // Reciprocal square root mantissa bytes. Readers index with (bits >> 14) & 0x3FF.
-    unsigned char g_InvSqrtTable[0x400];
+    unsigned char s_InvSqrtTable[0x400];
 
     // Called from DllMain. Fills all 0x400 entries: the x87 square root, 1.0 in double divided
     // by it, rounded to float, then (bits + 0x2000) >> 15.
@@ -47,11 +47,11 @@ namespace
                 fdivr qword ptr [one]
                 fstp dword ptr [recipBits]
             }
-            g_InvSqrtTable[index] = (unsigned char)((recipBits + 0x2000) >> 15);
+            s_InvSqrtTable[index] = (unsigned char)((recipBits + 0x2000) >> 15);
         }
         // Index 0x200 is the mantissa-1.0 slot (X = 1.0, 4.0, ...): its computed byte wraps
         // to 0x00, and retail patches it to 0xFF.
-        g_InvSqrtTable[0x200] = 0xFF;
+        s_InvSqrtTable[0x200] = 0xFF;
     }
 
     float TableInvSqrt(float x)
@@ -65,7 +65,7 @@ namespace
         unsigned int exponent = (pun.bits >> 23) & 0xFF;
         const unsigned int tableIndex = (pun.bits >> 14) & 0x3FF;
         unsigned int guess = (0x5F000000 - (exponent << 22)) & 0xFF800000;
-        guess |= (unsigned int)g_InvSqrtTable[tableIndex] << 15;
+        guess |= (unsigned int)s_InvSqrtTable[tableIndex] << 15;
         pun.bits = guess;
         float y = pun.value;
         y = (3.0f - y * y * x) * y * 0.5f;
@@ -546,7 +546,7 @@ namespace
         }
     }
 
-    const FastDotKernel g_FastDotKernels[27] = {
+    const FastDotKernel FAST_DOT_KERNELS[27] = {
         &FastDot::FastDotZZZ, &FastDot::FastDotZZO, &FastDot::FastDotZZG, &FastDot::FastDotZOZ,
         &FastDot::FastDotZOO, &FastDot::FastDotZOG, &FastDot::FastDotZGZ, &FastDot::FastDotZGO,
         &FastDot::FastDotZGG, &FastDot::FastDotOZZ, &FastDot::FastDotOZO, &FastDot::FastDotOZG,
@@ -555,7 +555,7 @@ namespace
         &FastDot::FastDotGZG, &FastDot::FastDotGOZ, &FastDot::FastDotGOO, &FastDot::FastDotGOG,
         &FastDot::FastDotGGZ, &FastDot::FastDotGGO, &FastDot::FastDotGGG};
 
-    const int g_FastDotSavedOps[27] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
+    const int FAST_DOT_SAVED_OPS[27] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
 
     static_assert(sizeof(FastDotKernel) == 4, "MSVC simple-class member pointer is a code address");
 
@@ -577,8 +577,8 @@ namespace
         dot.b = b;
         dot.c = c;
         const int kernelID = ClassifyLane(a) * 9 + ClassifyLane(b) * 3 + ClassifyLane(c);
-        dot.savedOps = g_FastDotSavedOps[kernelID];
-        dot.kernel = g_FastDotKernels[kernelID];
+        dot.savedOps = FAST_DOT_SAVED_OPS[kernelID];
+        dot.kernel = FAST_DOT_KERNELS[kernelID];
     }
 
     void TransformListFast(Vector* dst, const Matrix& mat, const Vector* source, int count,
@@ -671,10 +671,10 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             return GR_INVALID_PARMS;
 
         if (info->Size != sizeof(MathDesc) ||
-            std::memcmp(info->InterfaceName, g_ComponentName, COMPONENT_NAME_BYTES) != 0)
+            std::memcmp(info->InterfaceName, COMPONENT_NAME, COMPONENT_NAME_BYTES) != 0)
             return GR_INTERFACE_UNSUPPORTED;
 
-        if (info->implementation != nullptr && CallDacomStricmp(info->implementation, g_ImplementationID) != 0)
+        if (info->implementation != nullptr && CallDacomStricmp(info->implementation, s_ImplementationID) != 0)
             return GR_INTERFACE_UNSUPPORTED;
 
         AddRef();
@@ -1429,7 +1429,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
     ICOManager* dacom = DACOM_Acquire();
     if (dacom != nullptr)
     {
-        dacom->RegisterComponent(static_cast<IComponentFactory*>(g_Engine), g_ComponentName,
+        dacom->RegisterComponent(static_cast<IComponentFactory*>(g_Engine), COMPONENT_NAME,
                                  reinterpret_cast<void*>(REGISTER_PRIORITY));
     }
     return TRUE;

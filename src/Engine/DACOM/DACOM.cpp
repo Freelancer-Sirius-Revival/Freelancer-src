@@ -105,13 +105,13 @@ namespace
     // FDUMP helpers
 
 
-    const char g_DacomSourceFile[] = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\DACOM\\Dacom.cpp";
-    const char g_ErrorFormat[] = "%s(%d) : ERROR:General:%s";
-    const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";
-    const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";
+    const char DACOM_SOURCE_FILE[] = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\DACOM\\Dacom.cpp";
+    const char ERROR_FORMAT[] = "%s(%d) : ERROR:General:%s";
+    const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
+    const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
 
     // Set when the user answers Ignore to a warning dialog.
-    bool g_IgnoreWarnings = false;
+    bool s_IgnoreWarnings = false;
 
     // Installed into g_Fdump by DllMain. The original returns int (0, or 1 after Retry); the
     // g_Fdump pointer type returns void, so the value is dropped.
@@ -130,7 +130,7 @@ namespace
         if ((unsigned int)severity < 3)
             OutputDebugStringA("\n");
 
-        if (!(severity == 0 || severity == 1 || (!g_IgnoreWarnings && severity == 2)))
+        if (!(severity == 0 || severity == 1 || (!s_IgnoreWarnings && severity == 2)))
             return;
 
         const int answer = MessageBoxA(nullptr, text, "DACOM::STANDARD_DUMP", MB_ABORTRETRYIGNORE | MB_ICONERROR | MB_TOPMOST);
@@ -145,7 +145,7 @@ namespace
             return;
         }
         if (answer == IDIGNORE && severity == 2)
-            g_IgnoreWarnings = true;
+            s_IgnoreWarnings = true;
     }
 
     // ---------------------------------------------------------------------------------------
@@ -157,9 +157,9 @@ namespace
     constexpr int FATAL_ERROR_TEXT_CHARS = 0x400;
 
     // The exe's display (DACOM_SetFatalErrorDisplay); null shows nothing.
-    FatalErrorDisplayFn g_FatalErrorDisplay = nullptr;
+    FatalErrorDisplayFn s_FatalErrorDisplay = nullptr;
     // Set by the first DACOM_FatalError call.
-    volatile LONG g_FatalErrorEntered = 0;
+    volatile LONG s_FatalErrorEntered = 0;
 
     // ---------------------------------------------------------------------------------------
     // COManager
@@ -423,7 +423,7 @@ namespace
         char message[0x2000];
         if (SearchPathA(m_DllPath, dllName, nullptr, 0x104, foundPath, nullptr) == 0)
         {
-            g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x25a,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x25a,
                   FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
             return GR_GENERIC;
         }
@@ -435,7 +435,7 @@ namespace
         HMODULE module = LoadLibraryA(foundPath);
         if (module == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x264,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x264,
                   FormatFdumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
             return GR_INVALID_PARMS;
         }
@@ -444,7 +444,7 @@ namespace
         unsigned int minor;
         unsigned int build;
         DACOM_GetDllVersion(foundPath, &major, &minor, &build);
-        g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x26a,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x26a,
               FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
         FLibraryRecord record;
@@ -581,7 +581,7 @@ namespace
             LoadConfiguration();
             return result;
         }
-        g_Fdump(FDUMP_WARNING, g_WarningFormat, g_DacomSourceFile, 0x2e6, "DACOM: SetINIConfig: unable to initialize parser");
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, DACOM_SOURCE_FILE, 0x2e6, "DACOM: SetINIConfig: unable to initialize parser");
         return result;
     }
 
@@ -645,7 +645,7 @@ namespace
                                 {
                                     // The original keeps this branch although tail
                                     // always points into basePath.
-                                    g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x328,
+                                    g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x328,
                                           "DllPath key in ini file specifies invalid path");
                                     std::strcpy(basePath, "\\");
                                     tail = basePath;
@@ -689,11 +689,11 @@ namespace
             }
         }
 
-        g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x354,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x354,
               FormatFdumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath));
         if (!LoadLibraries())
         {
-            g_Fdump(FDUMP_WARNING, g_WarningFormat, g_DacomSourceFile, 0x357,
+            g_Fdump(FDUMP_WARNING, WARNING_FORMAT, DACOM_SOURCE_FILE, 0x357,
                   "DACOM: initialize: unable to load libraries from [Libraries]");
             return false;
         }
@@ -709,11 +709,11 @@ namespace
         void* section = m_Parser->OpenSection("Libraries", IProfileParser::OPEN_SECTION_FLAGS);
         if (section == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x369,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x369,
                   "DACOM: load_libraries: [Libraries] group not found in INI\n");
             return loaded;
         }
-        g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x370,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x370,
               "DACOM: initialize: Loading DLL's from [Libraries] group.\n");
 
         char line[0x104];
@@ -791,7 +791,7 @@ namespace
     // The manager, constructed in place by the first DACOM_Acquire, and its once-flag.
     // The object is never destroyed; TearDownManager runs at exit instead.
     alignas(CFCOManager) unsigned char g_ManagerStorage[sizeof(CFCOManager)];
-    bool g_ManagerConstructed = false;
+    bool s_ManagerConstructed = false;
 
     CFCOManager* GetManager() { return reinterpret_cast<CFCOManager*>(g_ManagerStorage); }
 
@@ -910,9 +910,9 @@ namespace LogStream
 // Retail: 0x065b31d0
 extern "C" ICOManager* DACOM_Acquire()
 {
-    if (!g_ManagerConstructed)
+    if (!s_ManagerConstructed)
     {
-        g_ManagerConstructed = true;
+        s_ManagerConstructed = true;
         new (g_ManagerStorage) CFCOManager();
         atexit(TearDownManager);
     }
@@ -971,22 +971,22 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
     if (result < 0)
         return result;
 
-    g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x457,
+    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x457,
           FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
-    g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x458,
+    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x458,
           FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
     return result;
 }
 
 extern "C" void __cdecl DACOM_SetFatalErrorDisplay(FatalErrorDisplayFn display)
 {
-    g_FatalErrorDisplay = display;
+    s_FatalErrorDisplay = display;
 }
 
 extern "C" void __cdecl DACOM_FatalError(const char* file, int line, const char* format, ...)
 {
     // A second call, from the display or from another thread, ends the process at once.
-    if (InterlockedExchange(&g_FatalErrorEntered, 1) != 0)
+    if (InterlockedExchange(&s_FatalErrorEntered, 1) != 0)
         TerminateProcess(GetCurrentProcess(), FATAL_ERROR_EXIT_CODE);
 
     char text[FATAL_ERROR_TEXT_CHARS];
@@ -1008,8 +1008,8 @@ extern "C" void __cdecl DACOM_FatalError(const char* file, int line, const char*
         OutputDebugStringA("\n");
     }
 
-    if (g_FatalErrorDisplay != nullptr)
-        g_FatalErrorDisplay(text);
+    if (s_FatalErrorDisplay != nullptr)
+        s_FatalErrorDisplay(text);
 
     // TerminateProcess skips the atexit handlers and the DLL detach calls, which would run on
     // the state that led here. On the own process it does not return; ExitProcess after it

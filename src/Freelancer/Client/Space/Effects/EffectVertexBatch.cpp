@@ -38,13 +38,13 @@ namespace
         }
     };
 
-    EffectVertexBatchAutoInit g_EffectVertexBatchAutoInit;
+    EffectVertexBatchAutoInit s_EffectVertexBatchAutoInit;
 
     constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     constexpr int DEFAULT_GROWTH = 0x80;
 
     // SetTextureStageState stage 0: (type, value) pairs, ended by a 0 type.
-    int const g_TssStage0[] = {
+    int const TSS_STAGE0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -55,7 +55,7 @@ namespace
     };
 
     // Stage 1.
-    int const g_TssStage1[] = {
+    int const TSS_STAGE1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT,
@@ -66,14 +66,14 @@ namespace
     };
 
     // SetRenderState (state, value) pairs, ended by a 0 state.
-    int const g_RsSetup[] = {
+    int const RS_SETUP[] = {
         D3DRS_COLORVERTEX, 1,
         D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
         0
     };
 
     // Restore.
-    int const g_RsRestore[] = {
+    int const RS_RESTORE[] = {
         D3DRS_COLORVERTEX, 0,
         0
     };
@@ -356,9 +356,9 @@ void EffectVertexBatch::Flush(ICamera* cam)
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTssTable(DALib::g_Pipeline, 0, g_TssStage0);
-    ApplyTssTable(DALib::g_Pipeline, 1, g_TssStage1);
-    ApplyRsTable(DALib::g_Pipeline, g_RsSetup);
+    ApplyTssTable(DALib::g_Pipeline, 0, TSS_STAGE0);
+    ApplyTssTable(DALib::g_Pipeline, 1, TSS_STAGE1);
+    ApplyRsTable(DALib::g_Pipeline, RS_SETUP);
 
     // The code_beam texture, frame 0.
     DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(g_BeamEffectTexture, 0));
@@ -409,5 +409,5 @@ void EffectVertexBatch::Flush(ICamera* cam)
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    ApplyRsTable(DALib::g_Pipeline, g_RsRestore);
+    ApplyRsTable(DALib::g_Pipeline, RS_RESTORE);
 }

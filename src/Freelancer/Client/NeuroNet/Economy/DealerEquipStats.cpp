@@ -27,8 +27,8 @@ namespace
 {
     // The line and unit-suffix scratch are the shared NeuroNet text buffers (TextScratch.h).
     // This builder writes at most 0xff chars into them.
-    wchar_t* const g_DealerStatLine = g_NNTextScratchB;
-    wchar_t* const g_DealerStatUnit = g_NNTextScratchA;
+    wchar_t* const DEALER_STAT_LINE = g_NNTextScratchB;
+    wchar_t* const DEALER_STAT_UNIT = g_NNTextScratchA;
 
     // Thruster speed estimate: (max thrust + bias) * scale.
     const float THRUSTER_SPEED_BIAS = 48000.0f;
@@ -82,13 +82,13 @@ namespace
 
     void ClearLine()
     {
-        g_DealerStatLine[0] = L'\0';
+        DEALER_STAT_LINE[0] = L'\0';
     }
 
     void FlushLine(RenderDisplayList& outRdl)
     {
-        const size_t len = wcslen(g_DealerStatLine);
-        AppendTextMaybeXMLRdl(g_DealerStatLine, (unsigned int)len, outRdl, false);
+        const size_t len = wcslen(DEALER_STAT_LINE);
+        AppendTextMaybeXMLRdl(DEALER_STAT_LINE, (unsigned int)len, outRdl, false);
         ClearLine();
     }
 
@@ -96,7 +96,7 @@ namespace
     {
         if (!emitLabels)
             return;
-        GetIDsStringWWithRawFallback(ids, g_DealerStatLine, 0xff);
+        GetIDsStringWWithRawFallback(ids, DEALER_STAT_LINE, 0xff);
     }
 
     void EmitNewlineOnly(wchar_t* dest)
@@ -130,8 +130,8 @@ namespace
 
     void AppendUnitSuffix(wchar_t* dest, unsigned unitIDs)
     {
-        GetIDsStringWWithRawFallback(unitIDs, g_DealerStatUnit, 0xff);
-        wcscat(dest, g_DealerStatUnit);
+        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, 0xff);
+        wcscat(dest, DEALER_STAT_UNIT);
         wcscat(dest, L"\n");
     }
 
@@ -187,7 +187,7 @@ namespace
         else
             EmitIntNewline(valueBuf, TechLevelForHPType(hp));
 
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -200,7 +200,7 @@ namespace
             EmitNewlineOnly(valueBuf);
         else
             EmitIntNewline(valueBuf, FtolTrunc(value));
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -218,7 +218,7 @@ namespace
             EmitIntNoNewline(valueBuf, FtolTrunc(value));
             AppendUnitSuffix(valueBuf, unitIDs);
         }
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -231,7 +231,7 @@ namespace
             EmitNewlineOnly(valueBuf);
         else
             EmitFloat2Newline(valueBuf, value);
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -244,7 +244,7 @@ namespace
             EmitNewlineOnly(valueBuf);
         else
             EmitPercentNewline(valueBuf, value);
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -303,7 +303,7 @@ namespace
                 (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
             EmitFloat2Newline(valueBuf, speed);
         }
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 
@@ -452,7 +452,7 @@ namespace
 
     void BuildDefaultNewline(RenderDisplayList& outRdl)
     {
-        wcscpy(g_DealerStatLine, L"\n");
+        wcscpy(DEALER_STAT_LINE, L"\n");
         FlushLine(outRdl);
     }
 
@@ -477,8 +477,8 @@ namespace
         }
         else if (emitLabels)
         {
-            wcsncpy(g_DealerStatLine, line.LabelText, 0xfe);
-            g_DealerStatLine[0xfe] = L'\0';
+            wcsncpy(DEALER_STAT_LINE, line.LabelText, 0xfe);
+            DEALER_STAT_LINE[0xfe] = L'\0';
         }
 
         wchar_t valueBuf[256];
@@ -507,7 +507,7 @@ namespace
                 _snwprintf(valueBuf, 255, L"%0.2f%ls\n", (double)line.Value, unit);
             valueBuf[255] = L'\0';
         }
-        wcscat(g_DealerStatLine, valueBuf);
+        wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
     }
 

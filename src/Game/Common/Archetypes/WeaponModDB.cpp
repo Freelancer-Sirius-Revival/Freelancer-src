@@ -26,11 +26,11 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char g_WeaponModSource[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
+    const char WEAPON_MOD_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
 
     const float DEFAULT_SHIELD_MOD = 1.0f;
 
-    std::map<unsigned, WeaponType> g_WeaponTypes;
+    std::map<unsigned, WeaponType> s_WeaponTypes;
 } // namespace
 
 // Called from DataConfig's startup with the resolved path. The path is opened as given. Each
@@ -43,7 +43,7 @@ void __cdecl WeaponModDBLoad(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", g_WeaponModSource,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", WEAPON_MOD_SOURCE,
               0x48, path);
         return;
     }
@@ -62,12 +62,12 @@ void __cdecl WeaponModDBLoad(char const* path)
             if (reader.IsValue("nickname"))
             {
                 unsigned nicknameID = CreateID(reader.GetValueString());
-                std::map<unsigned, WeaponType>::iterator it = g_WeaponTypes.find(nicknameID);
-                if (it == g_WeaponTypes.end())
+                std::map<unsigned, WeaponType>::iterator it = s_WeaponTypes.find(nicknameID);
+                if (it == s_WeaponTypes.end())
                 {
                     WeaponType type;
                     type.NicknameID = nicknameID;
-                    it = g_WeaponTypes.insert(std::pair<unsigned, WeaponType>(nicknameID, type))
+                    it = s_WeaponTypes.insert(std::pair<unsigned, WeaponType>(nicknameID, type))
                              .first;
                 }
                 current = &it->second;
@@ -86,14 +86,14 @@ void __cdecl WeaponModDBLoad(char const* path)
 // Retail: 0x06341bb0
 void __cdecl WeaponModDBDestroy()
 {
-    g_WeaponTypes.clear();
+    s_WeaponTypes.clear();
 }
 
 // Retail: 0x06341c70
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID)
 {
-    std::map<unsigned, WeaponType>::const_iterator weaponIt = g_WeaponTypes.find(weaponTypeID);
-    if (weaponIt == g_WeaponTypes.end())
+    std::map<unsigned, WeaponType>::const_iterator weaponIt = s_WeaponTypes.find(weaponTypeID);
+    if (weaponIt == s_WeaponTypes.end())
         return DEFAULT_SHIELD_MOD;
 
     std::map<unsigned, float>::const_iterator modIt = weaponIt->second.ShieldMods.find(shieldTypeID);

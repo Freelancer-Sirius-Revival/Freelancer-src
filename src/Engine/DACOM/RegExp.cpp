@@ -71,15 +71,15 @@ namespace
     };
 
     // Compiler / matcher globals (not reentrant, as in the original).
-    const char* g_RegParse = nullptr; // borrowed pattern cursor
-    int g_RegNpar = 0;
-    char g_RegDummy = 0;
-    char* g_RegCode = nullptr;
-    long g_RegSize = 0;
-    const char* g_RegInput = nullptr; // borrowed subject cursor
-    const char* g_RegBol = nullptr;   // subject start
-    const char** g_RegStartP = nullptr; // writable capture pointers
-    const char** g_RegEndP = nullptr;   // writable capture pointers
+    const char* s_RegParse = nullptr; // borrowed pattern cursor
+    int s_RegNpar = 0;
+    char s_RegDummy = 0;
+    char* s_RegCode = nullptr;
+    long s_RegSize = 0;
+    const char* s_RegInput = nullptr; // borrowed subject cursor
+    const char* s_RegBol = nullptr;   // subject start
+    const char** s_RegStartP = nullptr; // writable capture pointers
+    const char** s_RegEndP = nullptr;   // writable capture pointers
 
     char* RegBranch(int* flagP);
     char* RegPiece(int* flagP);
@@ -90,7 +90,7 @@ namespace
     // Retail: 0x065b5a00
     char* RegNext(char* node)
     {
-        if (node == &g_RegDummy)
+        if (node == &s_RegDummy)
             return nullptr;
         const int offset = (((unsigned char)(node[1])) << 8) + (unsigned char)(node[2]);
         if (offset == 0)
@@ -104,41 +104,41 @@ namespace
     // Retail: 0x065b5340
     char* RegNode(char op)
     {
-        char* ret = g_RegCode;
-        if (ret == &g_RegDummy)
+        char* ret = s_RegCode;
+        if (ret == &s_RegDummy)
         {
-            g_RegSize += 3;
+            s_RegSize += 3;
             return ret;
         }
         char* ptr = ret;
         *ptr++ = op;
         *ptr++ = '\0';
         *ptr++ = '\0';
-        g_RegCode = ptr;
+        s_RegCode = ptr;
         return ret;
     }
 
     // Retail: 0x065b5380
     void RegC(char byte)
     {
-        if (g_RegCode != &g_RegDummy)
-            *g_RegCode++ = byte;
+        if (s_RegCode != &s_RegDummy)
+            *s_RegCode++ = byte;
         else
-            ++g_RegSize;
+            ++s_RegSize;
     }
 
     // Inserts a node in front of operand, moving the code up 3 bytes.
     // Retail: 0x065b53b0
     void RegInsert(char op, char* operand)
     {
-        if (g_RegCode == &g_RegDummy)
+        if (s_RegCode == &s_RegDummy)
         {
-            g_RegSize += 3;
+            s_RegSize += 3;
             return;
         }
-        char* source = g_RegCode;
-        g_RegCode += 3;
-        char* destination = g_RegCode;
+        char* source = s_RegCode;
+        s_RegCode += 3;
+        char* destination = s_RegCode;
         while (source > operand)
             *--destination = *--source;
         char* place = operand;
@@ -151,7 +151,7 @@ namespace
     // Retail: 0x065b5400
     void RegTail(char* node, char* value)
     {
-        if (node == &g_RegDummy)
+        if (node == &s_RegDummy)
             return;
         char* scan = node;
         for (;;)
@@ -174,7 +174,7 @@ namespace
     // Retail: 0x065b5460
     void RegOpTail(char* node, char* value)
     {
-        if (node == nullptr || node == &g_RegDummy || node[0] != REG_OP_BRANCH)
+        if (node == nullptr || node == &s_RegDummy || node[0] != REG_OP_BRANCH)
             return;
         RegTail(RegOperand(node), value);
     }
@@ -191,10 +191,10 @@ namespace
         *flagP = REG_HAS_WIDTH;
         if (paren != 0)
         {
-            if (g_RegNpar >= REG_SUB_EXPRESSIONS)
+            if (s_RegNpar >= REG_SUB_EXPRESSIONS)
                 return nullptr;
-            parenNumber = g_RegNpar;
-            ++g_RegNpar;
+            parenNumber = s_RegNpar;
+            ++s_RegNpar;
             ret = RegNode((char)(REG_OP_OPEN + parenNumber));
         }
 
@@ -210,9 +210,9 @@ namespace
             if ((flags & REG_HAS_WIDTH) == 0)
                 *flagP &= ~REG_HAS_WIDTH;
             *flagP |= flags & REG_SP_START;
-            if (*g_RegParse != '|' && *g_RegParse != '\n')
+            if (*s_RegParse != '|' && *s_RegParse != '\n')
                 break;
-            ++g_RegParse;
+            ++s_RegParse;
             branch = RegBranch(&flags);
             if (branch == nullptr)
                 return nullptr;
@@ -226,10 +226,10 @@ namespace
 
         if (paren != 0)
         {
-            if (*g_RegParse++ != ')')
+            if (*s_RegParse++ != ')')
                 return nullptr;
         }
-        else if (*g_RegParse != '\0')
+        else if (*s_RegParse != '\0')
         {
             return nullptr;
         }
@@ -243,7 +243,7 @@ namespace
         *flagP = REG_WORST;
         char* ret = RegNode(REG_OP_BRANCH);
         char* chain = nullptr;
-        while (*g_RegParse != '\0' && *g_RegParse != ')' && *g_RegParse != '\n' && *g_RegParse != '|')
+        while (*s_RegParse != '\0' && *s_RegParse != ')' && *s_RegParse != '\n' && *s_RegParse != '|')
         {
             int flags = 0;
             char* latest = RegPiece(&flags);
@@ -272,7 +272,7 @@ namespace
         if (ret == nullptr)
             return nullptr;
 
-        const char op = *g_RegParse;
+        const char op = *s_RegParse;
         if (!RegIsMultiplier(op))
         {
             *flagP = flags;
@@ -317,8 +317,8 @@ namespace
             RegTail(ret, next);
             RegOpTail(ret, next);
         }
-        ++g_RegParse;
-        if (RegIsMultiplier(*g_RegParse))
+        ++s_RegParse;
+        if (RegIsMultiplier(*s_RegParse))
             return nullptr;
         return ret;
     }
@@ -332,7 +332,7 @@ namespace
         char* ret = nullptr;
         *flagP = REG_WORST;
 
-        const char first = *g_RegParse++;
+        const char first = *s_RegParse++;
         bool literal = false;
         switch (first)
         {
@@ -346,40 +346,40 @@ namespace
             return ret;
         case '[':
         {
-            if (*g_RegParse == '^')
+            if (*s_RegParse == '^')
             {
                 ret = RegNode(REG_OP_ANY_BUT);
-                ++g_RegParse;
+                ++s_RegParse;
             }
             else
             {
                 ret = RegNode(REG_OP_ANY_OF);
             }
-            if (*g_RegParse == ']' || *g_RegParse == '-')
-                RegC(*g_RegParse++);
-            while (*g_RegParse != '\0' && *g_RegParse != ']')
+            if (*s_RegParse == ']' || *s_RegParse == '-')
+                RegC(*s_RegParse++);
+            while (*s_RegParse != '\0' && *s_RegParse != ']')
             {
-                const char ch = *g_RegParse++;
+                const char ch = *s_RegParse++;
                 if (ch == '-')
                 {
-                    if (*g_RegParse == ']' || *g_RegParse == '\0')
+                    if (*s_RegParse == ']' || *s_RegParse == '\0')
                     {
                         RegC('-');
                     }
                     else
                     {
-                        int classValue = (unsigned char)(g_RegParse[-2]) + 1;
-                        const int classEnd = (unsigned char)(*g_RegParse);
+                        int classValue = (unsigned char)(s_RegParse[-2]) + 1;
+                        const int classEnd = (unsigned char)(*s_RegParse);
                         if (classValue > classEnd + 1)
                             return nullptr;
                         for (; classValue <= classEnd; ++classValue)
                             RegC((char)classValue);
-                        ++g_RegParse;
+                        ++s_RegParse;
                     }
                 }
                 else if (ch == '\\')
                 {
-                    const char escaped = *g_RegParse++;
+                    const char escaped = *s_RegParse++;
                     switch (escaped)
                     {
                     case '-':
@@ -417,9 +417,9 @@ namespace
                 }
             }
             RegC('\0');
-            if (*g_RegParse != ']')
+            if (*s_RegParse != ']')
                 return nullptr;
-            ++g_RegParse;
+            ++s_RegParse;
             *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
             return ret;
         }
@@ -442,7 +442,7 @@ namespace
             return nullptr;
         case '\\':
         {
-            const char escaped = *g_RegParse++;
+            const char escaped = *s_RegParse++;
             if (escaped == '\0')
                 return nullptr;
             if (escaped == '<')
@@ -463,20 +463,20 @@ namespace
         // Literal run: back up to the first char, then copy chars while the next
         // one is not special. Before a multiplier the last char is given back (unless it is
         // the only one) so the multiplier applies to it alone.
-        --g_RegParse;
+        --s_RegParse;
         ret = RegNode(REG_OP_EXACTLY);
         const char* lastStart = nullptr;
         for (;;)
         {
-            const char ch = *g_RegParse;
-            ++g_RegParse;
-            const char next = *g_RegParse;
+            const char ch = *s_RegParse;
+            ++s_RegParse;
+            const char next = *s_RegParse;
             if (next == '*' || next == '+' || next == '?')
             {
                 if (lastStart == nullptr)
                     RegC(ch);
                 else
-                    g_RegParse = lastStart;
+                    s_RegParse = lastStart;
                 break;
             }
             if (next == '\0' || next == '\n' || next == '$' || next == '(' || next == ')' || next == '.' ||
@@ -488,15 +488,15 @@ namespace
             if (next == '\\')
             {
                 RegC(ch);
-                const char escaped = g_RegParse[1];
+                const char escaped = s_RegParse[1];
                 if (escaped == '\0' || escaped == '<' || escaped == '>')
                     break;
-                lastStart = g_RegParse;
-                ++g_RegParse;
+                lastStart = s_RegParse;
+                ++s_RegParse;
                 continue;
             }
             RegC(ch);
-            lastStart = g_RegParse;
+            lastStart = s_RegParse;
         }
         RegC('\0');
         *flagP |= REG_HAS_WIDTH;
@@ -515,23 +515,23 @@ namespace
             return nullptr;
 
         int flags = 0;
-        g_RegParse = expression;
-        g_RegNpar = 1;
-        g_RegSize = 0;
-        g_RegCode = &g_RegDummy;
+        s_RegParse = expression;
+        s_RegNpar = 1;
+        s_RegSize = 0;
+        s_RegCode = &s_RegDummy;
         RegC((char)REG_MAGIC);
         if (Reg(0, &flags) == nullptr)
             return nullptr;
-        if (g_RegSize >= 0x7fff)
+        if (s_RegSize >= 0x7fff)
             return nullptr;
 
-        RegexpProgram* program = static_cast<RegexpProgram*>(malloc(sizeof(RegexpProgram) + g_RegSize));
+        RegexpProgram* program = static_cast<RegexpProgram*>(malloc(sizeof(RegexpProgram) + s_RegSize));
         if (program == nullptr)
             return nullptr;
 
-        g_RegParse = expression;
-        g_RegNpar = 1;
-        g_RegCode = program->Program;
+        s_RegParse = expression;
+        s_RegNpar = 1;
+        s_RegCode = program->Program;
         RegC((char)REG_MAGIC);
         if (Reg(0, &flags) == nullptr)
             return nullptr;
@@ -571,12 +571,12 @@ namespace
     int RegMatch(char* program);
 
     // How many times the simple node
-    // at node matches from g_RegInput; g_RegInput is left after the run.
+    // at node matches from s_RegInput; s_RegInput is left after the run.
     // Retail: 0x065b5910
     int RegRepeat(char* node)
     {
         int count = 0;
-        const char* scan = g_RegInput;
+        const char* scan = s_RegInput;
         char* operand = RegOperand(node);
         switch (node[0])
         {
@@ -609,7 +609,7 @@ namespace
             count = 0;
             break;
         }
-        g_RegInput = scan;
+        s_RegInput = scan;
         return count;
     }
 
@@ -628,53 +628,53 @@ namespace
             const int op = (int)(scan[0]);
             if (op == REG_OP_BOL)
             {
-                if (g_RegInput != g_RegBol)
+                if (s_RegInput != s_RegBol)
                     return 0;
             }
             else if (op == REG_OP_EOL)
             {
-                if (*g_RegInput != '\0')
+                if (*s_RegInput != '\0')
                     return 0;
             }
             else if (op == REG_OP_WORD_START)
             {
-                if (!RegIsWordChar(*g_RegInput))
+                if (!RegIsWordChar(*s_RegInput))
                     return 0;
-                if (g_RegInput > g_RegBol && RegIsWordChar(g_RegInput[-1]))
+                if (s_RegInput > s_RegBol && RegIsWordChar(s_RegInput[-1]))
                     return 0;
             }
             else if (op == REG_OP_WORD_END)
             {
-                if (RegIsWordChar(*g_RegInput))
+                if (RegIsWordChar(*s_RegInput))
                     return 0;
             }
             else if (op == REG_OP_ANY)
             {
-                if (*g_RegInput == '\0')
+                if (*s_RegInput == '\0')
                     return 0;
-                ++g_RegInput;
+                ++s_RegInput;
             }
             else if (op == REG_OP_EXACTLY)
             {
                 char* operand = RegOperand(scan);
-                if (*operand != *g_RegInput)
+                if (*operand != *s_RegInput)
                     return 0;
                 const int length = (int)(std::strlen(operand));
-                if (length > 1 && std::strncmp(operand, g_RegInput, length) != 0)
+                if (length > 1 && std::strncmp(operand, s_RegInput, length) != 0)
                     return 0;
-                g_RegInput += length;
+                s_RegInput += length;
             }
             else if (op == REG_OP_ANY_OF)
             {
-                if (*g_RegInput == '\0' || std::strchr(RegOperand(scan), *g_RegInput) == nullptr)
+                if (*s_RegInput == '\0' || std::strchr(RegOperand(scan), *s_RegInput) == nullptr)
                     return 0;
-                ++g_RegInput;
+                ++s_RegInput;
             }
             else if (op == REG_OP_ANY_BUT)
             {
-                if (*g_RegInput == '\0' || std::strchr(RegOperand(scan), *g_RegInput) != nullptr)
+                if (*s_RegInput == '\0' || std::strchr(RegOperand(scan), *s_RegInput) != nullptr)
                     return 0;
-                ++g_RegInput;
+                ++s_RegInput;
             }
             else if (op == REG_OP_NOTHING || op == REG_OP_BACK)
             {
@@ -682,21 +682,21 @@ namespace
             else if (op > REG_OP_OPEN && op < REG_OP_OPEN + REG_SUB_EXPRESSIONS)
             {
                 const int number = op - REG_OP_OPEN;
-                const char* save = g_RegInput;
+                const char* save = s_RegInput;
                 if (RegMatch(next) == 0)
                     return 0;
-                if (g_RegStartP[number] == nullptr)
-                    g_RegStartP[number] = save;
+                if (s_RegStartP[number] == nullptr)
+                    s_RegStartP[number] = save;
                 return 1;
             }
             else if (op > REG_OP_CLOSE && op < REG_OP_CLOSE + REG_SUB_EXPRESSIONS)
             {
                 const int number = op - REG_OP_CLOSE;
-                const char* save = g_RegInput;
+                const char* save = s_RegInput;
                 if (RegMatch(next) == 0)
                     return 0;
-                if (g_RegEndP[number] == nullptr)
-                    g_RegEndP[number] = save;
+                if (s_RegEndP[number] == nullptr)
+                    s_RegEndP[number] = save;
                 return 1;
             }
             else if (op == REG_OP_BRANCH)
@@ -709,10 +709,10 @@ namespace
                 {
                     do
                     {
-                        const char* save = g_RegInput;
+                        const char* save = s_RegInput;
                         if (RegMatch(RegOperand(scan)) != 0)
                             return 1;
-                        g_RegInput = save;
+                        s_RegInput = save;
                         scan = RegNext(scan);
                     } while (scan != nullptr && scan[0] == REG_OP_BRANCH);
                     return 0;
@@ -724,17 +724,17 @@ namespace
                 if (next[0] == REG_OP_EXACTLY)
                     nextCh = *RegOperand(next);
                 const int minimum = op == REG_OP_STAR ? 0 : 1;
-                const char* save = g_RegInput;
+                const char* save = s_RegInput;
                 int number = RegRepeat(RegOperand(scan));
                 while (number >= minimum)
                 {
-                    if (nextCh == '\0' || *g_RegInput == nextCh)
+                    if (nextCh == '\0' || *s_RegInput == nextCh)
                     {
                         if (RegMatch(next) != 0)
                             return 1;
                     }
                     --number;
-                    g_RegInput = save + number;
+                    s_RegInput = save + number;
                 }
                 return 0;
             }
@@ -755,9 +755,9 @@ namespace
     // Retail: 0x065b5580
     int RegTry(RegexpProgram* program, const char* start)
     {
-        g_RegInput = start;
-        g_RegStartP = program->StartP;
-        g_RegEndP = program->EndP;
+        s_RegInput = start;
+        s_RegStartP = program->StartP;
+        s_RegEndP = program->EndP;
         for (int index = 0; index < REG_SUB_EXPRESSIONS; ++index)
         {
             program->StartP[index] = nullptr;
@@ -766,7 +766,7 @@ namespace
         if (RegMatch(program->Program + 1) != 0)
         {
             program->StartP[0] = start;
-            program->EndP[0] = g_RegInput;
+            program->EndP[0] = s_RegInput;
             return 1;
         }
         return 0;
@@ -794,7 +794,7 @@ namespace
                 return 0;
         }
 
-        g_RegBol = string;
+        s_RegBol = string;
         if (program->RegAnch != 0)
             return RegTry(program, string);
 

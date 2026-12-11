@@ -313,8 +313,8 @@ namespace
 
     // The static buffers the generic converters sprintf their "SLOOOW" message into; nothing
     // reads them back.
-    char g_ConvSeqMessage[0x100];
-    char g_ConvIndexedMessage[0x100];
+    char s_ConvSeqMessage[0x100];
+    char s_ConvIndexedMessage[0x100];
 
     // Generic conversions retain the unchecked byte walk for texture channels.
 
@@ -323,8 +323,8 @@ namespace
                             unsigned int startVertex, unsigned int count)
     {
         // Family-B (indexed) generic FVF conversion fallback. The message only goes into the
-        // static buffer g_ConvIndexedMessage; nothing prints it.
-        sprintf(g_ConvIndexedMessage,
+        // static buffer s_ConvIndexedMessage; nothing prints it.
+        sprintf(s_ConvIndexedMessage,
                 "VertexBufferManager: Using SLOOOW indexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
                 src->SrcFvf, dstFvf);
 
@@ -408,8 +408,8 @@ namespace
                         unsigned int startVertex, unsigned int count)
     {
         // Family-A (sequential) generic FVF conversion fallback. The message only goes into the
-        // static buffer g_ConvSeqMessage; nothing prints it.
-        sprintf(g_ConvSeqMessage,
+        // static buffer s_ConvSeqMessage; nothing prints it.
+        sprintf(s_ConvSeqMessage,
                 "VertexBufferManager: Using SLOOOW unindexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
                 src->SrcFvf, dstFvf);
 
@@ -489,7 +489,7 @@ namespace
 
     // The two 0x41-entry jump tables. Index 0x40 in each is the "3+ texcoords, non-direct"
     // fallback slot.
-    const RpVertexConvFn g_FamilyASeqJumpTable[0x41] = {
+    const RpVertexConvFn FAMILY_A_SEQ_JUMP_TABLE[0x41] = {
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
         ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
@@ -509,7 +509,7 @@ namespace
         ConvSeqGeneric,
     };
 
-    const RpVertexConvFn g_FamilyBIndexedJumpTable[0x41] = {
+    const RpVertexConvFn FAMILY_B_INDEXED_JUMP_TABLE[0x41] = {
         ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNorm_S18, ConvNoOp,
         ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
         ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
@@ -620,7 +620,7 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         DispatchFamilyASeqHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
         break;
     case SELECT_SAME_FVF:
-        g_FamilyASeqJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
+        FAMILY_A_SEQ_JUMP_TABLE[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
         break;
     case RP_VERTEX_SRC_INTERLEAVED:
         ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
@@ -637,7 +637,8 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         DispatchFamilyBHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
         break;
     case RP_VERTEX_SRC_INDEXED | SELECT_SAME_FVF:
-        g_FamilyBIndexedJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
+        FAMILY_B_INDEXED_JUMP_TABLE[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex,
+                                                               count);
         break;
     case RP_VERTEX_SRC_INDEXED | RP_VERTEX_SRC_INTERLEAVED | SELECT_SAME_FVF:
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);

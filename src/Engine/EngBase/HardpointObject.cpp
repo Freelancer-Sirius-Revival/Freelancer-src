@@ -42,7 +42,7 @@ void CHardpointObject::Construct()
 namespace
 {
     // The __FILE__ of every FDUMP site in HardPoint.cpp.
-    const char* const g_FdumpFileHardPoint =
+    const char* const FDUMP_FILE_HARD_POINT =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
 } // namespace
 
@@ -54,7 +54,7 @@ void CHardpointObject::Destroy()
          ++it)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_NOTICE, g_FdumpFileHardPoint, 0xC8,
+        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_HARD_POINT, 0xC8,
                 FormatFdumpText(message,
                                         "Hardpoint: dtor: Archetype %d has dangling hardpoints\n",
                                         it->first));
@@ -70,7 +70,7 @@ int DACOM_API CHardpointObject::Initialize()
 {
     if (QueryInterface(Iids::g_Engine, (void**)(&m_Engine)) < 0)
     {
-        FdumpAt(FDUMP_ERROR, g_FdumpFileHardPoint, 0xDC,
+        FdumpAt(FDUMP_ERROR, FDUMP_FILE_HARD_POINT, 0xDC,
                 "HardPoint: Initialize: unable to acquire IID_IEngine, cannot continue");
         return GR_GENERIC;
     }
@@ -126,7 +126,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
         if (fileSystem->OpenNode(outer.cFileName) == 0)
         {
             char message[0x2000];
-            FdumpAt(FDUMP_WARNING, g_FdumpFileHardPoint, 0xFF,
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0xFF,
                     FormatFdumpText(message,
                                             "Hardpoint: create_archetype: '%s' has old hardpoint "
                                             "layout. If you see this message, mail pbleisch\n",
@@ -165,7 +165,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                 // Signed compares against 0 and 2.
                 if (type < 0 || type > 2)
                 {
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileHardPoint, 0x120,
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0x120,
                             "Hardpoint: unknown hardpoint type, probably random garbage");
                 }
                 else
@@ -500,7 +500,7 @@ namespace
             return 2;
         if (std::strcmp(name, g_NamePrismatic) == 0)
             return 1;
-        FdumpAt(FDUMP_WARNING, g_FdumpFileHardPoint, 0x25F,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0x25F,
                 "HardPoint: unknown joint type, returning JT_FIXED");
         return 0;
     }
@@ -580,7 +580,7 @@ namespace
 {
     // Inner QI table: IHardpoint answers with the object, IEngineComponent and
     // IAggregateComponent with the IEngineComponent facet; a null iid ends it.
-    const InterfaceEntry g_HardpointInnerIids[] = {
+    const InterfaceEntry HARDPOINT_INNER_IIDS[] = {
         {Iids::g_Hardpoint, 0},
         {Iids::g_EngineComponent, 0x04},
         {Iids::g_AggregateComponent, 0x04},
@@ -588,11 +588,11 @@ namespace
     };
 } // namespace
 
-// Walks g_HardpointInnerIids.
+// Walks HARDPOINT_INNER_IIDS.
 // Retail: 0x06627e30
 Genresult DACOM_API CHardpointInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Object, g_HardpointInnerIids, iid, out);
+    return QueryInterfaceTable(m_Object, HARDPOINT_INNER_IIDS, iid, out);
 }
 
 // Unsigned decrement guarded at zero; at zero the count is reset to 1 and the object is

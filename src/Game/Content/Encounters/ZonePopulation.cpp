@@ -194,7 +194,7 @@ namespace
     DecompExtended::Registration s_EncounterDensityKeysRegistration(ENCOUNTER_DENSITY_KEYS);
 
     // RollSpawnChance writes -0.01f and then the clamped chance; nothing in Content reads it.
-    float g_ZoneSpawnChance;
+    float s_ZoneSpawnChance;
 
     typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
 
@@ -291,7 +291,7 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
 bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
                                       float const* densityScale, unsigned int const* maxDensity)
 {
-    g_ZoneSpawnChance = -0.01f;
+    s_ZoneSpawnChance = -0.01f;
     unsigned int limit = *maxDensity;
     if (limit == 0xffffffff)
         limit = (unsigned int)Density;
@@ -316,7 +316,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     {
         chance = 0.0f;
     }
-    g_ZoneSpawnChance = chance;
+    s_ZoneSpawnChance = chance;
     // A roll at or above the chance fails.
     return (double)rand() * (double)(1.0f / 32768.0f) <
            (double)chance;

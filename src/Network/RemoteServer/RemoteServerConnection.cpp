@@ -30,10 +30,10 @@
 // Types and helpers local to this file.
 namespace
 {
-    HMODULE g_ClientModule = nullptr;
-    IClient* g_LoadedClient = nullptr;
-    IChatClient* g_LoadedChatClient = nullptr;
-    IClient* g_StartupClient = nullptr;
+    HMODULE s_ClientModule = nullptr;
+    IClient* s_LoadedClient = nullptr;
+    IChatClient* s_LoadedChatClient = nullptr;
+    IClient* s_StartupClient = nullptr;
 
     // The stack buffer PushToServer encodes one packet into.
     constexpr unsigned int ENCODE_BUFFER_SIZE = 0x2800;
@@ -58,30 +58,30 @@ namespace
     // Retail: 0x06bd1000
     IClient* LoadClientModule(const char* modulePath)
     {
-        g_ClientModule = LoadLibraryA(modulePath);
-        if (g_ClientModule == nullptr)
-            return g_LoadedClient;
+        s_ClientModule = LoadLibraryA(modulePath);
+        if (s_ClientModule == nullptr)
+            return s_LoadedClient;
         // freelancer.exe exports both getters. A module without one of them (another host
         // program) leaves that interface null, as a module that does not load leaves both.
-        GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetClientInterface"));
+        GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(s_ClientModule, "GetClientInterface"));
         if (clientGetter != nullptr)
-            g_LoadedClient = clientGetter();
-        GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetChatClientInterface"));
+            s_LoadedClient = clientGetter();
+        GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(s_ClientModule, "GetChatClientInterface"));
         if (chatGetter != nullptr)
-            g_LoadedChatClient = chatGetter();
-        return g_LoadedClient;
+            s_LoadedChatClient = chatGetter();
+        return s_LoadedClient;
     }
 
     // Release the matching module reference and clear both facades.
     // Retail: 0x06bd1050
     void UnloadClientModule()
     {
-        if (g_ClientModule == nullptr)
+        if (s_ClientModule == nullptr)
             return;
-        FreeLibrary(g_ClientModule);
-        g_ClientModule = nullptr;
-        g_LoadedClient = nullptr;
-        g_LoadedChatClient = nullptr;
+        FreeLibrary(s_ClientModule);
+        s_ClientModule = nullptr;
+        s_LoadedClient = nullptr;
+        s_LoadedChatClient = nullptr;
     }
 } // namespace
 
@@ -136,9 +136,9 @@ extern int RegisterClientPackets(CPacketFactory* packetFactory);
 bool CRemoteServerImpl::Startup(const StartupInfo& info)
 {
     bool result = false;
-    g_StartupClient = LoadClientModule(info.ModulePath);
-    if (g_StartupClient != nullptr) {
-        result = g_StartupClient->Startup(info.MaxPlayers, info.Port);
+    s_StartupClient = LoadClientModule(info.ModulePath);
+    if (s_StartupClient != nullptr) {
+        result = s_StartupClient->Startup(info.MaxPlayers, info.Port);
         m_Connection = new (std::nothrow) CRemoteServerConnection;
         // The connection can be missing when memory is exhausted. Update and every send call
         // through it, so Startup fails, as for a missing packet factory.
@@ -167,8 +167,8 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
 // Retail: 0x06bd9a70
 void CRemoteServerImpl::Shutdown()
 {
-    if (g_StartupClient != nullptr) {
-        g_StartupClient->Shutdown();
+    if (s_StartupClient != nullptr) {
+        s_StartupClient->Shutdown();
     }
     if (m_Connection != nullptr) {
         delete m_Connection;
@@ -268,7 +268,7 @@ void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 void CRemoteServerConnection::OnDisconnect()
 {
     g_Server.SetConnected(false);
-    g_StartupClient->DisconnectClient(0);
+    s_StartupClient->DisconnectClient(0);
 }
 
 // Reports only failed DirectPlay connections, to freelancer.exe's HandleConnectError.
@@ -303,7 +303,7 @@ void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
 void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     m_Connected = false;
-    g_StartupClient->DisconnectClient(0);
+    s_StartupClient->DisconnectClient(0);
 }
 
 // Skips the seven-character URL prefix of serverName ("tcpip, ", CLoginMgr::Connect) and queues

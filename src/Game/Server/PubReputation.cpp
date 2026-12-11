@@ -51,8 +51,8 @@ namespace
 {
     // The vibe ID bitmap (0x1000 bits, a std::bitset in the original) and the last
     // allocated index.
-    unsigned int g_VibeBitmap[128] = {};
-    unsigned int g_VibeBitmapHint = 0;
+    unsigned int s_VibeBitmap[128] = {};
+    unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
 // Callers: PlayerData::ApplySavedCharacter (CharacterFile.cpp) and pub::Reputation below.
@@ -62,25 +62,25 @@ namespace
 // Retail: 0x06d45b60
 void Server_VibeID_Alloc(unsigned int* outID)
 {
-    unsigned int index = g_VibeBitmapHint + 1;
+    unsigned int index = s_VibeBitmapHint + 1;
     bool firstLap = true;
     if (index >= 0x1000)
         index = 0;
     for (;;) {
         unsigned int const mask = 1u << (index & 0x1f);
-        bool const taken = (g_VibeBitmap[index >> 5] & mask) != 0;
+        bool const taken = (s_VibeBitmap[index >> 5] & mask) != 0;
         if (!firstLap)
             break;
         if (!taken) {
-            g_VibeBitmap[index >> 5] |= mask;
-            g_VibeBitmapHint = index;
+            s_VibeBitmap[index >> 5] |= mask;
+            s_VibeBitmapHint = index;
             *outID = index;
             return;
         }
         ++index;
         if (index >= 0x1000)
             index = 0;
-        else if (index == g_VibeBitmapHint)
+        else if (index == s_VibeBitmapHint)
             firstLap = false;
     }
     *outID = 0xFFFFFFFF;
@@ -97,7 +97,7 @@ namespace
         unsigned int const index = *id;
         if (index >= 0x1000)
             throw std::out_of_range("invalid bitset<N> position");
-        g_VibeBitmap[index >> 5] &= ~(1u << (index & 0x1f));
+        s_VibeBitmap[index >> 5] &= ~(1u << (index & 0x1f));
     }
 } // namespace
 

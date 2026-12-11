@@ -19,20 +19,20 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_ScriptCompoundFile =
+    char const* const SCRIPT_COMPOUND_FILE =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCompound.cpp";
 
-    void* const g_CompoundNoAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+    void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_ThornCompoundMath = nullptr;
+    CI3DMathEngine* s_ThornCompoundMath = nullptr;
 
     CI3DMathEngine* ThornCompoundMath()
     {
-        if (g_ThornCompoundMath == nullptr)
-            g_ThornCompoundMath = Acquire3DMathEngine();
-        return g_ThornCompoundMath;
+        if (s_ThornCompoundMath == nullptr)
+            s_ThornCompoundMath = Acquire3DMathEngine();
+        return s_ThornCompoundMath;
     }
 
     // The transposed copy GetPosition, GetOrientation and GetTransform build.
@@ -104,7 +104,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GF
     : CThornComponent(scriptFrame, inOwner, desc),
       m_Object(nullptr),
       m_Instance(-1),
-      m_AnimScript(g_CompoundNoAnimScript),
+      m_AnimScript(COMPOUND_NO_ANIM_SCRIPT),
       m_Category(-1),
       m_Offset(inOffset)
 {
@@ -131,7 +131,7 @@ CThornCompound::~CThornCompound()
 Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
-    if (m_AnimScript == g_CompoundNoAnimScript)
+    if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
     int slot = -1;
@@ -172,7 +172,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
-    if (m_AnimScript == g_CompoundNoAnimScript)
+    if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
     int slot = -1;
@@ -236,11 +236,11 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
             {
                 if (name == nullptr || name[0] != '\0')
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptCompoundFile, 0x17d,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_COMPOUND_FILE, 0x17d,
                           "Thorn requested a sub_part for which the implementation is not written");
                     return GR_OK;
                 }
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ScriptCompoundFile, 0x179,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SCRIPT_COMPOUND_FILE, 0x179,
                       "Petal bug:  Script wants target_type = PART with target_name = <null>\n");
                 return GR_OK;
             }
@@ -271,7 +271,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptCompoundFile, 0x17d,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_COMPOUND_FILE, 0x17d,
                   "Thorn requested a sub_part for which the implementation is not written");
             return GR_OK;
         }

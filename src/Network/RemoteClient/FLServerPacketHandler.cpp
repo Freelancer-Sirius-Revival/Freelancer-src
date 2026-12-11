@@ -19,8 +19,8 @@
 // Helpers local to this file.
 namespace
 {
-    LoginInfo g_StaticLoginInfo = {};
-    CreateCharacterInfo g_StaticCreateCharacterInfo = {};
+    LoginInfo s_StaticLoginInfo = {};
+    CreateCharacterInfo s_StaticCreateCharacterInfo = {};
 
     void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
     {
@@ -243,12 +243,12 @@ namespace
                     memcpy(accountName, wire->AccountName, sizeof(accountName));
                     memcpy(password, wire->Password, sizeof(password));
                     const unsigned char createFlag = wire->CreateFlag;
-                    wcsncpy(g_StaticLoginInfo.AccountName, accountName, 0x28);
-                    wcsncpy(g_StaticLoginInfo.Password, password, 0x10);
-                    *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = createFlag;
-                    g_StaticLoginInfo.AccountName[39] = L'\0';
-                    g_StaticLoginInfo.Password[15] = L'\0';
-                    server->Login(g_StaticLoginInfo, clientID);
+                    wcsncpy(s_StaticLoginInfo.AccountName, accountName, 0x28);
+                    wcsncpy(s_StaticLoginInfo.Password, password, 0x10);
+                    *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = createFlag;
+                    s_StaticLoginInfo.AccountName[39] = L'\0';
+                    s_StaticLoginInfo.Password[15] = L'\0';
+                    server->Login(s_StaticLoginInfo, clientID);
                 }
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION):
@@ -601,12 +601,12 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR):
             {
                 const CCreateNewCharacterPacket* wire = static_cast<const CCreateNewCharacterPacket*>(packet);
-                wcscpy(g_StaticCreateCharacterInfo.Name, wire->Name);
-                g_StaticCreateCharacterInfo.FactionID = wire->FactionID;
-                g_StaticCreateCharacterInfo.BaseID = wire->BaseID;
-                g_StaticCreateCharacterInfo.PackageID = wire->PackageID;
-                g_StaticCreateCharacterInfo.PilotID = wire->PilotID;
-                server->CreateNewCharacter(g_StaticCreateCharacterInfo, clientID);
+                wcscpy(s_StaticCreateCharacterInfo.Name, wire->Name);
+                s_StaticCreateCharacterInfo.FactionID = wire->FactionID;
+                s_StaticCreateCharacterInfo.BaseID = wire->BaseID;
+                s_StaticCreateCharacterInfo.PackageID = wire->PackageID;
+                s_StaticCreateCharacterInfo.PilotID = wire->PilotID;
+                server->CreateNewCharacter(s_StaticCreateCharacterInfo, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR):

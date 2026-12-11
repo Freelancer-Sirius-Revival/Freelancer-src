@@ -52,7 +52,7 @@ void CRoomButton::Set(unsigned inLocation, int inBehavior)
 namespace
 {
     // The source path RoomControlHotspot.cpp hands FDUMP.
-    char const g_RoomControlHotspotCpp[] =
+    char const ROOM_CONTROL_HOTSPOT_CPP[] =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\RoomControlHotspot.cpp";
 } // namespace
 
@@ -106,7 +106,7 @@ void CRoomRuntime::BuildButtons()
             continue;
         default:
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown button behavior type [%d]",
-                  g_RoomControlHotspotCpp, 0x5b, behavior);
+                  ROOM_CONTROL_HOTSPOT_CPP, 0x5b, behavior);
             continue;
         }
         m_Controllers[m_ControllerCount] = button;

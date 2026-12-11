@@ -42,7 +42,7 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    const char g_CExternalEquipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CExternalEquip.cpp";
+    const char CEXTERNAL_EQUIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CExternalEquip.cpp";
     // The equipment type bits each list of EquipManager holds (EQUIP_TYPE_LIGHT .. EQUIP_TYPE_ARMOR),
     // and the families CExternalEquip::cast / CInternalEquip::cast accept.
     const unsigned INTERNAL_LIST_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
@@ -60,7 +60,7 @@ namespace
                   "the retail traverser masks");
 
     // CEquip::IdentifyEquipment's 64-byte result buffer.
-    char g_IdentifyEquipmentBuf[0x40];
+    char s_IdentifyEquipmentBuf[0x40];
 
     // The original keeps the list node in the traverser and steps to the next node; here the
     // traverser keeps the CEquip* and this rescans from begin() past it, which finds the same
@@ -405,11 +405,11 @@ char const* CEquip::IdentifyEquipment() const
 {
     // No null guards. The original's sprintf can overrun the 64-byte buffer for a long
     // nickname; here the text is truncated.
-    g_IdentifyEquipmentBuf[0] = '\0';
-    _snprintf(g_IdentifyEquipmentBuf, sizeof(g_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
+    s_IdentifyEquipmentBuf[0] = '\0';
+    _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
               m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetString());
-    g_IdentifyEquipmentBuf[sizeof(g_IdentifyEquipmentBuf) - 1] = '\0';
-    return g_IdentifyEquipmentBuf;
+    s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
+    return s_IdentifyEquipmentBuf;
 }
 
 CInternalEquip::CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
@@ -507,7 +507,7 @@ long CExternalEquip::GetParentConnector(bool search) const
 
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
-          g_CExternalEquipSource, 0x8e, m_Owner->GetArchetype()->Nickname.GetString(),
+          CEXTERNAL_EQUIP_SOURCE, 0x8e, m_Owner->GetArchetype()->Nickname.GetString(),
           m_HardpointName.Value, m_Arch->Nickname.GetString());
     return hitInst;
 }

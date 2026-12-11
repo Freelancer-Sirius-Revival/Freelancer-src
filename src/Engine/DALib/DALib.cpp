@@ -44,10 +44,10 @@ namespace
     }
 
     // Kept across calls for Shutdown's trailing-reference checks.
-    unsigned long g_LastReleaseCount = 0;
+    unsigned long s_LastReleaseCount = 0;
 
     // DALib's own module handle, stored by DllMain and passed to GetModuleFileNameA by Startup.
-    HMODULE g_Module = nullptr;
+    HMODULE s_Module = nullptr;
 } // namespace
 
 // Both start null; the host installs its handlers before DALib::Startup (freelancer.exe does
@@ -89,7 +89,7 @@ namespace
     {
         if (global != nullptr)
         {
-            g_LastReleaseCount = reinterpret_cast<IDAComponent*>(global)->Release();
+            s_LastReleaseCount = reinterpret_cast<IDAComponent*>(global)->Release();
             global = nullptr;
         }
     }
@@ -121,7 +121,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         char drive[0x44];
         char dir[0x100];
         char iniFile[0x100];
-        GetModuleFileNameA(g_Module, modulePath, 0x104);
+        GetModuleFileNameA(s_Module, modulePath, 0x104);
         _splitpath(modulePath, drive, dir, nullptr, nullptr);
         _makepath(iniFile, drive, dir, "DACOM.INI", nullptr);
         iniResult = g_Dacom->SetINIConfig(iniFile, 0);
@@ -189,7 +189,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         }
 
         // The DirectSound reference is released last, and its count too lands in
-        // g_LastReleaseCount.
+        // s_LastReleaseCount.
         if (g_Streamer != nullptr)
         {
             IDirectSound* directSound = nullptr;
@@ -206,7 +206,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
                 ReleaseGlobal(g_Streamer);
             }
             if (directSound != nullptr)
-                g_LastReleaseCount = directSound->Release();
+                s_LastReleaseCount = directSound->Release();
         }
 
         if (audioFailed)
@@ -281,7 +281,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     ReleaseGlobal(g_Engine2);
     ReleaseGlobal(g_Engine);
 
-    if (g_LastReleaseCount != 0)
+    if (s_LastReleaseCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
               0x14e, "DA ENGINE: trailing references");
@@ -326,11 +326,11 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     // As in the original, the pipeline pointer saved before teardown is released until a
     // Release returns 0.
-    while (g_LastReleaseCount != 0)
+    while (s_LastReleaseCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
               0x178, "******* DA SYSTEM: trailing references *******");
-        g_LastReleaseCount = savedPipeline->Release();
+        s_LastReleaseCount = savedPipeline->Release();
     }
 
     if (g_Dacom != nullptr)
@@ -347,7 +347,7 @@ BOOL WINAPI DllMain(HMODULE module, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        g_Module = module;
+        s_Module = module;
         DisableThreadLibraryCalls(module);
     }
     return TRUE;

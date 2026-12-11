@@ -197,7 +197,7 @@ namespace
     // The screen-quad list key DrawBars() flushes; nothing changes it. -1 is ScreenQuadFlush()'s
     // "current list" key, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
-    unsigned long g_HUDCoreListKey = 0xffffffff;
+    unsigned long s_HUDCoreListKey = 0xffffffff;
 } // namespace
 
 // Retail: 0x004d4db0
@@ -394,7 +394,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     int saved = 0;
     pipe->GetRenderState(D3DRS_ZFUNC, &saved);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadFlush(pipe, g_HUDCoreListKey);
+    ScreenQuadFlush(pipe, s_HUDCoreListKey);
     pipe->SetRenderState(D3DRS_ZFUNC, saved);
 }
 
@@ -581,5 +581,5 @@ void CHUD_Core::Draw()
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_Core> g_HUDCoreFactory("Core");
+    CHudfactory<CHUD_Core> s_HUDCoreFactory("Core");
 } // namespace

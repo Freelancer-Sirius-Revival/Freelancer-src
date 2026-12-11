@@ -80,7 +80,7 @@ int g_VersionFormatIds = IDS_VERSION_FORMAT;
 namespace
 {
     // The source file name the frame passes to Win3DSetViewport.
-    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
     // The main menu column: y = MAIN_COLUMN_POS_Y0 - i * MAIN_COLUMN_POS_Y_STEP.
     float const MAIN_COLUMN_POS_X = -0.330000013f;
@@ -97,15 +97,15 @@ namespace
     float const VERSION_POS_Y = -0.349999994f;
     float const VERSION_POS_Z = -1.0f;
 
-    char const g_FrontButtonMesh[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    char const g_ShortOptionsBox[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
-    char const g_InfoWindowMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    char const SHORT_OPTIONS_BOX[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
+    char const INFO_WINDOW_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
 
-    char const g_PageServerSelect[] = "Interface\\intro\\PAGE_ServerSelect.page";
-    char const g_PageAccountSelect[] = "Interface\\intro\\PAGE_AccountSelect.page";
-    char const g_PageCharacterSelect[] = "Interface\\intro\\PAGE_CharacterSelect.page";
-    char const g_PageCharacterCreate[] = "Interface\\intro\\PAGE_CharacterCreate.page";
-    char const g_PageCharSelectSingle[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
+    char const PAGE_SERVER_SELECT[] = "Interface\\intro\\PAGE_ServerSelect.page";
+    char const PAGE_ACCOUNT_SELECT[] = "Interface\\intro\\PAGE_AccountSelect.page";
+    char const PAGE_CHARACTER_SELECT[] = "Interface\\intro\\PAGE_CharacterSelect.page";
+    char const PAGE_CHARACTER_CREATE[] = "Interface\\intro\\PAGE_CharacterCreate.page";
+    char const PAGE_CHAR_SELECT_SINGLE[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
 
     // The five CTextMsgButtons: caption IDS and ProcessMessage command.
     struct MainColumnSlot
@@ -114,7 +114,7 @@ namespace
         int Command;
     };
 
-    MainColumnSlot const g_MainColumnSlots[5] = {
+    MainColumnSlot const MAIN_COLUMN_SLOTS[5] = {
         {0x4f4u, MENU_STATE_NEW_GAME},
         {0x4f5u, MENU_STATE_LOAD_GAME},
         {0x4f6u, MENU_STATE_MULTIPLAYER},
@@ -204,11 +204,11 @@ namespace
         return s_PickedNumber;
     }
 
-    IntroMode g_IntroModeRequest = INTRO_MODE_NONE;
-    IntroMode g_IntroModeLatch = INTRO_MODE_NONE;
+    IntroMode s_IntroModeRequest = INTRO_MODE_NONE;
+    IntroMode s_IntroModeLatch = INTRO_MODE_NONE;
 
     // Set on entering MENU_STATE_SERVER_SELECT, cleared when that state is left.
-    unsigned char g_ServerSelectActive = 0;
+    unsigned char s_ServerSelectActive = 0;
 
     // The intro base teardown, used by Update's character-select polls and by EnterGame. The
     // last call clears the location controller's no-server-notify flag, which
@@ -233,12 +233,12 @@ namespace
         Vector Offset;
     };
 
-    SingleSelectStatic const g_SingleSelectStatics[5] = {
-        {"bImg", g_FrontButtonMesh, {-0.34799999f, 0.19499999f, -1.0f}},
-        {"bImg", g_FrontButtonMesh, {-0.34900001f, 0.11050000f, -1.0f}},
-        {"bImg", g_FrontButtonMesh, {-0.34900001f, 0.029999999f, -1.0f}},
-        {"bigBox", g_ShortOptionsBox, {0.019999999f, -0.019999999f, -0.98000002f}},
-        {"smallBox", g_InfoWindowMesh, {-0.34999999f, -0.19699999f, -1.0f}},
+    SingleSelectStatic const SINGLE_SELECT_STATICS[5] = {
+        {"bImg", FRONT_BUTTON_MESH, {-0.34799999f, 0.19499999f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.11050000f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.029999999f, -1.0f}},
+        {"bigBox", SHORT_OPTIONS_BOX, {0.019999999f, -0.019999999f, -0.98000002f}},
+        {"smallBox", INFO_WINDOW_MESH, {-0.34999999f, -0.19699999f, -1.0f}},
     };
 } // namespace
 
@@ -261,7 +261,7 @@ void CPageCharacterSelectSingle::BuildStatics()
     Vector const zero = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < 5; ++index)
     {
-        SingleSelectStatic const& slot = g_SingleSelectStatics[index];
+        SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
         CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
         StaticSlot(index) = created;
         if (index < 3 && created == nullptr)
@@ -355,14 +355,14 @@ void MenuNavState::EnterState(int state)
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
         ReleaseActivePage();
-        if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(g_PageServerSelect)))
+        if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_SERVER_SELECT)))
         {
             CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
         serverPage.Create(nullptr, nullptr);
         ActivePage = &serverPage;
-        g_ServerSelectActive = 1;
+        s_ServerSelectActive = 1;
         break;
     }
 
@@ -377,7 +377,7 @@ void MenuNavState::EnterState(int state)
         if (ActivePage == &accountPage)
             break;
         ReleaseActivePage();
-        if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(g_PageAccountSelect)))
+        if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_ACCOUNT_SELECT)))
         {
             CurrentState = MENU_STATE_MAIN_MENU;
             break;
@@ -405,7 +405,7 @@ void MenuNavState::EnterState(int state)
         if (!SinglePlayer())
             ChatShowMsgWin(false);
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(g_PageCharacterSelect)))
+        if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_CHARACTER_SELECT)))
         {
             CurrentState = MENU_STATE_MAIN_MENU;
             break;
@@ -429,7 +429,7 @@ void MenuNavState::EnterState(int state)
     {
         ReleaseActivePage();
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
-        if (!createPage.Load(GetFullFilename(g_PageCharacterCreate)))
+        if (!createPage.Load(GetFullFilename(PAGE_CHARACTER_CREATE)))
         {
             CurrentState = MENU_STATE_CHARACTER_SELECT;
             break;
@@ -522,21 +522,21 @@ void MenuNavState::EnterMainMenu()
         // The same Init flags as the single-player character page's statics.
         Vector const offset = {MAIN_COLUMN_POS_X, posY, MAIN_COLUMN_POS_Z};
         Vector const zeroVector = {0.0f, 0.0f, 0.0f};
-        static_cast<CNNStaticControl*>(created)->Init(g_FrontButtonMesh, &offset, nullptr,
+        static_cast<CNNStaticControl*>(created)->Init(FRONT_BUTTON_MESH, &offset, nullptr,
                                                      &zeroVector, 0, 0, 0, 1, 1, 0, 1, 0, 0,
                                                      0, &zeroVector);
-        if (!MainColumnSlotShown(g_MainColumnSlots[index].Command))
+        if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
             created->HideAndDeactivate();
     }
 
     for (int index = 0; index < 5; ++index)
     {
         wchar_t caption[0x40];
-        GetIDsStringWWithRawFallback(g_MainColumnSlots[index].LabelIDs, caption, 0x40);
+        GetIDsStringWWithRawFallback(MAIN_COLUMN_SLOTS[index].LabelIDs, caption, 0x40);
         column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
-                                   g_MainColumnSlots[index].Command);
+                                   MAIN_COLUMN_SLOTS[index].Command);
         // A hidden entry keeps its place; nothing draws it or takes its clicks.
-        if (!MainColumnSlotShown(g_MainColumnSlots[index].Command))
+        if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
             column.GetButtons()[index].HideAndDeactivate();
     }
     for (int index = 0; index < 5; ++index)
@@ -618,7 +618,7 @@ void MenuNavState::EnterGame()
     LoadingScreenStart();
     // With DrawScripts and no reload of the character, the intro base CIntroFocus::Init
     // entered is left.
-    if (GetIntroConfigState()->DrawScripts && g_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
+    if (GetIntroConfigState()->DrawScripts && s_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
     if (PickedCharacterValid != 0)
@@ -653,7 +653,7 @@ void MenuNavState::EnterSingleCharacterSelect()
     // MENU_STATE_SINGLE_CHARACTER_SELECT: the single-player character page.
     ReleaseActivePage();
     // The path is computed before the statics are built.
-    char const* const pagePath = GetFullFilename(g_PageCharSelectSingle);
+    char const* const pagePath = GetFullFilename(PAGE_CHAR_SELECT_SINGLE);
     CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
     singlePage.BuildStatics();
     if (singlePage.GetDesc().LoadFromFile(pagePath))
@@ -677,7 +677,7 @@ void MenuNavState::ReturnFromGame()
     {
         return;
     }
-    if (g_IntroModeLatch == INTRO_MODE_CHARACTER_SELECT)
+    if (s_IntroModeLatch == INTRO_MODE_CHARACTER_SELECT)
     {
         CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
@@ -714,7 +714,7 @@ int MenuNavState::Update(float deltaSeconds)
 
         if (leaving == MENU_STATE_SERVER_SELECT)
         {
-            g_ServerSelectActive = 0;
+            s_ServerSelectActive = 0;
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
@@ -779,7 +779,7 @@ int MenuNavState::Update(float deltaSeconds)
         {
             if (GetIntroConfigState()->DrawScripts)
                 LeaveIntroBase();
-            if (g_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
+            if (s_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
                 SetClientLocationNoServerNotify(false);
             characterPage.SetIntroBaseLeft(1);
         }
@@ -909,7 +909,7 @@ int MenuNavState::Update(float deltaSeconds)
     if (BeginClientRenderFrame())
     {
         CLoadingScreen::Reset();
-        Win3DSetViewport(nullptr, g_IntroCpp, 0x1ac7);
+        Win3DSetViewport(nullptr, INTRO_CPP, 0x1ac7);
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
         DrawClientLocation();
@@ -1134,42 +1134,42 @@ namespace
         }
     };
 
-    CIntroFocus g_IntroFocus;
+    CIntroFocus s_IntroFocus;
 } // namespace
 
 // Retail: 0x00575430
 IEnvironment* GetIntroFocusState()
 {
-    return &g_IntroFocus;
+    return &s_IntroFocus;
 }
 
 IntroMode MenuNavGetIntroModeLatch()
 {
-    return g_IntroModeLatch;
+    return s_IntroModeLatch;
 }
 
 void MenuNavSetIntroModeRequest(IntroMode mode)
 {
     // Consumed into the latch at menu Init.
-    g_IntroModeRequest = mode;
+    s_IntroModeRequest = mode;
 }
 
 IntroMode MenuNavGetIntroModeRequest()
 {
-    return g_IntroModeRequest;
+    return s_IntroModeRequest;
 }
 
 // Retail: 0x00564b20
 bool MenuNavIsServerSelectActive()
 {
     // Read by WaitForServerResponse.
-    return g_ServerSelectActive != 0;
+    return s_ServerSelectActive != 0;
 }
 
 void MenuNavConsumeIntroModeRequest()
 {
-    g_IntroModeLatch = g_IntroModeRequest;
-    g_IntroModeRequest = INTRO_MODE_NONE;
+    s_IntroModeLatch = s_IntroModeRequest;
+    s_IntroModeRequest = INTRO_MODE_NONE;
 }
 
 // The column's CTextMsgButtons get the mouse as in the original: MouseDispatchEvents ->

@@ -31,8 +31,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    bool g_ClientQuitRequested = false;
-    int g_ScreenShotCounter = 0;
+    bool s_ClientQuitRequested = false;
+    int s_ScreenShotCounter = 0;
 
     // The file formats of a screen shot ([Screenshots] format) and their file extensions.
     enum ScreenShotFormat
@@ -152,7 +152,7 @@ namespace
             // Consumed, nothing else.
             return true;
         case USER_EXIT_GAME:
-            g_ClientQuitRequested = true;
+            s_ClientQuitRequested = true;
             return true;
         case USER_SCREEN_SHOT:
             TakeClientScreenShot();
@@ -167,17 +167,17 @@ namespace
     }
 
     // Constructed by a static initializer and destroyed at exit.
-    CMainCommandHandler g_MainCommandHandler;
+    CMainCommandHandler s_MainCommandHandler;
 } // namespace
 
 bool ClientQuitRequested()
 {
-    return g_ClientQuitRequested;
+    return s_ClientQuitRequested;
 }
 
 void SetClientQuitRequested(bool quit)
 {
-    g_ClientQuitRequested = quit;
+    s_ClientQuitRequested = quit;
 }
 
 // Retail: 0x00425170
@@ -204,8 +204,8 @@ int TakeClientScreenShot()
     char fullPath[0x104];
     do
     {
-        ++g_ScreenShotCounter;
-        sprintf(fileName, "screen%d%s", g_ScreenShotCounter, placeSuffix);
+        ++s_ScreenShotCounter;
+        sprintf(fileName, "screen%d%s", s_ScreenShotCounter, placeSuffix);
         _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
     } while (_access(fullPath, 0) != -1);
 
@@ -214,7 +214,7 @@ int TakeClientScreenShot()
     IRenderPipeline* pipe = DALib::g_Pipeline;
     if (pipe->QueryInterface(Iids::g_RPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
         texture->PrintScreen(nullptr, fullPath);
-    int const counter = g_ScreenShotCounter;
+    int const counter = s_ScreenShotCounter;
     if (texture != nullptr)
         texture->Release();
     return counter;

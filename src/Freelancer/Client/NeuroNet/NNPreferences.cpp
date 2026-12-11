@@ -64,13 +64,13 @@ CWinfactory<CNNPreferences> g_NNPreferencesFactory("NN_Preferences");
 namespace
 {
     // The empty key-row vector category 3 answers with.
-    std::vector<KeyRow> const g_NNPreferencesEmptyRows;
+    std::vector<KeyRow> const NN_PREFERENCES_EMPTY_ROWS;
 
     // Keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, -1, LWin, RWin).
-    int const g_ForbiddenKeys[8] = {0x10, 0x11, 0x12, 0x1b, 0x70, -1, 0x5b, 0x5c};
+    int const FORBIDDEN_KEYS[8] = {0x10, 0x11, 0x12, 0x1b, 0x70, -1, 0x5b, 0x5c};
 
-    char const g_KeyListPath[] = "../Data/interface/keylist.ini";
-    char const g_PerfOptionsFile[] = "PerfOptions.ini";
+    char const KEY_LIST_PATH[] = "../Data/interface/keylist.ini";
+    char const PERF_OPTIONS_FILE[] = "PerfOptions.ini";
 
     // The sound effects slider also sets the interface volume, the music slider the ambience
     // volume; the range of the total sound elements slider.
@@ -490,7 +490,7 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
     m_CancelText->SetTextColour(g_NNPaletteCyan);
     m_CancelButton->SetUseColour(0);
     m_CancelButton->SetButtonState(WIRE_BUTTON_ENABLED);
-    LoadKeyList(g_KeyListPath);
+    LoadKeyList(KEY_LIST_PATH);
     FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
 }
 
@@ -574,7 +574,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             LeaveCurrentPage();
             if (m_Dirty == 0)
                 GotoRequestedPage();
-            SavePerfOptions(g_PerfOptionsFile);
+            SavePerfOptions(PERF_OPTIONS_FILE);
             return 1;
         }
         if (source == m_DialogCancelButton)
@@ -740,7 +740,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_CancelText->SetTextColour(g_NNPaletteGrey);
             m_CancelButton->SetUseColour(1);
             m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
-            LoadKeyList(g_KeyListPath);
+            LoadKeyList(KEY_LIST_PATH);
             FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
         }
         else
@@ -912,7 +912,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 {
     for (int index = 0; index < 8; ++index)
     {
-        if (vk == g_ForbiddenKeys[index])
+        if (vk == FORBIDDEN_KEYS[index])
             return false;
     }
     m_ConflictRow = -1;
@@ -1060,13 +1060,13 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
 // Retail: 0x004ade00
 std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
 {
-    // A copy of the category's rows; anything but 0..2 -> g_NNPreferencesEmptyRows.
+    // A copy of the category's rows; anything but 0..2 -> NN_PREFERENCES_EMPTY_ROWS.
     switch (category)
     {
     case 0: return m_KeyGroups[0];
     case 1: return m_KeyGroups[1];
     case 2: return m_KeyGroups[2];
-    default: return g_NNPreferencesEmptyRows;
+    default: return NN_PREFERENCES_EMPTY_ROWS;
     }
 }
 
@@ -1435,13 +1435,13 @@ void CNNPreferences::GotoRequestedPage()
                 button->SetButtonOptionBits((unsigned char)(button->GetButtonOptionBits() & ~BUTTON_ENABLED));
             }
             LeaveCurrentPage();
-            SavePerfOptions(g_PerfOptionsFile);
+            SavePerfOptions(PERF_OPTIONS_FILE);
             return;
         }
         m_Closed = 1;
         NNModalResumeGame(m_PausedGame);
         g_NNScreenUp = false;
-        SavePerfOptions(g_PerfOptionsFile);
+        SavePerfOptions(PERF_OPTIONS_FILE);
         break;
     case PREF_PAGE_ESCAPE:
         m_Closed = 1;
@@ -1449,7 +1449,7 @@ void CNNPreferences::GotoRequestedPage()
         if (m_InGame == 0)
             return;
         NNModalResumeGame(m_PausedGame);
-        SavePerfOptions(g_PerfOptionsFile);
+        SavePerfOptions(PERF_OPTIONS_FILE);
         break;
     default:
         return;
@@ -1940,7 +1940,7 @@ void CNNPreferences::CancelChanges()
         char const* const defaultPath = GetKeyMapINIRelPath();
         if (LoadUserKeyMapINI(userPath) < 1)
             LoadUserKeyMapINI(defaultPath);
-        LoadKeyList(g_KeyListPath);
+        LoadKeyList(KEY_LIST_PATH);
         FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
     }
     else
@@ -1982,7 +1982,7 @@ namespace
             option->Apply(option->Value);
     }
 
-    char const g_OptListPath[] = "../Data/interface/optlist.ini";
+    char const OPT_LIST_PATH[] = "../Data/interface/optlist.ini";
 } // namespace
 
 // The widget the "m_OptToggleText[row]" slot resolves to: the original indexes the array
@@ -2047,7 +2047,7 @@ bool CNNPreferences::SeedGraphicsDefaults()
     // stores every option's default; then the machine score.
     CNNPreferences* const dialog = new CNNPreferences();
     dialog->m_SeedMode = 1;
-    dialog->LoadOptList(g_OptListPath);
+    dialog->LoadOptList(OPT_LIST_PATH);
     float const score = ProbeMachineGraphicsLevel();
 
     // Only "less" returns (unordered goes on). The dialog is not deleted on this path.
@@ -2946,7 +2946,6 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         titlePosition.y = 0.279f;
     }
 
-    // 0.481 x 0.06, scale 1.75.
     m_Title = CreateTextControl("Screen Title", "PageHeader", &titlePosition, nullptr,
                               0.481f, 0.06f, 1.75f,
                               IDS_OPTIONS, FONT_ALIGN_CENTER, 0, 1);
@@ -3056,7 +3055,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     float rowY = 0.195f;
     if (m_InGame == 0)
         rowY = 0.205f;
-    LoadOptList(g_OptListPath);
+    LoadOptList(OPT_LIST_PATH);
     float const scrollRowY = (float)((double)rowY + (double)0.007f);
 
     // Fourteen option rows. offset = float(index * 0.035f); TY below is
@@ -3147,7 +3146,6 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                                    0.9f, 0, FONT_ALIGN_CENTER, 0, 0);
     }
 
-    // {0.31, 0.31, -1}, half extents {0.53, 0.0295, 0}.
     {
         Vector const barPosition = {0.31f, 0.31f, -1.0f};
         Vector const barExtents = {0.53f, 0.0295f, 0.0f};
@@ -3204,9 +3202,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     LeaveAudioPage();
     LeaveVideoPage();
-    LoadKeyList(g_KeyListPath);
+    LoadKeyList(KEY_LIST_PATH);
 
-    // {0.415, 0.135, -1}, 0.015 x 0.39.
     {
         Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
         m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f,
@@ -3252,14 +3249,12 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         float const buttonY = (float)(0.1745 - (double)(row - 1) * 0.059);
         Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
-        // {0.34, BY, -1}, half extents {0.15, 0.0295, 0}.
         sprintf(name, "IBtn_Row%d", row);
         Vector const buttonPosition = {0.34f, buttonY, -1.0f};
         m_KeyBtnRows[row] = CreateWireButtonControl(
             name, "ui_select_item", &buttonPosition, &rowExtents, 0, 0, 0, 0, 0xa);
         m_KeyBtnRows[row]->ClearWireState(WIRE_PULSE_WHILE_HOVERED);
 
-        // {0.64, BY, -1}.
         sprintf(name, "IBtn_alt_Row%d", row);
         Vector const altPosition = {0.64f, buttonY, -1.0f};
         m_KeyAltBtnRows[row] = CreateWireButtonControl(

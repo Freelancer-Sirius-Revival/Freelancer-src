@@ -43,9 +43,9 @@ namespace Archetype
 
         // The level_of_detail globals (mute flag and distance scale) and the latch of the
         // too-many-levels error.
-        unsigned char g_ArchLODMute = 0;
-        float g_ArchLODScale = 1.0f;
-        unsigned char g_ArchLODWarned = 0;
+        unsigned char s_ArchLODMute = 0;
+        float s_ArchLODScale = 1.0f;
+        unsigned char s_ArchLODWarned = 0;
 
         // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
         // lod_range_scale of decomp_extended.ini).
@@ -95,16 +95,16 @@ namespace Archetype
             if (partName == nullptr)
                 partName = "Root";
 
-            // More than eight levels: always formatted, reported once (g_ArchLODWarned latch).
+            // More than eight levels: always formatted, reported once (s_ArchLODWarned latch).
             if (lodCount > 8)
             {
                 char message[0x2000];
                 _snprintf(message, sizeof(message),
                           "number of lods(%d) in mesh exceeded max lods(%d) for %s", lodCount, 8,
                           partName);
-                if (g_ArchLODWarned == 0)
+                if (s_ArchLODWarned == 0)
                 {
-                    g_ArchLODWarned = 1;
+                    s_ArchLODWarned = 1;
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                           "E:\\FL\\Scratch\\Source\\Client\\cmn\\ArchLod.cpp", 0x6a, message);
                 }
@@ -140,7 +140,7 @@ namespace Archetype
             int const farSlot = lodCount < 8 ? lodCount : 8;
             bool farClamp = false;
             if ((double)raw[farSlot] < (double)ARCH_LOD_FAR_CUTOFF &&
-                (double)g_ArchLODScale * (double)raw[farSlot] >
+                (double)s_ArchLODScale * (double)raw[farSlot] >
                     (double)ARCH_LOD_FAR_CUTOFF)
                 farClamp = true;
 
@@ -229,14 +229,14 @@ namespace Archetype
             if (engineIndex == -1)
                 return result;
 
-            // With g_ArchLODMute set the cap is the head's MinSpecLOD (read without a null test).
+            // With s_ArchLODMute set the cap is the head's MinSpecLOD (read without a null test).
             ArchLODContext ctx;
             ctx.Head = lodHead;
             ctx.MaxDistance = -1.0f;
             ctx.SolarOrShip = solarOrShip ? 1 : 0;
             ctx.MinSpecCap = 0;
-            ctx.DistanceScale = g_ArchLODScale;
-            if (g_ArchLODMute != 0)
+            ctx.DistanceScale = s_ArchLODScale;
+            if (s_ArchLODMute != 0)
                 ctx.MinSpecCap = lodHead->MinSpecLOD;
 
             // A compound archetype runs ApplyArchLODRanges over its children; otherwise on itself. The
@@ -331,16 +331,16 @@ namespace Archetype
     // Retail: 0x004022b0
     void SetArchLODGlobals(unsigned char mute, float scale)
     {
-        g_ArchLODMute = mute;
-        g_ArchLODScale = scale;
+        s_ArchLODMute = mute;
+        s_ArchLODScale = scale;
     }
 
     // Retail: 0x004022d0
     unsigned char GetArchLODGlobals(float* outScale)
     {
         if (outScale != nullptr)
-            *outScale = g_ArchLODScale;
-        return g_ArchLODMute;
+            *outScale = s_ArchLODScale;
+        return s_ArchLODMute;
     }
 
     // Forwards to ComputeLODPickThis.

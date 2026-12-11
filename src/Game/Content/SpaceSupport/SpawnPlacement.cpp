@@ -170,13 +170,13 @@ namespace
     bool const FALSE_VALUE = false;
 
     // The zones already reported by LogPathlessPatrolZone.
-    std::set<unsigned int> g_ReportedPathlessZones;
+    std::set<unsigned int> s_ReportedPathlessZones;
 
     // Logs a zone that holds a patrol_path encounter but gives its leader no path segment,
     // once per zone.
     void LogPathlessPatrolZone(CSystemInfo* system, SystemZone const* zone, char const* problem)
     {
-        if (!g_ReportedPathlessZones.insert(zone->ZoneID).second)
+        if (!s_ReportedPathlessZones.insert(zone->ZoneID).second)
             return;
         char systemName[0x40] = "";
         unsigned int const systemID = system->GetSystemID();

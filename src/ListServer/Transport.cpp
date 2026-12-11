@@ -56,7 +56,7 @@ namespace
     // The IPv4 adapter GUIDs of DirectPlay's TCP/IP provider carry the adapter's address in bytes
     // 4 to 7, each XORed with these bytes; the other bytes are the same for every IPv4 adapter.
     // The GUID of an address that is not listed (the loopback address) is made the same way.
-    const unsigned char g_AddressMask[4] = {0x00, 0x7b, 0x97, 0x43};
+    const unsigned char ADDRESS_MASK[4] = {0x00, 0x7b, 0x97, 0x43};
     // The common bytes as DirectPlay 9's provider has them, for a machine that lists no IPv4
     // adapter.
     const GUID IPV4_ADAPTER_BASE = {0x4ce725f6, 0x0000, 0x0000, {0xba, 0x6f, 0x11, 0xf9, 0x65, 0xbc, 0x42, 0x99}};
@@ -66,7 +66,7 @@ namespace
         GUID guid = base;
         unsigned char* const bytes = reinterpret_cast<unsigned char*>(&guid);
         for (int index = 0; index < 4; ++index)
-            bytes[4 + index] = address[index] ^ g_AddressMask[index];
+            bytes[4 + index] = address[index] ^ ADDRESS_MASK[index];
         return guid;
     }
 
@@ -74,8 +74,8 @@ namespace
     {
         const unsigned char* const bytes = reinterpret_cast<const unsigned char*>(&guid);
         char text[32];
-        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", bytes[4] ^ g_AddressMask[0], bytes[5] ^ g_AddressMask[1], bytes[6] ^ g_AddressMask[2],
-                    bytes[7] ^ g_AddressMask[3]);
+        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", bytes[4] ^ ADDRESS_MASK[0], bytes[5] ^ ADDRESS_MASK[1], bytes[6] ^ ADDRESS_MASK[2],
+                    bytes[7] ^ ADDRESS_MASK[3]);
         return text;
     }
 

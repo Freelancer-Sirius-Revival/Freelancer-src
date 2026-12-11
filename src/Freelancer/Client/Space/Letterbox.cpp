@@ -23,14 +23,14 @@ namespace
 {
     // All zero at start except the speed, which holds 3.0f -- the same speed every caller
     // passes.
-    float       g_LetterboxAmount = 0.0f;
-    float       g_LetterboxTarget = 0.0f;
-    float       g_LetterboxSpeed = 3.0f;
-    bool        g_LetterboxAnimating = false;
+    float       s_LetterboxAmount = 0.0f;
+    float       s_LetterboxTarget = 0.0f;
+    float       s_LetterboxSpeed = 3.0f;
+    bool        s_LetterboxAnimating = false;
     // ONE slot shared by both updates: the space camera update and the room camera update
     // store and compare the same pointer, so switching between the two kinds of camera also
     // counts as a camera change.
-    void const* g_LetterboxLastCamera = nullptr;
+    void const* s_LetterboxLastCamera = nullptr;
 
     // The cinema aspect the bars converge on.
     float s_CinemaAspect = 1.85f;
@@ -67,32 +67,31 @@ namespace
     // the UNROUNDED value with the target.
     bool StepLetterboxAmount(float deltaSeconds)
     {
-        if (!g_LetterboxAnimating)
+        if (!s_LetterboxAnimating)
             return false;
 
-        if (g_LetterboxAmount < g_LetterboxTarget)
+        if (s_LetterboxAmount < s_LetterboxTarget)
         {
-            const double sum = (double)g_LetterboxSpeed * deltaSeconds +
-                               (double)g_LetterboxAmount;
-            g_LetterboxAmount = (float)sum;
+            const double sum = (double)s_LetterboxSpeed * deltaSeconds + (double)s_LetterboxAmount;
+            s_LetterboxAmount = (float)sum;
             // Still less, or unordered, keeps the animation going.
-            if (!(sum >= (double)g_LetterboxTarget))
+            if (!(sum >= (double)s_LetterboxTarget))
                 return true;
-            g_LetterboxAmount = g_LetterboxTarget;
+            s_LetterboxAmount = s_LetterboxTarget;
         }
-        else if (g_LetterboxAmount > g_LetterboxTarget)
+        else if (s_LetterboxAmount > s_LetterboxTarget)
         {
-            const double difference = (double)g_LetterboxAmount -
-                                      (double)g_LetterboxSpeed * deltaSeconds;
-            g_LetterboxAmount = (float)difference;
+            const double difference = (double)s_LetterboxAmount -
+                                      (double)s_LetterboxSpeed * deltaSeconds;
+            s_LetterboxAmount = (float)difference;
             // Still greater, or unordered, keeps the animation going.
-            if (!(difference <= (double)g_LetterboxTarget))
+            if (!(difference <= (double)s_LetterboxTarget))
                 return true;
-            g_LetterboxAmount = g_LetterboxTarget;
+            s_LetterboxAmount = s_LetterboxTarget;
         }
         // else: equal, or unordered -- the flag is simply dropped.
 
-        g_LetterboxAnimating = false;
+        s_LetterboxAnimating = false;
         return true;
     }
 } // namespace
@@ -103,40 +102,40 @@ void SetLetterboxTarget(float target, float speed)
     // The fade test comes FIRST and assigns the TARGET to the amount, not the
     // other way round -- so a covered screen gets the finished bars immediately.
     if (IsFadeOpaque())
-        g_LetterboxAmount = target;
+        s_LetterboxAmount = target;
 
-    g_LetterboxTarget = target;
-    g_LetterboxSpeed = speed;
-    g_LetterboxAnimating = true;
+    s_LetterboxTarget = target;
+    s_LetterboxSpeed = speed;
+    s_LetterboxAnimating = true;
 
     // The camera is forgotten, so the very next update reapplies the viewport even when the
     // amount landed on its target above and nothing is left to animate.
-    g_LetterboxLastCamera = nullptr;
+    s_LetterboxLastCamera = nullptr;
 }
 
 // Retail: 0x0041a3d0
 void ForgetLetterboxCamera()
 {
-    g_LetterboxLastCamera = nullptr;
+    s_LetterboxLastCamera = nullptr;
 }
 
 // Retail: 0x0041a3e0
 bool IsLetterboxVisible()
 {
     // Strictly positive.
-    return g_LetterboxAmount > 0.0f;
+    return s_LetterboxAmount > 0.0f;
 }
 
 // Retail: 0x0041a400
 float GetLetterboxAmount()
 {
-    return g_LetterboxAmount;
+    return s_LetterboxAmount;
 }
 
 // Retail: 0x0041a410
 float GetLetterboxTarget()
 {
-    return g_LetterboxTarget;
+    return s_LetterboxTarget;
 }
 
 int GetLetterboxBarHeight(float amount)
@@ -173,8 +172,8 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
         return;
 
     // The camera is compared and stored before the change test.
-    const bool cameraChanged = (g_LetterboxLastCamera != cam);
-    g_LetterboxLastCamera = cam;
+    const bool cameraChanged = (s_LetterboxLastCamera != cam);
+    s_LetterboxLastCamera = cam;
     if (!stepped && !cameraChanged)
         return;
 
@@ -182,7 +181,7 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
     int height = 0;
     GetSurfaceSize(&width, &height);
 
-    const int bars = GetLetterboxBarHeight(g_LetterboxAmount);
+    const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
 
     // Built as extents and converted to inclusive edges before it reaches the camera.
     Rect bounds;
@@ -207,8 +206,8 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     if (cam == nullptr)
         return;
 
-    const bool cameraChanged = (g_LetterboxLastCamera != cam);
-    g_LetterboxLastCamera = cam;
+    const bool cameraChanged = (s_LetterboxLastCamera != cam);
+    s_LetterboxLastCamera = cam;
     if (!stepped && !cameraChanged)
         return;
 
@@ -216,7 +215,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     int height = 0;
     GetSurfaceSize(&width, &height);
 
-    const int bars = GetLetterboxBarHeight(g_LetterboxAmount);
+    const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
 
     Rect bounds;
     bounds.Left = 0;

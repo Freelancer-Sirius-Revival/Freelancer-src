@@ -32,7 +32,7 @@ struct IObjRW;
 extern unsigned char g_HUDContactListRefreshRequested;
 
 // HUDContactEntry::Kind, the row's icon and tooltip: named after the icon mesh of each index
-// (g_ContactIconPaths).
+// (CONTACT_ICON_PATHS).
 enum ContactKind : int
 {
     CONTACT_SHIP = 0,

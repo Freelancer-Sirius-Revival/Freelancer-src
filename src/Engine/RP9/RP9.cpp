@@ -41,7 +41,7 @@ namespace
 {
     // The original has one format literal per kind ("%s(%d) : WARNING:General:%s", NOTICE,
     // ERROR); the %s-substituted kind below yields the same text.
-    const char g_FdumpFmt[] = "%s(%d) : %s:General:%s";
+    const char FDUMP_FMT[] = "%s(%d) : %s:General:%s";
 } // namespace
 
 // __FILE__ strings of the original FDUMP sites: this one and the g_Src* constants of the RP9
@@ -52,11 +52,11 @@ const char g_SrcRpDx8[] =
 // Types and helpers local to this file.
 namespace
 {
-    const char g_SrcDx8ShaderInl[] =
+    const char SRC_DX8_SHADER_INL[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_shader_inl.h";
-    const char g_SrcDx8IndexBuffer[] =
+    const char SRC_DX8_INDEX_BUFFER[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_index_buffer.h";
-    const char g_SrcPixel[] =
+    const char SRC_PIXEL[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\RPUL\\Pixel.cpp";
 
     // D3DTEXTURESTAGESTATETYPE values that Direct3D 9 moved to sampler states (d3d8types.h
@@ -84,7 +84,7 @@ namespace
     };
 
     // The pipeline-state properties (m_PropertyMap).
-    const Rp9PropertyInit g_PipelineProperties[] = {
+    const Rp9PropertyInit PIPELINE_PROPERTIES[] = {
         {Render::PIPELINE_STATE_TEXTURE, "TEXTURE", 0x1, 1},
         {Render::PIPELINE_STATE_LIGHTING, "LIGHTING", 0x1, 1},
         {Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, "VIEWSPACE_LIGHTS", 0x1, 1},
@@ -102,7 +102,7 @@ namespace
     };
 
     // The ability overrides (m_AbilityMap): disabled until Startup finds the key in the INI.
-    const Rp9PropertyInit g_AbilityProperties[] = {
+    const Rp9PropertyInit ABILITY_PROPERTIES[] = {
         {Render::DEVICE_ABILITY_GEOMETRY, "DEVICE_GEOMETRY", 0x0, 0},
         {Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, "TEXTURE_SQUARE_ONLY", 0x0, 0},
         {Render::DEVICE_ABILITY_TEXTURE_MAX_WIDTH, "TEXTURE_MAX_WIDTH", 0x0, 0},
@@ -121,7 +121,7 @@ namespace
     };
 
     // The default render states (m_RenderStateMap), by D3D8 D3DRENDERSTATETYPE id.
-    const Rp9PropertyInit g_RenderStateProperties[] = {
+    const Rp9PropertyInit RENDER_STATE_PROPERTIES[] = {
         {D3DRS_ZENABLE, "ZENABLE", D3DZB_TRUE, 1},
         {D3DRS_FILLMODE, "FILLMODE", D3DFILL_SOLID, 1},
         {D3DRS_SHADEMODE, "SHADEMODE", D3DSHADE_GOURAUD, 1},
@@ -204,15 +204,15 @@ namespace
 
     // FillStageStateMap: the first stage gets COLOROP MODULATE / ALPHAOP SELECTARG1, the other
     // stages DISABLE / DISABLE; the rest is shared.
-    const Rp9PropertyInit g_StageOpsFirstStage[] = {
+    const Rp9PropertyInit STAGE_OPS_FIRST_STAGE[] = {
         {D3DTSS_COLOROP, "COLOROP", D3DTOP_MODULATE, 1},
         {D3DTSS_ALPHAOP, "ALPHAOP", D3DTOP_SELECTARG1, 1},
     };
-    const Rp9PropertyInit g_StageOpsOtherStage[] = {
+    const Rp9PropertyInit STAGE_OPS_OTHER_STAGE[] = {
         {D3DTSS_COLOROP, "COLOROP", D3DTOP_DISABLE, 1},
         {D3DTSS_ALPHAOP, "ALPHAOP", D3DTOP_DISABLE, 1},
     };
-    const Rp9PropertyInit g_StageStateProperties[] = {
+    const Rp9PropertyInit STAGE_STATE_PROPERTIES[] = {
         {D3DTSS_COLORARG1, "COLORARG1", D3DTA_TEXTURE, 1},
         {D3DTSS_COLORARG2, "COLORARG2", D3DTA_CURRENT, 1},
         {D3DTSS_ALPHAARG1, "ALPHAARG1", D3DTA_TEXTURE, 1},
@@ -263,20 +263,22 @@ namespace
     {
         map->clear();
         if (firstStage)
-            FillPropertyMap(map, g_StageOpsFirstStage,
-                            sizeof(g_StageOpsFirstStage) / sizeof(g_StageOpsFirstStage[0]), false);
+            FillPropertyMap(map, STAGE_OPS_FIRST_STAGE,
+                            sizeof(STAGE_OPS_FIRST_STAGE) / sizeof(STAGE_OPS_FIRST_STAGE[0]),
+                            false);
         else
-            FillPropertyMap(map, g_StageOpsOtherStage,
-                            sizeof(g_StageOpsOtherStage) / sizeof(g_StageOpsOtherStage[0]), false);
-        FillPropertyMap(map, g_StageStateProperties,
-                        sizeof(g_StageStateProperties) / sizeof(g_StageStateProperties[0]), false);
+            FillPropertyMap(map, STAGE_OPS_OTHER_STAGE,
+                            sizeof(STAGE_OPS_OTHER_STAGE) / sizeof(STAGE_OPS_OTHER_STAGE[0]),
+                            false);
+        FillPropertyMap(map, STAGE_STATE_PROPERTIES,
+                        sizeof(STAGE_STATE_PROPERTIES) / sizeof(STAGE_STATE_PROPERTIES[0]), false);
     }
 
     // The three static buffers the profile reads put INI strings into (string keys / numeric
     // keys / the ability-key probe).
-    char g_ProfileStringBuf[0x400];
-    char g_ProfileValueBuf[0x400];
-    char g_ProfileProbeBuf[0x400];
+    char s_ProfileStringBuf[0x400];
+    char s_ProfileValueBuf[0x400];
+    char s_ProfileProbeBuf[0x400];
 
     // Startup's parser reference: take the held parser (with an AddRef), or ask DACOM for one
     // when none is held. False = the QI failed.
@@ -316,25 +318,25 @@ namespace
             void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
-                if (parser->GetString(handle, key, g_ProfileValueBuf, 0x400) != 0)
+                if (parser->GetString(handle, key, s_ProfileValueBuf, 0x400) != 0)
                 {
                     const size_t span =
-                        strspn(g_ProfileValueBuf, "0123456789truefalsynoxTRUEFALSYNOX+-");
+                        strspn(s_ProfileValueBuf, "0123456789truefalsynoxTRUEFALSYNOX+-");
                     if (span != 0)
-                        g_ProfileValueBuf[span] = '\0';
-                    if (_stricmp(g_ProfileValueBuf, "true") == 0)
+                        s_ProfileValueBuf[span] = '\0';
+                    if (_stricmp(s_ProfileValueBuf, "true") == 0)
                         *out = 1;
-                    else if (_stricmp(g_ProfileValueBuf, "yes") == 0)
+                    else if (_stricmp(s_ProfileValueBuf, "yes") == 0)
                         *out = 1;
-                    else if (_stricmp(g_ProfileValueBuf, "false") == 0)
+                    else if (_stricmp(s_ProfileValueBuf, "false") == 0)
                         *out = 0;
-                    else if (_stricmp(g_ProfileValueBuf, "no") == 0)
+                    else if (_stricmp(s_ProfileValueBuf, "no") == 0)
                         *out = 0;
-                    else if (strchr(g_ProfileValueBuf, 'x') != nullptr ||
-                             strchr(g_ProfileValueBuf, 'X') != nullptr)
-                        *out = strtoul(g_ProfileValueBuf, nullptr, 16);
+                    else if (strchr(s_ProfileValueBuf, 'x') != nullptr ||
+                             strchr(s_ProfileValueBuf, 'X') != nullptr)
+                        *out = strtoul(s_ProfileValueBuf, nullptr, 16);
                     else
-                        *out = (unsigned long)(MsvcrtAtoi(g_ProfileValueBuf));
+                        *out = (unsigned long)(MsvcrtAtoi(s_ProfileValueBuf));
                 }
                 parser->CloseSection(handle);
             }
@@ -345,7 +347,7 @@ namespace
     }
 
     // Startup's string reads (DeviceId, DeviceType, MGSDB): once a parser is held, out gets
-    // defaultObject (strncpy 0x80), then the key's text (through g_ProfileStringBuf, strncpy
+    // defaultObject (strncpy 0x80), then the key's text (through s_ProfileStringBuf, strncpy
     // 0x80) when present.
     void ReadProfileString(ICOManager* dacom, IProfileParser* held, const char* section,
                            const char* key, const char* defaultObject, char* out)
@@ -357,8 +359,8 @@ namespace
             void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
-                if (parser->GetString(handle, key, g_ProfileStringBuf, 0x400) != 0)
-                    strncpy(out, g_ProfileStringBuf, 0x80);
+                if (parser->GetString(handle, key, s_ProfileStringBuf, 0x400) != 0)
+                    strncpy(out, s_ProfileStringBuf, 0x80);
                 parser->CloseSection(handle);
             }
         }
@@ -372,31 +374,31 @@ namespace
         int StencilBits;
     };
 
-    const FZFormatRow g_ZTable[] = {
+    const FZFormatRow Z_TABLE[] = {
         {D3DFMT_D16, 0x10, 0}, {D3DFMT_D32, 0x20, 0},
         {D3DFMT_D15S1, 0x0F, 1}, {D3DFMT_D24S8, 0x18, 8},
         {D3DFMT_D24X8, 0x18, 0}, {D3DFMT_D24X4S4, 0x18, 4},
     };
 
-    // The z bits of a depth format from g_ZTable, 0 when absent.
+    // The z bits of a depth format from Z_TABLE, 0 when absent.
     // Retail: 0x06d15b0d
     int DepthFormatZBits(D3DFORMAT format)
     {
-        for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
+        for (unsigned int index = 0; index < sizeof(Z_TABLE) / sizeof(Z_TABLE[0]); ++index)
         {
-            if (g_ZTable[index].Format == format)
-                return g_ZTable[index].ZBits;
+            if (Z_TABLE[index].Format == format)
+                return Z_TABLE[index].ZBits;
         }
         return 0;
     }
-    // The stencil bits of a depth format from g_ZTable, 0 when absent.
+    // The stencil bits of a depth format from Z_TABLE, 0 when absent.
     // Retail: 0x06d15b45
     int DepthFormatStencilBits(D3DFORMAT format)
     {
-        for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
+        for (unsigned int index = 0; index < sizeof(Z_TABLE) / sizeof(Z_TABLE[0]); ++index)
         {
-            if (g_ZTable[index].Format == format)
-                return g_ZTable[index].StencilBits;
+            if (Z_TABLE[index].Format == format)
+                return Z_TABLE[index].StencilBits;
         }
         return 0;
     }
@@ -421,7 +423,7 @@ namespace
     // (it is D3DSWAPEFFECT_OVERLAY there).
     const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
 
-    // Texture stage defaults that replace g_StageStateProperties' (Rp9SetTextureStageDefault),
+    // Texture stage defaults that replace STAGE_STATE_PROPERTIES' (Rp9SetTextureStageDefault),
     // by D3D8 stage state number.
     std::map<unsigned long, unsigned long> s_StageDefaultOverrides;
     // The pipeline that applied the texture stage defaults to its device last.
@@ -594,15 +596,15 @@ namespace
     // X8R8G8B8 for the 32-bit ones -- the display formats D3D8 drivers expose (D3D9 cannot show
     // R8G8B8; A2R10G10B10 is D3D9-only). The mode indices are therefore RP9's own and may
     // differ from RP8's for the same mode; they are only valid within RP9.
-    const D3DFORMAT g_Rp9ModeFormats[2] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8};
+    const D3DFORMAT RP9_MODE_FORMATS[2] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8};
 
-    CRp9Factory* g_Factory = nullptr;
+    CRp9Factory* s_Factory = nullptr;
 } // namespace
 
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
               const char* file)
 {
-    g_Fdump(flags, g_FdumpFmt, file, line, kind, message);
+    g_Fdump(flags, FDUMP_FMT, file, line, kind, message);
 }
 
 // Helpers local to this file.
@@ -632,18 +634,18 @@ namespace
     // The HRESULT's symbolic name from Rp9HrToString (Image.cpp), truncated into a static
     // 0x80-byte buffer, where the original asks D3DXGetErrorStringA for its text.
     // RP9-GAP: codes Rp9HrToString does not know read "Unknown" where D3DX 8.1 had its own wording.
-    char g_HrText[0x80];
+    char s_HrText[0x80];
     // Retail: 0x06d2b964
     const char* HrToText(HRESULT hr)
     {
-        g_HrText[0] = '\0';
+        s_HrText[0] = '\0';
         const char* name = Rp9HrToString(hr);
         if (name != nullptr)
         {
-            strncpy(g_HrText, name, sizeof(g_HrText) - 1);
-            g_HrText[sizeof(g_HrText) - 1] = '\0';
+            strncpy(s_HrText, name, sizeof(s_HrText) - 1);
+            s_HrText[sizeof(s_HrText) - 1] = '\0';
         }
-        return g_HrText;
+        return s_HrText;
     }
 } // namespace
 
@@ -661,7 +663,7 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
     _snprintf(text, sizeof(text), "couldnt create ib (err:%x) %d bytes ",
               (unsigned int)hr, (int)bytes);
     text[sizeof(text) - 1] = '\0';
-    Rp9Fdump(FDUMP_WARNING, 49, "WARNING", text, g_SrcDx8IndexBuffer);
+    Rp9Fdump(FDUMP_WARNING, 49, "WARNING", text, SRC_DX8_INDEX_BUFFER);
 }
 
 CRp9Inner::CRp9Inner() : m_RefCount(1), m_Owner(nullptr) {}
@@ -726,8 +728,8 @@ unsigned long DACOM_API CRp9Factory::Release()
     if (left == 0)
     {
         delete this;
-        if (g_Factory == this)
-            g_Factory = nullptr;
+        if (s_Factory == this)
+            s_Factory = nullptr;
     }
     return left;
 }
@@ -929,13 +931,13 @@ void CDirectX9::ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out)
     Rp9Identifier8FromIdentifier9(ident9, out);
 }
 
-// RP9 only: IDirect3D8::GetAdapterModeCount(adapter) over the formats of g_Rp9ModeFormats.
+// RP9 only: IDirect3D8::GetAdapterModeCount(adapter) over the formats of RP9_MODE_FORMATS.
 UINT CDirectX9::AdapterModeCount(UINT adapter)
 {
     UINT count = 0;
-    for (unsigned int format = 0; format < sizeof(g_Rp9ModeFormats) / sizeof(g_Rp9ModeFormats[0]);
+    for (unsigned int format = 0; format < sizeof(RP9_MODE_FORMATS) / sizeof(RP9_MODE_FORMATS[0]);
          ++format)
-        count += m_D3D->GetAdapterModeCount(adapter, g_Rp9ModeFormats[format]);
+        count += m_D3D->GetAdapterModeCount(adapter, RP9_MODE_FORMATS[format]);
     return count;
 }
 
@@ -944,12 +946,12 @@ UINT CDirectX9::AdapterModeCount(UINT adapter)
 HRESULT CDirectX9::EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out)
 {
     UINT remaining = index;
-    for (unsigned int format = 0; format < sizeof(g_Rp9ModeFormats) / sizeof(g_Rp9ModeFormats[0]);
+    for (unsigned int format = 0; format < sizeof(RP9_MODE_FORMATS) / sizeof(RP9_MODE_FORMATS[0]);
          ++format)
     {
-        const UINT count = m_D3D->GetAdapterModeCount(adapter, g_Rp9ModeFormats[format]);
+        const UINT count = m_D3D->GetAdapterModeCount(adapter, RP9_MODE_FORMATS[format]);
         if (remaining < count)
-            return m_D3D->EnumAdapterModes(adapter, g_Rp9ModeFormats[format], remaining, out);
+            return m_D3D->EnumAdapterModes(adapter, RP9_MODE_FORMATS[format], remaining, out);
         remaining -= count;
     }
     return D3DERR_INVALIDCALL;
@@ -1264,9 +1266,9 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
     const FZFormatRow* best = nullptr;
     int bestSDelta = 0x64;
     int bestZDelta = 0x64;
-    for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
+    for (unsigned int index = 0; index < sizeof(Z_TABLE) / sizeof(Z_TABLE[0]); ++index)
     {
-        const FZFormatRow* row = &g_ZTable[index];
+        const FZFormatRow* row = &Z_TABLE[index];
         const int zDelta = *wantedZ - row->ZBits;
         const int sDelta = *wantedS - row->StencilBits;
         if (sDelta < 0 || zDelta < 0)
@@ -1590,7 +1592,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
             m_DeviceBaseVertex = (INT)cache.BaseVertex;
         if (indicesHr < 0)
         {
-            FdumpHr("flush_indices: %s", indicesHr, 0x34, g_SrcDx8ShaderInl);
+            FdumpHr("flush_indices: %s", indicesHr, 0x34, SRC_DX8_SHADER_INL);
             streamDone = true;
         }
     }
@@ -1620,7 +1622,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
             const HRESULT shaderHr = device->SetFVF(shader);
             if (shaderHr < 0)
             {
-                FdumpHr("flush_vertex_shader: %s", shaderHr, 0x4f, g_SrcDx8ShaderInl);
+                FdumpHr("flush_vertex_shader: %s", shaderHr, 0x4f, SRC_DX8_SHADER_INL);
                 shaderOk = false;
             }
         }
@@ -1630,7 +1632,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
             const HRESULT streamHr =
                 device->SetStreamSource(0, vbGPU, 0, FvfStride(shader));
             if (streamHr < 0 && s_LogStreamSourceErrors)
-                FdumpHr("flush_stream_source: %s", streamHr, 0x54, g_SrcDx8ShaderInl);
+                FdumpHr("flush_stream_source: %s", streamHr, 0x54, SRC_DX8_SHADER_INL);
         }
     }
     m_Transforms.Projection.Commit(device, D3DTS_PROJECTION);
@@ -1720,13 +1722,13 @@ namespace
 {
     // The lazily created 3DMathEngine. Every user creates it when it is missing and then calls
     // through it without a null check.
-    CI3DMathEngine* g_Rp9MathEngine = nullptr;
+    CI3DMathEngine* s_Rp9MathEngine = nullptr;
 
     CI3DMathEngine* Rp9MathEngine()
     {
-        if (g_Rp9MathEngine == nullptr)
-            g_Rp9MathEngine = Create3DMathEngine();
-        return g_Rp9MathEngine;
+        if (s_Rp9MathEngine == nullptr)
+            s_Rp9MathEngine = Create3DMathEngine();
+        return s_Rp9MathEngine;
     }
 
     // Also the normalise SetLookat does three times. The squared length and sqrt stay in double
@@ -1945,7 +1947,7 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
         char text[0x2000];
         _snprintf(text, sizeof(text), "pf_to_d3d: unknown pfenum passed (%x)", format);
         text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, 0x52, "WARNING", text, g_SrcPixel);
+        Rp9Fdump(FDUMP_WARNING, 0x52, "WARNING", text, SRC_PIXEL);
     }
     return (unsigned int)PixelFormatGetD3DFormats()[0];
 }
@@ -1990,12 +1992,12 @@ Genresult DACOM_API CDirectX9::Initialize()
         DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&m_Parser));
     // Creates the math engine once.
     Rp9MathEngine();
-    FillPropertyMap(&m_PropertyMap, g_PipelineProperties,
-                    sizeof(g_PipelineProperties) / sizeof(g_PipelineProperties[0]), true);
-    FillPropertyMap(&m_AbilityMap, g_AbilityProperties,
-                    sizeof(g_AbilityProperties) / sizeof(g_AbilityProperties[0]), true);
-    FillPropertyMap(&m_RenderStateMap, g_RenderStateProperties,
-                    sizeof(g_RenderStateProperties) / sizeof(g_RenderStateProperties[0]), true);
+    FillPropertyMap(&m_PropertyMap, PIPELINE_PROPERTIES,
+                    sizeof(PIPELINE_PROPERTIES) / sizeof(PIPELINE_PROPERTIES[0]), true);
+    FillPropertyMap(&m_AbilityMap, ABILITY_PROPERTIES,
+                    sizeof(ABILITY_PROPERTIES) / sizeof(ABILITY_PROPERTIES[0]), true);
+    FillPropertyMap(&m_RenderStateMap, RENDER_STATE_PROPERTIES,
+                    sizeof(RENDER_STATE_PROPERTIES) / sizeof(RENDER_STATE_PROPERTIES[0]), true);
     // As in the original, stage 0 is filled as the first stage and then rebuilt with the other
     // stages, so every stage ends up COLOROP / ALPHAOP DISABLE.
     FillStageStateMap(&m_StageStateMaps[0], true);
@@ -2116,7 +2118,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
             void* handle = parser->OpenSection(m_LastSection, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
-                if (parser->GetString(handle, ability.Name, g_ProfileProbeBuf, 0x400) != 0)
+                if (parser->GetString(handle, ability.Name, s_ProfileProbeBuf, 0x400) != 0)
                     found = 0;
                 parser->CloseSection(handle);
             }
@@ -3926,11 +3928,10 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     ICOManager* dacom = DACOM_Acquire();
     if (dacom == nullptr)
         return TRUE;
-    g_Factory = new (std::nothrow) CRp9Factory();
-    if (g_Factory == nullptr)
+    s_Factory = new (std::nothrow) CRp9Factory();
+    if (s_Factory == nullptr)
         return TRUE;
-    dacom->RegisterComponent(g_Factory, g_Rp9ComponentName,
-                             (void*)(RP9_REGISTER_PRIORITY));
-    g_Factory->Release();
+    dacom->RegisterComponent(s_Factory, g_Rp9ComponentName, (void*)(RP9_REGISTER_PRIORITY));
+    s_Factory->Release();
     return TRUE;
 }

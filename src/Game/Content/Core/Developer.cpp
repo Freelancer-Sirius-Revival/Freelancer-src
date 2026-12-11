@@ -16,8 +16,8 @@
 // Helpers local to this file.
 namespace
 {
-    bool g_ContentDeveloperRead = false;
-    unsigned char g_ContentMissionsCannotFail = 0;
+    bool s_ContentDeveloperRead = false;
+    unsigned char s_ContentMissionsCannotFail = 0;
 
     // Freelancer.exe opens "Freelancer.ini" in its exe folder (WinMain makes it the current
     // directory); FLServer.exe builds the path from its module path (ServerControl::SetINIPath).
@@ -64,11 +64,11 @@ namespace
             while (reader.ReadValue())
             {
                 if (reader.IsValue("missions_cannot_fail"))
-                    g_ContentMissionsCannotFail = reader.GetValueBool(0) ? 1 : 0;
+                    s_ContentMissionsCannotFail = reader.GetValueBool(0) ? 1 : 0;
             }
         } while (reader.ReadHeader());
 
-        if (g_ContentMissionsCannotFail != 0)
+        if (s_ContentMissionsCannotFail != 0)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: missions_cannot_fail is on\n",
                   "Developer.cpp", __LINE__);
@@ -79,10 +79,10 @@ namespace
 unsigned char ContentMissionsCannotFail()
 {
     // The file is read at the first call: the first mission script constructed.
-    if (!g_ContentDeveloperRead)
+    if (!s_ContentDeveloperRead)
     {
-        g_ContentDeveloperRead = true;
+        s_ContentDeveloperRead = true;
         ReadContentDeveloperSection();
     }
-    return g_ContentMissionsCannotFail;
+    return s_ContentMissionsCannotFail;
 }

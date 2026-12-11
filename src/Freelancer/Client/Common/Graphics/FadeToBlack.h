@@ -10,15 +10,15 @@
 
 // The globals (in FadeToBlack.cpp):
 //
-//   g_FadeLevel          the live 0..1 opacity. It starts at 1.0, so the client starts fully
+//   s_FadeLevel          the live 0..1 opacity. It starts at 1.0, so the client starts fully
 //                        faded out and the first fade-in is what reveals it.
-//   g_FadeAnimating      whether the level is still moving toward the target; it starts true,
+//   s_FadeAnimating      whether the level is still moving toward the target; it starts true,
 //                        so the boot fade-in (1.0 -> target 0) runs without any setter call
-//   g_FadeTarget         where the level is heading
-//   g_FadeSpeed          level units per second: 1 / duration
-//   g_FadeDuration       the duration the speed was derived from; 1.0f at startup
-//   g_FadeSkipStep       set by every setter; makes the next tick advance by zero seconds
-//   g_FadeColour         the colour faded to, as three floats
+//   s_FadeTarget         where the level is heading
+//   s_FadeSpeed          level units per second: 1 / duration
+//   s_FadeDuration       the duration the speed was derived from; 1.0f at startup
+//   s_FadeSkipStep       set by every setter; makes the next tick advance by zero seconds
+//   s_FadeColour         the colour faded to, as three floats
 //   FADE_DEFAULT_COLOUR  the colour the setters reset to -- all zero, and nothing ever writes
 //                        it, so "fade to black" is literal
 
@@ -55,12 +55,12 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque);
 void FadeOutColoured(const float* colour3, float duration);
 
 // Advances the level. Two quirks worth knowing, both reproduced:
-//   * the first tick after any setter advances by ZERO seconds (g_FadeSkipStep), so a fade
+//   * the first tick after any setter advances by ZERO seconds (s_FadeSkipStep), so a fade
 //     never eats the frame it was started on;
 //   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.
 void UpdateFade(float deltaSeconds);
 
-// The colour currently being faded to, three floats. Read-only view of g_FadeColour.
+// The colour currently being faded to, three floats. Read-only view of s_FadeColour.
 const float* GetFadeColour();
 
 // Draws the fade: one screen-covering quad at the current colour and level, through the

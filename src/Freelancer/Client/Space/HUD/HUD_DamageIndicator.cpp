@@ -31,23 +31,23 @@
 namespace
 {
     // The live indicator.
-    CHUD_DamageIndicator* g_HUDDamageIndicator = nullptr;
+    CHUD_DamageIndicator* s_HUDDamageIndicator = nullptr;
 
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_DamageIndicatorMath = nullptr;
+    CI3DMathEngine* s_DamageIndicatorMath = nullptr;
 
     CI3DMathEngine* DamageIndicatorMath()
     {
-        if (g_DamageIndicatorMath == nullptr)
+        if (s_DamageIndicatorMath == nullptr)
         {
-            g_DamageIndicatorMath = Acquire3DMathEngine();
+            s_DamageIndicatorMath = Acquire3DMathEngine();
         }
-        return g_DamageIndicatorMath;
+        return s_DamageIndicatorMath;
     }
 
-    char const g_DamageIndicatorCpp[] =
+    char const DAMAGE_INDICATOR_CPP[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_DamageIndicator.cpp";
-    char const g_DamageBottomMesh[] = "interface\\hud\\HUD_damagebottom.3db";
+    char const DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
 
     // The keys of [DamageIndicator]. s_FlashSeconds is both the flash a hit adds and Draw()'s
     // divisor.
@@ -207,7 +207,7 @@ namespace
 
 CHUD_DamageIndicator* GetHUDDamageIndicator()
 {
-    return g_HUDDamageIndicator;
+    return s_HUDDamageIndicator;
 }
 
 // ============================================================================================
@@ -229,7 +229,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     if (!Holder.HasInstance())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: HUD_DamageIndicator is missing: %s.",
-              g_DamageIndicatorCpp, 0xf7, path);
+              DAMAGE_INDICATOR_CPP, 0xf7, path);
     }
 
     // The sine takes the angle rounded to float; the cosine takes the unrounded product.
@@ -270,14 +270,14 @@ HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 
 // Retail: 0x004d62d0
 CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
-    : m_PartDeg180(g_DamageBottomMesh, 180.0f)
-    , m_PartDeg0(g_DamageBottomMesh, 0.0f)
-    , m_PartDegMinus90(g_DamageBottomMesh, -90.0f)
-    , m_PartDeg90(g_DamageBottomMesh, 90.0f)
+    : m_PartDeg180(DAMAGE_BOTTOM_MESH, 180.0f)
+    , m_PartDeg0(DAMAGE_BOTTOM_MESH, 0.0f)
+    , m_PartDegMinus90(DAMAGE_BOTTOM_MESH, -90.0f)
+    , m_PartDeg90(DAMAGE_BOTTOM_MESH, 90.0f)
 {
     // Create()'s body is repeated here (CWin3D::Create() called directly). Flags are not
     // touched.
-    g_HUDDamageIndicator = this;
+    s_HUDDamageIndicator = this;
     CHUDItem::m_Name = "DamageIndicator";
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
@@ -290,7 +290,7 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
 CHUD_DamageIndicator::~CHUD_DamageIndicator()
 {
     // Then the member and base destructors.
-    g_HUDDamageIndicator = nullptr;
+    s_HUDDamageIndicator = nullptr;
 }
 
 // Retail: 0x004f3d70
@@ -519,5 +519,5 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_DamageIndicator> g_HUDDamageIndicatorFactory("DamageIndicator");
+    CHudfactory<CHUD_DamageIndicator> s_HUDDamageIndicatorFactory("DamageIndicator");
 } // namespace

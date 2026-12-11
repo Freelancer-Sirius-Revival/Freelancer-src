@@ -89,7 +89,7 @@ namespace
     constexpr float DEFAULT_DRAW_RANGE = 20000.0f;
     float s_DefaultDrawRange = DEFAULT_DRAW_RANGE;
     // The draw range (SpaceResetFarClip's default); the distance gate in EnqueueObject.
-    float g_SpaceDrawRange = DEFAULT_DRAW_RANGE;
+    float s_SpaceDrawRange = DEFAULT_DRAW_RANGE;
     // Whether a field controller's far plane is cut back to the far clip.
     bool s_ClampFieldFarPlane = true;
 
@@ -206,40 +206,40 @@ namespace
     };
 
     // The node heaps by size.
-    Heap g_DrawNodeHeap(0x10, -1);
-    Heap g_DrawNodeHeap12(0xc, -1);
+    Heap s_DrawNodeHeap(0x10, -1);
+    Heap s_DrawNodeHeap12(0xc, -1);
     // The five bucket vectors.
-    DrawBucket g_Buckets[DRAW_BUCKET_COUNT];
+    DrawBucket s_Buckets[DRAW_BUCKET_COUNT];
 
     // Every caller passes 0xc or 0x10.
     // Retail: 0x0051ec80
     void* ZItemAlloc(size_t size)
     {
         if (size == 0xc)
-            return g_DrawNodeHeap12.Malloc();
+            return s_DrawNodeHeap12.Malloc();
         if (size == 0x10)
-            return g_DrawNodeHeap.Malloc();
+            return s_DrawNodeHeap.Malloc();
         return malloc(size);
     }
     // The field enclosure: 0 none, 1 partial, 2 fully inside; the selected field object; its
     // radius squared; the best score.
-    int g_FieldEnclosure = FIELD_ENCLOSURE_NONE;
-    CNebulaEffect* g_FieldController = nullptr;
-    float g_FieldRadiusSq = 0.0f;
+    int s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+    CNebulaEffect* s_FieldController = nullptr;
+    float s_FieldRadiusSq = 0.0f;
     // Seeded at load to the draw range squared, the draw range being 20000 by then.
-    float g_FieldBestScore = DEFAULT_DRAW_RANGE * DEFAULT_DRAW_RANGE;
+    float s_FieldBestScore = DEFAULT_DRAW_RANGE * DEFAULT_DRAW_RANGE;
     // The live star list lives in StarSphere.cpp (GetStarSphereList), filled from the solar ini
     // reader's "star" key.
 
     // The pass's far plane, written only by the scene draw and read back by EnqueueObject and
     // the drain.
-    float g_DrawCtxZFar = 250000.0f;
+    float s_DrawCtxZFar = 250000.0f;
     // The scene draw's second argument. Nothing reads it.
-    unsigned g_DrawCtxParam2 = 0;
+    unsigned s_DrawCtxParam2 = 0;
     // The far clip: SpaceResetFarClip sets 1000+20000; the jump arm's SetNearFar far argument.
-    float g_SpaceDrawFar = 1000.0f + DEFAULT_DRAW_RANGE;
+    float s_SpaceDrawFar = 1000.0f + DEFAULT_DRAW_RANGE;
     // The scene draw's first argument.
-    unsigned g_SceneLayerFlags = 0;
+    unsigned s_SceneLayerFlags = 0;
 
     // Effect type live lists: g_EffectTypeBuckets in EffectTypeBucket.cpp.
 
@@ -248,7 +248,7 @@ namespace
     unsigned char (&g_AmbientBaseRGB)[3] = g_StarSysAmbientRGB;
     unsigned char (&g_AmbientWorkRGB)[3] = g_StarSysAmbientWorkRGB;
     // The lerped ambient when the object's nebula supplies RGB.
-    unsigned char g_AmbientLerpRGB[3] = {0, 0, 0};
+    unsigned char s_AmbientLerpRGB[3] = {0, 0, 0};
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
@@ -267,7 +267,7 @@ namespace
     {
         for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
         {
-            DrawBucket& buck = g_Buckets[b];
+            DrawBucket& buck = s_Buckets[b];
             for (size_t i = 0; i < buck.Nodes.size(); ++i)
                 free(buck.Nodes[i]);
             buck.Nodes.clear();
@@ -278,7 +278,7 @@ namespace
     // Retail: 0x0051f140
     void ZItemQueuePushBucket2(CFZItem* node)
     {
-        g_Buckets[2].Nodes.push_back(node);
+        s_Buckets[2].Nodes.push_back(node);
     }
 
     // SelectFieldControllers' nebula node push; the pointer -- null when the heap failed --
@@ -304,11 +304,10 @@ namespace
 void CGameCamera::SelectFieldControllers()
 {
     // Best score = the draw range squared (stored float).
-    g_FieldBestScore = (float)((double)g_SpaceDrawRange *
-                                          g_SpaceDrawRange);
-    g_FieldController = nullptr;
-    g_FieldEnclosure = FIELD_ENCLOSURE_NONE;
-    g_FieldRadiusSq = 0.0f;
+    s_FieldBestScore = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
+    s_FieldController = nullptr;
+    s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+    s_FieldRadiusSq = 0.0f;
 
     // [EFFECTS] and NEBULA.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -361,7 +360,7 @@ void CGameCamera::SelectFieldControllers()
         }
 
         // Once a controller level is set, every further nebula is deferred with its score.
-        if (g_FieldEnclosure != FIELD_ENCLOSURE_NONE)
+        if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
         {
             PushNebulaZItem(score, field);
             continue;
@@ -372,10 +371,10 @@ void CGameCamera::SelectFieldControllers()
         // Fully inside: quality 2, the queue emptied, done.
         if (enclose >= 1.0f)
         {
-            g_FieldEnclosure = FIELD_ENCLOSURE_INSIDE;
-            g_FieldController = field;
+            s_FieldEnclosure = FIELD_ENCLOSURE_INSIDE;
+            s_FieldController = field;
             const double radius = field->GetFogEnd();
-            g_FieldRadiusSq = (float)(radius * radius);
+            s_FieldRadiusSq = (float)(radius * radius);
             ClearBuckets();
             return;
         }
@@ -384,26 +383,26 @@ void CGameCamera::SelectFieldControllers()
         // the best score, this one becomes it at quality 1.
         if (enclose > 0.0f)
         {
-            if (g_FieldController != nullptr)
-                PushNebulaZItem(g_FieldBestScore, g_FieldController);
-            g_FieldEnclosure = FIELD_ENCLOSURE_PARTIAL;
-            g_FieldController = field;
+            if (s_FieldController != nullptr)
+                PushNebulaZItem(s_FieldBestScore, s_FieldController);
+            s_FieldEnclosure = FIELD_ENCLOSURE_PARTIAL;
+            s_FieldController = field;
             const double radius = field->GetFogEnd();
-            g_FieldRadiusSq = (float)(radius * radius);
+            s_FieldRadiusSq = (float)(radius * radius);
             continue;
         }
 
         // Outside -- a score strictly below the best (>= and unordered are deferred)
         // replaces it, deferring the previous controller.
-        if (!(score < g_FieldBestScore))
+        if (!(score < s_FieldBestScore))
         {
             PushNebulaZItem(score, field);
             continue;
         }
-        if (g_FieldController != nullptr)
-            PushNebulaZItem(g_FieldBestScore, g_FieldController);
-        g_FieldBestScore = score;
-        g_FieldController = field;
+        if (s_FieldController != nullptr)
+            PushNebulaZItem(s_FieldBestScore, s_FieldController);
+        s_FieldBestScore = score;
+        s_FieldController = field;
     }
 }
 
@@ -411,7 +410,7 @@ void CGameCamera::SelectFieldControllers()
 namespace
 {
     // Gameobj.cpp's math engine, acquired on first use.
-    CI3DMathEngine* g_GameobjMathEngine = nullptr;
+    CI3DMathEngine* s_GameobjMathEngine = nullptr;
 } // namespace
 
     // Query DALib::g_Engine (no null test) for IFLAppearance; a failed query still releases a
@@ -476,7 +475,7 @@ namespace
     // The screen-quad list key the effects pass flushes; it starts at -1 and nothing else
     // writes it. -1 is the "current list" key: the container of the current material key is
     // flushed.
-    unsigned long g_EffectsListKey = 0xffffffff;
+    unsigned long s_EffectsListKey = 0xffffffff;
 
     // The original's `this` (the light pool) is only handed on to the recursion, so it is left
     // out here. A null node returns 0; nothing else is tested. The node itself goes first when
@@ -698,9 +697,9 @@ namespace
                     int const diff = (int)src[c] - work;
                     double const v = (double)diff * (double)t +
                                      (double)work + 0.5;
-                    g_AmbientLerpRGB[c] = (unsigned char)(int)v;
+                    s_AmbientLerpRGB[c] = (unsigned char)(int)v;
                 }
-                ambientPtr = g_AmbientLerpRGB;
+                ambientPtr = s_AmbientLerpRGB;
             }
 
             // FogApplyColorAndRange with the arguments evaluated right to left: the fog end for
@@ -726,7 +725,7 @@ namespace
     // bucket vector bucket.
     void PushNode(unsigned bucket, IObjInspect* inspect, float distSq, unsigned lodWord)
     {
-        void* const mem = g_DrawNodeHeap.Malloc();
+        void* const mem = s_DrawNodeHeap.Malloc();
         CFZItem* node = nullptr;
         if (mem != nullptr)
         {
@@ -736,7 +735,7 @@ namespace
             gameObjectItem->LODWord = lodWord;
             node = gameObjectItem;
         }
-        g_Buckets[bucket].Nodes.push_back(node);
+        s_Buckets[bucket].Nodes.push_back(node);
     }
 
     // The asteroid field / planet ring node pushes of EnqueueAsteroidFarHelpers and
@@ -765,7 +764,7 @@ namespace
             node->DistSq = distSq;
             node->Object = object;
         }
-        g_Buckets[bucket].Nodes.push_back(node);
+        s_Buckets[bucket].Nodes.push_back(node);
     }
 
     // No test of either pointer.
@@ -789,14 +788,14 @@ namespace
         const double distSqRaw = (double)dy * dy + (double)dz * dz +
                                  (double)dx * dx;
         float distSq = (float)distSqRaw;
-        const double rangeSq = (double)g_SpaceDrawRange * g_SpaceDrawRange;
+        const double rangeSq = (double)s_SpaceDrawRange * s_SpaceDrawRange;
 
         if (distSqRaw >= rangeSq)
         {
             // Far -- only a solar, and only outside a field's core.
             if (go->GetManagerKind() != ClientGameobjKind::SOLAR)
                 return;
-            if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
+            if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
                 return;
 
             // The LOD pick (no cached LOD) against the distant far plane, then the plane back to
@@ -804,7 +803,7 @@ namespace
             cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
             unsigned lod = 0;
             go->PickLOD(&lod, cam, nullptr);
-            cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
 
             if ((unsigned short)lod < 3)
                 return;
@@ -840,13 +839,13 @@ namespace
         // With a field controller, GetNebula's out value (into a float local that starts at 0)
         // is the enclosure e.
         unsigned bucket = 0;
-        if (g_FieldController != nullptr)
+        if (s_FieldController != nullptr)
         {
             float enclose = 0.0f;
             CNebulaEffect* const nebula = go->GetNebula(&enclose);
 
             float e;
-            if (nebula != g_FieldController)
+            if (nebula != s_FieldController)
             {
                 // Another nebula -- above 0.25 (compared as double) is dropped.
                 if ((double)enclose > 0.25)
@@ -861,13 +860,13 @@ namespace
                     bucket = 1;
             }
 
-            if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
+            if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
             {
                 // Above (or unordered) goes on.
                 if (e <= 0.0f)
                     return;
             }
-            else if (g_FieldEnclosure == FIELD_ENCLOSURE_NONE)
+            else if (s_FieldEnclosure == FIELD_ENCLOSURE_NONE)
             {
                 if (e >= 1.0f)
                     return;
@@ -875,7 +874,7 @@ namespace
             else
             {
                 // e below 1.0f (or unordered) goes on.
-                if (e >= 1.0f && distSq > g_FieldRadiusSq)
+                if (e >= 1.0f && distSq > s_FieldRadiusSq)
                     return;
             }
         }
@@ -890,7 +889,7 @@ namespace
 
         // >= and unordered keep the bucket.
         if (distSq < NEAR_BUCKET_DIST_SQ)
-            bucket = (g_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? 1u : 0u;
+            bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? 1u : 0u;
 
         // A CEqObj whose archetype has Nomad set goes three buckets up.
         CObject* const obj = go->GetObject();
@@ -1118,7 +1117,7 @@ namespace
     void SortBuckets()
     {
         for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
-            SortBucketNodes(g_Buckets[b].Nodes);
+            SortBucketNodes(s_Buckets[b].Nodes);
     }
 
     // Re-push the Win3D perspective from the camera before each drain, read in this order.
@@ -1291,7 +1290,7 @@ namespace
         pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedRs0e);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
-        ScreenQuadFlush(pipe, g_EffectsListKey);
+        ScreenQuadFlush(pipe, s_EffectsListKey);
 
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedRs0e);
         pipe->SetRenderState(D3DRS_ZFUNC, savedRs17Inner);
@@ -1348,7 +1347,7 @@ namespace
     {
         CameraApplyPerspective(cam);
 
-        std::vector<CFZItem*>& nodes = g_Buckets[bucket].Nodes;
+        std::vector<CFZItem*>& nodes = s_Buckets[bucket].Nodes;
         size_t const count = nodes.size();
         for (size_t i = 0; i < count; ++i)
         {
@@ -1372,7 +1371,7 @@ namespace
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
-        if (g_Buckets[2].Nodes.empty())
+        if (s_Buckets[2].Nodes.empty())
             return;
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 0);
@@ -1382,7 +1381,7 @@ namespace
     }
 
     // The near drain around the field controller. Every near/far switch is SetNearFar with far
-    // = g_DistantFarPlane or the pass far plane (g_DrawCtxZFar). No test of the camera,
+    // = g_DistantFarPlane or the pass far plane (s_DrawCtxZFar). No test of the camera,
     // the pipeline, the controller's virtual calls, a star entry or its methods.
     // Retail: 0x0051f950
     void DrainMeshAndAsteroids(CSpaceCamera* cam)
@@ -1390,23 +1389,23 @@ namespace
         ICamera* const camera = AsCamera(cam);
         IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-        cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+        cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
         pipe->SetRenderState(D3DRS_ZENABLE, 1);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
         // Any field enclosure -> the in-field path.
-        if (g_FieldEnclosure == FIELD_ENCLOSURE_NONE)
+        if (s_FieldEnclosure == FIELD_ENCLOSURE_NONE)
         {
-            if (g_FieldController != nullptr)
+            if (s_FieldController != nullptr)
             {
                 cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
-                g_FieldController->DrawFogShell(cam);
-                cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+                s_FieldController->DrawFogShell(cam);
+                cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
                 DrainBucket(cam, 1, false);
                 cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
-                g_FieldController->DrawExteriorBitsPass(cam);
-                cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+                s_FieldController->DrawExteriorBitsPass(cam);
+                cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
             }
             // The TexturePanels list, then the asteroid fields.
             DrainBucket(cam, 0, false);
@@ -1420,14 +1419,14 @@ namespace
         DrainBucket(cam, 3, false);
 
         // Partial enclosure.
-        if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
+        if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
             cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
-            g_FieldController->DrawFogShell(cam);
-            cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+            s_FieldController->DrawFogShell(cam);
+            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
         }
 
-        g_FieldController->DrawFogOverlay(cam);
+        s_FieldController->DrawFogOverlay(cam);
 
         // The star list. Arguments are evaluated right to left (b first, then the two factors
         // of a); then the star's DrawBillboard.
@@ -1435,30 +1434,30 @@ namespace
         for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
         {
             CStarSphere* const star = node->Sphere;
-            float const b = g_FieldController->GetSunBurnthroughScaler();
-            float const scale28 = g_FieldController->GetSunBurnthroughIntensity();
-            float const factor24 = g_FieldController->GetInsideFade();
+            float const b = s_FieldController->GetSunBurnthroughScaler();
+            float const scale28 = s_FieldController->GetSunBurnthroughIntensity();
+            float const factor24 = s_FieldController->GetInsideFade();
             float const a = (float)((double)factor24 * scale28);
             star->DrawBillboard(cam, a, b);
         }
 
-        if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
+        if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
             cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
-            g_FieldController->DrawExteriorBitsPass(cam);
-            cam->SetNearFar(camera->GetZNear(), g_DrawCtxZFar);
+            s_FieldController->DrawExteriorBitsPass(cam);
+            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
         }
 
         DrainBucket(cam, 1, false);
-        g_FieldController->DrawExclusionShell(cam);
+        s_FieldController->DrawExclusionShell(cam);
         CliAsteroidTickFields(cam);
         DrainBucket(cam, 4, false);
-        g_FieldController->DrawCloudsPanels(cam);
+        s_FieldController->DrawCloudsPanels(cam);
     }
 
     // The 3D math engine, acquired on first use, shared by EnqueueAsteroidFarHelpers and
     // EnqueueTexturePanelPieces only.
-    CI3DMathEngine* g_PanelPieceMath = nullptr;
+    CI3DMathEngine* s_PanelPieceMath = nullptr;
 } // namespace
 
 // Caller: DrawScene. Every CliAsteroid field of the registry becomes asteroid field nodes. A
@@ -1469,9 +1468,8 @@ namespace
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
     // 0.25 is a double; both are computed before the option tests.
-    float const rangeSq = (float)((double)g_SpaceDrawRange *
-                                             g_SpaceDrawRange);
-    double const nearRange = (double)g_SpaceDrawRange * 0.25;
+    float const rangeSq = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
+    double const nearRange = (double)s_SpaceDrawRange * 0.25;
     float const nearThresh = (float)(nearRange * nearRange);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -1558,11 +1556,10 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 Vector piecePos = {};
                 field->GetPiecePos(piece, &piecePos.x);
 
-                if (g_PanelPieceMath == nullptr)
-                    g_PanelPieceMath = Acquire3DMathEngine();
+                if (s_PanelPieceMath == nullptr)
+                    s_PanelPieceMath = Acquire3DMathEngine();
                 Vector viewPoint;
-                g_PanelPieceMath->TransformXform(viewPoint, *viewXform,
-                                                 piecePos);
+                s_PanelPieceMath->TransformXform(viewPoint, *viewXform, piecePos);
                 Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
 
                 // The piece radius; a sphere class below 3 skips the piece.
@@ -1602,7 +1599,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 // Constants local to this file.
 namespace
 {
-    char const g_GamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
+    char const GAMECAM_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
 } // namespace
 
 // Caller: DrawScene. Every TexturePanels instance of the list becomes planet ring nodes. A
@@ -1613,7 +1610,7 @@ namespace
 void CGameCamera::EnqueueTexturePanelPieces()
 {
     // The difference of two floats squared is exact in a double.
-    double const rangeDiff = (double)g_SpaceDrawRange - 5000.0;
+    double const rangeDiff = (double)s_SpaceDrawRange - 5000.0;
     float const thresh = (float)(rangeDiff * rangeDiff);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -1682,16 +1679,15 @@ void CGameCamera::EnqueueTexturePanelPieces()
             Vector const* const center = panels->GetPiece(piece);
             if (center == nullptr)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_GamecamCppPath, 0x1ca,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMECAM_CPP_PATH, 0x1ca,
                       "ring piece returned null position pointer");
             }
 
             // A sphere class below 3 (unsigned) skips the piece.
-            if (g_PanelPieceMath == nullptr)
-                g_PanelPieceMath = Acquire3DMathEngine();
+            if (s_PanelPieceMath == nullptr)
+                s_PanelPieceMath = Acquire3DMathEngine();
             Vector viewCenter;
-            g_PanelPieceMath->TransformXform(viewCenter, *viewXform,
-                                             *center);
+            s_PanelPieceMath->TransformXform(viewCenter, *viewXform, *center);
             Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
             unsigned short const classValue =
                 (unsigned short)ClassifySphere(&viewCenter3, radius);
@@ -1726,9 +1722,9 @@ void CGameCamera::EnqueueTexturePanelPieces()
 
 CI3DMathEngine* GameobjMathEngine()
 {
-    if (g_GameobjMathEngine == nullptr)
-        g_GameobjMathEngine = Acquire3DMathEngine();
-    return g_GameobjMathEngine;
+    if (s_GameobjMathEngine == nullptr)
+        s_GameobjMathEngine = Acquire3DMathEngine();
+    return s_GameobjMathEngine;
 }
 
 // Retail: 0x00539b40
@@ -1801,8 +1797,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             static_cast<CClientShipGameobj*>(playerRW);
         if (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL || ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL)
         {
-            g_FieldController = nullptr;
-            cam->SetNearFar(camera->GetZNear(), g_SpaceDrawFar);
+            s_FieldController = nullptr;
+            cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
 
             // Anything but equal (NaN included) re-applies the base half FOV.
             if (camera->GetHalfFovXDeg() != gc->m_BaseHalfFovXDeg)
@@ -1843,18 +1839,18 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     // ClearBuckets empties the queue, which then takes both arguments; SelectFieldControllers
     // picks the field controller.
     ClearBuckets();
-    g_SceneLayerFlags = layerFlags;
-    g_DrawCtxParam2 = param2;
+    s_SceneLayerFlags = layerFlags;
+    s_DrawCtxParam2 = param2;
     SelectFieldControllers();
 
     // Outside a field's core, the far helpers enqueue against the
     // distant far plane, which then drops back to the far clip.
-    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
+    if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
         cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
         EnqueueAsteroidFarHelpers();
         EnqueueTexturePanelPieces();
-        cam->SetNearFar(camera->GetZNear(), g_SpaceDrawFar);
+        cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
     }
 
     // The result is unread.
@@ -1864,20 +1860,20 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     // FogFarClamp (handed the far clip, which it ignores); only a strictly larger value is cut
     // back (with s_ClampFieldFarPlane).
     float farValue;
-    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
+    if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
-        farValue = g_SpaceDrawFar;
+        farValue = s_SpaceDrawFar;
     }
     else
     {
-        farValue = g_FieldController->FogFarClamp(g_SpaceDrawFar);
-        if (s_ClampFieldFarPlane && farValue > g_SpaceDrawFar)
-            farValue = g_SpaceDrawFar;
+        farValue = s_FieldController->FogFarClamp(s_SpaceDrawFar);
+        if (s_ClampFieldFarPlane && farValue > s_SpaceDrawFar)
+            farValue = s_SpaceDrawFar;
     }
 
     // The queue keeps it.
     cam->SetNearFar(camera->GetZNear(), farValue);
-    g_DrawCtxZFar = farValue;
+    s_DrawCtxZFar = farValue;
 
     // [OBJECTS] and SOLAR -- the object DB's spatial bucket filled around the camera position
     // out to s_ObjDBFillRange.
@@ -1970,7 +1966,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
     // The background star sphere, unless the camera sits fully inside a nebula, BACKGROUND is
     // off, or SCENE_LAYER_BACKGROUND is clear.
-    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
+    if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
         StarSphereDraw(cam);
 
     DrainBucket2Special(cam);
@@ -1983,14 +1979,12 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         pipe->SetRenderState(D3DRS_LIGHTING, 0);
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
         {
-            if (g_FieldEnclosure != FIELD_ENCLOSURE_NONE)
+            if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
                 // FogApplyColorAndRange with a black fog colour; the fog end is evaluated first.
                 ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-                const float fogEnd =
-                    g_FieldController->FogFactor(camera->GetPosition());
-                const float fogStart =
-                    g_FieldController->GetFogStart();
+                const float fogEnd = s_FieldController->FogFactor(camera->GetPosition());
+                const float fogStart = s_FieldController->GetFogStart();
                 FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
             }
             else
@@ -2014,10 +2008,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     unsigned char clearR = spaceColor[0];
     unsigned char clearG = spaceColor[1];
     unsigned char clearB = spaceColor[2];
-    if (g_FieldController != nullptr && g_FieldController->GetInsideFade() >= 1.0f)
+    if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
     {
         ColorRGB col;
-        g_FieldController->FillFogRGB(&col);
+        s_FieldController->FillFogRGB(&col);
         clearR = (unsigned char)(long)((double)col.r * 255.0f);
         clearG = (unsigned char)(long)((double)col.g * 255.0f);
         clearB = (unsigned char)(long)((double)col.b * 255.0f);
@@ -2064,7 +2058,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
     for (StarSphereListNode* n = sent->Next; n != sent; n = n->Next)
     {
         CStarSphere* const item = n->Sphere;
-        if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
+        if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
         {
             item->SetZoneOcclusion(1.0f);
         }
@@ -2105,8 +2099,8 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 void SpaceResetFarClip()
 {
     // Draw range s_DefaultDrawRange (20000), far clip 1000 + that.
-    g_SpaceDrawRange = s_DefaultDrawRange;
-    g_SpaceDrawFar = 1000.0f + s_DefaultDrawRange;
+    s_SpaceDrawRange = s_DefaultDrawRange;
+    s_SpaceDrawFar = 1000.0f + s_DefaultDrawRange;
 }
 
 // Retail: 0x00410150
@@ -2115,23 +2109,23 @@ void SpaceSetFarClip(float farClip)
     // farClip is kept when it is > 1000 (or unordered); otherwise it becomes 1000.
     if (farClip < 1000.0f)
         farClip = 1000.0f;
-    g_SpaceDrawFar = farClip;
-    g_SpaceDrawRange = farClip - 1000.0f;
+    s_SpaceDrawFar = farClip;
+    s_SpaceDrawRange = farClip - 1000.0f;
 }
 
 CNebulaEffect* GetSpaceFieldController()
 {
-    return g_FieldController;
+    return s_FieldController;
 }
 
 int GetSpaceFieldEnclosure()
 {
-    return g_FieldEnclosure;
+    return s_FieldEnclosure;
 }
 
 float GetSpaceFieldRadiusSq()
 {
-    return g_FieldRadiusSq;
+    return s_FieldRadiusSq;
 }
 
 // Retail: 0x0051fbc0
@@ -2140,15 +2134,15 @@ void SpaceDrawQueueRelease()
     // Heap::Shrink on both heaps; then, per bucket vector, free() every pointer
     // and erase the whole range. A second pass erases every bucket again -- a no-op after the
     // first. Neither pass releases the vectors' storage.
-    g_DrawNodeHeap.Shrink();
-    g_DrawNodeHeap12.Shrink();
+    s_DrawNodeHeap.Shrink();
+    s_DrawNodeHeap12.Shrink();
     for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
     {
-        DrawBucket& buck = g_Buckets[b];
+        DrawBucket& buck = s_Buckets[b];
         for (size_t i = 0; i < buck.Nodes.size(); ++i)
             free(buck.Nodes[i]);
         buck.Nodes.clear();
     }
     for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
-        g_Buckets[b].Nodes.clear();
+        s_Buckets[b].Nodes.clear();
 }

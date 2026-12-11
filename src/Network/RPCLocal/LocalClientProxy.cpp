@@ -79,7 +79,7 @@ namespace
 {
     // Set by Update the first time it runs while connected, cleared by DisconnectClient.
     // Nothing else touches it.
-    bool g_ClientPumpStarted = false;
+    bool s_ClientPumpStarted = false;
 } // namespace
 // The connected flag, shared with IServerImpl; see Transport.h.
 bool g_RPCConnected = false;
@@ -89,16 +89,16 @@ namespace
 {
     // The interfaces Startup gets from the real client module; Startup copies them into
     // g_RealClient / g_RealChatClient, and Shutdown clears only these two.
-    IClient* g_CachedRealClient = nullptr;
-    IChatClient* g_CachedRealChatClient = nullptr;
+    IClient* s_CachedRealClient = nullptr;
+    IChatClient* s_CachedRealChatClient = nullptr;
     // The module handle from Startup's LoadLibraryA; the original keeps it outside the object
     // too.
-    HMODULE g_RealClientModule = nullptr;
+    HMODULE s_RealClientModule = nullptr;
     // The IClient proxy's copy of the connection pointer: written only by Update (the
     // RPCCreateConnection result once connected), read by Update and PushToClient. Never
     // cleared: after IServerImpl::Shutdown frees the object it dangles, as in the original (see
     // g_RPCConnection in Transport.h).
-    RPCConnection* g_ClientConnection = nullptr;
+    RPCConnection* s_ClientConnection = nullptr;
 } // namespace
 
 // ===========================================================================
@@ -232,8 +232,8 @@ public:
     // Retail: 0x06d8f080
     void PushToClient(unsigned int clientID, CDAPacket* packet) override {
         (void)clientID;
-        if (g_ClientConnection != nullptr) {
-            g_ClientConnection->PushClientBound(packet);
+        if (s_ClientConnection != nullptr) {
+            s_ClientConnection->PushClientBound(packet);
         }
     }
 
@@ -246,20 +246,20 @@ public:
         typedef IClient* (__cdecl *GetClientInterfaceFn)();
         typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
 
-        g_RealClientModule = LoadLibraryA(g_CallerModulePath);
-        if (g_RealClientModule != nullptr) {
+        s_RealClientModule = LoadLibraryA(g_CallerModulePath);
+        if (s_RealClientModule != nullptr) {
             GetClientInterfaceFn getClient =
-                (GetClientInterfaceFn)GetProcAddress(g_RealClientModule, "GetClientInterface");
-            g_CachedRealClient = getClient();
+                (GetClientInterfaceFn)GetProcAddress(s_RealClientModule, "GetClientInterface");
+            s_CachedRealClient = getClient();
             GetChatClientInterfaceFn getChat =
-                (GetChatClientInterfaceFn)GetProcAddress(g_RealClientModule, "GetChatClientInterface");
-            g_CachedRealChatClient = getChat();
+                (GetChatClientInterfaceFn)GetProcAddress(s_RealClientModule, "GetChatClientInterface");
+            s_CachedRealChatClient = getChat();
         }
-        if (g_CachedRealClient == nullptr) {
+        if (s_CachedRealClient == nullptr) {
             return false;
         }
-        g_RealChatClient = g_CachedRealChatClient;
-        g_RealClient = g_CachedRealClient;
+        g_RealChatClient = s_CachedRealChatClient;
+        g_RealClient = s_CachedRealClient;
         if (!g_RealClient->Startup(maxPlayers, port)) {
             return false;
         }
@@ -306,13 +306,13 @@ public:
     // g_RealChatClient and the two pump flags are not touched.
     // Retail: 0x06d8ef80
     void Shutdown() override {
-        g_CachedRealClient->Shutdown();
-        if (g_RealClientModule != nullptr) {
-            FreeLibrary(g_RealClientModule);
-            g_RealClientModule = nullptr;
-            g_CachedRealChatClient = nullptr;
+        s_CachedRealClient->Shutdown();
+        if (s_RealClientModule != nullptr) {
+            FreeLibrary(s_RealClientModule);
+            s_RealClientModule = nullptr;
+            s_CachedRealChatClient = nullptr;
         }
-        g_CachedRealClient = nullptr;
+        s_CachedRealClient = nullptr;
     }
 
     // The client-side pump, called by IServerImpl::Update. Once connected, the first call
@@ -322,12 +322,12 @@ public:
     // RPCDispatchToServer does not, so the Release sits after the call here.
     // Retail: 0x06d8efc0
     int Update() override {
-        if (!g_ClientPumpStarted) {
+        if (!s_ClientPumpStarted) {
             if (!g_RPCConnected) {
                 return 1;
             }
-            g_ClientConnection = RPCCreateConnection();
-            g_ClientPumpStarted = true;
+            s_ClientConnection = RPCCreateConnection();
+            s_ClientPumpStarted = true;
             // No packet factory (Startup has not run): no CONNECTRESPONSE; the drain below still
             // runs.
             if (m_PacketFactory != nullptr) {
@@ -340,11 +340,11 @@ public:
         }
         // The connection is used untested; PopServerBound answers null for a missing or
         // empty queue. The pointer is re-read for every pop.
-        CDAPacket* packet = g_ClientConnection->PopServerBound();
+        CDAPacket* packet = s_ClientConnection->PopServerBound();
         while (packet != nullptr) {
             RPCDispatchToServer(packet, 1);
             packet->Release();
-            packet = g_ClientConnection->PopServerBound();
+            packet = s_ClientConnection->PopServerBound();
         }
         return 1;
     }
@@ -352,7 +352,7 @@ public:
     // Retail: 0x06d8f070
     void DisconnectClient(unsigned int clientID) override {
         (void)clientID;
-        g_ClientPumpStarted = false;
+        s_ClientPumpStarted = false;
         g_RPCConnected = false;
     }
 

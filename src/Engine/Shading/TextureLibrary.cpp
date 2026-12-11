@@ -43,10 +43,10 @@ namespace
         unsigned long FourCc;
     };
 
-    std::vector<TextureFormatMap> g_FormatMaps;
+    std::vector<TextureFormatMap> s_FormatMaps;
 
     // Profile numbers accept a narrower syntax than general C integer parsing.
-    char g_ProfileValue[0x401]; // shared profile scratch
+    char s_ProfileValue[0x401]; // shared profile scratch
 
     unsigned long ParseProfileInteger(char* value)
     {
@@ -87,8 +87,8 @@ namespace
         void* section = parser->OpenSection(sectionName, 3);
         if (section != nullptr)
         {
-            if (parser->GetString(section, key, g_ProfileValue, 0x400) != 0)
-                *value = ParseProfileInteger(g_ProfileValue);
+            if (parser->GetString(section, key, s_ProfileValue, 0x400) != 0)
+                *value = ParseProfileInteger(s_ProfileValue);
             parser->CloseSection(section);
         }
         const unsigned long result = *value;
@@ -99,7 +99,7 @@ namespace
 
     void FormatMapClear()
     {
-        g_FormatMaps.clear();
+        s_FormatMaps.clear();
     }
 
     // Retail: 0x06ebea90
@@ -118,7 +118,7 @@ namespace
             }
         }
         entry.FourCc = fourCc;
-        g_FormatMaps.push_back(entry);
+        s_FormatMaps.push_back(entry);
     }
 
     void FormatMapLoadDefaults()
@@ -664,8 +664,8 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
             void* section = localParser->OpenSection("TextureLibrary", 3);
             if (section != nullptr)
             {
-                if (localParser->GetString(section, "TEXTURE_LOD_LOAD", g_ProfileValue, 0x400) != 0)
-                    value = ParseProfileInteger(g_ProfileValue);
+                if (localParser->GetString(section, "TEXTURE_LOD_LOAD", s_ProfileValue, 0x400) != 0)
+                    value = ParseProfileInteger(s_ProfileValue);
                 localParser->CloseSection(section);
             }
         }
@@ -1633,11 +1633,11 @@ Genresult DACOM_API CTextureLibrary::PickGPUFormat(const unsigned long* src, uns
         *outID = (unsigned long)srcID;
         return GR_OK;
     }
-    for (size_t index = 0; index < g_FormatMaps.size(); ++index)
+    for (size_t index = 0; index < s_FormatMaps.size(); ++index)
     {
-        if (FormatMapRowMatches(g_FormatMaps[index], srcID))
+        if (FormatMapRowMatches(s_FormatMaps[index], srcID))
         {
-            *outID = (unsigned long)FourCcToFormatID(g_FormatMaps[index].FourCc);
+            *outID = (unsigned long)FourCcToFormatID(s_FormatMaps[index].FourCc);
             return GR_OK;
         }
     }

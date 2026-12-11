@@ -1713,7 +1713,7 @@ namespace
         char const* Name;
         int Value;
     };
-    FleeModeName const g_FleeModeNames[10] = {
+    FleeModeName const FLEE_MODE_NAMES[10] = {
         {"no_flee", 0}, {"normal_flee", 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
         {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
     };
@@ -1736,11 +1736,11 @@ void CActPilotParams::Parse(INIReader& reader)
     char const* const mode = reader.GetValueString(1);
     for (int index = 0; index < 10; ++index)
     {
-        if (g_FleeModeNames[index].Name == nullptr)
+        if (FLEE_MODE_NAMES[index].Name == nullptr)
             continue;
-        if (_stricmp(mode, g_FleeModeNames[index].Name) == 0)
+        if (_stricmp(mode, FLEE_MODE_NAMES[index].Name) == 0)
         {
-            m_FleeMode = g_FleeModeNames[index].Value;
+            m_FleeMode = FLEE_MODE_NAMES[index].Value;
             return;
         }
     }

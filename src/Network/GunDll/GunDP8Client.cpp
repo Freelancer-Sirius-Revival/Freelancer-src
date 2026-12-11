@@ -42,9 +42,9 @@ namespace
     constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_LOW = 0x0004;
 
     // Address component names and the dotted form.
-    const wchar_t g_GunComponentHostName[] = L"hostname";
-    const wchar_t g_GunComponentPort[] = L"port";
-    const wchar_t g_GunDottedFormat[] = L"%d.%d.%d.%d";
+    const wchar_t GUN_COMPONENT_HOST_NAME[] = L"hostname";
+    const wchar_t GUN_COMPONENT_PORT[] = L"port";
+    const wchar_t GUN_DOTTED_FORMAT[] = L"%d.%d.%d.%d";
 
     // DirectPlay results the transport tells apart.
     constexpr HRESULT GUN_DPN_HOST_REJECTED = (HRESULT)0x80158260;
@@ -54,7 +54,7 @@ namespace
     constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
 
     // The event-log entry of a failed CoCreateInstance: source "GunService", event id 0xC0000008.
-    const char g_GunEventSource[] = "GunService";
+    const char GUN_EVENT_SOURCE[] = "GunService";
     constexpr DWORD GUN_EVENT_CREATE_FAILED = 0xc0000008;
 
     // The size of a buffer's header in front of its data.
@@ -159,7 +159,7 @@ HRESULT __stdcall CGunDP8Client::Init()
     HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_CLIENT, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_CLIENT,
                                       reinterpret_cast<void**>(&m_DirectPlay));
     if (result < 0)
-        GunReportEventA(g_GunEventSource, GUN_EVENT_CREATE_FAILED, nullptr, nullptr);
+        GunReportEventA(GUN_EVENT_SOURCE, GUN_EVENT_CREATE_FAILED, nullptr, nullptr);
     else
         result = m_DirectPlay->Initialize(this, &CGunDP8Client::MessageHandler, 0);
     if (result < 0 && m_DirectPlay != nullptr)
@@ -546,14 +546,14 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
         if (request->Host != nullptr)
             MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, 0x40);
         else
-            wsprintfW(hostText, g_GunDottedFormat, request->HostPort.Address[0], request->HostPort.Address[1],
+            wsprintfW(hostText, GUN_DOTTED_FORMAT, request->HostPort.Address[0], request->HostPort.Address[1],
                       request->HostPort.Address[2], request->HostPort.Address[3]);
-        result = hostAddress->AddComponent(g_GunComponentHostName, hostText,
+        result = hostAddress->AddComponent(GUN_COMPONENT_HOST_NAME, hostText,
                                            (DWORD)wcslen(hostText) * 2 + 2, DPNA_DATATYPE_STRING);
         if (result >= 0)
         {
             port = request->HostPort.Port;
-            result = hostAddress->AddComponent(g_GunComponentPort, &port, sizeof(port), DPNA_DATATYPE_DWORD);
+            result = hostAddress->AddComponent(GUN_COMPONENT_PORT, &port, sizeof(port), DPNA_DATATYPE_DWORD);
         }
         if (result >= 0)
         {
@@ -573,7 +573,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
                 if (local.sin_port != 0)
                 {
                     DWORD localPort = ntohs(local.sin_port);
-                    result = deviceAddress->AddComponent(g_GunComponentPort, &localPort, sizeof(localPort),
+                    result = deviceAddress->AddComponent(GUN_COMPONENT_PORT, &localPort, sizeof(localPort),
                                                          DPNA_DATATYPE_DWORD);
                 }
             }

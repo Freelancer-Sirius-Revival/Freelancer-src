@@ -35,11 +35,11 @@ namespace
 {
     // The Common.dll Heap pool for 0x84-byte effects, without a free-count limit. EffectAlloc
     // and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
-    Heap g_EffectHeap(0x84, -1);
+    Heap s_EffectHeap(0x84, -1);
 
     // A second Heap of the same kind. Nothing in the exe allocates from it; kept because
     // EffectSystemShutdown shrinks it.
-    Heap g_EffectHeapSecond(0x84, -1);
+    Heap s_EffectHeapSecond(0x84, -1);
 } // namespace
 
 // Retail: 0x004f7140
@@ -58,8 +58,8 @@ void EffectSystemShutdown()
 
     g_EffectShapeDB.Clear();
 
-    g_EffectHeap.Shrink();
-    g_EffectHeapSecond.Shrink();
+    s_EffectHeap.Shrink();
+    s_EffectHeapSecond.Shrink();
 }
 
 // Retail: 0x004f79a0
@@ -68,7 +68,7 @@ void* EffectAlloc(unsigned size)
     // Size 0x84 from the pool, anything else malloc.
     if (size != 0x84)
         return malloc(size);
-    return g_EffectHeap.Malloc();
+    return s_EffectHeap.Malloc();
 }
 
 // Retail: 0x004f79c0
@@ -79,7 +79,7 @@ void EffectFree(void* ptr, unsigned size)
         free(ptr);
         return;
     }
-    g_EffectHeap.Free(ptr);
+    s_EffectHeap.Free(ptr);
 }
 
 void CEffectBase::operator delete(void* memory, size_t size)

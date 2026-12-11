@@ -801,7 +801,7 @@ namespace
         ParserFace Face;
     };
 
-    const ParserQueryRecord g_ParserQueryTable[] = {
+    const ParserQueryRecord PARSER_QUERY_TABLE[] = {
         {Iids::g_ProfileParser, ParserFace::PROFILE_PARSER},
         {Iids::g_ProfileParser2, ParserFace::PROFILE_PARSER2},
         {nullptr, ParserFace::PROFILE_PARSER},
@@ -812,12 +812,12 @@ namespace
     // Retail: 0x065b4860
     Genresult DACOM_API CProfileParserInner::QueryInterface(const char* iid, void** out)
     {
-        for (int index = 0; g_ParserQueryTable[index].InterfaceID != nullptr; ++index)
+        for (int index = 0; PARSER_QUERY_TABLE[index].InterfaceID != nullptr; ++index)
         {
-            if (std::strcmp(g_ParserQueryTable[index].InterfaceID, iid) != 0)
+            if (std::strcmp(PARSER_QUERY_TABLE[index].InterfaceID, iid) != 0)
                 continue;
             IDAComponent* face = nullptr;
-            if (g_ParserQueryTable[index].Face == ParserFace::PROFILE_PARSER)
+            if (PARSER_QUERY_TABLE[index].Face == ParserFace::PROFILE_PARSER)
                 face = static_cast<IProfileParser*>(m_Owner);
             else
                 face = static_cast<IProfileParser2*>(m_Owner);

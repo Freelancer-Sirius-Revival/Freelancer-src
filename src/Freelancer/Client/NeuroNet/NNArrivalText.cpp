@@ -343,7 +343,6 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
 {
     (void)newParent;
 
-    // (-0.45f, 0.24f, 0), 0.95f x 0.06f, 1.4f.
     Vector const captionPosition = {-0.45f, 0.24f, 0.0f};
     m_Caption = CreateTextControl(
         "ArrivalText", "PageHeader", &captionPosition, nullptr, 0.95f,

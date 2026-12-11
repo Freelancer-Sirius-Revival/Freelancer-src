@@ -27,20 +27,20 @@
 namespace
 {
     // CUIScroll's own lazily acquired 3DMathEngine, separate from UIWidgetMathEngine().
-    CI3DMathEngine* g_UIScrollMath = nullptr;
+    CI3DMathEngine* s_UIScrollMath = nullptr;
 
     CI3DMathEngine* UIScrollMath()
     {
-        if (g_UIScrollMath == nullptr)
-            g_UIScrollMath = Acquire3DMathEngine();
-        return g_UIScrollMath;
+        if (s_UIScrollMath == nullptr)
+            s_UIScrollMath = Acquire3DMathEngine();
+        return s_UIScrollMath;
     }
 
     // The one-time UITextures.ini load latch in the ctor.
-    bool g_ScrollShapesLoaded = false;
-    TexShape const* g_ScrollArrowShape = nullptr;
-    TexShape const* g_ScrollTopBottomShape = nullptr;
-    TexShape const* g_ScrollMidShape = nullptr;
+    bool s_ScrollShapesLoaded = false;
+    TexShape const* s_ScrollArrowShape = nullptr;
+    TexShape const* s_ScrollTopBottomShape = nullptr;
+    TexShape const* s_ScrollMidShape = nullptr;
 
     // g_UIShapeDB.Find: the named shape, or a warning and null.
     // Retail: 0x00595730
@@ -107,7 +107,7 @@ namespace
 // Retail: 0x00595400
 void UIScrollClearShapes()
 {
-    if (g_ScrollShapesLoaded)
+    if (s_ScrollShapesLoaded)
         g_UIShapeDB.Clear();
 }
 
@@ -150,13 +150,13 @@ CUIScroll::CUIScroll()
     m_ScrollOffset = {0.0f, 0.0f, 0.0f};
     m_DefaultPage = m_Page;
 
-    if (!g_ScrollShapesLoaded)
+    if (!s_ScrollShapesLoaded)
     {
-        g_ScrollShapesLoaded = true;
+        s_ScrollShapesLoaded = true;
         g_UIShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_DataFileSystem);
-        g_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
-        g_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
-        g_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
+        s_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
+        s_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
+        s_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
     }
 
     unsigned long const idleColor = g_NNPaletteCyan;
@@ -550,7 +550,7 @@ void CUIScroll::BeginDraw()
 // Retail: 0x00596140
 void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
 {
-    Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
+    Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
         if (rect->Hot)
@@ -592,7 +592,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
 // Retail: 0x005962c0
 void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left)
 {
-    Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
+    Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
         if (rect->Hot)
@@ -696,7 +696,7 @@ void CUIScroll::Draw()
         float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
         float const tail = static_cast<float>((double)thumb.x1 - SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollMidShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 0.0f);
         Win3DVertex3f(lead, thumb.y0, 0.0f);
@@ -708,7 +708,7 @@ void CUIScroll::Draw()
         Win3DVertex3f(lead, thumb.y1, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 1.0f);
         Win3DVertex3f(lead, thumb.y0, 0.0f);
@@ -720,7 +720,7 @@ void CUIScroll::Draw()
         Win3DVertex3f(lead, thumb.y1, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.25f);
         Win3DVertex3f(tail, thumb.y0, 0.0f);
@@ -747,7 +747,7 @@ void CUIScroll::Draw()
         float const lead = static_cast<float>((double)thumb.y0 - SCROLL_THUMB_CAP);
         float const tail = static_cast<float>((double)thumb.y1 + SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollMidShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.0f);
         Win3DVertex3f(thumb.x0, lead, 0.0f);
@@ -759,7 +759,7 @@ void CUIScroll::Draw()
         Win3DVertex3f(thumb.x0, tail, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 1.0f);
         Win3DVertex3f(thumb.x0, lead, 0.0f);
@@ -771,7 +771,7 @@ void CUIScroll::Draw()
         Win3DVertex3f(thumb.x0, thumb.y0, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.25f);
         Win3DVertex3f(thumb.x0, thumb.y1, 0.0f);

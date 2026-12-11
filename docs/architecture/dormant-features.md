@@ -211,7 +211,7 @@ Even with data that attaches it, the original shows nothing. Alchemy's mesh appe
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: if \(s_FixEffectMeshName\)
-to: FXMeshPathFormat\(&path, g_FXMeshPathFormat, name\);
+to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
 caption: The mesh factory formats the appearance's mesh name with [Fixes] effect_mesh_name
 :::
 
@@ -330,7 +330,7 @@ These parts are complete in the original and in the decomp, and the decomp has n
 | Faction feelings sent to multiplayer clients | [[IClientImpl::SendServerSetGroupFeelings]] and the packet codecs | Server.dll never calls the sender. |
 | The server's Debug menu with "Crash Me" | [[CFLServerApp::OnDebugCrashMe]] writes through a null pointer | [[CMainFrame::OnCreate]] deletes the sixth menu at start-up. "Debug" and "AI Debugger" have empty handlers. |
 | Create Account and Set Password dialogs of the server | [[CCreateAccountDlg]], [[CSetPasswordDlg]], [[PlayerDB::SetAccountPassword]] | Nothing opens them. The `password` file that `SetAccountPassword` writes into the account folder is read nowhere. |
-| Hiding the whole interface | [[Win3DDrawAll]] returns while `g_DrawSuppressCount` is positive | Nothing writes the counter. `[Hud] hide_key` of `decomp_extended.ini` hides the HUD and the cursor through the option table instead. |
+| Hiding the whole interface | [[Win3DDrawAll]] returns while `s_DrawSuppressCount` is positive | Nothing writes the counter. `[Hud] hide_key` of `decomp_extended.ini` hides the HUD and the cursor through the option table instead. |
 
 ### Unfinished features
 

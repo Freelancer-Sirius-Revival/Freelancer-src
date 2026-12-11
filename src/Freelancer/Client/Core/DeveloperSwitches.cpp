@@ -20,7 +20,7 @@ unsigned char g_DevNavMapZoneOutlines = 0;
 // Helpers local to this file.
 namespace
 {
-    char const g_DeveloperSwitchesSource[] = "DeveloperSwitches.cpp";
+    char const DEVELOPER_SWITCHES_SOURCE[] = "DeveloperSwitches.cpp";
 
     // The value into every descriptor row called Name (index 0x2f has two rows). The descriptor
     // table is read only by LoadStartupConfig's scatter, so setting the value right after the
@@ -51,7 +51,7 @@ namespace
         if (on != 0)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: %s is on\n",
-                  g_DeveloperSwitchesSource, __LINE__, key);
+                  DEVELOPER_SWITCHES_SOURCE, __LINE__, key);
         }
     }
 } // namespace
@@ -103,14 +103,14 @@ void LoadDeveloperSwitches(const char* iniPath)
                 if (applied)
                 {
                     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: option %s is %d\n",
-                          g_DeveloperSwitchesSource, __LINE__, name, value);
+                          DEVELOPER_SWITCHES_SOURCE, __LINE__, name, value);
                 }
                 else
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Developer: option \"%s\" ignored: no option of "
                           "that name, or no value\n",
-                          g_DeveloperSwitchesSource, __LINE__, name);
+                          DEVELOPER_SWITCHES_SOURCE, __LINE__, name);
                 }
             }
             // allow_multiple_instances and missions_cannot_fail have their own readers.

@@ -42,7 +42,7 @@ namespace
 {
     // Default 1; forces point filtering (D3DTSS_MAGFILTER / D3DTSS_MINFILTER) in the overlay
     // prep.
-    unsigned char g_UIOverlayForceTss = 1;
+    unsigned char s_UIOverlayForceTss = 1;
 
     IRenderPipeline* GetPipe()
     {
@@ -58,13 +58,13 @@ namespace
         int State;
         int Value;
     };
-    ImmedStatePair const g_ImmedRsOn[] = {
+    ImmedStatePair const IMMED_RS_ON[] = {
         {D3DRS_COLORVERTEX, TRUE}, {D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1}, {0, 0}};
-    ImmedStatePair const g_ImmedRsOff[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
-    ImmedStatePair const g_ImmedTss[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
+    ImmedStatePair const IMMED_RS_OFF[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
+    ImmedStatePair const IMMED_TSS[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
     // The handle the flush passes for "the pipeline's current buffer".
-    void* const g_ImmedCurrentBuffer = reinterpret_cast<void*>((intptr_t)(-1));
+    void* const IMMED_CURRENT_BUFFER = reinterpret_cast<void*>((intptr_t)(-1));
 
     // Reads a render state and sets it to 0; writes it back when it goes out of scope.
     struct ImmedStateSaver
@@ -131,24 +131,24 @@ void ImmedBatcher::Flush()
     desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     desc.SrcCount = (unsigned int)m_VertCount;
 
-    for (ImmedStatePair const* pair = g_ImmedRsOn; pair->State != 0; ++pair)
+    for (ImmedStatePair const* pair = IMMED_RS_ON; pair->State != 0; ++pair)
         DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     {
         ImmedStateSaver lightingSaver(D3DRS_LIGHTING);
-        for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
+        for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(0, pair->State, pair->Value);
-        for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
+        for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(1, pair->State, pair->Value);
 
         // The first non-zero result skips the rest; the draw's own result is not read.
         unsigned int vbOffset = 0;
         unsigned int ibOffset = 0;
-        if (m_VB->CopyVertices(g_ImmedCurrentBuffer, &vbOffset, &desc, 0,
+        if (m_VB->CopyVertices(IMMED_CURRENT_BUFFER, &vbOffset, &desc, 0,
                                (unsigned int)m_VertCount) == 0 &&
-            m_IB->CopyIndices(g_ImmedCurrentBuffer, &ibOffset, m_IndexBase,
+            m_IB->CopyIndices(IMMED_CURRENT_BUFFER, &ibOffset, m_IndexBase,
                               (unsigned int)m_IndexCount) == 0 &&
-            m_VB->SelectVB(g_ImmedCurrentBuffer) == 0 &&
-            m_IB->SelectIB(g_ImmedCurrentBuffer, vbOffset, 0, 0) == 0)
+            m_VB->SelectVB(IMMED_CURRENT_BUFFER) == 0 &&
+            m_IB->SelectIB(IMMED_CURRENT_BUFFER, vbOffset, 0, 0) == 0)
         {
             m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
                                          (unsigned int)m_VertCount,
@@ -157,7 +157,7 @@ void ImmedBatcher::Flush()
         }
 
         // The perspective again after an ortho flush; the saver restores D3DRS_LIGHTING last.
-        for (ImmedStatePair const* pair = g_ImmedRsOff; pair->State != 0; ++pair)
+        for (ImmedStatePair const* pair = IMMED_RS_OFF; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
         if (m_Ortho != 0)
             Win3DApplyCamera(AsCamera(winCamera));
@@ -320,7 +320,7 @@ void UIOverlayPrepPipeline()
         int savedTss11 = 0;
         pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedTss10);
         pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedTss11);
-        if (g_UIOverlayForceTss != 0)
+        if (s_UIOverlayForceTss != 0)
         {
             pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
             pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);

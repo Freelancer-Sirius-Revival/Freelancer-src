@@ -36,7 +36,7 @@ CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 namespace
 {
     // The viewport calls' source-file argument.
-    char const g_StaticControlCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\StaticControl.cpp";
+    char const STATIC_CONTROL_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\StaticControl.cpp";
 
     // Update's "already at the start angle" threshold.
     float const ANGLE_EPSILON = 9.99999975e-05f;
@@ -47,13 +47,13 @@ namespace
     float const WINDOW_DEPTH = -87.0f;
 
     // The 3DMathEngine this class acquires on first use.
-    CI3DMathEngine* g_StaticMathEngine = nullptr;
+    CI3DMathEngine* s_StaticMathEngine = nullptr;
 
     CI3DMathEngine* StaticMathEngine()
     {
-        if (g_StaticMathEngine == nullptr)
-            g_StaticMathEngine = Acquire3DMathEngine();
-        return g_StaticMathEngine;
+        if (s_StaticMathEngine == nullptr)
+            s_StaticMathEngine = Acquire3DMathEngine();
+        return s_StaticMathEngine;
     }
 
     bool HasInstance(CWinControl const* control)
@@ -486,7 +486,7 @@ void CNNStaticControl::Draw()
         m_Camera.ZNear = sceneCamera->ZNear;
         m_Camera.ZFar = sceneCamera->ZFar;
         m_Camera.SetFovY(WINDOW_FOV_Y);
-        Win3DSetViewport(AsCamera(&m_Camera), g_StaticControlCpp, 0x13d);
+        Win3DSetViewport(AsCamera(&m_Camera), STATIC_CONTROL_CPP, 0x13d);
         Win3DApplyCameraPerspective(AsCamera(&m_Camera));
         viewCamera = &m_Camera;
     }
@@ -543,7 +543,7 @@ void CNNStaticControl::Draw()
     {
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
         Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
-                             savedViewport[3], g_StaticControlCpp, 0x185);
+                             savedViewport[3], STATIC_CONTROL_CPP, 0x185);
         m_MeshHolder.SetPosition(&placed);
     }
     Win3DDisable(WIN3D_DEPTH_TEST);

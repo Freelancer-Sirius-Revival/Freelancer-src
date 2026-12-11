@@ -85,7 +85,7 @@
 // Constants local to this file.
 namespace
 {
-    char const g_GameobjSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
+    char const GAMEOBJ_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
 } // namespace
 
 // Retail: 0x00539bc0
@@ -328,7 +328,7 @@ void CClientGameobj::PostCreateInit()
             char const* const explName = explosionID->GetString();
             char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
-                  g_GameobjSourceFile, 0x85, archName, explName);
+                  GAMEOBJ_SOURCE_FILE, 0x85, archName, explName);
         }
     }
 
@@ -560,7 +560,7 @@ void CClientGameobj::Destroy(int destroyType)
         Explode(nullptr);
         return;
     }
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_GameobjSourceFile, 0x2a4, "Invalid DestroyType!");
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMEOBJ_SOURCE_FILE, 0x2a4, "Invalid DestroyType!");
 }
 
 // Retail: 0x00539cd0

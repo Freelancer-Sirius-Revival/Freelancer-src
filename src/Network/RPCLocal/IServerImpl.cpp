@@ -34,17 +34,17 @@ namespace
     // ============================================================================
     // Global state
     // ============================================================================
-    HMODULE g_ServerDll = nullptr;
-    IServer* g_ServerInterface = nullptr;
-    void* g_ChatServerInterface = nullptr;
+    HMODULE s_ServerDll = nullptr;
+    IServer* s_ServerInterface = nullptr;
+    void* s_ChatServerInterface = nullptr;
     // IServerImpl's own copy of the CDAConnection pointer, written only by
     // Connect and cleared only by Shutdown; read by Update and PushToServer. See
     // Transport.h for the other two copies.
-    RPCConnection* g_ServerConnection = nullptr;
+    RPCConnection* s_ServerConnection = nullptr;
 
     // Our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
     // IServerImpl::Startup needs it for GetModuleFileNameA.
-    HMODULE g_SelfModule = nullptr;
+    HMODULE s_SelfModule = nullptr;
 
     // CDAPacket queueing lives in Transport.cpp: retail's CDAConnection queues packet
     // pointers (std::deque<CDAPacket*>) and never copies packet bytes.
@@ -233,17 +233,17 @@ namespace
     }
 
     // The Server.dll half of IServerImpl::Shutdown: the real IServer::Shutdown, then
-    // FreeLibrary (clearing the HMODULE and the chat server) and g_ServerInterface = 0.
+    // FreeLibrary (clearing the HMODULE and the chat server) and s_ServerInterface = 0.
     void RPCShutdownServerDll() {
-        g_ServerInterface->Shutdown();
+        s_ServerInterface->Shutdown();
 
-        if (g_ServerDll != nullptr) {
-            FreeLibrary(g_ServerDll);
-            g_ServerDll = nullptr;
-            g_ChatServerInterface = nullptr;
+        if (s_ServerDll != nullptr) {
+            FreeLibrary(s_ServerDll);
+            s_ServerDll = nullptr;
+            s_ChatServerInterface = nullptr;
         }
 
-        g_ServerInterface = nullptr;
+        s_ServerInterface = nullptr;
     }
 } // namespace
 
@@ -306,15 +306,15 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     typedef IServer* (*GetServerInterfaceFn)();
     typedef void* (*GetChatServerInterfaceFn)();
 
-    g_ServerDll = LoadLibraryA("server.dll");
-    if (g_ServerDll != nullptr) {
+    s_ServerDll = LoadLibraryA("server.dll");
+    if (s_ServerDll != nullptr) {
         // Neither GetProcAddress result is tested.
         GetServerInterfaceFn getServer =
-            (GetServerInterfaceFn)GetProcAddress(g_ServerDll, "GetServerInterface");
-        g_ServerInterface = getServer();
+            (GetServerInterfaceFn)GetProcAddress(s_ServerDll, "GetServerInterface");
+        s_ServerInterface = getServer();
         GetChatServerInterfaceFn getChat =
-            (GetChatServerInterfaceFn)GetProcAddress(g_ServerDll, "GetChatServerInterface");
-        g_ChatServerInterface = getChat();
+            (GetChatServerInterfaceFn)GetProcAddress(s_ServerDll, "GetChatServerInterface");
+        s_ChatServerInterface = getChat();
     } else {
         // Through DACOM's FDUMP.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
@@ -322,25 +322,25 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     }
 
     // Nothing is freed or cleared on this path.
-    if (g_ServerInterface == nullptr) {
+    if (s_ServerInterface == nullptr) {
         return false;
     }
 
     // A stack copy of the StartupInfo whose ModulePath is replaced with rpclocal.dll's own
     // path: Server.dll is told rpclocal is the loading module; INIPath passes through.
     StartupInfo forwarded = info;
-    GetModuleFileNameA(g_SelfModule, forwarded.ModulePath, 0x104);
+    GetModuleFileNameA(s_SelfModule, forwarded.ModulePath, 0x104);
 
     // A refusal is returned as is: the library stays loaded and both interface pointers
     // stay set.
-    const bool started = g_ServerInterface->Startup(forwarded);
+    const bool started = s_ServerInterface->Startup(forwarded);
     if (!started) {
         return false;
     }
 
     // The copies RPCDispatchToServer reads.
-    g_RealServer = g_ServerInterface;
-    g_RealChatServer = static_cast<IChatServer*>(g_ChatServerInterface);
+    g_RealServer = s_ServerInterface;
+    g_RealChatServer = static_cast<IChatServer*>(s_ChatServerInterface);
 
     // The packet factory singleton, stored whatever it is. Server.dll's Startup has usually
     // created it already through the client proxy's startup, which registers channels 2
@@ -361,7 +361,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
 
 // The whole body is guarded by the connection: with none, Shutdown does nothing (no
 // Server.dll call, no FreeLibrary, no packet factory release). Otherwise: the real
-// IServer::Shutdown, FreeLibrary (clearing the HMODULE and chat server), g_ServerInterface = 0,
+// IServer::Shutdown, FreeLibrary (clearing the HMODULE and chat server), s_ServerInterface = 0,
 // destroy and free the connection, release the packet factory, clear the connected byte.
 //
 // Retail quirk, reproduced: the packet factory's use count is 1 and never raised, so the
@@ -370,7 +370,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
 // proxy's shutdown here (Server.dll's own Shutdown does).
 // Retail: 0x06d8f300
 void IServerImpl::Shutdown() {
-    if (g_ServerConnection == nullptr) {
+    if (s_ServerConnection == nullptr) {
         return;
     }
 
@@ -379,10 +379,10 @@ void IServerImpl::Shutdown() {
     // Only this copy is cleared; g_RPCConnection and the IClient proxy's copy keep the freed
     // pointer, as in retail (see Transport.h). Retail tests the pointer again here; on this
     // path it is never null.
-    if (g_ServerConnection != nullptr) {
-        delete g_ServerConnection;
+    if (s_ServerConnection != nullptr) {
+        delete s_ServerConnection;
     }
-    g_ServerConnection = nullptr;
+    s_ServerConnection = nullptr;
 
     m_PacketFactory->Release();
 
@@ -393,7 +393,7 @@ void IServerImpl::Shutdown() {
 // (which releases each packet), COMMON.DLL WaitForClientRunPermission, then the client pump
 // RPCClientPump; returns 1.
 //
-// g_ServerConnection is read untested, as in retail: Update before Connect faults.
+// s_ServerConnection is read untested, as in retail: Update before Connect faults.
 // freelancer.exe connects in the synchronous sequence after Startup (RunConnectFlow ->
 // RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
 // pointer is re-read for every pop.
@@ -401,10 +401,10 @@ void IServerImpl::Shutdown() {
 int IServerImpl::Update() {
     GiveServerRunPermission();
 
-    CDAPacket* packet = g_ServerConnection->PopClientBound();
+    CDAPacket* packet = s_ServerConnection->PopClientBound();
     while (packet != nullptr) {
         HandlePacket(packet);   // releases the packet
-        packet = g_ServerConnection->PopClientBound();
+        packet = s_ServerConnection->PopClientBound();
     }
 
     WaitForClientRunPermission();
@@ -417,7 +417,7 @@ int IServerImpl::Update() {
 // Forwards straight to the real IServer, no test.
 // Retail: 0x06d8f370
 void IServerImpl::ElapseTime(float dt) {
-    g_ServerInterface->ElapseTime(dt);
+    s_ServerInterface->ElapseTime(dt);
 }
 
 // === Connection swap ===
@@ -438,21 +438,21 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password) {
     // An existing connection is reused, not restarted, and the connected byte left as it
     // was. Otherwise create (RPCCreateConnection) and Start; only START_OK sets the
     // connected byte. Always forwarded to the real IServer.
-    if (g_ServerConnection == nullptr) {
-        g_ServerConnection = RPCCreateConnection();
-        if (g_ServerConnection != nullptr) {
-            if (g_ServerConnection->Start(RPCConnection::MODE_SINGLE_BUFFERED) ==
+    if (s_ServerConnection == nullptr) {
+        s_ServerConnection = RPCCreateConnection();
+        if (s_ServerConnection != nullptr) {
+            if (s_ServerConnection->Start(RPCConnection::MODE_SINGLE_BUFFERED) ==
                 RPCConnection::START_OK) {
                 g_RPCConnected = true;
             }
         }
     }
-    g_ServerInterface->Connect(serverName, password);
+    s_ServerInterface->Connect(serverName, password);
 }
 // Forward, then clear the connected byte. No test.
 // Retail: 0x06d8f3d0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
-    g_ServerInterface->DisConnect(sessionID, type);
+    s_ServerInterface->DisConnect(sessionID, type);
     g_RPCConnected = false;
 }
 // The same shared empty function as SetActiveConnection. A no-op.
@@ -985,8 +985,8 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // silently and never released (leaked); the queue's answer is ignored too.
 // Retail: 0x06d8f460
 void IServerImpl::PushToServer(CDAPacket* packet) {
-    if (g_ServerConnection != nullptr) {
-        g_ServerConnection->PushServerBound(packet);
+    if (s_ServerConnection != nullptr) {
+        s_ServerConnection->PushServerBound(packet);
     }
 }
 
@@ -1102,13 +1102,13 @@ void* __cdecl GetChatClientInterface() {
 // ============================================================================
 // DllMain
 // ============================================================================
-// Only DLL_PROCESS_ATTACH does anything (store our HMODULE in g_SelfModule,
+// Only DLL_PROCESS_ATTACH does anything (store our HMODULE in s_SelfModule,
 // DisableThreadLibraryCalls); returns 1. PROCESS_DETACH is a no-op.
 // Retail: 0x06d8ed90
 BOOL APIENTRY DllMain(HMODULE module, DWORD ulReasonForCall, LPVOID reserved) {
     (void)reserved;
     if (ulReasonForCall == DLL_PROCESS_ATTACH) {
-        g_SelfModule = module;
+        s_SelfModule = module;
         DisableThreadLibraryCalls(module);
     }
     return TRUE;

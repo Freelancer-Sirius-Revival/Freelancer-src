@@ -57,10 +57,10 @@ namespace
     };
 
     // 32 entries, filled per player by UpdateNpcReputations.
-    NpcReputationScanEntry g_NpcReputationScan[32];
+    NpcReputationScanEntry s_NpcReputationScan[32];
 
     // The attitude UpdateNpcReputations sets.
-    float g_NpcAllyHostileAttitude = -0.6f;
+    float s_NpcAllyHostileAttitude = -0.6f;
 
     // The reach of the ally hostility scan around each player ship and between its objects.
     float s_AllyHostilityRange = 5000.0f;
@@ -350,7 +350,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             // Fill the table.
             for (unsigned int index = 0; index < count; ++index)
             {
-                NpcReputationScanEntry& entry = g_NpcReputationScan[index];
+                NpcReputationScanEntry& entry = s_NpcReputationScan[index];
                 entry.Type = 0;
                 entry.Affiliation = NO_AFFILIATION;
                 entry.Reputation = -1;
@@ -424,12 +424,12 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             // Every valid entry's attitude towards every other one.
             for (unsigned int a = 0; a < count; ++a)
             {
-                NpcReputationScanEntry& entryA = g_NpcReputationScan[a];
+                NpcReputationScanEntry& entryA = s_NpcReputationScan[a];
                 if (entryA.Valid == 0 || entryA.SpaceObjID == 0)
                     continue;
                 for (unsigned int b = 0; b < count; ++b)
                 {
-                    NpcReputationScanEntry& entryB = g_NpcReputationScan[b];
+                    NpcReputationScanEntry& entryB = s_NpcReputationScan[b];
                     if (entryB.Valid == 0 || entryB.SpaceObjID == 0)
                         continue;
                     if (a == b)
@@ -444,7 +444,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             // (or B) within s_AllyHostilityRange of B. The attitude tests below keep x87 unordered behaviour.
             for (unsigned int a = 0; a < count; ++a)
             {
-                NpcReputationScanEntry& entryA = g_NpcReputationScan[a];
+                NpcReputationScanEntry& entryA = s_NpcReputationScan[a];
                 if (entryA.Valid == 0 || entryA.SpaceObjID == 0
                     || entryA.Affiliation == NO_AFFILIATION)
                 {
@@ -454,7 +454,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 {
                     if (a == b)
                         continue;
-                    NpcReputationScanEntry& entryB = g_NpcReputationScan[b];
+                    NpcReputationScanEntry& entryB = s_NpcReputationScan[b];
                     if (entryB.Valid == 0 || entryB.SpaceObjID == 0)
                         continue;
                     if (ScanDistance(entryA.Position, entryB.Position) > (double)s_AllyHostilityRange)
@@ -466,7 +466,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                     {
                         if (b == c)
                             continue;
-                        NpcReputationScanEntry& entryC = g_NpcReputationScan[c];
+                        NpcReputationScanEntry& entryC = s_NpcReputationScan[c];
                         if (entryC.Valid == 0 || entryC.SpaceObjID == 0)
                             continue;
                         if (entryB.Player != 0 && entryC.Player != 0)
@@ -519,7 +519,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                                 if (attitudeAC >= s_AllyHostilityImmuneAttitude)
                                     continue;
                                 pub::Reputation::SetAttitude(entryA.Reputation, entryC.Reputation,
-                                                             g_NpcAllyHostileAttitude);
+                                                             s_NpcAllyHostileAttitude);
                                 msg.ObjectID = entryA.SpaceObjID;
                                 msg.OtherID = entryB.SpaceObjID;
                             }
@@ -528,7 +528,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                                 if (attitudeAB >= s_AllyHostilityImmuneAttitude)
                                     continue;
                                 pub::Reputation::SetAttitude(entryA.Reputation, entryB.Reputation,
-                                                             g_NpcAllyHostileAttitude);
+                                                             s_NpcAllyHostileAttitude);
                                 msg.ObjectID = entryA.SpaceObjID;
                                 msg.OtherID = entryC.SpaceObjID;
                             }
@@ -542,7 +542,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             if (!(attitudeAC <= -0.6f))
                                 continue;
                             pub::Reputation::SetAttitude(entryA.Reputation, entryC.Reputation,
-                                                         g_NpcAllyHostileAttitude);
+                                                         s_NpcAllyHostileAttitude);
                             msg.ObjectID = entryA.SpaceObjID;
                             msg.OtherID = entryB.SpaceObjID;
                         }
@@ -553,7 +553,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             if (!(attitudeAB <= -0.6f))
                                 continue;
                             pub::Reputation::SetAttitude(entryA.Reputation, entryB.Reputation,
-                                                         g_NpcAllyHostileAttitude);
+                                                         s_NpcAllyHostileAttitude);
                             msg.ObjectID = entryA.SpaceObjID;
                             msg.OtherID = entryB.SpaceObjID;
                         }

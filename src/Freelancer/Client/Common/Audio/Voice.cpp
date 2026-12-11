@@ -29,14 +29,14 @@
 namespace
 {
     // The source file name the voice loader's FDUMP messages report.
-    char const* const g_VoiceSource = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
+    char const* const VOICE_SOURCE = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
 
     // The profiles by nickname id.
-    std::map<unsigned int, CVoiceProfile> g_VoiceProfiles;
+    std::map<unsigned int, CVoiceProfile> s_VoiceProfiles;
 
     // CVoiceProfile::GetSoundFile formats the message id into this buffer with "0x%X" and
     // returns it; the caller must copy before the next call.
-    char g_VoiceFileScratch[32];
+    char s_VoiceFileScratch[32];
 
     void ReleaseFileSystem(IFileSystem* component)
     {
@@ -113,8 +113,8 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         if (msg == nullptr)
             return "";
         // Unbounded, as in the original (at most "0xFFFFFFFF" -- 11 bytes of the 32).
-        sprintf(g_VoiceFileScratch, "0x%X", msg->m_ID.ID);
-        return g_VoiceFileScratch;
+        sprintf(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
+        return s_VoiceFileScratch;
     }
 
     std::map<unsigned int, std::string>::const_iterator it = m_SoundFiles.find(msgID);
@@ -172,7 +172,7 @@ void CVoiceProfile::ResolveScriptFile()
 int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 {
     // Returns how many profiles the file added.
-    unsigned int const startCount = (unsigned int)g_VoiceProfiles.size();
+    unsigned int const startCount = (unsigned int)s_VoiceProfiles.size();
 
     INIReader reader;
     CVoiceProfile* current = nullptr;
@@ -221,7 +221,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                         {
                             g_Fdump(FDUMP_WARNING,
                                   "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                                  g_VoiceSource, 0x203, local.m_ID.GetString(),
+                                  VOICE_SOURCE, 0x203, local.m_ID.GetString(),
                                   reader.GetNamePtr());
                             reader.LogLink("");
                         }
@@ -231,7 +231,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                 if (extendLength == 0)
                 {
                     std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
-                        g_VoiceProfiles.insert(
+                        s_VoiceProfiles.insert(
                             std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.ID, local));
                     if (inserted.second)
                     {
@@ -247,15 +247,15 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                 {
                     // `extend = <nickname>`: the following [Sound] blocks land in that profile.
                     std::map<unsigned int, CVoiceProfile>::iterator found =
-                        g_VoiceProfiles.find(CreateID(extendName));
-                    current = found != g_VoiceProfiles.end() ? &found->second : nullptr;
+                        s_VoiceProfiles.find(CreateID(extendName));
+                    current = found != s_VoiceProfiles.end() ? &found->second : nullptr;
                 }
             }
             else if (reader.IsHeader("Sound") || reader.IsHeader("VoiceSound"))
             {
                 if (current == nullptr)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_VoiceSource, 0x21f,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", VOICE_SOURCE, 0x21f,
                           "Voice [Sound] listed outside [Voice] block\n");
                     reader.LogLink("");
                 }
@@ -295,7 +295,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                                 g_Fdump(FDUMP_WARNING,
                                       "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
                                       "parameter %s",
-                                      g_VoiceSource, 0x249, current->GetName(),
+                                      VOICE_SOURCE, 0x249, current->GetName(),
                                       reader.GetNamePtr());
                                 reader.LogLink("");
                             }
@@ -306,7 +306,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     {
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
-                              g_VoiceSource, 0x250, current->GetName());
+                              VOICE_SOURCE, 0x250, current->GetName());
                         reader.LogLink("");
                     }
                     else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())
@@ -322,15 +322,15 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 
     reader.Close();
 
-    int const added = (int)g_VoiceProfiles.size() - (int)startCount;
+    int const added = (int)s_VoiceProfiles.size() - (int)startCount;
     return added;
 }
 
 // Retail: 0x00430ab0
 CVoiceProfile* LookupClientVoice(unsigned int voiceID)
 {
-    std::map<unsigned int, CVoiceProfile>::iterator found = g_VoiceProfiles.find(voiceID);
-    if (found == g_VoiceProfiles.end())
+    std::map<unsigned int, CVoiceProfile>::iterator found = s_VoiceProfiles.find(voiceID);
+    if (found == s_VoiceProfiles.end())
         return nullptr;
     return &found->second;
 }
@@ -339,7 +339,7 @@ CVoiceProfile* LookupClientVoice(unsigned int voiceID)
 void ClearClientVoices()
 {
     // WinMain teardown.
-    g_VoiceProfiles.clear();
+    s_VoiceProfiles.clear();
 }
 
 // The "$BGCS_*" context tokens are resolved by CCharacterObject::ResolveBgcsContextToken

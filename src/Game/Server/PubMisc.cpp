@@ -40,7 +40,7 @@
 // Variables local to this file.
 namespace
 {
-    unsigned int g_TimerCount = 0;
+    unsigned int s_TimerCount = 0;
 } // namespace
 
 // A node of the controller timer list.
@@ -60,7 +60,7 @@ struct TimerNode {
 namespace
 {
     // The timer list Server_TimerFiring walks.
-    TimerNode g_TimerListSentinel = { &g_TimerListSentinel, &g_TimerListSentinel, 0, 0, 0, 0.0f };
+    TimerNode s_TimerListSentinel = { &s_TimerListSentinel, &s_TimerListSentinel, 0, 0, 0, 0.0f };
 } // namespace
 
 // The timer list's destructor at exit. The original's head is a heap node that is freed
@@ -68,25 +68,25 @@ namespace
 // Retail: 0x06d5df00
 struct TimerListTeardown {
     ~TimerListTeardown() {
-        TimerNode* cur = g_TimerListSentinel.Next;
-        while (cur != &g_TimerListSentinel) {
+        TimerNode* cur = s_TimerListSentinel.Next;
+        while (cur != &s_TimerListSentinel) {
             TimerNode* node = cur;
             cur = cur->Next;
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             free(node);
-            g_TimerCount--;
+            s_TimerCount--;
         }
-        g_TimerListSentinel.Prev = &g_TimerListSentinel;
-        g_TimerListSentinel.Next = &g_TimerListSentinel;
-        g_TimerCount = 0;
+        s_TimerListSentinel.Prev = &s_TimerListSentinel;
+        s_TimerListSentinel.Next = &s_TimerListSentinel;
+        s_TimerCount = 0;
     }
 };
 
 // Helpers local to this file.
 namespace
 {
-    TimerListTeardown g_TimerListTeardown;
+    TimerListTeardown s_TimerListTeardown;
 
     void TimerListRemove(TimerNode* node) {
         node->Prev->Next = node->Next;
@@ -104,8 +104,8 @@ void Server_TimerFiring(float dt) {
 
     // Every timer loses dt; while fewer than 0x80 are collected, one whose remaining time
     // is below 0.0 is collected.
-    TimerNode* cur = g_TimerListSentinel.Next;
-    while (cur != &g_TimerListSentinel) {
+    TimerNode* cur = s_TimerListSentinel.Next;
+    while (cur != &s_TimerListSentinel) {
         cur->RemainingTime -= dt;
         if (expiredCount < 128 && cur->RemainingTime < 0.0f) {
             expired[expiredCount] = cur;
@@ -117,7 +117,7 @@ void Server_TimerFiring(float dt) {
                 Server_FormatTString256(&text,
                     "%x timers are trying to fire on the same frame.  Only 64 will fire now.  "
                     "The next ones will fire on the next frame.",
-                    g_TimerCount);
+                    s_TimerCount);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                       "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c, text.Data);
             }
@@ -131,7 +131,7 @@ void Server_TimerFiring(float dt) {
         Server_ControllerDispatch(timer->TargetController, pub::Controller::Message::TIMER_EXPIRED,
                                   &timer->TimerID);
         TimerListRemove(timer);
-        g_TimerCount--;
+        s_TimerCount--;
         free(timer);
     }
 }
@@ -713,8 +713,8 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
     node->TimerID = timerID;
     node->UserData = userData;
     node->RemainingTime = timeout;
-    TimerListInsertBefore(&g_TimerListSentinel, node);
-    g_TimerCount++;
+    TimerListInsertBefore(&s_TimerListSentinel, node);
+    s_TimerCount++;
     return 0;
 }
 

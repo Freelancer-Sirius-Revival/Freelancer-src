@@ -38,15 +38,15 @@ namespace
 
     // Window procedure state.
     //
-    // The WinMain loop's present gate: `if (g_PresentAllowed) TickClientFrame(dt);`.
+    // The WinMain loop's present gate: `if (s_PresentAllowed) TickClientFrame(dt);`.
     // WM_ACTIVATEAPP is its only writer.
-    bool g_PresentAllowed = true;
+    bool s_PresentAllowed = true;
     // "Application is active", latched by OnActivateApp.
-    bool g_AppActive = true;
+    bool s_AppActive = true;
     // Decomp-only, for [Developer] run_when_inactive: frames are drawn while the application is
     // inactive. Set by OnActivateApp for a windowed single-player game with the switch on and
     // for every windowed game with [Display] draw_when_inactive; false otherwise.
-    bool g_DrawWhenInactive = false;
+    bool s_DrawsFramesWhileInactive = false;
     // [Display] draw_when_inactive of decomp_extended.ini: run_when_inactive for every windowed
     // game, single player and multiplayer.
     bool s_DrawWhenInactive = false;
@@ -64,8 +64,8 @@ namespace
     DecompExtended::Registration s_WindowKeysRegistration(WINDOW_KEYS);
     // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
     // arrives before that.
-    bool g_QuitDialogReady = false;
-    bool g_QuitDialogPending = false;
+    bool s_QuitDialogReady = false;
+    bool s_QuitDialogPending = false;
 
     bool IsSinglePlayerSession()
     {
@@ -75,32 +75,32 @@ namespace
 
     void OnActivateApp(bool active)
     {
-        // The gate g_PresentAllowed stays true whenever the app is not a fullscreen
+        // The gate s_PresentAllowed stays true whenever the app is not a fullscreen
         // single-player session (there is nothing to release then). PresentWhenInactive is only
         // ever cleared in the original, so its branch never runs there; the decomp sets it from
         // freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches). In the original
         // that branch keeps the frame loop running, but TryBeginFrame still draws no frame while
-        // g_AppActive is clear.
+        // s_AppActive is clear.
         // [Display] draw_when_inactive acts like the switch for every windowed game.
         const bool fullscreen = g_Display.Fullscreen != 0;
         const bool keepRunning =
             !fullscreen && (g_Display.PresentWhenInactive != 0 || s_DrawWhenInactive);
         if (!IsSinglePlayerSession() || keepRunning)
-            g_PresentAllowed = true;
+            s_PresentAllowed = true;
         else
-            g_PresentAllowed = active;
+            s_PresentAllowed = active;
         // Decomp-only: under the same single-player condition the frames are drawn as well
         // (ClientAppDrawsFrames); with draw_when_inactive in multiplayer too.
-        g_DrawWhenInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
+        s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
         // A fullscreen surface re-activated after it was inactive clears g_RenderPostCreate;
-        // then g_AppActive latches the new state and MouseSetEnabled(active, w, h, hold)
+        // then s_AppActive latches the new state and MouseSetEnabled(active, w, h, hold)
         // takes or releases the mouse. Full screen and the borderless window hold the cursor
         // on the surface; the borderless window also confines the Windows cursor while it is
         // active. Its device stays as it is.
-        if (g_RenderSurfaceFullscreen && !g_AppActive && active)
+        if (g_RenderSurfaceFullscreen && !s_AppActive && active)
             g_RenderPostCreate = false;
-        g_AppActive = active;
+        s_AppActive = active;
         MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
         RenderMgrUpdateCursorClip();
@@ -116,9 +116,9 @@ namespace
             return false;
         if (NNNetworkOperationIsOpen())
             return false;
-        if (!g_QuitDialogReady)
+        if (!s_QuitDialogReady)
         {
-            g_QuitDialogPending = true;
+            s_QuitDialogPending = true;
             return true;
         }
         RequestClientQuitDialog();
@@ -128,27 +128,27 @@ namespace
 
 bool ClientPresentAllowed()
 {
-    return g_PresentAllowed;
+    return s_PresentAllowed;
 }
 
 bool ClientAppIsActive()
 {
-    return g_AppActive;
+    return s_AppActive;
 }
 
 bool ClientAppDrawsFrames()
 {
-    // Decomp-only: g_AppActive, or the run_when_inactive drawing (g_DrawWhenInactive).
-    return g_AppActive || g_DrawWhenInactive;
+    // Decomp-only: s_AppActive, or the run_when_inactive drawing (s_DrawsFramesWhileInactive).
+    return s_AppActive || s_DrawsFramesWhileInactive;
 }
 
 void ClientNoteEngineReady()
 {
     // Inlined in WinMain: the ready flag set, then a pending quit dialog raised.
-    g_QuitDialogReady = true;
-    if (g_QuitDialogPending)
+    s_QuitDialogReady = true;
+    if (s_QuitDialogPending)
     {
-        g_QuitDialogPending = false;
+        s_QuitDialogPending = false;
         RequestClientQuitDialog();
     }
 }
@@ -204,7 +204,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     // Retail has no WM_PAINT case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
         OnActivateApp(wparam == 1);
-        if (!g_AppActive && g_Display.Fullscreen != 0)
+        if (!s_AppActive && g_Display.Fullscreen != 0)
         {
             // Release the device while minimised.
             ReleaseRenderDeviceForDeactivate();

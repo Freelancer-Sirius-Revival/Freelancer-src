@@ -28,10 +28,10 @@
 namespace
 {
     // Zeroed by every sphere / ray query, read nowhere.
-    unsigned g_SpatialQueryStatA = 0;
-    unsigned g_SpatialQueryStatB = 0;
+    unsigned s_SpatialQueryStatA = 0;
+    unsigned s_SpatialQueryStatB = 0;
     // +1 per Add, -1 per Remove, over all partitions; read nowhere.
-    int g_SpatialObjectCount = 0;
+    int s_SpatialObjectCount = 0;
 
     // Retail: 0x062c47a0
     double Dot(Vector const& a, Vector const& b)
@@ -664,7 +664,7 @@ namespace
         }
     }
 
-    SpatialNodeList g_SpatialNodes;
+    SpatialNodeList s_SpatialNodes;
 } // namespace
 
 // ============================================================================
@@ -695,7 +695,7 @@ public:
     // Retail: 0x0632eae0
     virtual void Remove(void*) override
     {
-        --g_SpatialObjectCount;
+        --s_SpatialObjectCount;
     }
 
     // insert(end(), 1, *Entry), then count it.
@@ -703,7 +703,7 @@ public:
     virtual void Add(SpatialEntry const* entry) override
     {
         m_Entries.push_back(*entry);
-        ++g_SpatialObjectCount;
+        ++s_SpatialObjectCount;
     }
 
     // Add for each entry.
@@ -724,8 +724,8 @@ public:
     // Retail: 0x0632ed50
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) override
     {
-        g_SpatialQueryStatB = 0;
-        g_SpatialQueryStatA = 0;
+        s_SpatialQueryStatB = 0;
+        s_SpatialQueryStatA = 0;
         for (size_t index = 0; index < m_Entries.size(); ++index)
         {
             SpatialEntry const& entry = m_Entries[index];
@@ -901,7 +901,7 @@ void CBspPartition::Release()
             FreeNode(m_Root->Children[child]);
         }
     }
-    g_SpatialNodes.Erase(m_Root);
+    s_SpatialNodes.Erase(m_Root);
     m_Root = nullptr;
     m_EntryCount = 0;
 }
@@ -920,7 +920,7 @@ void CBspPartition::FreeNode(SpatialNode* node)
             FreeNode(node->Children[child]);
         }
     }
-    g_SpatialNodes.Erase(node);
+    s_SpatialNodes.Erase(node);
 }
 
 // Retail: 0x0632f060
@@ -967,7 +967,7 @@ void CBspPartition::Remove(void* object)
             break;
         }
     }
-    --g_SpatialObjectCount;
+    --s_SpatialObjectCount;
 }
 
 // Retail: 0x0632f1b0
@@ -1000,7 +1000,7 @@ void CBspPartition::Add(SpatialEntry const* entry)
                 }
                 else
                 {
-                    child = g_SpatialNodes.PushBack();
+                    child = s_SpatialNodes.PushBack();
                     node->Children[side] = child;
                     child->AddEntry(slot);
                     ++m_EntryCount;
@@ -1010,13 +1010,13 @@ void CBspPartition::Add(SpatialEntry const* entry)
             }
             InsertWalk(node, entry);
         }
-        ++g_SpatialObjectCount;
+        ++s_SpatialObjectCount;
         return;
     }
 
     // The first root is a split node on the plane x = 0 (normal (1,0,0) normalised in place,
     // distance (z + y + x) * 0).
-    node = g_SpatialNodes.PushBack();
+    node = s_SpatialNodes.PushBack();
     m_Root = node;
     node->Plane.Normal.x = 1.0f;
     node->Plane.Normal.y = 0.0f;
@@ -1051,7 +1051,7 @@ void CBspPartition::Add(SpatialEntry const* entry)
         }
         InsertWalk(node, entry);
     }
-    ++g_SpatialObjectCount;
+    ++s_SpatialObjectCount;
 }
 
 // Retail: 0x0632fa30
@@ -1064,7 +1064,7 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
         SpatialNode* child = node->Children[side];
         if (child == nullptr)
         {
-            child = g_SpatialNodes.PushBack();
+            child = s_SpatialNodes.PushBack();
             node->Children[side] = child;
             child->AddEntry(*entry);
             ++m_EntryCount;
@@ -1147,7 +1147,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                 }
                 else
                 {
-                    child = g_SpatialNodes.PushBack();
+                    child = s_SpatialNodes.PushBack();
                     node->Children[side] = child;
                     child->AddEntry(slot);
                     ++m_EntryCount;
@@ -1164,7 +1164,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             node = child;
             continue;
         }
-        child = g_SpatialNodes.PushBack();
+        child = s_SpatialNodes.PushBack();
         node->Children[side] = child;
         child->AddEntry(*entry);
         ++m_EntryCount;
@@ -1264,7 +1264,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     {
         return;
     }
-    m_Root = g_SpatialNodes.PushBack();
+    m_Root = s_SpatialNodes.PushBack();
     if (all.size() <= 8)
     {
         for (size_t index = 0; index < all.size(); ++index)
@@ -1285,13 +1285,13 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     }
     if (!beyond.empty())
     {
-        SpatialNode* const child = g_SpatialNodes.PushBack();
+        SpatialNode* const child = s_SpatialNodes.PushBack();
         m_Root->Children[1] = child;
         Build(child, beyond);
     }
     if (!behind.empty())
     {
-        SpatialNode* const child = g_SpatialNodes.PushBack();
+        SpatialNode* const child = s_SpatialNodes.PushBack();
         m_Root->Children[2] = child;
         Build(child, behind);
     }
@@ -1382,7 +1382,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
         }
         else
         {
-            child = g_SpatialNodes.PushBack();
+            child = s_SpatialNodes.PushBack();
             node->Children[side] = child;
             child->AddEntry(entry);
             ++m_EntryCount;
@@ -1390,13 +1390,13 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     }
     if (!beyond.empty())
     {
-        SpatialNode* const child = g_SpatialNodes.PushBack();
+        SpatialNode* const child = s_SpatialNodes.PushBack();
         node->Children[1] = child;
         Build(child, beyond);
     }
     if (!behind.empty())
     {
-        SpatialNode* const child = g_SpatialNodes.PushBack();
+        SpatialNode* const child = s_SpatialNodes.PushBack();
         node->Children[2] = child;
         Build(child, behind);
     }
@@ -1439,8 +1439,8 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
-    g_SpatialQueryStatB = 0;
-    g_SpatialQueryStatA = 0;
+    s_SpatialQueryStatB = 0;
+    s_SpatialQueryStatA = 0;
     SpatialNode* node = m_Root;
     while (node != nullptr)
     {
@@ -1533,8 +1533,8 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
-    g_SpatialQueryStatB = 0;
-    g_SpatialQueryStatA = 0;
+    s_SpatialQueryStatB = 0;
+    s_SpatialQueryStatA = 0;
     SpatialNode* const node = m_Root;
     if (node == nullptr)
     {

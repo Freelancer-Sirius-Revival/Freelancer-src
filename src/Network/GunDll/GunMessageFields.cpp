@@ -18,11 +18,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    const wchar_t g_FormatBlob[] = L"<%hs %hs=\"%hs\"/>";
-    const wchar_t g_FormatListOpen[] = L"<%hs >";
-    const wchar_t g_FormatItemOpen[] = L"<%hs %hs=\"%d\" ";
-    const wchar_t g_FormatNum[] = L"<%hs %hs=\"%d\" />";
-    const char g_EmptyCoded[] = "";
+    const wchar_t FORMAT_BLOB[] = L"<%hs %hs=\"%hs\"/>";
+    const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
+    const wchar_t FORMAT_ITEM_OPEN[] = L"<%hs %hs=\"%d\" ";
+    const wchar_t FORMAT_NUM[] = L"<%hs %hs=\"%d\" />";
+    const char EMPTY_CODED[] = "";
 
     // The writer state the host data visitors share (a local of GunWriteHostItemTable).
     struct WriteContext
@@ -64,7 +64,7 @@ namespace
     {
         (void)node;
         WriteContext* const context = static_cast<WriteContext*>(contextIn);
-        int written = _snwprintf(context->Buffer, context->MaxChars, g_FormatItemOpen, g_GunAttr_Item, g_GunAttr_ItemID,
+        int written = _snwprintf(context->Buffer, context->MaxChars, FORMAT_ITEM_OPEN, g_GunAttr_Item, g_GunAttr_ItemID,
                                  item->ID);
         if (written < 0)
         {
@@ -102,7 +102,7 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
                                const GunBlob* blob)
 {
     HRESULT result = S_OK;
-    const char* coded = g_EmptyCoded;
+    const char* coded = EMPTY_CODED;
     if (blob != nullptr)
     {
         const unsigned long byteCount = blob->Length;
@@ -113,7 +113,7 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
             return result;
         coded = text;
     }
-    *length = _snwprintf(buffer, maxChars, g_FormatBlob, childName, g_GunAttr_Val, coded);
+    *length = _snwprintf(buffer, maxChars, FORMAT_BLOB, childName, g_GunAttr_Val, coded);
     return result;
 }
 
@@ -472,7 +472,7 @@ HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, co
     int total = 0;
     for (unsigned long index = 0; index < count; ++index)
     {
-        const int written = _snwprintf(buffer, maxChars, g_FormatNum, childName, g_GunAttr_Num, numbers[index]);
+        const int written = _snwprintf(buffer, maxChars, FORMAT_NUM, childName, g_GunAttr_Num, numbers[index]);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
         total += written;
@@ -601,7 +601,7 @@ void GunHostData::Free()
 HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                         GunItemList* items)
 {
-    const int written = _snwprintf(buffer, maxChars, g_FormatListOpen, childName);
+    const int written = _snwprintf(buffer, maxChars, FORMAT_LIST_OPEN, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     WriteContext context = {maxChars - written, written, buffer + written};
@@ -622,7 +622,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
 HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                    const GunHostData* hostData)
 {
-    int written = _snwprintf(buffer, maxChars, g_FormatListOpen, childName);
+    int written = _snwprintf(buffer, maxChars, FORMAT_LIST_OPEN, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     wchar_t* out = buffer + written;
@@ -640,7 +640,7 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, g_FormatListOpen, g_GunAttr_Del);
+    written = _snwprintf(out, maxChars, FORMAT_LIST_OPEN, g_GunAttr_Del);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;

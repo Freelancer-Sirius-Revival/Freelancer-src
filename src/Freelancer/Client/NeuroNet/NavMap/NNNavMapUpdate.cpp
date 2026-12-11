@@ -88,8 +88,9 @@ namespace
     // m_NoBestPathText's time on screen.
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
-    char const g_NavMapSpaceObjectsDir[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const g_NavMapSpaceObjectsMat[] =
+    char const NAV_MAP_SPACE_OBJECTS_DIR[] =
+        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
+    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     // The universe / system / waypoint markers' tint (RefreshWaypointItems):
@@ -109,14 +110,14 @@ namespace
     {
         item->Mesh.ReleaseWithAnim();
         char path[0x104];
-        strcpy(path, g_NavMapSpaceObjectsDir);
+        strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
         strcat(path, name);
         strcat(path, ".3db");
         char fullPath[0x104];
         GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
         if (_access(fullPath, 0) == -1)
             return;
-        item->Mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
+        item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
     }
 
     // The hover tip Update feeds (four times there): the cursor's

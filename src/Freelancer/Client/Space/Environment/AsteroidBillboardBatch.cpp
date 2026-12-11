@@ -30,7 +30,7 @@
 // Helpers local to this file.
 namespace
 {
-    char const g_SpaceTerrainRenderCompCpp[] =
+    char const SPACE_TERRAIN_RENDER_COMP_CPP[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
 
     // The length of the side offset added to forward, and the wrap term of the light weight
@@ -41,24 +41,24 @@ namespace
     // {state, value} tables, zero-terminated (BillboardApplyRenderStates and
     // ApplyTextureStageStates).
     // Texture stage 0.
-    unsigned const g_Stage0States[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    unsigned const STAGE0_STATES[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE,
                                       0, 0};
     // Texture stage 1.
-    unsigned const g_Stage1States[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    unsigned const STAGE1_STATES[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT,
                                       0, 0};
-    unsigned const g_RenderStatesMaterial[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
+    unsigned const RENDER_STATES_MATERIAL[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
                                               D3DMCS_COLOR1, 0, 0};
-    unsigned const g_RenderStatesOpaque[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned const RENDER_STATES_OPAQUE[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                             D3DRS_ALPHABLENDENABLE, 0, 0, 0};
-    unsigned const g_RenderStatesBlend[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned const RENDER_STATES_BLEND[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                            D3DRS_ALPHABLENDENABLE, 1, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                            D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    unsigned const g_RenderStatesMaterialOff[] = {D3DRS_COLORVERTEX, 0, 0, 0};
-    unsigned const g_RenderStatesRestore[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
+    unsigned const RENDER_STATES_MATERIAL_OFF[] = {D3DRS_COLORVERTEX, 0, 0, 0};
+    unsigned const RENDER_STATES_RESTORE[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
                                              D3DRS_ALPHABLENDENABLE, 0, 0, 0};
 
     // The SetTextureStageState walk AsteroidBillboardBlock::Draw runs (stage 0 and stage 1).
@@ -760,10 +760,10 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     // The shape's frame-0 texture on stage 0, TEXCOORDINDEX 0.
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTextureStageStates(pipe, 0, g_Stage0States);
-    ApplyTextureStageStates(pipe, 1, g_Stage1States);
-    BillboardApplyRenderStates(pipe, g_RenderStatesMaterial);
-    BillboardApplyRenderStates(pipe, g_RenderStatesOpaque);
+    ApplyTextureStageStates(pipe, 0, STAGE0_STATES);
+    ApplyTextureStageStates(pipe, 1, STAGE1_STATES);
+    BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL);
+    BillboardApplyRenderStates(pipe, RENDER_STATES_OPAQUE);
 
     // Three vertices per rock.
     AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
@@ -821,7 +821,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
             {
                 pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
                 pipe->SetRenderState(D3DRS_ALPHAREF, 5);
-                BillboardApplyRenderStates(pipe, g_RenderStatesBlend);
+                BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
                 batch.Reset();
                 int const blendTotal = deferred * 3;
                 if (blendTotal != 0)
@@ -851,7 +851,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                             if (drawn > deferred)
                             {
                                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                      g_SpaceTerrainRenderCompCpp, 0x410,
+                                      SPACE_TERRAIN_RENDER_COMP_CPP, 0x410,
                                       "asteroid billboard render count mistake");
                                 continue;
                             }
@@ -875,8 +875,8 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     pipe->SetRenderState(D3DRS_ALPHAREF, oldAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    BillboardApplyRenderStates(pipe, g_RenderStatesMaterialOff);
-    BillboardApplyRenderStates(pipe, g_RenderStatesRestore);
+    BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL_OFF);
+    BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
 }
 
 Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)

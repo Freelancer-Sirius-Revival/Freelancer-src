@@ -36,13 +36,13 @@ unsigned char g_ScrollControlDragging = 0;
 namespace
 {
     // This file's math engine, acquired on first use.
-    CI3DMathEngine* g_ScrollControlMath = nullptr;
+    CI3DMathEngine* s_ScrollControlMath = nullptr;
 
     CI3DMathEngine* ScrollControlMath()
     {
-        if (g_ScrollControlMath == nullptr)
-            g_ScrollControlMath = Acquire3DMathEngine();
-        return g_ScrollControlMath;
+        if (s_ScrollControlMath == nullptr)
+            s_ScrollControlMath = Acquire3DMathEngine();
+        return s_ScrollControlMath;
     }
 
     // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every caller inlines.

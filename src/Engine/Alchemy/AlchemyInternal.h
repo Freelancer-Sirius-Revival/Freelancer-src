@@ -355,7 +355,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;
         // The node-transform compose: the shared node-base body or a class override (the
         // mesh). The callers, CAlchemy::ComposeNodeTransforms and
-        // PropagateNodeChainTransform, pass (a, &g_NodeWalkXform); the shared body never
+        // PropagateNodeChainTransform, pass (a, &s_NodeWalkXform); the shared body never
         // reads the first argument.
         virtual Genresult DACOM_API ComposeNodeTransform(void* unused,
                                                          const Transform* parent) = 0;

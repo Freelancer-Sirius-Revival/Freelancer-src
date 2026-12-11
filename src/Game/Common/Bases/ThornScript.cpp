@@ -23,7 +23,7 @@
 // Constants local to this file.
 namespace
 {
-    const char g_ThornScriptSource[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
+    const char THORN_SCRIPT_SOURCE[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
 } // namespace
 
 // No null test on anything.
@@ -76,7 +76,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
     if (path == nullptr || path[0] == '\0')
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ThornScriptSource, 0x18,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", THORN_SCRIPT_SOURCE, 0x18,
               "Skipping null script filename...\n");
         return nullptr;
     }
@@ -111,7 +111,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
         return engine;
     }
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load script file %s\n", g_ThornScriptSource, 0x30,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load script file %s\n", THORN_SCRIPT_SOURCE, 0x30,
           path);
     engine->Release();
     return nullptr;

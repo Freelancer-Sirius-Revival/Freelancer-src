@@ -25,20 +25,20 @@ static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10 && sizeof(SYSTEM_LOOK
 namespace
 {
     // With the original's initial values.
-    unsigned int g_PoolCapacity = 0x200;
-    unsigned int g_PoolIndex = 0x4000;
-    unsigned int g_PlatformNt = 1;
+    unsigned int s_PoolCapacity = 0x200;
+    unsigned int s_PoolIndex = 0x4000;
+    unsigned int s_PlatformNt = 1;
 
-    // g_RngSeed is the 0x50-byte seed; g_Rc4Box is an RC4 box with its two indices in the
+    // s_RngSeed is the 0x50-byte seed; s_Rc4Box is an RC4 box with its two indices in the
     // last two bytes.
-    unsigned int g_UserNameLength = 0;
-    unsigned char g_RngSeed[0x50];
-    unsigned char g_Rc4Box[0x102];
+    unsigned int s_UserNameLength = 0;
+    unsigned char s_RngSeed[0x50];
+    unsigned char s_Rc4Box[0x102];
 
-    unsigned int g_ComputerNameLength = 0;
-    RngState g_RngState;
-    unsigned char g_ComputerName[0x10];
-    unsigned char g_UserName[0x101];
+    unsigned int s_ComputerNameLength = 0;
+    RngState s_RngState;
+    unsigned char s_ComputerName[0x10];
+    unsigned char s_UserName[0x101];
 } // namespace
 
 typedef long (__stdcall* NtQuerySystemInformationFn)(unsigned int classValue, void* buffer, unsigned int length, unsigned int* returned);
@@ -50,14 +50,14 @@ typedef long (__stdcall* GetMessageTimeFn)();
 // Variables local to this file.
 namespace
 {
-    NtQuerySystemInformationFn g_NtQuerySystemInformation = 0;
-    NtOpenFileFn g_NtOpenFile = 0;
-    RtlInitUnicodeStringFn g_RtlInitUnicodeString = 0;
-    GetCursorPosFn g_GetCursorPos = 0;
-    GetMessageTimeFn g_GetMessageTime = 0;
+    NtQuerySystemInformationFn s_NtQuerySystemInformation = 0;
+    NtOpenFileFn s_NtOpenFile = 0;
+    RtlInitUnicodeStringFn s_RtlInitUnicodeString = 0;
+    GetCursorPosFn s_GetCursorPos = 0;
+    GetMessageTimeFn s_GetMessageTime = 0;
 
-    unsigned int g_RngReady = 0;
-    unsigned int g_PlatformReady = 0;
+    unsigned int s_RngReady = 0;
+    unsigned int s_PlatformReady = 0;
 } // namespace
 
 // The request FillRngBuffer takes. Magic is 0x10.
@@ -133,7 +133,7 @@ namespace
         {
             return false;
         }
-        status = g_NtQuerySystemInformation(classValue, cursor, want, &returned);
+        status = s_NtQuerySystemInformation(classValue, cursor, want, &returned);
         if (status < 0)
         {
             return true;
@@ -147,9 +147,9 @@ namespace
     {
         OSVERSIONINFOA version;
         HMODULE module;
-        if (g_PlatformReady != 0)
+        if (s_PlatformReady != 0)
         {
-            return g_PlatformNt;
+            return s_PlatformNt;
         }
         std::memset(&version, 0, sizeof(version));
         version.dwOSVersionInfoSize = sizeof(version);
@@ -158,24 +158,24 @@ namespace
         {
             if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
             {
-                g_PlatformNt = 1;
+                s_PlatformNt = 1;
             }
             else
             {
-                g_PlatformNt = 0;
+                s_PlatformNt = 0;
             }
-            if (g_PlatformNt != 0)
+            if (s_PlatformNt != 0)
             {
                 module = GetModuleHandleW(L"ntdll.dll");
                 if (module != 0)
                 {
-                    g_NtQuerySystemInformation = reinterpret_cast<NtQuerySystemInformationFn>(GetProcAddress(module, "NtQuerySystemInformation"));
-                    if (g_NtQuerySystemInformation != 0)
+                    s_NtQuerySystemInformation = reinterpret_cast<NtQuerySystemInformationFn>(GetProcAddress(module, "NtQuerySystemInformation"));
+                    if (s_NtQuerySystemInformation != 0)
                     {
-                        g_PoolCapacity = 0x4000;
+                        s_PoolCapacity = 0x4000;
                     }
-                    g_NtOpenFile = reinterpret_cast<NtOpenFileFn>(GetProcAddress(module, "NtOpenFile"));
-                    g_RtlInitUnicodeString = reinterpret_cast<RtlInitUnicodeStringFn>(GetProcAddress(module, "RtlInitUnicodeString"));
+                    s_NtOpenFile = reinterpret_cast<NtOpenFileFn>(GetProcAddress(module, "NtOpenFile"));
+                    s_RtlInitUnicodeString = reinterpret_cast<RtlInitUnicodeStringFn>(GetProcAddress(module, "RtlInitUnicodeString"));
                 }
             }
             else
@@ -183,13 +183,13 @@ namespace
                 module = LoadLibraryA("user32.dll");
                 if (module != 0)
                 {
-                    g_GetCursorPos = reinterpret_cast<GetCursorPosFn>(GetProcAddress(module, "GetCursorPos"));
-                    g_GetMessageTime = reinterpret_cast<GetMessageTimeFn>(GetProcAddress(module, "GetMessageTime"));
+                    s_GetCursorPos = reinterpret_cast<GetCursorPosFn>(GetProcAddress(module, "GetCursorPos"));
+                    s_GetMessageTime = reinterpret_cast<GetMessageTimeFn>(GetProcAddress(module, "GetMessageTime"));
                 }
             }
         }
-        g_PlatformReady = 1;
-        return g_PlatformNt;
+        s_PlatformReady = 1;
+        return s_PlatformNt;
     }
 
     // Opens \Device\KsecDD and issues IOCTL 0x390008.
@@ -203,18 +203,18 @@ namespace
         void* handle;
         long status;
         int control;
-        if (QueryRngPlatform() == 0 || g_NtOpenFile == 0 || g_RtlInitUnicodeString == 0)
+        if (QueryRngPlatform() == 0 || s_NtOpenFile == 0 || s_RtlInitUnicodeString == 0)
         {
             return 0;
         }
-        g_RtlInitUnicodeString(&name, L"\\Device\\KsecDD");
+        s_RtlInitUnicodeString(&name, L"\\Device\\KsecDD");
         attributes.Length = 0x18;
         attributes.RootDirectory = 0;
         attributes.ObjectName = &name;
         attributes.Attributes = 0x40;
         attributes.SecurityDescriptor = 0;
         attributes.SecurityQualityOfService = 0;
-        status = g_NtOpenFile(&handle, 0x100001u, &attributes, ioStatus, 7u, 0x10u);
+        status = s_NtOpenFile(&handle, 0x100001u, &attributes, ioStatus, 7u, 0x10u);
         if (status < 0)
         {
             return 0;
@@ -300,42 +300,42 @@ namespace
         {
             return remaining;
         }
-        if (g_ComputerNameLength == 0)
+        if (s_ComputerNameLength == 0)
         {
             nameSize = 0x10;
-            if (GetComputerNameA(reinterpret_cast<LPSTR>(g_ComputerName), reinterpret_cast<LPDWORD>(&nameSize)) != 0)
+            if (GetComputerNameA(reinterpret_cast<LPSTR>(s_ComputerName), reinterpret_cast<LPDWORD>(&nameSize)) != 0)
             {
-                g_ComputerNameLength = nameSize;
+                s_ComputerNameLength = nameSize;
             }
         }
-        if (g_ComputerNameLength != 0)
+        if (s_ComputerNameLength != 0)
         {
-            if (remaining < g_ComputerNameLength)
+            if (remaining < s_ComputerNameLength)
             {
                 return remaining;
             }
-            CopyBytes(cursor, g_ComputerName, g_ComputerNameLength);
-            if (!Commit(cursor, remaining, g_ComputerNameLength))
+            CopyBytes(cursor, s_ComputerName, s_ComputerNameLength);
+            if (!Commit(cursor, remaining, s_ComputerNameLength))
             {
                 return remaining;
             }
         }
-        if (g_UserNameLength == 0)
+        if (s_UserNameLength == 0)
         {
             userSize = 0x101;
-            if (GetUserNameA(reinterpret_cast<LPSTR>(g_UserName), reinterpret_cast<LPDWORD>(&userSize)) != 0)
+            if (GetUserNameA(reinterpret_cast<LPSTR>(s_UserName), reinterpret_cast<LPDWORD>(&userSize)) != 0)
             {
-                g_UserNameLength = userSize - 1;
+                s_UserNameLength = userSize - 1;
             }
         }
-        if (g_UserNameLength != 0)
+        if (s_UserNameLength != 0)
         {
-            if (remaining < g_UserNameLength)
+            if (remaining < s_UserNameLength)
             {
                 return remaining;
             }
-            CopyBytes(cursor, g_UserName, g_UserNameLength);
-            if (!Commit(cursor, remaining, g_UserNameLength))
+            CopyBytes(cursor, s_UserName, s_UserNameLength);
+            if (!Commit(cursor, remaining, s_UserNameLength))
             {
                 return remaining;
             }
@@ -346,7 +346,7 @@ namespace
             {
                 return remaining;
             }
-            g_GetCursorPos(cursor);
+            s_GetCursorPos(cursor);
             if (!Commit(cursor, remaining, 8))
             {
                 return remaining;
@@ -355,7 +355,7 @@ namespace
             {
                 return remaining;
             }
-            *reinterpret_cast<unsigned int*>(cursor) = (unsigned int)g_GetMessageTime();
+            *reinterpret_cast<unsigned int*>(cursor) = (unsigned int)s_GetMessageTime();
             AccountTail(cursor, remaining, 4);
             return remaining;
         }
@@ -371,7 +371,7 @@ namespace
                 return remaining;
             }
         }
-        if (g_NtQuerySystemInformation == 0 || remaining < 0x30)
+        if (s_NtQuerySystemInformation == 0 || remaining < 0x30)
         {
             return remaining;
         }
@@ -392,7 +392,7 @@ namespace
             return remaining;
         }
         returned = remaining;
-        status = g_NtQuerySystemInformation(SystemInterruptInformation, cursor, remaining, &returned);
+        status = s_NtQuerySystemInformation(SystemInterruptInformation, cursor, remaining, &returned);
         if (status >= 0)
         {
             if (!Commit(cursor, remaining, returned))
@@ -401,7 +401,7 @@ namespace
             }
         }
         returned = remaining;
-        status = g_NtQuerySystemInformation(SystemProcessInformation, cursor, remaining, &returned);
+        status = s_NtQuerySystemInformation(SystemProcessInformation, cursor, remaining, &returned);
         if (status < 0)
         {
             return remaining;
@@ -427,12 +427,12 @@ namespace
             return 1;
         }
         remaining = CollectEntropy(scratch, seed, seedLength);
-        Rc4Init(box, 0x50, g_RngSeed);
-        mixed = MixShaBlocks(scratch, 0xE00 - remaining, g_RngSeed);
-        CopyBytes(folded, g_RngSeed, 0x50);
+        Rc4Init(box, 0x50, s_RngSeed);
+        mixed = MixShaBlocks(scratch, 0xE00 - remaining, s_RngSeed);
+        CopyBytes(folded, s_RngSeed, 0x50);
         Rc4Crypt(box, 0x50, folded);
         RngWriteSeed(folded, 0x50);
-        Rc4Init(box, 0x50, g_RngSeed);
+        Rc4Init(box, 0x50, s_RngSeed);
         Rc4Crypt(box, *outputLength, output);
         ZeroBytes(box, 0x102);
         return mixed;
@@ -450,13 +450,13 @@ namespace
         unsigned int chunk = 0x100;
         unsigned char temp[0x100];
         unsigned int available;
-        if (RngStir(&g_RngState, data, *count) == 0)
+        if (RngStir(&s_RngState, data, *count) == 0)
         {
             return 0;
         }
-        if (g_PoolIndex >= g_PoolCapacity)
+        if (s_PoolIndex >= s_PoolCapacity)
         {
-            if (RngQueryBuffer(&g_RngState, &pool, &poolSize) == 0)
+            if (RngQueryBuffer(&s_RngState, &pool, &poolSize) == 0)
             {
                 return 0;
             }
@@ -464,12 +464,12 @@ namespace
             {
                 return 0;
             }
-            Rc4Init(g_Rc4Box, chunk, temp);
-            g_PoolIndex = 0;
+            Rc4Init(s_Rc4Box, chunk, temp);
+            s_PoolIndex = 0;
             ZeroBytes(temp, chunk);
         }
-        available = g_PoolCapacity - g_PoolIndex;
-        if (available > g_PoolCapacity)
+        available = s_PoolCapacity - s_PoolIndex;
+        if (available > s_PoolCapacity)
         {
             *count = 0;
             return 1;
@@ -478,8 +478,8 @@ namespace
         {
             *count = available;
         }
-        Rc4Crypt(g_Rc4Box, *count, data);
-        g_PoolIndex = g_PoolIndex + *count;
+        Rc4Crypt(s_Rc4Box, *count, data);
+        s_PoolIndex = s_PoolIndex + *count;
         return *count;
     }
 
@@ -516,7 +516,7 @@ namespace
         {
             return 1;
         }
-        if (RngQueryBuffer(&g_RngState, &pool, &available) == 0)
+        if (RngQueryBuffer(&s_RngState, &pool, &available) == 0)
         {
             return 1;
         }
@@ -536,15 +536,15 @@ namespace
     // Retail: 0x06accaf0
     int __stdcall StirRngSeed(unsigned int* dataSlot, unsigned int* lengthSlot)
     {
-        if (g_RngReady == 0)
+        if (s_RngReady == 0)
         {
-            RngInitState(&g_RngState, 7, 1, 0);
-            RngReadSeed(g_RngSeed, 0x50);
-            g_RngReady = 1;
+            RngInitState(&s_RngState, 7, 1, 0);
+            RngReadSeed(s_RngSeed, 0x50);
+            s_RngReady = 1;
         }
         if (dataSlot != 0 && lengthSlot != 0 && *lengthSlot != 0)
         {
-            RngStir(&g_RngState, reinterpret_cast<void*>(*dataSlot), *lengthSlot);
+            RngStir(&s_RngState, reinterpret_cast<void*>(*dataSlot), *lengthSlot);
         }
         return 1;
     }

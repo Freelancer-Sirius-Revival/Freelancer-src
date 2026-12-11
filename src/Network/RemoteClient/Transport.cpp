@@ -34,8 +34,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    IServer* g_LocalServer = static_cast<IServer*>(&g_Server);
-    IChatServer* g_LocalChatServer = static_cast<IChatServer*>(&g_Server);
+    IServer* s_LocalServer = static_cast<IServer*>(&g_Server);
+    IChatServer* s_LocalChatServer = static_cast<IChatServer*>(&g_Server);
     // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
     int s_MaxServerPacketSize = 0x19000;
 
@@ -125,17 +125,17 @@ namespace
 
     // The 0x200-byte log buffer starts at byte 1; byte 0 stays zero, so the test for a trailing
     // newline reads a zero byte for an empty message.
-    char g_ServerLogStorage[0x201] = {};
+    char s_ServerLogStorage[0x201] = {};
 
     int __cdecl DefaultServerLog(ErrorCode code, const char* format, ...)
     {
         va_list arguments;
         va_start(arguments, format);
-        char* buffer = g_ServerLogStorage + 1;
+        char* buffer = s_ServerLogStorage + 1;
         _vsnprintf(buffer, 0x200, format, arguments);
         va_end(arguments);
         size_t length = strlen(buffer);
-        if (g_ServerLogStorage[length] != '\n' && length < 0x1ff)
+        if (s_ServerLogStorage[length] != '\n' && length < 0x1ff)
         {
             buffer[length] = '\n';
             buffer[length + 1] = 0;
@@ -144,7 +144,7 @@ namespace
         return 0;
     }
 
-    RemoteClientLogFunction g_ServerLog = &DefaultServerLog;
+    RemoteClientLogFunction s_ServerLog = &DefaultServerLog;
 
     // Not in the original: while one client's message is decoded and handled, the strings it
     // makes Common put into its pool are counted against that client (StringCacheSetSource), for
@@ -273,7 +273,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     m_PacketFactory = RPCGetRemotePacketFactory();
     if (m_PacketFactory == nullptr)
     {
-        g_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
         return false;
     }
     m_Host = CreateRemoteClientHost();
@@ -281,7 +281,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     // hosting.
     if (m_Host == nullptr)
     {
-        g_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
         return false;
     }
     m_Host->SetConnectionSettings(MakeConnectionSettings());
@@ -303,14 +303,14 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
         return true;
     }
 
-    g_ServerLog(ErrorCode{0x100004}, failureMessage);
-    g_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+    s_ServerLog(ErrorCode{0x100004}, failureMessage);
+    s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
     return false;
 }
 
 void CClientImpl::Shutdown()
 {
-    g_ServerLog(ErrorCode{0x100004}, "CShutdown: shutdown remoteclient transmit layer");
+    s_ServerLog(ErrorCode{0x100004}, "CShutdown: shutdown remoteclient transmit layer");
     m_Started = false;
     if (m_PacketFactory != nullptr)
     {
@@ -372,7 +372,7 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
 void SetServerLogFunction(RemoteClientLogFunction function)
 {
     if (function != nullptr)
-        g_ServerLog = function;
+        s_ServerLog = function;
 }
 
 void ForceClientLogout(unsigned int clientID)
@@ -404,12 +404,12 @@ void SetRemoteClientSessionName(const wchar_t* name)
 
 IServer* RemoteClientGetServer()
 {
-    return g_LocalServer;
+    return s_LocalServer;
 }
 
 IChatServer* RemoteClientGetChatServer()
 {
-    return g_LocalChatServer;
+    return s_LocalChatServer;
 }
 
 // Retail: 0x06b39630

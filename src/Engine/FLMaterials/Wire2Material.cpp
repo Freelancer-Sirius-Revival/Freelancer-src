@@ -9,12 +9,12 @@
 // Helpers local to this file.
 namespace
 {
-    const char* const g_Wire2File = "E:\\FL\\Scratch\\Source\\FLMaterials\\WireMaterial2.cpp";
+    const char* const WIRE2_FILE = "E:\\FL\\Scratch\\Source\\FLMaterials\\WireMaterial2.cpp";
 
-    const unsigned long g_Wire2Rs[] = {
+    const unsigned long WIRE2_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long g_Wire2Tss0[] = {
+    const unsigned long WIRE2_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
@@ -56,7 +56,7 @@ Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra
     if (verify != GR_OK)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_Wire2File, 0x78,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", WIRE2_FILE, 0x78,
             FormatFdumpText(message, "failed to verify material %s", m_InstanceName));
     }
     return verify;
@@ -96,9 +96,9 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*Arg*/)
 // Retail: 0x066fc060
 Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*Arg*/)
 {
-    PipelineApplyRsTable(m_Pipeline, g_Wire2Rs);
+    PipelineApplyRsTable(m_Pipeline, WIRE2_RS);
     PipelineSetTextureStageTexture(m_Pipeline, 0, 0);
-    PipelineApplyTssTable(m_Pipeline, 0, g_Wire2Tss0);
+    PipelineApplyTssTable(m_Pipeline, 0, WIRE2_TSS0);
     return GR_OK;
 }
 

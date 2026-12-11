@@ -31,15 +31,15 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_JumpEffectCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
+    char const* const JUMP_EFFECT_CPP = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
 
     // The loaded (or lazily defaulted) JumpShipEffectDesc. Freed by JumpEffectDescsClear at
     // space teardown.
-    JumpShipEffectDesc* g_JumpShipEffectDesc = nullptr;
+    JumpShipEffectDesc* s_JumpShipEffectDesc = nullptr;
 
     // The [JumpGateEffect] records, appended by JumpEffectINILoad and emptied by
     // JumpEffectDescsClear.
-    std::list<JumpEffectDesc> g_JumpEffectDescs;
+    std::list<JumpEffectDesc> s_JumpEffectDescs;
 
     // The camera shake amplitude of a jump.
     float s_JumpShakeAmplitude = 0.015f;
@@ -84,7 +84,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     Solar = inSolar;
     if (inSolar == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0xe3,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0xe3,
               "null solar passed to JumpGateEffect constructor");
     }
 
@@ -93,8 +93,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     IDString wanted = Solar->JumpEffectID;
     if (wanted.IsEmpty())
         wanted.ID = CreateID("jump_effect_default");
-    for (std::list<JumpEffectDesc>::iterator it = g_JumpEffectDescs.begin();
-         it != g_JumpEffectDescs.end(); ++it)
+    for (std::list<JumpEffectDesc>::iterator it = s_JumpEffectDescs.begin();
+         it != s_JumpEffectDescs.end(); ++it)
     {
         if (wanted.ID == it->Nickname.ID)
         {
@@ -104,7 +104,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     }
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", g_JumpEffectCpp, 0xf8,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", JUMP_EFFECT_CPP, 0xf8,
               wanted.GetString());
     }
 
@@ -179,7 +179,7 @@ void JumpGateEffect::Update(float dt)
         // An empty name or a failed start warns.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: jump gate effect number (%d) named (%s) did not create.",
-              g_JumpEffectCpp, 0x12c, ring, effect.GetString());
+              JUMP_EFFECT_CPP, 0x12c, ring, effect.GetString());
     }
 }
 
@@ -194,13 +194,13 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
 {
     // The loaded descriptor when set; otherwise a warning and a default; a failed new stores
     // and returns null.
-    if (g_JumpShipEffectDesc == nullptr)
+    if (s_JumpShipEffectDesc == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0xd5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0xd5,
               "no JumpShipEffectDesc was loaded, creating a default");
-        g_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+        s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
     }
-    return g_JumpShipEffectDesc;
+    return s_JumpShipEffectDesc;
 }
 
 // Retail: 0x005020a0
@@ -213,9 +213,9 @@ void JumpEffectINILoad()
     bool const opened = reader.Open(path, false);
 
     // The previous JumpShipEffectDesc is freed whether or not the file opened.
-    if (g_JumpShipEffectDesc != nullptr)
-        delete g_JumpShipEffectDesc;
-    g_JumpShipEffectDesc = nullptr;
+    if (s_JumpShipEffectDesc != nullptr)
+        delete s_JumpShipEffectDesc;
+    s_JumpShipEffectDesc = nullptr;
 
     // The three per-ring key counts are zeroed ONCE, and the record lives for the whole
     // function: a later [JumpGateEffect] section that omits a key inherits the previous
@@ -331,7 +331,7 @@ void JumpEffectINILoad()
                 }
                 else
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0x84,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0x84,
                           "UNKNOWN jumpeffect parameter");
                 }
             }
@@ -343,39 +343,39 @@ void JumpEffectINILoad()
             record.RingCount = count;
 
             // A plain memberwise copy: the CacheString pointers are shared, not duplicated.
-            g_JumpEffectDescs.push_back(record);
+            s_JumpEffectDescs.push_back(record);
         }
         else if (reader.IsHeader("JumpShipEffect"))
         {
-            if (g_JumpShipEffectDesc != nullptr)
+            if (s_JumpShipEffectDesc != nullptr)
             {
-                delete g_JumpShipEffectDesc;
-                g_JumpShipEffectDesc = nullptr;
+                delete s_JumpShipEffectDesc;
+                s_JumpShipEffectDesc = nullptr;
             }
-            g_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+            s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
 
             // Each key stores with no test of the descriptor; IDs[0] is never written here.
             while (reader.ReadValue())
             {
                 if (reader.IsValue("jump_out_effect"))
                 {
-                    g_JumpShipEffectDesc->IDs[1].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[1].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_in_effect"))
                 {
-                    g_JumpShipEffectDesc->IDs[2].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[2].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_done_effect_player"))
                 {
-                    g_JumpShipEffectDesc->IDs[3].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[3].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_done_effect_nonplayer"))
                 {
-                    g_JumpShipEffectDesc->IDs[4].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[4].ID = CreateID(reader.GetValueString());
                 }
                 else
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0xb1,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0xb1,
                           "UNKNOWN jump ship effect parameter");
                 }
             }
@@ -387,11 +387,11 @@ void JumpEffectINILoad()
 void JumpEffectDescsClear()
 {
     // No record destructor runs: the glow_ring_hp strings are not freed.
-    g_JumpEffectDescs.clear();
-    if (g_JumpShipEffectDesc != nullptr)
+    s_JumpEffectDescs.clear();
+    if (s_JumpShipEffectDesc != nullptr)
     {
-        delete g_JumpShipEffectDesc;
-        g_JumpShipEffectDesc = nullptr;
+        delete s_JumpShipEffectDesc;
+        s_JumpShipEffectDesc = nullptr;
     }
 }
 
@@ -406,7 +406,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     Desc = JumpShipEffectDescGet();
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x1d5,
               "no JumpShipEffect descriptor found");
     }
 
@@ -438,7 +438,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     Desc = JumpShipEffectDescGet();
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x1d5,
               "no JumpShipEffect descriptor found");
     }
 
@@ -489,7 +489,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x181,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x181,
                   "no jump descriptor in JumpGateEffect");
         }
     }
@@ -511,7 +511,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
-              g_JumpEffectCpp, 0x196, arch->JumpOutHP.Value);
+              JUMP_EFFECT_CPP, 0x196, arch->JumpOutHP.Value);
         TransformSetIdentity(GateHardpointFrame);
     }
 
@@ -528,7 +528,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
                 // as a pointer. Here IDString::GetString ("0x" + hex) is passed, as the sound
                 // archetype warnings do.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
-                      g_JumpEffectCpp, 0x1a5, gateDesc->JumpTunnel.GetString());
+                      JUMP_EFFECT_CPP, 0x1a5, gateDesc->JumpTunnel.GetString());
             }
         }
         Tunnel = found;
@@ -630,7 +630,7 @@ void JumpShipEffect::StartJumpOut()
     if (!started)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-              g_JumpEffectCpp, 0x246, TunnelEffect.GetString());
+              JUMP_EFFECT_CPP, 0x246, TunnelEffect.GetString());
     }
 
     TunnelEffectKilled = 0;
@@ -665,7 +665,7 @@ void JumpShipEffect::EnterTunnel()
 
     // As in the original, the warning names the tunnel effect, not the one that failed.
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-          g_JumpEffectCpp, 0x25e, TunnelEffect.GetString());
+          JUMP_EFFECT_CPP, 0x25e, TunnelEffect.GetString());
 }
 
 // Retail: 0x00504470
@@ -690,7 +690,7 @@ void JumpShipEffect::StartJumpIn()
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
-              g_JumpEffectCpp, 0x277, jumpInEffect.GetString());
+              JUMP_EFFECT_CPP, 0x277, jumpInEffect.GetString());
     }
 
     // On every path.
@@ -721,12 +721,12 @@ void JumpShipEffect::FinishJump()
     if (player)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: player jump done effect (%s) did not create.",
-              g_JumpEffectCpp, 0x293, doneEffect.GetString());
+              JUMP_EFFECT_CPP, 0x293, doneEffect.GetString());
     }
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: non-player jump done effect (%s) did not create.",
-              g_JumpEffectCpp, 0x28b, doneEffect.GetString());
+              JUMP_EFFECT_CPP, 0x28b, doneEffect.GetString());
     }
 }
 

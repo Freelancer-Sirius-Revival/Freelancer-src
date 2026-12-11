@@ -18,36 +18,36 @@
 // Helpers local to this file.
 namespace
 {
-    HANDLE g_StopEvent = nullptr;       // set by the console handler
-    HANDLE g_StoppedEvent = nullptr;    // set when the shutdown is complete
+    HANDLE s_StopEvent = nullptr;       // set by the console handler
+    HANDLE s_StoppedEvent = nullptr;    // set when the shutdown is complete
 
     BOOL WINAPI HandleConsoleControl(DWORD type)
     {
-        SetEvent(g_StopEvent);
+        SetEvent(s_StopEvent);
         // Windows ends the process when the handler returns from these.
         if (type == CTRL_CLOSE_EVENT || type == CTRL_LOGOFF_EVENT || type == CTRL_SHUTDOWN_EVENT)
-            WaitForSingleObject(g_StoppedEvent, 4000);
+            WaitForSingleObject(s_StoppedEvent, 4000);
         return TRUE;
     }
 
     // QuickEdit off while the server runs: a selection in the console window would stop every
     // console write, and with it every thread that logs.
-    HANDLE g_ConsoleInput = INVALID_HANDLE_VALUE;
-    DWORD g_ConsoleInputMode = 0;
-    bool g_ConsoleModeSaved = false;
+    HANDLE s_ConsoleInput = INVALID_HANDLE_VALUE;
+    DWORD s_ConsoleInputMode = 0;
+    bool s_ConsoleModeSaved = false;
 
     void SetConsoleQuickEditOff()
     {
-        g_ConsoleInput = GetStdHandle(STD_INPUT_HANDLE);
-        g_ConsoleModeSaved = GetConsoleMode(g_ConsoleInput, &g_ConsoleInputMode) != FALSE;
-        if (g_ConsoleModeSaved)
-            SetConsoleMode(g_ConsoleInput, (g_ConsoleInputMode & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS);
+        s_ConsoleInput = GetStdHandle(STD_INPUT_HANDLE);
+        s_ConsoleModeSaved = GetConsoleMode(s_ConsoleInput, &s_ConsoleInputMode) != FALSE;
+        if (s_ConsoleModeSaved)
+            SetConsoleMode(s_ConsoleInput, (s_ConsoleInputMode & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS);
     }
 
     void RestoreConsoleMode()
     {
-        if (g_ConsoleModeSaved)
-            SetConsoleMode(g_ConsoleInput, g_ConsoleInputMode);
+        if (s_ConsoleModeSaved)
+            SetConsoleMode(s_ConsoleInput, s_ConsoleInputMode);
     }
 } // namespace
 
@@ -62,8 +62,8 @@ int main(int argCount, char** args)
     LogLine("list server starting");
     LogSettings(settings);
 
-    g_StopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
-    g_StoppedEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    s_StopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    s_StoppedEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     int exitCode = 0;
     {
@@ -80,7 +80,7 @@ int main(int argCount, char** args)
             ListServer server(settings, &transport, &keys);
             SetConsoleCtrlHandler(HandleConsoleControl, TRUE);
             LogLine("ready; Ctrl+C stops the server");
-            const HANDLE handles[2] = {g_StopEvent, transport.GetWakeEvent()};
+            const HANDLE handles[2] = {s_StopEvent, transport.GetWakeEvent()};
             std::vector<TransportEvent> events;
             DWORD lastTick = GetTickCount();
             while (WaitForMultipleObjects(2, handles, FALSE, 250) != WAIT_OBJECT_0)
@@ -111,6 +111,6 @@ int main(int argCount, char** args)
     LogLine("stopped");
     CloseLog();
     RestoreConsoleMode();
-    SetEvent(g_StoppedEvent);
+    SetEvent(s_StoppedEvent);
     return exitCode;
 }

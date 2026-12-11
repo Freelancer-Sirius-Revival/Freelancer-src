@@ -23,12 +23,12 @@
 namespace
 {
     // Source paths used by diagnostics.
-    const char* const g_FdumpFileDeformableMesh =
+    const char* const FDUMP_FILE_DEFORMABLE_MESH =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
 
 
     // The mesh cache: maps CRC32(name) to the mesh. Both kinds of CDeformMesh live in it.
-    std::map<unsigned long, CDeformMesh*> g_MeshCache;
+    std::map<unsigned long, CDeformMesh*> s_MeshCache;
 } // namespace
 
 // Retail: 0x065f26f0
@@ -36,8 +36,8 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
                             unsigned char skinned)
 {
     const unsigned long key = DACOM_CRC::GetCRC32(name);
-    std::map<unsigned long, CDeformMesh*>::iterator found = g_MeshCache.find(key);
-    if (found != g_MeshCache.end())
+    std::map<unsigned long, CDeformMesh*>::iterator found = s_MeshCache.find(key);
+    if (found != s_MeshCache.end())
     {
         CDeformMesh* cached = found->second;
         cached->AddRef();
@@ -77,11 +77,11 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     if (result == nullptr)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableMesh, 0x39,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_MESH, 0x39,
               FormatFdumpText(message, "Deformable: Could not load mesh %s", name));
         return nullptr;
     }
-    g_MeshCache[key] = result;
+    s_MeshCache[key] = result;
     return result;
 }
 
@@ -104,7 +104,7 @@ int CDeformMesh::Release()
     const int remaining = m_RefCount;
     if (remaining > 0)
         return remaining;
-    g_MeshCache.erase(m_NameCRC);
+    s_MeshCache.erase(m_NameCRC);
     delete this;
     return remaining;
 }

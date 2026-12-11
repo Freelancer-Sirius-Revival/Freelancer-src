@@ -31,7 +31,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const g_BriefingWindowMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const BRIEFING_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
     // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
@@ -182,7 +182,7 @@ namespace
         Vector const halfExtents = {0.0f, 0.0f, 0.0f};
         Vector const startYpr = {0.0f, 0.0f, 0.0f};
         static_cast<CNNStaticControl*>(state->m_ParentWindow)
-            ->Init(g_BriefingWindowMesh, &offset, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
+            ->Init(BRIEFING_WINDOW_MESH, &offset, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
                    &startYpr);
         Vector const position = {-0.62f, 0.3f, -1.25f};
         state->m_ParentWindow->SetPosition(&position);
@@ -305,11 +305,11 @@ namespace
     }
 
     // Zero until PreInit runs.
-    CMissionBriefing g_MissionBriefing;
+    CMissionBriefing s_MissionBriefing;
 } // namespace
 
 // Retail: 0x0043d560
 IEnvironment* GetMissionBriefingState()
 {
-    return &g_MissionBriefing;
+    return &s_MissionBriefing;
 }

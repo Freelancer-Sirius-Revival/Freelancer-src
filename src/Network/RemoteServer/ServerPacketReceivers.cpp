@@ -32,8 +32,8 @@
 // Variables local to this file.
 namespace
 {
-    IClient* g_GameClient = static_cast<IClient*>(&g_Client);
-    IChatClient* g_GameChatClient = static_cast<IChatClient*>(&g_Client);
+    IClient* s_GameClient = static_cast<IClient*>(&g_Client);
+    IChatClient* s_GameChatClient = static_cast<IChatClient*>(&g_Client);
 } // namespace
 
 struct CRPCLocalCostumeHint final : public CCostumeHint
@@ -151,7 +151,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO):
             {
-                // HandleCharacterInfo(packet, g_GameClient, 1); `this` is unused by the member, so
+                // HandleCharacterInfo(packet, s_GameClient, 1); `this` is unused by the member, so
                 // the shared body is called directly.
                 RPCServerHandleCharacterInfo(packet, client, 1);
                 break;
@@ -1218,7 +1218,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
 
 void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
 {
-    IClient* client = g_GameClient;
+    IClient* client = s_GameClient;
 
     unsigned int channel = packet->GetChannel();
     unsigned int opcode = packet->GetOpcode();
@@ -1261,7 +1261,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
             {
                 const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-                g_GameChatClient->SendCommonChatMsg(ChatID(1), ChatID(wire->SenderID), wire->DataSize,
+                s_GameChatClient->SendCommonChatMsg(ChatID(1), ChatID(wire->SenderID), wire->DataSize,
                     wire->Data);
                 break;
             }

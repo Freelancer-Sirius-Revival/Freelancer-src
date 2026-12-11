@@ -15,20 +15,20 @@
 // Variables local to this file.
 namespace
 {
-    int g_AsyncRefcount = 0;
+    int s_AsyncRefcount = 0;
 } // namespace
 
 namespace Async
 {
     void __cdecl Startup()
     {
-        ++g_AsyncRefcount;
+        ++s_AsyncRefcount;
     }
 
     // Retail: 0x062fd5e0
     void __cdecl Shutdown()
     {
-        --g_AsyncRefcount;
+        --s_AsyncRefcount;
     }
 
     // Retail: 0x062fd400

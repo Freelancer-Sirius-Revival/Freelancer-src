@@ -29,13 +29,13 @@
 namespace
 {
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_FuseMath = nullptr;
+    CI3DMathEngine* s_FuseMath = nullptr;
 
     CI3DMathEngine* FuseMath()
     {
-        if (g_FuseMath == nullptr)
-            g_FuseMath = Acquire3DMathEngine();
-        return g_FuseMath;
+        if (s_FuseMath == nullptr)
+            s_FuseMath = Acquire3DMathEngine();
+        return s_FuseMath;
     }
 
     // pi/180 as a float.
@@ -47,7 +47,7 @@ namespace
 
     // CStartEffectAction::Trigger's "ROOT" hardpoint name, StringAlloc'd (not temporary) by a
     // static initializer.
-    char* g_FuseRootHardpoint = StringAlloc("ROOT", false);
+    char* s_FuseRootHardpoint = StringAlloc("ROOT", false);
 
     // One pass of the row rotation CStartEffectAction::Read runs for "ori_offset". The angle is
     // in double; its cosine is rounded to float, its sine stays double. For each column:
@@ -521,7 +521,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
             for (;;)
             {
                 StartEffectHardpoint const& entry = m_Hardpoints[index];
-                if (_stricmp(entry.Hardpoint.Value, g_FuseRootHardpoint) == 0)
+                if (_stricmp(entry.Hardpoint.Value, s_FuseRootHardpoint) == 0)
                 {
                     // "ROOT": the host's own index, the entry's frame as the local transform.
                     engineIndex = GetHost()->GetIndex();

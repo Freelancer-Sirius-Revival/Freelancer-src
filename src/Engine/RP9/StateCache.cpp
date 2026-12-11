@@ -18,7 +18,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char g_SrcStateCache[] =
+    const char SRC_STATE_CACHE[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\StateCache.cpp";
 
     // IDirect3DDevice8::GetTextureStageState with a D3D8 type number.
@@ -97,45 +97,45 @@ namespace
     // reverse: the map first (its records hand their indices back to the still-live pool), then
     // the dirty list, then the pool.
     // The free-index pool.
-    std::vector<int> g_LightIndexPool(0x40, 0);
+    std::vector<int> s_LightIndexPool(0x40, 0);
     // Pool entries handed out, and the next never-used D3D index.
-    unsigned int g_LightIndexUsed = 0;
-    unsigned int g_LightIndexNext = 0;
+    unsigned int s_LightIndexUsed = 0;
+    unsigned int s_LightIndexNext = 0;
     // Records queued for the next flush.
-    std::vector<Rp9LightRecord*> g_DirtyLights;
+    std::vector<Rp9LightRecord*> s_DirtyLights;
     // map<handle, record> (keys compared unsigned).
-    std::map<unsigned long, Rp9LightRecord> g_LightRecords;
+    std::map<unsigned long, Rp9LightRecord> s_LightRecords;
 
     // Take an index from the pool, growing it by 0x10 (with a warning) when full.
     // Retail: 0x06d2c553
     int LightIndexAlloc()
     {
-        const unsigned int size = (unsigned int)(g_LightIndexPool.size());
-        if (g_LightIndexUsed >= size)
+        const unsigned int size = (unsigned int)(s_LightIndexPool.size());
+        if (s_LightIndexUsed >= size)
         {
             const unsigned int newSize = size + 0x10;
-            g_LightIndexPool.resize(newSize, 0);
+            s_LightIndexPool.resize(newSize, 0);
             char text[0x2000];
             _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
                       (int)newSize);
             text[sizeof(text) - 1] = '\0';
-            Rp9Fdump(FDUMP_WARNING, 0x7c, "WARNING", text, g_SrcStateCache);
+            Rp9Fdump(FDUMP_WARNING, 0x7c, "WARNING", text, SRC_STATE_CACHE);
         }
-        if (g_LightIndexUsed >= g_LightIndexNext)
+        if (s_LightIndexUsed >= s_LightIndexNext)
         {
-            g_LightIndexPool[g_LightIndexUsed] = (int)g_LightIndexNext;
-            ++g_LightIndexNext;
+            s_LightIndexPool[s_LightIndexUsed] = (int)s_LightIndexNext;
+            ++s_LightIndexNext;
         }
-        const int index = g_LightIndexPool[g_LightIndexUsed];
-        ++g_LightIndexUsed;
+        const int index = s_LightIndexPool[s_LightIndexUsed];
+        ++s_LightIndexUsed;
         return index;
     }
 
     // Retail: 0x06d2c7a2
     void LightIndexFree(int index)
     {
-        --g_LightIndexUsed;
-        g_LightIndexPool[g_LightIndexUsed] = index;
+        --s_LightIndexUsed;
+        s_LightIndexPool[s_LightIndexUsed] = index;
     }
 
     Rp9LightRecord::~Rp9LightRecord()
@@ -147,8 +147,8 @@ namespace
     // The record of a handle, or null.
     Rp9LightRecord* LightFind(unsigned long handle)
     {
-        std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
-        if (it == g_LightRecords.end())
+        std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
+        if (it == s_LightRecords.end())
             return nullptr;
         return &it->second;
     }
@@ -167,9 +167,9 @@ namespace
             if (record->DataDirty == 0)
                 return;
         }
-        const size_t count = g_DirtyLights.size();
-        g_DirtyLights.resize(count + 1, nullptr);
-        g_DirtyLights[count] = record;
+        const size_t count = s_DirtyLights.size();
+        s_DirtyLights.resize(count + 1, nullptr);
+        s_DirtyLights[count] = record;
         record->Generation = manager->GetGeneration();
     }
 } // namespace
@@ -178,7 +178,7 @@ void Rp9LightManager::Initialize()
 {
     m_Generation = 0;
     m_EnabledCount = 0;
-    g_DirtyLights.reserve(0x40);
+    s_DirtyLights.reserve(0x40);
 }
 
 int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
@@ -191,7 +191,7 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     record.D3DIndex = -1;
     record.Data = data;
     std::pair<std::map<unsigned long, Rp9LightRecord>::iterator, bool> result =
-        g_LightRecords.insert(std::pair<unsigned long, Rp9LightRecord>(handle, record));
+        s_LightRecords.insert(std::pair<unsigned long, Rp9LightRecord>(handle, record));
     if (result.second)
     {
         result.first->second.D3DIndex = LightIndexAlloc();
@@ -203,22 +203,22 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
 
 bool Rp9LightManager::Remove(unsigned long handle)
 {
-    std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
-    if (it == g_LightRecords.end())
+    std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
+    if (it == s_LightRecords.end())
         return false;
     Rp9LightRecord* record = &it->second;
-    const int count = (int)(g_DirtyLights.size());
+    const int count = (int)(s_DirtyLights.size());
     for (int index = 0; index < count; ++index)
     {
-        if (g_DirtyLights[index] != record)
+        if (s_DirtyLights[index] != record)
             continue;
 
         if (record->Enabled != 0)
             --m_EnabledCount;
-        g_DirtyLights[index] = nullptr;
+        s_DirtyLights[index] = nullptr;
         break;
     }
-    g_LightRecords.erase(it);
+    s_LightRecords.erase(it);
     return true;
 }
 
@@ -227,7 +227,7 @@ unsigned char Rp9LightManager::GetEnable(unsigned long handle)
     Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
-        Rp9Fdump(FDUMP_NOTICE, 0x14b, "NOTICE", "light not found", g_SrcStateCache);
+        Rp9Fdump(FDUMP_NOTICE, 0x14b, "NOTICE", "light not found", SRC_STATE_CACHE);
         return 0;
     }
     return record->WantEnabled;
@@ -238,7 +238,7 @@ bool Rp9LightManager::Update(unsigned long handle)
     Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
-        Rp9Fdump(FDUMP_NOTICE, 0x157, "NOTICE", "light not found", g_SrcStateCache);
+        Rp9Fdump(FDUMP_NOTICE, 0x157, "NOTICE", "light not found", SRC_STATE_CACHE);
         return false;
     }
     record->DataDirty = 1;
@@ -263,11 +263,11 @@ bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
 
 void Rp9LightManager::Reset()
 {
-    g_DirtyLights.clear();
+    s_DirtyLights.clear();
     m_Generation = 0;
     m_EnabledCount = 0;
-    for (std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.begin();
-         it != g_LightRecords.end(); ++it)
+    for (std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.begin();
+         it != s_LightRecords.end(); ++it)
     {
         Rp9LightRecord* record = &it->second;
         if (record->Data != nullptr)
@@ -283,10 +283,10 @@ void Rp9LightManager::Reset()
 HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 {
     HRESULT result = 0;
-    const int count = (int)(g_DirtyLights.size());
+    const int count = (int)(s_DirtyLights.size());
     for (int index = 0; index < count; ++index)
     {
-        Rp9LightRecord* record = g_DirtyLights[index];
+        Rp9LightRecord* record = s_DirtyLights[index];
         if (record == nullptr)
             continue;
         const unsigned char wasEnabled = record->Enabled;
@@ -314,7 +314,7 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         else
             --m_EnabledCount;
     }
-    g_DirtyLights.clear();
+    s_DirtyLights.clear();
     ++m_Generation;
     return result;
 }
@@ -362,7 +362,7 @@ HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateI
 // Variables local to this file.
 namespace
 {
-    bool g_RsQueueOverflowReported = false;
+    bool s_RsQueueOverflowReported = false;
 } // namespace
 
 // Disabled states ignore requests; the result indicates membership in this generation.
@@ -380,11 +380,11 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
             ++m_DirtyCount;
             entry.Generation = m_Generation;
         }
-        else if (!g_RsQueueOverflowReported)
+        else if (!s_RsQueueOverflowReported)
         {
-            g_RsQueueOverflowReported = true;
+            s_RsQueueOverflowReported = true;
             Rp9Fdump(FDUMP_ERROR, 0x41, "ERROR",
-                     "critical error: too many renderstate requests", g_SrcStateCache);
+                     "critical error: too many renderstate requests", SRC_STATE_CACHE);
         }
     }
     entry.Pending = value;

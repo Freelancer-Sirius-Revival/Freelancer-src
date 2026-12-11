@@ -16,15 +16,14 @@
 namespace
 {
     // Powers of three consumed by FillWindowTable.
-    const unsigned int g_PowersOfThree[8] =
-    {
+    const unsigned int POWERS_OF_THREE[8] = {
         0x00000001u, 0x00000003u, 0x00000009u, 0x0000001Bu,
         0x00000051u, 0x000000F3u, 0x000002D9u, 0x0000088Bu
     };
 
     // Twelve records of 7 dwords. The last record's product loop can write two dwords
     // past them, into the four spare dwords at the end.
-    unsigned int g_WindowTable[12 * 7 + 4];
+    unsigned int s_WindowTable[12 * 7 + 4];
 } // namespace
 
 // Strip leading zero limbs, then scan the top limb. Result is the bit length.
@@ -415,7 +414,7 @@ void __stdcall FillWindowTable(unsigned int width)
     {
         g_MovieGraphCode = 0x2c;
     }
-    unsigned int* record = g_WindowTable;
+    unsigned int* record = s_WindowTable;
     unsigned int step = 1;
     for (;;)
     {
@@ -440,7 +439,7 @@ void __stdcall FillWindowTable(unsigned int width)
         unsigned int power = 0;
         while (factors != 0)
         {
-            record[2 + power] = g_PowersOfThree[power] * product;
+            record[2 + power] = POWERS_OF_THREE[power] * product;
             ++power;
             --factors;
         }
@@ -457,19 +456,19 @@ void __stdcall FillWindowTable(unsigned int width)
 // Retail: 0x06aca860
 unsigned int* __stdcall FindWindowSlot(unsigned int limbCount)
 {
-    if (g_WindowTable[0] == 0)
+    if (s_WindowTable[0] == 0)
     {
         FillWindowTable(0);
     }
     unsigned int* result = 0;
-    unsigned int* cursor = g_WindowTable + (11 * 7);
+    unsigned int* cursor = s_WindowTable + (11 * 7);
     for (;;)
     {
         if (limbCount <= cursor[0])
         {
             result = cursor;
         }
-        if (cursor == g_WindowTable)
+        if (cursor == s_WindowTable)
         {
             break;
         }

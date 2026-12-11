@@ -61,9 +61,9 @@ namespace
     char const RANDOM_ENCOUNTERS_SOURCE[] = "RandomEncounters.cpp";
 
     // The formation nicknames HasFormationLayout has reported.
-    std::set<unsigned int> g_ReportedFormations;
+    std::set<unsigned int> s_ReportedFormations;
     // The lane attack zones SpawnLaneFormation has reported (0 for a lane attack with no zone).
-    std::set<unsigned int> g_ReportedLaneZones;
+    std::set<unsigned int> s_ReportedLaneZones;
 
     // Whether the formation line names a formation that formations.ini defines. A line that
     // names none cannot lay its ships out; it is logged once per nickname.
@@ -71,7 +71,7 @@ namespace
     {
         if (formation.FormationArch != nullptr)
             return true;
-        if (g_ReportedFormations.insert(formation.Nickname.ID).second)
+        if (s_ReportedFormations.insert(formation.Nickname.ID).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Random encounter formation 0x%08x does not exist; the "
@@ -661,7 +661,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     if (segments.empty())
     {
         unsigned int const zoneID = TargetZone != nullptr ? TargetZone->ZoneID : 0;
-        if (g_ReportedLaneZones.insert(zoneID).second)
+        if (s_ReportedLaneZones.insert(zoneID).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Random encounter lane attack at ring 0x%08x: zone 0x%08x "

@@ -79,8 +79,8 @@ namespace
     char const RANDOM_MISSION_SOURCE[] = "RandomMission.cpp";
     // The factions and jump objects already reported by PickObjectiveZone and
     // CollectZonesThroughJumps.
-    std::set<unsigned int> g_ReportedFactionsWithoutProps;
-    std::set<unsigned int> g_ReportedJumpsWithoutSystem;
+    std::set<unsigned int> s_ReportedFactionsWithoutProps;
+    std::set<unsigned int> s_ReportedJumpsWithoutSystem;
 
     // Collects every zone of a system for PickEnemyGroup; the reader is unused.
     struct CRmZoneEnumerator : public pub::System::CZoneEnumerator
@@ -506,7 +506,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         CSystemInfo* target = FindSystemInfo(&jump.GotoSystem);
         if (target == nullptr)
         {
-            if (g_ReportedJumpsWithoutSystem.insert(jump.ObjectID).second)
+            if (s_ReportedJumpsWithoutSystem.insert(jump.ObjectID).second)
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Jump object 0x%08x names goto system 0x%08x, which "
@@ -561,7 +561,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     unsigned int offerGroup = (unsigned int)m_Mission->OfferGroup;
     if (GetFactionProps(&offerGroup) == nullptr)
     {
-        if (g_ReportedFactionsWithoutProps.insert(offerGroup).second)
+        if (s_ReportedFactionsWithoutProps.insert(offerGroup).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: faction_prop.ini has no [FactionProps] for faction "

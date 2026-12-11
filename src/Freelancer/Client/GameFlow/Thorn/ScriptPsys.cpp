@@ -19,7 +19,7 @@
 // Constants local to this file.
 namespace
 {
-    char const* const g_ScriptPsysFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptPsys.cpp";
+    char const* const SCRIPT_PSYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptPsys.cpp";
 } // namespace
 
 // ---------------------------------------------------------------------------------------
@@ -48,7 +48,7 @@ void CThornPsys::BindVisEffect(char const* effectName)
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Thorn_Psys: Failed to find [VisEffect] %s.",
-          g_ScriptPsysFile, 0x4c, effectName);
+          SCRIPT_PSYS_FILE, 0x4c, effectName);
 }
 
 // No script-frame transform.

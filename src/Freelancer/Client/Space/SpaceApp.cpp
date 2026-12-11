@@ -97,17 +97,17 @@ namespace
     // The value the space frame returns -- the next client state, CLIENT_STATE_STAY to stay.
     // The frame zeroes it and raises CLIENT_STATE_MENU from m_LeaveRequested; the space init
     // zeroes it and EnterBaseFromDock stores CLIENT_STATE_DOCKED.
-    ClientState g_SpaceNextState = CLIENT_STATE_STAY;
+    ClientState s_SpaceNextState = CLIENT_STATE_STAY;
 
     // The base a landing ship asked for (SetPendingLandBase). ProcessPendingSystemSwitch reads
     // it (the base recorded, the location cleared, next state CLIENT_STATE_BASE, then zeroed).
-    unsigned g_PendingLandBase = 0;
+    unsigned s_PendingLandBase = 0;
 
     // The system a jumping ship asked for and a flag beside it (SetPendingJumpSystem).
     // ProcessPendingSystemSwitch consumes the system and zeroes both; nothing reads
-    // g_PendingJumpFlag (two writers only).
-    unsigned g_PendingJumpSystem = 0;
-    unsigned g_PendingJumpFlag = 0;
+    // s_PendingJumpFlag (two writers only).
+    unsigned s_PendingJumpSystem = 0;
+    unsigned s_PendingJumpFlag = 0;
 
     // The player's object as a CEqObj through the player ship watcher: the watched IObjRW, its
     // CBase sub-object's object, then the class mask (CLASS_SHIP, or CLASS_EQ_OBJ for any
@@ -658,7 +658,7 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 void SetPendingLandBase(unsigned const* baseID)
 {
     // No null test.
-    g_PendingLandBase = *baseID;
+    s_PendingLandBase = *baseID;
 }
 
 // Retail: 0x0054bc60
@@ -666,15 +666,15 @@ void EnterBaseFromDock(unsigned const* baseID)
 {
     SetPlayerBaseID(*baseID);
     SetPlayerLocationID(0);
-    g_SpaceNextState = CLIENT_STATE_DOCKED;
+    s_SpaceNextState = CLIENT_STATE_DOCKED;
 }
 
 // Retail: 0x00548ed0
 void SetPendingJumpSystem(unsigned const* systemID, bool flag)
 {
     // No null test.
-    g_PendingJumpSystem = *systemID;
-    g_PendingJumpFlag = flag ? 1u : 0u;
+    s_PendingJumpSystem = *systemID;
+    s_PendingJumpFlag = flag ? 1u : 0u;
 }
 
 // Helpers local to this file.
@@ -684,7 +684,7 @@ namespace
     // Retail: 0x0054a940
     void ProcessPendingSystemSwitch()
     {
-        if (g_PendingJumpSystem != 0)
+        if (s_PendingJumpSystem != 0)
         {
             // The player's object when its class has bit 0 set, else null -- used below with no
             // test.
@@ -732,11 +732,11 @@ namespace
             // recorded and entered.
             object->UnmakePhysical();
             StarSysLeave(playerRW);
-            SetPlayerStarSystemID(g_PendingJumpSystem);
-            StarSysEnter(g_PendingJumpSystem);
+            SetPlayerStarSystemID(s_PendingJumpSystem);
+            StarSysEnter(s_PendingJumpSystem);
 
             // Back into the physics in the new system, radius 0.
-            parms.SystemID = g_PendingJumpSystem;
+            parms.SystemID = s_PendingJumpSystem;
             object->RemakePhysical(parms, 0.0f);
 
             // The server is told the switch-out is complete. With the server connection shut down
@@ -745,20 +745,20 @@ namespace
             if (server != nullptr)
                 server->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
 
-            g_PendingJumpFlag = 0;
-            g_PendingJumpSystem = 0;
+            s_PendingJumpFlag = 0;
+            s_PendingJumpSystem = 0;
             return;
         }
 
         // A landing ship's base: next state CLIENT_STATE_BASE (enter the base), and the request
         // consumed.
-        if (g_PendingLandBase == 0)
+        if (s_PendingLandBase == 0)
             return;
 
-        SetPlayerBaseID(g_PendingLandBase);
+        SetPlayerBaseID(s_PendingLandBase);
         SetPlayerLocationID(0);
-        g_SpaceNextState = CLIENT_STATE_BASE;
-        g_PendingLandBase = 0;
+        s_SpaceNextState = CLIENT_STATE_BASE;
+        s_PendingLandBase = 0;
     }
 
     // The head of the space connect (CSpaceApp::Init): loads the jump effect ini and the solar
@@ -831,7 +831,7 @@ bool CSpaceApp::Init(int param)
             SetClientQuitRequested(true);
         else
             g_ServerDisconnected = true;
-        g_SpaceNextState = CLIENT_STATE_STAY;
+        s_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
 
@@ -844,7 +844,7 @@ bool CSpaceApp::Init(int param)
             SetClientQuitRequested(true);
         else
             g_ServerDisconnected = true;
-        g_SpaceNextState = CLIENT_STATE_STAY;
+        s_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
 
@@ -934,19 +934,19 @@ bool CSpaceApp::Init(int param)
 
     // Outside single player (the next state being CLIENT_STATE_STAY, which it always is here)
     // the chat window is shown.
-    g_SpaceNextState = CLIENT_STATE_STAY;
-    if (!SinglePlayer() && g_SpaceNextState == CLIENT_STATE_STAY)
+    s_SpaceNextState = CLIENT_STATE_STAY;
+    if (!SinglePlayer() && s_SpaceNextState == CLIENT_STATE_STAY)
         ChatShowMsgWin(true);
 
     RefreshLoadingProgress();
-    return g_SpaceNextState == CLIENT_STATE_STAY;
+    return s_SpaceNextState == CLIENT_STATE_STAY;
 }
 
 // Retail: 0x0054b000
 int CSpaceApp::Update(float deltaSeconds)
 {
     // The whole in-space frame: simulation, camera, sound, then the render bracket with the
-    // scene drawn through the active camera's DrawScene. Returns g_SpaceNextState, the next
+    // scene drawn through the active camera's DrawScene. Returns s_SpaceNextState, the next
     // client state (CLIENT_STATE_STAY = stay).
 
     // No active camera -> CLIENT_STATE_MENU, leave space.
@@ -956,7 +956,7 @@ int CSpaceApp::Update(float deltaSeconds)
     // The simulation half, skipped while the local server tick is held.
     if (!ShouldSkipLocalServerTick())
     {
-        g_SpaceNextState = CLIENT_STATE_STAY;
+        s_SpaceNextState = CLIENT_STATE_STAY;
 
         // The original calls an empty function with the frame time here. Nothing to do.
 
@@ -1082,7 +1082,7 @@ int CSpaceApp::Update(float deltaSeconds)
     }
 
     if (m_LeaveRequested != 0)
-        g_SpaceNextState = CLIENT_STATE_MENU;
+        s_SpaceNextState = CLIENT_STATE_MENU;
 
     // The present, only when the frame began the scene.
     if (sceneBegun)
@@ -1091,7 +1091,7 @@ int CSpaceApp::Update(float deltaSeconds)
     // The loading screen's timer reset.
     CLoadingScreen::Reset();
 
-    return g_SpaceNextState;
+    return s_SpaceNextState;
 }
 
 // Retail: 0x0054aec0

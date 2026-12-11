@@ -25,7 +25,7 @@
 namespace
 {
     // Set once the multiplayer notice has been accepted.
-    unsigned char g_MultiplayerNoticeAccepted = 0;
+    unsigned char s_MultiplayerNoticeAccepted = 0;
 
     // Whether MULTIPLAYER asks for the online-play notice first ([MainMenu]
     // show_online_notice).
@@ -59,8 +59,8 @@ namespace
 
     // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
     // passes.
-    char const g_IntroSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
-    char g_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
+    char const INTRO_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char s_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
     // A flag the original sets to 1 and never writes: the m_IsNetworkAlive call is always
     // skipped.
@@ -82,7 +82,7 @@ namespace
     float const COLUMN_STEP_Y = 0.0822000017f;
     float const COLUMN_Z = -1.0f;
 
-    CTypeSelect g_TypeSelect;
+    CTypeSelect s_TypeSelect;
 } // namespace
 
 // Button index's slide position for the current m_AnimTime, used by both the slide-in and the
@@ -193,8 +193,8 @@ CTypeSelect::~CTypeSelect()
     if (m_SensApi != nullptr)
     {
         if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(g_IntroSourceFile, 0x17ed, SEVERITY_LEVEL_WARNING,
-                                         g_IntroLastErrorFormat, GetLastError());
+            ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17ed, SEVERITY_LEVEL_WARNING,
+                                         s_IntroLastErrorFormat, GetLastError());
         m_SensApi = nullptr;
     }
     m_IsNetworkAlive = nullptr;
@@ -279,8 +279,8 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
                 if (m_IsNetworkAlive == nullptr)
                 {
                     if (!FreeLibrary(m_SensApi))
-                        ErrorHandler::LogLastError(g_IntroSourceFile, 0x17d9, SEVERITY_LEVEL_WARNING,
-                                                     g_IntroLastErrorFormat, GetLastError());
+                        ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17d9, SEVERITY_LEVEL_WARNING,
+                                                     s_IntroLastErrorFormat, GetLastError());
                     m_IsNetworkAlive = nullptr;
                     m_SensApi = nullptr;
                 }
@@ -311,8 +311,8 @@ void CTypeSelect::Destroy()
     if (m_SensApi != nullptr)
     {
         if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(g_IntroSourceFile, 0x17ed, SEVERITY_LEVEL_WARNING,
-                                         g_IntroLastErrorFormat, GetLastError());
+            ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17ed, SEVERITY_LEVEL_WARNING,
+                                         s_IntroLastErrorFormat, GetLastError());
         m_SensApi = nullptr;
     }
     m_IsNetworkAlive = nullptr;
@@ -438,14 +438,14 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // Multiplayer. Until it has been accepted once, the online-play notice
         // (IDS_MP_ESRB_NOTICE);
         // declined -> true, nothing started, the latch left clear.
-        if (s_ShowOnlineNotice && g_MultiplayerNoticeAccepted == 0)
+        if (s_ShowOnlineNotice && s_MultiplayerNoticeAccepted == 0)
         {
             if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, TEXT_STYLE_PAGE_PROMPT, false, 0, 0))
                 return true;
         }
 
         // LAN / INTERNET choice; each caption is trimmed only when its load succeeds.
-        g_MultiplayerNoticeAccepted = 1;
+        s_MultiplayerNoticeAccepted = 1;
         RenderDisplayList lanCaption;
         RenderDisplayList internetCaption;
         RenderDisplayList question;
@@ -506,5 +506,5 @@ bool CTypeSelect::OnEvent(unsigned msgID)
 
 CTypeSelect& GetTypeSelect()
 {
-    return g_TypeSelect;
+    return s_TypeSelect;
 }

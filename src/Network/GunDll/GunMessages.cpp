@@ -20,15 +20,15 @@
 namespace
 {
     // The spin lock, its owner and the 0xffff-character buffer every message is serialised into.
-    volatile LONG g_SerialLock = 0;
-    DWORD g_SerialOwner = 0;
-    wchar_t g_SerialBuffer[0x10000];
+    volatile LONG s_SerialLock = 0;
+    DWORD s_SerialOwner = 0;
+    wchar_t s_SerialBuffer[0x10000];
 
     const int SERIAL_CHARS = 0xffff;
 
     // Formats of the header attributes in the base classes' open tags.
-    const wchar_t g_FormatCx[] = L"%hs=\"0x%x\" ";
-    const wchar_t g_FormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
+    const wchar_t FORMAT_CX[] = L"%hs=\"0x%x\" ";
+    const wchar_t FORMAT_CX_HR[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
 
     const char* ElementOf(unsigned long type)
     {
@@ -40,8 +40,8 @@ namespace
 // Retail: 0x1001c480
 void GunInitSerialLock()
 {
-    g_SerialLock = 0;
-    g_SerialOwner = 0;
+    s_SerialLock = 0;
+    s_SerialOwner = 0;
 }
 
 // Types and helpers local to this file.
@@ -55,7 +55,7 @@ namespace
         {
             GunInitSerialLock();
         }
-    } g_SerialLockInit;
+    } s_SerialLockInit;
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -116,13 +116,13 @@ HRESULT __stdcall CGunMessage::Render()
     char* utf8 = nullptr;
     int written = 0;
     HRESULT result;
-    while (InterlockedExchange(&g_SerialLock, 1) == 1)
+    while (InterlockedExchange(&s_SerialLock, 1) == 1)
         Sleep(0);
-    g_SerialOwner = GetCurrentThreadId();
+    s_SerialOwner = GetCurrentThreadId();
     if (m_Document != nullptr)
-        result = m_Document->Serialize(g_SerialBuffer, SERIAL_CHARS, &chars);
+        result = m_Document->Serialize(s_SerialBuffer, SERIAL_CHARS, &chars);
     else
-        result = Serialize(g_SerialBuffer, SERIAL_CHARS, &chars);
+        result = Serialize(s_SerialBuffer, SERIAL_CHARS, &chars);
     if (result == GUN_E_BUFFERTOOSMALL)
     {
         result = GUN_E_STRINGTOOLONG;
@@ -130,7 +130,7 @@ HRESULT __stdcall CGunMessage::Render()
     else
     {
         int size = chars * 2;
-        g_SerialBuffer[SERIAL_CHARS] = 0;
+        s_SerialBuffer[SERIAL_CHARS] = 0;
         utf8 = static_cast<char*>(GunAlloc(size));
         if (utf8 == nullptr)
         {
@@ -138,7 +138,7 @@ HRESULT __stdcall CGunMessage::Render()
         }
         else
         {
-            result = GunWideToUTF8(g_SerialBuffer, utf8, size, &written);
+            result = GunWideToUTF8(s_SerialBuffer, utf8, size, &written);
             bool store = true;
             if (result == GUN_E_BUFFERTOOSMALL)
             {
@@ -146,7 +146,7 @@ HRESULT __stdcall CGunMessage::Render()
                 // The original keeps the freed pointer here and frees it again when the next
                 // call fails; that call fails only when memory runs out.
                 utf8 = nullptr;
-                result = GunWideToUTF8Alloc(g_SerialBuffer, &utf8, &written);
+                result = GunWideToUTF8Alloc(s_SerialBuffer, &utf8, &written);
                 if (result < 0)
                     store = false;
                 else
@@ -161,8 +161,8 @@ HRESULT __stdcall CGunMessage::Render()
             }
         }
     }
-    g_SerialOwner = 0;
-    InterlockedExchange(&g_SerialLock, 0);
+    s_SerialOwner = 0;
+    InterlockedExchange(&s_SerialLock, 0);
     if (utf8 != nullptr)
         GunFree(utf8);
     return result;
@@ -279,7 +279,7 @@ HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* nam
     const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
     if (result < 0)
         return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, g_FormatCx, g_GunAttr_Cx, m_Cx);
+    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX, g_GunAttr_Cx, m_Cx);
     if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = written + header;
@@ -334,7 +334,7 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
     const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
     if (result < 0)
         return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, g_FormatCxHr, g_GunAttr_Cx, m_Cx, g_GunAttr_HR, m_HR);
+    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX_HR, g_GunAttr_Cx, m_Cx, g_GunAttr_HR, m_HR);
     if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = written + header;

@@ -16,8 +16,10 @@ namespace
 {
     // The rect and wire RGBA Create sets; both tables hold the same four floats and nothing
     // writes them.
-    float const g_UIShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
-    float const g_UIShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+    float const UI_SHIP_VIEW_RECT_COLOR[4] =
+        {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+    float const UI_SHIP_VIEW_WIRE_COLOR[4] =
+        {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
 } // namespace
 
 CUIShipViewControl::CUIShipViewControl()
@@ -56,8 +58,8 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     SetAttachPosition(&vector);
     SetShowRect(false);
     SetShowWireframe(true);
-    SetRectColor(g_UIShipViewRectColor);
-    SetWireColor(g_UIShipViewWireColor);
+    SetRectColor(UI_SHIP_VIEW_RECT_COLOR);
+    SetWireColor(UI_SHIP_VIEW_WIRE_COLOR);
     return created;
 }
 

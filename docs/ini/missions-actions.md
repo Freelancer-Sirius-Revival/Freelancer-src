@@ -4,7 +4,7 @@ Reference for the 85 actions a `[Trigger]` section can contain. A trigger may ho
 
 ## File location / how it is found
 
-`Act_*` lines are keys inside `[Trigger]` sections of mission script files (see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataINI` relative to the Data path. Key names are matched case-insensitively against the factory table `g_ActFactory` ([MissionScript.cpp:169](../../src/Game/Content/Missions/MissionScript.cpp#L169)); the classes are in [MissionAct.cpp](../../src/Game/Content/Missions/MissionAct.cpp) and [MissionNag.cpp](../../src/Game/Content/Missions/MissionNag.cpp). Actions have no state in save games (a save only records which triggers are active, see [missions-saves.md](missions-saves.md)).
+`Act_*` lines are keys inside `[Trigger]` sections of mission script files (see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataINI` relative to the Data path. Key names are matched case-insensitively against the factory table `ACT_FACTORY` ([MissionScript.cpp:169](../../src/Game/Content/Missions/MissionScript.cpp#L169)); the classes are in [MissionAct.cpp](../../src/Game/Content/Missions/MissionAct.cpp) and [MissionNag.cpp](../../src/Game/Content/Missions/MissionNag.cpp). Actions have no state in save games (a save only records which triggers are active, see [missions-saves.md](missions-saves.md)).
 
 ## Conventions
 

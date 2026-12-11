@@ -13,10 +13,10 @@ int g_MovieSbhCount = 0;
 // Helpers local to this file.
 namespace
 {
-    int g_MovieSbhCapacity = 0;
-    MovieSbhGroup* g_MovieSbhRover = nullptr;
-    MovieSbhGroup* g_MovieSbhDecommit = nullptr;
-    int g_MovieSbhDecommitRegion = 0;
+    int s_MovieSbhCapacity = 0;
+    MovieSbhGroup* s_MovieSbhRover = nullptr;
+    MovieSbhGroup* s_MovieSbhDecommit = nullptr;
+    int s_MovieSbhDecommitRegion = 0;
 
     MovieSbhGroup* MovieSbhGrow();
     int MovieSbhCommit(MovieSbhGroup* group);
@@ -88,11 +88,11 @@ int MovieSbhInit(unsigned int threshold)
     {
         return 0;
     }
-    g_MovieSbhDecommit = nullptr;
+    s_MovieSbhDecommit = nullptr;
     g_MovieSbhCount = 0;
-    g_MovieSbhRover = g_MovieSbhGroups;
+    s_MovieSbhRover = g_MovieSbhGroups;
     g_MovieSbhThreshold = threshold;
-    g_MovieSbhCapacity = 0x10;
+    s_MovieSbhCapacity = 0x10;
     return 1;
 }
 
@@ -103,15 +103,15 @@ namespace
     // Retail: 0x06ad4736
     MovieSbhGroup* MovieSbhGrow()
     {
-        if (g_MovieSbhCount == g_MovieSbhCapacity)
+        if (g_MovieSbhCount == s_MovieSbhCapacity)
         {
-            uint32_t bytes = (uint32_t)((g_MovieSbhCapacity * 5 + 0x50) * 4);
+            uint32_t bytes = (uint32_t)((s_MovieSbhCapacity * 5 + 0x50) * 4);
             void* grown = HeapReAlloc(g_MovieCrtHeap, 0, g_MovieSbhGroups, bytes);
             if (grown == nullptr)
             {
                 return nullptr;
             }
-            g_MovieSbhCapacity = g_MovieSbhCapacity + 0x10;
+            s_MovieSbhCapacity = s_MovieSbhCapacity + 0x10;
             g_MovieSbhGroups = (MovieSbhGroup*)grown;
         }
         MovieSbhGroup* group = g_MovieSbhGroups + g_MovieSbhCount;
@@ -219,14 +219,14 @@ void* MovieSbhAlloc(unsigned int size)
         maskLo = 0;
     }
 
-    MovieSbhGroup* group = g_MovieSbhRover;
+    MovieSbhGroup* group = s_MovieSbhRover;
     while (group < end && (group->BitmapHi & maskHi) == 0 && (group->BitmapLo & maskLo) == 0)
     {
         group = group + 1;
     }
     if (group == end)
     {
-        MovieSbhGroup* rover = g_MovieSbhRover;
+        MovieSbhGroup* rover = s_MovieSbhRover;
         group = g_MovieSbhGroups;
         while (group < rover && (group->BitmapHi & maskHi) == 0 && (group->BitmapLo & maskLo) == 0)
         {
@@ -301,7 +301,7 @@ void* MovieSbhAlloc(unsigned int size)
     {
         newIndex = 0x3F;
     }
-    g_MovieSbhRover = group;
+    s_MovieSbhRover = group;
     if (newIndex != bit)
     {
         if (block[1] == block[2])
@@ -333,9 +333,9 @@ void* MovieSbhAlloc(unsigned int size)
     *(int32_t*)((uint8_t*)user + rounded - 4) = (int32_t)rounded + 1;
     int32_t count = *desc;
     *desc = count + 1;
-    if (count == 0 && group == g_MovieSbhDecommit && region == g_MovieSbhDecommitRegion)
+    if (count == 0 && group == s_MovieSbhDecommit && region == s_MovieSbhDecommitRegion)
     {
-        g_MovieSbhDecommit = nullptr;
+        s_MovieSbhDecommit = nullptr;
     }
     *(int32_t*)header = region;
     return user + 1;
@@ -445,35 +445,35 @@ void MovieSbhFree(MovieSbhGroup* group, void* block)
     if (*desc != 0)
         return;
 
-    if (g_MovieSbhDecommit != nullptr)
+    if (s_MovieSbhDecommit != nullptr)
     {
-        VirtualFree(g_MovieSbhDecommit->Region + g_MovieSbhDecommitRegion * 0x8000, 0x8000, 0x4000);
-        g_MovieSbhDecommit->CommitMap = g_MovieSbhDecommit->CommitMap | MovieSbhMask(g_MovieSbhDecommitRegion);
-        *(uint32_t*)(g_MovieSbhDecommit->Header + 0xC4 + g_MovieSbhDecommitRegion * 4) = 0;
-        uint8_t hiCount = *(g_MovieSbhDecommit->Header + 0x43);
-        *(g_MovieSbhDecommit->Header + 0x43) = (uint8_t)(hiCount - 1);
-        if (*(g_MovieSbhDecommit->Header + 0x43) == 0)
+        VirtualFree(s_MovieSbhDecommit->Region + s_MovieSbhDecommitRegion * 0x8000, 0x8000, 0x4000);
+        s_MovieSbhDecommit->CommitMap = s_MovieSbhDecommit->CommitMap | MovieSbhMask(s_MovieSbhDecommitRegion);
+        *(uint32_t*)(s_MovieSbhDecommit->Header + 0xC4 + s_MovieSbhDecommitRegion * 4) = 0;
+        uint8_t hiCount = *(s_MovieSbhDecommit->Header + 0x43);
+        *(s_MovieSbhDecommit->Header + 0x43) = (uint8_t)(hiCount - 1);
+        if (*(s_MovieSbhDecommit->Header + 0x43) == 0)
         {
-            g_MovieSbhDecommit->BitmapHi = g_MovieSbhDecommit->BitmapHi & 0xFFFFFFFE;
+            s_MovieSbhDecommit->BitmapHi = s_MovieSbhDecommit->BitmapHi & 0xFFFFFFFE;
         }
-        if (g_MovieSbhDecommit->CommitMap == 0xFFFFFFFF)
+        if (s_MovieSbhDecommit->CommitMap == 0xFFFFFFFF)
         {
-            VirtualFree(g_MovieSbhDecommit->Region, 0, 0x8000);
-            HeapFree(g_MovieCrtHeap, 0, g_MovieSbhDecommit->Header);
-            MovieSbhGroup* next = g_MovieSbhDecommit + 1;
+            VirtualFree(s_MovieSbhDecommit->Region, 0, 0x8000);
+            HeapFree(g_MovieCrtHeap, 0, s_MovieSbhDecommit->Header);
+            MovieSbhGroup* next = s_MovieSbhDecommit + 1;
             int tailBytes = (int)((g_MovieSbhGroups + g_MovieSbhCount) - next) * (int)sizeof(MovieSbhGroup);
             if (tailBytes > 0)
             {
-                memmove(g_MovieSbhDecommit, next, (size_t)tailBytes);
+                memmove(s_MovieSbhDecommit, next, (size_t)tailBytes);
             }
             --g_MovieSbhCount;
-            if (g_MovieSbhDecommit < group)
+            if (s_MovieSbhDecommit < group)
             {
                 group = group - 1;
             }
-            g_MovieSbhRover = g_MovieSbhGroups;
+            s_MovieSbhRover = g_MovieSbhGroups;
         }
     }
-    g_MovieSbhDecommit = group;
-    g_MovieSbhDecommitRegion = region;
+    s_MovieSbhDecommit = group;
+    s_MovieSbhDecommitRegion = region;
 }

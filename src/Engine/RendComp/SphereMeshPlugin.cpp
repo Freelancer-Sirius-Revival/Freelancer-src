@@ -306,7 +306,7 @@ namespace
 {
     // A byte the sphere draw reads to skip the atmosphere pass. Nothing in rendcomp.dll writes
     // it and it is not exported, so it stays 0.
-    unsigned char g_SphereNoAtmosphere = 0;
+    unsigned char s_SphereNoAtmosphere = 0;
 
     void SphereFaceRotation(Transform& out, int face, float halfPi)
     {
@@ -1114,7 +1114,7 @@ public:
             }
         }
 
-        if (m_HasAtmosphere == 0 || override != nullptr || g_SphereNoAtmosphere != 0)
+        if (m_HasAtmosphere == 0 || override != nullptr || s_SphereNoAtmosphere != 0)
             return true;
 
         IMaterial* atmosphere = (*walk)->Material;

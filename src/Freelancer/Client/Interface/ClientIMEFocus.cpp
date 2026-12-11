@@ -24,11 +24,11 @@
 // Helpers local to this file.
 namespace
 {
-    IFont* g_ConfirmPlayerFont = nullptr;
-    CClientIMEFocus* g_ClientIMEFocus = nullptr;
+    IFont* s_ConfirmPlayerFont = nullptr;
+    CClientIMEFocus* s_ClientIMEFocus = nullptr;
     // Set at static initialization.
-    unsigned long g_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
-    unsigned long g_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
+    unsigned long s_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
+    unsigned long s_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
 
     // Swaps the font atlas material key; as in the original, outPrev is not tested for null.
     void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
@@ -57,19 +57,19 @@ namespace
 
 IFont* ClientConfirmPlayerFont()
 {
-    if (g_ConfirmPlayerFont == nullptr)
-        g_ConfirmPlayerFont = FindMenuFontImp("ConfirmPlayerText");
-    return g_ConfirmPlayerFont;
+    if (s_ConfirmPlayerFont == nullptr)
+        s_ConfirmPlayerFont = FindMenuFontImp("ConfirmPlayerText");
+    return s_ConfirmPlayerFont;
 }
 
 unsigned long ClientIMEBackgroundKey()
 {
-    return g_IMEBackgroundKey;
+    return s_IMEBackgroundKey;
 }
 
 unsigned long ClientIMETextKey()
 {
-    return g_IMETextKey;
+    return s_IMETextKey;
 }
 
 // Retail: 0x00417790
@@ -106,8 +106,8 @@ void IMEFocusDrawPass()
 
     focus->Draw(nullptr);
 
-    ScreenQuadFlush(DALib::g_Pipeline, g_IMEBackgroundKey);
-    ScreenQuadFlush(DALib::g_Pipeline, g_IMETextKey);
+    ScreenQuadFlush(DALib::g_Pipeline, s_IMEBackgroundKey);
+    ScreenQuadFlush(DALib::g_Pipeline, s_IMETextKey);
 
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
@@ -151,7 +151,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     int const left = x1 - sizeWH[0];
     int const right = x2 - sizeWH[0];
 
-    ScreenQuadSetMaterialKey(g_IMEBackgroundKey);
+    ScreenQuadSetMaterialKey(s_IMEBackgroundKey);
 
     float fx0 = (float)left;
     float fy0 = (float)y1;
@@ -218,7 +218,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     Win3DEnd();
 
     unsigned prevMat = 0;
-    SwapFontAtlasMaterialKey(&prevMat, (unsigned)g_IMETextKey);
+    SwapFontAtlasMaterialKey(&prevMat, (unsigned)s_IMETextKey);
 
     int posX = (int)layout[0].x;
     int posY = (int)layout[0].y;
@@ -250,16 +250,16 @@ IMEFocus* EnsureClientIMEFocus()
     // On a failed load the current singleton is returned. The handle is never freed (the exe
     // also imports the DLL).
     if (LoadLibraryA("ImeUi.dll") == nullptr)
-        return g_ClientIMEFocus;
+        return s_ClientIMEFocus;
 
     CClientIMEFocus* focus = new CClientIMEFocus(g_ClientGlobals.Window);
     // Stored before the check.
-    g_ClientIMEFocus = focus;
+    s_ClientIMEFocus = focus;
 
     if (!focus->IsIMEAvailable())
     {
         delete focus;
-        g_ClientIMEFocus = nullptr;
+        s_ClientIMEFocus = nullptr;
         return nullptr;
     }
     return focus;
@@ -268,7 +268,7 @@ IMEFocus* EnsureClientIMEFocus()
 // Retail: 0x005641d0
 void ReleaseClientIMEFocus()
 {
-    if (g_ClientIMEFocus != nullptr)
-        delete g_ClientIMEFocus;
-    g_ClientIMEFocus = nullptr;
+    if (s_ClientIMEFocus != nullptr)
+        delete s_ClientIMEFocus;
+    s_ClientIMEFocus = nullptr;
 }

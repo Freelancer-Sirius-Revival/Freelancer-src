@@ -40,8 +40,8 @@
 namespace
 {
     // The source paths the FDUMP lines carry.
-    char const g_TradeLaneCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\tradelane.cpp";
-    char const g_IClientSCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
+    char const TRADE_LANE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\tradelane.cpp";
+    char const ICLIENT_S_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
 
     // {head, tail, count} -- the live nodes and the free list.
     struct TlRingList
@@ -53,28 +53,28 @@ namespace
         void Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before);
         void Remove(TradeLaneRingRuntime* node);
     };
-    TlRingList g_TlLiveRings = {nullptr, nullptr, 0};
-    TlRingList g_TlFreeRings = {nullptr, nullptr, 0};
+    TlRingList s_TlLiveRings = {nullptr, nullptr, 0};
+    TlRingList s_TlFreeRings = {nullptr, nullptr, 0};
 
     // TradeLaneRingLaneHardpoint's cache: the HpRightLane and HpLeftLane positions, looked up
     // once. The original also registers the two vectors' (empty) destructors at exit; there is
     // nothing to register here.
-    bool g_TlHPCached = false;
-    Vector g_TlHPRight = {};
-    Vector g_TlHPLeft = {};
+    bool s_TlHPCached = false;
+    Vector s_TlHPRight = {};
+    Vector s_TlHPLeft = {};
 
     // Read by UpdateShips and never written, as in the original, so the travel effect is only
     // ever started by AssignShipToRing / TradeLaneStartCommand.
-    unsigned char g_TlStartTravelOnEnter = 0;
+    unsigned char s_TlStartTravelOnEnter = 0;
 
     // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_TlMath = nullptr;
+    CI3DMathEngine* s_TlMath = nullptr;
 
     CI3DMathEngine* TlMath()
     {
-        if (g_TlMath == nullptr)
-            g_TlMath = Acquire3DMathEngine();
-        return g_TlMath;
+        if (s_TlMath == nullptr)
+            s_TlMath = Acquire3DMathEngine();
+        return s_TlMath;
     }
 
     // A new list node, next / prev as given, a null one pointing back at the node itself.
@@ -616,7 +616,7 @@ namespace
 
     void ReportShipNotOnRingList()
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_TradeLaneCpp, 0x367, "bad things (tm)");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", TRADE_LANE_CPP, 0x367, "bad things (tm)");
     }
 
 } // namespace
@@ -661,7 +661,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
 // One pass over the node's ships; returns the nearest ship not riding the lane (1e7 to start),
 // or null. Gone ships and ships on another node are erased. Each ship's time to the ring
 // (distance over speed; 2500 while riding, 100 when the speed is not above 1) triggers the
-// enter effect (PlayEnterEffect, plus PlayTravelEffect under g_TlStartTravelOnEnter) below
+// enter effect (PlayEnterEffect, plus PlayTravelEffect under s_TlStartTravelOnEnter) below
 // SecsBeforeEnter; while riding, the splash (next ring exists) below SecsBeforeSplash or the
 // exit (last ring) below SecsBeforeExit, and passing the ring (GetRingSide flips) moves the
 // ship to the next ring's node or, at the end, clears it. KeepAlive runs the same pass.
@@ -715,7 +715,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (ratio < companion->SecsBeforeEnter)
         {
             PlayEnterEffect(ship);
-            if (g_TlStartTravelOnEnter != 0)
+            if (s_TlStartTravelOnEnter != 0)
                 PlayTravelEffect(ship);
         }
 
@@ -955,20 +955,20 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsign
 {
     // The hardpoints are looked up once for the process, on the ring's engine index;
     // FindHardpointPS's result is not tested.
-    if (!g_TlHPCached)
+    if (!s_TlHPCached)
     {
-        g_TlHPCached = true;
+        s_TlHPCached = true;
         long hpHandle = 0;
         HardpointInfo hpInfo = {};
         FindHardpointPS(ringGameobj->GetIndex(), "HpRightLane", hpHandle, hpInfo);
-        g_TlHPRight = hpInfo.Position;
+        s_TlHPRight = hpInfo.Position;
         FindHardpointPS(ringGameobj->GetIndex(), "HpLeftLane", hpHandle, hpInfo);
-        g_TlHPLeft = hpInfo.Position;
+        s_TlHPLeft = hpInfo.Position;
     }
     if (side != 0)
-        *out = g_TlHPRight;
+        *out = s_TlHPRight;
     else
-        *out = g_TlHPLeft;
+        *out = s_TlHPLeft;
 }
 
 // Retail: 0x00515200
@@ -980,7 +980,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
-    for (TradeLaneRingRuntime* node = g_TlLiveRings.Head; node != nullptr; node = node->LiveNext)
+    for (TradeLaneRingRuntime* node = s_TlLiveRings.Head; node != nullptr; node = node->LiveNext)
     {
         if (node->GetRingGameobj() == ringGameobj && node->SideKey == side)
             return node;
@@ -995,7 +995,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
         return nullptr;
 
     TradeLaneRingRuntime* ring = nullptr;
-    if (g_TlFreeRings.Count == 0)
+    if (s_TlFreeRings.Count == 0)
     {
         // A new node and its construction.
         ring = new TradeLaneRingRuntime;
@@ -1011,8 +1011,8 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     else
     {
         // The free list's head, unlinked inline.
-        ring = g_TlFreeRings.Head;
-        g_TlFreeRings.Remove(ring);
+        ring = s_TlFreeRings.Head;
+        s_TlFreeRings.Remove(ring);
     }
 
     ring->Active = 1;
@@ -1037,7 +1037,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     ring->SetGlowRange(0.0f, companion->ActivationEnd, companion->ActivationStart);
 
     // Pushed in front of the live head.
-    g_TlLiveRings.Insert(ring, g_TlLiveRings.Head);
+    s_TlLiveRings.Insert(ring, s_TlLiveRings.Head);
     return ring;
 }
 
@@ -1053,7 +1053,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
         laneSide = 0;
         if (entranceRing->TraverseRings(nextID, false) < 0 || nextID != exitRing->GetID())
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_TradeLaneCpp, 0x3bc,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", TRADE_LANE_CPP, 0x3bc,
                   "server passed non-contigious ring information.... start tradlane command ignored");
             return false;
         }
@@ -1174,7 +1174,7 @@ void TradeLaneDetachTick(float dt)
     TradeLaneRingRuntime* cursor = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (cursor == nullptr) ? g_TlLiveRings.Head : cursor->LiveNext;
+        TradeLaneRingRuntime* const node = (cursor == nullptr) ? s_TlLiveRings.Head : cursor->LiveNext;
         if (node == nullptr)
             break;
         if (node->KeepAlive(dt))
@@ -1183,8 +1183,8 @@ void TradeLaneDetachTick(float dt)
             continue;
         }
         cursor = node->LiveNext;
-        g_TlLiveRings.Remove(node);
-        g_TlFreeRings.Insert(node, nullptr);
+        s_TlLiveRings.Remove(node);
+        s_TlFreeRings.Insert(node, nullptr);
         node->Destroy();
     }
 }
@@ -1198,12 +1198,12 @@ void TradeLaneShutdown()
     TradeLaneRingRuntime* after = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (after == nullptr) ? g_TlLiveRings.Head : after->LiveNext;
+        TradeLaneRingRuntime* const node = (after == nullptr) ? s_TlLiveRings.Head : after->LiveNext;
         if (node == nullptr)
             break;
         after = node->LiveNext;
-        g_TlLiveRings.Remove(node);
-        g_TlFreeRings.Insert(node, nullptr);
+        s_TlLiveRings.Remove(node);
+        s_TlFreeRings.Insert(node, nullptr);
         if (node->ShipListCount != 0)
         {
             TlShipListNode* const head = node->ShipListSentinel;
@@ -1224,11 +1224,11 @@ void TradeLaneShutdown()
     for (;;)
     {
         TradeLaneRingRuntime* const node =
-            (freeAfter == nullptr) ? g_TlFreeRings.Head : freeAfter->LiveNext;
+            (freeAfter == nullptr) ? s_TlFreeRings.Head : freeAfter->LiveNext;
         if (node == nullptr)
             break;
         freeAfter = node->LiveNext;
-        g_TlFreeRings.Remove(node);
+        s_TlFreeRings.Remove(node);
         node->Destruct();
         delete node;
     }
@@ -1266,7 +1266,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 
     if (ship->TradeLaneRing != nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_TradeLaneCpp, 0x424,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TRADE_LANE_CPP, 0x424,
               "tradelane activate: server activating a tradelane twice for the same ship. ignoring. ");
         TradeLaneRingRuntime* const old = ship->TradeLaneRing;
         if (old != nullptr)
@@ -1290,7 +1290,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
     bool direction = false;
     if (ringGameobj->GetLaneDirection(ship->GetTransform(), &direction) != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_TradeLaneCpp, 0x42d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TRADE_LANE_CPP, 0x42d,
               " couldnt find lane direction for activation effect. ignoring. ");
         return;
     }
@@ -1419,7 +1419,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_IClientSCpp, 0x5f0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ICLIENT_S_CPP, 0x5f0,
               "SPObjActivate failed... probably jump-gate in old system closing?\n");
         return;
     }
@@ -1430,7 +1430,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
     }
     if (go->GetManagerKind() == ClientGameobjKind::SHIP)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_IClientSCpp, 0x5e8,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", ICLIENT_S_CPP, 0x5e8,
               "Combat mode no longer supported! (Ignorable)");
     }
 }

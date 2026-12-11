@@ -37,22 +37,22 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_EngineLightCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
+    char const* const ENGINE_LIGHT_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
 
     float const PI = 3.1415927f;
 
     // The pipeline's PIPELINE_STATE_VIEWSPACE_LIGHTS state, latched once on the first light.
     // -1 means "not asked yet"; it is pre-set to 1 so a failed query leaves the "no hardware
     // lights" answer.
-    int g_PipelineLightState = -1;
+    int s_PipelineLightState = -1;
 
     void QueryPipelineLightState()
     {
         // No test of the pipeline.
-        if (g_PipelineLightState != -1)
+        if (s_PipelineLightState != -1)
             return;
-        g_PipelineLightState = 1;
-        DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &g_PipelineLightState);
+        s_PipelineLightState = 1;
+        DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &s_PipelineLightState);
     }
 
 } // namespace
@@ -62,7 +62,7 @@ namespace
 // Nothing else is tested.
 void CEngineLight::PushLightUpdate()
 {
-    if (g_PipelineLightState != 0 || (m_Flags & LIGHT_FLAG_REGISTERED) == 0)
+    if (s_PipelineLightState != 0 || (m_Flags & LIGHT_FLAG_REGISTERED) == 0)
         return;
     DALib::g_Pipeline->UpdateLight(&m_D3d);
 }
@@ -94,24 +94,24 @@ namespace
     // Global intrusive list of registered lights (head/tail/count), linked through
     // CEngineLight::m_RegListNext (next) / m_RegListPrev (prev). Insert via
     // CEngineLight::LinkIntoRegisteredList.
-    CEngineLight* g_LightListHead = nullptr;
-    CEngineLight* g_LightListTail = nullptr;
-    int g_LightListCount = 0;
+    CEngineLight* s_LightListHead = nullptr;
+    CEngineLight* s_LightListTail = nullptr;
+    int s_LightListCount = 0;
 
     // The 3D math engine of the soft-light path, acquired once.
-    CI3DMathEngine* g_SoftLightMath = nullptr;
+    CI3DMathEngine* s_SoftLightMath = nullptr;
 
     CI3DMathEngine* AcquireSoftLightMath()
     {
-        if (g_SoftLightMath == nullptr)
-            g_SoftLightMath = Acquire3DMathEngine();
-        return g_SoftLightMath;
+        if (s_SoftLightMath == nullptr)
+            s_SoftLightMath = Acquire3DMathEngine();
+        return s_SoftLightMath;
     }
 } // namespace
 
 void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld)
 {
-    // ApplyNearby's soft arm (g_PipelineLightState != 0). Nothing is tested but the type; each
+    // ApplyNearby's soft arm (s_PipelineLightState != 0). Nothing is tested but the type; each
     // arm fetches the view transform and then the math engine.
     // Not directional -> the D3D position is the light position in camera space, z negated.
     if (m_Type != LIGHT_DIRECTIONAL)
@@ -150,9 +150,9 @@ void CEngineLight::UnlinkFromList()
 {
     CEngineLight* const next = m_RegListNext;
     CEngineLight* const prev = m_RegListPrev;
-    if (prev == nullptr) g_LightListHead = next; else prev->m_RegListNext = next;
-    if (next == nullptr) g_LightListTail = prev; else next->m_RegListPrev = prev;
-    --g_LightListCount;
+    if (prev == nullptr) s_LightListHead = next; else prev->m_RegListNext = next;
+    if (next == nullptr) s_LightListTail = prev; else next->m_RegListPrev = prev;
+    --s_LightListCount;
 
     // No pipeline null test.
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
@@ -172,7 +172,7 @@ void CEngineLight::DestructLightBody()
 
         // RemoveLight with hardware lights, else DestroyLight, both with the D3DLIGHT8. No test
         // of the pipeline.
-        if (g_PipelineLightState == 0)
+        if (s_PipelineLightState == 0)
             DALib::g_Pipeline->RemoveLight(&m_D3d);
         else
             DALib::g_Pipeline->DestroyLight(&m_D3d);
@@ -247,7 +247,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         // Unordered does not warn.
         if (m_D3d.Phi > PI)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x23b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", ENGINE_LIGHT_CPP, 0x23b,
                   "invalid light detected: phi > pi");
             m_D3d.Phi = PI;
         }
@@ -256,7 +256,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         if (m_D3d.Attenuation[0] <= 0.f && m_D3d.Attenuation[1] <= 0.f &&
             m_D3d.Attenuation[2] <= 0.f)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x241,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", ENGINE_LIGHT_CPP, 0x241,
                   "invalid light detected: atten all zero");
             m_D3d.Attenuation[0] = 0.1f;
         }
@@ -310,7 +310,7 @@ bool CEngineLight::Enable()
     if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
         m_Flags = (unsigned char)(was | LIGHT_FLAG_REGISTERED);
-        if (g_PipelineLightState == 0)
+        if (s_PipelineLightState == 0)
             DALib::g_Pipeline->AddLight(&m_D3d);
     }
     m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_ENABLED);
@@ -556,7 +556,7 @@ int EngineLightParseType(char const* text)
     if (_stricmp(text, "DIRECTIONAL") == 0)
         return LIGHT_DIRECTIONAL;
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", g_EngineLightCpp, 0x2ec,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", ENGINE_LIGHT_CPP, 0x2ec,
           text);
     return LIGHT_NONE;
 }
@@ -624,7 +624,7 @@ void CEngineLight::SetAttenCurve(char const* graphName)
     }
     if (m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", g_EngineLightCpp,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", ENGINE_LIGHT_CPP,
               0x360, graphName);
     }
     m_ZoneCurve = graph;
@@ -937,15 +937,15 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
 void CEngineLight::LinkIntoRegisteredList()
 {
     // ApplyNearby's list-insert arm: append at tail.
-    CEngineLight* const oldTail = g_LightListTail;
+    CEngineLight* const oldTail = s_LightListTail;
     if (oldTail != nullptr)
         oldTail->m_RegListNext = this;
     else
-        g_LightListHead = this;
-    g_LightListTail = this;
+        s_LightListHead = this;
+    s_LightListTail = this;
     m_RegListPrev = oldTail;
     m_RegListNext = nullptr;
-    ++g_LightListCount;
+    ++s_LightListCount;
 
     // No test of the pipeline.
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
@@ -1023,8 +1023,8 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
             lit = !(sum < (double)(1.0f / 255.0f));
         }
 
-        // g_PipelineLightState as it is (no query here) -- non-zero goes soft.
-        if (g_PipelineLightState != 0)
+        // s_PipelineLightState as it is (no query here) -- non-zero goes soft.
+        if (s_PipelineLightState != 0)
             SoftCameraRewriteLight(camera, &dir);
     }
 
@@ -1049,7 +1049,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
 // Retail: 0x004101e0
 void CEngineLight::ClearRegisteredList()
 {
-    CEngineLight* light = g_LightListHead;
+    CEngineLight* light = s_LightListHead;
     while (light != nullptr)
     {
         // No test of the pipeline.
@@ -1057,9 +1057,9 @@ void CEngineLight::ClearRegisteredList()
         light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
         light = light->m_RegListNext;
     }
-    g_LightListHead = nullptr;
-    g_LightListTail = nullptr;
-    g_LightListCount = 0;
+    s_LightListHead = nullptr;
+    s_LightListTail = nullptr;
+    s_LightListCount = 0;
 }
 
 // Helpers local to this file.

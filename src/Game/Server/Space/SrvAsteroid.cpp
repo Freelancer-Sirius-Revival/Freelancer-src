@@ -27,7 +27,7 @@
 // ===========================================================================
 // SrvAsteroid -- the server's per-system asteroid bookkeeping.
 //
-// Three levels, all owned by the file-static map g_SrvAsteroidSystems:
+// Three levels, all owned by the file-static map s_SrvAsteroidSystems:
 //   std::map<unsigned int, SrvAsteroidSystem>   one per loaded system
 //     SrvAsteroidSystem::m_Fields               one SrvAsteroidField per
 //                                               CmnAsteroid::AsteroidField
@@ -46,19 +46,19 @@ namespace {
 
 typedef std::map<unsigned int, SrvAsteroidSystem> SrvAsteroidSystemMap;
 
-SrvAsteroidSystemMap g_SrvAsteroidSystems;
+SrvAsteroidSystemMap s_SrvAsteroidSystems;
 
 } // namespace
 
 // 2 when the system is already loaded (ref-counted), else 1 after loading.
 // Retail: 0x06d032b0
 int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path) {
-    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
-    if (it != g_SrvAsteroidSystems.end()) {
+    SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
+    if (it != s_SrvAsteroidSystems.end()) {
         ++it->second.m_RefCount;
         return 2;
     }
-    it = g_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
+    it = s_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
     ++it->second.m_RefCount;
     it->second.m_SystemID = systemID;
     it->second.Load(path);
@@ -68,12 +68,12 @@ int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path) {
 // 0 when missing, 2 while still referenced, 1 after the erase.
 // Retail: 0x06d03410
 int SrvAsteroid_UnloadSystem(unsigned int systemID) {
-    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
-    if (it == g_SrvAsteroidSystems.end())
+    SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
+    if (it == s_SrvAsteroidSystems.end())
         return 0;
     if (--it->second.m_RefCount != 0)
         return 2;
-    g_SrvAsteroidSystems.erase(it);
+    s_SrvAsteroidSystems.erase(it);
     return 1;
 }
 
@@ -136,8 +136,8 @@ struct SrvAsteroidField {
 void SrvAsteroid_UpdateSystem(IObjDB* db) {
     Universe::ISystem const* info = db->GetZoneDB();
     unsigned int systemID = info->NicknameID;
-    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
-    if (it == g_SrvAsteroidSystems.end())
+    SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
+    if (it == s_SrvAsteroidSystems.end())
         return;
     for (std::list<SrvAsteroidField*>::iterator field = it->second.m_Fields.begin();
          field != it->second.m_Fields.end(); ++field)
@@ -153,7 +153,7 @@ void SrvAsteroid_MapSystem(unsigned int systemID) {
         return;
     cmn->AddRef();
     SrvAsteroidSystemMap::iterator it =
-        g_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
+        s_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
     SrvAsteroidSystem& system = it->second;
     ++system.m_RefCount;
     system.SetCmnSystem(cmn);
@@ -203,7 +203,7 @@ SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other) 
 namespace {
 
 // The __FILE__ of SrvAsteroidSystem::Load's FDUMP.
-char const* const g_SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
+char const* const SRV_ASTEROID_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
 
 // The same body is CopyBoundedString in CharacterFile.cpp.
 // SrvAsteroidSystem::Load handles a null value itself.
@@ -270,7 +270,7 @@ void SrvAsteroidSystem::Load(const char* path) {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Asteroids] file %s names zone %s, which does not "
                   "exist; the field is left out\n",
-                  g_SrvAsteroidSource, __LINE__, reader.GetFileName(), fileName, zoneName);
+                  SRV_ASTEROID_SOURCE, __LINE__, reader.GetFileName(), fileName, zoneName);
             continue;
         }
 

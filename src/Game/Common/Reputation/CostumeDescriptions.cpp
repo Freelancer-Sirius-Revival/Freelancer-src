@@ -28,18 +28,18 @@
 // Helpers local to this file.
 namespace
 {
-    const char g_CharDescripSource[] = "E:\\FL\\Scratch\\Source\\Common\\CharDescrip.cpp";
+    const char CHAR_DESCRIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CharDescrip.cpp";
     const unsigned BODYPART_TYPE_COUNT = 4;
     const unsigned MAX_ACCESSORIES = 8;
 
-    char const* const g_BodypartTypeNames[BODYPART_TYPE_COUNT] = {
+    char const* const BODYPART_TYPE_NAMES[BODYPART_TYPE_COUNT] = {
         "Body",
         "Head",
         "LeftHand",
         "RightHand",
     };
 
-    CostumeDescriptions* g_CostumeDescriptions = nullptr;
+    CostumeDescriptions* s_CostumeDescriptions = nullptr;
 
     // atol(name), CreateID(name) when that is 0. No null test.
     // Retail: 0x062feba0
@@ -73,7 +73,7 @@ namespace
         unsigned index = 0;
         for (; index < BODYPART_TYPE_COUNT; ++index)
         {
-            if (CallDacomStricmp(g_BodypartTypeNames[index], name) == 0)
+            if (CallDacomStricmp(BODYPART_TYPE_NAMES[index], name) == 0)
                 return (int)index;
         }
         return -1;
@@ -81,9 +81,9 @@ namespace
 
     CostumeDescriptions* EnsureCostumeDescriptions()
     {
-        if (g_CostumeDescriptions == nullptr)
-            g_CostumeDescriptions = new (std::nothrow) CostumeDescriptions();
-        return g_CostumeDescriptions;
+        if (s_CostumeDescriptions == nullptr)
+            s_CostumeDescriptions = new (std::nothrow) CostumeDescriptions();
+        return s_CostumeDescriptions;
     }
 
     void FillCostume(CostumeEntry const* desc, Costume& out)
@@ -105,7 +105,7 @@ namespace
     }
 
     // The one scratch buffer Bodypart::GetName and Accessory::GetName format the id into.
-    char g_CostumeNameBuffer[0x100];
+    char s_CostumeNameBuffer[0x100];
 } // namespace
 
 // Retail: 0x062ff030
@@ -140,8 +140,8 @@ unsigned long Bodypart::GetNameCRC() const
 // Retail: 0x062ff140
 char const* Bodypart::GetName() const
 {
-    _ultoa(ID, g_CostumeNameBuffer, 10);
-    return g_CostumeNameBuffer;
+    _ultoa(ID, s_CostumeNameBuffer, 10);
+    return s_CostumeNameBuffer;
 }
 
 // Retail: 0x062b68f0
@@ -198,8 +198,8 @@ unsigned long Accessory::GetNameCRC() const
 // Retail: 0x062ff140
 char const* Accessory::GetName() const
 {
-    _ultoa(ID, g_CostumeNameBuffer, 10);
-    return g_CostumeNameBuffer;
+    _ultoa(ID, s_CostumeNameBuffer, 10);
+    return s_CostumeNameBuffer;
 }
 
 // Retail: 0x062b68f0
@@ -345,7 +345,7 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
         }
         else if (reader->IsValue("multilevel"))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CharDescripSource, 0x2c9,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CHAR_DESCRIP_SOURCE, 0x2c9,
                   "multilevel is obsolete");
         }
     }
@@ -413,7 +413,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open bodyparts ini file: %s",
-              g_CharDescripSource, 0x3b0, path);
+              CHAR_DESCRIP_SOURCE, 0x3b0, path);
         return;
     }
 
@@ -431,7 +431,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             {
                 if (reader.IsValue("nomotion"))
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CharDescripSource, 0x33b,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CHAR_DESCRIP_SOURCE, 0x33b,
                           "nomotion is obsolete");
                 }
                 else if (reader.IsValue("sex"))
@@ -505,7 +505,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown header %s in bodyparts.ini\n",
-                      g_CharDescripSource, 0x3a8, reader.GetHeaderPtr());
+                      CHAR_DESCRIP_SOURCE, 0x3a8, reader.GetHeaderPtr());
             }
         }
     }
@@ -521,7 +521,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open costume ini file: %s",
-              g_CharDescripSource, 0x415, path);
+              CHAR_DESCRIP_SOURCE, 0x415, path);
         return;
     }
 
@@ -533,7 +533,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
         if (!reader.IsHeader("Costume"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown header %s in costumes.ini\n",
-                  g_CharDescripSource, 0x40e, reader.GetHeaderPtr());
+                  CHAR_DESCRIP_SOURCE, 0x40e, reader.GetHeaderPtr());
             continue;
         }
 
@@ -576,7 +576,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Cannot find accessory %s for costume %s\n",
-                          g_CharDescripSource, 0x3e4, accName, nicknameText);
+                          CHAR_DESCRIP_SOURCE, 0x3e4, accName, nicknameText);
                 }
             }
             else
@@ -587,7 +587,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid part type %s for costume %s\n",
-                          g_CharDescripSource, 0x404, keyName, nicknameText);
+                          CHAR_DESCRIP_SOURCE, 0x404, keyName, nicknameText);
                     continue;
                 }
 
@@ -605,7 +605,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Cannot find bodypart %s (type %s) for costume %s\n",
-                          g_CharDescripSource, 0x3fc, partName, keyName, nicknameText);
+                          CHAR_DESCRIP_SOURCE, 0x3fc, partName, keyName, nicknameText);
                 }
             }
         }
@@ -722,7 +722,7 @@ void CostumeDescriptions::GetCostume(int nicknameID, Costume& out) const
     if (desc == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Costume id %x does not exist\n",
-              g_CharDescripSource, 0x27b, nicknameID);
+              CHAR_DESCRIP_SOURCE, 0x27b, nicknameID);
         FillCostume(nullptr, out);
         return;
     }
@@ -752,7 +752,7 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Costume %s 0x%08x names no body part of the bodyparts "
                   "file; it counts as a part with no gender\n",
-                  g_CharDescripSource, __LINE__, SLOT_NAMES[slot], partID);
+                  CHAR_DESCRIP_SOURCE, __LINE__, SLOT_NAMES[slot], partID);
             continue;
         }
         if (part->Sex == 0)
@@ -769,7 +769,7 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Costume body/head/lhand/rhand values %u/%u/%u/%u have "
               "inconsistent gender\n",
-              g_CharDescripSource, 0x2a1, cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2],
+              CHAR_DESCRIP_SOURCE, 0x2a1, cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2],
               cost.PartIDs[3]);
     }
     return gender;
@@ -828,13 +828,13 @@ void __cdecl LoadCostumeDescriptions(char const* path)
 
 void __cdecl FreeCostumeDescriptions()
 {
-    delete g_CostumeDescriptions;
-    g_CostumeDescriptions = nullptr;
+    delete s_CostumeDescriptions;
+    s_CostumeDescriptions = nullptr;
 }
 
 CostumeDescriptions const* __cdecl GetCostumeDescriptions()
 {
-    return g_CostumeDescriptions;
+    return s_CostumeDescriptions;
 }
 
 // Retail: 0x062febc0

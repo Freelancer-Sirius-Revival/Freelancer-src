@@ -118,12 +118,12 @@ namespace
     }
 
     // Flag that starts true and is never written; gates AsteroidSystem::Update's observer scan
-    // (re-read per candidate). Its siblings g_AsteroidGridSearch / g_AsteroidAheadSearch are in
+    // (re-read per candidate). Its siblings s_AsteroidGridSearch / s_AsteroidAheadSearch are in
     // AsteroidField.cpp.
-    bool g_AsteroidObserverScan = true;
+    bool s_AsteroidObserverScan = true;
 
     // The system registry, keyed by system id.
-    std::map<unsigned, AsteroidSystem> g_AsteroidSystems;
+    std::map<unsigned, AsteroidSystem> s_AsteroidSystems;
 } // namespace
 
 // Retail: 0x062a4010
@@ -437,12 +437,12 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->FlushChanges();
 
-    // Observer scan, re-tested against g_AsteroidObserverScan before every candidate.
+    // Observer scan, re-tested against s_AsteroidObserverScan before every candidate.
     {
         // The IObjDB::GetNext cursor, built once.
         ObjDBCursor cursor(OBJ_SHIP_MASK);
 
-        while (g_AsteroidObserverScan)
+        while (s_AsteroidObserverScan)
         {
             IObjRW* candidate = objDB->GetNext(&cursor);
             if (candidate == nullptr)
@@ -521,13 +521,13 @@ AsteroidField* AsteroidSystem::FindNext()
 int __cdecl Load(unsigned systemID)
 {
     // Returns 2 when already loaded, 1 when newly inserted.
-    std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
-    if (it != g_AsteroidSystems.end())
+    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    if (it != s_AsteroidSystems.end())
     {
         ++it->second.RefCount;
         return 2;
     }
-    it = g_AsteroidSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
+    it = s_AsteroidSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                   std::forward_as_tuple()).first;
     ++it->second.RefCount;
     it->second.SystemID = systemID;
@@ -538,12 +538,12 @@ int __cdecl Load(unsigned systemID)
 int __cdecl Unload(unsigned systemID)
 {
     // Returns 0 when not found, 2 when still referenced, 1 when erased.
-    std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
-    if (it == g_AsteroidSystems.end())
+    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    if (it == s_AsteroidSystems.end())
         return 0;
     if (--it->second.RefCount != 0)
         return 2;
-    g_AsteroidSystems.erase(it);
+    s_AsteroidSystems.erase(it);
     return 1;
 }
 
@@ -553,8 +553,8 @@ void __cdecl Update(IObjDB* objDB, float dt)
     // Only the system the object database belongs to is updated.
     Universe::ISystem const* const system = objDB->GetZoneDB();
     unsigned const currentSystemID = system->GetID();
-    std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(currentSystemID);
-    if (it != g_AsteroidSystems.end())
+    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(currentSystemID);
+    if (it != s_AsteroidSystems.end())
         it->second.Update(objDB, dt);
 }
 
@@ -562,8 +562,8 @@ void __cdecl Update(IObjDB* objDB, float dt)
 AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
 {
     // An unregistered system is loaded and the caller gets no field this call.
-    std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
-    if (it == g_AsteroidSystems.end())
+    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    if (it == s_AsteroidSystems.end())
     {
         Load(systemID);
         return nullptr;
@@ -574,8 +574,8 @@ AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
 // Retail: 0x062a3fc0
 AsteroidSystem* __cdecl Find(unsigned systemID)
 {
-    std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
-    if (it == g_AsteroidSystems.end())
+    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    if (it == s_AsteroidSystems.end())
         return nullptr;
     return &it->second;
 }

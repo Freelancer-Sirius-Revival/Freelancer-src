@@ -41,10 +41,10 @@ namespace
         }
     };
 
-    ContentPlayerStateMap g_ContentPlayerStates;
+    ContentPlayerStateMap s_ContentPlayerStates;
 
     // The id of "FP7_system", looked up again by OnSystemChange on every call.
-    unsigned int g_Fp7SystemID = 0;
+    unsigned int s_Fp7SystemID = 0;
 
     // A bar character's record (talk count, mission state) belongs to one base; else the
     // first record of the character at any base is its record everywhere.
@@ -229,8 +229,8 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
     if ((systemID & ID_VALUE_MASK) == 0)
         return;
 
-    pub::GetSystemID(g_Fp7SystemID, "FP7_system");
-    if (systemID == g_Fp7SystemID)
+    pub::GetSystemID(s_Fp7SystemID, "FP7_system");
+    if (systemID == s_Fp7SystemID)
         return;
 
     AppendUnique(&Stats.SystemsVisited, systemID);
@@ -517,8 +517,8 @@ void ContentPlayerStats::Save(FILE* file) const
 CContentPlayerState* FindContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        g_ContentPlayerStates.lower_bound(playerID);
-    if (entry == g_ContentPlayerStates.end() || playerID < entry->first)
+        s_ContentPlayerStates.lower_bound(playerID);
+    if (entry == s_ContentPlayerStates.end() || playerID < entry->first)
         return nullptr;
     return entry->second.get();
 }
@@ -592,17 +592,17 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
 // Retail: 0x06f49c30
 CContentPlayerState* GetFirstContentPlayerState()
 {
-    if (g_ContentPlayerStates.empty())
+    if (s_ContentPlayerStates.empty())
         return nullptr;
-    return g_ContentPlayerStates.begin()->second.get();
+    return s_ContentPlayerStates.begin()->second.get();
 }
 
 // Retail: 0x06f49bc0
 CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
-             g_ContentPlayerStates.begin();
-         it != g_ContentPlayerStates.end(); ++it)
+             s_ContentPlayerStates.begin();
+         it != s_ContentPlayerStates.end(); ++it)
     {
         CContentPlayerShip* ship = it->second->GetShipObject();
         if (ship != nullptr && ship->SpaceObjID == *shipID)
@@ -616,8 +616,8 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
-             g_ContentPlayerStates.begin();
-         it != g_ContentPlayerStates.end(); ++it)
+             s_ContentPlayerStates.begin();
+         it != s_ContentPlayerStates.end(); ++it)
     {
         if (it->second->GetLiveMission() == *controllerID)
             return it->second.get();
@@ -627,7 +627,7 @@ CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* con
 
 std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates()
 {
-    return g_ContentPlayerStates;
+    return s_ContentPlayerStates;
 }
 
 // Retail: 0x06f47d10
@@ -652,15 +652,15 @@ CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
 {
     // On a hit the old state is deleted first, then the node is unlinked.
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        g_ContentPlayerStates.lower_bound(playerID);
-    if (entry != g_ContentPlayerStates.end() && !(playerID < entry->first))
+        s_ContentPlayerStates.lower_bound(playerID);
+    if (entry != s_ContentPlayerStates.end() && !(playerID < entry->first))
     {
         entry->second.reset();
-        g_ContentPlayerStates.erase(entry);
+        s_ContentPlayerStates.erase(entry);
     }
     std::unique_ptr<CContentPlayerState> state(new CContentPlayerState(playerID));
     std::pair<std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator, bool> inserted =
-        g_ContentPlayerStates.emplace(playerID, std::move(state));
+        s_ContentPlayerStates.emplace(playerID, std::move(state));
     return inserted.first->second.get();
 }
 
@@ -668,12 +668,12 @@ CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
 void RemoveContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        g_ContentPlayerStates.lower_bound(playerID);
-    if (entry == g_ContentPlayerStates.end() || playerID < entry->first)
+        s_ContentPlayerStates.lower_bound(playerID);
+    if (entry == s_ContentPlayerStates.end() || playerID < entry->first)
         return;
     // The state is deleted first, then the node is unlinked.
     entry->second.reset();
-    g_ContentPlayerStates.erase(entry);
+    s_ContentPlayerStates.erase(entry);
 }
 
 // The result of AdjustCash is dropped.
@@ -747,8 +747,8 @@ void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, boo
 void UpdateAllContentPlayerTimes(float deltaTime)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
-             g_ContentPlayerStates.begin();
-         it != g_ContentPlayerStates.end(); ++it)
+             s_ContentPlayerStates.begin();
+         it != s_ContentPlayerStates.end(); ++it)
         it->second->UpdateTime(deltaTime);
 }
 
@@ -869,8 +869,8 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
     for (std::vector<unsigned int>::iterator it = members.begin(); it != members.end(); ++it)
     {
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-            g_ContentPlayerStates.find(*it);
-        if (entry == g_ContentPlayerStates.end() || entry->second == nullptr)
+            s_ContentPlayerStates.find(*it);
+        if (entry == s_ContentPlayerStates.end() || entry->second == nullptr)
             continue;
         CContentPlayerState* member = entry->second.get();
         member->m_LiveMissionID = controllerID;

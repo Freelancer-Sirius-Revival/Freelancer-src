@@ -28,10 +28,10 @@
 // Helpers local to this file.
 namespace
 {
-char const g_FontCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
+char const FONT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
 
 // The calibration pangram every autoscale search measures.
-wchar_t const g_Pangram[] = L"In the beginning the Earth was without form and void.";
+wchar_t const PANGRAM[] = L"In the beginning the Earth was without form and void.";
 
 // The reference width factor (1/800) of the ComputeScaleDelta target.
 float const PANGRAM_WIDTH_SCALE = 0.00125f;
@@ -41,13 +41,13 @@ int const REFERENCE_SURFACE_WIDTH = 800;
 double const REFERENCE_SURFACE_HEIGHT = 600.0;
 
 // The font list. At exit every font left in it is destroyed.
-std::list<CFontImp> g_FontList;
+std::list<CFontImp> s_FontList;
 
 // "Measure the whole string in one call", initially set. The first MeasureString settles it from
 // the OS version: set when dwMajorVersion > 4, cleared when GetVersionExA fails.
-bool g_FontWholeStringExtent = true;
+bool s_FontWholeStringExtent = true;
 // Once-guard of that probe, set before GetVersionExA is called.
-bool g_FontOsVersionProbed = false;
+bool s_FontOsVersionProbed = false;
 
 // FixedString<64> formatting: vsprintf into a 0x40-byte stack buffer, then the FixedString<64>
 // assignment (strlen clamped to 0x3f, copy, terminator, length).
@@ -127,7 +127,7 @@ bool CFontImp::Realize(int height)
     m_Font = CreateFontIndirectA(&m_LogFont);
     if (m_Font == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", g_FontCpp, 0x9ae,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", FONT_CPP, 0x9ae,
               m_Name.Data, height);
         return false;
     }
@@ -144,7 +144,7 @@ double CFontImp::MeasurePangramRatio(int height, int width)
     // The measured width is read unsigned.
     Realize(height);
     int extent[2];
-    MeasureString(extent, g_Pangram, -1);
+    MeasureString(extent, PANGRAM, -1);
     return (double)(unsigned)extent[0] / (double)width;
 }
 
@@ -156,7 +156,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
     int delta = 0;
     Realize(startHeight);
     int extent[2];
-    MeasureString(extent, g_Pangram, -1);
+    MeasureString(extent, PANGRAM, -1);
     // The width becomes a float once, every ratio divides by it.
     float const widthF = (float)screenW;
     double ratio = (double)(unsigned)extent[0] / widthF;
@@ -178,7 +178,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
             break;
         }
         Realize(startHeight + step + delta);
-        MeasureString(extent, g_Pangram, -1);
+        MeasureString(extent, PANGRAM, -1);
         ratio = (double)(unsigned)extent[0] / widthF;
         if (step > 0)
         {
@@ -269,7 +269,7 @@ int CFontImp::ComputeScaleDelta()
     int const oldHeight = m_RealizedHeight;
     Realize((int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
     int extent[2];
-    MeasureString(extent, g_Pangram, -1);
+    MeasureString(extent, PANGRAM, -1);
     float const target = (float)((double)(unsigned)extent[0] *
                                             (double)PANGRAM_WIDTH_SCALE);
     int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
@@ -450,9 +450,9 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
         }
 
         // The one-time OS probe.
-        if (!g_FontOsVersionProbed)
+        if (!s_FontOsVersionProbed)
         {
-            g_FontOsVersionProbed = true;
+            s_FontOsVersionProbed = true;
             OSVERSIONINFOA version;
             version.dwOSVersionInfoSize = 0x94;
 #pragma warning(push)
@@ -461,17 +461,17 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 #pragma warning(pop)
             if (versionFlag)
             {
-                g_FontWholeStringExtent = version.dwMajorVersion > 4;
+                s_FontWholeStringExtent = version.dwMajorVersion > 4;
             }
             else
             {
-                g_FontWholeStringExtent = false;
+                s_FontWholeStringExtent = false;
             }
         }
 
         SIZE extent;
         BOOL ok = FALSE;
-        if (g_FontWholeStringExtent)
+        if (s_FontWholeStringExtent)
         {
             ok = GetTextExtentPointW(selectedDc, text, len, &extent);
         }
@@ -634,9 +634,9 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         // A default CFontImp copied onto the list's end.
         {
             CFontImp temp;
-            g_FontList.insert(g_FontList.end(), temp);
+            s_FontList.insert(s_FontList.end(), temp);
         }
-        CFontImp* const imp = &g_FontList.back();
+        CFontImp* const imp = &s_FontList.back();
         imp->SetName(nickname.Data);
         // As in the original: a test of the node pointer, which is never null.
         if (imp == nullptr)
@@ -654,7 +654,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", g_FontCpp,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", FONT_CPP,
                   0xae4, nickname.Data);
         }
     } while (reader.ReadHeader());
@@ -665,7 +665,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
 IFont* FindMenuFontImp(char const* nickname)
 {
     // First list entry whose GetName() matches, DACOM stricmp.
-    for (std::list<CFontImp>::iterator it = g_FontList.begin(); it != g_FontList.end(); ++it)
+    for (std::list<CFontImp>::iterator it = s_FontList.begin(); it != s_FontList.end(); ++it)
     {
         if (_stricmp(it->GetName(), nickname) == 0)
         {
@@ -679,10 +679,10 @@ IFont* FindMenuFontImp(char const* nickname)
 void FontShutdown()
 {
     FontAtlasReleaseScratch();
-    std::list<CFontImp>::iterator it = g_FontList.begin();
-    while (it != g_FontList.end())
+    std::list<CFontImp>::iterator it = s_FontList.begin();
+    while (it != s_FontList.end())
     {
-        it = g_FontList.erase(it);
+        it = s_FontList.erase(it);
     }
     FontAtlasReleasePagePool();
     NumberFaceResetAll();

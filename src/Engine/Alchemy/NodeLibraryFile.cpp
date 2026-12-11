@@ -410,7 +410,7 @@ namespace AlchemyImpl
         return kind;
     }
 
-    static const char g_FXNodeLibraryCppPath[] =
+    static const char FX_NODE_LIBRARY_CPP_PATH[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp";
 
     // One property; its caller continues the stream whatever happens here.
@@ -512,7 +512,7 @@ namespace AlchemyImpl
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FXNodeLibraryCppPath, 0x345,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", FX_NODE_LIBRARY_CPP_PATH, 0x345,
                   "Unknown type of property");
         }
     }
@@ -830,7 +830,7 @@ namespace AlchemyImpl
             }
             else
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FXNodeLibraryCppPath, 0x257,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", FX_NODE_LIBRARY_CPP_PATH, 0x257,
                       "Unknown type of property");
             }
             return 0;

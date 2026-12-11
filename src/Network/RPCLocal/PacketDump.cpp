@@ -27,7 +27,7 @@
 namespace
 {
     // Every body below streams this same string.
-    const char* const g_RPCDumpEol = "\n";
+    const char* const RPC_DUMP_EOL = "\n";
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -37,7 +37,7 @@ namespace
 void CServerConnectResponsePacket::Dump(std::ostream& out) const {
     out << "   Client ID: ";
     out << Wire.ClientID;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ void CServerLoginResponsePacket::Dump(std::ostream& out) const {
     const unsigned char result = Wire.Field_0x00;
     out << "   Result   : ";
     out << result;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ void CDAPCharacterInfo::Dump(std::ostream& out) const {
     }
     out << "   Num Characters : ";
     out << count;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -75,13 +75,13 @@ void CDAPCharacterInfo::Dump(std::ostream& out) const {
 void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   X: ";
     out << Wire.Position.x;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
     out << "   Y: ";
     out << Wire.Position.y;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
     out << "   Z: ";
     out << Wire.Position.z;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -99,7 +99,7 @@ void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
     out << Wire.VibeHandle;
     out << " time: ";
     out << time;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,10 +109,10 @@ void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
 void CServerSetReputationPacket::Dump(std::ostream& out) const {
     out << "   Target     : ";
     out << Wire.VibeHandle;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
     out << "   Affiliation: ";
     out << Wire.Affiliation;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -123,13 +123,13 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const {
 void CServerRepairObjectPacket::Dump(std::ostream& out) const {
     out << "   Object ID  : ";
     out << Wire.ObjectID;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
     out << "   Equip ID   : ";
     out << Wire.EquipID;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
     out << "   Points     : ";
     out << (int)Wire.Points;                                  // signed
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +140,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const {
     const void* account = static_cast<const void*>(Wire.AccountName);
     out << "   Account: ";
     out << account;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +150,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const {
 void CClientRequestLaunchPacket::Dump(std::ostream& out) const {
     out << "   Object ID: ";
     out << Wire.Field_0x00;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -161,7 +161,7 @@ void CRPCCharacterIDPacket::Dump(std::ostream& out) const {
     const void* character = static_cast<const void*>(CharacterID);
     out << "   Character: ";
     out << character;                                         // the ADDRESS
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -181,5 +181,5 @@ void CClientCreateNewCharacterPacket::Dump(std::ostream& out) const {
     out << Wire.PackageID;
     out << "   Pilot: ";
     out << Wire.PilotID;
-    out << g_RPCDumpEol;
+    out << RPC_DUMP_EOL;
 }

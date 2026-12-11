@@ -15,7 +15,7 @@ using namespace CmnPhySys;
 // Constants local to this file.
 namespace
 {
-    const char g_PhyCollisionStateManagerSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyCollisionStateManager.cpp";
+    const char PHY_COLLISION_STATE_MANAGER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\PhyCollisionStateManager.cpp";
 } // namespace
 
 // ============================================================================
@@ -236,7 +236,7 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
     // A negative count is reported (and kept).
     --m_IntruderCount;
     if ((int)m_IntruderCount < 0)
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PhyCollisionStateManagerSource, 0x11d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PHY_COLLISION_STATE_MANAGER_SOURCE, 0x11d,
               "Negative intruder count!");
 }
 

@@ -45,51 +45,51 @@ namespace
     static_assert(sizeof(OneVisitBlock) == 9, "one-visit visited-state block is 9 bytes");
 
     // Client EquipDescList singleton (a std::list<EquipDesc>, as in the original).
-    EquipDescList g_PlayerEquipDescList;
+    EquipDescList s_PlayerEquipDescList;
 
     // Collision-group desc list.
-    std::list<CollisionGroupDesc> g_PlayerCollisionGroups;
+    std::list<CollisionGroupDesc> s_PlayerCollisionGroups;
 
     // Selected ship archetype id.
-    unsigned g_PlayerShipArchetypeID = 0;
+    unsigned s_PlayerShipArchetypeID = 0;
 
     // Relative health scale (1.0 = full). Zero at load; written only by
     // ClearPlayerShipArchAndHealth (= 0) and SetPlayerHealthScale.
-    float g_PlayerHealthScale = 0.0f;
+    float s_PlayerHealthScale = 0.0f;
 
     // Credits.
-    unsigned g_PlayerCredits = 0;
+    unsigned s_PlayerCredits = 0;
 
     // The kill, mission-success and mission-failure counts three IClient handlers store through
     // SetPlayerNumKills / SetPlayerMissionSuccesses / SetPlayerMissionFailures. Nothing reads
     // any of the three; zero at load.
-    unsigned g_PlayerNumKills = 0;
-    unsigned g_PlayerMissionSuccesses = 0;
-    unsigned g_PlayerMissionFailures = 0;
+    unsigned s_PlayerNumKills = 0;
+    unsigned s_PlayerMissionSuccesses = 0;
+    unsigned s_PlayerMissionFailures = 0;
 
     // The character's voice (CharacterInfo::VoiceID); the ship spawn reads it into
     // CreateParms::VoiceID.
-    unsigned g_PlayerVoiceID = 0;
+    unsigned s_PlayerVoiceID = 0;
 
     // The player's rank level; -1 while a RequestRankLevel answer is pending
     // (HUDMessageQueueRequestRankRefresh).
-    int g_PlayerRankLevel = 0;
+    int s_PlayerRankLevel = 0;
 
     // The player's reputation vibe, from the character-select response; read through
     // GetPlayerRepVibe into CreateParms::VibeID and the reputation lookups.
-    int g_PlayerRepVibe = -1;
+    int s_PlayerRepVibe = -1;
 
     // Star system / base.
-    unsigned g_PlayerStarSystemID = 0;
-    unsigned g_PlayerBaseID = 0;
+    unsigned s_PlayerStarSystemID = 0;
+    unsigned s_PlayerBaseID = 0;
 
     // The location (CharacterInfo::LocationID) the character stands in.
-    unsigned g_PlayerLocationID = 0;
+    unsigned s_PlayerLocationID = 0;
 
     // The player ship's last position and orientation, written by the space frame through
     // SetPlayerLastPosition / SetPlayerLastOrientation.
-    Vector g_PlayerLastPosition = {};
-    float g_PlayerLastOrientation[9] = {};
+    Vector s_PlayerLastPosition = {};
+    float s_PlayerLastOrientation[9] = {};
 
     // The selected character's comm and base costume, back to back as in the original.
     struct PlayerCostumes
@@ -98,19 +98,19 @@ namespace
         Costume Base;
     };
     static_assert(sizeof(Costume) == 0x34, "Costume 0x34");
-    PlayerCostumes g_PlayerCostumes = {};
+    PlayerCostumes s_PlayerCostumes = {};
 
     // Generation counters bumped by equip/collision sync.
-    unsigned g_EquipListGeneration = 0;
-    unsigned g_CollisionListGeneration = 0;
+    unsigned s_EquipListGeneration = 0;
+    unsigned s_CollisionListGeneration = 0;
 
     // The selected character's name.
-    wchar_t g_PlayerCharacterName[24] = {};
+    wchar_t s_PlayerCharacterName[24] = {};
 
     // The player's visit map: system (or object) id -> visit flags (a std::map<unsigned,
     // unsigned char> in the original too). The original builds it in a static initialiser and
     // destroys it at exit; a namespace-scope std::map has the same lifetime.
-    std::map<unsigned, unsigned char> g_PlayerVisitMap;
+    std::map<unsigned, unsigned char> s_PlayerVisitMap;
 
     // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids, the
     // count cut to the accessory slots, then that many AccessoryIDs. No null test, and the
@@ -128,25 +128,25 @@ namespace
 // Retail: 0x004c3e10
 unsigned GetPlayerShipArchetypeID()
 {
-    return g_PlayerShipArchetypeID;
+    return s_PlayerShipArchetypeID;
 }
 
 // Retail: 0x004c4060
 EquipDescList& GetPlayerEquipDescList()
 {
-    return g_PlayerEquipDescList;
+    return s_PlayerEquipDescList;
 }
 
 // Retail: 0x004c4f90
 unsigned GetPlayerEquipRevision()
 {
-    return g_EquipListGeneration;
+    return s_EquipListGeneration;
 }
 
 // Retail: 0x004c4fa0
 unsigned GetPlayerCollisionRevision()
 {
-    return g_CollisionListGeneration;
+    return s_CollisionListGeneration;
 }
 
 // Retail: 0x004c43d0
@@ -154,10 +154,10 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
                              float health, unsigned char equipped)
 {
     // Caller: ReqModifyPlayerEquip, below.
-    EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
+    EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
-    ++g_EquipListGeneration;
+    ++s_EquipListGeneration;
 
     // The same hardpoint (pointer compare): update the item where it is.
     if (item->Hardpoint.Value == hardpoint->Value)
@@ -170,12 +170,12 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 
     // Another hardpoint: the item is removed whole and its copy added back.
     EquipDesc moved(*item);
-    int const removed = g_PlayerEquipDescList.RemoveEquipmentItem(id, -1);
+    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, -1);
     moved.SetHardpoint(*hardpoint);
     moved.SetCount(count);
     moved.SetStatus(health);
     moved.SetEquipped(equipped);
-    int const added = g_PlayerEquipDescList.AddEquipmentItem(moved, ArchIsCombinable(moved.ArchID));
+    int const added = s_PlayerEquipDescList.AddEquipmentItem(moved, ArchIsCombinable(moved.ArchID));
 
     // The GF ObjectShip singleton: unmount, then mount.
     CObjectShip* const ship = GFObjectShip();
@@ -192,14 +192,14 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 // Retail: 0x004c45d0
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 {
-    EquipDesc* desc = g_PlayerEquipDescList.TraverseEquipmentType(archID, nullptr);
+    EquipDesc* desc = s_PlayerEquipDescList.TraverseEquipmentType(archID, nullptr);
     while (desc != nullptr)
     {
         if (!desc->Mission)
         {
             return desc;
         }
-        desc = g_PlayerEquipDescList.TraverseEquipmentType(archID, desc);
+        desc = s_PlayerEquipDescList.TraverseEquipmentType(archID, desc);
     }
     return nullptr;
 }
@@ -210,8 +210,8 @@ void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc)
     // The first argument is never read.
     (void)unusedFlag;
     // Bumped before anything else.
-    ++g_EquipListGeneration;
-    int const added = g_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+    ++s_EquipListGeneration;
+    int const added = s_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
     // Mount on the GF ObjectShip singleton.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -227,13 +227,13 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 {
     // The first argument is never read.
     (void)unusedFlag;
-    EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
+    EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
     // The item is copied before it goes.
     EquipDesc const removed(*item);
-    ++g_EquipListGeneration;
-    int const removedIndex = g_PlayerEquipDescList.RemoveEquipmentItem(id, count);
+    ++s_EquipListGeneration;
+    int const removedIndex = s_PlayerEquipDescList.RemoveEquipmentItem(id, count);
     // Unmount on the GF ObjectShip singleton, with the call's count.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -347,54 +347,54 @@ bool ReqRemovePlayerEquip(unsigned short id, int count)
 // Retail: 0x004c3f00
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
 {
-    return g_PlayerCollisionGroups;
+    return s_PlayerCollisionGroups;
 }
 
 // Retail: 0x004c3de0
 unsigned const* GetPlayerComCostumeParts()
 {
     // Hands out the comm costume's own address.
-    return g_PlayerCostumes.Com.PartIDs;
+    return s_PlayerCostumes.Com.PartIDs;
 }
 
 int GetPlayerComCostumeAccessoryCount()
 {
-    return (int)g_PlayerCostumes.Com.AccessoryCount;
+    return (int)s_PlayerCostumes.Com.AccessoryCount;
 }
 
 unsigned const* GetPlayerComCostumeAccessories()
 {
-    return g_PlayerCostumes.Com.AccessoryIDs;
+    return s_PlayerCostumes.Com.AccessoryIDs;
 }
 
 // Retail: 0x004c4650
 unsigned GetPlayerVoiceID()
 {
-    return g_PlayerVoiceID;
+    return s_PlayerVoiceID;
 }
 
 // Retail: 0x004c4670
 int GetPlayerRepVibe()
 {
-    return g_PlayerRepVibe;
+    return s_PlayerRepVibe;
 }
 
 // Retail: 0x004c4f70
 float GetPlayerHealthScale()
 {
-    return g_PlayerHealthScale;
+    return s_PlayerHealthScale;
 }
 
 // Retail: 0x004c55d0
 int GetPlayerRankLevel()
 {
-    return g_PlayerRankLevel;
+    return s_PlayerRankLevel;
 }
 
 // Retail: 0x004c55e0
 void SetPlayerRankLevel(int level)
 {
-    g_PlayerRankLevel = level;
+    s_PlayerRankLevel = level;
 }
 
 // The rank level becomes -1 (pending) and the server is asked for it again;
@@ -411,30 +411,30 @@ void HUDMessageQueueRequestRankRefresh()
 // Retail: 0x004c4ce0
 unsigned GetPlayerCredits()
 {
-    return g_PlayerCredits;
+    return s_PlayerCredits;
 }
 
 // Retail: 0x004c4830
 unsigned GetPlayerStarSystemID()
 {
-    return g_PlayerStarSystemID;
+    return s_PlayerStarSystemID;
 }
 
 unsigned GetPlayerBaseID()
 {
-    return g_PlayerBaseID;
+    return s_PlayerBaseID;
 }
 
 // Retail: 0x004c4a00
 unsigned GetPlayerLocationID()
 {
-    return g_PlayerLocationID;
+    return s_PlayerLocationID;
 }
 
 // Retail: 0x004c3e20
 void SetPlayerShipArchetypeID(unsigned shipArchID)
 {
-    if (g_PlayerShipArchetypeID == shipArchID)
+    if (s_PlayerShipArchetypeID == shipArchID)
         return;
 
     // No generation counter here (the collision revision is bumped by
@@ -454,16 +454,16 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         }
     }
 
-    g_PlayerShipArchetypeID = shipArchID;
-    g_PlayerCollisionGroups.clear();
+    s_PlayerShipArchetypeID = shipArchID;
+    s_PlayerCollisionGroups.clear();
     if (shipArch != nullptr)
-        shipArch->GetUndamagedCollisionGroupList(g_PlayerCollisionGroups);
+        shipArch->GetUndamagedCollisionGroupList(s_PlayerCollisionGroups);
 
     CObjectShip* const ship = GFObjectShip();
     if (ship == nullptr)
         return;
-    ship->SetEquipment(&g_PlayerEquipDescList);
-    ship->SetShipArchetype(g_PlayerShipArchetypeID);
+    ship->SetEquipment(&s_PlayerEquipDescList);
+    ship->SetShipArchetype(s_PlayerShipArchetypeID);
     ship->RebuildModel();
 }
 
@@ -473,19 +473,19 @@ void SyncPlayerEquipDescList(EquipDescList const& source)
     // The singleton list is emptied first, unconditionally (an inlined erase loop; there is no
     // EquipDescList clear export), and only then assigned from source when source is not the
     // singleton itself.
-    g_PlayerEquipDescList.Clear();
-    if (&source != &g_PlayerEquipDescList)
-        g_PlayerEquipDescList = source;
-    ++g_EquipListGeneration;
+    s_PlayerEquipDescList.Clear();
+    if (&source != &s_PlayerEquipDescList)
+        s_PlayerEquipDescList = source;
+    ++s_EquipListGeneration;
 }
 
 // Retail: 0x004c3f30
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 {
     // std::list::operator= is inlined in the original.
-    if (&source != &g_PlayerCollisionGroups)
-        g_PlayerCollisionGroups = source;
-    ++g_CollisionListGeneration;
+    if (&source != &s_PlayerCollisionGroups)
+        s_PlayerCollisionGroups = source;
+    ++s_CollisionListGeneration;
     // The model is rebuilt last.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -495,31 +495,31 @@ void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 // Retail: 0x004c3d20
 void SetPlayerBaseCostume(Costume const& source)
 {
-    CopyCostume(g_PlayerCostumes.Base, source);
+    CopyCostume(s_PlayerCostumes.Base, source);
 }
 
 // Retail: 0x004c3d80
 void SetPlayerComCostume(Costume const& source)
 {
-    CopyCostume(g_PlayerCostumes.Com, source);
+    CopyCostume(s_PlayerCostumes.Com, source);
 }
 
 // Retail: 0x004c4660
 void SetPlayerVoiceID(unsigned voiceID)
 {
-    g_PlayerVoiceID = voiceID;
+    s_PlayerVoiceID = voiceID;
 }
 
 // Retail: 0x004c4680
 void SetPlayerRepVibe(int vibe)
 {
-    g_PlayerRepVibe = vibe;
+    s_PlayerRepVibe = vibe;
 }
 
 // Retail: 0x004c4f80
 void SetPlayerHealthScale(float scale)
 {
-    g_PlayerHealthScale = scale;
+    s_PlayerHealthScale = scale;
 }
 
 // Retail: 0x004c4cf0
@@ -529,27 +529,27 @@ void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
     // UI_SOUND_RECEIVE_MONEY plays only when the new amount is greater than the old one, a
     // signed compare.
     if (fromCharacterSelect == 0
-        && (int)credits > (int)g_PlayerCredits)
+        && (int)credits > (int)s_PlayerCredits)
         PlayOrRewindUISoundSlot(UI_SOUND_RECEIVE_MONEY);
-    g_PlayerCredits = credits;
+    s_PlayerCredits = credits;
 }
 
 // Retail: 0x004c4d70
 void SetPlayerNumKills(unsigned kills)
 {
-    g_PlayerNumKills = kills;
+    s_PlayerNumKills = kills;
 }
 
 // Retail: 0x004c4d80
 void SetPlayerMissionSuccesses(unsigned successes)
 {
-    g_PlayerMissionSuccesses = successes;
+    s_PlayerMissionSuccesses = successes;
 }
 
 // Retail: 0x004c4d90
 void SetPlayerMissionFailures(unsigned failures)
 {
-    g_PlayerMissionFailures = failures;
+    s_PlayerMissionFailures = failures;
 }
 
 // Helpers local to this file.
@@ -567,14 +567,14 @@ namespace
         if ((flags & 0x81) != 0)
             return;
         flags = (unsigned char)(flags | VISIT_SHOWN);
-        SetPlayerVisitFlags(g_PlayerStarSystemID, flags, true);
+        SetPlayerVisitFlags(s_PlayerStarSystemID, flags, true);
     }
 } // namespace
 
 // Retail: 0x004c4840
 void SetPlayerStarSystemID(unsigned systemID)
 {
-    g_PlayerStarSystemID = systemID;
+    s_PlayerStarSystemID = systemID;
     MarkPlayerSystemVisited(systemID);
 }
 
@@ -583,12 +583,12 @@ void SetPlayerBaseID(unsigned baseID)
 {
     // The original takes the id through a pointer. Neither lookup is null-tested, as in the
     // original.
-    g_PlayerBaseID = baseID;
+    s_PlayerBaseID = baseID;
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
     Universe::IBase* const base = Universe::GetBase(baseID);
-    g_PlayerStarSystemID = base->SystemID;
-    MarkPlayerSystemVisited(g_PlayerStarSystemID);
+    s_PlayerStarSystemID = base->SystemID;
+    MarkPlayerSystemVisited(s_PlayerStarSystemID);
 }
 
 // Retail: 0x004c4da0
@@ -598,8 +598,8 @@ bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
     // lower_bound, then the key test. The id kind arguments are never read.
     (void)isZone;
     (void)isFaction;
-    std::map<unsigned, unsigned char>::const_iterator const it = g_PlayerVisitMap.find(id);
-    if (it == g_PlayerVisitMap.end())
+    std::map<unsigned, unsigned char>::const_iterator const it = s_PlayerVisitMap.find(id);
+    if (it == s_PlayerVisitMap.end())
         return false;
     *outFlags = it->second;
     return true;
@@ -608,13 +608,13 @@ bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
 // Retail: 0x004c4e00
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
-    std::map<unsigned, unsigned char>::iterator const found = g_PlayerVisitMap.find(id);
-    if (found != g_PlayerVisitMap.end() && (unsigned char)(found->second & flags) == flags)
+    std::map<unsigned, unsigned char>::iterator const found = s_PlayerVisitMap.find(id);
+    if (found != s_PlayerVisitMap.end() && (unsigned char)(found->second & flags) == flags)
         return;
 
     // Insert, then a plain store, not an OR with what was there.
     std::pair<std::map<unsigned, unsigned char>::iterator, bool> const inserted =
-        g_PlayerVisitMap.insert(std::make_pair(id, (unsigned char)0));
+        s_PlayerVisitMap.insert(std::make_pair(id, (unsigned char)0));
     inserted.first->second = flags;
 
     if (!notifyServer)
@@ -631,22 +631,22 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 void ClearPlayerVisitMap()
 {
     // The map clear PreConnectReset and TeardownConnectLists inline.
-    g_PlayerVisitMap.clear();
+    s_PlayerVisitMap.clear();
 }
 
 void ClearPlayerShipArchAndHealth()
 {
     // PreConnectReset only: two plain stores, not the setters.
-    g_PlayerShipArchetypeID = 0;
-    g_PlayerHealthScale = 0.0f;
+    s_PlayerShipArchetypeID = 0;
+    s_PlayerHealthScale = 0.0f;
 }
 
 // Retail: 0x004c4000
 void SetPlayerCollisionGroupHealth(unsigned short id, float health)
 {
     // The counter is bumped whether or not one matched.
-    for (std::list<CollisionGroupDesc>::iterator it = g_PlayerCollisionGroups.begin();
-         it != g_PlayerCollisionGroups.end(); ++it)
+    for (std::list<CollisionGroupDesc>::iterator it = s_PlayerCollisionGroups.begin();
+         it != s_PlayerCollisionGroups.end(); ++it)
     {
         if (it->ID == id)
         {
@@ -654,38 +654,38 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health)
             break;
         }
     }
-    ++g_CollisionListGeneration;
+    ++s_CollisionListGeneration;
 }
 
 // Retail: 0x004c4a10
 void SetPlayerLocationID(unsigned locationID)
 {
-    g_PlayerLocationID = locationID;
+    s_PlayerLocationID = locationID;
 }
 
 // Retail: 0x004c4a20
 float const* GetPlayerLastPosition()
 {
-    return &g_PlayerLastPosition.x;
+    return &s_PlayerLastPosition.x;
 }
 
 // Retail: 0x004c4a30
 void SetPlayerLastPosition(float const* position)
 {
-    g_PlayerLastPosition = {position[0], position[1], position[2]};
+    s_PlayerLastPosition = {position[0], position[1], position[2]};
 }
 
 // Retail: 0x004c4a50
 float const* GetPlayerLastOrientation()
 {
-    return g_PlayerLastOrientation;
+    return s_PlayerLastOrientation;
 }
 
 // Retail: 0x004c4a60
 void SetPlayerLastOrientation(float const* orientation)
 {
     for (int index = 0; index < 9; ++index)
-        g_PlayerLastOrientation[index] = orientation[index];
+        s_PlayerLastOrientation[index] = orientation[index];
 }
 
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo)
@@ -729,12 +729,12 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     size_t const nameLength = wcslen(name);
     if (nameLength < 24)
     {
-        wcscpy(g_PlayerCharacterName, name);
+        wcscpy(s_PlayerCharacterName, name);
     }
     else
     {
-        wmemcpy(g_PlayerCharacterName, name, 23);
-        g_PlayerCharacterName[23] = L'\0';
+        wmemcpy(s_PlayerCharacterName, name, 23);
+        s_PlayerCharacterName[23] = L'\0';
     }
 
     return true;
@@ -805,7 +805,7 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 
 wchar_t* GetPlayerCharacterName()
 {
-    return g_PlayerCharacterName;
+    return s_PlayerCharacterName;
 }
 
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)

@@ -27,7 +27,7 @@ namespace
     void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle);
 
     // The source file name the messages of this file report.
-    const char* const g_FdumpFileDeformableObject =
+    const char* const FDUMP_FILE_DEFORMABLE_OBJECT =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableObject.cpp";
 } // namespace
 
@@ -74,7 +74,7 @@ namespace
             return;
 
         char message[0x2000];
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FdumpFileDeformableObject, 0x53,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x53,
               FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s",
                                   name, name));
     }
@@ -190,8 +190,8 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
         Skeleton* skel = ConstructSkeleton();
         if (!skel->Load(skelName, rootFs))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0xB0,
-                  "couldnt load skeleton");
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT,
+                  0xB0, "couldnt load skeleton");
         }
         else
         {
@@ -199,7 +199,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
             holder->Init();
             if (!holder->AttachSkeleton(skel))
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0xB8,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0xB8,
                       "couldnt create skeleton");
             }
             else
@@ -236,7 +236,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                 if (lodCap <= 0)
                 {
                     entry->LODCount = 0;
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT,
                           0xD7, "no meshes found");
                 }
                 else
@@ -294,7 +294,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                     if (!PartArray[partIndex].BindMeshes(holder, loaded, loadedCount))
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              g_FdumpFileDeformableObject, 0x11F, "warning: couldnt create part.");
+                              FDUMP_FILE_DEFORMABLE_OBJECT, 0x11F, "warning: couldnt create part.");
                     }
                 }
             }
@@ -313,7 +313,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     context.Hardpoint = nullptr;
     if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&context.Hardpoint)) < 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0x2B,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x2B,
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");
     }
     WalkHardpoints(&HardpointConnectCallback, &context);
@@ -935,7 +935,7 @@ void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 // Constants local to this file.
 namespace
 {
-    const char* const g_StartAimBlocked = "deform::start_aim(): instance blocked -- exiting";
+    const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
 } // namespace
 
 void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
@@ -991,8 +991,8 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
                         walkBack = (int)((ptrdiff_t)(
                             g_Engine->GetInstanceParent(walkBack)));
                     }
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0x44D,
-                          g_StartAimBlocked);
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x44D,
+                          START_AIM_BLOCKED);
                     return INVALID_AIM_NODE;
                 }
                 g_Animation->RegisterHandle((unsigned long)cursor);
@@ -1160,7 +1160,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     IHardpoint* hardpoint = nullptr;
     if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&hardpoint)) < 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0x4EF,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x4EF,
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");
         if (hardpoint != nullptr)
             hardpoint->Release();

@@ -89,7 +89,7 @@ namespace Archetype
         };
 
         // The 19 collision group "type" names.
-        const NamedType g_CollisionGroupTypes[] = {
+        const NamedType COLLISION_GROUP_TYPES[] = {
             {"Fin", CollisionGroup::GROUP_TYPE_FIN},
             {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
             {"Port_Fin", CollisionGroup::GROUP_TYPE_PORT_FIN},
@@ -112,7 +112,7 @@ namespace Archetype
         };
 
         // The 14 "linked_equip" names. Values are EquipType bits.
-        const NamedType g_LinkedEquipTypes[] = {
+        const NamedType LINKED_EQUIP_TYPES[] = {
             {"scanner", EQUIP_TYPE_SCANNER},
             {"engine", EQUIP_TYPE_ENGINE},
             {"weapon", EQUIP_TYPE_GUN},
@@ -473,8 +473,8 @@ namespace Archetype
             }
             else if (reader.IsValue("type"))
             {
-                group->Type = LookupNamedType(reader.GetValueString(), g_CollisionGroupTypes,
-                                              sizeof(g_CollisionGroupTypes) / sizeof(g_CollisionGroupTypes[0]),
+                group->Type = LookupNamedType(reader.GetValueString(), COLLISION_GROUP_TYPES,
+                                              sizeof(COLLISION_GROUP_TYPES) / sizeof(COLLISION_GROUP_TYPES[0]),
                                               1);
             }
             else if (reader.IsValue("hit_pts"))
@@ -542,8 +542,8 @@ namespace Archetype
             else if (reader.IsValue("linked_equip"))
             {
                 group->LinkedEquipType =
-                    LookupNamedType(reader.GetValueString(0), g_LinkedEquipTypes,
-                                    sizeof(g_LinkedEquipTypes) / sizeof(g_LinkedEquipTypes[0]), 0);
+                    LookupNamedType(reader.GetValueString(0), LINKED_EQUIP_TYPES,
+                                    sizeof(LINKED_EQUIP_TYPES) / sizeof(LINKED_EQUIP_TYPES[0]), 0);
                 group->LinkedEquipHealth = reader.GetValueFloat(1);
             }
         }

@@ -65,8 +65,6 @@ CMine* CSrvMine::Cmine() const
     return static_cast<CMine*>(obj);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf34e0
 bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
@@ -96,8 +94,6 @@ bool CSrvMine::Find(unsigned int const& id)
     return false;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3560
 void CSrvMine::Arm()
 {
@@ -139,8 +135,6 @@ void CSrvMine::Arm()
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf36a0
 bool CSrvMine::Update(float dt)
 {
@@ -225,8 +219,6 @@ bool CSrvMine::Update(float dt)
     return !IsDestroyed();
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3870
 bool CSrvMine::Destroy(int kind, unsigned int objID)
 {

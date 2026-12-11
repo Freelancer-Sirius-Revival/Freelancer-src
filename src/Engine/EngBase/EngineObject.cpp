@@ -47,7 +47,7 @@ static_assert(offsetof(ConstraintRecord, ChildPart) == 0x00, "constraint.ChildPa
 static_assert(offsetof(ConstraintRecord, ParentPart) == 0x04, "constraint.ParentPart");
 static_assert(offsetof(ConstraintRecord, Payload) == 0x08, "constraint.Payload");
 
-// Built on a block from g_ArchetypeHandlePool.
+// Built on a block from s_ArchetypeHandlePool.
 // Retail: 0x0661ea00
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
     : Name(TextOrEmpty(source->Name))
@@ -94,25 +94,25 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 // Helpers local to this file.
 namespace
 {
-    EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};
+    EngBaseFreeList s_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};
 
     // A pool block, then Init. A null allocation yields null, which the callers dereference
     // with no failure branch, as in the original.
     EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
     {
-        EngineInstance* instance = static_cast<EngineInstance*>(g_InstancePool.Alloc());
+        EngineInstance* instance = static_cast<EngineInstance*>(s_InstancePool.Alloc());
         if (instance != nullptr)
             instance->Init(handle);
         return instance;
     }
 
     // Packed 3x3 orientation followed by translation (12 floats).
-    Transform g_IdentityMatrix = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+    Transform s_IdentityMatrix = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                   {0.0f, 0.0f, 0.0f}};
 
     void InitIdentity3X4(Transform* dest)
     {
-        *dest = g_IdentityMatrix;
+        *dest = s_IdentityMatrix;
     }
 
 } // namespace
@@ -349,7 +349,7 @@ namespace
     }
 
     // ComposeWorld's own lazily created 3DMathEngine.
-    CI3DMathEngine* g_ComposeMath = nullptr;
+    CI3DMathEngine* s_ComposeMath = nullptr;
 } // namespace
 
 // In retail order.
@@ -360,12 +360,10 @@ unsigned char EngineInstance::ComposeWorld()
         return 0;
     const unsigned long applied = ApplyJointToLocal(0);
     const Transform& parentWorld = Parent->Callbacks->GetTransform((long)Parent);
-    if (g_ComposeMath == nullptr)
-        g_ComposeMath = Create3DMathEngine();
+    if (s_ComposeMath == nullptr)
+        s_ComposeMath = Create3DMathEngine();
     Transform composed;
-    g_ComposeMath->MulTransform(composed,
-                                        parentWorld,
-                                        LocalTransform);
+    s_ComposeMath->MulTransform(composed, parentWorld, LocalTransform);
     Transform copy = composed;
     Callbacks->SetTransform((long)this, copy);
     if ((applied & 0xFF) != 0)
@@ -380,13 +378,13 @@ unsigned char EngineInstance::ComposeWorld()
 // Helpers local to this file.
 namespace
 {
-    EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};
+    EngBaseFreeList s_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};
 
     // A pool block, then the constructor. The rest of the block is left as the allocator hands
     // it out (InitializeInstance fills it).
     CInstanceTransform* AllocInstanceTransform()
     {
-        void* block = g_TransformPool.Alloc();
+        void* block = s_TransformPool.Alloc();
         if (block == nullptr)
             return nullptr;
         return new (block) CInstanceTransform;
@@ -401,12 +399,12 @@ bool DACOM_API CInstanceTransform::JointChanged(long inst)
     return false;
 }
 
-// The destructor, then the block goes back to g_TransformPool.
+// The destructor, then the block goes back to s_TransformPool.
 // Retail: 0x0661f330
 void CInstanceTransform::Free()
 {
     this->~CInstanceTransform();
-    g_TransformPool.Free(this);
+    s_TransformPool.Free(this);
 }
 
 // Engine-owned transform.
@@ -544,16 +542,16 @@ namespace
 {
     // ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
     // Each pool starts empty with a limit of 0x40 cached blocks.
-    EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
+    EngBaseFreeList s_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
 } // namespace
 
 // In retail order (including the repeated erase of the engine-component list).
 // Retail: 0x0661f750
 void CEngineObject::Destruct()
 {
-    g_ArchetypeHandlePool.Drain();
-    g_InstancePool.Drain();
-    g_TransformPool.Drain();
+    s_ArchetypeHandlePool.Drain();
+    s_InstancePool.Drain();
+    s_TransformPool.Drain();
     if (m_SearchPath != nullptr)
     {
         m_SearchPath->Release();
@@ -608,12 +606,12 @@ ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 namespace
 {
     // The source path every FDUMP report of the Engine component names.
-    const char* const g_FdumpFileEngine =
+    const char* const FDUMP_FILE_ENGINE =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Engine\\engine.cpp";
 
     // The status word of the load_engine_components aggregation NOTICE.
-    const char* const g_StatusOk = "[OK]";
-    const char* const g_StatusFailed = "[FAILED]";
+    const char* const STATUS_OK_TEXT = "[OK]";
+    const char* const STATUS_FAILED_TEXT = "[FAILED]";
 
     // Node names occupy 0x30 bytes; preserve the existing bounded-copy policy.
     void BuildNodeName(char* buffer, const char* source)
@@ -672,7 +670,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
     if (systemContainer == nullptr)
     {
-        FdumpAt(FDUMP_NOTICE, g_FdumpFileEngine, 0x1A3,
+        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_ENGINE, 0x1A3,
                 "Engine: load_engine_components: system parameter is NULL, continuing with "
                 "complete faith in the client...");
     }
@@ -681,7 +679,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     IProfileParser* parser = nullptr;
     if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) < 0)
     {
-        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x1AF,
+        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, 0x1AF,
                 "Engine: load_engine_components: unable to acquire IID_IProfileParser");
         if (parser != nullptr)
             parser->Release();
@@ -718,10 +716,10 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         desc.Value = value;
         desc.SystemContainer = systemContainer;
 
-        const char* status = g_StatusFailed;
+        const char* status = STATUS_FAILED_TEXT;
         if (dacom->CreateInstance(&desc, &created) >= 0)
         {
-            status = g_StatusOk;
+            status = STATUS_OK_TEXT;
             BuildNodeName(nodeName, name);
             m_ComponentList->Insert(&m_ComponentCount, nodeName,
                                         componentInner);
@@ -730,7 +728,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         char notice[0x1FF0];
         std::sprintf(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
                      name, TextOrEmpty(value), status);
-        FdumpAt(FDUMP_NOTICE, g_FdumpFileEngine, 0x1FC, notice);
+        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_ENGINE, 0x1FC, notice);
     }
 
     // Pass 2. Aggregate is a smart pointer: released before every QI and once after the walk.
@@ -757,7 +755,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
                      "ENGINE::load_engine_components: initialization of '%s' failed, removing "
                      "from aggregate\n",
                      node->Name);
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x224, warning);
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x224, warning);
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
         DestroyChildNodeValue(node);
@@ -814,8 +812,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     IDAComponent* created = nullptr;
     if (path == nullptr)
     {
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x270,
-                "Engine: set_search_path: path is NULL");
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x270, "Engine: set_search_path: path is NULL");
     }
     else
     {
@@ -831,7 +828,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
                 return (Genresult)(created->Release());
             return GR_OK;
         }
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x275,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x275,
                 "Engine: set_search_path: unable to create search path");
     }
     if (created != nullptr)
@@ -938,8 +935,8 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
 // Helpers local to this file.
 namespace
 {
-    const char* const g_AnonymousFormat = "anonymous-%d";
-    unsigned long g_AnonymousIndex = 0;
+    const char* const ANONYMOUS_FORMAT = "anonymous-%d";
+    unsigned long s_AnonymousIndex = 0;
 } // namespace
 
 // Retail: 0x066200c0
@@ -959,13 +956,13 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
         local.Name = anonymous;
         do
         {
-            wsprintfA(anonymous, g_AnonymousFormat, g_AnonymousIndex++);
+            wsprintfA(anonymous, ANONYMOUS_FORMAT, s_AnonymousIndex++);
             local.CRC = DACOM_CRC::GetCRC32(anonymous);
         } while (LookupArchetype(&local) != INVALID_ARCHETYPE);
         local.CRC = DACOM_CRC::GetCRC32(anonymous);
     }
 
-    void* block = g_ArchetypeHandlePool.Alloc();
+    void* block = s_ArchetypeHandlePool.Alloc();
     ArchetypeHandle* handle = nullptr;
     if (block != nullptr)
         handle = new (block) ArchetypeHandle(&local);
@@ -1146,7 +1143,7 @@ namespace
                     char message[0x2000];
                     _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
                               secondName);
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x389, message);
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x389, message);
                 }
                 else
                 {
@@ -1209,7 +1206,7 @@ namespace
                 const unsigned long recordSize = JointUTFRecordSize(type);
                 if (type == 0xFFFFFFFF)
                 {
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x376,
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x376,
                             "Engine: unknown joint type, probably random garbage");
                     // The original goes on with RecordSize 0 and divides the file size by it;
                     // here the file is skipped after the warning.
@@ -1226,7 +1223,7 @@ namespace
     }
 
     // The text both part failures of ParseCmpndChildren report.
-    const char* const g_CmpndPartFailText =
+    const char* const CMPND_PART_FAIL_TEXT =
         "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
 } // namespace
 
@@ -1241,7 +1238,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     ArchetypeChild* child = AppendArchetypeChild(handle);
     if (LinkCmpndPartHandle(g_NameRoot, cmpndFs, 0xFFFFFFFF, parentFs, child) < 0)
     {
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x331, g_CmpndPartFailText);
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x331, CMPND_PART_FAIL_TEXT);
         ShrinkArchetypeChildren(handle, count);
     }
 
@@ -1258,8 +1255,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
                                     (unsigned long)findHandle, parentFs, child) < 0)
             {
                 ShrinkArchetypeChildren(handle, count);
-                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x345,
-                        g_CmpndPartFailText);
+                FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x345, CMPND_PART_FAIL_TEXT);
             }
         } while (cmpndFs->FindNext((unsigned long)findHandle,
                             &findData) != 0);
@@ -1327,13 +1323,13 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42A,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x42A,
                 "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
     if (LookupArchetype(name) != INVALID_ARCHETYPE)
     {
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42F,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x42F,
                 "Engine: duplicate_archetype: archetype name already exists in duplicate_archetype().");
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
@@ -1374,12 +1370,12 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
     {
         char message[0x2000];
         std::sprintf(message, "Failed to find %s in archetype name map\n", handle->Name.c_str());
-        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x47E, message);
+        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, 0x47E, message);
     }
 
     // Destroy the handle and return its block to the pool.
     handle->~ArchetypeHandle();
-    g_ArchetypeHandlePool.Free(handle);
+    s_ArchetypeHandlePool.Free(handle);
     return 0;
 }
 
@@ -1479,7 +1475,7 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     ReleaseHandle((ArchetypeIndex)instance->Archetype);
     if (instance->ParentArchetype != nullptr)
         ReleaseHandle((ArchetypeIndex)instance->ParentArchetype);
-    g_InstancePool.Free(instance);
+    s_InstancePool.Free(instance);
 }
 
 // An invalid instance is returned as the result, as in the original.
@@ -1497,7 +1493,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
                       "Engine: destroy_instance: instance 0x%08lx is already destroyed; the call "
                       "is ignored",
                       (unsigned long)(uintptr_t)instance);
-        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, __LINE__, message);
+        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, __LINE__, message);
         return GR_GENERIC;
     }
     DestroyInstanceBody(instance);
@@ -1692,7 +1688,7 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex inInsta
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
-        return &g_IdentityMatrix.translation;
+        return &s_IdentityMatrix.translation;
     return &instance->Callbacks->GetPosition((long)instance);
 }
 
@@ -1712,7 +1708,7 @@ const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inIn
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
-        return &g_IdentityMatrix.rotation;
+        return &s_IdentityMatrix.rotation;
     return &instance->Callbacks->GetOrientation((long)instance);
 }
 
@@ -1732,7 +1728,7 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex inI
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
-        return &g_IdentityMatrix;
+        return &s_IdentityMatrix;
     return &instance->Callbacks->GetTransform((long)instance);
 }
 
@@ -1742,14 +1738,14 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex inI
 float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused)
 {
     (void)unused;
-    return &g_IdentityMatrix.translation.x;
+    return &s_IdentityMatrix.translation.x;
 }
 
 // Retail: 0x06621c30
 float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused)
 {
     (void)unused;
-    return &g_IdentityMatrix.translation.x;
+    return &s_IdentityMatrix.translation.x;
 }
 
 // The transform's SetInstanceFlags.
@@ -1870,7 +1866,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (child == INVALID_INSTANCE || child == nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x741,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x741,
                 FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "invalid instances.",
@@ -1880,7 +1876,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (child->Parent != nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x746,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x746,
                 FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "child already has a parent.\n",
@@ -1905,7 +1901,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (child == INVALID_INSTANCE || child == nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x763,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x763,
                 FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "child not found.",
@@ -1915,7 +1911,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (child->Parent == nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x769,
+        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x769,
                 FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "not connected.",
@@ -2303,7 +2299,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                 _snprintf(message, sizeof(message),
                           "Unable to find child part '%s' in archetype '%s'",
                           constraint->ChildPart->Name, archText);
-                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8D7, message);
+                FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8D7, message);
             }
             else
             {
@@ -2320,14 +2316,14 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                     _snprintf(message, sizeof(message),
                               "Unable to find parent part '%s' in archetype '%s'",
                               constraint->ParentPart->Name, archText);
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8E0, message);
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8E0, message);
                 }
                 else
                 {
                     // The parent is kept as Root even when the connect fails.
                     root = parentIt->second;
                     if (root->ConnectChild(childInst, constraint->Payload) == 0)
-                        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8EB,
+                        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8EB,
                                 "Unable to connect child to parent");
                 }
             }
@@ -2545,13 +2541,13 @@ namespace
     }
 
     // The 3DMathEngine every joint helper re-checks before each call.
-    CI3DMathEngine* g_JointMath = nullptr;
+    CI3DMathEngine* s_JointMath = nullptr;
 
     CI3DMathEngine* JointMath()
     {
-        if (g_JointMath == nullptr)
-            g_JointMath = Create3DMathEngine();
-        return g_JointMath;
+        if (s_JointMath == nullptr)
+            s_JointMath = Create3DMathEngine();
+        return s_JointMath;
     }
 
     // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.

@@ -10,15 +10,15 @@
 // Variables local to this file.
 namespace
 {
-    int g_MovieStreamCount = 0;
+    int s_MovieStreamCount = 0;
 
-    int g_MovieErrorMode = 0;
-    int g_MovieAppType = 0;
+    int s_MovieErrorMode = 0;
+    int s_MovieAppType = 0;
 
     void (__cdecl* g_MovieRuntimeHook)() = nullptr;
-    int g_MovieExitInProgress = 0;
-    int g_MovieExitMarked = 0;
-    uint8_t g_MovieExitQuick = 0;
+    int s_MovieExitInProgress = 0;
+    int s_MovieExitMarked = 0;
+    uint8_t s_MovieExitQuick = 0;
 
     void (__cdecl** g_MovieOnexitBegin)() = nullptr;
     void (__cdecl** g_MovieOnexitEnd)() = nullptr;
@@ -33,7 +33,7 @@ struct MovieRuntimeErrorEntry
 // Helpers local to this file.
 namespace
 {
-    const MovieRuntimeErrorEntry g_MovieRuntimeErrors[] = {
+    const MovieRuntimeErrorEntry MOVIE_RUNTIME_ERRORS[] = {
         { 0x02, "R6002\r\n- floating point not loaded\r\n" },
         { 0x08, "R6008\r\n- not enough space for arguments\r\n" },
         { 0x09, "R6009\r\n- not enough space for environment\r\n" },
@@ -93,9 +93,9 @@ namespace
 // Retail: 0x06ad2df1
 void MovieRuntimeError(unsigned int code)
 {
-    int count = (int)(sizeof(g_MovieRuntimeErrors) / sizeof(g_MovieRuntimeErrors[0]));
+    int count = (int)(sizeof(MOVIE_RUNTIME_ERRORS) / sizeof(MOVIE_RUNTIME_ERRORS[0]));
     int index = 0;
-    while (index < count && g_MovieRuntimeErrors[index].Code != code)
+    while (index < count && MOVIE_RUNTIME_ERRORS[index].Code != code)
     {
         ++index;
     }
@@ -103,8 +103,8 @@ void MovieRuntimeError(unsigned int code)
     {
         return;
     }
-    const char* text = g_MovieRuntimeErrors[index].Text;
-    if (g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1))
+    const char* text = MOVIE_RUNTIME_ERRORS[index].Text;
+    if (s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1))
     {
         DWORD written = 0;
         HANDLE err = GetStdHandle((DWORD)-12);
@@ -141,7 +141,7 @@ namespace
     // Retail: 0x06ad2db8
     void MovieRuntimeErrorBanner()
     {
-        if (!(g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1)))
+        if (!(s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1)))
             return;
 
         MovieRuntimeError(0xFC);
@@ -159,12 +159,12 @@ namespace
         SetUnhandledExceptionFilter(g_MovieSavedFilter);
     }
 
-    // Takes and drops lock 2; g_MovieStreamCount stays 0, so the FILE walk is never taken.
+    // Takes and drops lock 2; s_MovieStreamCount stays 0, so the FILE walk is never taken.
     // Retail: 0x06ad890c
     void MovieFlushStreams()
     {
         MovieLock(2);
-        if (g_MovieStreamCount > 0)
+        if (s_MovieStreamCount > 0)
         {
             MovieUnlock(2);
             return;
@@ -177,7 +177,7 @@ namespace
     void MovieCrtTermIo()
     {
         MovieFlushStreams();
-        if (g_MovieExitQuick == 0)
+        if (s_MovieExitQuick == 0)
         {
             return;
         }
@@ -205,12 +205,12 @@ namespace
     void MovieDoExit(unsigned int code, int skipOnexit, int quickFlag)
     {
         MovieLockOnexit();
-        if (g_MovieExitInProgress == 1)
+        if (s_MovieExitInProgress == 1)
         {
             TerminateProcess(GetCurrentProcess(), code);
         }
-        g_MovieExitMarked = 1;
-        g_MovieExitQuick = (uint8_t)quickFlag;
+        s_MovieExitMarked = 1;
+        s_MovieExitQuick = (uint8_t)quickFlag;
         if (skipOnexit == 0)
         {
             if (g_MovieOnexitBegin != nullptr)
@@ -240,7 +240,7 @@ namespace
             MovieUnlockOnexit();
             return;
         }
-        g_MovieExitInProgress = 1;
+        s_MovieExitInProgress = 1;
         ExitProcess(code);
     }
 } // namespace
@@ -256,7 +256,7 @@ void MovieExit(int code)
 // Retail: 0x06acff18
 void MovieAmsgExit(int runtimeError)
 {
-    if (g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1))
+    if (s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1))
     {
         MovieRuntimeErrorBanner();
     }

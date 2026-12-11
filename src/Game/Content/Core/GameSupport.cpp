@@ -36,7 +36,7 @@
 namespace
 {
     // Total time accumulated from GameSupport heartbeats.
-    double g_GameSupportElapsed = 0.0;
+    double s_GameSupportElapsed = 0.0;
 
     // Collects the {group, feeling} pairs for Message::REQUEST_PLAYER_STATS; PlayerRep is the
     // player's reputation from pub::Player::GetRep.
@@ -559,7 +559,7 @@ namespace
         {
             // Parms = float elapsed.
             float deltaTime = *static_cast<float const*>(parms);
-            g_GameSupportElapsed = g_GameSupportElapsed + deltaTime;
+            s_GameSupportElapsed = s_GameSupportElapsed + deltaTime;
             UpdateAllContentPlayerTimes(deltaTime);
             break;
         }
@@ -695,20 +695,20 @@ namespace
 namespace
 {
     // The last formation id handed out.
-    unsigned int g_LastFormationID = 0;
+    unsigned int s_LastFormationID = 0;
 } // namespace
 
 // Declared in ShipFormations.h.
 // Retail: 0x06efeb00
 unsigned int __cdecl AllocateFormationID()
 {
-    return ++g_LastFormationID;
+    return ++s_LastFormationID;
 }
 
 // Retail: 0x06efec10
 double __cdecl GetContentGameTime()
 {
-    return g_GameSupportElapsed;
+    return s_GameSupportElapsed;
 }
 
 // Retail: 0x06efec20

@@ -27,7 +27,7 @@ namespace
 	// The status bar panes: the stretching message pane and the uptime pane (0xe707, string
 	// 59143 "Time: 00:00:00" in ServerResources.dll).
 	const UINT INDICATOR_UPTIME = 0xe707;
-	const UINT g_StatusIndicators[] = { ID_SEPARATOR, INDICATOR_UPTIME };
+	const UINT STATUS_INDICATORS[] = { ID_SEPARATOR, INDICATOR_UPTIME };
 
 	// The panes of the five update handlers the original compiles but never connects; the
 	// original has no such panes. Their indicator ids are the ids of ServerResources.dll's
@@ -40,12 +40,12 @@ namespace
 	const UINT INDICATOR_THROUGHPUT = 0xe709;
 	const UINT INDICATOR_PACKETS_OUT = 0xe70a;
 	const UINT INDICATOR_PACKETS_IN = 0xe70b;
-	const UINT g_TrafficStatusIndicators[] = { ID_SEPARATOR, INDICATOR_TRAFFIC, INDICATOR_UPTIME,
+	const UINT TRAFFIC_STATUS_INDICATORS[] = { ID_SEPARATOR, INDICATOR_TRAFFIC, INDICATOR_UPTIME,
 		INDICATOR_CONNECTS, INDICATOR_THROUGHPUT, INDICATOR_PACKETS_OUT, INDICATOR_PACKETS_IN };
 
 	// [Developer] server_traffic_panes of freelancer.ini, read by OnCreate. The original has no
 	// such switch.
-	bool g_TrafficPanes = false;
+	bool s_TrafficPanes = false;
 
 	// The freelancer.ini beside the program, the file InitInstance later reads through
 	// ServerControl::SetINIPath; the frame is created before that. Read into memory and
@@ -103,10 +103,10 @@ namespace
 	}
 
 	// RemoteClient's per-client counters at the last and the previous 1 s sample (16 records
-	// each); OnTimer zeroes both once, guarded by g_ClientStatsCleared.
-	ClientStats g_ClientStats[0x10];
-	ClientStats g_PrevClientStats[0x10];
-	bool g_ClientStatsCleared = false;
+	// each); OnTimer zeroes both once, guarded by s_ClientStatsCleared.
+	ClientStats s_ClientStats[0x10];
+	ClientStats s_PrevClientStats[0x10];
+	bool s_ClientStatsCleared = false;
 
 	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).
 	const double BYTES_TO_KB = 0.0009765625;
@@ -134,7 +134,7 @@ namespace
 
 	// The status bar width at which every pane has its full width; set by OnCreate when the
 	// traffic panes are on, 0 otherwise.
-	int g_TrafficPanesBarWidth = 0;
+	int s_TrafficPanesBarWidth = 0;
 
 	// The texts of the traffic panes, from the format strings 0xf028..0xf02c.
 	// "%.2f kbi, %.2f kbo" (0xf028): kilobytes received and sent.
@@ -255,14 +255,14 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	}
 	// With [Developer] server_traffic_panes the five traffic panes as well; the original has
 	// only the two.
-	g_TrafficPanes = ReadServerTrafficPanesSwitch();
-	const UINT* indicators = g_TrafficPanes ? g_TrafficStatusIndicators : g_StatusIndicators;
-	int indicatorCount = g_TrafficPanes ? (int)(sizeof(g_TrafficStatusIndicators) / sizeof(UINT)) : 2;
+	s_TrafficPanes = ReadServerTrafficPanesSwitch();
+	const UINT* indicators = s_TrafficPanes ? TRAFFIC_STATUS_INDICATORS : STATUS_INDICATORS;
+	int indicatorCount = s_TrafficPanes ? (int)(sizeof(TRAFFIC_STATUS_INDICATORS) / sizeof(UINT)) : 2;
 	if (!m_StatusBar.SetIndicators(indicators, indicatorCount))
 	{
 		return -1;
 	}
-	if (g_TrafficPanes)
+	if (s_TrafficPanes)
 	{
 		SizeTrafficPanes();
 	}
@@ -302,7 +302,7 @@ void CMainFrame::SizeTrafficPanes()
 		m_StatusBar.GetPaneInfo(pane, id, style, width);
 		barWidth += width + STATUS_PANE_PADDING + borders[2];
 	}
-	g_TrafficPanesBarWidth = barWidth;
+	s_TrafficPanesBarWidth = barWidth;
 }
 
 // The width in pixels of text in the status bar's font.
@@ -339,13 +339,13 @@ void CMainFrame::SetPaneWidthToText(int pane, const char* text)
 void CMainFrame::OnGetMinMaxInfo(MINMAXINFO* info)
 {
 	CFrameWnd::OnGetMinMaxInfo(info);
-	if (g_TrafficPanesBarWidth == 0)
+	if (s_TrafficPanesBarWidth == 0)
 	{
 		return;
 	}
 	// The status bar spans the frame's client area; the frame's present style gives the
 	// border around it.
-	CRect frame(0, 0, g_TrafficPanesBarWidth, 0);
+	CRect frame(0, 0, s_TrafficPanesBarWidth, 0);
 	CalcWindowRect(&frame, CWnd::adjustOutside);
 	if (info->ptMinTrackSize.x < frame.Width())
 	{
@@ -421,11 +421,11 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent == BANDWIDTH_SAMPLE_TIMER_ID)
 	{
-		if (!g_ClientStatsCleared)
+		if (!s_ClientStatsCleared)
 		{
-			memset(g_ClientStats, 0, sizeof(g_ClientStats));
-			memset(g_PrevClientStats, 0, sizeof(g_PrevClientStats));
-			g_ClientStatsCleared = true;
+			memset(s_ClientStats, 0, sizeof(s_ClientStats));
+			memset(s_PrevClientStats, 0, sizeof(s_PrevClientStats));
+			s_ClientStatsCleared = true;
 		}
 		m_PrevTotalBytes = m_TotalBytes;
 		m_PrevSampleTime = m_SampleTime;
@@ -449,10 +449,10 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 		m_BytesSent = 0;
 		m_PacketsReceived = 0;
 		m_PacketsSent = 0;
-		GetClientStats(g_ClientStats, &m_ClientCount);
+		GetClientStats(s_ClientStats, &m_ClientCount);
 		for (int index = 0; index < m_ClientCount; ++index)
 		{
-			const ClientStats& stats = g_ClientStats[index];
+			const ClientStats& stats = s_ClientStats[index];
 			m_BytesSent += stats.BytesSentGuaranteed;
 			m_BytesReceived += stats.BytesReceivedGuaranteed;
 			m_TotalBytes += stats.BytesSentGuaranteed;
@@ -466,8 +466,8 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 			// Every one of the 16 slots, as the change since the previous sample.
 			for (int index = 0; index < 0x10; ++index)
 			{
-				const ClientStats& stats = g_ClientStats[index];
-				const ClientStats& prev = g_PrevClientStats[index];
+				const ClientStats& stats = s_ClientStats[index];
+				const ClientStats& prev = s_PrevClientStats[index];
 				fprintf(m_BandwidthLog, ", %d, %d, %d, %d",
 					(int)(stats.BytesSentGuaranteed - prev.BytesSentGuaranteed),
 					(int)(stats.BytesReceivedGuaranteed - prev.BytesReceivedGuaranteed),
@@ -484,7 +484,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 			seconds = 0xffffffff;
 		}
 		m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
-		memcpy(g_PrevClientStats, g_ClientStats, sizeof(g_ClientStats));
+		memcpy(s_PrevClientStats, s_ClientStats, sizeof(s_ClientStats));
 	}
 	Default();
 }
@@ -531,7 +531,7 @@ void CMainFrame::CloseBandwidthLog()
 // InitInstance calls this once the frame and its document are set up.
 void WriteServerTrafficPanesNotice()
 {
-	if (g_TrafficPanes)
+	if (s_TrafficPanes)
 	{
 		g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: server_traffic_panes is on\n",
 			"MainFrame.cpp", __LINE__);

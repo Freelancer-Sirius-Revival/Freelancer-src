@@ -76,8 +76,6 @@ void CFleeBehavior::RefreshDelegates()
     m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FORMATION];
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x062c70b0
 int CFleeBehavior::OnEvaluateReadiness(float unused)
 {
@@ -300,8 +298,6 @@ int CFleeBehavior::Perform()
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x062c7570
 void CFleeBehavior::OnEngage()
 {
@@ -372,8 +368,6 @@ void CFleeBehavior::OnDisengage()
     // nothing reads; it is left out.
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x062c7710
 void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
 {

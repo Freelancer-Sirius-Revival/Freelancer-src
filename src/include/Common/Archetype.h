@@ -771,7 +771,7 @@ namespace Archetype
 // 0.
 COMMON_API unsigned __cdecl DecodeType(char const* name);
 
-// The OBJECT_TYPE bits DecodeType returns, named as in its table (Archetype::g_ObjectTypes;
+// The OBJECT_TYPE bits DecodeType returns, named as in its table (Archetype::OBJECT_TYPES;
 // "NONE" is 0). CRootArchetype::ObjectType holds them, CSimple::m_TypeBits copies it, and
 // pub::SpaceObj::GetType, pub::GetType and the IObjInspect type query answer it.
 enum ObjectType : unsigned int

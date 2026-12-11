@@ -53,10 +53,10 @@ namespace
         LIST_COUNT
     };
 
-    std::list<CObject*> g_ClassLists[LIST_COUNT];
-    std::list<CObject*>* g_FindList = nullptr;
-    std::list<CObject*>::iterator g_FindNextIt;
-    bool g_FindActive = false;
+    std::list<CObject*> s_ClassLists[LIST_COUNT];
+    std::list<CObject*>* s_FindList = nullptr;
+    std::list<CObject*>::iterator s_FindNextIt;
+    bool s_FindActive = false;
 
     // The class -> list switch at the head of Count / Find / FindFirst: exactly the
     // eleven concrete classes own a list; any other value (0, CLASS_SIMPLE, CLASS_EQ_OBJ, ...) has
@@ -65,17 +65,17 @@ namespace
     {
         switch (objectClass)
         {
-        case CObject::CLASS_OBJECT:          return &g_ClassLists[LIST_OBJECT];
-        case CObject::CLASS_MINE:            return &g_ClassLists[LIST_MINE];
-        case CObject::CLASS_COUNTER_MEASURE:  return &g_ClassLists[LIST_COUNTER_MEASURE];
-        case CObject::CLASS_BEAM:            return &g_ClassLists[LIST_BEAM];
-        case CObject::CLASS_GUIDED:          return &g_ClassLists[LIST_GUIDED];
-        case CObject::CLASS_SOLAR:           return &g_ClassLists[LIST_SOLAR];
-        case CObject::CLASS_SHIP:            return &g_ClassLists[LIST_SHIP];
-        case CObject::CLASS_LOOT:            return &g_ClassLists[LIST_LOOT];
-        case CObject::CLASS_ASTEROID:        return &g_ClassLists[LIST_ASTEROID];
-        case CObject::CLASS_EQUIPMENT_OBJ:    return &g_ClassLists[LIST_EQUIPMENT];
-        case CObject::CLASS_DYNAMIC_ASTEROID: return &g_ClassLists[LIST_DYNAMIC_ASTEROID];
+        case CObject::CLASS_OBJECT:          return &s_ClassLists[LIST_OBJECT];
+        case CObject::CLASS_MINE:            return &s_ClassLists[LIST_MINE];
+        case CObject::CLASS_COUNTER_MEASURE:  return &s_ClassLists[LIST_COUNTER_MEASURE];
+        case CObject::CLASS_BEAM:            return &s_ClassLists[LIST_BEAM];
+        case CObject::CLASS_GUIDED:          return &s_ClassLists[LIST_GUIDED];
+        case CObject::CLASS_SOLAR:           return &s_ClassLists[LIST_SOLAR];
+        case CObject::CLASS_SHIP:            return &s_ClassLists[LIST_SHIP];
+        case CObject::CLASS_LOOT:            return &s_ClassLists[LIST_LOOT];
+        case CObject::CLASS_ASTEROID:        return &s_ClassLists[LIST_ASTEROID];
+        case CObject::CLASS_EQUIPMENT_OBJ:    return &s_ClassLists[LIST_EQUIPMENT];
+        case CObject::CLASS_DYNAMIC_ASTEROID: return &s_ClassLists[LIST_DYNAMIC_ASTEROID];
         default:                            return nullptr;
         }
     }
@@ -100,8 +100,8 @@ namespace
             if (*it != object)
                 continue;
 
-            if (g_FindActive && g_FindList == list && g_FindNextIt == it)
-                ++g_FindNextIt;
+            if (s_FindActive && s_FindList == list && s_FindNextIt == it)
+                ++s_FindNextIt;
             list->erase(it);
             return;
         }
@@ -229,14 +229,14 @@ CObject::~CObject()
 namespace
 {
     // The six per-size pools behind CObject::operator new/delete, each a Heap(size, -1).
-    // g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here against the original's 0x2dc;
+    // s_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here against the original's 0x2dc;
     // the other sizes are the same as in the original.
-    Heap g_ObjectHeap9c(sizeof(CObject), -1);
-    Heap g_ObjectHeap120(sizeof(CBeam), -1);
-    Heap g_ObjectHeap104(sizeof(CGuided), -1);
-    Heap g_ObjectHeapF0(sizeof(CProjectile), -1);
-    Heap g_ObjectHeap1ec(sizeof(CSolar), -1);
-    Heap g_ObjectHeapShip(sizeof(CShip), -1);
+    Heap s_ObjectHeap9c(sizeof(CObject), -1);
+    Heap s_ObjectHeap120(sizeof(CBeam), -1);
+    Heap s_ObjectHeap104(sizeof(CGuided), -1);
+    Heap s_ObjectHeapF0(sizeof(CProjectile), -1);
+    Heap s_ObjectHeap1ec(sizeof(CSolar), -1);
+    Heap s_ObjectHeapShip(sizeof(CShip), -1);
 } // namespace
 
 // Retail: 0x062adbc0
@@ -246,17 +246,17 @@ void* CObject::operator new(unsigned int size) noexcept
     switch (size)
     {
     case sizeof(CObject):
-        return g_ObjectHeap9c.Malloc();
+        return s_ObjectHeap9c.Malloc();
     case sizeof(CProjectile):
-        return g_ObjectHeapF0.Malloc();
+        return s_ObjectHeapF0.Malloc();
     case sizeof(CGuided):
-        return g_ObjectHeap104.Malloc();
+        return s_ObjectHeap104.Malloc();
     case sizeof(CBeam):
-        return g_ObjectHeap120.Malloc();
+        return s_ObjectHeap120.Malloc();
     case sizeof(CSolar):
-        return g_ObjectHeap1ec.Malloc();
+        return s_ObjectHeap1ec.Malloc();
     case sizeof(CShip):
-        return g_ObjectHeapShip.Malloc();
+        return s_ObjectHeapShip.Malloc();
     default:
         return malloc(size);
     }
@@ -268,22 +268,22 @@ void CObject::operator delete(void* ptr, unsigned int size)
     switch (size)
     {
     case sizeof(CObject):
-        g_ObjectHeap9c.Free(ptr);
+        s_ObjectHeap9c.Free(ptr);
         return;
     case sizeof(CProjectile):
-        g_ObjectHeapF0.Free(ptr);
+        s_ObjectHeapF0.Free(ptr);
         return;
     case sizeof(CGuided):
-        g_ObjectHeap104.Free(ptr);
+        s_ObjectHeap104.Free(ptr);
         return;
     case sizeof(CBeam):
-        g_ObjectHeap120.Free(ptr);
+        s_ObjectHeap120.Free(ptr);
         return;
     case sizeof(CSolar):
-        g_ObjectHeap1ec.Free(ptr);
+        s_ObjectHeap1ec.Free(ptr);
         return;
     case sizeof(CShip):
-        g_ObjectHeapShip.Free(ptr);
+        s_ObjectHeapShip.Free(ptr);
         return;
     default:
         free(ptr);
@@ -303,57 +303,57 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
     case CLASS_OBJECT:
         result = new CObject(CLASS_OBJECT);
         result->AddRef();
-        g_ClassLists[LIST_OBJECT].push_back(result);
+        s_ClassLists[LIST_OBJECT].push_back(result);
         break;
     case CLASS_BEAM:
         result = new CBeam(CLASS_BEAM);
         result->AddRef();
-        g_ClassLists[LIST_BEAM].push_back(result);
+        s_ClassLists[LIST_BEAM].push_back(result);
         break;
     case CLASS_GUIDED:
         result = new CGuided(CLASS_GUIDED);
         result->AddRef();
-        g_ClassLists[LIST_GUIDED].push_back(result);
+        s_ClassLists[LIST_GUIDED].push_back(result);
         break;
     case CLASS_MINE:
         result = new CMine(CLASS_MINE);
         result->AddRef();
-        g_ClassLists[LIST_MINE].push_back(result);
+        s_ClassLists[LIST_MINE].push_back(result);
         break;
     case CLASS_COUNTER_MEASURE:
         result = new CCounterMeasure(CLASS_COUNTER_MEASURE);
         result->AddRef();
-        g_ClassLists[LIST_COUNTER_MEASURE].push_back(result);
+        s_ClassLists[LIST_COUNTER_MEASURE].push_back(result);
         break;
     case CLASS_SOLAR:
         result = new CSolar(CLASS_SOLAR);
         result->AddRef();
-        g_ClassLists[LIST_SOLAR].push_back(result);
+        s_ClassLists[LIST_SOLAR].push_back(result);
         break;
     case CLASS_SHIP:
         result = new CShip();
         result->AddRef();
-        g_ClassLists[LIST_SHIP].push_back(result);
+        s_ClassLists[LIST_SHIP].push_back(result);
         break;
     case CLASS_LOOT:
         result = new CLoot(CLASS_LOOT);
         result->AddRef();
-        g_ClassLists[LIST_LOOT].push_back(result);
+        s_ClassLists[LIST_LOOT].push_back(result);
         break;
     case CLASS_ASTEROID:
         result = new CAsteroid();
         result->AddRef();
-        g_ClassLists[LIST_ASTEROID].push_back(result);
+        s_ClassLists[LIST_ASTEROID].push_back(result);
         break;
     case CLASS_EQUIPMENT_OBJ:
         result = new CEquipmentObj(CLASS_EQUIPMENT_OBJ);
         result->AddRef();
-        g_ClassLists[LIST_EQUIPMENT].push_back(result);
+        s_ClassLists[LIST_EQUIPMENT].push_back(result);
         break;
     case CLASS_DYNAMIC_ASTEROID:
         result = new CDynamicAsteroid();
         result->AddRef();
-        g_ClassLists[LIST_DYNAMIC_ASTEROID].push_back(result);
+        s_ClassLists[LIST_DYNAMIC_ASTEROID].push_back(result);
         break;
     default:
         break;
@@ -419,32 +419,32 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 // Retail: 0x062aec90
 CObject* __cdecl CObject::FindFirst(Class objectClass)
 {
-    // The list and the cursor are remembered for FindNext. g_FindActive mirrors "list
+    // The list and the cursor are remembered for FindNext. s_FindActive mirrors "list
     // non-null" for RemoveFromClassList.
-    g_FindList = ListForClass(objectClass);
-    if (g_FindList == nullptr)
+    s_FindList = ListForClass(objectClass);
+    if (s_FindList == nullptr)
     {
-        g_FindActive = false;
+        s_FindActive = false;
         return nullptr;
     }
-    g_FindNextIt = g_FindList->begin();
-    g_FindActive = true;
-    if (g_FindNextIt == g_FindList->end())
+    s_FindNextIt = s_FindList->begin();
+    s_FindActive = true;
+    if (s_FindNextIt == s_FindList->end())
         return nullptr;
-    CObject* obj = *g_FindNextIt;
-    ++g_FindNextIt;
+    CObject* obj = *s_FindNextIt;
+    ++s_FindNextIt;
     return obj;
 }
 
 // Retail: 0x062aee20
 CObject* __cdecl CObject::FindNext()
 {
-    if (!g_FindActive || g_FindList == nullptr)
+    if (!s_FindActive || s_FindList == nullptr)
         return nullptr;
-    if (g_FindNextIt == g_FindList->end())
+    if (s_FindNextIt == s_FindList->end())
         return nullptr;
-    CObject* obj = *g_FindNextIt;
-    ++g_FindNextIt;
+    CObject* obj = *s_FindNextIt;
+    ++s_FindNextIt;
     return obj;
 }
 
@@ -453,12 +453,12 @@ void __cdecl CObject::ShrinkHeaps()
 {
     // No live object is released: the original frees its cached list nodes (std::list has no
     // counterpart) and shrinks the six size pools, in this order.
-    g_ObjectHeap9c.Shrink();
-    g_ObjectHeap120.Shrink();
-    g_ObjectHeap104.Shrink();
-    g_ObjectHeap1ec.Shrink();
-    g_ObjectHeapShip.Shrink();
-    g_ObjectHeapF0.Shrink();
+    s_ObjectHeap9c.Shrink();
+    s_ObjectHeap120.Shrink();
+    s_ObjectHeap104.Shrink();
+    s_ObjectHeap1ec.Shrink();
+    s_ObjectHeapShip.Shrink();
+    s_ObjectHeapF0.Shrink();
 }
 
 // Retail: 0x062af400

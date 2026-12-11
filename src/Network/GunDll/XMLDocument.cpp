@@ -22,7 +22,7 @@ namespace
     // the characters it adds besides its strings. The formats of the first four entries are
     // XMLWriter.h's g_XMLFormatOpen, g_XMLFormatStringAttr, g_XMLFormatEmptyEnd and
     // g_XMLFormatTagEnd.
-    const wchar_t g_XMLTreeEnd[] = L"</%hs>";
+    const wchar_t XML_TREE_END[] = L"</%hs>";
     const int XML_TREE_OPEN_LENGTH = 2;
     const int XML_TREE_ATTR_LENGTH = 4;
     const int XML_TREE_EMPTY_LENGTH = 2;
@@ -384,7 +384,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
             return result;
         left -= childLength;
         out += childLength;
-        written = _snwprintf(out, left, g_XMLTreeEnd, node->Name);
+        written = _snwprintf(out, left, XML_TREE_END, node->Name);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }

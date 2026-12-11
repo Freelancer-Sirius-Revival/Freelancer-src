@@ -25,7 +25,7 @@
 namespace
 {
     CSoundStreamer* g_Streamer = nullptr;
-    HACMDRIVERID g_FraunhoferDriverID = nullptr;
+    HACMDRIVERID s_FraunhoferDriverID = nullptr;
 
     // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
@@ -42,14 +42,14 @@ namespace
                                             line, (unsigned int)hr));
     }
 
-    static const char g_FraunhoferName[] = "Fraunhofer IIS MPEG Layer-3 Codec (advanced)";
+    static const char FRAUNHOFER_NAME[] = "Fraunhofer IIS MPEG Layer-3 Codec (advanced)";
 
     // Unlike WavLib's, it refuses a search that found nothing and records the driver id.
     // Retail: 0x06ef3fb0
     HACMDRIVER OpenFraunhoferDriver()
     {
         AcmDriverSearch search;
-        search.LongName = g_FraunhoferName;
+        search.LongName = FRAUNHOFER_NAME;
         search.DriverID = nullptr;
         if (acmDriverEnum(AcmDriverSearchCallback, reinterpret_cast<DWORD_PTR>(&search), 0) != 0)
             return nullptr;
@@ -58,7 +58,7 @@ namespace
         HACMDRIVER driver = nullptr;
         if (acmDriverOpen(&driver, search.DriverID, 0) != 0)
             return nullptr;
-        g_FraunhoferDriverID = search.DriverID;
+        s_FraunhoferDriverID = search.DriverID;
         return driver;
     }
 

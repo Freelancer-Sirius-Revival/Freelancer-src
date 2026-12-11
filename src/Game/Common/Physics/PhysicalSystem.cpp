@@ -58,7 +58,7 @@ namespace
 {
     // The multiplayer time accumulator Update keeps (one double for all
     // systems).
-    double g_PhySysSimAccumulator = 0.0;
+    double s_PhySysSimAccumulator = 0.0;
 
     // The collision tolerance IVP_Mindist_Settings derives its distances from; the settings
     // object is built at DLL load, so a changed value is handed to it again.
@@ -332,23 +332,23 @@ void CPhysicalSystem::Update(float dt)
     else
     {
         // Multiplayer: accumulate, and step only once above 0.0051.
-        g_PhySysSimAccumulator += (double)dt;
-        if (g_PhySysSimAccumulator > 0.0051)
+        s_PhySysSimAccumulator += (double)dt;
+        if (s_PhySysSimAccumulator > 0.0051)
         {
             // Whole 0.0999 steps, each followed by a sync of the moving objects.
-            while (g_PhySysSimAccumulator > 0.0999)
+            while (s_PhySysSimAccumulator > 0.0999)
             {
                 SimulateStep((float)(0.0999));
-                g_PhySysSimAccumulator -= 0.0999;
+                s_PhySysSimAccumulator -= 0.0999;
                 for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
                     PhySys_SyncObjectFromBody(*it);
             }
             // The remainder, when above 1e-5f.
-            if (g_PhySysSimAccumulator > (double)(1.0e-5f))
+            if (s_PhySysSimAccumulator > (double)(1.0e-5f))
             {
-                SimulateStep((float)g_PhySysSimAccumulator);
+                SimulateStep((float)s_PhySysSimAccumulator);
             }
-            g_PhySysSimAccumulator = 0.0;
+            s_PhySysSimAccumulator = 0.0;
         }
     }
 

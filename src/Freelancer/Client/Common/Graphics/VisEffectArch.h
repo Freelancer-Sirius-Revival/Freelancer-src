@@ -22,7 +22,7 @@ namespace Archetype
 class INIReader;
 
 // A VisEffect (Client\cmn\VisEffectArch.cpp): an Alchemy effect with its textures, held by
-// value in g_VisEffects. Default state: both vectors empty, HasAlpha false, RefCount 0,
+// value in s_VisEffects. Default state: both vectors empty, HasAlpha false, RefCount 0,
 // ALEHandle -1. The ale name is held in a buffer rather than as a StringAlloc'd CacheString.
 struct VisEffectArch
 {
@@ -40,9 +40,9 @@ struct VisEffectArch
     VisEffectArch() = default;
     // A VisEffect still referenced gives back its texture slots and its .ale use first. Runs
     // from the map's teardown at exit, so the material cache (MaterialLib.cpp) and the ALE
-    // registry must still be alive then -- see the note on g_VisEffects.
+    // registry must still be alive then -- see the note on s_VisEffects.
     ~VisEffectArch();
-    // Only ever built in place in g_VisEffects; a copy would release the same slots twice.
+    // Only ever built in place in s_VisEffects; a copy would release the same slots twice.
     VisEffectArch(VisEffectArch const&) = delete;
     VisEffectArch& operator=(VisEffectArch const&) = delete;
 

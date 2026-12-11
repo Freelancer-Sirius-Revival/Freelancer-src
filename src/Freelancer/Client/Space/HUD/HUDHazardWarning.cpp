@@ -51,9 +51,9 @@ namespace
     constexpr unsigned ZONE_PROP_MINES = 0x1000;
     constexpr unsigned ZONE_PROP_VOLATILE_GASES = 0x4000;
 
-    HUDHazardWarning g_HUDHazardWarning = {0, 0, 2.0f};
+    HUDHazardWarning s_HUDHazardWarning = {0, 0, 2.0f};
 
-    bool g_HUDRadiationZoneWarning = false;
+    bool s_HUDRadiationZoneWarning = false;
 
     // The gameobj's CObject with a class test; null anywhere -> null.
     CObject* HazardObjectOfClass(CClientGameobj* gameobj, unsigned mask)
@@ -92,7 +92,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
         AnomalyID = 0;
         ZoneFlags = 0;
         Timer = 2.0f;
-        g_HUDRadiationZoneWarning = false;
+        s_HUDRadiationZoneWarning = false;
         return;
     }
 
@@ -172,11 +172,11 @@ void HUDHazardWarning::Update(float deltaSeconds)
         if (radiation != 0)
         {
             if (shipHullOk)
-                g_HUDRadiationZoneWarning = true;
+                s_HUDRadiationZoneWarning = true;
         }
         else
         {
-            g_HUDRadiationZoneWarning = false;
+            s_HUDRadiationZoneWarning = false;
         }
 
         // One announcement per newly entered hazard, first match wins.
@@ -218,11 +218,11 @@ void HUDHazardWarning::Update(float deltaSeconds)
 // Retail: 0x004f5330
 void UpdateHUDHazardWarning(float deltaSeconds)
 {
-    g_HUDHazardWarning.Update(deltaSeconds);
+    s_HUDHazardWarning.Update(deltaSeconds);
 }
 
 // Retail: 0x004f5340
 bool IsHUDRadiationZoneWarningOn()
 {
-    return g_HUDRadiationZoneWarning;
+    return s_HUDRadiationZoneWarning;
 }

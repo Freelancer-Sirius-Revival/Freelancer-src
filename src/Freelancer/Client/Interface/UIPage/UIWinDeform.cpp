@@ -26,7 +26,7 @@
 // Constants local to this file.
 namespace
 {
-char const g_UIWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
+char const UI_WIN_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
 } // namespace
 
 // Retail: 0x0059aca0
@@ -182,7 +182,7 @@ void CUIWinDeform::Draw()
         int outLOD = 0;
 
         Win3DApplyCamera(AsCamera(&Camera));
-        Win3DSetViewport(AsCamera(&Camera), g_UIWinCpp, 0x29f);
+        Win3DSetViewport(AsCamera(&Camera), UI_WIN_CPP, 0x29f);
 
         DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
         DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -192,7 +192,7 @@ void CUIWinDeform::Draw()
 
         // The scene camera back.
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
-        Win3DSetViewport(AsCamera(Win3DGetCamera()), g_UIWinCpp, 0x2ad);
+        Win3DSetViewport(AsCamera(Win3DGetCamera()), UI_WIN_CPP, 0x2ad);
     }
 
     CWin3D::Draw();
@@ -224,7 +224,7 @@ void CUIWinDeform::SetCostume(char const* name)
         char message[0x2000];
         _snprintf(message, sizeof(message), "Failed to create costume \"%s\".\n", name);
         message[sizeof(message) - 1] = '\0';
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_UIWinCpp, 0x210, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", UI_WIN_CPP, 0x210, message);
         return;
     }
 

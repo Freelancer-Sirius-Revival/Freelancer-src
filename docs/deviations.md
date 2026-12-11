@@ -320,7 +320,7 @@ Module: Common.dll (`src/Game/Common/Text/StringCache.cpp`, `StringAlloc` and th
 Code: `src/Game/Server/FLChatServer.cpp` (`Server_SubmitChat`).
 
 **Original.** `IServerImpl::SubmitChat` (`0x06d191b0`) tests `CMP [ESP+0x24],ESI` (`.text:06d193f8`) before the command pass. The slot is the third output argument of `BinaryRDLReader::extract_text_from_buffer`, which that function (Common `0632a8a0`) does not write and nothing in the frame writes before. Whether a message that starts with '/' runs a command therefore depends on what the stack held.
-**Decomp.** The variable starts at 1, so the test reduces to `g_ChatText[0] == '/'` (`.text:06d19402`): every message that starts with '/' goes through the command pass. The commands are matched with `std::wregex` in place of the original's statically linked GRETA (`FUN_06d1be80`, `FUN_06d1f300`), set up to give the same matches for the eight patterns.
+**Decomp.** The variable starts at 1, so the test reduces to `s_ChatText[0] == '/'` (`.text:06d19402`): every message that starts with '/' goes through the command pass. The commands are matched with `std::wregex` in place of the original's statically linked GRETA (`FUN_06d1be80`, `FUN_06d1f300`), set up to give the same matches for the eight patterns.
 
 ### All modules: indeterminate stack bytes are written as zeros
 

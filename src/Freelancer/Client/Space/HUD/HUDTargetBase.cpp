@@ -133,18 +133,18 @@ namespace
 
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.
-    CI3DMathEngine* g_HUDTargetMath = nullptr;
+    CI3DMathEngine* s_HUDTargetMath = nullptr;
 
     // HUDRaySphereClosest's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_HUDPickMath = nullptr;
+    CI3DMathEngine* s_HUDPickMath = nullptr;
 
     CI3DMathEngine* HUDTargetMath()
     {
-        if (g_HUDTargetMath == nullptr)
+        if (s_HUDTargetMath == nullptr)
         {
-            g_HUDTargetMath = Acquire3DMathEngine();
+            s_HUDTargetMath = Acquire3DMathEngine();
         }
-        return g_HUDTargetMath;
+        return s_HUDTargetMath;
     }
 
     Transform const* InstanceTransform(InstanceIndex instance)
@@ -173,7 +173,7 @@ namespace
 
     typedef Archetype::CollisionGroup CollisionGroup;
 
-    CollisionTypeIDs const g_CollisionTypeIDs[0x15] = {
+    CollisionTypeIDs const COLLISION_TYPE_IDS[0x15] = {
         {0x00000000u, 0x708u}, {0x00000001u, 0x708u},
         {CollisionGroup::GROUP_TYPE_FIN, 0x709u}, {CollisionGroup::GROUP_TYPE_TOP_FIN, 0x70au},
         {CollisionGroup::GROUP_TYPE_PORT_FIN, 0x70bu}, {CollisionGroup::GROUP_TYPE_STARBOARD_FIN, 0x70cu},
@@ -391,12 +391,12 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
                           float radius, Vector* outRay, Vector* outSurface,
                           Transform const* xform)
 {
-    if (g_HUDPickMath == nullptr)
+    if (s_HUDPickMath == nullptr)
     {
-        g_HUDPickMath = Acquire3DMathEngine();
+        s_HUDPickMath = Acquire3DMathEngine();
     }
     Vector world;
-    g_HUDPickMath->TransformXform(world, *xform, *center);
+    s_HUDPickMath->TransformXform(world, *xform, *center);
 
     Vector toCenter;
     toCenter.x = world.x - origin->x;
@@ -525,9 +525,9 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 {
     for (int index = 0; index < 0x15; ++index)
     {
-        if (g_CollisionTypeIDs[index].Type == collisionGroupType)
+        if (COLLISION_TYPE_IDS[index].Type == collisionGroupType)
         {
-            return g_CollisionTypeIDs[index].IDs;
+            return COLLISION_TYPE_IDS[index].IDs;
         }
     }
     return 0;
@@ -746,8 +746,8 @@ namespace
 {
     // The last docking-ring owner base HUDBuildObjectCaption resolved and the ids_name it found
     // for it.
-    unsigned g_CaptionOwnerBaseID = 0;
-    unsigned g_CaptionOwnerIDsName = 0;
+    unsigned s_CaptionOwnerBaseID = 0;
+    unsigned s_CaptionOwnerIDsName = 0;
 
     // The copy every HUDBuildObjectCaption / GetShipPilotName exit ends with.
     void HUDWideTextAssign(HUDWideText* out, wchar_t const* source, size_t length)
@@ -1236,9 +1236,9 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
             unsigned const ownerBase = eqObj->GetDockTarget();
             if (ownerBase != 0)
             {
-                if (ownerBase == g_CaptionOwnerBaseID)
+                if (ownerBase == s_CaptionOwnerBaseID)
                 {
-                    firstIDs = g_CaptionOwnerIDsName;
+                    firstIDs = s_CaptionOwnerIDsName;
                 }
                 else
                 {
@@ -1262,8 +1262,8 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                             IsObjectClass(owner, CObject::CLASS_SIMPLE))
                         {
                             firstIDs = GetObjectIDsName(owner);
-                            g_CaptionOwnerBaseID = ownerBase;
-                            g_CaptionOwnerIDsName = firstIDs;
+                            s_CaptionOwnerBaseID = ownerBase;
+                            s_CaptionOwnerIDsName = firstIDs;
                         }
                         break;
                     }

@@ -26,14 +26,14 @@ HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 namespace
 {
     // The view ServerLogf writes to (set by the view ctor, cleared by its dtor).
-    CFLServerView* g_LogView = NULL;
+    CFLServerView* s_LogView = NULL;
     // DACOM's FDUMP before the view replaced it.
     void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
     // The formatted line. The '\n' append can store its terminator one byte past the 0x400
     // the formatter fills; the extra byte keeps that store inside the array.
-    char g_LogBuffer[0x400 + 1];
+    char s_LogBuffer[0x400 + 1];
     // Running line number of c:\fl-server-errors.log (starts at 1).
-    int g_ErrorLogLine = 1;
+    int s_ErrorLogLine = 1;
 
     // Text colours (COLORREF 0x00bbggrr).
     const COLORREF COLOR_ERROR = 0x000000ff;     // levels 0 and 1
@@ -70,7 +70,7 @@ CFLServerView::CFLServerView()
 {
 	m_LineCount = 0;
 	WaitForSingleObject(g_LogMutex, INFINITE);
-	g_LogView = this;
+	s_LogView = this;
 	g_PrevFdump = g_Fdump;
 	g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
 	ReleaseMutex(g_LogMutex);
@@ -81,7 +81,7 @@ CFLServerView::~CFLServerView()
 {
 	WaitForSingleObject(g_LogMutex, INFINITE);
 	g_Fdump = g_PrevFdump;
-	g_LogView = NULL;
+	s_LogView = NULL;
 	ReleaseMutex(g_LogMutex);
 }
 
@@ -191,48 +191,48 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 
 	va_list args;
 	va_start(args, format);
-	_vsnprintf(g_LogBuffer, 0x400, format, args);
+	_vsnprintf(s_LogBuffer, 0x400, format, args);
 	va_end(args);
-	size_t length = strlen(g_LogBuffer);
+	size_t length = strlen(s_LogBuffer);
 	// An empty line gets the '\n' too; the original decides that by reading the zero byte
 	// before the buffer.
-	if ((length == 0 || g_LogBuffer[length - 1] != '\n') && length < 0x400)
+	if ((length == 0 || s_LogBuffer[length - 1] != '\n') && length < 0x400)
 	{
-		g_LogBuffer[length] = '\n';
+		s_LogBuffer[length] = '\n';
 		++length;
-		g_LogBuffer[length] = '\0';
+		s_LogBuffer[length] = '\0';
 	}
-	OutputDebugStringA(g_LogBuffer);
+	OutputDebugStringA(s_LogBuffer);
 
-	if (g_LogView == NULL)
+	if (s_LogView == NULL)
 	{
 		ReleaseMutex(g_LogMutex);
 		return 0;
 	}
-	SetViewTextColor(g_LogView, COLOR_DEFAULT);
+	SetViewTextColor(s_LogView, COLOR_DEFAULT);
 	if (level == 2)
 	{
-		SetViewTextColor(g_LogView, COLOR_WARNING);
+		SetViewTextColor(s_LogView, COLOR_WARNING);
 	}
 	if (level == 1 || level == 0)
 	{
-		SetViewTextColor(g_LogView, COLOR_ERROR);
+		SetViewTextColor(s_LogView, COLOR_ERROR);
 	}
-	if (g_LogBuffer[5] == '>')
+	if (s_LogBuffer[5] == '>')
 	{
-		SetViewTextColor(g_LogView, COLOR_PROMPT);
+		SetViewTextColor(s_LogView, COLOR_PROMPT);
 	}
-	g_LogView->GetRichEditCtrl().SetSel(-1, -1);
-	SendMessageA(g_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)g_LogBuffer);
+	s_LogView->GetRichEditCtrl().SetSel(-1, -1);
+	SendMessageA(s_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)s_LogBuffer);
 
-	g_LogView->CountLine();
-	if (g_LogView->GetLineCount() > control.MaxConsoleLines && g_LogView->TrimLines())
+	s_LogView->CountLine();
+	if (s_LogView->GetLineCount() > control.MaxConsoleLines && s_LogView->TrimLines())
 	{
-		g_LogView->SubtractLineCount(control.ConsoleTrimLines);
+		s_LogView->SubtractLineCount(control.ConsoleTrimLines);
 	}
 	if (control.LogOpen)
 	{
-		control.WriteLog(g_LogBuffer, (int)length);
+		control.WriteLog(s_LogBuffer, (int)length);
 	}
 	ReleaseMutex(g_LogMutex);
 
@@ -243,13 +243,13 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	if (file == NULL)
 		return 0;
 
-	if (g_ErrorLogLine == 1)
+	if (s_ErrorLogLine == 1)
 	{
 		unsigned int versionHigh = g_ServerVersion >> 16;
 		fprintf(file, "****** New Log (Version %d.%d Build %d) ******\n",
 			(versionHigh >> 8) & 0xff, versionHigh & 0xff, g_ServerVersion & 0xffff);
 	}
-	fprintf(file, "%6x: %s\n", g_ErrorLogLine++, g_LogBuffer);
+	fprintf(file, "%6x: %s\n", s_ErrorLogLine++, s_LogBuffer);
 	fclose(file);
 	return 0;
 }

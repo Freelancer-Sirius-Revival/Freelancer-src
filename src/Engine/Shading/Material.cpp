@@ -23,145 +23,145 @@ namespace
 {
     // State tables: zero-terminated {state, value} pairs (render-state or
     // texture-stage-state).
-    const unsigned long g_DetailTable_06ed188c[] = {
+    const unsigned long DETAIL_TABLE_06ED188C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_DetailTable_06ed18ac[] = {
+    const unsigned long DETAIL_TABLE_06ED18AC[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    const unsigned long g_DetailTable_06ed18dc[] = {
+    const unsigned long DETAIL_TABLE_06ED18DC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_DetailTable_06ed1914[] = {
+    const unsigned long DETAIL_TABLE_06ED1914[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailTable_06ed194c[] = {
+    const unsigned long DETAIL_TABLE_06ED194C[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailTable_06ed1e7c[] = {
+    const unsigned long DETAIL_TABLE_06ED1E7C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_DetailTable_06ed1e9c[] = {
+    const unsigned long DETAIL_TABLE_06ED1E9C[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    const unsigned long g_DetailTable_06ed1ecc[] = {
+    const unsigned long DETAIL_TABLE_06ED1ECC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_DetailTable_06ed1f04[] = {
+    const unsigned long DETAIL_TABLE_06ED1F04[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailTable_06ed1f3c[] = {
+    const unsigned long DETAIL_TABLE_06ED1F3C[] = {
         D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_DetailTable_06ed1f74[] = {
+    const unsigned long DETAIL_TABLE_06ED1F74[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailTable_06ed220c[] = {
+    const unsigned long DETAIL_TABLE_06ED220C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_DetailTable_06ed222c[] = {
+    const unsigned long DETAIL_TABLE_06ED222C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    const unsigned long g_DetailTable_06ed225c[] = {
+    const unsigned long DETAIL_TABLE_06ED225C[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_DetailTable_06ed2294[] = {
+    const unsigned long DETAIL_TABLE_06ED2294[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailTable_06ed22cc[] = {
+    const unsigned long DETAIL_TABLE_06ED22CC[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
-    const unsigned long g_DetailMapTable_06ed1a9c[] = {
+    const unsigned long DETAIL_MAP_TABLE_06ED1A9C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_DetailMapTable_06ed1abc[] = {
+    const unsigned long DETAIL_MAP_TABLE_06ED1ABC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_DetailMapTable_06ed1af4[] = {
+    const unsigned long DETAIL_MAP_TABLE_06ED1AF4[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_DetailMapTable_06ed1b2c[] = {
+    const unsigned long DETAIL_MAP_TABLE_06ED1B2C[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
     // State tables for the material Bind callbacks.
-    const unsigned long g_BindTable_06ed209c[] = {
+    const unsigned long BIND_TABLE_06ED209C[] = {
         D3DRS_COLORVERTEX, FALSE, 0, 0};
-    const unsigned long g_BindTable_06ed20ac[] = {
+    const unsigned long BIND_TABLE_06ED20AC[] = {
         D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_BindTable_06ed20e4[] = {
+    const unsigned long BIND_TABLE_06ED20E4[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_BindTable_06ed206c[] = {
+    const unsigned long BIND_TABLE_06ED206C[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_DESTCOLOR, D3DRS_DESTBLEND, D3DBLEND_ZERO, 0, 0};
 
-    const unsigned long g_BindTable_06ed26dc[] = {
+    const unsigned long BIND_TABLE_06ED26DC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_BindTable_06ed2714[] = {
+    const unsigned long BIND_TABLE_06ED2714[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_BindTable_06ed26ac[] = {
+    const unsigned long BIND_TABLE_06ED26AC[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    const unsigned long g_BindTable_06ed268c[] = {
+    const unsigned long BIND_TABLE_06ED268C[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
 
-    const unsigned long g_BindTable_06ed1484[] = {
+    const unsigned long BIND_TABLE_06ED1484[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_BindTable_06ed14a4[] = {
+    const unsigned long BIND_TABLE_06ED14A4[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_BindTable_06ed14dc[] = {
+    const unsigned long BIND_TABLE_06ED14DC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_BindTable_06ed1514[] = {
+    const unsigned long BIND_TABLE_06ED1514[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
-    const unsigned long g_BindTable_06ed16cc[] = {
+    const unsigned long BIND_TABLE_06ED16CC[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-    const unsigned long g_BindTable_06ed16ec[] = {
+    const unsigned long BIND_TABLE_06ED16EC[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_BindTable_06ed1724[] = {
+    const unsigned long BIND_TABLE_06ED1724[] = {
         D3DTSS_COLOROP, D3DTOP_ADD, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_BindTable_06ed175c[] = {
+    const unsigned long BIND_TABLE_06ED175C[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
-    const unsigned long g_BindTable_06ed1c84[] = {
+    const unsigned long BIND_TABLE_06ED1C84[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_BindTable_06ed1cbc[] = {
+    const unsigned long BIND_TABLE_06ED1CBC[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    const unsigned long g_BindTable_06ed1c54[] = {
+    const unsigned long BIND_TABLE_06ED1C54[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_ONE, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 
@@ -220,33 +220,33 @@ bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
     {
         m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed18dc, true, 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed188c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED18DC, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED194C, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED188C, false, 0);
         return true;
     }
     if (pass == 0)
     {
         m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed18dc, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED18DC, true, 0);
         unsigned long disabledStage = 1;
         if (m_DetailSecondStageVerified)
         {
             BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-            ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1914, true, 1);
+            ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1914, true, 1);
             m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
             m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             SetDetailTileTransform(m_Pipeline, m_DetailTileRate0);
             disabledStage = 2;
         }
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, disabledStage);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed188c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED194C, true, disabledStage);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED188C, false, 0);
     }
     else if (pass == 1 && m_DetailSecondStageVerified)
     {
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed18ac, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED194C, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED18AC, false, 0);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     }
     return true;
@@ -260,26 +260,26 @@ bool CIllumDetailMapMaterial::ApplyIllumDetailPassState(unsigned long pass)
     {
         m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1ecc, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1ECC, true, 0);
         unsigned long disabledStage = 1;
         if (m_DetailSecondStageVerified)
         {
             BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-            ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f04, true, 1);
+            ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F04, true, 1);
             m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
             m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             SetDetailTileTransform(m_Pipeline, m_DetailTileRate0);
             disabledStage = 2;
         }
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f74, true, disabledStage);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1e7c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F74, true, disabledStage);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1E7C, false, 0);
     }
     else if (pass == 1)
     {
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f3c, true, 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f04, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f74, true, 2);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1e9c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F3C, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F04, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F74, true, 2);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1E9C, false, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[2], 1);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         SetDetailTileTransform(m_Pipeline, m_DetailTileRate1);
@@ -295,9 +295,9 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
     {
         m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed225c, true, 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed220c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED225C, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED22CC, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED220C, false, 0);
         return true;
     }
     if (pass == 0)
@@ -305,19 +305,19 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
         m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed225c, true, 0);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed2294, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 2);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed220c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED225C, true, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED2294, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED22CC, true, 2);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED220C, false, 0);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         SetDetailTileTransform(m_Pipeline, m_DetailTileRate0);
     }
     else if (pass == 1)
     {
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed2294, true, 1);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 2);
-        ApplyDetailTable(m_Pipeline, g_DetailTable_06ed222c, false, 0);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED2294, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED22CC, true, 2);
+        ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED222C, false, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[2], 1);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
@@ -331,19 +331,19 @@ namespace
 {
     // The original has an identical copy of each texture-stage table for Atmosphere and for
     // Nebula.
-    const unsigned long g_AtmosphereNebulaTss0[] = {
+    const unsigned long ATMOSPHERE_NEBULA_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-    const unsigned long g_AtmosphereNebulaTss1[] = {
+    const unsigned long ATMOSPHERE_NEBULA_TSS1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
     // The render-state tables of Atmosphere and Nebula.
-    const unsigned long g_AtmosphereRs[] = {
+    const unsigned long ATMOSPHERE_RS[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    const unsigned long g_NebulaRs[] = {
+    const unsigned long NEBULA_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 } // namespace
@@ -369,31 +369,31 @@ ShadingPropertyRecord* ShadingPropertyRecord::Construct()
 namespace
 {
 // Shared contiguous property schemas; lazy initialization publishes the guard first.
-char g_PropertyMetadata_06ed56c4[4] = {};
-ShadingPropertyRecord g_AtmospherePropertySchema[9] = {};
-bool g_AtmospherePropertySchemaInitialized = false;
+char s_PropertyMetadata_06ed56c4[4] = {};
+ShadingPropertyRecord s_AtmospherePropertySchema[9] = {};
+bool s_AtmospherePropertySchemaInitialized = false;
 
 // Single-pass and detail families share their respective contiguous property tables.
-ShadingPropertyRecord g_SinglePassPropertySchema[10] = {};
-bool g_SinglePassPropertySchemaInitialized = false;
-ShadingPropertyRecord g_IllumDetailPropertySchema[18] = {};
-bool g_IllumDetailPropertySchemaInitialized = false;
-ShadingPropertyRecord g_MaskedDetailPropertySchema[18] = {};
-bool g_MaskedDetailPropertySchemaInitialized = false;
-ShadingPropertyRecord g_BtDetailPropertySchema[13] = {};
-bool g_BtDetailPropertySchemaInitialized = false;
-ShadingPropertyRecord g_DetailMapPropertySchema[13] = {};
-bool g_DetailMapPropertySchemaInitialized = false;
-ShadingPropertyRecord g_Detail2PassPropertySchema[13] = {};
-bool g_Detail2PassPropertySchemaInitialized = false;
-ShadingPropertyRecord g_EcEtPropertySchema[5] = {};
-bool g_EcEtPropertySchemaInitialized = false;
-ShadingPropertyRecord g_DcDtEtPropertySchema[9] = {};
-bool g_DcDtEtPropertySchemaInitialized = false;
-ShadingPropertyRecord g_NebulaPropertySchema[4] = {};
-bool g_NebulaPropertySchemaInitialized = false;
-ShadingPropertyRecord g_LightMapPropertySchema[4] = {};
-bool g_LightMapPropertySchemaInitialized = false;
+ShadingPropertyRecord s_SinglePassPropertySchema[10] = {};
+bool s_SinglePassPropertySchemaInitialized = false;
+ShadingPropertyRecord s_IllumDetailPropertySchema[18] = {};
+bool s_IllumDetailPropertySchemaInitialized = false;
+ShadingPropertyRecord s_MaskedDetailPropertySchema[18] = {};
+bool s_MaskedDetailPropertySchemaInitialized = false;
+ShadingPropertyRecord s_BtDetailPropertySchema[13] = {};
+bool s_BtDetailPropertySchemaInitialized = false;
+ShadingPropertyRecord s_DetailMapPropertySchema[13] = {};
+bool s_DetailMapPropertySchemaInitialized = false;
+ShadingPropertyRecord s_Detail2PassPropertySchema[13] = {};
+bool s_Detail2PassPropertySchemaInitialized = false;
+ShadingPropertyRecord s_EcEtPropertySchema[5] = {};
+bool s_EcEtPropertySchemaInitialized = false;
+ShadingPropertyRecord s_DcDtEtPropertySchema[9] = {};
+bool s_DcDtEtPropertySchemaInitialized = false;
+ShadingPropertyRecord s_NebulaPropertySchema[4] = {};
+bool s_NebulaPropertySchemaInitialized = false;
+ShadingPropertyRecord s_LightMapPropertySchema[4] = {};
+bool s_LightMapPropertySchemaInitialized = false;
 
 void ConstructPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
 {
@@ -433,27 +433,27 @@ void DestroyPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
 
 void DestroyAtmospherePropertySchema()
 {
-    DestroyPropertyRecords(g_AtmospherePropertySchema, 9);
+    DestroyPropertyRecords(s_AtmospherePropertySchema, 9);
 }
 
 void DestroySinglePassPropertySchema()
 {
-    DestroyPropertyRecords(g_SinglePassPropertySchema, 10);
+    DestroyPropertyRecords(s_SinglePassPropertySchema, 10);
 }
 
 void DestroyIllumDetailPropertySchema()
 {
-    DestroyPropertyRecords(g_IllumDetailPropertySchema, 18);
+    DestroyPropertyRecords(s_IllumDetailPropertySchema, 18);
 }
 
 void DestroyEcEtPropertySchema()
 {
-    DestroyPropertyRecords(g_EcEtPropertySchema, 5);
+    DestroyPropertyRecords(s_EcEtPropertySchema, 5);
 }
 
 void DestroyDcDtEtPropertySchema()
 {
-    DestroyPropertyRecords(g_DcDtEtPropertySchema, 9);
+    DestroyPropertyRecords(s_DcDtEtPropertySchema, 9);
 }
 
 void SetAtmospherePropertyRecord(ShadingPropertyRecord& record, unsigned long flags,
@@ -465,7 +465,7 @@ void SetAtmospherePropertyRecord(ShadingPropertyRecord& record, unsigned long fl
     record.Flags = flags;
     record.Name = name;
     record.Description = description;
-    record.Callback = g_PropertyMetadata_06ed56c4;
+    record.Callback = s_PropertyMetadata_06ed56c4;
     record.Current.Assign(currentType, current);
     record.Minimum.Assign(minimumType, minimum);
     record.Maximum.Assign(maximumType, maximum);
@@ -481,7 +481,7 @@ void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long fl
     record.Name = name;
     record.Description = description;
     // The address of the metadata block is stored, not its contents.
-    record.Callback = g_PropertyMetadata_06ed56c4;
+    record.Callback = s_PropertyMetadata_06ed56c4;
     record.Current.Assign(currentType, current);
     record.Minimum.Assign(minimumType, minimum);
     record.Maximum.Assign(maximumType, maximum);
@@ -489,63 +489,63 @@ void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long fl
 
 void InitializeAtmospherePropertySchema()
 {
-    if (!g_AtmospherePropertySchemaInitialized)
+    if (!s_AtmospherePropertySchemaInitialized)
     {
-        g_AtmospherePropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_AtmospherePropertySchema, 9);
+        s_AtmospherePropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_AtmospherePropertySchema, 9);
         std::atexit(DestroyAtmospherePropertySchema);
     }
-    if (g_AtmospherePropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_AtmospherePropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_AMBIENT], 0x0, "Ac", "Ambient Color",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_AMBIENT], 0x0, "Ac", "Ambient Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
     static const unsigned long payload1_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload1_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload1_2[] = {0x41200000, 0x41200000, 0x41200000};
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_DIFFUSE], 0x0, "Dc", "Diffuse Color",
                                 MATERIAL_PARAM_VECTOR3, payload1_0,
                                 MATERIAL_PARAM_VECTOR3, payload1_1,
                                 MATERIAL_PARAM_VECTOR3, payload1_2);
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_NAME], 0x0, "Dt_name", "Fade 1D Texture Name",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_NAME], 0x0, "Dt_name", "Fade 1D Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_WRAP], 0x0, "Dt_flags", "Fade 1D Texture Wrap Mode",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_WRAP], 0x0, "Dt_flags", "Fade 1D Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Fade 1D Texture U Address Mode",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Fade 1D Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, (void*)2,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Fade 1D Texture V Address Mode",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Fade 1D Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, (void*)2,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
     static const unsigned long payload6_0[] = {0x3F800000};
     static const unsigned long payload6_1[] = {0xFF7FFFFF};
     static const unsigned long payload6_2[] = {0x7F7FFFFF};
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_FADE_OFF], 0x0, "Fade", "Fade Off",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_OFF], 0x0, "Fade", "Fade Off",
                                 MATERIAL_PARAM_FLOAT, payload6_0,
                                 MATERIAL_PARAM_FLOAT, payload6_1,
                                 MATERIAL_PARAM_FLOAT, payload6_2);
     static const unsigned long payload7_0[] = {0x3F400000};
     static const unsigned long payload7_1[] = {0xFF7FFFFF};
     static const unsigned long payload7_2[] = {0x7F7FFFFF};
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_ALPHA], 0x0, "Alpha", "Alpha",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_ALPHA], 0x0, "Alpha", "Alpha",
                                 MATERIAL_PARAM_FLOAT, payload7_0,
                                 MATERIAL_PARAM_FLOAT, payload7_1,
                                 MATERIAL_PARAM_FLOAT, payload7_2);
     static const unsigned long payload8_0[] = {0x3F833333};
     static const unsigned long payload8_1[] = {0xFF7FFFFF};
     static const unsigned long payload8_2[] = {0x7F7FFFFF};
-    SetAtmospherePropertyRecord(g_AtmospherePropertySchema[ATMOSPHERE_SCALE], 0x0, "Scale", "Scale",
+    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_SCALE], 0x0, "Scale", "Scale",
                                 MATERIAL_PARAM_FLOAT, payload8_0,
                                 MATERIAL_PARAM_FLOAT, payload8_1,
                                 MATERIAL_PARAM_FLOAT, payload8_2);
@@ -553,70 +553,70 @@ void InitializeAtmospherePropertySchema()
 
 void InitializeSinglePassPropertySchema()
 {
-    if (!g_SinglePassPropertySchemaInitialized)
+    if (!s_SinglePassPropertySchemaInitialized)
     {
-        g_SinglePassPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_SinglePassPropertySchema, 10);
+        s_SinglePassPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_SinglePassPropertySchema, 10);
         std::atexit(DestroySinglePassPropertySchema);
     }
-    if (g_SinglePassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_SinglePassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_AMBIENT], 0x0, "Ac", "Ambient Color",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_AMBIENT], 0x0, "Ac", "Ambient Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
     static const unsigned long payload1_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload1_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload1_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_DIFFUSE], 0x0, "Dc", "Diffuse Color",
                                 MATERIAL_PARAM_VECTOR3, payload1_0,
                                 MATERIAL_PARAM_VECTOR3, payload1_1,
                                 MATERIAL_PARAM_VECTOR3, payload1_2);
     static const unsigned long payload2_0[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload2_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload2_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_EMISSIVE], 0x0, "Ec", "Emissive Color",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_EMISSIVE], 0x0, "Ec", "Emissive Color",
                                 MATERIAL_PARAM_VECTOR3, payload2_0,
                                 MATERIAL_PARAM_VECTOR3, payload2_1,
                                 MATERIAL_PARAM_VECTOR3, payload2_2);
     static const unsigned long payload3_0[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload3_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload3_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_SPECULAR], 0x0, "Sc", "Specular Color",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR], 0x0, "Sc", "Specular Color",
                                 MATERIAL_PARAM_VECTOR3, payload3_0,
                                 MATERIAL_PARAM_VECTOR3, payload3_1,
                                 MATERIAL_PARAM_VECTOR3, payload3_2);
     static const unsigned long payload4_0[] = {0x00000000};
     static const unsigned long payload4_1[] = {0x00000000};
     static const unsigned long payload4_2[] = {0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
                                 MATERIAL_PARAM_FLOAT, payload4_0,
                                 MATERIAL_PARAM_FLOAT, payload4_1,
                                 MATERIAL_PARAM_FLOAT, payload4_2);
     static const unsigned long payload5_0[] = {0x3F800000};
     static const unsigned long payload5_1[] = {0x00000000};
     static const unsigned long payload5_2[] = {0x3F800000};
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_OPACITY], 0x0, "Oc", "Opacity ",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_OPACITY], 0x0, "Oc", "Opacity ",
                                 MATERIAL_PARAM_FLOAT, payload5_0,
                                 MATERIAL_PARAM_FLOAT, payload5_1,
                                 MATERIAL_PARAM_FLOAT, payload5_2);
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
@@ -683,35 +683,35 @@ void InitializeDetailPropertyRecords(ShadingPropertyRecord* records)
 
 void InitializeIllumDetailPropertySchema()
 {
-    if (!g_IllumDetailPropertySchemaInitialized)
+    if (!s_IllumDetailPropertySchemaInitialized)
     {
-        g_IllumDetailPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_IllumDetailPropertySchema, 18);
+        s_IllumDetailPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_IllumDetailPropertySchema, 18);
         std::atexit(DestroyIllumDetailPropertySchema);
     }
     // The second guard tests only record 0's Current.Type.
-    if (g_IllumDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_IllumDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
-    InitializeDetailPropertyRecords(g_IllumDetailPropertySchema);
+    InitializeDetailPropertyRecords(s_IllumDetailPropertySchema);
 }
 
 void DestroyMaskedDetailPropertySchema()
 {
-    DestroyPropertyRecords(g_MaskedDetailPropertySchema, 18);
+    DestroyPropertyRecords(s_MaskedDetailPropertySchema, 18);
 }
 
 void InitializeMaskedDetailPropertySchema()
 {
-    if (!g_MaskedDetailPropertySchemaInitialized)
+    if (!s_MaskedDetailPropertySchemaInitialized)
     {
-        g_MaskedDetailPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_MaskedDetailPropertySchema, 18);
+        s_MaskedDetailPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_MaskedDetailPropertySchema, 18);
         std::atexit(DestroyMaskedDetailPropertySchema);
     }
     // The second guard tests only record 0's Current.Type.
-    if (g_MaskedDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_MaskedDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
-    InitializeDetailPropertyRecords(g_MaskedDetailPropertySchema);
+    InitializeDetailPropertyRecords(s_MaskedDetailPropertySchema);
 }
 
 void InitializeDetail2PassPropertyRecords(ShadingPropertyRecord* records)
@@ -761,98 +761,98 @@ void InitializeDetail2PassPropertyRecords(ShadingPropertyRecord* records)
 
 void DestroyDetail2PassPropertySchema()
 {
-    DestroyPropertyRecords(g_Detail2PassPropertySchema, 13);
+    DestroyPropertyRecords(s_Detail2PassPropertySchema, 13);
 }
 
 void InitializeDetail2PassPropertySchema()
 {
-    if (!g_Detail2PassPropertySchemaInitialized)
+    if (!s_Detail2PassPropertySchemaInitialized)
     {
-        g_Detail2PassPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_Detail2PassPropertySchema, 13);
+        s_Detail2PassPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_Detail2PassPropertySchema, 13);
         std::atexit(DestroyDetail2PassPropertySchema);
     }
     // The second guard tests only record 0's Current.Type.
-    if (g_Detail2PassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_Detail2PassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
-    InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
+    InitializeDetail2PassPropertyRecords(s_Detail2PassPropertySchema);
 }
 
 // Retail: 0x06eb83e0
 void DestroyDetailMapPropertySchema()
 {
-    DestroyPropertyRecords(g_DetailMapPropertySchema, 13);
+    DestroyPropertyRecords(s_DetailMapPropertySchema, 13);
 }
 
 void InitializeDetailMapPropertySchema()
 {
-    if (!g_DetailMapPropertySchemaInitialized)
+    if (!s_DetailMapPropertySchemaInitialized)
     {
-        g_DetailMapPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_DetailMapPropertySchema, 13);
+        s_DetailMapPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_DetailMapPropertySchema, 13);
         std::atexit(DestroyDetailMapPropertySchema);
     }
-    if (g_DetailMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_DetailMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_AMBIENT], 0x0, "Ac", "Ambient Color",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_AMBIENT], 0x0, "Ac", "Ambient Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
     static const unsigned long payload1_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload1_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload1_2[] = {0x41200000, 0x41200000, 0x41200000};
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE], 0x0, "Dc", "Diffuse Color",
                                 MATERIAL_PARAM_VECTOR3, payload1_0,
                                 MATERIAL_PARAM_VECTOR3, payload1_1,
                                 MATERIAL_PARAM_VECTOR3, payload1_2);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, (void*)2,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, (void*)2,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_FLIP_U], 0x0, "flip u", "Flip U ",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_U], 0x0, "flip u", "Flip U ",
                                 MATERIAL_PARAM_INTEGER, nullptr,
                                 MATERIAL_PARAM_INTEGER, nullptr,
                                 MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_FLIP_V], 0x0, "flip v", "Flip V ",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_V], 0x0, "flip v", "Flip V ",
                                 MATERIAL_PARAM_INTEGER, nullptr,
                                 MATERIAL_PARAM_INTEGER, nullptr,
                                 MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0x0, "Dm_name", "Detail Texture Name",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0x0, "Dm_name", "Detail Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0x0, "Dm_flags", "Detail Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0x0, "Dm_flags", "Detail Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm_flags", "Detail Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm_flags", "Detail Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm_flags", "Detail Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm_flags", "Detail Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
     static const unsigned long payload12_0[] = {0x40800000};
     static const unsigned long payload12_1[] = {0xFF7FFFFF};
     static const unsigned long payload12_2[] = {0x7F7FFFFF};
-    SetSinglePassPropertyRecord(g_DetailMapPropertySchema[DETAIL_MAP_TILE_RATE], 0x0, "TileRate", "Tile Rate ",
+    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_TILE_RATE], 0x0, "TileRate", "Tile Rate ",
                                 MATERIAL_PARAM_FLOAT, payload12_0,
                                 MATERIAL_PARAM_FLOAT, payload12_1,
                                 MATERIAL_PARAM_FLOAT, payload12_2);
@@ -860,87 +860,87 @@ void InitializeDetailMapPropertySchema()
 
 void DestroyBtDetailPropertySchema()
 {
-    DestroyPropertyRecords(g_BtDetailPropertySchema, 13);
+    DestroyPropertyRecords(s_BtDetailPropertySchema, 13);
 }
 
 void InitializeBtDetailPropertySchema()
 {
-    if (!g_BtDetailPropertySchemaInitialized)
+    if (!s_BtDetailPropertySchemaInitialized)
     {
-        g_BtDetailPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_BtDetailPropertySchema, 13);
+        s_BtDetailPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_BtDetailPropertySchema, 13);
         std::atexit(DestroyBtDetailPropertySchema);
     }
-    if (g_BtDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_BtDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_AMBIENT], 0x0, "Ac", "Ambient Color",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_AMBIENT], 0x0, "Ac", "Ambient Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
     static const unsigned long payload1_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload1_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload1_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DIFFUSE], 0x0, "Dc", "Diffuse Color",
                                 MATERIAL_PARAM_VECTOR3, payload1_0,
                                 MATERIAL_PARAM_VECTOR3, payload1_1,
                                 MATERIAL_PARAM_VECTOR3, payload1_2);
     static const unsigned long payload2_0[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload2_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload2_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_EMISSIVE], 0x0, "Ec", "Emissive Color",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_EMISSIVE], 0x0, "Ec", "Emissive Color",
                                 MATERIAL_PARAM_VECTOR3, payload2_0,
                                 MATERIAL_PARAM_VECTOR3, payload2_1,
                                 MATERIAL_PARAM_VECTOR3, payload2_2);
     static const unsigned long payload3_0[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload3_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload3_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_SPECULAR], 0x0, "Sc", "Specular Color",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR], 0x0, "Sc", "Specular Color",
                                 MATERIAL_PARAM_VECTOR3, payload3_0,
                                 MATERIAL_PARAM_VECTOR3, payload3_1,
                                 MATERIAL_PARAM_VECTOR3, payload3_2);
     static const unsigned long payload4_0[] = {0x00000000};
     static const unsigned long payload4_1[] = {0x00000000};
     static const unsigned long payload4_2[] = {0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
                                 MATERIAL_PARAM_FLOAT, payload4_0,
                                 MATERIAL_PARAM_FLOAT, payload4_1,
                                 MATERIAL_PARAM_FLOAT, payload4_2);
     static const unsigned long payload5_0[] = {0x3F800000};
     static const unsigned long payload5_1[] = {0x00000000};
     static const unsigned long payload5_2[] = {0x3F800000};
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_OPACITY], 0x0, "Oc", "Opacity ",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_OPACITY], 0x0, "Oc", "Opacity ",
                                 MATERIAL_PARAM_FLOAT, payload5_0,
                                 MATERIAL_PARAM_FLOAT, payload5_1,
                                 MATERIAL_PARAM_FLOAT, payload5_2);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_NAME], 0x0, "Bt_name", "DetailTexture Name",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_NAME], 0x0, "Bt_name", "DetailTexture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_WRAP], 0x0, "Bt_flags", "DetailTexture Wrap Mode",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_WRAP], 0x0, "Bt_flags", "DetailTexture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Bt_flags", "DetailTexture U Address Mode",
+    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Bt_flags", "DetailTexture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
@@ -976,73 +976,73 @@ void InitializeTexturePropertyRecords(ShadingPropertyRecord* records)
 void DestroyNebulaPropertySchema()
 {
     // Four records, each in Maximum, Minimum, Current order.
-    DestroyPropertyRecords(g_NebulaPropertySchema, 4);
+    DestroyPropertyRecords(s_NebulaPropertySchema, 4);
 }
 
 void InitializeNebulaPropertySchema()
 {
-    if (!g_NebulaPropertySchemaInitialized)
+    if (!s_NebulaPropertySchemaInitialized)
     {
-        g_NebulaPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_NebulaPropertySchema, 4);
+        s_NebulaPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_NebulaPropertySchema, 4);
         std::atexit(DestroyNebulaPropertySchema);
     }
-    if (g_NebulaPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_NebulaPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
-    InitializeTexturePropertyRecords(g_NebulaPropertySchema);
+    InitializeTexturePropertyRecords(s_NebulaPropertySchema);
 }
 
 // Retail: 0x06ebaab0
 void DestroyLightMapPropertySchema()
 {
     // The light map has its own four-record table and exit registration.
-    DestroyPropertyRecords(g_LightMapPropertySchema, 4);
+    DestroyPropertyRecords(s_LightMapPropertySchema, 4);
 }
 
 void InitializeLightMapPropertySchema()
 {
-    if (!g_LightMapPropertySchemaInitialized)
+    if (!s_LightMapPropertySchemaInitialized)
     {
-        g_LightMapPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_LightMapPropertySchema, 4);
+        s_LightMapPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_LightMapPropertySchema, 4);
         std::atexit(DestroyLightMapPropertySchema);
     }
-    if (g_LightMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_LightMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
-    InitializeTexturePropertyRecords(g_LightMapPropertySchema);
+    InitializeTexturePropertyRecords(s_LightMapPropertySchema);
 }
 
 void InitializeEcEtPropertySchema()
 {
-    if (!g_EcEtPropertySchemaInitialized)
+    if (!s_EcEtPropertySchemaInitialized)
     {
-        g_EcEtPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_EcEtPropertySchema, 5);
+        s_EcEtPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_EcEtPropertySchema, 5);
         std::atexit(DestroyEcEtPropertySchema);
     }
-    if (g_EcEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_EcEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_EcEtPropertySchema[EC_ET_EMISSIVE], 0x4, "Ec", "Emissive Color",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE], 0x4, "Ec", "Emissive Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
-    SetSinglePassPropertyRecord(g_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
@@ -1050,51 +1050,51 @@ void InitializeEcEtPropertySchema()
 
 void InitializeDcDtEtPropertySchema()
 {
-    if (!g_DcDtEtPropertySchemaInitialized)
+    if (!s_DcDtEtPropertySchemaInitialized)
     {
-        g_DcDtEtPropertySchemaInitialized = true;
-        ConstructPropertyRecords(g_DcDtEtPropertySchema, 9);
+        s_DcDtEtPropertySchemaInitialized = true;
+        ConstructPropertyRecords(s_DcDtEtPropertySchema, 9);
         std::atexit(DestroyDcDtEtPropertySchema);
     }
-    if (g_DcDtEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
+    if (s_DcDtEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
     static const unsigned long payload0_1[] = {0x00000000, 0x00000000, 0x00000000};
     static const unsigned long payload0_2[] = {0x3F800000, 0x3F800000, 0x3F800000};
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE], 0x0, "Dc", "Diffuse Color",
                                 MATERIAL_PARAM_VECTOR3, payload0_0,
                                 MATERIAL_PARAM_VECTOR3, payload0_1,
                                 MATERIAL_PARAM_VECTOR3, payload0_2);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
                                 MATERIAL_PARAM_TEXTURE_NAME, "(None)",
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr,
                                 MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
                                 MATERIAL_PARAM_WRAP_MODE, (void*)4,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr,
                                 MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(g_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
+    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
@@ -1104,25 +1104,25 @@ void InitializeDcDtEtPropertySchema()
 ShadingPropertyRecord* GetAtmospherePropertySchema()
 {
     InitializeAtmospherePropertySchema();
-    return g_AtmospherePropertySchema;
+    return s_AtmospherePropertySchema;
 }
 
 ShadingPropertyRecord* GetSinglePassPropertySchema()
 {
     InitializeSinglePassPropertySchema();
-    return g_SinglePassPropertySchema;
+    return s_SinglePassPropertySchema;
 }
 
 ShadingPropertyRecord* GetEcEtPropertySchema()
 {
     InitializeEcEtPropertySchema();
-    return g_EcEtPropertySchema;
+    return s_EcEtPropertySchema;
 }
 
 ShadingPropertyRecord* GetDcDtEtPropertySchema()
 {
     InitializeDcDtEtPropertySchema();
-    return g_DcDtEtPropertySchema;
+    return s_DcDtEtPropertySchema;
 }
 
 CMaterialInner::CMaterialInner(CMaterial* inOwner) : m_RefCount(1), m_Owner(inOwner) {}
@@ -1256,7 +1256,7 @@ CMaterial::~CMaterial() noexcept(false)
 // Helpers local to this file.
 namespace
 {
-    CI3DMathEngine* g_MathEngine = nullptr;
+    CI3DMathEngine* s_MathEngine = nullptr;
 
     const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
 } // namespace
@@ -1914,10 +1914,10 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
     // All SinglePass variants share this body.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed26dc, true, 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed2714, true, 1);
-    ApplyDetailTable(m_Pipeline, m_Alphablend != 0 ? g_BindTable_06ed26ac :
-                     g_BindTable_06ed268c, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED26DC, true, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED2714, true, 1);
+    ApplyDetailTable(m_Pipeline, m_Alphablend != 0 ? BIND_TABLE_06ED26AC :
+                     BIND_TABLE_06ED268C, false, 0);
     if (m_MatAnim == nullptr)
         return GR_OK;
 
@@ -1936,11 +1936,11 @@ Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
 {
     // The stage tables are applied unconditionally.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed209c, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED209C, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed20ac, true, 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed20e4, true, 1);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed206c, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED20AC, true, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED20E4, true, 1);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED206C, false, 0);
     return GR_OK;
 }
 
@@ -1960,9 +1960,9 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
     PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
-    ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss0, true, 0);
-    ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss1, true, 1);
-    ApplyStateTable(m_Pipeline, g_NebulaRs, false, 0);
+    ApplyStateTable(m_Pipeline, ATMOSPHERE_NEBULA_TSS0, true, 0);
+    ApplyStateTable(m_Pipeline, ATMOSPHERE_NEBULA_TSS1, true, 1);
+    ApplyStateTable(m_Pipeline, NEBULA_RS, false, 0);
     return GR_OK;
 }
 
@@ -1978,9 +1978,9 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*context*/
     PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
-    ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss0, true, 0);
-    ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss1, true, 1);
-    ApplyStateTable(m_Pipeline, g_AtmosphereRs, false, 0);
+    ApplyStateTable(m_Pipeline, ATMOSPHERE_NEBULA_TSS0, true, 0);
+    ApplyStateTable(m_Pipeline, ATMOSPHERE_NEBULA_TSS1, true, 1);
+    ApplyStateTable(m_Pipeline, ATMOSPHERE_RS, false, 0);
     return GR_OK;
 }
 
@@ -1989,18 +1989,18 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
 {
     // The enabled flag and the second block's id control stage 1.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed16cc, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED16CC, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed16ec, true, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED16EC, true, 0);
     unsigned long disabledStage = 1;
     if (m_SecondaryTextureEnabled && m_TexBlocks[1].TextureID != -1)
     {
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-        ApplyDetailTable(m_Pipeline, g_BindTable_06ed1724, true, 1);
+        ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1724, true, 1);
         disabledStage = 2;
     }
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed175c, true, disabledStage);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED175C, true, disabledStage);
     return GR_OK;
 }
 
@@ -2010,9 +2010,9 @@ Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
     // The material, the optional vertex-colour state, block 0, then the fixed tables.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1c84, true, 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1cbc, true, 1);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1c54, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1C84, true, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1CBC, true, 1);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1C54, false, 0);
     return GR_OK;
 }
 
@@ -2028,12 +2028,12 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
             m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
     }
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1abc, true, 0);
+    ApplyDetailTable(m_Pipeline, DETAIL_MAP_TABLE_06ED1ABC, true, 0);
     unsigned long disabledStage = 1;
     if (m_DetailSecondStageVerified)
     {
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-        ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1af4, true, 1);
+        ApplyDetailTable(m_Pipeline, DETAIL_MAP_TABLE_06ED1AF4, true, 1);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         float matrix[16] = {};
@@ -2042,8 +2042,8 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
         m_Pipeline->SetTextureStageTransform(1, matrix);
         disabledStage = 2;
     }
-    ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1b2c, true, disabledStage);
-    ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1a9c, false, 0);
+    ApplyDetailTable(m_Pipeline, DETAIL_MAP_TABLE_06ED1B2C, true, disabledStage);
+    ApplyDetailTable(m_Pipeline, DETAIL_MAP_TABLE_06ED1A9C, false, 0);
     return GR_OK;
 }
 
@@ -2052,17 +2052,17 @@ Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
 {
     // m_SecondaryTextureVerified alone selects the optional second stage.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1484, false, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1484, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed14a4, true, 0);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED14A4, true, 0);
     unsigned long disabledStage = 1;
     if (m_SecondaryTextureVerified)
     {
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
-        ApplyDetailTable(m_Pipeline, g_BindTable_06ed14dc, true, 1);
+        ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED14DC, true, 1);
         disabledStage = 2;
     }
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1514, true, disabledStage);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1514, true, disabledStage);
     return GR_OK;
 }
 
@@ -2105,7 +2105,7 @@ Genresult DACOM_API CSinglePassMaterial::Teardown(MaterialSubmitContext* context
 Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext* context)
 {
     // All six stage-1 states are reset before context is inspected.
-    ApplyDetailTable(m_Pipeline, g_BindTable_06ed1514, true, 1);
+    ApplyDetailTable(m_Pipeline, BIND_TABLE_06ED1514, true, 1);
     return CMaterial::Teardown(context);
 }
 
@@ -2113,7 +2113,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext* contex
 Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
-    ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
+    ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED194C, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
@@ -2124,7 +2124,7 @@ Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*c
 Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
-    ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f74, true, 1);
+    ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED1F74, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
@@ -2135,7 +2135,7 @@ Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*c
 Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
-    ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 1);
+    ApplyDetailTable(m_Pipeline, DETAIL_TABLE_06ED22CC, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
@@ -2146,7 +2146,7 @@ Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /
 Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
-    ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1b2c, true, 1);
+    ApplyDetailTable(m_Pipeline, DETAIL_MAP_TABLE_06ED1B2C, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
@@ -2236,9 +2236,10 @@ namespace
     // Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
     // zero is never read; it holds what precedes the table in the original: the "Ec" string,
     // the tail of another name, or a zero.
-    const unsigned long g_BtDetailTwoCullFlip[4] = {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-    const unsigned long g_EcEtTwoCullFlip[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-    const unsigned long g_NebulaTwoCullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+    const unsigned long BT_DETAIL_TWO_CULL_FLIP[4] =
+        {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+    const unsigned long EC_ET_TWO_CULL_FLIP[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+    const unsigned long NEBULA_TWO_CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 } // namespace
 
 Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, unsigned long primType, unsigned long start,
@@ -2312,17 +2313,17 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     Transform temporary;
     const Transform& world = *submitContext->World;
     const Transform& view = *submitContext->View;
-    if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine();
-    g_MathEngine->MulTransform(temporary, world, scaleTransform);
+    if (s_MathEngine == nullptr)
+        s_MathEngine = Create3DMathEngine();
+    s_MathEngine->MulTransform(temporary, world, scaleTransform);
     const Transform scaledWorld = temporary;
     int state7 = 1;
     m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state7);
     if (state7 != 0)
     {
-        if (g_MathEngine == nullptr)
-            g_MathEngine = Create3DMathEngine();
-        g_MathEngine->MulTransform(temporary, view, scaledWorld);
+        if (s_MathEngine == nullptr)
+            s_MathEngine = Create3DMathEngine();
+        s_MathEngine->MulTransform(temporary, view, scaledWorld);
         const Transform modelview = temporary;
         m_Pipeline->SetModelview(&modelview);
     }
@@ -2335,15 +2336,15 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
             submitContext->Inst, 0, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
-    if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine();
-    g_MathEngine->MulTransform(temporary, view, world);
+    if (s_MathEngine == nullptr)
+        s_MathEngine = Create3DMathEngine();
+    s_MathEngine->MulTransform(temporary, view, world);
     const Transform viewWorld = temporary;
     const Vector origin = {};
     Vector camera;
-    if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine();
-    g_MathEngine->InverseTransform(camera, viewWorld, origin);
+    if (s_MathEngine == nullptr)
+        s_MathEngine = Create3DMathEngine();
+    s_MathEngine->InverseTransform(camera, viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
     const double squaredXY = (double)camera.x * camera.x + (double)camera.y * camera.y;
@@ -2672,7 +2673,7 @@ Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* conte
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_BtDetailTwoCullFlip);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, BT_DETAIL_TWO_CULL_FLIP);
 }
 
 // Retail: 0x06eb8d90
@@ -2685,7 +2686,7 @@ Genresult DACOM_API CEcEtTwoMaterial::Submit(MaterialSubmitContext* context, uns
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_EcEtTwoCullFlip);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, EC_ET_TWO_CULL_FLIP);
 }
 
 // Retail: 0x06ebc970
@@ -2698,7 +2699,7 @@ Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, u
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_NebulaTwoCullFlip);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, NEBULA_TWO_CULL_FLIP);
 }
 
 // Retail: 0x06ebdfc0
@@ -3285,7 +3286,7 @@ unsigned long __thiscall CNebulaMaterial::GetParameterTable(void** outBase)
 {
     InitializeNebulaPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_NebulaPropertySchema;
+        *outBase = s_NebulaPropertySchema;
     return 4;
 }
 
@@ -3294,7 +3295,7 @@ unsigned long __thiscall CFLightMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeLightMapPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_LightMapPropertySchema;
+        *outBase = s_LightMapPropertySchema;
     return 4;
 }
 
@@ -3340,7 +3341,7 @@ unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeBtDetailPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_BtDetailPropertySchema;
+        *outBase = s_BtDetailPropertySchema;
     return 13;
 }
 
@@ -3349,7 +3350,7 @@ unsigned long __thiscall CDetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeDetailMapPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_DetailMapPropertySchema;
+        *outBase = s_DetailMapPropertySchema;
     return 13;
 }
 
@@ -3358,7 +3359,7 @@ unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(void** outBa
 {
     InitializeDetail2PassPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_Detail2PassPropertySchema;
+        *outBase = s_Detail2PassPropertySchema;
     return 13;
 }
 
@@ -3367,7 +3368,7 @@ unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(void** outBa
 {
     InitializeIllumDetailPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_IllumDetailPropertySchema;
+        *outBase = s_IllumDetailPropertySchema;
     return 18;
 }
 
@@ -3376,7 +3377,7 @@ unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(void** out
 {
     InitializeMaskedDetailPropertySchema();
     if (outBase != nullptr)
-        *outBase = g_MaskedDetailPropertySchema;
+        *outBase = s_MaskedDetailPropertySchema;
     return 18;
 }
 

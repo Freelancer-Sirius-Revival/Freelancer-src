@@ -108,7 +108,7 @@ namespace
     };
 
     // In the order the original tests the keys.
-    CndFactoryEntry const g_CndFactory[] = {
+    CndFactoryEntry const CND_FACTORY[] = {
         {"Cnd_BaseEnter", &NewTriggerCondition<CCndBaseEnter>, 1, {Message::BASE_ENTER}},
         {"Cnd_BaseExit", &NewTriggerCondition<CCndBaseExit>, 1, {Message::BASE_EXIT}},
         {"Cnd_CargoScanned", &NewTriggerCondition<CCndCargoScanned>, 1, {Message::CARGO_SCANNED}},
@@ -165,7 +165,7 @@ namespace
     };
 
     // In the order the original tests the keys.
-    ActFactoryEntry const g_ActFactory[] = {
+    ActFactoryEntry const ACT_FACTORY[] = {
         {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
         {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
         {"Act_AddRTC", &NewTriggerAction<CActAddRTC>},
@@ -262,10 +262,9 @@ void Trigger::Load(INIReader* reader)
     while (reader->ReadValue())
     {
         bool matched = false;
-        for (int index = 0; index < (int)(sizeof(g_CndFactory) / sizeof(g_CndFactory[0]));
-             ++index)
+        for (int index = 0; index < (int)(sizeof(CND_FACTORY) / sizeof(CND_FACTORY[0])); ++index)
         {
-            CndFactoryEntry const& entry = g_CndFactory[index];
+            CndFactoryEntry const& entry = CND_FACTORY[index];
             if (!reader->IsValue(entry.Name))
                 continue;
             CCnd* const newCondition = entry.Create(Mission);
@@ -279,10 +278,9 @@ void Trigger::Load(INIReader* reader)
         }
         if (matched)
             continue;
-        for (int index = 0; index < (int)(sizeof(g_ActFactory) / sizeof(g_ActFactory[0]));
-             ++index)
+        for (int index = 0; index < (int)(sizeof(ACT_FACTORY) / sizeof(ACT_FACTORY[0])); ++index)
         {
-            ActFactoryEntry const& entry = g_ActFactory[index];
+            ActFactoryEntry const& entry = ACT_FACTORY[index];
             if (!reader->IsValue(entry.Name))
                 continue;
             CAct* const action = entry.Create(Mission);

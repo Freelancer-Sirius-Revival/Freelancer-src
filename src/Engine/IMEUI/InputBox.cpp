@@ -13,7 +13,7 @@
 // Variables local to this file.
 namespace
 {
-    char g_DBCSLeadByte = 0;
+    char s_DBCSLeadByte = 0;
 } // namespace
 
 CInputBox::CInputBox()
@@ -226,10 +226,10 @@ bool CInputBox::HandleWideChar(unsigned short character)
 bool CInputBox::HandleMultiByteChar(char character)
 {
     wchar_t wideCharacter;
-    if (g_DBCSLeadByte != 0)
+    if (s_DBCSLeadByte != 0)
     {
-        char bytes[2] = { g_DBCSLeadByte, character };
-        g_DBCSLeadByte = 0;
+        char bytes[2] = { s_DBCSLeadByte, character };
+        s_DBCSLeadByte = 0;
         MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wideCharacter, 1);
         wchar_t* errorText;
         FormatMessageW(0x1300, NULL, GetLastError(), 0x400, reinterpret_cast<wchar_t*>(&errorText), 0, NULL);
@@ -238,7 +238,7 @@ bool CInputBox::HandleMultiByteChar(char character)
     {
         if (IsDBCSLeadByte(character))
         {
-            g_DBCSLeadByte = character;
+            s_DBCSLeadByte = character;
             return false;
         }
         MultiByteToWideChar(CP_ACP, 0, &character, 1, &wideCharacter, 1);

@@ -23,7 +23,7 @@ namespace CmnPhySys
 namespace
 {
     // ---- Default part, see GetDefaultPart ----
-    PhyArch::Part g_DefaultPartStorage;
+    PhyArch::Part s_DefaultPartStorage;
 } // namespace
 
 // ============================================================================
@@ -221,7 +221,7 @@ namespace CmnPhySys
 // Retail: 0x062802d0
 PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
-    if (g_DefaultPartStorage.Surface == nullptr)
+    if (s_DefaultPartStorage.Surface == nullptr)
     {
         IVP_SurfaceBuilder_Ledge_Soup soup;
         IVP_U_Vector<IVP_U_Float_Point> points;
@@ -242,16 +242,16 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
         const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        g_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
+        s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
 
         // notFixed keeps the constructor's 1; the hardpoint list stays empty.
-        g_DefaultPartStorage.ExtentsMin.x = -0.5f;
-        g_DefaultPartStorage.ExtentsMin.y = -0.5f;
-        g_DefaultPartStorage.ExtentsMin.z = -0.5f;
-        g_DefaultPartStorage.ExtentsMax.x = 0.5f;
-        g_DefaultPartStorage.ExtentsMax.y = 0.5f;
-        g_DefaultPartStorage.ExtentsMax.z = 0.5f;
+        s_DefaultPartStorage.ExtentsMin.x = -0.5f;
+        s_DefaultPartStorage.ExtentsMin.y = -0.5f;
+        s_DefaultPartStorage.ExtentsMin.z = -0.5f;
+        s_DefaultPartStorage.ExtentsMax.x = 0.5f;
+        s_DefaultPartStorage.ExtentsMax.y = 0.5f;
+        s_DefaultPartStorage.ExtentsMax.z = 0.5f;
     }
-    return &g_DefaultPartStorage;
+    return &s_DefaultPartStorage;
 }
 

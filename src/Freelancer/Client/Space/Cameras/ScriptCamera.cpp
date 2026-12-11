@@ -28,16 +28,16 @@
 namespace
 {
     // The class name GetName() returns.
-    const char g_ScriptCameraClassName[] = "ScriptCamera";
+    const char SCRIPT_CAMERA_CLASS_NAME[] = "ScriptCamera";
 
     // The DACOM factory name the camera creates.
-    const char g_ScriptEngineFactory[] = "IScriptEngine";
+    const char SCRIPT_ENGINE_FACTORY[] = "IScriptEngine";
 
     // The user property that marks the entity the camera should follow.
-    const char g_MainObjectProperty[] = "main_object";
+    const char MAIN_OBJECT_PROPERTY[] = "main_object";
 
     // The source file and line the original names in its load warning.
-    const char g_ScriptCamSource[] = "E:\\FL\\Scratch\\Source\\Client\\space\\scriptcam.cpp";
+    const char SCRIPT_CAM_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\scriptcam.cpp";
     const int SCRIPT_CAM_LOAD_WARNING_LINE = 0x9a;
 
     // The script engine's play state the camera treats as "done".
@@ -56,13 +56,13 @@ namespace
     const float LETTERBOX_SPEED = 3.0f;
 
     // scriptcam.cpp's own lazily acquired 3DMathEngine. No null test on the result.
-    CI3DMathEngine* g_ScriptCameraMathEngine = nullptr;
+    CI3DMathEngine* s_ScriptCameraMathEngine = nullptr;
 
     CI3DMathEngine* ScriptCameraMathEngine()
     {
-        if (g_ScriptCameraMathEngine == nullptr)
-            g_ScriptCameraMathEngine = Acquire3DMathEngine();
-        return g_ScriptCameraMathEngine;
+        if (s_ScriptCameraMathEngine == nullptr)
+            s_ScriptCameraMathEngine = Acquire3DMathEngine();
+        return s_ScriptCameraMathEngine;
     }
 
     void Transpose3X3(Matrix& dst, const Matrix& src)
@@ -346,7 +346,7 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
 
 const char* ScriptCameraName()
 {
-    return g_ScriptCameraClassName;
+    return SCRIPT_CAMERA_CLASS_NAME;
 }
 
 // Retail: 0x0051e810
@@ -373,7 +373,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     AggregatedComponentDesc desc;
     desc.Size = 0x14;
-    desc.InterfaceName = g_ScriptEngineFactory;
+    desc.InterfaceName = SCRIPT_ENGINE_FACTORY;
     desc.Outer = nullptr;
     desc.InnerOut = nullptr;
     desc.Value = 0;
@@ -405,7 +405,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     if (loadResult != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
-              g_ScriptCamSource, SCRIPT_CAM_LOAD_WARNING_LINE, fullPath);
+              SCRIPT_CAM_SOURCE, SCRIPT_CAM_LOAD_WARNING_LINE, fullPath);
         // As in the original, a failed load returns false at once: the engine is NOT released
         // and m_Script is NOT cleared; only Deactivate() cleans up.
         return false;
@@ -428,7 +428,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
         // INDEPENDENTLY of the type (no `else`), an entity carrying `main_object` drives the
         // object sink; the last matching index wins in each case.
-        const char* const mainObject = ThornGetUserString(m_Script, index, g_MainObjectProperty);
+        const char* const mainObject = ThornGetUserString(m_Script, index, MAIN_OBJECT_PROPERTY);
         if (mainObject != nullptr)
         {
             m_Script->AttachEntity(index, m_ObjectTransform);

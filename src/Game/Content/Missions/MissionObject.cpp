@@ -366,7 +366,7 @@ void CMissionObject::SetPlayer(unsigned int inPlayerID)
 namespace
 {
     // The objective resend timer runs (BASE_EXIT clears, SPACE_ENTER sets).
-    bool g_ObjectiveTimerRunning = true;
+    bool s_ObjectiveTimerRunning = true;
 } // namespace
 
 // BASE_EXIT / SPACE_ENTER for this mission's player stop / restart the timer. Every
@@ -381,7 +381,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
         pub::Controller::BaseMessage const* const baseExit =
             static_cast<pub::Controller::BaseMessage const*>(messageParms);
         if (baseExit->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
-            g_ObjectiveTimerRunning = false;
+            s_ObjectiveTimerRunning = false;
         return;
     }
     if (messageID == pub::Controller::Message::SPACE_ENTER)
@@ -389,12 +389,12 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
         if (spaceEnter->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
-            g_ObjectiveTimerRunning = true;
+            s_ObjectiveTimerRunning = true;
         return;
     }
     if (messageID != pub::Controller::Message::HEARTBEAT)
         return;
-    if (!g_ObjectiveTimerRunning)
+    if (!s_ObjectiveTimerRunning)
         return;
     // The compare uses the unrounded x87 sum; a double sum of two floats is exact here.
     double const sum = (double)(*static_cast<float const*>(messageParms)) +

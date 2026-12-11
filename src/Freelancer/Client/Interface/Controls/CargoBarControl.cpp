@@ -26,7 +26,7 @@ CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 namespace
 {
     // SetOrientation's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_CargoBarMath = nullptr;
+    CI3DMathEngine* s_CargoBarMath = nullptr;
 
     void SetIdentity9(Matrix* m)
     {
@@ -402,10 +402,10 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
     // CWinControl's on newOrientation * the attach orientation.
     Matrix attach;
     GetAttachOrientation(&attach);
-    if (g_CargoBarMath == nullptr)
-        g_CargoBarMath = Acquire3DMathEngine();
+    if (s_CargoBarMath == nullptr)
+        s_CargoBarMath = Acquire3DMathEngine();
     Matrix product;
-    g_CargoBarMath->MulMatrix(product, *newOrientation, attach);
+    s_CargoBarMath->MulMatrix(product, *newOrientation, attach);
     Matrix copy;
     copy = product;
     CWinControl::SetOrientation(&copy);

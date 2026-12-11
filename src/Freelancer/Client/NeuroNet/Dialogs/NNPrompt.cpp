@@ -30,9 +30,9 @@ CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 // Constants local to this file.
 namespace
 {
-    char const g_PromptFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
-    char const g_PromptExitMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    wchar_t const g_PromptEditSeed[] = L" ";
+    char const PROMPT_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    char const PROMPT_EXIT_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    wchar_t const PROMPT_EDIT_SEED[] = L" ";
 
     // The text style of the text-entry prompt's question.
     constexpr unsigned short TEXT_STYLE_PROMPT_ENTRY = 0x5c12;
@@ -74,10 +74,9 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     // (0, 0, -1.7), NN_Error's frame mesh and argument list.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl("PromptFrame", g_PromptFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1,
+    CreateStaticControl("PromptFrame", PROMPT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1,
                         1, 0, 1, 0, 0, 0, &zero);
 
-    // 0.7 x 0.15 at {-0.35, 0.12, -1}.
     Vector textOffset = {-0.35f, 0.12f, -1.0f};
     m_PromptText = CreateRichTextWin("PromptText", 0.7f,
                                    0.15f, &textOffset, true);
@@ -90,7 +89,6 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
     if (m_PromptEdit != nullptr)
     {
-        // Offset {-0.3, -0.015, -1}.
         m_PromptEdit->SetNormSize(0.6f, 0.03f);
         Vector editOffset = {-0.3f, -0.015f, -1.0f};
         m_PromptEdit->SetAttachOffset(&editOffset);
@@ -115,7 +113,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         }
 
         {
-            CTextPtrNode const space(g_PromptEditSeed, -1);
+            CTextPtrNode const space(PROMPT_EDIT_SEED, -1);
             RdlAppendClone(m_PromptEdit->GetPrefix(), space);
         }
 
@@ -153,10 +151,9 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
             0, 0);
     }
 
-    // (0.345, 0.105, -1), half extents (0.02, 0.02, 0).
     Vector exitPosition = {0.345f, 0.105f, -1.0f};
     Vector exitExtents = {0.02f, 0.02f, 0.0f};
-    m_PromptExit = CreateButtonControl("PromptExit", g_PromptExitMesh, nullptr, "ui_select_item",
+    m_PromptExit = CreateButtonControl("PromptExit", PROMPT_EXIT_MESH, nullptr, "ui_select_item",
                                      nullptr, &exitPosition, nullptr, &exitExtents, 0, 0, 0, 0, 0,
                                      0, 0);
 

@@ -34,12 +34,11 @@ namespace
     const GUID IID_WM_AUTHORIZER =
     	{0xD9B67D36, 0xA9AD, 0x4EB4, {0xBA, 0xEF, 0xDB, 0x28, 0x4E, 0xF5, 0x50, 0x4C}};
 
-    // The number of certificate records in g_AuthorizerCerts. Each record is 0x78 bytes: a
+    // The number of certificate records in AUTHORIZER_CERTS. Each record is 0x78 bytes: a
     // 0x64-byte certificate, then the key data GetSharedData reads at record + 0x64.
-    int g_AuthorizerCertCount = 4;
+    int s_AuthorizerCertCount = 4;
 
-    const unsigned char g_AuthorizerCerts[4 * 0x78] =
-    {
+    const unsigned char AUTHORIZER_CERTS[4 * 0x78] = {
     	0x00, 0x01, 0x00, 0x00, 0x34, 0x00, 0x00, 0x00, 0x4D, 0x9F, 0x93, 0x85, 0x06, 0x73, 0x5B, 0xAF,
     	0xD5, 0xA2, 0xD8, 0x17, 0x7C, 0xC8, 0x62, 0x7B, 0x00, 0xD5, 0xFB, 0x36, 0x03, 0x6D, 0x93, 0x1C,
     	0xD4, 0x9A, 0x0C, 0x4A, 0x0A, 0xC7, 0xC2, 0xA3, 0x94, 0xDD, 0xF0, 0x37, 0xF9, 0x04, 0xAF, 0x6F,
@@ -189,7 +188,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCertCount(DWORD* count)
 	{
 		return ForwardInnerAuthorizer(m_Inner, 3, count, nullptr);
 	}
-	*count = (unsigned long)g_AuthorizerCertCount;
+	*count = (unsigned long)s_AuthorizerCertCount;
 	return 0;
 }
 
@@ -205,7 +204,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 	{
 		return ForwardInnerAuthorizer(m_Inner, 4, (void*)(ULONG_PTR)index, certOut);
 	}
-	if (index >= (unsigned long)g_AuthorizerCertCount)
+	if (index >= (unsigned long)s_AuthorizerCertCount)
 	{
 		return E_INVALIDARG;
 	}
@@ -215,7 +214,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 	{
 		return E_OUTOFMEMORY;
 	}
-	const unsigned long* certDwords = (const unsigned long*)(g_AuthorizerCerts + index * 0x78);
+	const unsigned long* certDwords = (const unsigned long*)(AUTHORIZER_CERTS + index * 0x78);
 	unsigned long* destDwords = (unsigned long*)blob;
 	for (int count = 0x19; count != 0; count -= 1)
 	{
@@ -253,14 +252,14 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 	if (m_Inner != nullptr)
 	{
 		unsigned char* innerOut = nullptr;
-		long innerHr = m_Inner->GetSharedData(certIndex, sharedData, (unsigned char*)g_AuthorizerCerts, &innerOut);
+		long innerHr = m_Inner->GetSharedData(certIndex, sharedData, (unsigned char*)AUTHORIZER_CERTS, &innerOut);
 		if (innerHr < 0)
 		{
 			CoTaskMemFree(sharedScratch);
 			context.ReleaseFieldContext();
 			return innerHr;
 		}
-		long stepHr = context.RecoverFieldLimbsLocked((unsigned int*)(g_AuthorizerCerts + 0x64), (unsigned int*)innerOut, (unsigned int*)sharedScratch);
+		long stepHr = context.RecoverFieldLimbsLocked((unsigned int*)(AUTHORIZER_CERTS + 0x64), (unsigned int*)innerOut, (unsigned int*)sharedScratch);
 		if (stepHr < 0)
 		{
 			CoTaskMemFree(sharedScratch);
@@ -270,13 +269,13 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 	}
 	else
 	{
-		if (certIndex >= (unsigned long)g_AuthorizerCertCount)
+		if (certIndex >= (unsigned long)s_AuthorizerCertCount)
 		{
 			CoTaskMemFree(sharedScratch);
 			context.ReleaseFieldContext();
 			return E_INVALIDARG;
 		}
-		const unsigned char* record = g_AuthorizerCerts + 0x64 + certIndex * 0x78;
+		const unsigned char* record = AUTHORIZER_CERTS + 0x64 + certIndex * 0x78;
 		long stepHr = context.RecoverFieldLimbsLocked((unsigned int*)record, (unsigned int*)sharedData, (unsigned int*)sharedScratch);
 		if (stepHr < 0)
 		{

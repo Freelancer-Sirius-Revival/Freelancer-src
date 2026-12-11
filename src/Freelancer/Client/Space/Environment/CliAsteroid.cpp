@@ -97,12 +97,12 @@ namespace
     // atexit runs in reverse order, so the teardown's SpaceApp::Shutdown -> StarSysLeave ->
     // CliAsteroidDestroyAll still sees a live list. A function-local static would be
     // constructed in game, after that registration, and so destroyed before the teardown.
-    std::list<CliAsteroid*> g_CliAsteroidFields;
+    std::list<CliAsteroid*> s_CliAsteroidFields;
 
     // Retail: 0x005201d0
     std::list<CliAsteroid*>& Registry()
     {
-        return g_CliAsteroidFields;
+        return s_CliAsteroidFields;
     }
 
     void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount);
@@ -1493,17 +1493,17 @@ namespace
     DecompExtended::Registration s_AsteroidKeysRegistration(ASTEROID_KEYS);
     // Read only by the near-field draw and written nowhere: the orientation cache is filled
     // but never read back, and no draw is skipped.
-    int g_AsteroidUseOrientCache = 0;
-    int g_AsteroidSkipDraw = 0;
+    int s_AsteroidUseOrientCache = 0;
+    int s_AsteroidSkipDraw = 0;
     // Zeroed by CliAsteroidTickFields and accumulated at the end of the near-field draw:
     // triangles drawn, cubes visited, cubes drawn. Nothing reads the totals.
-    unsigned g_AsteroidTrianglesDrawn = 0;
-    unsigned g_AsteroidCubesVisited = 0;
-    unsigned g_AsteroidCubesDrawn = 0;
+    unsigned s_AsteroidTrianglesDrawn = 0;
+    unsigned s_AsteroidCubesVisited = 0;
+    unsigned s_AsteroidCubesDrawn = 0;
 
     // A {state, value} table: COLORVERTEX 0. The blend and opaque tables are shared with the
     // dynamic asteroids (CliAsteroid.h).
-    unsigned const g_RsAsteroidCull[] = {D3DRS_COLORVERTEX, 0, 0};
+    unsigned const RS_ASTEROID_CULL[] = {D3DRS_COLORVERTEX, 0, 0};
     // The {state, value} walk is BillboardApplyRenderStates (AsteroidBillboardBatch.h).
 
     // A snapped coordinate strictly greater than 0 gets + 0.1f, anything else (NaN included)
@@ -1584,7 +1584,7 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
         m_Material->Bind(nullptr);
     }
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    BillboardApplyRenderStates(pipe, g_RsAsteroidCull);
+    BillboardApplyRenderStates(pipe, RS_ASTEROID_CULL);
     if (m_MaxAlpha < 1.0f)
     {
         BillboardApplyRenderStates(pipe, g_RsAsteroidBlend);
@@ -1649,7 +1649,7 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendSta
         }
     }
     pipe->SetMaterial(material);
-    if (g_AsteroidSkipDraw != 0)
+    if (s_AsteroidSkipDraw != 0)
         return;
 
     pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->Listing.VertexBuffer,
@@ -1702,13 +1702,13 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     Vector const camPos = AsteroidVec(pos3[0], pos3[1], pos3[2]);
     camera->GetHalfFovXDeg();
 
-    // From the cache while g_AsteroidUseOrientCache is set (never), otherwise from the camera,
+    // From the cache while s_AsteroidUseOrientCache is set (never), otherwise from the camera,
     // refilling the cache.
     Vector col0;
     Vector col1;
     Vector col2;
     Vector eye;
-    if (g_AsteroidUseOrientCache != 0)
+    if (s_AsteroidUseOrientCache != 0)
     {
         col0 = AsteroidVec(cachedOrient.e[0][0], cachedOrient.e[1][0], cachedOrient.e[2][0]);
         col1 = AsteroidVec(cachedOrient.e[0][1], cachedOrient.e[1][1], cachedOrient.e[2][1]);
@@ -1999,9 +1999,9 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     pipe->SetRenderState(D3DRS_ALPHAREF, saved18);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedE);
-    g_AsteroidCubesDrawn += drawn;
-    g_AsteroidCubesVisited += visited;
-    g_AsteroidTrianglesDrawn += (m_MeshIndexCount / 3) * drawn;
+    s_AsteroidCubesDrawn += drawn;
+    s_AsteroidCubesVisited += visited;
+    s_AsteroidTrianglesDrawn += (m_MeshIndexCount / 3) * drawn;
 }
 
 // No null test of the field or the camera.
@@ -2055,9 +2055,9 @@ void CliAsteroidTickFields(CSpaceCamera* cam)
     // No null test of the camera.
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
-    g_AsteroidTrianglesDrawn = 0;
-    g_AsteroidCubesVisited = 0;
-    g_AsteroidCubesDrawn = 0;
+    s_AsteroidTrianglesDrawn = 0;
+    s_AsteroidCubesVisited = 0;
+    s_AsteroidCubesDrawn = 0;
 
     std::list<CliAsteroid*>& list = Registry();
     for (std::list<CliAsteroid*>::iterator it = list.begin(); it != list.end(); ++it)

@@ -45,7 +45,7 @@
 namespace
 {
     // SpawnPartDebris's FDUMP file argument.
-    char const g_EquippedObjSourceFile[] =
+    char const EQUIPPED_OBJ_SOURCE_FILE[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
 
     // FireWeapons without a list of ids (the fire command) also fires the countermeasure
@@ -289,7 +289,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
               "archetype[%s], using default.",
-              g_EquippedObjSourceFile, 0x1e8, GetID(), typeName, archName);
+              EQUIPPED_OBJ_SOURCE_FILE, 0x1e8, GetID(), typeName, archName);
         debrisArch = GetDefaultDebrisArch();
     }
 
@@ -308,7 +308,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
         return;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Couldn't find separation_explosion[%s], skipping.",
-          g_EquippedObjSourceFile, 0x202, explosion->GetString());
+          EQUIPPED_OBJ_SOURCE_FILE, 0x202, explosion->GetString());
 }
 
 // Retail: 0x00533e10
@@ -698,7 +698,7 @@ void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
 namespace
 {
     // FireWeapons' 3D math engine, acquired on first use.
-    CI3DMathEngine* g_FireLeadMath = nullptr;
+    CI3DMathEngine* s_FireLeadMath = nullptr;
 } // namespace
 
 // Retail: 0x00534460
@@ -937,7 +937,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 else
                 {
                     // An unguided gun turns the sent point into world space through its
-                    // target's transform (math engine g_FireLeadMath); every later launcher
+                    // target's transform (math engine s_FireLeadMath); every later launcher
                     // reuses it.
                     CEGun* const gun = CEGun::Cast(launcher->GetEquip());
                     if (gun != nullptr && gun->MunitionArch()->Seeker == 0)
@@ -949,11 +949,10 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                         {
                             Transform targetXform;
                             targetXform = target->GetTransform();
-                            if (g_FireLeadMath == nullptr)
-                                g_FireLeadMath = Acquire3DMathEngine();
+                            if (s_FireLeadMath == nullptr)
+                                s_FireLeadMath = Acquire3DMathEngine();
                             Vector world;
-                            g_FireLeadMath->TransformXform(
-                                world, targetXform, *targetPos);
+                            s_FireLeadMath->TransformXform(world, targetXform, *targetPos);
                             aim = world;
                         }
                         leadAimed = true;

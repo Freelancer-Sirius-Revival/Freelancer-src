@@ -322,11 +322,11 @@ CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("Mi
 // Helpers local to this file.
 namespace
 {
-    char const g_StoryStarFrameMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const g_StoryStarCloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const g_StoryStarIconMesh[] = "interface\\NeuroNet\\icons\\NN_storystar.3db";
-    char const g_SelectSound[] = "ui_select_item";
-    char const g_ButtonTextStyle[] = "ButtonText";
+    char const STORY_STAR_FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const STORY_STAR_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const STORY_STAR_ICON_MESH[] = "interface\\NeuroNet\\icons\\NN_storystar.3db";
+    char const SELECT_SOUND[] = "ui_select_item";
+    char const BUTTON_TEXT_STYLE[] = "ButtonText";
 
     // The mad-lib ids the data model tests.
     unsigned const IDS_DEFERRED_OBJECTIVE = 0x549c; // kept aside, not queued (StoryStarPushPending)
@@ -1064,7 +1064,7 @@ CNNStoryStar::~CNNStoryStar()
 bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 {
     CNavBar::CloseBarService(true);
-    SetMesh(g_StoryStarFrameMesh, 0);
+    SetMesh(STORY_STAR_FRAME_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     // Normally the close button; when the main button forces the log (no null test on
@@ -1073,8 +1073,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     {
         Vector const closePosition = {0.405f, 0.239f, 0.0f};
         Vector const closeExtents = {0.018f, 0.018f, 0.0f};
-        m_CloseButton = CreateButtonControl("StoryStarCloseButton", g_StoryStarCloseMesh, nullptr,
-                                          g_SelectSound, nullptr, &closePosition, nullptr,
+        m_CloseButton = CreateButtonControl("StoryStarCloseButton", STORY_STAR_CLOSE_MESH, nullptr,
+                                          SELECT_SOUND, nullptr, &closePosition, nullptr,
                                           &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
     else
@@ -1110,28 +1110,28 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
         if (SinglePlayer())
         {
             Vector const autosavePosition = {-0.278f, -0.21f, 0.0f};
-            m_LoadAutosaveButton = CreateWireButtonControl("LoadAutosaveButton", g_SelectSound,
+            m_LoadAutosaveButton = CreateWireButtonControl("LoadAutosaveButton", SELECT_SOUND,
                                                          &autosavePosition, &extents, 0, 0, IDS_TIP_LOAD_THE_AUTOSAVE_GAME,
                                                          0, 0);
             Vector const savegamePosition = {0.274f, -0.21f, 0.0f};
-            m_LoadSavegameButton = CreateWireButtonControl("LoadSavegameButton", g_SelectSound,
+            m_LoadSavegameButton = CreateWireButtonControl("LoadSavegameButton", SELECT_SOUND,
                                                          &savegamePosition, &extents, 0, 0, IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME,
                                                          0, 0);
         }
         Vector const mainMenuPosition = {-0.001f, -0.21f, 0.0f};
-        m_MainMenuButton = CreateWireButtonControl("MainMenuButton", g_SelectSound, &mainMenuPosition,
+        m_MainMenuButton = CreateWireButtonControl("MainMenuButton", SELECT_SOUND, &mainMenuPosition,
                                                  &extents, 0, 0, IDS_TIP_GO_MAIN_MENU, 0, 0);
         if (!SinglePlayer())
         {
             Vector const respawnPosition = {-0.278f, -0.148f, 0.0f};
-            m_RespawnButton = CreateWireButtonControl("RespawnButtonButton", g_SelectSound,
+            m_RespawnButton = CreateWireButtonControl("RespawnButtonButton", SELECT_SOUND,
                                                     &respawnPosition, &extents, 0, 0, IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, 0, 0);
             Vector const newPlayerPosition = {-0.001f, -0.148f, 0.0f};
-            m_NewPlayerButton = CreateWireButtonControl("NewPlayerButtonButton", g_SelectSound,
+            m_NewPlayerButton = CreateWireButtonControl("NewPlayerButtonButton", SELECT_SOUND,
                                                       &newPlayerPosition, &extents, 0, 0, IDS_TIP_SELECT_A_NEW_PLAYER, 0,
                                                       0);
             Vector const newServerPosition = {0.274f, -0.148f, 0.0f};
-            m_NewServerButton = CreateWireButtonControl("NewServerButtonButton", g_SelectSound,
+            m_NewServerButton = CreateWireButtonControl("NewServerButtonButton", SELECT_SOUND,
                                                       &newServerPosition, &extents, 0, 0, IDS_TIP_SELECT_A_NEW_SERVER, 0,
                                                       0);
         }
@@ -1142,29 +1142,29 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
         if (SinglePlayer())
         {
             Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
-            m_LoadAutosaveText = CreateTextControl("LoadAutosaveText", g_ButtonTextStyle,
+            m_LoadAutosaveText = CreateTextControl("LoadAutosaveText", BUTTON_TEXT_STYLE,
                                                  &autosaveTextPosition, nullptr, textWidth,
                                                  textHeight, textArg6, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, 0, 1);
             Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
-            m_LoadSavegameText = CreateTextControl("LoadSavegameText", g_ButtonTextStyle,
+            m_LoadSavegameText = CreateTextControl("LoadSavegameText", BUTTON_TEXT_STYLE,
                                                  &savegameTextPosition, nullptr, textWidth,
                                                  textHeight, textArg6, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, 0, 1);
         }
         Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
-        m_MainMenuText = CreateTextControl("MainMenuText", g_ButtonTextStyle, &mainMenuTextPosition,
+        m_MainMenuText = CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition,
                                          nullptr, textWidth, textHeight, textArg6, IDS_MAIN_MENU, FONT_ALIGN_CENTER, 0, 1);
         if (!SinglePlayer())
         {
             Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
-            m_RespawnText = CreateTextControl("RespawnTextText", g_ButtonTextStyle,
+            m_RespawnText = CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE,
                                             &respawnTextPosition, nullptr, textWidth, textHeight,
                                             textArg6, IDS_RESPAWN, FONT_ALIGN_CENTER, 0, 1);
             Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
-            m_NewPlayerText = CreateTextControl("NewPlayerTextText", g_ButtonTextStyle,
+            m_NewPlayerText = CreateTextControl("NewPlayerTextText", BUTTON_TEXT_STYLE,
                                               &newPlayerTextPosition, nullptr, textWidth,
                                               textHeight, textArg6, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, 0, 1);
             Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
-            m_NewServerText = CreateTextControl("NewServerTextText", g_ButtonTextStyle,
+            m_NewServerText = CreateTextControl("NewServerTextText", BUTTON_TEXT_STYLE,
                                               &newServerTextPosition, nullptr, textWidth,
                                               textHeight, textArg6, IDS_NEW_SERVER, FONT_ALIGN_CENTER, 0, 1);
         }
@@ -1174,17 +1174,17 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
         // Single player: the Mission / Log toggles.
         Vector const extents = {0.133f, 0.026f, 0.0f};
         Vector const missionPosition = {-0.203f, -0.21f, 0.0f};
-        m_MissionButton = CreateWireButtonControl("MissionButton", g_SelectSound, &missionPosition,
+        m_MissionButton = CreateWireButtonControl("MissionButton", SELECT_SOUND, &missionPosition,
                                                 &extents, 0, 0, IDS_TIP_VIEW_MISSION_INFORMATION, 0, 0);
         Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
-        m_MissionText = CreateTextControl("MissionText", g_ButtonTextStyle, &missionTextPosition,
+        m_MissionText = CreateTextControl("MissionText", BUTTON_TEXT_STYLE, &missionTextPosition,
                                         nullptr, 0.266f, 0.03f,
                                         2.0f, IDS_STORY_STAR_MISSION, FONT_ALIGN_CENTER, 0, 1);
         Vector const logPosition = {0.201f, -0.21f, 0.0f};
-        m_LogButton = CreateWireButtonControl("LogButton", g_SelectSound, &logPosition, &extents, 0, 0,
+        m_LogButton = CreateWireButtonControl("LogButton", SELECT_SOUND, &logPosition, &extents, 0, 0,
                                             IDS_TIP_VIEW_PERSONAL_LOG, 0, 0);
         Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
-        m_LogText = CreateTextControl("LogText", g_ButtonTextStyle, &logTextPosition, nullptr,
+        m_LogText = CreateTextControl("LogText", BUTTON_TEXT_STYLE, &logTextPosition, nullptr,
                                     0.268f, 0.03f, 2.0f, IDS_LOG,
                                     FONT_ALIGN_CENTER, 0, 1);
     }
@@ -1547,7 +1547,7 @@ bool CMissionLogMoveToNNWindow::Create(CWin3D* newParent, void* data)
 {
     Vector const start = {0.0f, 0.29f, -1.25f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    m_Icon = CreateButtonControl("DummyMissionLog", g_StoryStarIconMesh, nullptr, nullptr, nullptr,
+    m_Icon = CreateButtonControl("DummyMissionLog", STORY_STAR_ICON_MESH, nullptr, nullptr, nullptr,
                                &start, nullptr, &zero, 0, 0, 0, 0, 0, 0, 0);
 
     // Over 0.3 s from the middle to the mission-log button.
@@ -1583,7 +1583,7 @@ bool CMissionLogMoveFromNNWindow::Create(CWin3D* newParent, void* data)
     // The icon starts at the button.
     Vector const start = {0.40800002f, 0.459f, -1.25f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    m_Icon = CreateButtonControl("DummyMissionLog", g_StoryStarIconMesh, nullptr, nullptr, nullptr,
+    m_Icon = CreateButtonControl("DummyMissionLog", STORY_STAR_ICON_MESH, nullptr, nullptr, nullptr,
                                &start, nullptr, &zero, 0, 0, 0, 0, 0, 0, 0);
 
     // Over 0.2 s back to the middle.

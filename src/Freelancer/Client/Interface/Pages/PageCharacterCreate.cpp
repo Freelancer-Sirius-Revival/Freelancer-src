@@ -46,18 +46,18 @@ namespace
     CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
     // The FDUMP source name.
-    char const g_CharCreateCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
+    char const CHAR_CREATE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
 
-    wchar_t const g_Higeneko[] = L"higeneko";
+    wchar_t const HIGENEKO[] = L"higeneko";
     // The same word in hiragana (U+3072 U+3052 U+306D U+3053).
-    wchar_t const g_HigenekoKana[] = L"\x3072\x3052\x306d\x3053";
+    wchar_t const HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
 
     // The characters the name box refuses. Create passes a count of 5, so the terminator is in
     // the set too.
-    wchar_t const g_NameFilter[] = L" \t\r\n";
+    wchar_t const NAME_FILTER[] = L" \t\r\n";
 
     // The name box's prefix text.
-    wchar_t const g_Space[] = L" ";
+    wchar_t const SPACE[] = L" ";
 
     // The eight caption loads of Create: the load's result is not tested, the trailing paragraph
     // is cut whatever the load did.
@@ -231,7 +231,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_CharacterName->Activate();
     m_CharacterName->SetMaxLength(0x17);
-    m_CharacterName->AddFilterChars(g_NameFilter, 5);
+    m_CharacterName->AddFilterChars(NAME_FILTER, 5);
     m_CharacterName->SetFixedStyle(true);
 
     {
@@ -243,7 +243,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
         RdlAppendClone(m_CharacterName->GetPrefix(), node);
     }
     {
-        CTextNode const node(g_Space, -1);
+        CTextNode const node(SPACE, -1);
         RdlAppendClone(m_CharacterName->GetPrefix(), node);
     }
 
@@ -333,7 +333,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_CharCreateCpp, 0x19d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", CHAR_CREATE_CPP, 0x19d,
               "Failed to retrieve pilot information.\n");
         return;
     }
@@ -373,9 +373,9 @@ void CPageCharacterCreate::ReadNameIntoSelection()
 {
     m_CharacterName->GetText(m_Selection->Name, 0x18);
     // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
-    if (wcscmp(m_Selection->Name, g_Higeneko) == 0)
+    if (wcscmp(m_Selection->Name, HIGENEKO) == 0)
     {
-        wcscpy(m_Selection->Name, g_HigenekoKana);
+        wcscpy(m_Selection->Name, HIGENEKO_KANA);
         m_CharacterName->ClearText();
         m_CharacterName->SetText(m_Selection->Name, nullptr);
     }

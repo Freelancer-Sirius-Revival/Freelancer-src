@@ -55,7 +55,7 @@
 namespace
 {
     // The IServer* the frame saw last. Only TickClientFrame touches it.
-    IServer* g_FrameLastServer = nullptr;
+    IServer* s_FrameLastServer = nullptr;
 } // namespace
 
 // WinMain passes GetClientFrameTimeCapped read before the message pump. Every state (CSpaceApp,
@@ -70,10 +70,10 @@ void TickClientFrame(double deltaSeconds)
 
     // The server pointer changed since the last frame.
     bool serverChanged = false;
-    if (g_FrameLastServer != g_Server)
+    if (s_FrameLastServer != g_Server)
     {
         serverChanged = true;
-        g_FrameLastServer = g_Server;
+        s_FrameLastServer = g_Server;
     }
 
     // No quit pending, multiplayer, and the server dropped us: the "connection lost" box when

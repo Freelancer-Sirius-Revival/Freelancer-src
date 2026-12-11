@@ -46,7 +46,7 @@ namespace AlchemyImpl
         const unsigned long SPHERE_MAX_RADIUS_HASH = 0x1874DE74;
 
         // The property tables the sets enumerate ({name, hash, kind, min, max}).
-        const NodePropertyRow g_EmitterPropertyRows[] = {
+        const NodePropertyRow EMITTER_PROPERTY_ROWS[] = {
             {"Emitter_LODCurve", 0xFE077E05, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
             {"Emitter_InitialParticles", 0x0F9A9D52U, FX_PROP_INT, 0.0f, 1000.0f},
             {"Emitter_Frequency", 0x023C350CU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
@@ -57,14 +57,14 @@ namespace AlchemyImpl
             {"Emitter_VelocityApproach", 0x0681233EU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_ConePropertyRows[] = {
+        const NodePropertyRow CONE_PROPERTY_ROWS[] = {
             {"ConeEmitter_MinRadius", 0x1C73D16BU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"ConeEmitter_MaxRadius", 0xF636F07F, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"ConeEmitter_MinSpread", 0x100E7F55U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
             {"ConeEmitter_MaxSpread", 0xFA4B5E41, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_CubePropertyRows[] = {
+        const NodePropertyRow CUBE_PROPERTY_ROWS[] = {
             {"CubeEmitter_Width", 0xFD22A11C, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"CubeEmitter_Height", 0xEFB0F8CF, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"CubeEmitter_Depth", 0x14B74EB2U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
@@ -72,7 +72,7 @@ namespace AlchemyImpl
             {"CubeEmitter_MaxSpread", 0x08C7217FU, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const NodePropertyRow g_SpherePropertyRows[] = {
+        const NodePropertyRow SPHERE_PROPERTY_ROWS[] = {
             {"SphereEmitter_MinRadius", 0xF231FF60, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"SphereEmitter_MaxRadius", 0x1874DE74U, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
@@ -283,7 +283,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_EmitterPropertyRows, callback, context);
+        return WalkPropertyRows(EMITTER_PROPERTY_ROWS, callback, context);
     }
 
     // Retail: 0x06245b50
@@ -576,7 +576,7 @@ namespace AlchemyImpl
         const int result = CFXEmitterPropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_ConePropertyRows, callback, context);
+        return WalkPropertyRows(CONE_PROPERTY_ROWS, callback, context);
     }
 
     // The shape values are sampled at age + dt (float), then UpdateEmitter.
@@ -670,7 +670,7 @@ namespace AlchemyImpl
         const int result = CFXEmitterPropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_CubePropertyRows, callback, context);
+        return WalkPropertyRows(CUBE_PROPERTY_ROWS, callback, context);
     }
 
     // As the cone's.
@@ -753,7 +753,7 @@ namespace AlchemyImpl
         const int result = CFXEmitterPropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_SpherePropertyRows, callback, context);
+        return WalkPropertyRows(SPHERE_PROPERTY_ROWS, callback, context);
     }
 
     // As the cone's.

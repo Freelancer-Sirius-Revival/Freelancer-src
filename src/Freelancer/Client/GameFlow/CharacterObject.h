@@ -145,7 +145,7 @@ struct CCharacterObject : CRoomObject
     void RemoveAimHandle(void* handle);
     // One of the six "$BGCS_*" context tokens rewritten into the voice-message name voices.ini
     // carries, from this character's costume gender, its room's base and its faction. Returns
-    // the static buffer g_BgcsContextBuffer on every exit (valid until the next call). Caller:
+    // the static buffer s_BgcsContextBuffer on every exit (valid until the next call). Caller:
     // the GameFlow script code with the speaking actor.
     char const* ResolveBgcsContextToken(char const* templateName) const;
 

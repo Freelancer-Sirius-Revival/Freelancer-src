@@ -39,7 +39,7 @@
 // Helpers local to this file.
 namespace
 {
-    CHUD_Waypoint* g_HUDWaypoint = nullptr;
+    CHUD_Waypoint* s_HUDWaypoint = nullptr;
 
     unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
 
@@ -116,7 +116,7 @@ namespace
 
 CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 {
-    return g_HUDWaypoint;
+    return s_HUDWaypoint;
 }
 
 // Retail: 0x004f3af0
@@ -133,7 +133,7 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     // Create's steps run here, with CWin3D::Create called directly; m_SpawnCounter is
     // written twice, as in the original. The original leaves m_Index unset; here it starts at
     // 0.
-    g_HUDWaypoint = this;
+    s_HUDWaypoint = this;
     CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
@@ -149,7 +149,7 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
 // Retail: 0x004f3cd0
 CHUD_Waypoint::~CHUD_Waypoint()
 {
-    g_HUDWaypoint = nullptr;
+    s_HUDWaypoint = nullptr;
 }
 
 // Retail: 0x004f3d70
@@ -505,14 +505,14 @@ bool CHUD_Waypoint::IsActive() const
 // Retail: 0x004f4cd0
 void CHUD_Waypoint::OnPlayerWaypointsCleared()
 {
-    if (g_HUDWaypoint == nullptr)
+    if (s_HUDWaypoint == nullptr)
         return;
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    if (WatchedObject(g_HUDWaypoint->GetWaypoint()) == nullptr)
+    if (WatchedObject(s_HUDWaypoint->GetWaypoint()) == nullptr)
         return;
-    if (!g_HUDWaypoint->IsActive())
+    if (!s_HUDWaypoint->IsActive())
         return;
     static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
                                                  (int)GetPlayerConnectionID());
@@ -522,7 +522,7 @@ void CHUD_Waypoint::OnPlayerWaypointsCleared()
 int CHUD_Waypoint::GetObjectCount()
 {
     // No null test of the instance.
-    return g_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
+    return s_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
 // Retail: 0x004c83e0
@@ -530,7 +530,7 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 {
     if (objectIndex != 0)
         return nullptr;
-    return g_HUDWaypoint->GetWaypointObject();
+    return s_HUDWaypoint->GetWaypointObject();
 }
 
 // Retail: 0x004f4930
@@ -582,7 +582,7 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
     Vector pos;
     unsigned system = 0;
     if (record->ResolvePosition(&pos, &system))
-        g_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
+        s_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
 // Retail: 0x004ceeb0
@@ -600,11 +600,11 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
     }
 
     // Otherwise its position becomes the waypoint (the instance is not tested for null).
-    g_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
+    s_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_Waypoint> g_HUDWaypointFactory("Waypoint");
+    CHudfactory<CHUD_Waypoint> s_HUDWaypointFactory("Waypoint");
 } // namespace

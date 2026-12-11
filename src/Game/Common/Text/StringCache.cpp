@@ -3,7 +3,7 @@
 //
 // Also StringAlloc, StringShutdown and CacheString::clear, and the decomp's tally of the bytes each
 // source (the game, a client) put into the pool, logged once when the pool is first found full
-// (StringCacheSetSource). g_StringCacheOwner must be constructed (its atexit destructor
+// (StringCacheSetSource). s_StringCacheOwner must be constructed (its atexit destructor
 // registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
 // so this file keeps INIReader.cpp's slot in Common.vcxproj, first among its siblings.
 //
@@ -24,7 +24,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char g_StringCacheSourcePath[] = "E:\\FL\\Scratch\\Source\\Common\\StringCache.cpp";
+    const char STRING_CACHE_SOURCE_PATH[] = "E:\\FL\\Scratch\\Source\\Common\\StringCache.cpp";
 
     // One static pool of 0x180000 bytes (the overflow message prints it as 0x600 KB). Byte 0 is
     // the shared empty string: StringAlloc(null / "") and CacheString::Clear both hand it out.
@@ -32,11 +32,11 @@ namespace
     // nothing is ever freed or moved, so every pointer stays valid until the process ends
     // (StringShutdown only drops the index).
     const unsigned int STRING_CACHE_POOL_BYTES = 0x180000;
-    char g_StringCachePool[STRING_CACHE_POOL_BYTES];
-    unsigned int g_StringCacheBottom = 1;
-    unsigned int g_StringCacheTop = STRING_CACHE_POOL_BYTES;
-    unsigned int g_StringCacheInternedCount = 1;
-    unsigned int g_StringCacheTemporaryCount = 0;
+    char s_StringCachePool[STRING_CACHE_POOL_BYTES];
+    unsigned int s_StringCacheBottom = 1;
+    unsigned int s_StringCacheTop = STRING_CACHE_POOL_BYTES;
+    unsigned int s_StringCacheInternedCount = 1;
+    unsigned int s_StringCacheTemporaryCount = 0;
 
     // The intern index: a unique map keyed by the pooled copy, ordered by DACOM stricmp, so
     // interning is case-insensitive. The mapped value is the pooled pointer itself.
@@ -49,24 +49,24 @@ namespace
     };
 
     typedef std::map<char const*, char*, StringCacheLess> StringCacheIndex;
-    StringCacheIndex* g_StringCacheIndex = nullptr;
+    StringCacheIndex* s_StringCacheIndex = nullptr;
 
     // Creates the index the first time an interned string is requested.
     // Retail: 0x06333bb0
     void EnsureStringCacheIndex()
     {
-        if (g_StringCacheIndex == nullptr)
-            g_StringCacheIndex = new StringCacheIndex();
+        if (s_StringCacheIndex == nullptr)
+            s_StringCacheIndex = new StringCacheIndex();
     }
 
-    // Shared by StringShutdown and the destructor of g_StringCacheOwner. The pool and its
+    // Shared by StringShutdown and the destructor of s_StringCacheOwner. The pool and its
     // cursors stay.
     void DestroyStringCacheIndex()
     {
-        if (g_StringCacheIndex == nullptr)
+        if (s_StringCacheIndex == nullptr)
             return;
-        delete g_StringCacheIndex;
-        g_StringCacheIndex = nullptr;
+        delete s_StringCacheIndex;
+        s_StringCacheIndex = nullptr;
     }
 
     // The static StringCache object; its destructor, run at exit, drops the index.
@@ -78,7 +78,7 @@ namespace
         }
     };
 
-    StringCacheOwner g_StringCacheOwner;
+    StringCacheOwner s_StringCacheOwner;
 
     // Decomp-only: which source put the strings into the pool, for one log line when the pool is
     // found full. Source 0 is everything not attributed to a client (the game's own data, the
@@ -94,13 +94,13 @@ namespace
         unsigned int Bytes;
     };
 
-    StringCacheTally g_StringCacheTally[STRING_CACHE_SOURCE_COUNT];
-    thread_local unsigned int g_StringCacheSource = 0;
-    bool g_StringCacheFullReported = false;
+    StringCacheTally s_StringCacheTally[STRING_CACHE_SOURCE_COUNT];
+    thread_local unsigned int s_StringCacheSource = 0;
+    bool s_StringCacheFullReported = false;
 
     void CountStringCacheCopy(unsigned int bytes)
     {
-        StringCacheTally& tally = g_StringCacheTally[g_StringCacheSource];
+        StringCacheTally& tally = s_StringCacheTally[s_StringCacheSource];
         tally.Strings += 1;
         tally.Bytes += bytes;
     }
@@ -109,16 +109,16 @@ namespace
     // data, of all clients, and of the (at most) three clients that took the most bytes.
     void ReportStringCacheFull(int line)
     {
-        if (g_StringCacheFullReported)
+        if (s_StringCacheFullReported)
             return;
-        g_StringCacheFullReported = true;
+        s_StringCacheFullReported = true;
 
         unsigned int clientStrings = 0;
         unsigned int clientBytes = 0;
         unsigned int top[3] = {0, 0, 0};
         for (unsigned int source = 1; source < STRING_CACHE_SOURCE_COUNT; ++source)
         {
-            StringCacheTally const& tally = g_StringCacheTally[source];
+            StringCacheTally const& tally = s_StringCacheTally[source];
             clientStrings += tally.Strings;
             clientBytes += tally.Bytes;
             if (tally.Strings == 0)
@@ -126,7 +126,7 @@ namespace
             unsigned int candidate = source;
             for (unsigned int rank = 0; rank < 3; ++rank)
             {
-                if (top[rank] != 0 && g_StringCacheTally[candidate].Bytes <= g_StringCacheTally[top[rank]].Bytes)
+                if (top[rank] != 0 && s_StringCacheTally[candidate].Bytes <= s_StringCacheTally[top[rank]].Bytes)
                     continue;
 
                 unsigned int const displaced = top[rank];
@@ -144,13 +144,13 @@ namespace
         for (unsigned int rank = 0; rank < 3 && top[rank] != 0; ++rank)
         {
             sprintf(clients + strlen(clients), "%s client %u: %u bytes in %u strings",
-                    rank == 0 ? "; most from" : ",", top[rank], g_StringCacheTally[top[rank]].Bytes,
-                    g_StringCacheTally[top[rank]].Strings);
+                    rank == 0 ? "; most from" : ",", top[rank], s_StringCacheTally[top[rank]].Bytes,
+                    s_StringCacheTally[top[rank]].Strings);
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: StringCache full: game data %u bytes in %u strings, clients %u bytes "
               "in %u strings%s",
-              g_StringCacheSourcePath, line, g_StringCacheTally[0].Bytes, g_StringCacheTally[0].Strings, clientBytes,
+              STRING_CACHE_SOURCE_PATH, line, s_StringCacheTally[0].Bytes, s_StringCacheTally[0].Strings, clientBytes,
               clientStrings, clients);
     }
 } // namespace
@@ -160,62 +160,62 @@ void __cdecl StringCacheSetSource(unsigned int clientID)
     // Decomp-only (the original has no such function): RemoteClient.dll names the client whose
     // packet the server thread is handling, and 0 again afterwards; an id outside 1..128 counts
     // as 0.
-    g_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
+    s_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
 }
 
 unsigned int __cdecl StringCacheGetSource()
 {
     // Server.dll reads the sender of the packet it is handling here.
-    return g_StringCacheSource;
+    return s_StringCacheSource;
 }
 
 // Retail: 0x06333ca0
 char* __cdecl StringAlloc(char const* text, bool temporary)
 {
     if (text == nullptr || *text == '\0')
-        return g_StringCachePool;
+        return s_StringCachePool;
 
     if (temporary)
     {
         // Not interned: the copy goes directly below the top cursor.
         unsigned int const length = (unsigned int)strlen(text);
-        if (length + 1 > g_StringCacheTop - g_StringCacheBottom)
+        if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", g_StringCacheSourcePath,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", STRING_CACHE_SOURCE_PATH,
                   0xb9, 0x600);
             ReportStringCacheFull(0xb9);
-            return g_StringCachePool;
+            return s_StringCachePool;
         }
-        g_StringCacheTop -= length + 1;
-        char* const copy = g_StringCachePool + g_StringCacheTop;
+        s_StringCacheTop -= length + 1;
+        char* const copy = s_StringCachePool + s_StringCacheTop;
         memcpy(copy, text, length + 1);
-        g_StringCacheTemporaryCount += 1;
+        s_StringCacheTemporaryCount += 1;
         CountStringCacheCopy(length + 1);
         return copy;
     }
 
     EnsureStringCacheIndex();
-    StringCacheIndex::iterator const found = g_StringCacheIndex->find(text);
-    if (found != g_StringCacheIndex->end() && found->second != nullptr)
+    StringCacheIndex::iterator const found = s_StringCacheIndex->find(text);
+    if (found != s_StringCacheIndex->end() && found->second != nullptr)
         return found->second;
 
     unsigned int const length = (unsigned int)strlen(text);
-    if (length + 1 > g_StringCacheTop - g_StringCacheBottom)
+    if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", g_StringCacheSourcePath,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", STRING_CACHE_SOURCE_PATH,
               0xa9, 0x600);
         ReportStringCacheFull(0xa9);
-        return g_StringCachePool;
+        return s_StringCachePool;
     }
 
     // Unique insert of {copy, 0}: an existing key (with a null value) keeps its node.
-    char* const copy = g_StringCachePool + g_StringCacheBottom;
+    char* const copy = s_StringCachePool + s_StringCacheBottom;
     memcpy(copy, text, length + 1);
     std::pair<StringCacheIndex::iterator, bool> const inserted =
-        g_StringCacheIndex->insert(StringCacheIndex::value_type(copy, nullptr));
+        s_StringCacheIndex->insert(StringCacheIndex::value_type(copy, nullptr));
     inserted.first->second = copy;
-    g_StringCacheInternedCount += 1;
-    g_StringCacheBottom = g_StringCacheBottom + length + 1;
+    s_StringCacheInternedCount += 1;
+    s_StringCacheBottom = s_StringCacheBottom + length + 1;
     CountStringCacheCopy(length + 1);
     return copy;
 }
@@ -224,7 +224,7 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
 void CacheString::Clear()
 {
     // The pool's shared empty string.
-    Value = g_StringCachePool;
+    Value = s_StringCachePool;
 }
 
 // Retail: 0x06333c70

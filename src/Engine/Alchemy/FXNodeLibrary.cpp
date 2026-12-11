@@ -18,7 +18,7 @@
 namespace AlchemyImpl
 {
     // The UTF folder of the node library file.
-    static const char g_NodeLibName[] = "AlchemyNodeLibrary";
+    static const char NODE_LIB_NAME[] = "AlchemyNodeLibrary";
 
     // Types and helpers local to this file.
     namespace
@@ -49,9 +49,9 @@ namespace AlchemyImpl
     {
         ALEChunk chunk;
         chunk.SetFilesys(filesys);
-        chunk.CreateNode(g_NodeLibName);
-        chunk.OpenNode(g_NodeLibName);
-        chunk.OpenChunk(filesys, g_NodeLibName, 1);
+        chunk.CreateNode(NODE_LIB_NAME);
+        chunk.OpenNode(NODE_LIB_NAME);
+        chunk.OpenChunk(filesys, NODE_LIB_NAME, 1);
         const unsigned long versionBits = ALE_VERSION11_BITS;
         chunk.WriteBytes(&versionBits, 4);
         chunk.WriteBytes(&m_Count, 4);
@@ -275,11 +275,11 @@ namespace AlchemyImpl
     // Retail: 0x06228b90
     Genresult NodePrototypeRegistry::Load(IFxNodeLibrary* library, IFileSystem* filesys)
     {
-        if (filesys->OpenNode(g_NodeLibName) == 0)
+        if (filesys->OpenNode(NODE_LIB_NAME) == 0)
             return GR_ALE_LOAD_FAIL;
 
         ALEChunk chunk;
-        chunk.OpenChunk(filesys, g_NodeLibName, 0);
+        chunk.OpenChunk(filesys, NODE_LIB_NAME, 0);
         unsigned long versionBits = 0;
         int count = 0;
         if (chunk.ReadBytes(&versionBits, 4) < 0)

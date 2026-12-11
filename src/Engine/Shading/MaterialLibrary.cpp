@@ -776,14 +776,14 @@ public:
 // Helpers local to this file.
 namespace
 {
-    GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
-    unsigned char g_GlobalMaterialRecordsInitialized = 0;
+    GlobalMaterialRecordBuffer s_GlobalMaterialRecords = {};
+    unsigned char s_GlobalMaterialRecordsInitialized = 0;
 
     // Retail: 0x06ecf780
     void DestroyGlobalMaterialRecords()
     {
         // Release the storage and clear it; the lazy guard stays set.
-        g_GlobalMaterialRecords.Free();
+        s_GlobalMaterialRecords.Free();
     }
 
     // Retail: 0x06ecf670
@@ -791,10 +791,10 @@ namespace
     {
         // The guard is set before the allocation, so it stays set on failure and reentry.
         // Register teardown only after the five records have been published.
-        if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
+        if ((s_GlobalMaterialRecordsInitialized & 1) == 0)
         {
-            g_GlobalMaterialRecordsInitialized |= 1;
-            g_GlobalMaterialRecords.Clear();
+            s_GlobalMaterialRecordsInitialized |= 1;
+            s_GlobalMaterialRecords.Clear();
             GlobalMaterialRecord empty;
             empty.Active = 0;
             empty.Value = (unsigned long)-1;
@@ -805,10 +805,10 @@ namespace
                 if (destination != nullptr)
                     std::memcpy(destination, &empty, sizeof(empty));
             }
-            g_GlobalMaterialRecords.ReplaceStorage(data, 5 * 8);
+            s_GlobalMaterialRecords.ReplaceStorage(data, 5 * 8);
             std::atexit(DestroyGlobalMaterialRecords);
         }
-        return g_GlobalMaterialRecords;
+        return s_GlobalMaterialRecords;
     }
 
     unsigned char* GlobalRecordAddress(unsigned char* data, unsigned long offset)

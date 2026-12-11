@@ -51,13 +51,13 @@
 // Helpers local to this file.
 namespace
 {
-    CHUD_Maneuvers* g_HUDManeuvers = nullptr;
+    CHUD_Maneuvers* s_HUDManeuvers = nullptr;
 
     unsigned const MANEUVER_VOICE_CANCELLED = CreateID("cancelled");
     unsigned const MANEUVER_VOICE_TRADE_LANE_DISRUPTED = CreateID("nnvoice_trade_lane_disrupted");
 
     // The behaviour name -> button command table (four entries).
-    HUDNamedValue const g_ManeuverCommands[4] = {
+    HUDNamedValue const MANEUVER_COMMANDS[4] = {
         {"Dock", USER_MANEUVER_DOCK},
         {"Goto", USER_MANEUVER_GOTO},
         {"Formation", USER_MANEUVER_FORMATION},
@@ -65,7 +65,7 @@ namespace
     };
 
     // The four buttons' rest offsets.
-    float const g_ButtonHomeOffsets[4][3] = {
+    float const BUTTON_HOME_OFFSETS[4][3] = {
         {0.0f, 0.231f, 0.3f},
         {-0.12f, 0.231f, 0.015f},
         {-0.07f, 0.231f, 0.015f},
@@ -73,10 +73,10 @@ namespace
     };
 
     // The frame mesh indexed by the button count (clamped to 9). In the original, entry 0 is the
-    // last value of g_ManeuverCommands, which would be read as a string pointer; the only
+    // last value of MANEUVER_COMMANDS, which would be read as a string pointer; the only
     // caller (UpdateButtons()) counts every one of the four buttons, so index 0 is never
     // loaded -- the constructor leaves m_FrameButtonCount at 0, which the equality test skips.
-    char const* const g_FrameMeshes[10] = {
+    char const* const FRAME_MESHES[10] = {
         nullptr,
         "Interface\\HUD\\HUD_maneuverbox2.cmp",
         "Interface\\HUD\\HUD_maneuverbox3.cmp",
@@ -90,7 +90,7 @@ namespace
     };
 
     // The tab mesh UpdateTabAndCruise() puts back.
-    char const* const g_TabMesh = "Interface\\Baseside\\CITY_maneuvertab1.cmp";
+    char const* const TAB_MESH = "Interface\\Baseside\\CITY_maneuvertab1.cmp";
 
     // The second id of the formation request.
     unsigned const FORMATION_REQUEST_SECOND_ID = 0;
@@ -223,13 +223,13 @@ bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
 
 CHUD_Maneuvers* GetHUDManeuvers()
 {
-    return g_HUDManeuvers;
+    return s_HUDManeuvers;
 }
 
 // Retail: 0x004d75e0
 CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
 {
-    g_HUDManeuvers = this;
+    s_HUDManeuvers = this;
 
     while (reader.ReadValue())
     {
@@ -254,7 +254,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         maneuver.Mesh = reader.GetValueString(3);
 
         int command = 0;
-        bool const found = g_ManeuverCommands->Lookup(maneuver.Name.Data, &command, 4);
+        bool const found = MANEUVER_COMMANDS->Lookup(maneuver.Name.Data, &command, 4);
         maneuver.CommandID = found ? command : 0;
 
         maneuver.BehaviorID = BehaviorTypes::GetBehaviorID(maneuver.Name.Data);
@@ -282,7 +282,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
 CHUD_Maneuvers::~CHUD_Maneuvers()
 {
     // Then the member and base destructors.
-    g_HUDManeuvers = nullptr;
+    s_HUDManeuvers = nullptr;
 }
 
 // Retail: 0x004d7b50
@@ -302,8 +302,8 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     {
         char buttonName[0x64];
         sprintf(buttonName, "ManeuverButton%d", i);
-        Vector const pos = {g_ButtonHomeOffsets[i][0], g_ButtonHomeOffsets[i][1],
-                            g_ButtonHomeOffsets[i][2]};
+        Vector const pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
+                            BUTTON_HOME_OFFSETS[i][2]};
         HUDManeuver const& maneuver = m_Maneuvers.data()[i];
         CWinControl* const button =
             CreateButtonControl(buttonName, maneuver.Mesh.Data, nullptr, "ui_select_item", nullptr,
@@ -816,7 +816,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     if (m_TabMeshReset != 1)
     {
         m_TabMeshReset = 1;
-        m_Tab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_TabMesh), 0);
+        m_Tab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(TAB_MESH), 0);
         WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
     }
 
@@ -1108,7 +1108,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     m_FrameButtonCount = count;
     if (count > 9)
         m_FrameButtonCount = 9;
-    m_Frame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_FrameMeshes[m_FrameButtonCount]), 0);
+    m_Frame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(FRAME_MESHES[m_FrameButtonCount]), 0);
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.
@@ -1154,5 +1154,5 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_Maneuvers> g_HUDManeuversFactory("Maneuvers");
+    CHudfactory<CHUD_Maneuvers> s_HUDManeuversFactory("Maneuvers");
 } // namespace

@@ -25,11 +25,11 @@ extern "C"
 // Types and helpers local to this file.
 namespace
 {
-    const char g_StateGraphSource[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
+    const char STATE_GRAPH_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
     const unsigned STATE_GRAPH_STRIDE = 0x72c;
 
-    int g_StateGraphCount = 0;
-    IStateGraph* g_StateGraphs = nullptr;
+    int s_StateGraphCount = 0;
+    IStateGraph* s_StateGraphs = nullptr;
 
     // At module teardown the array is released and the pointer cleared; the count is left.
     // The original registers that step through atexit; a file-static object with this
@@ -38,24 +38,24 @@ namespace
     {
         ~StateGraphStorageTeardown()
         {
-            if (g_StateGraphs != nullptr)
+            if (s_StateGraphs != nullptr)
             {
-                ::operator delete(g_StateGraphs);
-                g_StateGraphs = nullptr;
+                ::operator delete(s_StateGraphs);
+                s_StateGraphs = nullptr;
             }
         }
     };
-    StateGraphStorageTeardown g_StateGraphStorageTeardown;
+    StateGraphStorageTeardown s_StateGraphStorageTeardown;
 } // namespace
 
 // Retail: 0x062df7a0
 void __cdecl pub::StateGraph::Free()
 {
     // The count is left as it was.
-    if (g_StateGraphs != nullptr)
+    if (s_StateGraphs != nullptr)
     {
-        ::operator delete(g_StateGraphs);
-        g_StateGraphs = nullptr;
+        ::operator delete(s_StateGraphs);
+        s_StateGraphs = nullptr;
     }
 }
 
@@ -65,7 +65,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     FILE* file = fopen(path, "r");
     if (file == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StateGraphSource, 0x7d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STATE_GRAPH_SOURCE, 0x7d,
               "pub::StateGraph: unable to load state graph definitions");
         return;
     }
@@ -77,7 +77,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
         // The FILE leaks here, as in the original.
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StateGraphSource, 0x8d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STATE_GRAPH_SOURCE, 0x8d,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
         return;
     }
@@ -86,16 +86,16 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     // frees it first; DataConfig::Startup does not). Allocation failure answers null, as VC6
     // operator new does. Only Weights and ID are initialised; Type and Name are left as
     // allocated.
-    g_StateGraphCount = graphCount;
+    s_StateGraphCount = graphCount;
     unsigned const bytes = (unsigned)graphCount * STATE_GRAPH_STRIDE;
-    g_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
-    if (g_StateGraphs != nullptr)
+    s_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
+    if (s_StateGraphs != nullptr)
     {
         int initIndex = 0;
         for (; initIndex < graphCount; ++initIndex)
         {
-            memset(g_StateGraphs[initIndex].Weights, 0, sizeof(g_StateGraphs[initIndex].Weights));
-            g_StateGraphs[initIndex].ID = -1;
+            memset(s_StateGraphs[initIndex].Weights, 0, sizeof(s_StateGraphs[initIndex].Weights));
+            s_StateGraphs[initIndex].ID = -1;
         }
     }
     else if (graphCount > 0)
@@ -103,7 +103,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         // Deviation: retail goes on and writes through the null array; the decomp stops reading
         // and drops the count, so the lookups (which, like retail, do not test the pointer)
         // find nothing.
-        g_StateGraphCount = 0;
+        s_StateGraphCount = 0;
         fclose(file);
         return;
     }
@@ -111,7 +111,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     int graphIndex = 0;
     for (; graphIndex < graphCount; ++graphIndex)
     {
-        IStateGraph& graph = g_StateGraphs[graphIndex];
+        IStateGraph& graph = s_StateGraphs[graphIndex];
 
         // Deviation: retail scans the name straight into Name and the type into a 0x100-byte
         // stack buffer with an unbounded "%s", so a longer token overruns. The decomp bounds both
@@ -155,13 +155,13 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 {
     // No pointer test. The first match answers its id.
     int index = 0;
-    for (; index < g_StateGraphCount; ++index)
+    for (; index < s_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(g_StateGraphs[index].Name, name) != 0)
+        if (CallDacomStricmp(s_StateGraphs[index].Name, name) != 0)
             continue;
-        if (g_StateGraphs[index].Type != graphType)
+        if (s_StateGraphs[index].Type != graphType)
             continue;
-        return g_StateGraphs[index].ID;
+        return s_StateGraphs[index].ID;
     }
     return -1;
 }
@@ -172,18 +172,18 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
     // As above with the name of record graphID. Count <= 0 answers -1 before the record is
     // touched. As in the original, graphID is not range-checked, so an id outside [0, count)
     // reads past the array.
-    if (g_StateGraphCount <= 0)
+    if (s_StateGraphCount <= 0)
         return -1;
 
-    char const* name = g_StateGraphs[graphID].Name;
+    char const* name = s_StateGraphs[graphID].Name;
     int index = 0;
-    for (; index < g_StateGraphCount; ++index)
+    for (; index < s_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(g_StateGraphs[index].Name, name) != 0)
+        if (CallDacomStricmp(s_StateGraphs[index].Name, name) != 0)
             continue;
-        if (g_StateGraphs[index].Type != graphType)
+        if (s_StateGraphs[index].Type != graphType)
             continue;
-        return g_StateGraphs[index].ID;
+        return s_StateGraphs[index].ID;
     }
     return -1;
 }
@@ -193,10 +193,10 @@ IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
     // No pointer test.
     int index = 0;
-    for (; index < g_StateGraphCount; ++index)
+    for (; index < s_StateGraphCount; ++index)
     {
-        if (g_StateGraphs[index].ID == graphID)
-            return &g_StateGraphs[index];
+        if (s_StateGraphs[index].ID == graphID)
+            return &s_StateGraphs[index];
     }
     return nullptr;
 }

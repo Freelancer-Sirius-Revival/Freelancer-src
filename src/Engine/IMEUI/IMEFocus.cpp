@@ -17,7 +17,7 @@
 // Variables local to this file.
 namespace
 {
-    IMEFocus* g_IMEFocusSingleton = NULL;
+    IMEFocus* s_IMEFocusSingleton = NULL;
 } // namespace
 // The symbol font: height, position and draw do nothing; it holds the symbol and its colour for
 // StaticDrawFan.
@@ -49,11 +49,11 @@ private:
 // Variables local to this file.
 namespace
 {
-    CSymbolFont g_SymbolFont;
-    ImeuiAppearance g_DefaultAppearance;
-    bool g_DefaultAppearanceReady = false;
-    wchar_t g_ResourceStrings[4][1024];
-    int g_ResourceStringIndex = -1;
+    CSymbolFont s_SymbolFont;
+    ImeuiAppearance s_DefaultAppearance;
+    bool s_DefaultAppearanceReady = false;
+    wchar_t s_ResourceStrings[4][1024];
+    int s_ResourceStringIndex = -1;
 } // namespace
 
 // Destroys the box list when the constructor or destructor does not complete.
@@ -120,9 +120,9 @@ namespace
     {
         if (module == nullptr)
             return nullptr;
-        if (++g_ResourceStringIndex == 4)
-            g_ResourceStringIndex = 0;
-        wchar_t* text = g_ResourceStrings[g_ResourceStringIndex];
+        if (++s_ResourceStringIndex == 4)
+            s_ResourceStringIndex = 0;
+        wchar_t* text = s_ResourceStrings[s_ResourceStringIndex];
         if (LoadStringW(module, id, text, 2048) == 0)
             wsprintfW(text, L"%d Not defined", id);
         return text;
@@ -130,32 +130,32 @@ namespace
 
     void StaticDrawRect(int x1, int y1, int x2, int y2, DWORD color)
     {
-        if (g_IMEFocusSingleton)
-            g_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
+        if (s_IMEFocusSingleton)
+            s_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
     }
 
     // Bridges the g_DrawFan callback of IMEUICore.cpp to the arguments of IMEFocus::DrawTextW.
     void StaticDrawFan(IMEToolbarVertex* layout, unsigned count)
     {
-        if (g_IMEFocusSingleton != nullptr)
-            g_IMEFocusSingleton->DrawTextW(g_SymbolFont.GetSymbol(), g_SymbolFont.GetColor(), layout, count);
+        if (s_IMEFocusSingleton != nullptr)
+            s_IMEFocusSingleton->DrawTextW(s_SymbolFont.GetSymbol(), s_SymbolFont.GetColor(), layout, count);
     }
 
     void StaticSendChar(unsigned character)
     {
-        if (g_IMEFocusSingleton != nullptr)
-            g_IMEFocusSingleton->OnChar(character & 0xffff);
+        if (s_IMEFocusSingleton != nullptr)
+            s_IMEFocusSingleton->OnChar(character & 0xffff);
     }
 
     void StaticSendKey(unsigned key)
     {
-        if (g_IMEFocusSingleton != nullptr)
-            g_IMEFocusSingleton->OnKeyDown(key);
+        if (s_IMEFocusSingleton != nullptr)
+            s_IMEFocusSingleton->OnKeyDown(key);
     }
 
     // Suppress and restore the operating-system language bar.
     const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
-    DWORD g_LangBarStatus = 0;
+    DWORD s_LangBarStatus = 0;
 
     // Retail: 0x06712310
     void HideLanguageBar()
@@ -168,8 +168,8 @@ namespace
 
         DWORD status;
         if (SUCCEEDED(manager->GetShowFloatingStatus(&status)))
-            g_LangBarStatus = status;
-        if ((g_LangBarStatus & TF_SFT_DESKBAND) == 0)
+            s_LangBarStatus = status;
+        if ((s_LangBarStatus & TF_SFT_DESKBAND) == 0)
             manager->ShowFloating(TF_SFT_HIDDEN);
         manager->Release();
     }
@@ -182,8 +182,8 @@ namespace
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (SUCCEEDED(result) && manager != nullptr)
         {
-            if (g_LangBarStatus != 0)
-                manager->ShowFloating(g_LangBarStatus);
+            if (s_LangBarStatus != 0)
+                manager->ShowFloating(s_LangBarStatus);
             manager->Release();
         }
     }
@@ -231,7 +231,7 @@ IMEFocus::IMEFocus(HWND window)
     g_DrawFan = StaticDrawFan;
     g_SendChar = StaticSendChar;
     g_SendKey = StaticSendKey;
-    g_IMEFocusSingleton = this;
+    s_IMEFocusSingleton = this;
 
     bool initOk = IMEUI_Initialize(window, false);
     m_IMEAvailable = initOk;
@@ -287,7 +287,7 @@ IMEFocus::~IMEFocus() noexcept(false)
         --m_NumBoxes;
         node = next;
     }
-    g_IMEFocusSingleton = nullptr;
+    s_IMEFocusSingleton = nullptr;
     RestoreLanguageBar();
     delete m_ListHead;
     m_ListHead = NULL;
@@ -426,32 +426,32 @@ void IMEFocus::Draw(void* context)
 // Retail: 0x067117d0
 const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
 {
-    if (g_DefaultAppearanceReady)
-        return &g_DefaultAppearance;
+    if (s_DefaultAppearanceReady)
+        return &s_DefaultAppearance;
 
-    memset(&g_DefaultAppearance, 0, sizeof(g_DefaultAppearance));
-    g_DefaultAppearanceReady = true;
+    memset(&s_DefaultAppearance, 0, sizeof(s_DefaultAppearance));
+    s_DefaultAppearanceReady = true;
     HMODULE module = LoadLibraryW(L"ImeUi.dll");
     if (module == nullptr)
         module = LoadLibraryA("ImeUi.dll");
-    g_DefaultAppearance.SymbolFont = &g_SymbolFont;
-    g_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
-    g_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
-    g_DefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
-    g_DefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
-    g_DefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
-    g_DefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
-    g_DefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
-    g_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
-    g_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
-    g_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
-    g_DefaultAppearance.CompositionTargetConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 11));
-    g_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
-    g_DefaultAppearance.CompositionTargetNotConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 13));
-    g_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
-    g_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
-    g_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
-    return &g_DefaultAppearance;
+    s_DefaultAppearance.SymbolFont = &s_SymbolFont;
+    s_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
+    s_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
+    s_DefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
+    s_DefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
+    s_DefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
+    s_DefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
+    s_DefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
+    s_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
+    s_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
+    s_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
+    s_DefaultAppearance.CompositionTargetConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 11));
+    s_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
+    s_DefaultAppearance.CompositionTargetNotConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 13));
+    s_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
+    s_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
+    s_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
+    return &s_DefaultAppearance;
 }
 
 // Retail: 0x067114e0
@@ -478,7 +478,7 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
 // Retail: 0x06711430
 CImeUiFont_Base* IMEFocus::GetSymbolFont()
 {
-    return &g_SymbolFont;
+    return &s_SymbolFont;
 }
 
 // Retail: 0x06711ee0
@@ -625,5 +625,5 @@ bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM me
 // Retail: 0x067111c0
 IMEFocus* IMEFocus::GetSingleton()
 {
-    return g_IMEFocusSingleton;
+    return s_IMEFocusSingleton;
 }

@@ -60,9 +60,9 @@
 namespace
 {
     // The source file name retail's viewport calls pass.
-    char const g_NavMapCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NavMap.cpp";
-    char const g_NavMapLegendMesh[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legend.3db";
-    char const g_NavMapGroupMarkerMesh[] =
+    char const NAV_MAP_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NavMap.cpp";
+    char const NAV_MAP_LEGEND_MESH[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legend.3db";
+    char const NAV_MAP_GROUP_MARKER_MESH[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\NAV_playership.3db";
 
     // 1/255 rounded to float.
@@ -372,8 +372,7 @@ void CNNNavMap::Draw()
         top = 0;
     if (left < 0)
         left = 0;
-    Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, g_NavMapCpp,
-                         0x838);
+    Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, NAV_MAP_CPP, 0x838);
     Win3DApplyCamera(AsCamera(&m_Camera));
 
     int const filterMode = g_NavMapFilterMode;
@@ -550,7 +549,7 @@ void CNNNavMap::Draw()
         {
             if (m_LegendMesh.EngineInstance == INVALID_INSTANCE_INDEX)
             {
-                m_LegendMesh.LoadFromPath(g_NavMapLegendMesh, 0, false);
+                m_LegendMesh.LoadFromPath(NAV_MAP_LEGEND_MESH, 0, false);
                 engine->SetInstancePosition(m_LegendMesh.EngineInstance, &m_MeshPosition);
                 Transform legend;
                 legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
@@ -586,7 +585,7 @@ void CNNNavMap::Draw()
 
     // The old viewport and the Win3D camera back.
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
-                         g_NavMapCpp, 0x934);
+                         NAV_MAP_CPP, 0x934);
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 
     // The labels (not on the universe view, with the label toggle on),
@@ -1221,7 +1220,7 @@ void CNNNavMap::DrawGroupMarkers()
     // g_NNPaletteGreen bytes / 255.
     if (m_GroupMarkerMesh.EngineInstance == INVALID_INSTANCE_INDEX)
     {
-        m_GroupMarkerMesh.LoadFromPath(g_NavMapGroupMarkerMesh, 0, false);
+        m_GroupMarkerMesh.LoadFromPath(NAV_MAP_GROUP_MARKER_MESH, 0, false);
         unsigned char const* const tint = reinterpret_cast<unsigned char const*>(&g_NNPaletteGreen);
         m_GroupMarkerMesh.SetUserFloat(0, (float)((double)tint[0] * (double)NAV_MAP_INV255));
         m_GroupMarkerMesh.SetUserFloat(1, (float)((double)tint[1] * (double)NAV_MAP_INV255));

@@ -71,7 +71,7 @@
 namespace
 {
     // The source path RoomControl.cpp hands FDUMP and Win3DSetViewport.
-    char const g_RoomControlCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\RoomControl.cpp";
+    char const ROOM_CONTROL_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\RoomControl.cpp";
 
     // The RoomData camera installed on the room camera: its frame as one transform, then its
     // half fov, near and far planes as they are.
@@ -92,13 +92,13 @@ namespace
 namespace
 {
     // Every CRoomObject, in construction order.
-    std::list<CRoomObject*> g_RoomObjects;
+    std::list<CRoomObject*> s_RoomObjects;
 } // namespace
 
 // Retail: 0x005593c0
 std::list<CRoomObject*>& GetRoomObjectList()
 {
-    return g_RoomObjects;
+    return s_RoomObjects;
 }
 
 // Retail: 0x005593d0
@@ -118,7 +118,7 @@ CRoomObject::CRoomObject(CRoomRuntime* inOwner)
       MaterialEntries()
 {
     // Appended to the room-object list.
-    g_RoomObjects.push_back(this);
+    s_RoomObjects.push_back(this);
 }
 
 // Retail: 0x005594b0
@@ -130,12 +130,12 @@ CRoomObject::~CRoomObject()
         Archetype::ReleaseMaterialEntrySlot(&MaterialEntries[index]);
     MaterialEntries.clear();
 
-    std::list<CRoomObject*>::iterator it = g_RoomObjects.begin();
-    for (; it != g_RoomObjects.end(); ++it)
+    std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
+    for (; it != s_RoomObjects.end(); ++it)
     {
         if (*it == this)
         {
-            g_RoomObjects.erase(it);
+            s_RoomObjects.erase(it);
             break;
         }
     }
@@ -585,13 +585,13 @@ namespace
 {
     // The room camera move's lazily acquired 3DMathEngine (acquired on first use, at every
     // use site).
-    CI3DMathEngine* g_RoomCameraMath = nullptr;
+    CI3DMathEngine* s_RoomCameraMath = nullptr;
 
     CI3DMathEngine* RoomCameraMath()
     {
-        if (g_RoomCameraMath == nullptr)
-            g_RoomCameraMath = Acquire3DMathEngine();
-        return g_RoomCameraMath;
+        if (s_RoomCameraMath == nullptr)
+            s_RoomCameraMath = Acquire3DMathEngine();
+        return s_RoomCameraMath;
     }
 
 } // namespace
@@ -1400,13 +1400,13 @@ namespace
 {
     // RoomControlSetLandingPending's byte: the player's ship plays its pad's landing script in
     // the next room that starts its scenes (RoomShipPadTable::PlayLanding).
-    unsigned char g_RoomControlLandingPending = 0;
+    unsigned char s_RoomControlLandingPending = 0;
 } // namespace
 
 // Retail: 0x004489f0
 void RoomControlSetLandingPending(unsigned char value)
 {
-    g_RoomControlLandingPending = value;
+    s_RoomControlLandingPending = value;
 }
 
 // ---------------------------------------------------------------------------
@@ -1558,7 +1558,7 @@ bool RoomShipPadTable::HasLandingScript() const
 // Retail: 0x00448a20
 bool RoomShipPadTable::PlayLanding()
 {
-    if (g_RoomControlLandingPending == 0)
+    if (s_RoomControlLandingPending == 0)
         return false;
     if (PlayerPad == -1)
         return false;
@@ -1582,7 +1582,7 @@ bool CRoomRuntime::HasLandingScript()
 void ClearRoomObjectList()
 {
     // Every node unlinked and freed, the size decremented per node.
-    g_RoomObjects.clear();
+    s_RoomObjects.clear();
 }
 
 // Start every RoomData animation found in the room's main script: play it on the main instance
@@ -1600,7 +1600,7 @@ void CRoomRuntime::StartAnimations()
         if (script == -1)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: animation name %s is not present in room mesh",
-                  g_RoomControlCpp, 0xed, name);
+                  ROOM_CONTROL_CPP, 0xed, name);
             continue;
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
@@ -1808,8 +1808,8 @@ namespace
     template <typename FVisitType>
     void ForEachRoomObjectInLayer(CRoomRuntime* room, unsigned char layer, FVisitType visit)
     {
-        std::list<CRoomObject*>::iterator it = g_RoomObjects.begin();
-        for (; it != g_RoomObjects.end(); ++it)
+        std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
+        for (; it != s_RoomObjects.end(); ++it)
         {
             CRoomObject* object = *it;
             if (object->Owner != room)
@@ -1924,7 +1924,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     }
     else
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid render type %d\n", g_RoomControlCpp,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid render type %d\n", ROOM_CONTROL_CPP,
               0x6d1, mode);
     }
 
@@ -2008,7 +2008,7 @@ void CRoomRuntime::Draw()
 {
     RoomBatcherBegin();
 
-    Win3DSetViewport(m_Camera, g_RoomControlCpp, 0x748);
+    Win3DSetViewport(m_Camera, ROOM_CONTROL_CPP, 0x748);
     Win3DApplyCamera(m_Camera);
     Win3DSetDepthFunc(2);
     Win3DEnable(WIN3D_DEPTH_TEST);
@@ -2023,8 +2023,8 @@ void CRoomRuntime::Draw()
     // The layer set's compare is signed, so negative background layers precede
     // layer 0 in all three draw passes.
     std::set<signed char> layers;
-    std::list<CRoomObject*>::iterator it = g_RoomObjects.begin();
-    for (; it != g_RoomObjects.end(); ++it)
+    std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
+    for (; it != s_RoomObjects.end(); ++it)
     {
         if ((*it)->Owner == this)
             layers.insert((signed char)(*it)->Layer);

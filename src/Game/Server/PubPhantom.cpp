@@ -44,7 +44,7 @@
 //
 // One CServerPhantom per phantom: a PhySys::CObjectCB handed to PhySys::CreatePhantom as
 // the PhantomParms listener. The pub::Phantom handle is that record. Every live record sits
-// on a global list. g_PhantomPumpBusy is set while Server_PumpPhantomEvents dispatches;
+// on a global list. s_PhantomPumpBusy is set while Server_PumpPhantomEvents dispatches;
 // every pub::Phantom export returns -5 while it is set.
 // ===========================================================================
 // Types and helpers local to this file.
@@ -96,14 +96,14 @@ void CServerPhantom::Deleted(CObject* obj)
     Left.push_back(static_cast<CSimple*>(obj)->GetID());
 }
 
-std::list<CServerPhantom*> g_Phantoms;
-bool g_PhantomPumpBusy = false;
+std::list<CServerPhantom*> s_Phantoms;
+bool s_PhantomPumpBusy = false;
 
 // The linear search every export opens with.
 std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 {
-    std::list<CServerPhantom*>::iterator it = g_Phantoms.begin();
-    while (it != g_Phantoms.end() && *it != handle)
+    std::list<CServerPhantom*>::iterator it = s_Phantoms.begin();
+    while (it != s_Phantoms.end() && *it != handle)
         ++it;
     return it;
 }
@@ -115,8 +115,8 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 // Retail: 0x06cffdc0
 void Server_PumpPhantomEvents()
 {
-    g_PhantomPumpBusy = true;
-    for (std::list<CServerPhantom*>::iterator it = g_Phantoms.begin(); it != g_Phantoms.end(); ++it) {
+    s_PhantomPumpBusy = true;
+    for (std::list<CServerPhantom*>::iterator it = s_Phantoms.begin(); it != s_Phantoms.end(); ++it) {
         CServerPhantom* const ph = *it;
         for (std::list<unsigned int>::const_iterator id = ph->Entered.begin();
              id != ph->Entered.end(); ++id) {
@@ -137,7 +137,7 @@ void Server_PumpPhantomEvents()
         }
         ph->Left.clear();
     }
-    g_PhantomPumpBusy = false;
+    s_PhantomPumpBusy = false;
 }
 
 namespace pub {
@@ -150,7 +150,7 @@ namespace Phantom {
 // Retail: 0x06cfbe20
 SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
                               const Matrix& orient, unsigned int typeMask, void*& outHandle) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     if (!(size.x > 0.0f)) return -4;
     if (!(size.y > 0.0f)) return -4;
     if (!(size.z > 0.0f)) return -4;
@@ -170,7 +170,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     ph->SystemID = systemID;
     ph->CreatePhysics(parms, size);
     outHandle = ph;
-    g_Phantoms.push_back(ph);
+    s_Phantoms.push_back(ph);
     return 0;
 }
 
@@ -179,7 +179,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
 // Retail: 0x06cfc020
 SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center,
                               unsigned int typeMask, void*& outHandle) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     if (!(radius > 0.0f)) return -4;
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
 
@@ -199,27 +199,27 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     ph->SystemID = systemID;
     ph->CreatePhysics(parms, radius);
     outHandle = ph;
-    g_Phantoms.push_back(ph);
+    s_Phantoms.push_back(ph);
     return 0;
 }
 
 // A handle not on the global list -> -2.
 // Retail: 0x06cfbcd0
 SERVER_API int __cdecl Destroy(void* handle) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
-    if (it == g_Phantoms.end()) return -2;
+    if (it == s_Phantoms.end()) return -2;
     PhySys::DestroyPhantom((*it)->PhyHandle);
     delete *it;
-    g_Phantoms.erase(it);
+    s_Phantoms.erase(it);
     return 0;
 }
 
 // Retail: 0x06cfbfd0
 SERVER_API int __cdecl SetActive(void* handle, bool active) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
-    if (it == g_Phantoms.end()) return -2;
+    if (it == s_Phantoms.end()) return -2;
     PhySys::SetCollisionStatePhantom((*it)->PhyHandle, active);
     return 0;
 }
@@ -228,11 +228,11 @@ SERVER_API int __cdecl SetActive(void* handle, bool active) {
 // CLASS_OBJECT test, not null-tested after.
 // Retail: 0x06cfc1e0
 SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
-    if (it == g_Phantoms.end()) return -3;
+    if (it == s_Phantoms.end()) return -3;
     CObject* raw = obj->GetCObject();
     if (raw != nullptr && !IsObjectClass(raw, CObject::CLASS_OBJECT))
         raw = nullptr;
@@ -242,9 +242,9 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
 
 // Retail: 0x06cfc270
 SERVER_API int __cdecl Detach(void* handle) {
-    if (g_PhantomPumpBusy) return -5;
+    if (s_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
-    if (it == g_Phantoms.end()) return -2;
+    if (it == s_Phantoms.end()) return -2;
     if (PhySys::DetachPhantom((*it)->PhyHandle) != 0) return -1;
     return 0;
 }

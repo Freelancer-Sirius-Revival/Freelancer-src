@@ -165,36 +165,36 @@ namespace AlchemyImpl
         typedef CAppearanceRampDescriptor CSet;
 
         // Bool tables (GetPropBool and SetPropBool test the same hashes in the same order).
-        const DescriptorFlagBit g_BasicFlags[] = {
+        const DescriptorFlagBit BASIC_FLAGS[] = {
             {0xF863872E, APP_FLAG_TRI_TEXTURE},         {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
             {0xE91467F1, APP_FLAG_MOTION_BLUR},         {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const DescriptorFlagBit g_RectFlags[] = {
+        const DescriptorFlagBit RECT_FLAGS[] = {
             {0xFB7958C1, APP_FLAG_CENTER_ON_POS},        {0xE91467F1, APP_FLAG_MOTION_BLUR},
             {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},   {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const DescriptorFlagBit g_PerpFlags[] = {
+        const DescriptorFlagBit PERP_FLAGS[] = {
             {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},
             {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
             {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const DescriptorFlagBit g_OrientedFlags[] = {
+        const DescriptorFlagBit ORIENTED_FLAGS[] = {
             {0xF9FEBF0D, APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE},
             {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
             {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const DescriptorFlagBit g_DustFlags[] = {
+        const DescriptorFlagBit DUST_FLAGS[] = {
             {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
             {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
         // Hashes 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 share the tail that reads 0 or leaves
         // Flags alone and returns GR_OK.
-        const DescriptorFlagBit g_BeamFlags[] = {
+        const DescriptorFlagBit BEAM_FLAGS[] = {
             {0x08508C35u, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {0xE8B8CDE7, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
             {0x1C65B7B9u, APP_FLAG_BEAM_LINE_APPEARANCE},     {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
             {0x03503B61u, 0x0},   {0xE2F60EEB, 0x0},
@@ -202,33 +202,33 @@ namespace AlchemyImpl
         };
 
         // GetPropSingleRampRamp tables.
-        const BillboardRampSlot g_BasicSingleRamps[] = {
+        const BillboardRampSlot BASIC_SINGLE_RAMPS[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xF7C2EBA9, &CSet::PrimarySizeRamp},
             {0x05DB630Eu, &CSet::TexFrameRamp},
             {0x015A6F47u, &CSet::AxisOverrideRamp},
             {0xE0E97650, &CSet::CommonTexFrameRamp},
         };
-        const BillboardRampSlot g_RectSingleRamps[] = {
+        const BillboardRampSlot RECT_SINGLE_RAMPS[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xE48DDAE2, &CSet::TexFrameRamp},
             {0x1266735Fu, &CSet::AxisOverrideRamp},
             {0x015A6F47u, &CSet::FrameRamp},
         };
-        const BillboardRampSlot g_PerpSingleRamps[] = {
+        const BillboardRampSlot PERP_SINGLE_RAMPS[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xF7C2EBA9, &CSet::PrimarySizeRamp},
             {0x015A6F47u, &CSet::TexFrameRamp},
         };
-        const BillboardRampSlot g_OrientedSingleRamps[] = {
+        const BillboardRampSlot ORIENTED_SINGLE_RAMPS[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xF267B8E1, &CSet::TexFrameRamp},
             {0xFA03992F, &CSet::AxisOverrideRamp},
             {0x015A6F47u, &CSet::FrameRamp},
         };
-        const BillboardRampSlot g_BeamSingleRamps[] = {
+        const BillboardRampSlot BEAM_SINGLE_RAMPS[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xE48DDAE2, &CSet::CommonTexFrameRamp},
@@ -238,14 +238,14 @@ namespace AlchemyImpl
 
         // GetPropAnimatedSingleRamp tables: BasicApp_CommonTexFrame in all six, handed out
         // from a field that differs by class.
-        const BillboardRampSlot g_BasicAnimatedRamps[] = {{0xF52B8DD5, &CSet::FrameRamp}};
-        const BillboardRampSlot g_CommonTexFrameAnimatedRamps[] = {
+        const BillboardRampSlot BASIC_ANIMATED_RAMPS[] = {{0xF52B8DD5, &CSet::FrameRamp}};
+        const BillboardRampSlot COMMON_TEX_FRAME_ANIMATED_RAMPS[] = {
             {0xF52B8DD5, &CSet::CommonTexFrameRamp}};
-        const BillboardRampSlot g_AxisOverrideAnimatedRamps[] = {
+        const BillboardRampSlot AXIS_OVERRIDE_ANIMATED_RAMPS[] = {
             {0xF52B8DD5, &CSet::AxisOverrideRamp}};
 
         // The class tables, walked after the base table.
-        const NodePropertyRow g_BasicPropertyRows[] = {
+        const NodePropertyRow BASIC_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_TriTexture", 0xF863872E, FX_PROP_BOOL, 0.0f, 0.0f},
             {"BasicApp_QuadTexture", 0xF87B5FD5, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -264,7 +264,7 @@ namespace AlchemyImpl
             {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const NodePropertyRow g_RectPropertyRows[] = {
+        const NodePropertyRow RECT_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_MotionBlur", 0xE91467F1, FX_PROP_BOOL, 0.0f, 0.0f},
             {"RectApp_CenterOnPos", 0xFB7958C1, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -283,7 +283,7 @@ namespace AlchemyImpl
             {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const NodePropertyRow g_PerpPropertyRows[] = {
+        const NodePropertyRow PERP_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
             {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
@@ -298,7 +298,7 @@ namespace AlchemyImpl
             {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const NodePropertyRow g_OrientedPropertyRows[] = {
+        const NodePropertyRow ORIENTED_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
             {"MeshApp_ParticleTransform", 0xF0004D58, FX_PROP_TRANSFORM, 0.0f, 0.0f},
@@ -316,7 +316,7 @@ namespace AlchemyImpl
             {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const NodePropertyRow g_DustPropertyRows[] = {
+        const NodePropertyRow DUST_PROPERTY_ROWS[] = {
             {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
             {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
             {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
@@ -329,7 +329,7 @@ namespace AlchemyImpl
             {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const NodePropertyRow g_BeamPropertyRows[] = {
+        const NodePropertyRow BEAM_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
             {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
@@ -367,29 +367,29 @@ namespace AlchemyImpl
     // (ORIENTED_PARTICLE_TRANSFORM_HASH) and beam (BEAM_TRANSFORM_HASH) hand out
     // LocalTransform first.
     const BillboardPropertyClass BASIC_CLASS = {
-        g_BasicFlags, CountOf(g_BasicFlags), g_BasicSingleRamps, CountOf(g_BasicSingleRamps),
-        g_BasicAnimatedRamps, CountOf(g_BasicAnimatedRamps), 0, g_BasicPropertyRows};
+        BASIC_FLAGS, CountOf(BASIC_FLAGS), BASIC_SINGLE_RAMPS, CountOf(BASIC_SINGLE_RAMPS),
+        BASIC_ANIMATED_RAMPS, CountOf(BASIC_ANIMATED_RAMPS), 0, BASIC_PROPERTY_ROWS};
     const BillboardPropertyClass RECT_CLASS = {
-        g_RectFlags, CountOf(g_RectFlags), g_RectSingleRamps, CountOf(g_RectSingleRamps),
-        g_CommonTexFrameAnimatedRamps, CountOf(g_CommonTexFrameAnimatedRamps), 0,
-        g_RectPropertyRows};
+        RECT_FLAGS, CountOf(RECT_FLAGS), RECT_SINGLE_RAMPS, CountOf(RECT_SINGLE_RAMPS),
+        COMMON_TEX_FRAME_ANIMATED_RAMPS, CountOf(COMMON_TEX_FRAME_ANIMATED_RAMPS), 0,
+        RECT_PROPERTY_ROWS};
     const BillboardPropertyClass PERP_CLASS = {
-        g_PerpFlags, CountOf(g_PerpFlags), g_PerpSingleRamps, CountOf(g_PerpSingleRamps),
-        g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0,
-        g_PerpPropertyRows};
+        PERP_FLAGS, CountOf(PERP_FLAGS), PERP_SINGLE_RAMPS, CountOf(PERP_SINGLE_RAMPS),
+        AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS), 0,
+        PERP_PROPERTY_ROWS};
     const BillboardPropertyClass ORIENTED_CLASS = {
-        g_OrientedFlags, CountOf(g_OrientedFlags), g_OrientedSingleRamps,
-        CountOf(g_OrientedSingleRamps), g_CommonTexFrameAnimatedRamps,
-        CountOf(g_CommonTexFrameAnimatedRamps), ORIENTED_PARTICLE_TRANSFORM_HASH,
-        g_OrientedPropertyRows};
+        ORIENTED_FLAGS, CountOf(ORIENTED_FLAGS), ORIENTED_SINGLE_RAMPS,
+        CountOf(ORIENTED_SINGLE_RAMPS), COMMON_TEX_FRAME_ANIMATED_RAMPS,
+        CountOf(COMMON_TEX_FRAME_ANIMATED_RAMPS), ORIENTED_PARTICLE_TRANSFORM_HASH,
+        ORIENTED_PROPERTY_ROWS};
     const BillboardPropertyClass DUST_CLASS = {
-        g_DustFlags, CountOf(g_DustFlags), g_PerpSingleRamps, CountOf(g_PerpSingleRamps),
-        g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0,
-        g_DustPropertyRows};
+        DUST_FLAGS, CountOf(DUST_FLAGS), PERP_SINGLE_RAMPS, CountOf(PERP_SINGLE_RAMPS),
+        AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS), 0,
+        DUST_PROPERTY_ROWS};
     const BillboardPropertyClass BEAM_CLASS = {
-        g_BeamFlags, CountOf(g_BeamFlags), g_BeamSingleRamps, CountOf(g_BeamSingleRamps),
-        g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), BEAM_TRANSFORM_HASH,
-        g_BeamPropertyRows};
+        BEAM_FLAGS, CountOf(BEAM_FLAGS), BEAM_SINGLE_RAMPS, CountOf(BEAM_SINGLE_RAMPS),
+        AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS), BEAM_TRANSFORM_HASH,
+        BEAM_PROPERTY_ROWS};
 
     // The name every texture key and the TexName getter hand out.
     const char g_TexNameUnknown[] = "???";

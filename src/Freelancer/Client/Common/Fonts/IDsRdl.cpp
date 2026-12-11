@@ -15,7 +15,7 @@ namespace
 {
     // The single space substituted for an EMPTY run before a LF or a VT -- but never before a
     // CR.
-    const wchar_t g_EmptyLineText[] = L" ";
+    const wchar_t EMPTY_LINE_TEXT[] = L" ";
 } // namespace
 
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
@@ -138,7 +138,7 @@ namespace
     void EmitEmptyLine(RenderDisplayList& rdl)
     {
         // Always a CTextNode, never a CTextPtrNode, whatever the flag.
-        CTextNode node(g_EmptyLineText, -1);
+        CTextNode node(EMPTY_LINE_TEXT, -1);
         RdlAppendNode(rdl, node.Clone());
     }
 

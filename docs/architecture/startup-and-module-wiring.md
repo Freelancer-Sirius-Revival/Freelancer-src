@@ -179,7 +179,7 @@ A component is found in four steps:
 
 :::excerpt src/Engine/RP9/RP9.cpp
 from: BOOL APIENTRY DllMain
-to: g_Factory->Release
+to: s_Factory->Release
 caption: A library registers its factory with the component manager when it loads
 :::
 
@@ -506,7 +506,7 @@ The server ends when its window closes. [[CMainFrame::OnClose]] waits for a runn
 | `decomp_extended.ini` `[Startup] play_movies`, `[Display] mode`, `[Log] spew_log`, `spew_file`, `spew_to_console` | game | Intro movies, display mode at start, the spew log ([reference](../ini/decomp_extended.md)). |
 | `FLServer.exe` `/c`, `/p<port>`, `/l<file>` | server | Take `FLServer.cfg` without the dialog; the port; a log file. |
 
-The server's 30 ticks a second (`g_ServerFramePeriod`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are fixed in the code.
+The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are fixed in the code.
 
 ## Where the decomp differs from the original
 

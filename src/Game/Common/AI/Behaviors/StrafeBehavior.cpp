@@ -96,8 +96,6 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return ok;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c96e0
 bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -114,8 +112,6 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c9720
 int CStrafeBehavior::OnEvaluateReadiness(float unused)
 {
@@ -151,8 +147,6 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca1e0
 void CStrafeBehavior::OnEngage()
 {
@@ -200,8 +194,6 @@ void CStrafeBehavior::OnEngage()
     m_StrafeMode = STRAFE_MODE_START;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ca310
 void CStrafeBehavior::OnDisengage()
 {
@@ -212,8 +204,6 @@ void CStrafeBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c9d20
 int CStrafeBehavior::OnUpdate()
 {

@@ -42,7 +42,7 @@ namespace Archetype
         }
 
         // The guns CGunArchetype::GetHPType has reported a missing projectile for.
-        std::set<unsigned> g_ReportedGunsWithoutProjectile;
+        std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
 
     // Retail: 0x062f6f90
@@ -350,7 +350,7 @@ namespace Archetype
         CEquipmentArchetype* found = g_EquipmentDB.Find(ProjectileArchetype.ID);
         if (found == nullptr)
         {
-            if (g_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
+            if (s_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: [Gun] 0x%08x names projectile_archetype 0x%08x, which "

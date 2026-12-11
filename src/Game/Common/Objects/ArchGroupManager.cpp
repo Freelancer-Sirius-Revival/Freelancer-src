@@ -29,7 +29,7 @@
 // Constants local to this file.
 namespace
 {
-    const char g_CArchGroupSource[] = "E:\\FL\\Scratch\\Source\\Common\\CArchGroupManager.cpp";
+    const char CARCH_GROUP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CArchGroupManager.cpp";
 } // namespace
 
 ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
@@ -122,7 +122,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Collision group %s of archetype 0x%08x names damage object "
                   "0x%08x for hardpoint %s, which is no simple archetype; it is left out\n",
-                  g_CArchGroupSource, __LINE__, m_Arch->ObjName.Value,
+                  CARCH_GROUP_SOURCE, __LINE__, m_Arch->ObjName.Value,
                   m_Owner->GetArchetype()->GetID(), info.Arch.ID, hpName.Value);
             continue;
         }
@@ -640,7 +640,7 @@ ArchGroupManager::~ArchGroupManager()
     if (oldCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              g_CArchGroupSource, 0x12, "CArchGroupList: Destructing with ArchGroups still present");
+              CARCH_GROUP_SOURCE, 0x12, "CArchGroupList: Destructing with ArchGroups still present");
     }
     delete m_Groups;
     m_Groups = nullptr;
@@ -693,7 +693,7 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Insertion failed: Group SUBOBJ_ID[%d] already on list",
-              g_CArchGroupSource, 0xce, (unsigned)groupID);
+              CARCH_GROUP_SOURCE, 0xce, (unsigned)groupID);
         return false;
     }
     // m_Count is the map's size, kept in step.
@@ -741,7 +741,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Removal failed: Group SUBOBJ_ID[%d] not on list",
-              g_CArchGroupSource, 0xe7, (unsigned)groupID);
+              CARCH_GROUP_SOURCE, 0xe7, (unsigned)groupID);
         return false;
     }
 
@@ -834,11 +834,11 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
                 char const* const deadName = deadGroup.Name().Value;
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: DestroyLowerGroups(%s): Deleting UnDead lower group[%s].",
-                      g_CArchGroupSource, 0x146, deadName, entryName);
+                      CARCH_GROUP_SOURCE, 0x146, deadName, entryName);
                 unsigned const entryID = entry->GetID();
                 long const entryRoot = entry->GetRootIndex();
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
-                      g_CArchGroupSource, 0x148, entryRoot, entryID);
+                      CARCH_GROUP_SOURCE, 0x148, entryRoot, entryID);
 
                 // The iterator steps back, the entry is deleted and erased, and the loop's
                 // increment resumes after the erased node. As in the original, erasing the

@@ -16,7 +16,7 @@
 namespace
 {
 	// The encoded outgoing message.
-	char g_ChatUniverseBuffer[0x800];
+	char s_ChatUniverseBuffer[0x800];
 
 	// The shared chat-id header's "universe" id: the target of every message this dialog
 	// submits; the sender is a zero id built on the stack.
@@ -119,10 +119,10 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
-			if (writer.WriteBuffer(rdl, g_ChatUniverseBuffer, sizeof(g_ChatUniverseBuffer), size))
+			if (writer.WriteBuffer(rdl, s_ChatUniverseBuffer, sizeof(s_ChatUniverseBuffer), size))
 			{
 				const ChatID sender(0);
-				g_Server.SubmitChat(sender, size, g_ChatUniverseBuffer, CHAT_ID_UNIVERSE, -1);
+				g_Server.SubmitChat(sender, size, s_ChatUniverseBuffer, CHAT_ID_UNIVERSE, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();

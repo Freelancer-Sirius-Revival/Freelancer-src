@@ -17,20 +17,20 @@
 // Helpers local to this file.
 namespace
 {
-    const char g_TimingSource[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
-    double g_TimingFrequency = 0.0;
-    double g_TimingPeriod = 0.0;
-    double g_TimingGlobal = 0.0;
+    const char TIMING_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
+    double s_TimingFrequency = 0.0;
+    double s_TimingPeriod = 0.0;
+    double s_TimingGlobal = 0.0;
 
     // The cached GetMachineSpeed() result in whole MHz; negative = not measured.
-    int g_MachineSpeedMhz = -1;
+    int s_MachineSpeedMhz = -1;
 
     long long ReadPerformanceCounterOrZero()
     {
         LARGE_INTEGER counter;
         if (!QueryPerformanceCounter(&counter))
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_TimingSource, 0x56,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", TIMING_SOURCE, 0x56,
                   "QueryPerformanceCounter returned false");
             return 0;
         }
@@ -64,7 +64,7 @@ double Timing::Delta::CalculateDeltaSeconds()
     }
 
     const long long qpcDelta = m_StopTicks - m_StartTicks;
-    m_Dt = (double)qpcDelta * g_TimingPeriod;
+    m_Dt = (double)qpcDelta * s_TimingPeriod;
 
     // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
     // is signed. More than 50 ms of disagreement between QPC and GetTickCount falls back
@@ -142,7 +142,7 @@ namespace
                 return mean * 50.0;
         }
 
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_TimingSource, 0x11e,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TIMING_SOURCE, 0x11e,
               "TestClockSpeed - failed!");
         return 1000000.0 * 750.0;
     }
@@ -152,7 +152,7 @@ namespace Timing
 {
     void __cdecl Init()
     {
-        if (g_TimingFrequency != 0.0)
+        if (s_TimingFrequency != 0.0)
             return;
 
         LARGE_INTEGER freq;
@@ -160,15 +160,15 @@ namespace Timing
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: QueryPerformanceFrequence failed. GetLastError returned %u",
-                  g_TimingSource, 0x137, GetLastError());
-            g_TimingFrequency = 0.0;
-            g_TimingPeriod = 1.0 / g_TimingFrequency;
+                  TIMING_SOURCE, 0x137, GetLastError());
+            s_TimingFrequency = 0.0;
+            s_TimingPeriod = 1.0 / s_TimingFrequency;
             return;
         }
 
         // The signed 64-bit count.
-        g_TimingFrequency = (double)freq.QuadPart;
-        g_TimingPeriod = 1.0 / g_TimingFrequency;
+        s_TimingFrequency = (double)freq.QuadPart;
+        s_TimingPeriod = 1.0 / s_TimingFrequency;
     }
 
     long long __cdecl ReadTicks()
@@ -179,36 +179,36 @@ namespace Timing
 
     double __cdecl Seconds(const long long& ticks)
     {
-        return (double)ticks * g_TimingPeriod;
+        return (double)ticks * s_TimingPeriod;
     }
 
     double __cdecl Read()
     {
         Init();
         const long long ticks = ReadPerformanceCounterOrZero();
-        return (double)ticks * g_TimingPeriod;
+        return (double)ticks * s_TimingPeriod;
     }
 
     void __cdecl UpdateGlobalTime(double dt)
     {
-        g_TimingGlobal += dt;
+        s_TimingGlobal += dt;
     }
 
     double __cdecl GetGlobalTime()
     {
-        return g_TimingGlobal;
+        return s_TimingGlobal;
     }
 
     // Whole MHz via tenths; both _ftol conversions keep the low 32 bits.
     // Retail: 0x06307f20
     int __cdecl GetMachineSpeed()
     {
-        if (g_MachineSpeedMhz < 0)
+        if (s_MachineSpeedMhz < 0)
         {
             int const tenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
-            g_MachineSpeedMhz = (int)(long long)((double)tenthsMhz * 0.1);
+            s_MachineSpeedMhz = (int)(long long)((double)tenthsMhz * 0.1);
         }
-        return g_MachineSpeedMhz;
+        return s_MachineSpeedMhz;
     }
 
     // Retail: 0x063084f0

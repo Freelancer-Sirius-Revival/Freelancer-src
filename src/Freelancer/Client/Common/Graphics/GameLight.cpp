@@ -28,9 +28,9 @@ namespace
 {
     // The gamelit enable list: count, head, tail, chained through CGameLight::m_ListNext /
     // m_ListPrev.
-    int g_GameLightCount = 0;
-    CGameLight* g_GameLightHead = nullptr;
-    CGameLight* g_GameLightTail = nullptr;
+    int s_GameLightCount = 0;
+    CGameLight* s_GameLightHead = nullptr;
+    CGameLight* s_GameLightTail = nullptr;
 
     // The virtual delete, Enable and Disable, as the original dispatches them.
 
@@ -53,7 +53,7 @@ namespace
 // The CEngineLight base is at the start of a CGameLight; null remains null.
 CEngineLight* EngineLightGameListHead()
 {
-    return g_GameLightHead;
+    return s_GameLightHead;
 }
 
 CEngineLight* EngineLightGameListNext(CEngineLight* light)
@@ -70,14 +70,14 @@ bool CGameLight::Enable()
     if (!CEngineLight::Enable())
         return false;
     // Append at the tail, count and reference.
-    m_ListPrev = g_GameLightTail;
-    if (g_GameLightTail != nullptr)
-        g_GameLightTail->m_ListNext = this;
+    m_ListPrev = s_GameLightTail;
+    if (s_GameLightTail != nullptr)
+        s_GameLightTail->m_ListNext = this;
     else
-        g_GameLightHead = this;
-    g_GameLightTail = this;
+        s_GameLightHead = this;
+    s_GameLightTail = this;
     m_ListNext = nullptr;
-    ++g_GameLightCount;
+    ++s_GameLightCount;
     ++m_RefCount;
     return true;
 }
@@ -91,15 +91,15 @@ void CGameLight::Disable()
     CGameLight* const prev = m_ListPrev;
     if (prev == nullptr)
     {
-        g_GameLightHead = m_ListNext;
-        if (g_GameLightHead != nullptr)
-            g_GameLightHead->m_ListPrev = nullptr;
+        s_GameLightHead = m_ListNext;
+        if (s_GameLightHead != nullptr)
+            s_GameLightHead->m_ListPrev = nullptr;
         else
-            g_GameLightTail = nullptr;
+            s_GameLightTail = nullptr;
     }
     else if (m_ListNext == nullptr)
     {
-        g_GameLightTail = prev;
+        s_GameLightTail = prev;
         prev->m_ListNext = nullptr;
     }
     else
@@ -110,7 +110,7 @@ void CGameLight::Disable()
     // Clear the links, count and reference; deleted at <= 0.
     m_ListPrev = nullptr;
     m_ListNext = nullptr;
-    --g_GameLightCount;
+    --s_GameLightCount;
     int const remaining = --m_RefCount;
     if (remaining <= 0)
         GameLightCallDestroy(this);
@@ -156,12 +156,12 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
 namespace
 {
     // The animations of fx\lightanim.ini.
-    COwnerList<Light::CAnimationArch> g_LightAnimations;
+    COwnerList<Light::CAnimationArch> s_LightAnimations;
 
     // The CGameLight block pool (element size 0x12C, no limit on free blocks).
     // GameLightHeapAlloc and CreatePoint allocate from it, CGameLight::operator delete returns
     // every deleted light to it, and GameLightHeapShrink shrinks it.
-    Heap g_GameLightHeap(0x12c, -1);
+    Heap s_GameLightHeap(0x12c, -1);
 
 } // namespace
 
@@ -189,7 +189,7 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
 {
     // The block comes straight from the pool (not through GameLightHeapAlloc).
-    void* const mem = g_GameLightHeap.Malloc();
+    void* const mem = s_GameLightHeap.Malloc();
     // The original skips only the constructor on a null block and then calls the setters and
     // Enable on null. Here null is returned at once, as when the light cannot be enabled; the
     // caller (CLauncher muzzle flash, CliLauncher.cpp) tests for null.
@@ -287,20 +287,20 @@ void LightAnimationLoad(char const* path)
 
         if (lastFrame != nullptr)
             lastFrame->EndMarker = -1;
-        g_LightAnimations.Append(anim);
+        s_LightAnimations.Append(anim);
     } while (reader.ReadHeader());
 }
 
 // Retail: 0x00538ab0
 void LightAnimationFreeAll()
 {
-    g_LightAnimations.Free();
+    s_LightAnimations.Free();
 }
 
 // Retail: 0x00538e80
 Light::CAnimationArch* GameLightFindAnimByName(char const* name)
 {
-    for (MetaNode<Light::CAnimationArch>* node = g_LightAnimations.GetHead(); node != nullptr;
+    for (MetaNode<Light::CAnimationArch>* node = s_LightAnimations.GetHead(); node != nullptr;
          node = node->Next)
     {
         if (_stricmp(node->Data->Name, name) == 0)
@@ -482,7 +482,7 @@ void CGameLight::Tick(float dt)
 void GameLightTickAll(float dt)
 {
     // Each light's next is read before its Tick runs.
-    CGameLight* light = g_GameLightHead;
+    CGameLight* light = s_GameLightHead;
     while (light != nullptr)
     {
         CGameLight* const next = light->GetListNext();
@@ -497,7 +497,7 @@ void CGameLight::LeaveSystem()
     CGameLight* localHead = nullptr;
     CGameLight* localTail = nullptr;
     int localCount = 0;              // never read
-    CGameLight* light = g_GameLightHead;
+    CGameLight* light = s_GameLightHead;
     while (light != nullptr)
     {
         CGameLight* const next = light->m_ListNext;
@@ -575,7 +575,7 @@ void CGameLight::LeaveSystem()
 void CGameLight::ReleaseAll()
 {
     // The list itself is not touched.
-    CGameLight* light = g_GameLightHead;
+    CGameLight* light = s_GameLightHead;
     while (light != nullptr)
     {
         CGameLight* const next = light->m_ListNext;
@@ -590,7 +590,7 @@ void CGameLight::DetachInstance(long instance)
 {
     // Each light's next is read first: AnimDetach and Disable unlink the light and may delete
     // it, never another one.
-    CGameLight* light = g_GameLightHead;
+    CGameLight* light = s_GameLightHead;
     while (light != nullptr)
     {
         CGameLight* const next = light->m_ListNext;
@@ -614,13 +614,13 @@ void* GameLightHeapAlloc(size_t size)
     // CGameLight's operator new.
     if (size != 0x12c)
         return malloc(size);
-    return g_GameLightHeap.Malloc();
+    return s_GameLightHeap.Malloc();
 }
 
 // Retail: 0x00537ab0
 void GameLightHeapShrink()
 {
-    g_GameLightHeap.Shrink();
+    s_GameLightHeap.Shrink();
 }
 
 // Retail: 0x00537ac0
@@ -689,7 +689,7 @@ CGameLight::~CGameLight()
 // Retail: 0x005375a0
 void CGameLight::operator delete(void* memory)
 {
-    g_GameLightHeap.Free(memory);
+    s_GameLightHeap.Free(memory);
 }
 
 // The grid's root node.
@@ -699,12 +699,12 @@ FLightGridNode g_LightGridRoot = {};
 namespace
 {
     // The 256-entry payload pool and its free head.
-    FLightGridPayload g_LightPayloadPool[256] = {};
-    FLightGridPayload* g_LightPayloadFree = nullptr;
+    FLightGridPayload s_LightPayloadPool[256] = {};
+    FLightGridPayload* s_LightPayloadFree = nullptr;
 
     // The 256-entry tree node pool and its free head.
-    FLightGridNode g_LightTreePool[256] = {};
-    FLightGridNode* g_LightTreeFree = nullptr;
+    FLightGridNode s_LightTreePool[256] = {};
+    FLightGridNode* s_LightTreeFree = nullptr;
 
     // The body shared by LightGridStaticInit, LightGridRebuild and LightGridReset: the root's
     // children, payload and cell zeroed, HalfSize set, and each pool rethreaded through its
@@ -723,18 +723,18 @@ namespace
         FLightGridPayload* payloadPrev = nullptr;
         for (int i = 0; i < 256; ++i)
         {
-            g_LightPayloadPool[i].Next = payloadPrev;
-            payloadPrev = &g_LightPayloadPool[i];
+            s_LightPayloadPool[i].Next = payloadPrev;
+            payloadPrev = &s_LightPayloadPool[i];
         }
-        g_LightPayloadFree = payloadPrev;
+        s_LightPayloadFree = payloadPrev;
 
         FLightGridNode* treePrev = nullptr;
         for (int i = 0; i < 256; ++i)
         {
-            g_LightTreePool[i].Child[0] = treePrev;
-            treePrev = &g_LightTreePool[i];
+            s_LightTreePool[i].Child[0] = treePrev;
+            treePrev = &s_LightTreePool[i];
         }
-        g_LightTreeFree = treePrev;
+        s_LightTreeFree = treePrev;
     }
 
     // The grid's side length in world units: the static initializer's, then the one
@@ -744,14 +744,14 @@ namespace
 
     // The grid extent: LIGHT_GRID_INITIAL_EXTENT from the static initializer, LIGHT_GRID_EXTENT
     // once LightGridRebuild has run. LightGridReset halves it into the root's HalfSize.
-    int g_LightGridExtent = 0;
+    int s_LightGridExtent = 0;
 
     FLightGridNode* LightGridAllocTreeNode()
     {
-        FLightGridNode* node = g_LightTreeFree;
+        FLightGridNode* node = s_LightTreeFree;
         if (node == nullptr)
             return nullptr;
-        g_LightTreeFree = node->Child[0];
+        s_LightTreeFree = node->Child[0];
         node->Child[0] = nullptr;
         node->Child[1] = nullptr;
         node->Child[2] = nullptr;
@@ -762,10 +762,10 @@ namespace
 
     FLightGridPayload* LightGridAllocPayload()
     {
-        FLightGridPayload* node = g_LightPayloadFree;
+        FLightGridPayload* node = s_LightPayloadFree;
         if (node == nullptr)
             return nullptr;
-        g_LightPayloadFree = node->Next;
+        s_LightPayloadFree = node->Next;
         node->Next = nullptr;
         return node;
     }
@@ -876,7 +876,7 @@ namespace
     // Retail: 0x00537c30
     void LightGridRebuildImpl()
     {
-        g_LightGridExtent = LIGHT_GRID_EXTENT;
+        s_LightGridExtent = LIGHT_GRID_EXTENT;
         LightGridResetPools(LIGHT_GRID_EXTENT / 2);
 
         for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
@@ -900,7 +900,7 @@ namespace
 // Retail: 0x00537ba0
 bool LightGridStaticInit()
 {
-    g_LightGridExtent = LIGHT_GRID_INITIAL_EXTENT;
+    s_LightGridExtent = LIGHT_GRID_INITIAL_EXTENT;
     LightGridResetPools(LIGHT_GRID_INITIAL_EXTENT / 2);
     return true;
 }
@@ -913,7 +913,7 @@ void LightGridRebuild()
 // Retail: 0x005382f0
 void LightGridReset()
 {
-    // halfSize = g_LightGridExtent / 2 (signed, rounds toward zero), then the same root/pool
+    // halfSize = s_LightGridExtent / 2 (signed, rounds toward zero), then the same root/pool
     // reset.
-    LightGridResetPools(g_LightGridExtent / 2);
+    LightGridResetPools(s_LightGridExtent / 2);
 }

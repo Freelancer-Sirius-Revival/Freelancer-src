@@ -39,13 +39,13 @@ namespace
 
     // The live CDPClient (set by the constructor, read by GetSendQueueSize). A module global
     // rather than a class member, since the original exports no such name.
-    CDPClient* g_ActiveClient = nullptr;
+    CDPClient* s_ActiveClient = nullptr;
 } // namespace
 
 // Retail: 0x065c2090
 CDPClient::CDPClient()
 {
-    g_ActiveClient = this;
+    s_ActiveClient = this;
 
     CoInitialize(nullptr);
     m_CoInitialized = true;
@@ -75,8 +75,8 @@ CDPClient::CDPClient()
 // Retail: 0x065c21c0
 CDPClient::~CDPClient()
 {
-    if (g_ActiveClient == this)
-        g_ActiveClient = nullptr;
+    if (s_ActiveClient == this)
+        s_ActiveClient = nullptr;
 
     if (m_Client != nullptr)
     {
@@ -104,7 +104,7 @@ IDirectPlay8Client* CDPClient::GetClient()
 }
 
 // The destructor's teardown without draining m_PendingConnectAttempts or clearing
-// g_ActiveClient; those are left to ~CDPClient.
+// s_ActiveClient; those are left to ~CDPClient.
 // Retail: 0x065c22f0
 void CDPClient::Cleanup()
 {
@@ -375,10 +375,10 @@ unsigned long CDPClient::GetPingDelay()
 // Retail: 0x065c2c10
 unsigned long CDPClient::GetSendQueueSize()
 {
-    if (g_ActiveClient == nullptr || g_ActiveClient->m_Client == nullptr)
+    if (s_ActiveClient == nullptr || s_ActiveClient->m_Client == nullptr)
         return 0;
     DWORD numMsgs = 0;
-    g_ActiveClient->m_Client->GetSendQueueInfo(&numMsgs, nullptr, 1);
+    s_ActiveClient->m_Client->GetSendQueueInfo(&numMsgs, nullptr, 1);
     return numMsgs;
 }
 

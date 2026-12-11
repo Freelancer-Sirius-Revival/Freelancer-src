@@ -40,10 +40,10 @@
 // Types and helpers local to this file.
 namespace
 {
-    CPageCharacterSelectSingle g_PageCharacterSelectSingle;
+    CPageCharacterSelectSingle s_PageCharacterSelectSingle;
 
     // The text of an empty value window.
-    wchar_t const g_DashText[] = L"-";
+    wchar_t const DASH_TEXT[] = L"-";
 
     // The UIListBox rows carry the CharacterInfo* as their data word.
     int InfoToItemData(CharacterSet::CharacterInfo* info)
@@ -333,7 +333,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     // original.
     {
         RenderDisplayList dash;
-        AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
+        AppendTextMaybeXMLRdl(DASH_TEXT, (unsigned)wcslen(DASH_TEXT), dash, false);
         m_CharacterShip->ClearContent();
         AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
         m_CharacterShip->AppendContent(dash);
@@ -368,7 +368,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     if (info == nullptr)
     {
         RenderDisplayList dash;
-        AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
+        AppendTextMaybeXMLRdl(DASH_TEXT, (unsigned)wcslen(DASH_TEXT), dash, false);
         m_CharacterShip->ClearContent();
         AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
         m_CharacterShip->AppendContent(dash);
@@ -829,5 +829,5 @@ bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
 
 CPageCharacterSelectSingle& GetPageCharacterSelectSingle()
 {
-    return g_PageCharacterSelectSingle;
+    return s_PageCharacterSelectSingle;
 }

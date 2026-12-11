@@ -69,8 +69,6 @@ CEvadeBehavior::~CEvadeBehavior()
 {
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c79d0
 bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -120,8 +118,6 @@ int CEvadeBehavior::PickDodgeStyle()
     return DODGE_STYLE_CORKSCREW;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c8260
 void CEvadeBehavior::OnEngage()
 {
@@ -220,8 +216,6 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.SetPreferredForward(forward);
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c85e0
 void CEvadeBehavior::OnDisengage()
 {
@@ -233,8 +227,6 @@ void CEvadeBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c7ab0
 int CEvadeBehavior::OnEvaluateReadiness(float unused)
 {
@@ -306,8 +298,6 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
     return m_Readiness;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c7d00
 void CEvadeBehavior::PostUpdate()
 {
@@ -499,8 +489,6 @@ int CEvadeBehavior::OnUpdate()
     }
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c8630
 bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -521,8 +509,6 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return true;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c7870
 void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 {

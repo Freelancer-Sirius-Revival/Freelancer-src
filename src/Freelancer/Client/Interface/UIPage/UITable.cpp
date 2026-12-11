@@ -20,20 +20,20 @@
 namespace
 {
     // This file's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_UITableMath = nullptr;
+    CI3DMathEngine* s_UITableMath = nullptr;
 
     CI3DMathEngine* UITableMath()
     {
-        if (g_UITableMath == nullptr)
-            g_UITableMath = Acquire3DMathEngine();
-        return g_UITableMath;
+        if (s_UITableMath == nullptr)
+            s_UITableMath = Acquire3DMathEngine();
+        return s_UITableMath;
     }
 
     // The default frame, selected-row and hovered-row colours, read only by the constructor and
     // never written. R, G, B, A byte order.
-    unsigned char const g_UITableFrameRGBA[4] = {0x00, 0xff, 0x00, 0xff};
-    unsigned char const g_UITableSelectedRGBA[4] = {0xa0, 0x00, 0x00, 0xa0};
-    unsigned char const g_UITableHoveredRGBA[4] = {0x80, 0x80, 0x80, 0x80};
+    unsigned char const UI_TABLE_FRAME_RGBA[4] = {0x00, 0xff, 0x00, 0xff};
+    unsigned char const UI_TABLE_SELECTED_RGBA[4] = {0xa0, 0x00, 0x00, 0xa0};
+    unsigned char const UI_TABLE_HOVERED_RGBA[4] = {0x80, 0x80, 0x80, 0x80};
 
     // The seven render states both halves of Draw set.
     void UITableSetDrawStates()
@@ -104,9 +104,9 @@ CUITable::CUITable()
     TransformSetIdentity(m_InverseTransform);
     for (int i = 0; i < 4; ++i)
     {
-        m_FrameRGBA[i] = g_UITableFrameRGBA[i];
-        m_HoveredRGBA[i] = g_UITableHoveredRGBA[i];
-        m_SelectedRGBA[i] = g_UITableSelectedRGBA[i];
+        m_FrameRGBA[i] = UI_TABLE_FRAME_RGBA[i];
+        m_HoveredRGBA[i] = UI_TABLE_HOVERED_RGBA[i];
+        m_SelectedRGBA[i] = UI_TABLE_SELECTED_RGBA[i];
     }
     m_RowResizeCursor = static_cast<HCURSOR>(
         LoadImageA(nullptr, MAKEINTRESOURCEA(32645), IMAGE_CURSOR, 0, 0, LR_SHARED));

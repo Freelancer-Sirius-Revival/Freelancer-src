@@ -39,13 +39,13 @@ namespace
 {
 
     // Set by FlashLightSet::Draw when a set holds more than 0x20 lights.
-    bool g_FlashlightBatchOverflow = false;
+    bool s_FlashlightBatchOverflow = false;
 
     float const RAND_SCALE = 3.0517578125e-05f;
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
 
-    char const* const g_LightsCameraCpp = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
+    char const* const LIGHTS_CAMERA_CPP = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 
     // Normalise in place with the 0x5f3759df inverse square root and one Newton step; lenSq is
     // rounded to float, the factor kept double.
@@ -365,7 +365,7 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 // Retail: 0x00558580
 void FlashLightSet::Draw(ICamera* camera)
 {
-    // At most 0x20 lights in a local array; one more raises g_FlashlightBatchOverflow.
+    // At most 0x20 lights in a local array; one more raises s_FlashlightBatchOverflow.
     FlashLight* batch[0x20];
     int count = 0;
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
@@ -373,7 +373,7 @@ void FlashLightSet::Draw(ICamera* camera)
     {
         if (count >= 0x20)
         {
-            g_FlashlightBatchOverflow = true;
+            s_FlashlightBatchOverflow = true;
             break;
         }
         batch[count] = (*it)->Light;
@@ -393,7 +393,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     if (count == 0)
         return;
 
-    Win3DSetViewport(camera, g_LightsCameraCpp, 0x339);
+    Win3DSetViewport(camera, LIGHTS_CAMERA_CPP, 0x339);
     Win3DApplyCamera(camera);
     // Additive, depth-tested (LESSEQUAL) without depth write, no culling, no fog.
     Win3DDisable(WIN3D_CULL_FACE);

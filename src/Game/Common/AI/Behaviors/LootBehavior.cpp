@@ -149,8 +149,6 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce400
 CLootBehavior::CLootBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -168,8 +166,6 @@ CLootBehavior::~CLootBehavior()
 {
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -213,8 +209,6 @@ void CLootBehavior::OnEngage()
     CBehavior::OnEngage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce660
 void CLootBehavior::OnDisengage()
 {
@@ -226,8 +220,6 @@ void CLootBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce6b0
 int CLootBehavior::OnEvaluateReadiness(float unused)
 {
@@ -351,8 +343,6 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     return best != nullptr;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062ceb50
 int CLootBehavior::OnUpdate()
 {
@@ -418,8 +408,6 @@ int CLootBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062cedd0
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {

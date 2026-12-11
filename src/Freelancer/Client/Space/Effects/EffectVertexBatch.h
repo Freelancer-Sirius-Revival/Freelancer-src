@@ -100,7 +100,7 @@ public:
 
     // The batch's destructor: release m_Pipeline and free both buffers. Callers: the texture
     // panels' exit cleanup (PanelVertexBatcher in TexturePanels.cpp, whose m_Vertices,
-    // m_Indices and m_Pipeline are asserted to line up; g_PanelBatcherAtExit calls this on it)
+    // m_Indices and m_Pipeline are asserted to line up; s_PanelBatcherAtExit calls this on it)
     // and the chat background draw's unwinding (FChatBgBatch's destructor in
     // ChatTextInputDisplay.cpp). The effect batch's own StaticShutdown repeats the same body.
     void Destroy();

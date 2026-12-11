@@ -23,14 +23,14 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_BaseDBFile = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
+    char const* const BASE_DB_FILE = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
 
     // The five handle pools (see HandlePool), zero-filled as static storage.
-    HandlePool g_CharacterHandles;
-    HandlePool g_BehaviorHandles;
-    HandlePool g_AmbientScriptHandles;
-    HandlePool g_MissionVendorHandles;
-    HandlePool g_NewsHandles;
+    HandlePool s_CharacterHandles;
+    HandlePool s_BehaviorHandles;
+    HandlePool s_AmbientScriptHandles;
+    HandlePool s_MissionVendorHandles;
+    HandlePool s_NewsHandles;
 
     // Throws std::out_of_range("invalid bitset<N> position"), as std::bitset<4096>
     // does for a bad position. It never returns.
@@ -307,7 +307,7 @@ void RoomEntry::Init()
 // Retail: 0x06d11ee0
 void RoomEntry::Enter(unsigned int sessionID)
 {
-    int const handle = g_CharacterHandles.Allocate();
+    int const handle = s_CharacterHandles.Allocate();
     CCharacterRecord* record = new CCharacterRecord();
     record->Props.Key = (unsigned int)handle;
     record->Props.SessionID = sessionID;
@@ -335,7 +335,7 @@ void RoomEntry::Enter(unsigned int sessionID)
 // Retail: 0x06d120b0
 int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
-    int const handle = g_CharacterHandles.Allocate();
+    int const handle = s_CharacterHandles.Allocate();
     CCharacterRecord* record = new CCharacterRecord();
     record->Props = props;
     record->Props.Key = (unsigned int)handle;
@@ -396,7 +396,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
 // Retail: 0x06d122f0
 unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
-    unsigned int const handle = g_BehaviorHandles.AllocateIndex();
+    unsigned int const handle = s_BehaviorHandles.AllocateIndex();
     CBehaviorRecord* record = new CBehaviorRecord();
     record->Props = props;
     record->Props.BehaviorID = (int)handle;
@@ -408,7 +408,7 @@ unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int
 // Retail: 0x06d12520
 unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const handle = g_AmbientScriptHandles.AllocateIndex();
+    unsigned int const handle = s_AmbientScriptHandles.AllocateIndex();
     CAmbientScriptRecord* record = new CAmbientScriptRecord();
     record->Props = props;
     record->Props.Key = (int)handle;
@@ -492,7 +492,7 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
     unsigned int const defaultRoom = Data->StartRoomID;
     if (defaultRoom == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", g_BaseDBFile, 0x454, Data->BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", BASE_DB_FILE, 0x454, Data->BaseID);
     }
 
     unsigned int startRoom = defaultRoom;
@@ -515,7 +515,7 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
 // Retail: 0x06d13070
 unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const handle = g_MissionVendorHandles.AllocateIndex();
+    unsigned int const handle = s_MissionVendorHandles.AllocateIndex();
     CMissionComputerRecord* record = new CMissionComputerRecord();
     record->Props = props;
     record->Props.Key = (int)handle;
@@ -542,7 +542,7 @@ void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, Fmt
 // Retail: 0x06d13350
 unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const handle = g_NewsHandles.AllocateIndex();
+    unsigned int const handle = s_NewsHandles.AllocateIndex();
     CNewsBroadcastRecord* record = new CNewsBroadcastRecord();
     record->Props = props;
     record->Props.Key = (int)handle;
@@ -558,13 +558,13 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
 namespace
 {
     // The one BaseDB, built at static initialization and destroyed at exit.
-    BaseDB g_BaseDB;
+    BaseDB s_BaseDB;
 } // namespace
 
 // Retail: 0x06d15650
 BaseDB* GetBaseDB()
 {
-    return &g_BaseDB;
+    return &s_BaseDB;
 }
 
 // Retail: 0x06d18840
@@ -728,7 +728,7 @@ BaseEntry* BaseDB::FindBase(unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it != m_BaseMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
     return nullptr;
 }
 
@@ -738,7 +738,7 @@ RoomEntry* BaseDB::FindLocation(unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it != m_LocationMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
     return nullptr;
 }
 
@@ -751,7 +751,7 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
         return;
     }
     BaseEntry* const base = it->second;
@@ -774,7 +774,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
         return;
     }
     BaseEntry* const base = it->second;
@@ -795,7 +795,7 @@ void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
         return;
     }
     if (it->second != nullptr)
@@ -810,7 +810,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
         return;
     }
     RoomEntry* const room = it->second;
@@ -847,7 +847,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
         room->Characters.RemoveNode(node);
         break;
     }
-    g_CharacterHandles.Set(handle - 1, false);
+    s_CharacterHandles.Set(handle - 1, false);
 }
 
 // !full unsubscribes; a new subscriber gets the start room, the offers and the news,
@@ -858,7 +858,7 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
         return;
     }
     BaseEntry* const base = it->second;
@@ -899,7 +899,7 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
         return;
     }
     RoomEntry* const room = it->second;
@@ -944,7 +944,7 @@ int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recor
         room = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.RoomID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.RoomID);
         return -1;
     }
     int const handle = room->CreateCharacter(props, recordFilter);
@@ -960,17 +960,17 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x720, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x720, handle);
     }
     else if (it->second != nullptr)
     {
         it->second->Characters.Remove(handle);
-        g_CharacterHandles.Set(handle - 1, false);
+        s_CharacterHandles.Set(handle - 1, false);
     }
     it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x739, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x739, handle);
         return;
     }
     m_CharacterMap.erase(it);
@@ -982,7 +982,7 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
     std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x720, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x720, handle);
         return;
     }
     RoomEntry* const room = it->second;
@@ -1016,7 +1016,7 @@ unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int re
         room = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.LocationID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.LocationID);
         return 0xffffffff;
     }
     unsigned int const handle = room->CreateBehavior(props, recordFilter);
@@ -1032,17 +1032,17 @@ void BaseDB::DestroyBehavior(unsigned long handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_BehaviorMap.find(key);
     if (it == m_BehaviorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", g_BaseDBFile, 0x774, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", BASE_DB_FILE, 0x774, key);
     }
     else if (it->second != nullptr)
     {
         it->second->Behaviors.Remove(key);
-        g_BehaviorHandles.Set(key, false);
+        s_BehaviorHandles.Set(key, false);
     }
     it = m_BehaviorMap.find(key);
     if (it == m_BehaviorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", g_BaseDBFile, 0x78d, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", BASE_DB_FILE, 0x78d, key);
         return;
     }
     m_BehaviorMap.erase(it);
@@ -1059,7 +1059,7 @@ unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, u
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
         return 0xffffffff;
     }
     unsigned int const handle = base->CreateMissionVendor(props, recordFilter);
@@ -1075,17 +1075,17 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find(key);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7b2, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7b2, key);
     }
     else if (it->second != nullptr)
     {
         it->second->MissionVendors.Remove(key);
-        g_MissionVendorHandles.Set(key, false);
+        s_MissionVendorHandles.Set(key, false);
     }
     it = m_MissionVendorMap.find(key);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7cb, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7cb, key);
         return;
     }
     m_MissionVendorMap.erase(it);
@@ -1101,7 +1101,7 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
         return 0;
     }
     int count = 0;
@@ -1122,7 +1122,7 @@ void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr
     std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find((unsigned int)handle);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7b2,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7b2,
               (unsigned int)handle);
         return;
     }
@@ -1140,7 +1140,7 @@ unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, u
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
         return 0xffffffff;
     }
     unsigned int const handle = base->CreateNewsBroadcast(props, recordFilter);
@@ -1156,17 +1156,17 @@ void BaseDB::DestroyNewsBroadcast(unsigned long handle)
     std::map<unsigned int, BaseEntry*>::iterator it = m_NewsMap.find(key);
     if (it == m_NewsMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", g_BaseDBFile, 0x809, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", BASE_DB_FILE, 0x809, key);
     }
     else if (it->second != nullptr)
     {
         it->second->NewsBroadcasts.Remove(key);
-        g_NewsHandles.Set(key, false);
+        s_NewsHandles.Set(key, false);
     }
     it = m_NewsMap.find(key);
     if (it == m_NewsMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", g_BaseDBFile, 0x822, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", BASE_DB_FILE, 0x822, key);
         return;
     }
     m_NewsMap.erase(it);
@@ -1179,7 +1179,7 @@ unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, u
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.RoomID);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.RoomID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.RoomID);
         return 0xffffffff;
     }
     RoomEntry* const room = it->second;
@@ -1198,17 +1198,17 @@ void BaseDB::DestroyAmbientScript(unsigned long handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_AmbientScriptMap.find(key);
     if (it == m_AmbientScriptMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", g_BaseDBFile, 0x84a, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", BASE_DB_FILE, 0x84a, key);
     }
     else if (it->second != nullptr)
     {
         it->second->AmbientScripts.Remove(key);
-        g_AmbientScriptHandles.Set(key, false);
+        s_AmbientScriptHandles.Set(key, false);
     }
     it = m_AmbientScriptMap.find(key);
     if (it == m_AmbientScriptMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", g_BaseDBFile, 0x863, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", BASE_DB_FILE, 0x863, key);
         return;
     }
     m_AmbientScriptMap.erase(it);

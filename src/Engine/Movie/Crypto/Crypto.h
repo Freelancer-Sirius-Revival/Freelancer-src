@@ -66,11 +66,11 @@ struct MovieFieldRecord
 // from the six five-limb constants in MovieFieldOps.cpp.
 struct MovieFieldContext
 {
-    unsigned int ModulusLimbs[5];      // g_ModulusLimbs; source of the modulus record
-    unsigned int PairLeft[5];          // g_PairLeftLimbs reduced; left of Movie_CommitFieldPair
-    unsigned int PairRight[5];         // g_PairRightLimbs reduced; right of Movie_CommitFieldPair
-    unsigned int Element[10];          // g_ElementLowLimbs and g_ElementHighLimbs reduced; checked by MultiplyByFieldFactors, expanded by CollectSquaredRows
-    unsigned int Divisor[5];           // g_DivisorLimbs; source of DivisorReciprocal
+    unsigned int ModulusLimbs[5];      // MODULUS_LIMBS; source of the modulus record
+    unsigned int PairLeft[5];          // PAIR_LEFT_LIMBS reduced; left of Movie_CommitFieldPair
+    unsigned int PairRight[5];         // PAIR_RIGHT_LIMBS reduced; right of Movie_CommitFieldPair
+    unsigned int Element[10];          // ELEMENT_LOW_LIMBS and ELEMENT_HIGH_LIMBS reduced; checked by MultiplyByFieldFactors, expanded by CollectSquaredRows
+    unsigned int Divisor[5];           // DIVISOR_LIMBS; source of DivisorReciprocal
     unsigned int Modulus[0x491];       // modulus record built by Movie_BuildModulusRecord
     unsigned int Scratch[0x8C7];       // Field.Scratch
     MovieFieldRecord Record;
@@ -513,7 +513,7 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
 //
 // Retail: movie.dll, the limb multiply kernels.
 
-// The kernels fill g_WidthProducts in Karatsuba.cpp.
+// The kernels fill WIDTH_PRODUCTS in Karatsuba.cpp.
 // Each call multiplies count separate unsigned integers and writes the products
 // back to back. A product is twice as wide as one input. left == right selects
 // the square body.

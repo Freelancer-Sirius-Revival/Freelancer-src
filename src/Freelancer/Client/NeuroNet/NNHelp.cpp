@@ -62,14 +62,14 @@ bool g_InfoCardBaseShips = true;
 // Types and helpers local to this file.
 namespace
 {
-    char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const g_CloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
-    wchar_t const g_LineBreak[] = L"\n";
-    wchar_t const g_DoubleLineBreak[] = L"\n\n";
-    wchar_t const g_EmptyParagraph[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
-    wchar_t const g_ItemTail[] = L"\n     ";
-    wchar_t const g_PriceLead[] = L" ";
+    wchar_t const LINE_BREAK[] = L"\n";
+    wchar_t const DOUBLE_LINE_BREAK[] = L"\n\n";
+    wchar_t const EMPTY_PARAGRAPH[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
+    wchar_t const ITEM_TAIL[] = L"\n     ";
+    wchar_t const PRICE_LEAD[] = L" ";
 
     // The label of a player waypoint's info text, before its number ([Waypoint]
     // player_waypoint_label_ids).
@@ -132,8 +132,8 @@ namespace
 
     // The id of the ship's target, kept by Create between its head and its text; nothing else
     // reads or writes them.
-    unsigned g_NNHelpPendingTargetID = 0;
-    unsigned char g_NNHelpPendingTarget = 0;
+    unsigned s_NNHelpPendingTargetID = 0;
+    unsigned char s_NNHelpPendingTarget = 0;
 
     // "None" of the stock resources.
     constexpr unsigned IDS_NONE = 0xbce;
@@ -174,10 +174,10 @@ namespace
     void AppendSectionTitle(RenderDisplayList& card, unsigned titleIDs)
     {
         AppendStyle(card, TEXT_STYLE_CARD_TITLE);
-        AppendText(card, g_LineBreak);
+        AppendText(card, LINE_BREAK);
         LoadIDsIntoRdl(titleIDs, card);
         AppendStyle(card, TEXT_STYLE_BODY);
-        AppendText(card, g_ItemTail);
+        AppendText(card, ITEM_TAIL);
     }
 
     // One priced line: the name, then " " + the grouped price + the item tail.
@@ -185,9 +185,9 @@ namespace
     {
         LoadIDsIntoRdl(nameIDs, card);
         FormatGroupedNumber(g_NNTextScratchA, (int)price, -1);
-        wcscpy(g_NNTextScratchB, g_PriceLead);
+        wcscpy(g_NNTextScratchB, PRICE_LEAD);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, g_ItemTail);
+        wcscat(g_NNTextScratchB, ITEM_TAIL);
         AppendScratchB(card);
     }
 
@@ -371,7 +371,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
             LoadIDsIntoRdl((unsigned)ship->IDsName, *card);
-            AppendText(*card, g_ItemTail);
+            AppendText(*card, ITEM_TAIL);
             ++listed;
         }
         if (listed == 0)
@@ -451,7 +451,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         if (equip->GetHPType() == HP_TYPE_MUNITION)
             continue;
         LoadIDsIntoRdl((unsigned)equip->IDsName, *card);
-        AppendText(*card, g_ItemTail);
+        AppendText(*card, ITEM_TAIL);
         ++listed;
     }
     if (listed == 0)
@@ -462,7 +462,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
 bool CNNHelp::Create(CWin3D* newParent, void* data)
 {
     // In space, the id of the player ship's target is kept for the text below.
-    if (g_NNHelpPendingTarget == 0 && !IsPlayerDocked())
+    if (s_NNHelpPendingTarget == 0 && !IsPlayerDocked())
     {
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
         if (player != nullptr)
@@ -477,8 +477,8 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     IObjRW* const target = static_cast<CShip*>(playerObject)->GetTarget();
                     if (target != nullptr)
                     {
-                        g_NNHelpPendingTargetID = target->GetID();
-                        g_NNHelpPendingTarget = 1;
+                        s_NNHelpPendingTargetID = target->GetID();
+                        s_NNHelpPendingTarget = 1;
                     }
                 }
             }
@@ -486,13 +486,13 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     }
 
     // The window mesh and the hit box from it.
-    SetMesh(g_InfoWindowMesh, 0);
+    SetMesh(INFO_WINDOW_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
         Vector const position = {0.397f, 0.238f, 0.0f};
         Vector const half = {0.018f, 0.018f, 0.0f};
-        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", g_CloseButtonMesh, nullptr,
+        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", CLOSE_BUTTON_MESH, nullptr,
                                           "ui_select_item", nullptr, &position, nullptr, &half, 0, 0,
                                           0, 0, IDS_TIP_CLOSE, 0, 0);
     }
@@ -506,14 +506,14 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         m_Text = CreateRichTextWin("PlayerInfoText", 0.795f, 0.455f, &position, true);
     }
 
-    if (g_NNHelpPendingTarget != 0)
+    if (s_NNHelpPendingTarget != 0)
     {
         // The target, looked up again by id, fills the window.
-        CClientGameobj* const found = ClientObjDB_FindObject(g_NNHelpPendingTargetID, 0);
+        CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, 0);
         if (found != nullptr)
             ShowObjectInfo(found);
-        g_NNHelpPendingTargetID = 0;
-        g_NNHelpPendingTarget = 0;
+        s_NNHelpPendingTargetID = 0;
+        s_NNHelpPendingTarget = 0;
     }
     else
     {
@@ -611,7 +611,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 {
                     // Two line breaks, the infocard, then the infocard
                     // map's entry of it.
-                    AppendText(card, g_DoubleLineBreak);
+                    AppendText(card, DOUBLE_LINE_BREAK);
                     LoadIDsIntoRdl((unsigned)idsInfo, card);
                     InfocardMapEntry const* entry = nullptr;
                     unsigned char commodities = 0;
@@ -636,7 +636,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                         // paragraph.
                         if ((visitFlags & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
                         {
-                            AppendText(card, g_EmptyParagraph);
+                            AppendText(card, EMPTY_PARAGRAPH);
                             LoadIDsIntoRdl((unsigned)entry->ExtraIDs, card);
                         }
                     }
@@ -669,9 +669,9 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 {
                     // Its name after two line breaks, then its ids_info after an empty
                     // paragraph.
-                    AppendText(card, g_DoubleLineBreak);
+                    AppendText(card, DOUBLE_LINE_BREAK);
                     LoadIDsIntoRdl((unsigned)zone->GetName(), card);
-                    AppendText(card, g_EmptyParagraph);
+                    AppendText(card, EMPTY_PARAGRAPH);
                     LoadIDsIntoRdl((unsigned)zone->GetIDsInfo(), card);
                 }
             }
@@ -764,7 +764,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             GetIDsStringWWithRawFallback(IDS_PILOT, g_NNTextScratchA, capacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             wcscat(g_NNTextScratchB, pilot.Text);
-            wcscat(g_NNTextScratchB, g_LineBreak);
+            wcscat(g_NNTextScratchB, LINE_BREAK);
         }
 
         // The attitude towards the player (IDS_ATTITUDE, then 0x466
@@ -788,7 +788,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                 GetIDsStringWWithRawFallback(attitudeIDs, g_NNTextScratchA, capacity);
                 wcscat(g_NNTextScratchB, g_NNTextScratchA);
             }
-            wcscat(g_NNTextScratchB, g_LineBreak);
+            wcscat(g_NNTextScratchB, LINE_BREAK);
         }
 
         if ((typeBits & OBJ_SHIP_MASK) != 0)
@@ -836,7 +836,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     wchar_t groupName[0x80];
                     IDsIntoOrEmpty(group, groupName, 0x80);
                     wcscat(g_NNTextScratchB, groupName);
-                    wcscat(g_NNTextScratchB, g_LineBreak);
+                    wcscat(g_NNTextScratchB, LINE_BREAK);
 
                     int const vibe = (int)ship->GetVibe();
                     unsigned affiliation = 0;
@@ -844,7 +844,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
                     if (affiliationCard != 0)
                     {
-                        wcscat(g_NNTextScratchB, g_LineBreak);
+                        wcscat(g_NNTextScratchB, LINE_BREAK);
                         infoIDs = affiliationCard;
                     }
                 }
@@ -875,7 +875,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     {
                         waypoint->Marker.Sprintf(g_NNTextScratchA, capacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        wcscat(g_NNTextScratchB, g_LineBreak);
+                        wcscat(g_NNTextScratchB, LINE_BREAK);
                     }
                 }
             }
@@ -918,7 +918,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             if (infocard != 0)
             {
                 LoadIDsIntoRdl(infocard, card);
-                AppendText(card, g_LineBreak);
+                AppendText(card, LINE_BREAK);
                 unsigned const dockBase = eqObj->GetBase();
                 InfocardMapEntry const* entry = nullptr;
                 if (InfocardMapFind(infocard, &entry) && dockBase != 0)
@@ -931,11 +931,11 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     unsigned char const ships =
                         (g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0) ? 1 : 0;
                     NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
-                    AppendText(card, g_LineBreak);
+                    AppendText(card, LINE_BREAK);
                     if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
                     {
                         LoadIDsIntoRdl((unsigned)entry->ExtraIDs, card);
-                        AppendText(card, g_LineBreak);
+                        AppendText(card, LINE_BREAK);
                     }
                 }
             }

@@ -40,13 +40,13 @@ CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
 namespace
 {
     // Acquired on first use, shared by SetOrientation and MouseEvent.
-    CI3DMathEngine* g_WireMathEngine = nullptr;
+    CI3DMathEngine* s_WireMathEngine = nullptr;
 
     CI3DMathEngine* WireMathEngine()
     {
-        if (g_WireMathEngine == nullptr)
-            g_WireMathEngine = Acquire3DMathEngine();
-        return g_WireMathEngine;
+        if (s_WireMathEngine == nullptr)
+            s_WireMathEngine = Acquire3DMathEngine();
+        return s_WireMathEngine;
     }
 
     float const ONE = 1.0f;
@@ -526,7 +526,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         // The cursor ray; unlike Update this goes through the math engine.
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, g_WireMathEngine);
+        Win3DCursorRayFromNearPlane(&ray, s_WireMathEngine);
 
         if (!HitTest(&ray))
         {

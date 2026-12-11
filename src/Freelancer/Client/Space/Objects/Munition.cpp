@@ -331,7 +331,7 @@ namespace
 {
     // Each source file keeps its own lazily filled CI3DMathEngine cache.
     // CClientBeamGameobj::ActivateEffects uses IClientS.cpp's (no other reference).
-    CI3DMathEngine* g_BeamActivateMath = nullptr;
+    CI3DMathEngine* s_BeamActivateMath = nullptr;
 
     void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
                       float a6, float a7, float a8)
@@ -359,12 +359,12 @@ namespace
     }
 
     // The const_effect ids LogMissingBeamEffect has reported.
-    std::set<unsigned> g_ReportedBeamEffects;
+    std::set<unsigned> s_ReportedBeamEffects;
 
     // Logs a beam munition whose const_effect is in no effects file, once per effect nickname.
     void LogMissingBeamEffect(unsigned munitionID, unsigned effectID)
     {
-        if (!g_ReportedBeamEffects.insert(effectID).second)
+        if (!s_ReportedBeamEffects.insert(effectID).second)
             return;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Munition 0x%08x names const_effect 0x%08x, which is in no "
@@ -399,10 +399,10 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                          ownerOri.e[0][1], ownerOri.e[1][1], ownerOri.e[2][1], ownerOri.e[0][2],
                          ownerOri.e[1][2], ownerOri.e[2][2]);
             Matrix const lookM = look;
-            if (g_BeamActivateMath == nullptr)
-                g_BeamActivateMath = Acquire3DMathEngine();
+            if (s_BeamActivateMath == nullptr)
+                s_BeamActivateMath = Acquire3DMathEngine();
             Matrix combined;
-            g_BeamActivateMath->MulMatrix(combined, ownerT, lookM);
+            s_BeamActivateMath->MulMatrix(combined, ownerT, lookM);
             localXform.rotation = combined;
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
@@ -476,8 +476,8 @@ namespace
 {
     // The FDUMP file arguments of the loot's PostCreateInit and the guided missile's
     // GetConstEffectTransform.
-    char const g_LootSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Loot.cpp";
-    char const g_MunitionSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Munition.cpp";
+    char const LOOT_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Loot.cpp";
+    char const MUNITION_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Munition.cpp";
 
     // The object-update tail of the loot's, mine's, guided missile's and countermeasure's
     // Update. This connection's own object runs UPDATE_DEFAULT; anyone else's runs
@@ -759,7 +759,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         char const* const trailParentAgain =
             Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
-              g_MunitionSourceFile, 0xe1, m_Object->GetArchetype()->Nickname.GetString(),
+              MUNITION_SOURCE_FILE, 0xe1, m_Object->GetArchetype()->Nickname.GetString(),
               trailParentAgain);
     }
 
@@ -881,7 +881,7 @@ void CClientLootGameobj::PostCreateInit()
             char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Archtype(%s) tractored_explosion(%s) not found.",
-                  g_LootSourceFile, 0x47, archName, explName);
+                  LOOT_SOURCE_FILE, 0x47, archName, explName);
         }
     }
     CNebulaEffect* const nebula =
@@ -946,15 +946,15 @@ void CClientLootGameobj::Destroy(int destroyType)
 namespace
 {
     // The watched game objects; a static std::list destroys every node's watcher at exit.
-    std::list<BaseWatcher> g_GameobjWatchList;
+    std::list<BaseWatcher> s_GameobjWatchList;
 
     // The first node whose watched object equals obj. Comparing against obj itself is the same
     // test as the original's temporary watcher on obj for every node.
     // Retail: 0x0045aa10
     std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
     {
-        std::list<BaseWatcher>::iterator it = g_GameobjWatchList.begin();
-        for (; it != g_GameobjWatchList.end(); ++it)
+        std::list<BaseWatcher>::iterator it = s_GameobjWatchList.begin();
+        for (; it != s_GameobjWatchList.end(); ++it)
         {
             if (WatchedObject(*it) == obj)
                 break;
@@ -967,26 +967,26 @@ namespace
 void GameobjWatchListAdd(IObjRW* obj)
 {
     // push_back unless already watched.
-    if (FindWatchedGameobj(obj) != g_GameobjWatchList.end())
+    if (FindWatchedGameobj(obj) != s_GameobjWatchList.end())
         return;
     // BaseWatcher(IObjRW*) is not a Common export, so the node is default-constructed and then
     // pointed at obj's Watchable the way that constructor does it (Set on an empty watcher is
     // SetPointer).
-    g_GameobjWatchList.emplace_back();
+    s_GameobjWatchList.emplace_back();
     if (obj != nullptr)
-        g_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
+        s_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
 }
 
 // Retail: 0x0045a990
 void GameobjWatchListRemove(IObjRW* obj)
 {
     std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
-    if (it == g_GameobjWatchList.end())
+    if (it == s_GameobjWatchList.end())
         return;
-    g_GameobjWatchList.erase(it);
+    s_GameobjWatchList.erase(it);
 }
 
 std::list<BaseWatcher> const& GameobjWatchList()
 {
-    return g_GameobjWatchList;
+    return s_GameobjWatchList;
 }

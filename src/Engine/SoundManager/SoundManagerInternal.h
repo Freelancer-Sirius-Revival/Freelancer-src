@@ -366,7 +366,7 @@ private:
     unsigned long m_AttachedCount;
     SoundInstanceNode* m_InstanceListAllocator; // std::list allocator slot
     SoundInstanceNode* m_InstanceSentinel;
-    unsigned long m_InstanceEmbeddedCount; // the play count is g_InstanceCount
+    unsigned long m_InstanceEmbeddedCount; // the play count is s_InstanceCount
     unsigned long m_NextArchID;
     IDirectSound3DListener* m_Listener;
     IDirectSound* m_DirectSound;

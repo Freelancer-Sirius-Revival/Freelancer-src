@@ -24,7 +24,7 @@
 namespace
 {
     // The archetype ids FindEquipment has reported.
-    std::set<unsigned> g_ReportedMissingEquipment;
+    std::set<unsigned> s_ReportedMissingEquipment;
 } // namespace
 
 // Retail: 0x00457d60
@@ -110,7 +110,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip != nullptr)
         return equip;
-    if (g_ReportedMissingEquipment.insert(archID).second)
+    if (s_ReportedMissingEquipment.insert(archID).second)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Equipment 0x%08x on hardpoint %s of a ship is not an "

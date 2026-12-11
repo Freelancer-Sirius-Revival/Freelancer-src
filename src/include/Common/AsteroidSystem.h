@@ -289,7 +289,7 @@ namespace CmnAsteroid
         // Called from AsteroidSystem::Update with pos = an observer's current position and
         // dir = its negated forward direction. Snaps pos onto this field's cube grid
         // (ClosestCubePos) and, gated by two flags that are always true
-        // (g_AsteroidGridSearch / g_AsteroidAheadSearch), calls PopulateAsteroidsInternal for
+        // (s_AsteroidGridSearch / s_AsteroidAheadSearch), calls PopulateAsteroidsInternal for
         // the 8 grid-neighbour candidates around the snapped position (a 2x2x2 offset lattice
         // covering the grid-cell ambiguity at pos, threshold (m_CubeSize*0.99)^2) plus one
         // more candidate ahead of pos along dir (pos + m_CubeSize*1.25*dir, threshold a fixed
@@ -391,7 +391,7 @@ namespace CmnAsteroid
         std::list<AsteroidField*>::iterator FindIter;  // FindFirst / FindNext cursor
     };
 
-    // Global registry, keyed by universe system id: the file-scope g_AsteroidSystems map in
+    // Global registry, keyed by universe system id: the file-scope s_AsteroidSystems map in
     // AsteroidSystem.cpp.
     COMMON_API int __cdecl Load(unsigned systemID);
     COMMON_API int __cdecl Unload(unsigned systemID);

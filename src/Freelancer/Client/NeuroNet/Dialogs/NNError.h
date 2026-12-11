@@ -45,7 +45,7 @@ public:
     static void RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent);
     // True at once when an NN_Error is already up; otherwise raise one with the title shown and
     // message (narrow, converted with mbstowcs) as the explanation, pump frames until it goes
-    // away, and return g_NNErrorPending == 0.
+    // away, and return s_NNErrorPending == 0.
     static bool RunModalMessage(char const* message);
 
 private:
@@ -57,7 +57,7 @@ private:
     CNNTextControl* m_Title;
 
 private:
-    // The dismiss sequence of every dismiss path: g_NNErrorPending = 0, the
+    // The dismiss sequence of every dismiss path: s_NNErrorPending = 0, the
     // parent's ProcessMessage with (WIN_MSG_CONFIRM_ANSWER, 0, 0),
     // NNModalResumeGame(m_CursorDrawFlag), ReleaseMouse, then the window tree deleted.
     void Dismiss();

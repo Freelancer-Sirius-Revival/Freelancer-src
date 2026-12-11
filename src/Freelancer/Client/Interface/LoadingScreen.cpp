@@ -31,7 +31,7 @@ int g_LoadingScreenSkipCount = 0;
 // Variables local to this file.
 namespace
 {
-    CLoadingScreen g_LoadingScreen;
+    CLoadingScreen s_LoadingScreen;
 } // namespace
 
 // ---------------------------------------------------------------------------------------
@@ -264,73 +264,73 @@ void CLoadingScreen::CreateProgressBar()
 // Retail: 0x00579170
 void LoadingScreenCreateProgressBar()
 {
-    g_LoadingScreen.CreateProgressBar();
+    s_LoadingScreen.CreateProgressBar();
 }
 
 // Retail: 0x00579180
 void LoadingScreenRegister()
 {
-    RegisterLoadingScreen(&g_LoadingScreen);
+    RegisterLoadingScreen(&s_LoadingScreen);
 }
 
 // Retail: 0x00579190
 void CLoadingScreen::Reset()
 {
-    g_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
+    s_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
     g_LoadingScreenStarted = 0;
-    g_LoadingScreen.m_Clear = 0;
-    g_LoadingScreen.m_ShowBar = 1;
+    s_LoadingScreen.m_Clear = 0;
+    s_LoadingScreen.m_ShowBar = 1;
 }
 
 // Retail: 0x005791c0
 void CLoadingScreen::Shutdown()
 {
-    if (g_LoadingScreen.m_Screen != nullptr)
-        delete g_LoadingScreen.m_Screen;
-    g_LoadingScreen.m_Screen = nullptr;
+    if (s_LoadingScreen.m_Screen != nullptr)
+        delete s_LoadingScreen.m_Screen;
+    s_LoadingScreen.m_Screen = nullptr;
 
-    CLoadingProgressBar* const bar = g_LoadingScreen.m_ProgressBar;
+    CLoadingProgressBar* const bar = s_LoadingScreen.m_ProgressBar;
     if (bar != nullptr)
     {
         // m_ProgressBar keeps the dead pointer (not cleared), as in the original.
         CWin3D::DeleteTree(bar);
     }
-    g_LoadingScreen.m_Disabled = 1;
+    s_LoadingScreen.m_Disabled = 1;
 }
 
 // Retail: 0x00579220
 bool CLoadingScreen::SetImage(char const* path)
 {
-    if (g_LoadingScreen.m_Screen != nullptr)
+    if (s_LoadingScreen.m_Screen != nullptr)
     {
-        delete g_LoadingScreen.m_Screen;
-        g_LoadingScreen.m_Screen = nullptr;
+        delete s_LoadingScreen.m_Screen;
+        s_LoadingScreen.m_Screen = nullptr;
     }
-    g_LoadingScreen.m_Screen = CreateImage();
-    if (g_LoadingScreen.m_Screen != nullptr)
-        return g_LoadingScreen.m_Screen->Load(path);
+    s_LoadingScreen.m_Screen = CreateImage();
+    if (s_LoadingScreen.m_Screen != nullptr)
+        return s_LoadingScreen.m_Screen->Load(path);
     return false;
 }
 
 // Retail: 0x00579260
 void CLoadingScreen::ReleaseImage()
 {
-    if (g_LoadingScreen.m_Screen != nullptr)
+    if (s_LoadingScreen.m_Screen != nullptr)
     {
-        delete g_LoadingScreen.m_Screen;
-        g_LoadingScreen.m_Screen = nullptr;
+        delete s_LoadingScreen.m_Screen;
+        s_LoadingScreen.m_Screen = nullptr;
     }
 }
 
 bool CLoadingScreen::HasImage()
 {
-    return g_LoadingScreen.m_Screen != nullptr;
+    return s_LoadingScreen.m_Screen != nullptr;
 }
 
 // Retail: 0x00579280
 void CLoadingScreen::SetClear(unsigned char value)
 {
-    g_LoadingScreen.m_Clear = value;
+    s_LoadingScreen.m_Clear = value;
 }
 
 // Retail: 0x00579290
@@ -338,5 +338,5 @@ void LoadingScreenStart()
 {
     // Update called directly, not through the virtual Start.
     g_LoadingScreenStarted = 1;
-    g_LoadingScreen.Update(-1.0f);
+    s_LoadingScreen.Update(-1.0f);
 }

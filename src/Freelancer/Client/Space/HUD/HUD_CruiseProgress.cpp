@@ -202,5 +202,5 @@ void CHUD_CruiseProgress::Draw()
 // Variables local to this file.
 namespace
 {
-    CHudfactory<CHUD_CruiseProgress> g_HUDCruiseProgressFactory("CruiseProgress");
+    CHudfactory<CHUD_CruiseProgress> s_HUDCruiseProgressFactory("CruiseProgress");
 } // namespace

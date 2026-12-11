@@ -105,9 +105,9 @@ AnimNameEntry::~AnimNameEntry()
 // Variables local to this file.
 namespace
 {
-    unsigned long g_JointMapLength = 0;
-    unsigned long g_ObjectMapLength = 0;
-    unsigned long g_EventMapLength = 0;
+    unsigned long s_JointMapLength = 0;
+    unsigned long s_ObjectMapLength = 0;
+    unsigned long s_EventMapLength = 0;
 } // namespace
 
 // Retail returns 1, which no caller reads.
@@ -146,24 +146,24 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(&desc, (void**)&mapFs);
-        if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) != 0)
+        if (std::strncmp(findData.cFileName, g_NameEventMap, s_EventMapLength) != 0)
         {
             Tracks.resize(Tracks.size() + 1, AnimTrack());
             AnimTrack* track = &Tracks.back();
-            if (std::strncmp(findData.cFileName, g_NameJointMap, g_JointMapLength) == 0)
+            if (std::strncmp(findData.cFileName, g_NameJointMap, s_JointMapLength) == 0)
             {
                 track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
                 track->ChildCRC = ReadUTFNameCRC(mapFs, g_NameChildName, &track->ChildName);
                 track->LoadChannelNode(mapFs);
             }
-            else if (std::strncmp(findData.cFileName, g_NameObjectMap, g_ObjectMapLength) == 0)
+            else if (std::strncmp(findData.cFileName, g_NameObjectMap, s_ObjectMapLength) == 0)
             {
                 track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
                 track->LoadChannelNode(mapFs);
             }
             // Unreachable under the outer "Event map" test, so event maps are never loaded, as in
             // the original.
-            else if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) == 0)
+            else if (std::strncmp(findData.cFileName, g_NameEventMap, s_EventMapLength) == 0)
             {
                 track->LoadChannelNode(mapFs);
             }
@@ -202,9 +202,9 @@ namespace
 
     void StoreAnimMapNameLengths()
     {
-        g_JointMapLength = (unsigned long)(std::strlen(g_NameJointMap));
-        g_ObjectMapLength = (unsigned long)(std::strlen(g_NameObjectMap));
-        g_EventMapLength = (unsigned long)(std::strlen(g_NameEventMap));
+        s_JointMapLength = (unsigned long)(std::strlen(g_NameJointMap));
+        s_ObjectMapLength = (unsigned long)(std::strlen(g_NameObjectMap));
+        s_EventMapLength = (unsigned long)(std::strlen(g_NameEventMap));
     }
 } // namespace
 

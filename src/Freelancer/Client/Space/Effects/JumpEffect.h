@@ -39,7 +39,7 @@ struct JumpGateGlowRing
     }
 };
 
-// The payload of one g_JumpEffectDescs node, filled by JumpEffectINILoad from a
+// The payload of one s_JumpEffectDescs node, filled by JumpEffectINILoad from a
 // [JumpGateEffect] section and copied in memberwise.
 struct JumpEffectDesc
 {
@@ -123,7 +123,7 @@ struct JumpGateEffect
     // its hardpoint.
     void Update(float dt);
 
-    JumpEffectDesc* Desc;             // the g_JumpEffectDescs record, or null
+    JumpEffectDesc* Desc;             // the s_JumpEffectDescs record, or null
     CClientSolarGameobj* Solar;
     float Clock;                       // Update advances it
     Vector JumpOutPosition;            // the archetype's jumpOutHP (parent space)
@@ -210,10 +210,10 @@ struct JumpShipEffect
 JumpShipEffectDesc* JumpShipEffectDescGet();
 
 // Reads the [Data] m_JumpEffect INI (caller: the space init): every [JumpGateEffect] section
-// is appended to the g_JumpEffectDescs record list, a [JumpShipEffect] section replaces the
+// is appended to the s_JumpEffectDescs record list, a [JumpShipEffect] section replaces the
 // JumpShipEffectDesc.
 void JumpEffectINILoad();
 
-// Empties the g_JumpEffectDescs list and frees the JumpShipEffectDesc (caller: the space
+// Empties the s_JumpEffectDescs list and frees the JumpShipEffectDesc (caller: the space
 // teardown).
 void JumpEffectDescsClear();

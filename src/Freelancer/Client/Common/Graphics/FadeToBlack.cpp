@@ -15,21 +15,21 @@
 namespace
 {
     // The client boots with the screen covered.
-    float g_FadeLevel = 1.0f;
+    float s_FadeLevel = 1.0f;
 
     // With the level at 1.0 and the target at 0 the client boots already animating, so the
     // first ticks fade the covered screen in on their own.
-    bool  g_FadeAnimating = true;
-    float g_FadeTarget = 0.0f;
+    bool  s_FadeAnimating = true;
+    float s_FadeTarget = 0.0f;
     // 1.0 / duration.
-    float g_FadeSpeed = 1.0f;
-    float g_FadeDuration = 1.0f;
-    bool  g_FadeSkipStep = false;
+    float s_FadeSpeed = 1.0f;
+    float s_FadeDuration = 1.0f;
+    bool  s_FadeSkipStep = false;
 
     // The live colour and the default. Nothing writes the default, so it stays black -- but
     // the setters still copy it every time, which is what clears a colour a previous
     // FadeInColoured left behind.
-    ColorRGB g_FadeColour = {0.0f, 0.0f, 0.0f};
+    ColorRGB s_FadeColour = {0.0f, 0.0f, 0.0f};
     const ColorRGB FADE_DEFAULT_COLOUR = {0.0f, 0.0f, 0.0f};
 
     // The per-tick clamp is compared as the double 0.1 and stored as the float 0.1f.
@@ -42,22 +42,22 @@ namespace
     const float FADE_OPAQUE_THRESHOLD = 0.999f;
 
     // The source file and line handed to the viewport call.
-    const char g_FadeSource[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\FadeToBlack.cpp";
+    const char FADE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\FadeToBlack.cpp";
     const int FADE_DRAW_LINE = 0xb4;
 
     void ResetColourToDefault()
     {
-        g_FadeColour.r = FADE_DEFAULT_COLOUR.r;
-        g_FadeColour.g = FADE_DEFAULT_COLOUR.g;
-        g_FadeColour.b = FADE_DEFAULT_COLOUR.b;
+        s_FadeColour.r = FADE_DEFAULT_COLOUR.r;
+        s_FadeColour.g = FADE_DEFAULT_COLOUR.g;
+        s_FadeColour.b = FADE_DEFAULT_COLOUR.b;
     }
 
     // Both coloured fades read the three floats with no null test.
     void CopyColour(const float* colour3)
     {
-        g_FadeColour.r = colour3[0];
-        g_FadeColour.g = colour3[1];
-        g_FadeColour.b = colour3[2];
+        s_FadeColour.r = colour3[0];
+        s_FadeColour.g = colour3[1];
+        s_FadeColour.b = colour3[2];
     }
 } // namespace
 
@@ -65,29 +65,29 @@ namespace
 bool IsFadeOpaque()
 {
     // Unordered answers false.
-    return (double)g_FadeLevel >= FADE_OPAQUE_COMPARE;
+    return (double)s_FadeLevel >= FADE_OPAQUE_COMPARE;
 }
 
 // Retail: 0x00412030
 float GetFadeLevel()
 {
-    return g_FadeLevel;
+    return s_FadeLevel;
 }
 
 // Retail: 0x00412040
 float GetFadeTarget()
 {
-    return g_FadeTarget;
+    return s_FadeTarget;
 }
 
 float GetFadeDuration()
 {
-    return g_FadeDuration;
+    return s_FadeDuration;
 }
 
 const float* GetFadeColour()
 {
-    return &g_FadeColour.r;
+    return &s_FadeColour.r;
 }
 
 // Retail: 0x00412050
@@ -95,10 +95,10 @@ void SetFadeTarget(float target, float speed)
 {
     // Note it does NOT touch the level or the colour -- it only redirects a fade
     // that is already in whatever state it is in.
-    g_FadeTarget = target;
-    g_FadeAnimating = true;
-    g_FadeSpeed = speed;
-    g_FadeSkipStep = true;
+    s_FadeTarget = target;
+    s_FadeAnimating = true;
+    s_FadeSpeed = speed;
+    s_FadeSkipStep = true;
 }
 
 // Retail: 0x00412070
@@ -106,12 +106,12 @@ void SetFadeImmediate(float level)
 {
     // The hard cut: level and target both land on the argument and the animation
     // is switched off, so the next tick has nothing to do.
-    g_FadeTarget = level;
-    g_FadeLevel = level;
-    g_FadeDuration = 1.0f;
-    g_FadeAnimating = false;
+    s_FadeTarget = level;
+    s_FadeLevel = level;
+    s_FadeDuration = 1.0f;
+    s_FadeAnimating = false;
     ResetColourToDefault();
-    g_FadeSpeed = 1.0f;
+    s_FadeSpeed = 1.0f;
 }
 
 // Retail: 0x004120d0
@@ -119,14 +119,14 @@ void FadeIn(bool startOpaque)
 {
     // The flag is the only conditional part; everything below it runs either way.
     if (startOpaque)
-        g_FadeLevel = 1.0f;
+        s_FadeLevel = 1.0f;
 
-    g_FadeDuration = 1.0f;
+    s_FadeDuration = 1.0f;
     ResetColourToDefault();
-    g_FadeTarget = 0.0f;
-    g_FadeAnimating = true;
-    g_FadeSkipStep = true;
-    g_FadeSpeed = 1.0f;
+    s_FadeTarget = 0.0f;
+    s_FadeAnimating = true;
+    s_FadeSkipStep = true;
+    s_FadeSpeed = 1.0f;
 }
 
 // Retail: 0x00412170
@@ -134,13 +134,13 @@ void FadeOut()
 {
     // Unlike FadeIn this one always forces the starting level, because fading out
     // from a partly covered screen would shorten the fade.
-    g_FadeDuration = 1.0f;
+    s_FadeDuration = 1.0f;
     ResetColourToDefault();
-    g_FadeLevel = 0.0f;
-    g_FadeTarget = 1.0f;
-    g_FadeAnimating = true;
-    g_FadeSkipStep = true;
-    g_FadeSpeed = 1.0f;
+    s_FadeLevel = 0.0f;
+    s_FadeTarget = 1.0f;
+    s_FadeAnimating = true;
+    s_FadeSkipStep = true;
+    s_FadeSpeed = 1.0f;
 }
 
 // Retail: 0x004121d0
@@ -151,37 +151,37 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     // one, which then divides by zero below. As in the original, nothing guards it.
     if (startOpaque)
     {
-        g_FadeDuration = 1.0f;
-        g_FadeLevel = 1.0f;
+        s_FadeDuration = 1.0f;
+        s_FadeLevel = 1.0f;
     }
 
     CopyColour(colour3);
 
     if (duration > 0.0f)
-        g_FadeDuration = duration;
+        s_FadeDuration = duration;
 
-    g_FadeTarget = 0.0f;
-    g_FadeAnimating = true;
-    g_FadeSkipStep = true;
-    g_FadeSpeed = static_cast<float>(1.0 / (double)g_FadeDuration);
+    s_FadeTarget = 0.0f;
+    s_FadeAnimating = true;
+    s_FadeSkipStep = true;
+    s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
 }
 
 // Retail: 0x004122a0
 void FadeOutColoured(const float* colour3, float duration)
 {
     // This one always seeds the duration, so it has no such hole.
-    g_FadeDuration = 1.0f;
-    g_FadeLevel = 0.0f;
+    s_FadeDuration = 1.0f;
+    s_FadeLevel = 0.0f;
 
     CopyColour(colour3);
 
     if (duration > 0.0f)
-        g_FadeDuration = duration;
+        s_FadeDuration = duration;
 
-    g_FadeTarget = 1.0f;
-    g_FadeAnimating = true;
-    g_FadeSkipStep = true;
-    g_FadeSpeed = static_cast<float>(1.0 / (double)g_FadeDuration);
+    s_FadeTarget = 1.0f;
+    s_FadeAnimating = true;
+    s_FadeSkipStep = true;
+    s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
 }
 
 // Retail: 0x00412360
@@ -189,9 +189,9 @@ void UpdateFade(float deltaSeconds)
 {
     // The frame a fade is started on advances it by nothing at all, which stops a long load
     // frame from swallowing the whole fade.
-    if (g_FadeSkipStep)
+    if (s_FadeSkipStep)
     {
-        g_FadeSkipStep = false;
+        s_FadeSkipStep = false;
         deltaSeconds = 0.0f;
     }
     else if ((double)deltaSeconds > MAX_FADE_STEP_COMPARE)
@@ -199,48 +199,46 @@ void UpdateFade(float deltaSeconds)
         deltaSeconds = MAX_FADE_STEP_SECONDS;
     }
 
-    if (!g_FadeAnimating)
+    if (!s_FadeAnimating)
         return;
 
     // Unordered compares take the falling branch.
-    if (g_FadeLevel < g_FadeTarget)
+    if (s_FadeLevel < s_FadeTarget)
     {
         // One rounding at the store (x87).
-        g_FadeLevel = (float)((double)g_FadeSpeed * deltaSeconds +
-                                         (double)g_FadeLevel);
-        if (!(g_FadeLevel >= g_FadeTarget))
+        s_FadeLevel = (float)((double)s_FadeSpeed * deltaSeconds + (double)s_FadeLevel);
+        if (!(s_FadeLevel >= s_FadeTarget))
             return;
-        g_FadeLevel = g_FadeTarget;
-        g_FadeAnimating = false;
+        s_FadeLevel = s_FadeTarget;
+        s_FadeAnimating = false;
         return;
     }
 
     // Equal or unordered stops the animation with the level left as it is.
-    if (!(g_FadeLevel > g_FadeTarget))
+    if (!(s_FadeLevel > s_FadeTarget))
     {
-        g_FadeAnimating = false;
+        s_FadeAnimating = false;
         return;
     }
 
     // One rounding at the store (x87).
-    g_FadeLevel = (float)((double)g_FadeLevel -
-                                     (double)g_FadeSpeed * deltaSeconds);
-    if (!(g_FadeLevel <= g_FadeTarget))
+    s_FadeLevel = (float)((double)s_FadeLevel - (double)s_FadeSpeed * deltaSeconds);
+    if (!(s_FadeLevel <= s_FadeTarget))
         return;
-    g_FadeLevel = g_FadeTarget;
-    g_FadeAnimating = false;
+    s_FadeLevel = s_FadeTarget;
+    s_FadeAnimating = false;
 }
 
 // Retail: 0x00412430
 void DrawFade(ICamera* cam)
 {
     // A NaN level draws nothing.
-    const float level = g_FadeLevel;
+    const float level = s_FadeLevel;
     if (!(level > 0.0f))
         return;
 
     Win3DSetOrtho2D();
-    Win3DSetViewport(nullptr, g_FadeSource, FADE_DRAW_LINE);
+    Win3DSetViewport(nullptr, FADE_SOURCE, FADE_DRAW_LINE);
 
     // Blending goes on only while the fade is see-through.
     if (level < FADE_OPAQUE_THRESHOLD)
@@ -273,7 +271,7 @@ void DrawFade(ICamera* cam)
         bottom = rect[3];
     }
 
-    Win3DColor4f(g_FadeColour.r, g_FadeColour.g, g_FadeColour.b, level);
+    Win3DColor4f(s_FadeColour.r, s_FadeColour.g, s_FadeColour.b, level);
 
     // Each corner pushed half a pixel outward.
     Win3DBegin(WIN3D_QUADS);

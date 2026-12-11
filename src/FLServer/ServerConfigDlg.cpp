@@ -59,7 +59,7 @@ namespace
 		bool AllowPvp;                // 1 byte, version 3 only
 	};
 
-	const char* const g_ConfigFileName = "FLServer.cfg";
+	const char* const CONFIG_FILE_NAME = "FLServer.cfg";
 } // namespace
 
 CServerConfigDlg::CServerConfigDlg(CWnd* parent)
@@ -102,7 +102,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	config.MaxPlayers = 0x10;
 
 	char path[0x400] = "";
-	g_Players.MakeLocalUserPath(path, g_ConfigFileName);
+	g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
 	FILE* file = fopen(path, "rb");
 	if (file != nullptr)
 	{
@@ -189,7 +189,7 @@ void CServerConfigDlg::OnOK()
 
 	g_Players.BuildLocalUserDir();
 	char path[0x400] = "";
-	g_Players.MakeLocalUserPath(path, g_ConfigFileName);
+	g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
 	FILE* file = fopen(path, "wb");
 	if (file != nullptr)
 	{

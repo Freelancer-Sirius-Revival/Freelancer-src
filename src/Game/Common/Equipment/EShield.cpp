@@ -41,7 +41,7 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    const char g_CEShieldSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEShield.cpp";
+    const char CE_SHIELD_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CEShield.cpp";
 } // namespace
 
 // Retail: 0x0629cd30
@@ -281,7 +281,7 @@ bool CEShield::ActivateInternal(bool on)
         Notify(INotify::SHIELD_OFFLINE_STATE_CHANGED, &m_Online);
         return m_Online != 0;
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CEShieldSource, 0x195,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CE_SHIELD_SOURCE, 0x195,
           "Tried to change change activation state on non-connected shield.");
     return m_Online != 0;
 }
@@ -465,7 +465,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     }
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: Couldn't find shield geometry for shield intruder-checker: %s.",
-          g_CEShieldSource, 0x1e9, body->GetArchetype()->Nickname.GetString());
+          CE_SHIELD_SOURCE, 0x1e9, body->GetArchetype()->Nickname.GetString());
 }
 
 // Retail: 0x0629caa0

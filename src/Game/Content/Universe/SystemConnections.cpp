@@ -49,7 +49,7 @@ void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
 }
 
 // Set by the first BuildSystemPathTables and never cleared.
-bool g_SystemPathTablesBuilt = false;
+bool s_SystemPathTablesBuilt = false;
 
 // The player CollectOpenConnectionSystems asks IsContentGateLocked about.
 unsigned int const ANY_PLAYER_ID = 0;
@@ -423,12 +423,12 @@ int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::lis
 // Retail: 0x06f2a400
 void __cdecl BuildSystemPathTables(bool write)
 {
-    if (g_SystemPathTablesBuilt)
+    if (s_SystemPathTablesBuilt)
         return;
     g_SystemPathsHole.clear();
     g_SystemPathsGate.clear();
     g_SystemPathsAll.clear();
-    g_SystemPathTablesBuilt = true;
+    s_SystemPathTablesBuilt = true;
 
     std::map<unsigned int, CSystemInfo> const systems(g_SystemInfos);
 

@@ -19,10 +19,10 @@
 namespace
 {
 	// The open account chat windows by account name.
-	std::map<CaseInsensitiveWString, CChatAccountDlg*> g_ChatAccountDialogs;
+	std::map<CaseInsensitiveWString, CChatAccountDlg*> s_ChatAccountDialogs;
 
 	// The encoded outgoing message.
-	char g_ChatAccountBuffer[0x800];
+	char s_ChatAccountBuffer[0x800];
 
 	// The shared chat-id header's "console" id, all zero: the sender of every message this
 	// dialog submits.
@@ -46,7 +46,7 @@ CChatAccountDlg::CChatAccountDlg(CWnd* parent)
 // Retail: 0x004140a0
 CChatAccountDlg::~CChatAccountDlg()
 {
-	g_ChatAccountDialogs.erase(m_AccountName);
+	s_ChatAccountDialogs.erase(m_AccountName);
 }
 
 // Retail: 0x004141a0
@@ -66,8 +66,8 @@ END_MESSAGE_MAP()
 CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 {
 	std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
-		g_ChatAccountDialogs.find(name);
-	if (it == g_ChatAccountDialogs.end())
+		s_ChatAccountDialogs.find(name);
+	if (it == s_ChatAccountDialogs.end())
 	{
 		return nullptr;
 	}
@@ -80,7 +80,7 @@ BOOL CChatAccountDlg::OnInitDialog()
 	CDialog::OnInitDialog();
 	::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
 	::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
-	g_ChatAccountDialogs[m_AccountName] = this;
+	s_ChatAccountDialogs[m_AccountName] = this;
 	SetRichEditText(m_TitleEdit.m_hWnd, m_AccountName.c_str());
 	LockServer();
 	g_PrivateChatHook = &CChatAccountDlg::OnPrivateChat;
@@ -135,13 +135,13 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
-			if (writer.WriteBuffer(rdl, g_ChatAccountBuffer, sizeof(g_ChatAccountBuffer), size))
+			if (writer.WriteBuffer(rdl, s_ChatAccountBuffer, sizeof(s_ChatAccountBuffer), size))
 			{
 				CAccount* account = g_Players.FindAccountFromName(m_AccountName);
 				// The target id is the low word of the account's ClientID with bytes 2
 				// and 3 zero, as in the original.
 				const ChatID target(account != nullptr ? (unsigned short)account->ClientID : 0u);
-				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, g_ChatAccountBuffer, target, -1);
+				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, s_ChatAccountBuffer, target, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();
@@ -163,8 +163,8 @@ void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 	if (account != nullptr)
 	{
 		std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
-			g_ChatAccountDialogs.find(account->Name);
-		if (it != g_ChatAccountDialogs.end() && it->second != nullptr)
+			s_ChatAccountDialogs.find(account->Name);
+		if (it != s_ChatAccountDialogs.end() && it->second != nullptr)
 		{
 			AppendChatLogLine(it->second->m_LogEdit, text);
 		}

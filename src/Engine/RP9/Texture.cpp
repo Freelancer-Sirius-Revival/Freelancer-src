@@ -31,7 +31,7 @@ static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0.
 // Types and helpers local to this file.
 namespace
 {
-    const char g_SrcDx8Texture[] =
+    const char SRC_DX8_TEXTURE[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_texture.h";
 
     // A texture slot: the 2D or cube texture and its kind (Extra 0 = 2D, 1 = cube).
@@ -53,7 +53,7 @@ namespace
             const HRESULT hr = texture->GetLevelDesc(level, desc);
             if (hr < 0)
             {
-                FdumpHr("get_desc: %s", hr, 0xe3, g_SrcDx8Texture);
+                FdumpHr("get_desc: %s", hr, 0xe3, SRC_DX8_TEXTURE);
                 return false;
             }
             return true;
@@ -65,7 +65,7 @@ namespace
         const HRESULT hr = cube->GetLevelDesc(level, desc);
         if (hr < 0)
         {
-            FdumpHr("get_desc: %s", hr, 0xf0, g_SrcDx8Texture);
+            FdumpHr("get_desc: %s", hr, 0xf0, SRC_DX8_TEXTURE);
             return false;
         }
         return true;
@@ -85,7 +85,7 @@ namespace
                 hr = cube->GetCubeMapSurface((D3DCUBEMAP_FACES)(level), 0, out);
         }
         if (hr < 0)
-            FdumpHr("get_subsurface: %s", hr, 0xab, g_SrcDx8Texture);
+            FdumpHr("get_subsurface: %s", hr, 0xab, SRC_DX8_TEXTURE);
         return hr;
     }
 } // namespace
@@ -593,7 +593,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
         Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
         if (wrapper->Texture == nullptr)
             Rp9Fdump(FDUMP_WARNING, 0x139, "WARNING", "set_texture_stage_texture: invalid texture\n",
-                     g_SrcDx8Texture);
+                     SRC_DX8_TEXTURE);
         texture = wrapper->Texture;
     }
     const HRESULT hr = m_Device->SetTexture((unsigned long)stage, texture);

@@ -30,15 +30,15 @@ int DACOM_API EngBaseAggregationHook(void* desc)
 // Variables local to this file.
 namespace
 {
-    CI3DMathEngine* g_MathEngine = nullptr;
+    CI3DMathEngine* s_MathEngine = nullptr;
 } // namespace
 
 // Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches of the original.
 CI3DMathEngine* Acquire3DMathEngine()
 {
-    if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine();
-    return g_MathEngine;
+    if (s_MathEngine == nullptr)
+        s_MathEngine = Create3DMathEngine();
+    return s_MathEngine;
 }
 
 // Helpers local to this file.

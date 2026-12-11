@@ -190,7 +190,7 @@ CPacketFactory::~CPacketFactory() {
 namespace
 {
     // The packet factory singleton, written once and never cleared.
-    CPacketFactory* g_RPCPacketFactory = nullptr;
+    CPacketFactory* s_RPCPacketFactory = nullptr;
 } // namespace
 
 // Return the cached singleton, else construct and publish it (null included,
@@ -198,11 +198,11 @@ namespace
 // contract).
 // Retail: 0x06d95e50
 CPacketFactory* RPCGetPacketFactory() {
-    if (g_RPCPacketFactory != nullptr) {
-        return g_RPCPacketFactory;
+    if (s_RPCPacketFactory != nullptr) {
+        return s_RPCPacketFactory;
     }
-    g_RPCPacketFactory = new (std::nothrow) CPacketFactory();
-    return g_RPCPacketFactory;
+    s_RPCPacketFactory = new (std::nothrow) CPacketFactory();
+    return s_RPCPacketFactory;
 }
 
 // The same code as RemoteClient's and RemoteServer's: a find of the id

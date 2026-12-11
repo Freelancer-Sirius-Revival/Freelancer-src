@@ -26,7 +26,7 @@ struct NavBarButton
     // A room button ("ButtonControlN"), else a service tab ("RoomControlN").
     unsigned char RoomSwitch;
     std::string Name;                // hotspot name, the m_INIValues key
-    char const* IDsName;             // the IDS_HOTSPOT_* name looked up in g_HotspotIDs
+    char const* IDsName;             // the IDS_HOTSPOT_* name looked up in HOTSPOT_IDS
     CWinControl* Control;             // the RoomControlN / ButtonControlN child
     RoomButtonInfo const* Hotspot;   // the RoomData hotspot, null for the launch tab
     unsigned char Open;             // its service window is open (slid out)

@@ -43,10 +43,10 @@ namespace
             g_Win3DSceneCamera.Construct();
         }
     };
-    Win3DSceneCameraStaticInit g_Win3DSceneCameraStaticInit;
+    Win3DSceneCameraStaticInit s_Win3DSceneCameraStaticInit;
 
     // The ray-box test's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_RayBoxMathEngine = nullptr;
+    CI3DMathEngine* s_RayBoxMathEngine = nullptr;
 
     IRenderPipeline* GetPipe()
     {
@@ -55,7 +55,7 @@ namespace
 
     // The material and tinted submits' lazily acquired 3DMathEngine; nothing
     // releases it.
-    CI3DMathEngine* g_Win3DSubmitMath = nullptr;
+    CI3DMathEngine* s_Win3DSubmitMath = nullptr;
 
     // The scaled-identity block the three submits each inline: Scale on the local identity's
     // rotation, in place.
@@ -173,7 +173,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     if (scale != ONE)
     {
         TransformSetIdentity(scaleMtx);
-        ScaleIdentityRotation(g_Win3DSubmitMath, scaleMtx.rotation, scale);
+        ScaleIdentityRotation(s_Win3DSubmitMath, scaleMtx.rotation, scale);
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
@@ -254,7 +254,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
-        ScaleIdentityRotation(g_Win3DSubmitMath, scaleMtx.rotation, scale);
+        ScaleIdentityRotation(s_Win3DSubmitMath, scaleMtx.rotation, scale);
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
@@ -291,11 +291,11 @@ bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xfo
     if (halfExtents->x == 0.0f && halfExtents->y == 0.0f && halfExtents->z == 0.0f)
         return false;
 
-    if (g_RayBoxMathEngine == nullptr)
-        g_RayBoxMathEngine = Acquire3DMathEngine();
+    if (s_RayBoxMathEngine == nullptr)
+        s_RayBoxMathEngine = Acquire3DMathEngine();
 
     Vector out;
-    g_RayBoxMathEngine->InverseTransform(out, *xform, *rayDir);
+    s_RayBoxMathEngine->InverseTransform(out, *xform, *rayDir);
 
     float const localDir[3] = {out.x + xform->translation.x, out.y + xform->translation.y,
                                out.z + xform->translation.z};

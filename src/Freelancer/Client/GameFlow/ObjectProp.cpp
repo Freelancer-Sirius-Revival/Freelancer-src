@@ -32,7 +32,7 @@
 namespace
 {
     // The source path ObjectProp.cpp hands FDUMP.
-    char const g_ObjectPropCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectProp.cpp";
+    char const OBJECT_PROP_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectProp.cpp";
 
     // The CHardpointSummary LoadLoadout allocates: a subclass whose only addition is its own
     // destructor.
@@ -188,7 +188,7 @@ void CObjectProp::Load(PropData const& data)
             if (data.Type == PETAL_CATEGORY_EQUIPMENT)
                 PackNibbleByte(&severity, 0x10000, 1);
             g_Fdump(severity, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",
-                  g_ObjectPropCpp, 0x69, templateObject);
+                  OBJECT_PROP_CPP, 0x69, templateObject);
         }
         else
         {
@@ -221,7 +221,7 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
     if (record == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No valid PetalDB archetype for prop %s\n",
-              g_ObjectPropCpp, 0x86, templateObject);
+              OBJECT_PROP_CPP, 0x86, templateObject);
         return;
     }
 
@@ -286,7 +286,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
         return base->TerrainDyna02;
 
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid indirection template name %s in prop\n",
-          g_ObjectPropCpp, 0xd8, templateObject);
+          OBJECT_PROP_CPP, 0xd8, templateObject);
     return 0;
 }
 
@@ -296,7 +296,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     Loadout::Map const* loadoutMap = Loadout::Get(CreateID(loadoutName));
     if (loadoutMap == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find loadout %s\n", g_ObjectPropCpp, 0x158,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find loadout %s\n", OBJECT_PROP_CPP, 0x158,
               loadoutName);
         return;
     }
@@ -313,7 +313,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout %s names equipment 0x%08x, which is not an equipment "
                   "archetype; the item is left out\n",
-                  g_ObjectPropCpp, __LINE__, loadoutName, it->GetArchID());
+                  OBJECT_PROP_CPP, __LINE__, loadoutName, it->GetArchID());
             continue;
         }
         AttachEquipment(&*it, m_Hardpoints);

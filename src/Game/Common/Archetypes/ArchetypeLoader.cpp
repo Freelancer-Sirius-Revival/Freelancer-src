@@ -32,7 +32,7 @@ namespace
         int FactoryTypeID;
     };
 
-    EquipmentKind const g_EquipmentKinds[] = {
+    EquipmentKind const EQUIPMENT_KINDS[] = {
         { "LootCrate", Archetype::A_CLASS_LOOT_CRATE },
         { "Commodity", Archetype::A_CLASS_COMMODITY },
         { "Power", Archetype::A_CLASS_POWER },
@@ -62,11 +62,11 @@ namespace
 
     EquipmentKind const* MatchEquipmentKind(INIReader& reader)
     {
-        unsigned count = sizeof(g_EquipmentKinds) / sizeof(g_EquipmentKinds[0]);
+        unsigned count = sizeof(EQUIPMENT_KINDS) / sizeof(EQUIPMENT_KINDS[0]);
         for (unsigned index = 0; index < count; ++index)
         {
-            if (reader.IsHeader(g_EquipmentKinds[index].Name))
-                return &g_EquipmentKinds[index];
+            if (reader.IsHeader(EQUIPMENT_KINDS[index].Name))
+                return &EQUIPMENT_KINDS[index];
         }
         return nullptr;
     }

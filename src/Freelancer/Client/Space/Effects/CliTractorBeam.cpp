@@ -49,7 +49,7 @@ namespace
     constexpr float RAND_UNIT = 1.0f / 32767.0f;
 
     // The beam draw's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_TractorBeamMath = nullptr;
+    CI3DMathEngine* s_TractorBeamMath = nullptr;
 
     // `rand() * scale * RAND_UNIT`, unrounded. Its only callers are in the beam draw.
     // Retail: 0x0053ebe0
@@ -226,10 +226,10 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 coneDir.y = (float)(sin(theta) * sinSpread);
                 coneDir.z = cosSpread;
 
-                if (g_TractorBeamMath == nullptr)
-                    g_TractorBeamMath = Acquire3DMathEngine();
+                if (s_TractorBeamMath == nullptr)
+                    s_TractorBeamMath = Acquire3DMathEngine();
                 Vector local;
-                g_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
+                s_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
 
                 // The arc from the beam end to centre + local, bent about centre.
                 line.End.x = local.x + centre[0];

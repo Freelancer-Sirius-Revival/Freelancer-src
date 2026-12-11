@@ -20,26 +20,26 @@ namespace
 {
     // The frame-timer state. TickFrameTimer is the tick, UpdateClientTiming the main-loop
     // wrapper.
-    Timing::Delta g_FrameDelta;
+    Timing::Delta s_FrameDelta;
 
-    double g_ElapsedTime = 0.0;   // sum of capped dt, never pause-gated
-    double g_FrameDtCapped = 0.0; // dt clamped to 1 / MIN_FPS
-    double g_FrameDtRaw = 0.0;    // dt as measured
-    double g_AvgFrameTime = 0.0;  // seconds/frame over the last window
+    double s_ElapsedTime = 0.0;   // sum of capped dt, never pause-gated
+    double s_FrameDtCapped = 0.0; // dt clamped to 1 / MIN_FPS
+    double s_FrameDtRaw = 0.0;    // dt as measured
+    double s_AvgFrameTime = 0.0;  // seconds/frame over the last window
     // Seconds accumulated in the window. It starts at 10.0, so the very first tick already
     // closes a window.
-    double g_FpsWindow = 10.0;
-    unsigned g_FrameCount = 0;
-    unsigned g_FpsWindowFrames = 0;
+    double s_FpsWindow = 10.0;
+    unsigned s_FrameCount = 0;
+    unsigned s_FpsWindowFrames = 0;
     // timeGetTime() of the current frame; seeded at load.
-    unsigned long g_LastTickMs = timeGetTime();
-    bool g_NetworkStalled = false;
-    int g_PauseDepth = 0;         // frame-time getters (GetClientFrameTimeCapped / Raw)
-    int g_ServerTickPauseDepth = 0; // ShouldSkipLocalServerTick skips IServer::Update
-    double g_AccumulatedClientTime = 0.0; // UpdateClientTiming's own clock
+    unsigned long s_LastTickMs = timeGetTime();
+    bool s_NetworkStalled = false;
+    int s_PauseDepth = 0;         // frame-time getters (GetClientFrameTimeCapped / Raw)
+    int s_ServerTickPauseDepth = 0; // ShouldSkipLocalServerTick skips IServer::Update
+    double s_AccumulatedClientTime = 0.0; // UpdateClientTiming's own clock
 
     // Busy-wait fps cap; starts at 200.0f; its writers take it from COMMON.DLL's RtcSlider.
-    float g_FpsCap = 200.0f;
+    float s_FpsCap = 200.0f;
     // The minimum frame rate: dt is clamped to 1 / it. It is 1.0f and nothing writes it, so
     // the capped and raw dt only diverge on frames longer than a whole second.
     const float MIN_FPS = 1.0f;
@@ -67,12 +67,12 @@ namespace
     // Retail: 0x0042d770
     void TickFrameTimer()
     {
-        const double minFrameSeconds = 1.0 / (double)g_FpsCap;
+        const double minFrameSeconds = 1.0 / (double)s_FpsCap;
         double dt = 0.0;
         while (true)
         {
-            g_FrameDelta.Stop();
-            dt = g_FrameDelta.CalcDt();
+            s_FrameDelta.Stop();
+            dt = s_FrameDelta.CalcDt();
             if (dt >= minFrameSeconds)
                 break;
             if (!s_FrameCapSleep)
@@ -84,34 +84,34 @@ namespace
             }
             Sleep(1);
         }
-        g_FrameDelta.swap();
+        s_FrameDelta.swap();
 
-        g_FrameDtRaw = dt;
+        s_FrameDtRaw = dt;
 
         const double maxFrameSeconds = 1.0 / (double)MIN_FPS;
         // x87 compare: keep dt only when dt < max; max otherwise, including a NaN dt.
-        g_FrameDtCapped = (dt < maxFrameSeconds) ? dt : maxFrameSeconds;
+        s_FrameDtCapped = (dt < maxFrameSeconds) ? dt : maxFrameSeconds;
 
-        g_ElapsedTime += g_FrameDtCapped;
-        g_FrameCount += 1;
-        g_FpsWindowFrames += 1;
-        g_FpsWindow += g_FrameDtCapped;
-        if (g_FpsWindow > FPS_WINDOW_SECONDS)
+        s_ElapsedTime += s_FrameDtCapped;
+        s_FrameCount += 1;
+        s_FpsWindowFrames += 1;
+        s_FpsWindow += s_FrameDtCapped;
+        if (s_FpsWindow > FPS_WINDOW_SECONDS)
         {
             // Seconds per frame, not frames per second.
-            g_AvgFrameTime = g_FpsWindow / (double)g_FpsWindowFrames;
-            g_FpsWindowFrames = 0;
-            g_FpsWindow = 0.0;
+            s_AvgFrameTime = s_FpsWindow / (double)s_FpsWindowFrames;
+            s_FpsWindowFrames = 0;
+            s_FpsWindow = 0.0;
         }
 
-        g_LastTickMs = timeGetTime();
-        g_NetworkStalled = false;
+        s_LastTickMs = timeGetTime();
+        s_NetworkStalled = false;
         // In multiplayer the flag is set when no DirectPlay message has arrived for more than a
         // second (unsigned compare).
         if (!SinglePlayer())
         {
-            if (g_LastTickMs - CDPClient::GetLastMsgTimestamp() > 1000)
-                g_NetworkStalled = true;
+            if (s_LastTickMs - CDPClient::GetLastMsgTimestamp() > 1000)
+                s_NetworkStalled = true;
         }
     }
 } // namespace
@@ -127,70 +127,70 @@ void TickClientFrameTimer()
 void UpdateClientTiming()
 {
     // Tick, then accumulate the client clock: single player uses the capped dt, multiplayer the
-    // raw one. Both getters return 0 while paused, so g_AccumulatedClientTime is a separate clock
-    // from g_ElapsedTime. Timing::UpdateGlobalTime is not here: TickClientFrame calls it
+    // raw one. Both getters return 0 while paused, so s_AccumulatedClientTime is a separate clock
+    // from s_ElapsedTime. Timing::UpdateGlobalTime is not here: TickClientFrame calls it
     // (FrameTick.cpp).
     TickFrameTimer();
     if (SinglePlayer())
-        g_AccumulatedClientTime += GetClientFrameTimeCapped();
+        s_AccumulatedClientTime += GetClientFrameTimeCapped();
     else
-        g_AccumulatedClientTime += GetClientFrameTimeRaw();
+        s_AccumulatedClientTime += GetClientFrameTimeRaw();
 }
 
 void SeedClientAccumulatedTime(double seconds)
 {
     // CLoginMgr::OnCharacterSelectResponse (both paths): the response's time goes into the
     // double UpdateClientTiming advances.
-    g_AccumulatedClientTime = seconds;
+    s_AccumulatedClientTime = seconds;
 }
 
 // Retail: 0x0042d680
 double GetClientFrameTimeCapped()
 {
     // 0.0 while paused.
-    if (g_PauseDepth != 0)
+    if (s_PauseDepth != 0)
         return 0.0;
-    return g_FrameDtCapped;
+    return s_FrameDtCapped;
 }
 
 // Retail: 0x0042d6a0
 double GetClientFrameTimeRaw()
 {
     // One call site (UpdateClientTiming); 0.0 while paused.
-    if (g_PauseDepth != 0)
+    if (s_PauseDepth != 0)
         return 0.0;
-    return g_FrameDtRaw;
+    return s_FrameDtRaw;
 }
 
 // Retail: 0x0042d660
 double GetClientElapsedTime()
 {
     // Not pause-gated.
-    return g_ElapsedTime;
+    return s_ElapsedTime;
 }
 
 // Retail: 0x0042d6e0
 unsigned GetClientFrameCount()
 {
-    return g_FrameCount;
+    return s_FrameCount;
 }
 
 // Retail: 0x0042d670
 unsigned long GetClientFrameTimestampMs()
 {
-    return g_LastTickMs;
+    return s_LastTickMs;
 }
 
 // Retail: 0x0042d6c0
 void PushClientTimingPause()
 {
-    g_PauseDepth += 1;
+    s_PauseDepth += 1;
 }
 
 // Retail: 0x0042d6d0
 void PopClientTimingPause()
 {
-    g_PauseDepth -= 1;
+    s_PauseDepth -= 1;
 }
 
 // Retail: 0x0042d6f0
@@ -200,14 +200,14 @@ void SetClientServerTickPause(bool pause)
     // resumes them.
     if (pause)
     {
-        if (g_ServerTickPauseDepth == 0 && SinglePlayer())
+        if (s_ServerTickPauseDepth == 0 && SinglePlayer())
             PauseAllClientSounds();
-        g_ServerTickPauseDepth += 1;
+        s_ServerTickPauseDepth += 1;
         return;
     }
 
-    g_ServerTickPauseDepth -= 1;
-    if (g_ServerTickPauseDepth != 0)
+    s_ServerTickPauseDepth -= 1;
+    if (s_ServerTickPauseDepth != 0)
         return;
     if (SinglePlayer())
         ResumePausedClientSounds();
@@ -216,7 +216,7 @@ void SetClientServerTickPause(bool pause)
 // Retail: 0x0042d730
 bool IsClientServerTickPaused()
 {
-    return g_ServerTickPauseDepth > 0;
+    return s_ServerTickPauseDepth > 0;
 }
 
 // Retail: 0x0042d740
@@ -225,12 +225,12 @@ bool ShouldSkipLocalServerTick()
     // The frame loop gates IServer Update + ElapseTime on it.
     if (!SinglePlayer())
         return false;
-    return g_ServerTickPauseDepth > 0;
+    return s_ServerTickPauseDepth > 0;
 }
 
 void SetClientFpsCap(float fps)
 {
     // The callers store RtcSlider::GetDefaultFpsCap after the data startup and leaving a base,
     // and RtcSlider::GetFpsCap entering a base; no test.
-    g_FpsCap = fps;
+    s_FpsCap = fps;
 }

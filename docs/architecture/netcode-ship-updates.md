@@ -151,7 +151,7 @@ Without pacing, two updates can be a frame apart, and the curve every receiver f
 
 ## What the server does with an update
 
-The dedicated server runs at 30 ticks a second (`g_ServerFramePeriod`, 1/30 s, in [[ServerThreadProc]]). Each tick first handles the packets that arrived since the last one, then steps the systems. An update is therefore handled at the server's next tick after it arrives.
+The dedicated server runs at 30 ticks a second (`s_ServerFramePeriod`, 1/30 s, in [[ServerThreadProc]]). Each tick first handles the packets that arrived since the last one, then steps the systems. An update is therefore handled at the server's next tick after it arrives.
 
 [[Server::IServerImpl::SPObjUpdate]] drops an update when:
 

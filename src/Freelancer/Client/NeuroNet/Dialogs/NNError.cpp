@@ -31,9 +31,9 @@ namespace
 {
     // Zeroed by every NN_Error dismiss path and read by RunModalMessage. Nothing writes
     // anything else to it, so RunModalMessage's result is always true.
-    int g_NNErrorPending = 0;
+    int s_NNErrorPending = 0;
 
-    char const g_ErrorFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 } // namespace
 
 CNNError::CNNError()
@@ -59,7 +59,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl("Frame", g_ErrorFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1, 0,
+    CreateStaticControl("Frame", ERROR_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1, 0,
                         1, 0, 0, 0, &zero);
 
     Vector textPosition = {0.0f, 0.0f, -1.0f};
@@ -103,7 +103,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 
 void CNNError::Dismiss()
 {
-    g_NNErrorPending = 0;
+    s_NNErrorPending = 0;
     if (m_Parent != nullptr)
         m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, 0, 0);
     NNModalResumeGame(m_CursorDrawFlag);
@@ -272,7 +272,7 @@ bool CNNError::RunModalMessage(char const* message)
     int exitCode = 0;
     Sleep(10);
     if (!PumpMessages(&exitCode))
-        return g_NNErrorPending == 0;
+        return s_NNErrorPending == 0;
 
     do
     {
@@ -291,5 +291,5 @@ bool CNNError::RunModalMessage(char const* message)
         Sleep(10);
     } while (PumpMessages(&exitCode));
 
-    return g_NNErrorPending == 0;
+    return s_NNErrorPending == 0;
 }

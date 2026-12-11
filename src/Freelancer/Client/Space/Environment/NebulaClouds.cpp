@@ -63,7 +63,7 @@ namespace
     float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // 1/32768
 
     // The source file name the warnings print.
-    char const g_CloudsSource[] =
+    char const CLOUDS_SOURCE[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
 
 } // namespace
@@ -247,7 +247,7 @@ namespace
 
     // Puff sort direction (initialised 1, read only by Update). Non-zero sorts the table by
     // descending ViewDepth, zero by ascending.
-    int g_CloudsSortDescending = 1;
+    int s_CloudsSortDescending = 1;
 
     // g_CloudsMath, see NebulaEffect.h.
     CI3DMathEngine* AcquireCloudsMath()
@@ -362,7 +362,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             NebulaCloudPuff* const right = table[j];
             float const l = left->ViewDepth;
             float const r = right->ViewDepth;
-            bool const swap = g_CloudsSortDescending != 0 ? (l < r) : (l > r);
+            bool const swap = s_CloudsSortDescending != 0 ? (l < r) : (l > r);
             if (swap)
             {
                 table[j - 1] = right;
@@ -689,7 +689,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
                           "file (%s)",
-                          g_CloudsSource,
+                          CLOUDS_SOURCE,
                           0x523, reader.GetValueString(), file);
                 }
                 m_PuffShapes[m_PuffShapeCount] = shape;
@@ -773,7 +773,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
             if (m_NearFadeEnd < m_NearFadeStart)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      g_CloudsSource,
+                      CLOUDS_SOURCE,
                       0x555, "near_fade_distances are flipped");
                 float const farValue = m_NearFadeEnd;
                 m_NearFadeEnd = m_NearFadeStart;
@@ -815,7 +815,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [Clouds] has no puff_shape; its clouds are not drawn\n",
-                g_CloudsSource, __LINE__,
+                CLOUDS_SOURCE, __LINE__,
                 reader.GetFileName());
     }
 
@@ -873,18 +873,18 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 namespace
 {
     // The render states DrawClouds sets.
-    unsigned long const g_RsCloudsDraw[] = {D3DRS_COLORVERTEX, 1,
+    unsigned long const RS_CLOUDS_DRAW[] = {D3DRS_COLORVERTEX, 1,
                                            D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1, 0};
     // Restore after DrawClouds: only COLORVERTEX.
-    unsigned long const g_RsCloudsRestore[] = {D3DRS_COLORVERTEX, 0, 0};
+    unsigned long const RS_CLOUDS_RESTORE[] = {D3DRS_COLORVERTEX, 0, 0};
     // The texture stage 0 / 1 tables DrawClouds sets.
-    unsigned long const g_TssClouds0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
+    unsigned long const TSS_CLOUDS0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                          D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                          D3DTSS_COLORARG2, D3DTA_DIFFUSE,
                                          D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                          D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                          D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    unsigned long const g_TssClouds1[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    unsigned long const TSS_CLOUDS1[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                          D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                          D3DTSS_COLORARG2, D3DTA_CURRENT,
                                          D3DTSS_ALPHAOP, D3DTOP_DISABLE,
@@ -892,7 +892,7 @@ namespace
                                          D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     // Incremented once per written puff; nothing reads it back.
-    int g_CloudsPuffsDrawn = 0;
+    int s_CloudsPuffsDrawn = 0;
 
     // g_CloudsMath, acquired on first use.
     CI3DMathEngine* CloudsMath()
@@ -998,7 +998,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-    for (unsigned long const* pair = g_RsCloudsDraw; pair[0] != 0; pair += 2)
+    for (unsigned long const* pair = RS_CLOUDS_DRAW; pair[0] != 0; pair += 2)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
 
     int saved89 = 0;
@@ -1031,10 +1031,10 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     pipe->SetTextureStageTexture(0, shape0->GetGPUHandle(0));
 
-    // g_TssClouds0 on stage 0, g_TssClouds1 on stage 1.
-    for (unsigned long const* pair = g_TssClouds0; pair[0] != 0; pair += 2)
+    // TSS_CLOUDS0 on stage 0, TSS_CLOUDS1 on stage 1.
+    for (unsigned long const* pair = TSS_CLOUDS0; pair[0] != 0; pair += 2)
         pipe->SetTextureStageState(0, (int)pair[0], (int)pair[1]);
-    for (unsigned long const* pair = g_TssClouds1; pair[0] != 0; pair += 2)
+    for (unsigned long const* pair = TSS_CLOUDS1; pair[0] != 0; pair += 2)
         pipe->SetTextureStageState(1, (int)pair[0], (int)pair[1]);
 
     int saved18 = 0;
@@ -1186,7 +1186,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             uvCursor.Ptr += uvCursor.Stride;
         }
 
-        ++g_CloudsPuffsDrawn;
+        ++s_CloudsPuffsDrawn;
         vertCount += 6;
     }
 
@@ -1202,7 +1202,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->SetRenderState(D3DRS_ALPHAREF, saved18);
     pipe->SetRenderState(D3DRS_LIGHTING, saved89);
     pipe->SetRenderState(D3DRS_CULLMODE, saved16);
-    for (unsigned long const* pair = g_RsCloudsRestore; pair[0] != 0; pair += 2)
+    for (unsigned long const* pair = RS_CLOUDS_RESTORE; pair[0] != 0; pair += 2)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);

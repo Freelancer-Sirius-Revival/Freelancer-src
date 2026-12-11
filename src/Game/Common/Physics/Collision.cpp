@@ -11,9 +11,9 @@
 namespace
 {
     // A std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
-    std::map<unsigned, float> g_CollisionDamage;
+    std::map<unsigned, float> s_CollisionDamage;
     // Written only by Collision::Load.
-    float g_CollisionMaxImpactSpeed = 250.0f;
+    float s_CollisionMaxImpactSpeed = 250.0f;
 } // namespace
 
 // Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
@@ -33,12 +33,12 @@ bool __cdecl Collision::Load(INIReader& reader)
             float amount = reader.GetValueFloat(1);
             if (typeID != 0)
             {
-                g_CollisionDamage.insert(std::pair<const unsigned, float>(typeID, amount));
+                s_CollisionDamage.insert(std::pair<const unsigned, float>(typeID, amount));
             }
         }
         else if (reader.IsValue("max_impact_speed"))
         {
-            g_CollisionMaxImpactSpeed = reader.GetValueFloat(0);
+            s_CollisionMaxImpactSpeed = reader.GetValueFloat(0);
         }
     }
     return true;
@@ -48,15 +48,15 @@ bool __cdecl Collision::Load(INIReader& reader)
 // Retail: 0x06302aa0
 void __cdecl Collision::Free()
 {
-    g_CollisionDamage.clear();
+    s_CollisionDamage.clear();
 }
 
 // A miss gives 0.0f.
 // Retail: 0x06302b50
 float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 {
-    std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
-    if (found != g_CollisionDamage.end())
+    std::map<unsigned, float>::const_iterator found = s_CollisionDamage.find(typeID);
+    if (found != s_CollisionDamage.end())
     {
         return found->second;
     }
@@ -85,11 +85,11 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
                         (relVelY * inv) * (double)normal.y) +
                        (relVelX * inv) * (double)normal.x;
     const float absDot = (float)(fabs(dot));
-    const float ratio = (float)(len / (double)g_CollisionMaxImpactSpeed);
+    const float ratio = (float)(len / (double)s_CollisionMaxImpactSpeed);
 
     double damage = 0.0;
-    std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
-    if (found != g_CollisionDamage.end())
+    std::map<unsigned, float>::const_iterator found = s_CollisionDamage.find(typeID);
+    if (found != s_CollisionDamage.end())
     {
         damage = (double)found->second;
     }

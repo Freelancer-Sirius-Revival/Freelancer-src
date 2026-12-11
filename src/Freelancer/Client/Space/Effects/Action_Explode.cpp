@@ -31,7 +31,7 @@
 // Helpers local to this file.
 namespace
 {
-    char const g_ExplosionSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\explosion.cpp";
+    char const EXPLOSION_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\explosion.cpp";
 
     // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
@@ -462,7 +462,7 @@ void CAction_Explode::SpawnInnardsDebris()
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [Explosion] %s has innards_debris_num = %d, but has no "
               "'innards_debris_object =' entries",
-              g_ExplosionSourceFile, 0x21e, m_Arch->Nickname.GetString(),
+              EXPLOSION_SOURCE_FILE, 0x21e, m_Arch->Nickname.GetString(),
               (double)m_Arch->InnardsDebrisNum);
         return;
     }
@@ -543,6 +543,6 @@ DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> 
         return found;
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Exploding: Couldn't find debris_type[%s]. using default.",
-          g_ExplosionSourceFile, 0x70, drawn.Debris.GetString());
+          EXPLOSION_SOURCE_FILE, 0x70, drawn.Debris.GetString());
     return GetDefaultDebrisArch();
 }

@@ -46,7 +46,7 @@ namespace
 
     DecompExtended::Registration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
 
-    char const* const g_GateTunnelCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
+    char const* const GATE_TUNNEL_CPP = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
 
     // 1/32767 as a float: rand() onto [0, 1].
     float const RAND_UNIT = 1.0f / 32767.0f;
@@ -78,11 +78,11 @@ namespace
     float const ALPHA_BIAS = 0.05f;
 
     // Draw's call counter (written, never read).
-    unsigned g_GateTunnelDrawCount = 0;
+    unsigned s_GateTunnelDrawCount = 0;
     // EmitLayer's ring-step counter (written, never read).
-    unsigned g_GateTunnelRingVertCount = 0;
+    unsigned s_GateTunnelRingVertCount = 0;
     // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
-    CI3DMathEngine* g_GateTunnelMath = nullptr;
+    CI3DMathEngine* s_GateTunnelMath = nullptr;
 
     // The draw-side view of the tunnel's m_Frame.
     static_assert(sizeof(Transform) == sizeof(Transform), "Transform and Transform share 0x30");
@@ -686,7 +686,7 @@ void CGateTunnel::Update(float dt)
 // Retail: 0x004ffab0
 void CGateTunnel::Draw(CSpaceCamera* camera)
 {
-    ++g_GateTunnelDrawCount;
+    ++s_GateTunnelDrawCount;
     if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
 
@@ -799,7 +799,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_INV_SRC_ALPHA);
     else
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_GateTunnelCpp, 0x21e,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", GATE_TUNNEL_CPP, 0x21e,
               "Only two render layers in the jumpgate supported");
         return;
     }
@@ -952,14 +952,14 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
             ring1.z = 0.0f;
 
             // Each site acquires the engine when null.
-            if (g_GateTunnelMath == nullptr)
-                g_GateTunnelMath = Acquire3DMathEngine();
+            if (s_GateTunnelMath == nullptr)
+                s_GateTunnelMath = Acquire3DMathEngine();
             Vector rotated0;
-            g_GateTunnelMath->Rotate(rotated0, frame0, ring0);
-            if (g_GateTunnelMath == nullptr)
-                g_GateTunnelMath = Acquire3DMathEngine();
+            s_GateTunnelMath->Rotate(rotated0, frame0, ring0);
+            if (s_GateTunnelMath == nullptr)
+                s_GateTunnelMath = Acquire3DMathEngine();
             Vector rotated1;
-            g_GateTunnelMath->Rotate(rotated1, frame1, ring1);
+            s_GateTunnelMath->Rotate(rotated1, frame1, ring1);
 
             Win3DTexCoord2f((float)((double)angle + layer->UOffset),
                             (float)((double)t * layer->VScale +
@@ -978,7 +978,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
                           (float)((double)frame1.translation.z + rotated1.z));
 
             double const angleSum = (double)angle + ringStep;
-            ++g_GateTunnelRingVertCount;
+            ++s_GateTunnelRingVertCount;
             angle = (float)angleSum;
             if (!(angleSum <= 1.0))
                 break;
@@ -1015,7 +1015,7 @@ CGateTunnel* GateTunnelFind(IDString const* id)
         if (tunnel->GetID().ID == wanted)
             return tunnel;
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", g_GateTunnelCpp, 0xfc,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", GATE_TUNNEL_CPP, 0xfc,
           id->GetString());
     return nullptr;
 }
@@ -1135,7 +1135,7 @@ void CGateTunnel::LoadINI(char const* path)
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: more than two layers specified in gate tunnel %s",
-                      g_GateTunnelCpp, 0xe9, tunnel->m_ID.GetString());
+                      GATE_TUNNEL_CPP, 0xe9, tunnel->m_ID.GetString());
                 continue;
             }
 
@@ -1191,7 +1191,7 @@ void CGateTunnel::LoadINI(char const* path)
                     {
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: Couldn't find Effect shape %s for the Gate Tunnel",
-                              g_GateTunnelCpp, 0xe3, reader.GetValueString());
+                              GATE_TUNNEL_CPP, 0xe3, reader.GetValueString());
                     }
                 }
             }

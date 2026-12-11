@@ -38,7 +38,7 @@ struct RdlxNamedColor
 // Types and helpers local to this file.
 namespace
 {
-    const RdlxNamedColor g_RdlxNamedColors[8] = {
+    const RdlxNamedColor RDLX_NAMED_COLORS[8] = {
         {L"gray", 0x00808080},   {L"blue", 0x00E04848},  {L"green", 0x001DBF3B},
         {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
         {L"yellow", 0x0052EAF5}, {L"white", 0x00FFFFFF},
@@ -325,9 +325,9 @@ namespace
                     bool found = false;
                     for (int c = 0; c < 8; ++c)
                     {
-                        if (wcsncmp(value, g_RdlxNamedColors[c].Name, valueLen) == 0)
+                        if (wcsncmp(value, RDLX_NAMED_COLORS[c].Name, valueLen) == 0)
                         {
-                            colorValue = g_RdlxNamedColors[c].Value;
+                            colorValue = RDLX_NAMED_COLORS[c].Value;
                             found = true;
                             break;
                         }

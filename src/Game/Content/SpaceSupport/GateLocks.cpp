@@ -27,7 +27,7 @@ namespace
     };
 
     // The player gate locks: one {gate, players} entry per gate, in insertion order.
-    std::vector<GateLock> g_ContentGateLocks;
+    std::vector<GateLock> s_ContentGateLocks;
 
     // The player id of a lock for every player.
     unsigned int const EVERY_PLAYER = 0;
@@ -50,9 +50,9 @@ namespace
 // Retail: 0x06f6d400
 void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
 {
-    for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
+    for (int gateIndex = 0; gateIndex < (int)s_ContentGateLocks.size(); ++gateIndex)
     {
-        GateLock& gate = g_ContentGateLocks[gateIndex];
+        GateLock& gate = s_ContentGateLocks[gateIndex];
         if (gate.GateID != gateID)
             continue;
 
@@ -64,15 +64,15 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
     std::vector<unsigned int> players;
     players.push_back(playerID);
     GateLock gate = { gateID, players };
-    g_ContentGateLocks.push_back(gate);
+    s_ContentGateLocks.push_back(gate);
 }
 
 // Retail: 0x06f6d2b0
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
 {
-    for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
+    for (int gateIndex = 0; gateIndex < (int)s_ContentGateLocks.size(); ++gateIndex)
     {
-        GateLock const& gate = g_ContentGateLocks[gateIndex];
+        GateLock const& gate = s_ContentGateLocks[gateIndex];
         if (Contains(gate.PlayerIDs, playerID) || Contains(gate.PlayerIDs, 0))
         {
             if (!Contains(outGates, gate.GateID))
@@ -85,9 +85,9 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
 // Retail: 0x06f6ce90
 bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID)
 {
-    for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
+    for (int gateIndex = 0; gateIndex < (int)s_ContentGateLocks.size(); ++gateIndex)
     {
-        GateLock const& gate = g_ContentGateLocks[gateIndex];
+        GateLock const& gate = s_ContentGateLocks[gateIndex];
         if (gate.GateID != *gateID)
             continue;
         if (Contains(gate.PlayerIDs, 0))
@@ -101,31 +101,31 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
 // Variables local to this file.
 namespace
 {
-    std::vector<unsigned int> g_ContentNpcGateLocks;
+    std::vector<unsigned int> s_ContentNpcGateLocks;
 } // namespace
 
 // Retail: 0x06f6d1c0
 void RegisterContentNpcGateLock(unsigned int const* gateID)
 {
-    if (!Contains(g_ContentNpcGateLocks, *gateID))
-        g_ContentNpcGateLocks.insert(g_ContentNpcGateLocks.end(), 1, *gateID);
+    if (!Contains(s_ContentNpcGateLocks, *gateID))
+        s_ContentNpcGateLocks.insert(s_ContentNpcGateLocks.end(), 1, *gateID);
 }
 
 // Retail: 0x06f6d280
 bool IsContentNpcGateLocked(unsigned int const* gateID)
 {
-    return Contains(g_ContentNpcGateLocks, *gateID);
+    return Contains(s_ContentNpcGateLocks, *gateID);
 }
 
 // Retail: 0x06f6d220
 void RemoveContentNpcGateLock(unsigned int const* gateID)
 {
-    for (std::vector<unsigned int>::iterator it = g_ContentNpcGateLocks.begin();
-         it != g_ContentNpcGateLocks.end(); ++it)
+    for (std::vector<unsigned int>::iterator it = s_ContentNpcGateLocks.begin();
+         it != s_ContentNpcGateLocks.end(); ++it)
     {
         if (*it == *gateID)
         {
-            g_ContentNpcGateLocks.erase(it);
+            s_ContentNpcGateLocks.erase(it);
             return;
         }
     }
@@ -162,13 +162,13 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
 {
     if (*playerID == 0)
     {
-        for (std::vector<GateLock>::iterator it = g_ContentGateLocks.begin();
-             it != g_ContentGateLocks.end(); ++it)
+        for (std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
+             it != s_ContentGateLocks.end(); ++it)
         {
             if (it->GateID == *gateID)
             {
                 it->PlayerIDs.clear();
-                g_ContentGateLocks.erase(it);
+                s_ContentGateLocks.erase(it);
                 return;
             }
         }
@@ -177,24 +177,24 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
 
     if (*gateID == 0)
     {
-        std::vector<GateLock>::iterator it = g_ContentGateLocks.begin();
-        while (it != g_ContentGateLocks.end())
+        std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
+        while (it != s_ContentGateLocks.end())
         {
             if (DropPlayerFromLock(&*it, *playerID))
-                it = g_ContentGateLocks.erase(it);
+                it = s_ContentGateLocks.erase(it);
             else
                 ++it;
         }
         return;
     }
 
-    for (std::vector<GateLock>::iterator it = g_ContentGateLocks.begin();
-         it != g_ContentGateLocks.end(); ++it)
+    for (std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
+         it != s_ContentGateLocks.end(); ++it)
     {
         if (it->GateID != *gateID)
             continue;
         if (DropPlayerFromLock(&*it, *playerID))
-            g_ContentGateLocks.erase(it);
+            s_ContentGateLocks.erase(it);
         return;
     }
 }
@@ -223,7 +223,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     CContentSpaceObj* object = system->FindShip(shipID);
     if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
         return false;
-    return Contains(g_ContentNpcGateLocks, gateID);
+    return Contains(s_ContentNpcGateLocks, gateID);
 }
 
 // [locked_gates] of a save; locked_gate is registered for player 0, npc_locked_gate for NPCs.
@@ -255,10 +255,10 @@ void SaveContentGateLocks(FILE* file)
 {
     std::vector<unsigned int> gates;
     CollectContentGateLocks(0, gates);
-    if (!g_ContentNpcGateLocks.empty() || !gates.empty())
+    if (!s_ContentNpcGateLocks.empty() || !gates.empty())
         fprintf(file, "[%s]\n", "locked_gates");
-    for (std::vector<unsigned int>::iterator it = g_ContentNpcGateLocks.begin();
-         it != g_ContentNpcGateLocks.end(); ++it)
+    for (std::vector<unsigned int>::iterator it = s_ContentNpcGateLocks.begin();
+         it != s_ContentNpcGateLocks.end(); ++it)
     {
         fprintf(file, "%s = %u\n", "npc_locked_gate", *it);
     }

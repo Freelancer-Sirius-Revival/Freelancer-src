@@ -490,7 +490,7 @@ namespace
 {
     // The source path the "Unknown data type!" reports of IChannel::CreateTyped and
     // CreateFromObject name.
-    const char* const g_FdumpFileAnimComponent =
+    const char* const FDUMP_FILE_ANIM_COMPONENT =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 } // namespace
 
@@ -522,7 +522,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return 0xFFFFFFFF;
     if (!IsTypedChannelType(type))
     {
-        FdumpAt(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x44D, "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, FDUMP_FILE_ANIM_COMPONENT, 0x44D, "Unknown data type!\n");
         // After the fatal report the owner is used as a channel, as in the original.
         const unsigned long bound =
             static_cast<CTypedChannel*>(owner)->BindMap((unsigned long*)bindA, bindB);
@@ -554,7 +554,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, v
     archetype->GetFlags(&type);
     if (!IsTypedChannelType(type))
     {
-        FdumpAt(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x479, "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, FDUMP_FILE_ANIM_COMPONENT, 0x479, "Unknown data type!\n");
         return 0xFFFFFFFF;
     }
     CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
@@ -835,7 +835,7 @@ CEngineObject* g_AnimEngine = nullptr;
 // Variables local to this file.
 namespace
 {
-    CEngineObject* g_AnimEngine2 = nullptr;
+    CEngineObject* s_AnimEngine2 = nullptr;
 } // namespace
 
 // Both queries go through the object's own QueryInterface.
@@ -846,10 +846,10 @@ Genresult DACOM_API CAnimationObject::Initialize()
     if (result != 0)
         return result;
     g_AnimEngine->Release();
-    result = QueryInterface(Iids::g_Engine2, (void**)(&g_AnimEngine2));
+    result = QueryInterface(Iids::g_Engine2, (void**)(&s_AnimEngine2));
     if (result != 0)
         return result;
-    g_AnimEngine2->Release();
+    s_AnimEngine2->Release();
     return GR_OK;
 }
 
@@ -963,7 +963,7 @@ namespace
 {
     // The inner unknown's interface table: each interface with its facet's offset in the
     // object, then a null iid.
-    const InterfaceEntry g_AnimationInnerIids[] = {
+    const InterfaceEntry ANIMATION_INNER_IIDS[] = {
         {Iids::g_Animation2, 0},
         {Iids::g_Animation, 0},
         {Iids::g_Channel, 0x08},
@@ -973,11 +973,11 @@ namespace
     };
 } // namespace
 
-// Walks g_AnimationInnerIids; the facet offset is added to the object pointer.
+// Walks ANIMATION_INNER_IIDS; the facet offset is added to the object pointer.
 // Retail: 0x0661a880
 Genresult DACOM_API CAnimationInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Object, g_AnimationInnerIids, iid, out);
+    return QueryInterfaceTable(m_Object, ANIMATION_INNER_IIDS, iid, out);
 }
 
 // No null check of this.

@@ -158,12 +158,12 @@ namespace
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
 
     // The 3D math engine NextHardpointScreenPos acquires on first use.
-    CI3DMathEngine* g_HUDTargetHardpointMath = nullptr;
+    CI3DMathEngine* s_HUDTargetHardpointMath = nullptr;
 
     // The shared scratch buffers (TextScratch.h): the rank line (capacity
     // g_NNTextScratchCapacity) and its " %d" suffix.
-    wchar_t* const g_RankLine = g_NNTextScratchB;
-    wchar_t* const g_RankSuffix = g_NNTextScratchA;
+    wchar_t* const RANK_LINE = g_NNTextScratchB;
+    wchar_t* const RANK_SUFFIX = g_NNTextScratchA;
 
     float const ONE = 1.0f;
     float const SCALE_SMALL = 0.1f;
@@ -253,7 +253,7 @@ namespace
     }
 
     // The factory that builds the panel for the "Target" section.
-    CHudfactory<CHUDTarget> g_HUDTargetFactory("Target");
+    CHudfactory<CHUDTarget> s_HUDTargetFactory("Target");
 } // namespace
 
 // =============================================================================================
@@ -1972,10 +1972,10 @@ void CHUDTarget::UpdateButtons(bool full)
             if (!(m_Rank == m_ShownRank))
             {
                 m_ShownRank = m_Rank;
-                GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, g_RankLine, g_NNTextScratchCapacity);
-                swprintf(g_RankSuffix, 0x1000, L" %d", (int)m_Rank);
-                wcscat(g_RankLine, g_RankSuffix);
-                m_RankText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_RankLine), 0);
+                GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);
+                swprintf(RANK_SUFFIX, 0x1000, L" %d", (int)m_Rank);
+                wcscat(RANK_LINE, RANK_SUFFIX);
+                m_RankText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(RANK_LINE), 0);
             }
         }
     }
@@ -2292,14 +2292,14 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
         return;
     }
     Transform const* const xform = DALib::g_Engine->GetInstanceTransform(instance);
-    if (g_HUDTargetHardpointMath == nullptr)
+    if (s_HUDTargetHardpointMath == nullptr)
     {
-        g_HUDTargetHardpointMath = Acquire3DMathEngine();
+        s_HUDTargetHardpointMath = Acquire3DMathEngine();
     }
     Vector local;
     local = info.Position;
     Vector world;
-    g_HUDTargetHardpointMath->TransformXform(world, *xform, local);
+    s_HUDTargetHardpointMath->TransformXform(world, *xform, local);
 
     ICamera* const camera = AsCamera(&m_ViewCamera);
     Vector const worldPoint = {world.x, world.y, world.z};

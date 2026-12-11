@@ -70,7 +70,7 @@ Constructor-preset object types (a later `type` key overrides them; for a `Munit
 
 ### Object-type names (`type =`)
 
-Table `g_ObjectTypes` ([Archetype.cpp:308](../../src/Game/Common/Archetypes/Archetype.cpp#L308)); the value is the object-type bit mask. Matching is case-insensitive; the first match wins.
+Table `OBJECT_TYPES` ([Archetype.cpp:308](../../src/Game/Common/Archetypes/Archetype.cpp#L308)); the value is the object-type bit mask. Matching is case-insensitive; the first match wins.
 
 | Name | Bits | Name | Bits | Name | Bits |
 |---|---|---|---|---|---|

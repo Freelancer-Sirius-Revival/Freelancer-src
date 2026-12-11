@@ -34,24 +34,24 @@
 namespace
 {
     // The source path the error messages name.
-    char const* const g_RichDisplayCpp = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
+    char const* const RICH_DISPLAY_CPP = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
 
     // The key record modifier bits the formatting keys take as Control held: KEY_MOD_CONTROL
     // (KeyMap.h) and the bit above it, which the key records never set.
     constexpr unsigned CONTROL_MODIFIER_MASK = 0xc;
 
     // The lazily acquired math engine every function in this file tests and fills in place.
-    CI3DMathEngine* g_RichTextMathEngine = nullptr;
+    CI3DMathEngine* s_RichTextMathEngine = nullptr;
 
     CI3DMathEngine* RichTextMathEngine()
     {
-        if (g_RichTextMathEngine == nullptr)
-            g_RichTextMathEngine = Acquire3DMathEngine();
-        return g_RichTextMathEngine;
+        if (s_RichTextMathEngine == nullptr)
+            s_RichTextMathEngine = Acquire3DMathEngine();
+        return s_RichTextMathEngine;
     }
 
     // The "ScrollV_%d" serial, starting at 1.
-    int g_ScrollVSerial = 1;
+    int s_ScrollVSerial = 1;
 
     // Inlined twice in EnsureSurface (width, then height): a negative size becomes 1, zero stays
     // 0, a power of two stays itself, anything else rounds up to the next one.
@@ -380,7 +380,7 @@ void CBaseRichTextWin::Draw()
             if (result == 0)
                 m_SurfaceDirty = 0;
             else
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x5a1,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x5a1,
                       "Failed to set BigImage from a buffer.\n");
         }
         operator delete(buffer);
@@ -626,8 +626,8 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     payload.Horizontal = 0;
 
     char name[0x2000];
-    int const serial = g_ScrollVSerial;
-    g_ScrollVSerial = serial + 1;
+    int const serial = s_ScrollVSerial;
+    s_ScrollVSerial = serial + 1;
     sprintf(name, "ScrollV_%d", serial);
 
     CUIScroll* const created =
@@ -865,12 +865,12 @@ void CBaseRichTextWin::EnsureSurface()
             }
             if (instance->QueryInterface(
                     Iids::g_BigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x3c7,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x3c7,
                       "Failed to query IBigImage2 interface.\n");
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x3cc,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x3cc,
                   "Failed to create BigImage instance.\n");
         }
         operator delete(buffer);

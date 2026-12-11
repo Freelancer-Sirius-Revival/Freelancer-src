@@ -12,7 +12,7 @@ HANDLE g_MovieCrtHeap = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // The heap g_MovieHeapKind selects: the system heap alone, or the small-block heap of the
+    // The heap s_MovieHeapKind selects: the system heap alone, or the small-block heap of the
     // VC5 or of the VC6 runtime in front of it (the values of __MSVCRT_HEAP_SELECT).
     enum MovieHeapKind
     {
@@ -21,10 +21,10 @@ namespace
         MOVIE_HEAP_V6 = 3,     // CRT: __V6_HEAP
     };
 
-    int g_MovieHeapKind = 0;
+    int s_MovieHeapKind = 0;
 
     int (__cdecl* g_MovieNewHandler)(unsigned int) = nullptr;
-    int g_MovieNewMode = 0;
+    int s_MovieNewMode = 0;
 
     // g_MovieNewHandler starts null, so this returns 0 until a handler is stored.
     // Retail: 0x06ad52bc
@@ -173,7 +173,7 @@ int MovieHeapInit(int serializeFlag)
         return 0;
     }
     int kind = MovieChooseHeapKind();
-    g_MovieHeapKind = kind;
+    s_MovieHeapKind = kind;
     if (kind == MOVIE_HEAP_V6)
     {
         if (MovieSbhInit(0x3F8) == 0)
@@ -197,7 +197,7 @@ int MovieHeapInit(int serializeFlag)
 // Retail: 0x06ad2d0a
 void MovieHeapShutdown()
 {
-    if (g_MovieHeapKind == MOVIE_HEAP_V6)
+    if (s_MovieHeapKind == MOVIE_HEAP_V6)
     {
         if (g_MovieSbhCount > 0)
         {
@@ -213,7 +213,7 @@ void MovieHeapShutdown()
         }
         HeapFree(g_MovieCrtHeap, 0, g_MovieSbhGroups);
     }
-    else if (g_MovieHeapKind == MOVIE_HEAP_V5)
+    else if (s_MovieHeapKind == MOVIE_HEAP_V5)
     {
         MovieOldSbhImage();
         MovieOldSbhDesc* head = &g_MovieOldSbhFirst;
@@ -249,7 +249,7 @@ namespace
     // Retail: 0x06ad0991
     void* MovieHeapAlloc(unsigned int size)
     {
-        if (g_MovieHeapKind == MOVIE_HEAP_V6)
+        if (s_MovieHeapKind == MOVIE_HEAP_V6)
         {
             if (size <= g_MovieSbhThreshold)
             {
@@ -269,7 +269,7 @@ namespace
                 }
             }
         }
-        else if (g_MovieHeapKind == MOVIE_HEAP_V5)
+        else if (s_MovieHeapKind == MOVIE_HEAP_V5)
         {
             unsigned int rounded = 0x10;
             if (size != 0)
@@ -320,7 +320,7 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
         void* block = nullptr;
         if (ask <= 0xFFFFFFE0)
         {
-            if (g_MovieHeapKind == MOVIE_HEAP_V6 && product <= g_MovieSbhThreshold)
+            if (s_MovieHeapKind == MOVIE_HEAP_V6 && product <= g_MovieSbhThreshold)
             {
                 MovieLock(9);
                 __try
@@ -336,7 +336,7 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
                     memset(block, 0, product);
                 }
             }
-            else if (g_MovieHeapKind == MOVIE_HEAP_V5 && ask <= 0x1E0)
+            else if (s_MovieHeapKind == MOVIE_HEAP_V5 && ask <= 0x1E0)
             {
                 MovieLock(9);
                 __try
@@ -357,7 +357,7 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
                 block = HeapAlloc(g_MovieCrtHeap, 8, ask);
             }
         }
-        if (block != nullptr || g_MovieNewMode == 0)
+        if (block != nullptr || s_MovieNewMode == 0)
         {
             return block;
         }
@@ -398,7 +398,7 @@ void MovieHeapFree(void* block)
     {
         return;
     }
-    if (g_MovieHeapKind == MOVIE_HEAP_V6)
+    if (s_MovieHeapKind == MOVIE_HEAP_V6)
     {
         MovieLock(9);
         MovieSbhGroup* group = nullptr;
@@ -419,7 +419,7 @@ void MovieHeapFree(void* block)
             return;
         }
     }
-    else if (g_MovieHeapKind == MOVIE_HEAP_V5)
+    else if (s_MovieHeapKind == MOVIE_HEAP_V5)
     {
         MovieLock(9);
         uint8_t* header = nullptr;

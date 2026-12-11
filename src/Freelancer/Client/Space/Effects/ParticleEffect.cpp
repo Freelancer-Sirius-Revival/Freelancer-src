@@ -55,7 +55,7 @@ namespace
     constexpr float EFFECT_FLOAT_ZERO = 0.0f;
     constexpr float EFFECT_FLOAT_ONE = 1.0f;
 
-    const char g_EffectCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
+    const char EFFECT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
 
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
@@ -225,7 +225,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     if (effectArch == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x37c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x37c,
               "ParticleEffect::start_effect: archetype invalid (null archetype passed "
               "specified)");
         Kill();
@@ -258,7 +258,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     if (typeInfo == nullptr)
     {
         // The name comes from the Vis already set, not from the arch.
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", g_EffectCpp,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", EFFECT_CPP,
               0x395, Vis->Nickname);
         Kill();
         return 0;
@@ -281,7 +281,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     if (Vis == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x3b0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x3b0,
               "ParticleEffect::start_effect: archetype invalid (no visarch specified)");
         Kill();
         return 0;
@@ -509,7 +509,7 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
         EffectTypeInfoByIndex((int)EffectTypeID);
     if (typeInfo == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x4c8,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x4c8,
               "effect shouldnt have gotten created w/o type info");
         return 0;
     }
@@ -557,7 +557,7 @@ void CParticleEffect::SetLOD(float lod)
     IFxEffect* const fx = m_FXEffect;
     if (fx == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x511,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x511,
               "Trying to set LOD on effect that does not exist - ADO");
         return;
     }
@@ -683,7 +683,7 @@ namespace
     constexpr float CAMERA_PARTICLES_NEAR_DISTANCE = 2000.0f;
     constexpr float CAMERA_PARTICLES_FAR_DISTANCE = 3000.0f;
     // The colour both fades are given.
-    float const g_CameraParticlesWhite[3] = {1.0f, 1.0f, 1.0f};
+    float const CAMERA_PARTICLES_WHITE[3] = {1.0f, 1.0f, 1.0f};
 
 
 } // namespace
@@ -721,7 +721,7 @@ unsigned char CCameraParticles::Start(EffectArch* arch)
 
     LinkToTypeList();
 
-    FadeOutColoured(g_CameraParticlesWhite, CAMERA_PARTICLES_FADE_TIME);
+    FadeOutColoured(CAMERA_PARTICLES_WHITE, CAMERA_PARTICLES_FADE_TIME);
 
     // The base Start; returns 1.
     return CEffectBase::Start(arch);
@@ -754,7 +754,7 @@ unsigned char CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
             return 1;
     }
 
-    FadeInColoured(g_CameraParticlesWhite, CAMERA_PARTICLES_FADE_TIME, m_StartOpaque != 0);
+    FadeInColoured(CAMERA_PARTICLES_WHITE, CAMERA_PARTICLES_FADE_TIME, m_StartOpaque != 0);
 
     // The base Kill.
     CEffectBase::Kill();

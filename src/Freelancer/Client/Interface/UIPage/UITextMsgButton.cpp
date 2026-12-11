@@ -49,7 +49,8 @@ namespace
     DecompExtended::Registration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
     // The "<default>" style mesh.
-    char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    char const UI_TEXT_MSG_BUTTON_DEFAULT_STYLE[] =
+        "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
 } // namespace
 
@@ -163,7 +164,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
         if (strcmp(styleName, "<default>") == 0)
-            SetMesh(g_UITextMsgButtonDefaultStyle, 0);
+            SetMesh(UI_TEXT_MSG_BUTTON_DEFAULT_STYLE, 0);
         else
             SetMesh(styleName, 0);
     }

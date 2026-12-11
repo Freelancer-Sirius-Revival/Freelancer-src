@@ -55,7 +55,7 @@ CWinfactory<CNavBar> g_NavBarFactory("NavBar");
 // Helpers local to this file.
 namespace
 {
-    char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
+    char const NAV_BAR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
 
     // Lets the mouse pick control and everything under it, or no part of it. The flag is
     // consulted by picking only (Win3DPick, Win3DPickWithin), so drawing is unaffected.
@@ -70,7 +70,7 @@ namespace
     }
 
     // MakeScaledBackground's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_NavBarMath = nullptr;
+    CI3DMathEngine* s_NavBarMath = nullptr;
 
     // The duration of every slide and scale ([Interface] base_bar_animation_time), and the
     // layout delay.
@@ -102,22 +102,22 @@ namespace
     Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f};
 
     // The maneuver tab mesh for 1..3 service tabs.
-    char const* const g_TabMeshes[3] = {"Interface\\Baseside\\CITY_maneuvertab1.cmp",
+    char const* const TAB_MESHES[3] = {"Interface\\Baseside\\CITY_maneuvertab1.cmp",
                                        "Interface\\Baseside\\CITY_maneuvertab2.cmp",
                                        "Interface\\Baseside\\CITY_maneuvertab3.cmp"};
 
     // The tabs' x offsets for 1..3 tabs; the single tab's offset is a zero nothing writes.
-    float g_NavBarTabOffset1[1] = {0.0f};
-    float const g_TabOffset2[2] = {-0.018f, 0.018f};
-    float const g_TabOffset3[3] = {-0.037f, 0.0f, 0.037f};
-    float const* const g_TabOffsets[3] = {g_NavBarTabOffset1, g_TabOffset2, g_TabOffset3};
+    float s_NavBarTabOffset1[1] = {0.0f};
+    float const TAB_OFFSET2[2] = {-0.018f, 0.018f};
+    float const TAB_OFFSET3[3] = {-0.037f, 0.0f, 0.037f};
+    float const* const TAB_OFFSETS[3] = {s_NavBarTabOffset1, TAB_OFFSET2, TAB_OFFSET3};
 
     // The room buttons' x offsets for 2, 3, 4 and 5 buttons, one contiguous run as in the
     // original (row 2 at [0], row 3 at [2], row 4 at [5], row 5 at [9]). LayoutRoomButtons caps
     // its count at 5 but walks every room button, so a sixth..ninth button reads on past row 5;
     // in the original that is the row pointer table, whose four words are kept here as floats
     // with the same bits (a ninth button reads index 17).
-    float const g_RowOffsetData[18] = {
+    float const ROW_OFFSET_DATA[18] = {
         0.0325f, -0.0325f,                          // 2
         0.065f, 0.0f, -0.065f,                    // 3
         0.0975f, 0.0325f, -0.0325f,
@@ -127,22 +127,22 @@ namespace
         NNFloatBits(0x00668830), NNFloatBits(0x00610c1c), NNFloatBits(0x00610c24),
         NNFloatBits(0x00610c30)};                                                  // past row 5
     // Row 1: a zero nothing writes.
-    float g_NavBarRowOffset1[1] = {0.0f};
+    float s_NavBarRowOffset1[1] = {0.0f};
     // Indexed by the room button count 1..5; [0] is never read, since a zero count walks no
     // button.
-    float const* const g_RowOffsets[6] = {nullptr, g_NavBarRowOffset1, &g_RowOffsetData[0],
-                                         &g_RowOffsetData[2], &g_RowOffsetData[5],
-                                         &g_RowOffsetData[9]};
+    float const* const ROW_OFFSETS[6] = {nullptr, s_NavBarRowOffset1, &ROW_OFFSET_DATA[0],
+                                         &ROW_OFFSET_DATA[2], &ROW_OFFSET_DATA[5],
+                                         &ROW_OFFSET_DATA[9]};
 
     // The maneuver frame mesh for 1..5 room buttons.
-    char const* const g_BoxMeshes[5] = {"Interface\\HUD\\HUD_maneuverbox2.cmp",
+    char const* const BOX_MESHES[5] = {"Interface\\HUD\\HUD_maneuverbox2.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox3.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox4.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox5.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox6.cmp"};
 
     // 0x13 {IDS name, tooltip ids} pairs, looked up by case-insensitive name.
-    HUDNamedValue const g_HotspotIDs[0x13] = {
+    HUDNamedValue const HOTSPOT_IDS[0x13] = {
         {"IDS_HOTSPOT_EXIT", 0x1965},
         {"IDS_HOTSPOT_BAR", 0x196a},
         {"IDS_HOTSPOT_COMMODITYTRADER", 0x1969},
@@ -525,11 +525,11 @@ void CNavBar::LayoutTabs(bool animate)
         base.x = base.x + step;
 
     // The tab mesh and its offset (x, 0.295, -1.0).
-    m_ManeuverTab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_TabMeshes[tabIndex]), 0);
+    m_ManeuverTab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(TAB_MESHES[tabIndex]), 0);
     Vector const tabPosition = {base.x, 0.295f, -1.0f};
     m_ManeuverTab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&tabPosition), 0);
 
-    float const* offset = g_TabOffsets[tabIndex];
+    float const* offset = TAB_OFFSETS[tabIndex];
     CButtonMover::Start(s_AnimSeconds);
     m_LayoutDelay = LAYOUT_DELAY;
 
@@ -592,7 +592,7 @@ void CNavBar::LayoutRoomButtons()
         count = 5;
 
     // Each at (offset, 0.007, 0), walking every room button.
-    float const* offset = g_RowOffsets[count];
+    float const* offset = ROW_OFFSETS[count];
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
         if (it->RoomSwitch == 0)
@@ -602,10 +602,10 @@ void CNavBar::LayoutRoomButtons()
         ++offset;
     }
 
-    // The frame mesh g_BoxMeshes[count - 1]. With no room button the original reads index -1,
+    // The frame mesh BOX_MESHES[count - 1]. With no room button the original reads index -1,
     // row 5's offsets taken as a mesh name; kept as in the original.
     char const* const mesh =
-        count > 0 ? g_BoxMeshes[count - 1] : reinterpret_cast<char const*>(&g_RowOffsetData[9]);
+        count > 0 ? BOX_MESHES[count - 1] : reinterpret_cast<char const*>(&ROW_OFFSET_DATA[9]);
     m_ManeuverFrame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(mesh), 0);
 }
 
@@ -1100,11 +1100,11 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     button->Type = type;
     button->Control = control;
 
-    // Its tooltip ids from g_HotspotIDs, FDUMP when unknown.
+    // Its tooltip ids from HOTSPOT_IDS, FDUMP when unknown.
     int ids = 0;
-    if (!g_HotspotIDs->Lookup(button->IDsName, &ids, 0x13))
+    if (!HOTSPOT_IDS->Lookup(button->IDsName, &ids, 0x13))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown HotspotName = '%s'\n", g_NavBarCpp,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown HotspotName = '%s'\n", NAV_BAR_CPP,
               0x530, button->IDsName);
     }
 
@@ -1962,9 +1962,9 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     MatrixSetIdentity(xform.rotation);
     const Transform* const currentTransform = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = currentTransform->translation;
-    if (g_NavBarMath == nullptr)
-        g_NavBarMath = Acquire3DMathEngine();
-    g_NavBarMath->Scale(xform.rotation, xform.rotation, scale);
+    if (s_NavBarMath == nullptr)
+        s_NavBarMath = Acquire3DMathEngine();
+    s_NavBarMath->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }

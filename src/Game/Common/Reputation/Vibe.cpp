@@ -51,24 +51,24 @@ namespace
             return *this;
         }
     };
-    std::vector<VibeSlot> g_StaticVibes;
+    std::vector<VibeSlot> s_StaticVibes;
     // Set by BeginStaticLoad, cleared by EndStaticLoad. While set, Alloc appends
     // to the static store and FindStaticVibe scans it linearly; afterwards it is sorted and
     // binary-searched.
-    bool g_StaticVibeLoading = false;
+    bool s_StaticVibeLoading = false;
     // FindStaticVibe's one-entry cache (the last slot it returned, or null).
-    VibeSlot* g_StaticVibeHit = nullptr;
+    VibeSlot* s_StaticVibeHit = nullptr;
 
     // The dynamic store (signed key compare). Alloc inserts here once the universe has loaded;
     // FreeDynamic empties it.
     typedef std::map<int, Reputation::Vibe::VibeValue> DynamicVibeMap;
-    DynamicVibeMap g_DynamicVibes;
+    DynamicVibeMap s_DynamicVibes;
     // The last node a lookup landed on, end() when it missed.
-    DynamicVibeMap::iterator g_DynamicVibeHit = g_DynamicVibes.end();
+    DynamicVibeMap::iterator s_DynamicVibeHit = s_DynamicVibes.end();
 
     // Client id -> previous affiliation. Written by SetAffiliation and the auto-affiliation
     // pass; cleared by the consumers of GetChangedAffiliationClientMap.
-    std::map<unsigned int, unsigned int> g_ChangedAffiliationClientMap;
+    std::map<unsigned int, unsigned int> s_ChangedAffiliationClientMap;
 
     // The feeling thresholds of the auto-affiliation pass.
     float const AFFILIATION_KEEP_FEELING = 0.65f;
@@ -116,18 +116,18 @@ namespace
     // Retail: 0x06320290
     Reputation::Vibe::VibeValue* FindStaticVibe(int key)
     {
-        if (g_StaticVibeHit != nullptr && g_StaticVibeHit->Key == key)
-            return &g_StaticVibeHit->Value;
+        if (s_StaticVibeHit != nullptr && s_StaticVibeHit->Key == key)
+            return &s_StaticVibeHit->Value;
 
         VibeSlot* found = nullptr;
-        if (g_StaticVibeLoading)
+        if (s_StaticVibeLoading)
         {
             std::size_t index = 0;
-            for (; index < g_StaticVibes.size(); ++index)
+            for (; index < s_StaticVibes.size(); ++index)
             {
-                if (g_StaticVibes[index].Key == key)
+                if (s_StaticVibes[index].Key == key)
                 {
-                    found = &g_StaticVibes[index];
+                    found = &s_StaticVibes[index];
                     break;
                 }
             }
@@ -135,11 +135,11 @@ namespace
         else
         {
             int searchKey = key;
-            found = (VibeSlot*)bsearch(&searchKey, g_StaticVibes.data(), g_StaticVibes.size(),
+            found = (VibeSlot*)bsearch(&searchKey, s_StaticVibes.data(), s_StaticVibes.size(),
                                         sizeof(VibeSlot), StaticVibeKeyCompare);
         }
 
-        g_StaticVibeHit = found;
+        s_StaticVibeHit = found;
         if (found == nullptr)
             return nullptr;
         return &found->Value;
@@ -148,11 +148,11 @@ namespace
     // The dynamic-store lookup of every accessor. end() is cached too.
     Reputation::Vibe::VibeValue* FindDynamicVibe(int key)
     {
-        if (g_DynamicVibeHit == g_DynamicVibes.end() || g_DynamicVibeHit->first != key)
-            g_DynamicVibeHit = g_DynamicVibes.find(key);
-        if (g_DynamicVibeHit == g_DynamicVibes.end())
+        if (s_DynamicVibeHit == s_DynamicVibes.end() || s_DynamicVibeHit->first != key)
+            s_DynamicVibeHit = s_DynamicVibes.find(key);
+        if (s_DynamicVibeHit == s_DynamicVibes.end())
             return nullptr;
-        return &g_DynamicVibeHit->second;
+        return &s_DynamicVibeHit->second;
     }
 
     // Every accessor except SetClientID / GetClientID: the dynamic store first, then the
@@ -234,7 +234,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
         AffiliationGroup = nullptr;
         return;
     }
-    g_ChangedAffiliationClientMap[ClientID] = oldAffiliation;
+    s_ChangedAffiliationClientMap[ClientID] = oldAffiliation;
     AffiliationGroup = nullptr;
 }
 
@@ -242,8 +242,8 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
 {
     // Null when the map is empty.
-    if (g_ChangedAffiliationClientMap.size() != 0)
-        return &g_ChangedAffiliationClientMap;
+    if (s_ChangedAffiliationClientMap.size() != 0)
+        return &s_ChangedAffiliationClientMap;
     return nullptr;
 }
 
@@ -317,7 +317,7 @@ Reputation::Vibe::VibeValue::~VibeValue()
 // Retail: 0x06320f80
 unsigned __cdecl Reputation::Vibe::Count()
 {
-    return (unsigned)(g_StaticVibes.size() + g_DynamicVibes.size());
+    return (unsigned)(s_StaticVibes.size() + s_DynamicVibes.size());
 }
 
 // Retail: 0x063206c0
@@ -331,9 +331,9 @@ void __cdecl Reputation::Vibe::BeginStaticLoad()
 {
     // Called by the universe load right after its INI opens. The static cache is not touched:
     // the load has just cleared it through FreeStatic.
-    g_StaticVibeLoading = true;
-    if (g_StaticVibes.capacity() < 0x1000)
-        g_StaticVibes.reserve(0x1000);
+    s_StaticVibeLoading = true;
+    if (s_StaticVibes.capacity() < 0x1000)
+        s_StaticVibes.reserve(0x1000);
 }
 
 // Retail: 0x06320530
@@ -341,8 +341,8 @@ void __cdecl Reputation::Vibe::EndStaticLoad()
 {
     // The cache is kept: it still points at a slot, and FindStaticVibe's key check
     // handles whatever key now sits there.
-    g_StaticVibeLoading = false;
-    Vc6Sort::Sort(g_StaticVibes.data(), g_StaticVibes.data() + g_StaticVibes.size(), StaticVibeSlotBefore());
+    s_StaticVibeLoading = false;
+    Vc6Sort::Sort(s_StaticVibes.data(), s_StaticVibes.data() + s_StaticVibes.size(), StaticVibeSlotBefore());
 }
 
 // Retail: 0x06320550
@@ -350,8 +350,8 @@ void __cdecl Reputation::Vibe::FreeStatic()
 {
     // Called from the universe object's destructor, Universe::Startup, the universe load and
     // Universe::Shutdown. Capacity is kept.
-    g_StaticVibes.clear();
-    g_StaticVibeHit = nullptr;
+    s_StaticVibes.clear();
+    s_StaticVibeHit = nullptr;
 }
 
 // Retail: 0x06320720
@@ -363,7 +363,7 @@ int __cdecl Reputation::Vibe::Alloc(int const& groupID)
     if (groupID == -1)
         return -1;
 
-    if (g_StaticVibeLoading)
+    if (s_StaticVibeLoading)
     {
         VibeValue const defaultObject;
         VibeValue* found = FindStaticVibe(groupID);
@@ -376,8 +376,8 @@ int __cdecl Reputation::Vibe::Alloc(int const& groupID)
             VibeSlot slot;
             slot.Key = groupID;
             slot.Value.CopyFieldsFrom(defaultObject);
-            g_StaticVibes.push_back(slot);
-            g_StaticVibeHit = &g_StaticVibes.back();
+            s_StaticVibes.push_back(slot);
+            s_StaticVibeHit = &s_StaticVibes.back();
         }
         return 0;
     }
@@ -385,7 +385,7 @@ int __cdecl Reputation::Vibe::Alloc(int const& groupID)
     DynamicVibeMap::iterator it;
     {
         VibeValue const defaultObject;
-        it = g_DynamicVibes.insert(std::pair<int const, VibeValue>(groupID, defaultObject)).first;
+        it = s_DynamicVibes.insert(std::pair<int const, VibeValue>(groupID, defaultObject)).first;
     }
     VibeValue const reset;
     it->second.CopyFieldsFrom(reset);
@@ -406,18 +406,18 @@ int __cdecl Reputation::Vibe::Free(int const& groupID)
 {
     // Only the dynamic store is freed from: a key that only has a static slot
     // gives -2. The cache is reset whatever the result.
-    std::size_t const erased = g_DynamicVibes.erase(groupID);
-    g_DynamicVibeHit = g_DynamicVibes.end();
+    std::size_t const erased = s_DynamicVibes.erase(groupID);
+    s_DynamicVibeHit = s_DynamicVibes.end();
     if (erased == 0)
         return -2;
 
-    DynamicVibeMap::iterator it = g_DynamicVibes.begin();
-    for (; it != g_DynamicVibes.end(); ++it)
+    DynamicVibeMap::iterator it = s_DynamicVibes.begin();
+    for (; it != s_DynamicVibes.end(); ++it)
         PurgeVibeDeltas(it->second, groupID);
 
     std::size_t index = 0;
-    for (; index < g_StaticVibes.size(); ++index)
-        PurgeVibeDeltas(g_StaticVibes[index].Value, groupID);
+    for (; index < s_StaticVibes.size(); ++index)
+        PurgeVibeDeltas(s_StaticVibes[index].Value, groupID);
     return 0;
 }
 
@@ -425,15 +425,15 @@ int __cdecl Reputation::Vibe::Free(int const& groupID)
 void __cdecl Reputation::Vibe::FreeDynamic()
 {
     // The static store itself is kept; only its deltas towards dynamic keys go.
-    DynamicVibeMap::iterator it = g_DynamicVibes.begin();
-    for (; it != g_DynamicVibes.end(); ++it)
+    DynamicVibeMap::iterator it = s_DynamicVibes.begin();
+    for (; it != s_DynamicVibes.end(); ++it)
     {
         std::size_t index = 0;
-        for (; index < g_StaticVibes.size(); ++index)
-            PurgeVibeDeltas(g_StaticVibes[index].Value, it->first);
+        for (; index < s_StaticVibes.size(); ++index)
+            PurgeVibeDeltas(s_StaticVibes[index].Value, it->first);
     }
-    g_DynamicVibes.clear();
-    g_DynamicVibeHit = g_DynamicVibes.end();
+    s_DynamicVibes.clear();
+    s_DynamicVibeHit = s_DynamicVibes.end();
 }
 
 // Retail: 0x06321720
@@ -468,7 +468,7 @@ int __cdecl Reputation::Vibe::SetAffiliation(int const& groupID, unsigned affili
         v->AffiliationGroup = group;
         return 0;
     }
-    g_ChangedAffiliationClientMap[v->ClientID] = oldAffiliation;
+    s_ChangedAffiliationClientMap[v->ClientID] = oldAffiliation;
     v->AffiliationGroup = nullptr;
     return 0;
 }

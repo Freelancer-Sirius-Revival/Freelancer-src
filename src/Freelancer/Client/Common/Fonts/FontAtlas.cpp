@@ -27,22 +27,22 @@ namespace
 {
 
 // Shared GDI scratch for glyph upload.
-HBITMAP g_AtlasBitmap = nullptr;
-HGDIOBJ g_AtlasPrevObj = nullptr;
-unsigned short* g_AtlasBits = nullptr;
-BITMAPINFO* g_AtlasBmi = nullptr;
-HDC g_AtlasDc = nullptr;
+HBITMAP s_AtlasBitmap = nullptr;
+HGDIOBJ s_AtlasPrevObj = nullptr;
+unsigned short* s_AtlasBits = nullptr;
+BITMAPINFO* s_AtlasBmi = nullptr;
+HDC s_AtlasDc = nullptr;
 // Zero until FontAtlasEnsureScratch, their only writer, sets both to 256.
-unsigned g_AtlasMaxW = 0;
-unsigned g_AtlasMaxH = 0;
+unsigned s_AtlasMaxW = 0;
+unsigned s_AtlasMaxH = 0;
 // Set at static initialisation; FontAtlasSetMaterialKey replaces it.
-unsigned g_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
+unsigned s_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
 // Zero at static initialisation; the only writer after that is FontAtlasSetDrawColor.
-unsigned g_AtlasDrawColor = 0;
-unsigned g_AtlasTexBytes = 0;
+unsigned s_AtlasDrawColor = 0;
+unsigned s_AtlasTexBytes = 0;
 
 // The free pages, which CreateAtlasPage reuses and FontAtlasFreePages fills.
-std::vector<FontAtlasPage*> g_AtlasFreePages;
+std::vector<FontAtlasPage*> s_AtlasFreePages;
 
 unsigned RoundUpPow2(unsigned value)
 {
@@ -73,13 +73,13 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 {
     // A reused page keeps the offsets, used size and content height its last string left
     // there.
-    for (std::vector<FontAtlasPage*>::iterator it = g_AtlasFreePages.begin();
-         it != g_AtlasFreePages.end(); ++it)
+    for (std::vector<FontAtlasPage*>::iterator it = s_AtlasFreePages.begin();
+         it != s_AtlasFreePages.end(); ++it)
     {
         FontAtlasPage* const page = *it;
         if (page->PageW >= needW && page->PageH >= needH)
         {
-            g_AtlasFreePages.erase(it);
+            s_AtlasFreePages.erase(it);
             return page;
         }
     }
@@ -107,7 +107,7 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
         delete page;
         return nullptr;
     }
-    g_AtlasTexBytes += texW * texH * 2;
+    s_AtlasTexBytes += texW * texH * 2;
     return page;
 }
 
@@ -134,8 +134,8 @@ struct AtlasFontSelection
     AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
 };
 
-// The 0x20028-byte block FontAtlasEnsureScratch mallocs: a packed DIB, the header g_AtlasBmi points at,
-// then the 256 x 256 16-bit pixels (biSizeImage 0x20000) g_AtlasBits points at.
+// The 0x20028-byte block FontAtlasEnsureScratch mallocs: a packed DIB, the header s_AtlasBmi points at,
+// then the 256 x 256 16-bit pixels (biSizeImage 0x20000) s_AtlasBits points at.
 struct FontAtlasScratch
 {
     BITMAPINFOHEADER Header;        // +0x00
@@ -153,35 +153,34 @@ void FontAtlasEnsureScratch()
     // Its only caller is FontDeviceReset, which deletes the previous objects first: there is no
     // lazy latch and no allocation check. Only the header is zeroed; the pixel area is left as
     // malloc returns it.
-    g_AtlasMaxW = 256;
-    g_AtlasMaxH = 256;
+    s_AtlasMaxW = 256;
+    s_AtlasMaxH = 256;
 
     FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(sizeof(FontAtlasScratch)));
     memset(&block->Header, 0, sizeof(block->Header));
-    g_AtlasBmi = reinterpret_cast<BITMAPINFO*>(block);
-    g_AtlasBits = block->Bits;
+    s_AtlasBmi = reinterpret_cast<BITMAPINFO*>(block);
+    s_AtlasBits = block->Bits;
 
-    BITMAPINFOHEADER& hdr = g_AtlasBmi->bmiHeader;
+    BITMAPINFOHEADER& hdr = s_AtlasBmi->bmiHeader;
     hdr.biSize = sizeof(BITMAPINFOHEADER);
-    hdr.biWidth = (LONG)g_AtlasMaxW;
-    hdr.biHeight = -(LONG)g_AtlasMaxH;
+    hdr.biWidth = (LONG)s_AtlasMaxW;
+    hdr.biHeight = -(LONG)s_AtlasMaxH;
     hdr.biPlanes = 1;
     hdr.biBitCount = 16;
     hdr.biCompression = BI_RGB;
     hdr.biSizeImage = 0x20000;
 
     HDC screen = GetDC(nullptr);
-    g_AtlasDc = CreateCompatibleDC(screen);
-    g_AtlasBitmap = CreateCompatibleBitmap(screen, (int)g_AtlasMaxW,
-                                           (int)g_AtlasMaxH);
-    GetDIBits(g_AtlasDc, g_AtlasBitmap, 0, 1, nullptr, g_AtlasBmi, DIB_RGB_COLORS);
+    s_AtlasDc = CreateCompatibleDC(screen);
+    s_AtlasBitmap = CreateCompatibleBitmap(screen, (int)s_AtlasMaxW, (int)s_AtlasMaxH);
+    GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, 1, nullptr, s_AtlasBmi, DIB_RGB_COLORS);
     ReleaseDC(nullptr, screen);
 
-    g_AtlasPrevObj = SelectObject(g_AtlasDc, g_AtlasBitmap);
-    SetTextAlign(g_AtlasDc, TA_LEFT | TA_TOP);
-    SetBkColor(g_AtlasDc, RGB(0, 0, 0));
-    SetBkMode(g_AtlasDc, TRANSPARENT);
-    SetTextColor(g_AtlasDc, RGB(255, 255, 255));
+    s_AtlasPrevObj = SelectObject(s_AtlasDc, s_AtlasBitmap);
+    SetTextAlign(s_AtlasDc, TA_LEFT | TA_TOP);
+    SetBkColor(s_AtlasDc, RGB(0, 0, 0));
+    SetBkMode(s_AtlasDc, TRANSPARENT);
+    SetTextColor(s_AtlasDc, RGB(255, 255, 255));
 }
 
 // Retail: 0x004180c0
@@ -200,27 +199,27 @@ void FontDeviceReset()
 
 void FontAtlasReleaseScratch()
 {
-    std::free(g_AtlasBmi);
-    g_AtlasBmi = nullptr;
-    SelectObject(g_AtlasDc, g_AtlasPrevObj);
-    DeleteObject(g_AtlasBitmap);
-    DeleteDC(g_AtlasDc);
+    std::free(s_AtlasBmi);
+    s_AtlasBmi = nullptr;
+    SelectObject(s_AtlasDc, s_AtlasPrevObj);
+    DeleteObject(s_AtlasBitmap);
+    DeleteDC(s_AtlasDc);
 }
 
 void FontAtlasReleasePagePool()
 {
     // DALib::g_Pipeline is re-read for every page.
-    while (!g_AtlasFreePages.empty())
+    while (!s_AtlasFreePages.empty())
     {
-        FontAtlasPage* const page = g_AtlasFreePages.front();
+        FontAtlasPage* const page = s_AtlasFreePages.front();
         IRenderPipeline* const rp = Pipe();
         if (rp != nullptr)
         {
             rp->DestroyTexture(page->Texture);
-            g_AtlasTexBytes -= page->PageH * page->PageW * 2;
+            s_AtlasTexBytes -= page->PageH * page->PageW * 2;
         }
         delete page;
-        g_AtlasFreePages.erase(g_AtlasFreePages.begin());
+        s_AtlasFreePages.erase(s_AtlasFreePages.begin());
     }
 }
 
@@ -238,7 +237,7 @@ void FontAtlasFreePages(FontAtlasPage*& head)
             FontAtlasPage* const nextCol = col->NextX;
             col->NextY = nullptr;
             col->NextX = nullptr;
-            g_AtlasFreePages.push_back(col);
+            s_AtlasFreePages.push_back(col);
             col = nextCol;
         }
         row = nextRow;
@@ -248,25 +247,25 @@ void FontAtlasFreePages(FontAtlasPage*& head)
 
 unsigned FontAtlasMaterialKey()
 {
-    return g_AtlasMaterialKey;
+    return s_AtlasMaterialKey;
 }
 
 // The store half of the key swap in ClientIMEFocus.cpp (ClientIMESwapFontMaterialKey), the
 // only writer.
 void FontAtlasSetMaterialKey(unsigned key)
 {
-    g_AtlasMaterialKey = key;
+    s_AtlasMaterialKey = key;
 }
 
 unsigned FontAtlasDrawColor()
 {
-    return g_AtlasDrawColor;
+    return s_AtlasDrawColor;
 }
 
 // Retail: 0x00417780
 void FontAtlasSetDrawColor(unsigned packedARGB)
 {
-    g_AtlasDrawColor = packedARGB;
+    s_AtlasDrawColor = packedARGB;
 }
 
 // Retail: 0x004127d0
@@ -292,7 +291,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     {
         checkW = RoundUpPow2(checkW);
         checkH = RoundUpPow2(checkH);
-        if (checkW > g_AtlasMaxW || checkH > g_AtlasMaxH)
+        if (checkW > s_AtlasMaxW || checkH > s_AtlasMaxH)
         {
             return 0;
         }
@@ -338,19 +337,19 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
         FontAtlasPage* head = nullptr;
         FontAtlasPage* rowTail = nullptr;
         for (int leftH = (int)checkH; leftH > 0;
-             leftH -= (int)g_AtlasMaxH)
+             leftH -= (int)s_AtlasMaxH)
         {
             unsigned tileH = (unsigned)leftH;
-            if (tileH >= g_AtlasMaxH)
+            if (tileH >= s_AtlasMaxH)
             {
-                tileH = g_AtlasMaxH;
+                tileH = s_AtlasMaxH;
             }
             int const srcY = (int)checkH - leftH;
             FontAtlasPage* previous = nullptr;
             for (int leftW = (int)checkW; leftW > 0;
-                 leftW -= (int)g_AtlasMaxW)
+                 leftW -= (int)s_AtlasMaxW)
             {
-                unsigned tileW = g_AtlasMaxW;
+                unsigned tileW = s_AtlasMaxW;
                 if ((unsigned)leftW < tileW)
                 {
                     tileW = (unsigned)leftW;
@@ -386,20 +385,20 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     unsigned char ok = 1;
     FontAtlasPage* row = m_GlyphHead;
     HFONT const font = m_Font->GetHFont();
-    AtlasFontSelection const selection(g_AtlasDc, font);
+    AtlasFontSelection const selection(s_AtlasDc, font);
 
     // Row and column counts follow the raw extents alone (no null test on the page links).
-    for (int leftH = rawH; leftH > 0; leftH -= (int)g_AtlasMaxH)
+    for (int leftH = rawH; leftH > 0; leftH -= (int)s_AtlasMaxH)
     {
         unsigned tileH = (unsigned)leftH;
-        if (tileH >= g_AtlasMaxH)
+        if (tileH >= s_AtlasMaxH)
         {
-            tileH = g_AtlasMaxH;
+            tileH = s_AtlasMaxH;
         }
         FontAtlasPage* page = row;
-        for (int leftW = rawW; leftW > 0; leftW -= (int)g_AtlasMaxW)
+        for (int leftW = rawW; leftW > 0; leftW -= (int)s_AtlasMaxW)
         {
-            unsigned tileW = g_AtlasMaxW;
+            unsigned tileW = s_AtlasMaxW;
             if ((unsigned)leftW < tileW)
             {
                 tileW = (unsigned)leftW;
@@ -416,7 +415,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
 
             UINT const length =
                 m_Text != nullptr ? (UINT)wcslen(m_Text) : 0;
-            if (ExtTextOutW(g_AtlasDc, -srcX, -srcY, ETO_OPAQUE, &clip, m_Text, length,
+            if (ExtTextOutW(s_AtlasDc, -srcX, -srcY, ETO_OPAQUE, &clip, m_Text, length,
                             nullptr) == FALSE)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -427,11 +426,11 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
             else if (ok != 0)
             {
                 // GetDIBits over the full scratch height.
-                SelectObject(g_AtlasDc, g_AtlasPrevObj);
-                GetDIBits(g_AtlasDc, g_AtlasBitmap, 0, g_AtlasMaxH, g_AtlasBits, g_AtlasBmi,
+                SelectObject(s_AtlasDc, s_AtlasPrevObj);
+                GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasBits, s_AtlasBmi,
                           DIB_RGB_COLORS);
-                SelectObject(g_AtlasDc, g_AtlasBitmap);
-                unsigned short const* source = g_AtlasBits;
+                SelectObject(s_AtlasDc, s_AtlasBitmap);
+                unsigned short const* source = s_AtlasBits;
 
                 // Only the format word lockOut[4] is seeded, with PixelFormatFromD3D(0);
                 // lockOut[2] is the pitch and lockOut[3] the bits.
@@ -460,7 +459,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                             dest[col] = (unsigned short)(
                                 ((pixel != 0) ? 0x8000u : 0u) | pixel);
                         }
-                        source += g_AtlasMaxW;
+                        source += s_AtlasMaxW;
                         destRow += pitch;
                     }
                     // DALib::g_Pipeline is re-read.

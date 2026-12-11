@@ -57,33 +57,33 @@ const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 namespace
 {
     // The source path BeginFrame() and Clear() hand to Win3DSetViewport().
-    const char g_GamecamCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
+    const char GAMECAM_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
 
     // The six keyboard steering halves CHUDCamera::OnEvent() writes (1.0 / -1.0 while the key
     // is down, 0.0 otherwise) and CHUDCamera::Update() sums into one steering vector.
-    float g_HUDKeySteerPosX = 0.0f; // USER_X_ROTATE
-    float g_HUDKeySteerNegX = 0.0f; // USER_X_UNROTATE
-    float g_HUDKeySteerPosY = 0.0f; // USER_Y_ROTATE
-    float g_HUDKeySteerNegY = 0.0f; // USER_Y_UNROTATE
-    float g_HUDKeySteerPosZ = 0.0f; // USER_Z_ROTATE
-    float g_HUDKeySteerNegZ = 0.0f; // USER_Z_UNROTATE
+    float s_HUDKeySteerPosX = 0.0f; // USER_X_ROTATE
+    float s_HUDKeySteerNegX = 0.0f; // USER_X_UNROTATE
+    float s_HUDKeySteerPosY = 0.0f; // USER_Y_ROTATE
+    float s_HUDKeySteerNegY = 0.0f; // USER_Y_UNROTATE
+    float s_HUDKeySteerPosZ = 0.0f; // USER_Z_ROTATE
+    float s_HUDKeySteerNegZ = 0.0f; // USER_Z_UNROTATE
     // USER_FIRE_WEAPONS: the fire key's down state and the "just changed" latch
     // CHUDCamera::Update() consumes.
-    unsigned char g_HUDFireHeld = 0;
-    int g_HUDFireChanged = 0;
+    unsigned char s_HUDFireHeld = 0;
+    int s_HUDFireChanged = 0;
 
-    // CHUDCamera::Update()'s keyboard-steering ramp: grows by g_HUDSteerRampRate per second
+    // CHUDCamera::Update()'s keyboard-steering ramp: grows by s_HUDSteerRampRate per second
     // while a steering key is held, capped at 1, dropped to 0 when the keys change or let go.
-    float g_HUDSteerRamp = 0.0f;
+    float s_HUDSteerRamp = 0.0f;
     // Both 2.0f and each read only by CHUDCamera::Update(): the ramp rate per second and the
     // exponent of the shift-steer falloff.
-    float g_HUDSteerRampRate = 2.0f;
-    float g_HUDShiftSteerExponent = 2.0f;
+    float s_HUDSteerRampRate = 2.0f;
+    float s_HUDShiftSteerExponent = 2.0f;
 
     // The cockpit shake amplitude (radians) UpdateShake() decays and raises and ApplyShake()
-    // jitters the view with. g_CameraShakeDecay is the decay per update.
-    float g_CameraShakeAmount = 0.0f;
-    float g_CameraShakeDecay = 0.001f;
+    // jitters the view with. s_CameraShakeDecay is the decay per update.
+    float s_CameraShakeAmount = 0.0f;
+    float s_CameraShakeDecay = 0.001f;
 
     // Whether UpdateShake() starts a shake on a hit or a jump, and the amplitudes it starts
     // for a hull hit and a shield hit.
@@ -201,7 +201,7 @@ void CGameCamera::BeginFrame()
     if ((m_Flags & (GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH)) != 0)
         Clear();
 
-    Win3DSetViewport(AsCamera(space), g_GamecamCpp, 0x85);
+    Win3DSetViewport(AsCamera(space), GAMECAM_CPP, 0x85);
     Win3DApplyCamera(AsCamera(space));
 }
 
@@ -243,13 +243,13 @@ void CGameCamera::Clear()
         return;
 
     // The whole surface first.
-    Win3DSetViewport(nullptr, g_GamecamCpp, 0xb7);
+    Win3DSetViewport(nullptr, GAMECAM_CPP, 0xb7);
     ClearWin3DBuffers(clearBits);
 
     // After a black full-surface clear, the camera's own viewport gets the real colour.
     if ((m_Flags & GAME_CAMERA_CLEAR_COLOUR) != 0 && barsBlackened)
     {
-        Win3DSetViewport(AsCamera(SpaceCameraOf(this)), g_GamecamCpp, 0xc0);
+        Win3DSetViewport(AsCamera(SpaceCameraOf(this)), GAMECAM_CPP, 0xc0);
         Win3DSetPipelineClearColor(red, green, blue, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR);
     }
@@ -418,29 +418,29 @@ bool CHUDCamera::OnEvent(unsigned msgID)
         record.ID = (int)msgID;
         break;
     case USER_X_ROTATE:
-        g_HUDKeySteerPosX = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosX = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_X_UNROTATE:
-        g_HUDKeySteerNegX = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegX = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_Y_ROTATE:
-        g_HUDKeySteerPosY = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosY = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_Y_UNROTATE:
-        g_HUDKeySteerNegY = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegY = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_Z_ROTATE:
-        g_HUDKeySteerPosZ = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
+        s_HUDKeySteerPosZ = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_Z_UNROTATE:
-        g_HUDKeySteerNegZ = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
+        s_HUDKeySteerNegZ = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_FIRE_WEAPONS:
         // Ignored while the arrow cursor is up.
         if (!MouseIsArrowCursor())
         {
-            g_HUDFireHeld = (HUDCommandRecord()->KeyDown != 0) ? 1 : 0;
-            g_HUDFireChanged = 1;
+            s_HUDFireHeld = (HUDCommandRecord()->KeyDown != 0) ? 1 : 0;
+            s_HUDFireChanged = 1;
         }
         break;
     case USER_TURN_SHIP:
@@ -474,7 +474,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
 namespace
 {
     // HUDCameraScanVisits()'s clock: frame time summed, one second taken off per scan.
-    float g_HUDVisitScanClock = 0.0f;
+    float s_HUDVisitScanClock = 0.0f;
 
     // HUDCameraScanVisits()'s constants: the solar radius factor, the smallest solar visit
     // range, the range for a solar whose visit byte carries 0x10, and the two query radii.
@@ -583,11 +583,11 @@ namespace
 
         // The unrounded sum is compared with 1.0f; only "below" leaves (a NaN scans). Then one
         // second comes off the stored float.
-        const double clock = GetClientFrameTimeCapped() + g_HUDVisitScanClock;
-        g_HUDVisitScanClock = (float)clock;
+        const double clock = GetClientFrameTimeCapped() + s_HUDVisitScanClock;
+        s_HUDVisitScanClock = (float)clock;
         if (clock < 1.0f)
             return;
-        g_HUDVisitScanClock = (float)((double)g_HUDVisitScanClock - 1.0f);
+        s_HUDVisitScanClock = (float)((double)s_HUDVisitScanClock - 1.0f);
 
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
@@ -769,11 +769,11 @@ void CHUDCamera::Update(float deltaSeconds)
     // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
     // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. It also drops with no ship (the
     // camera is not attached to the player's ship yet, or the ship is removed).
-    if (g_HUDFireHeld != 0)
+    if (s_HUDFireHeld != 0)
     {
         if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship == nullptr ||
             ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC) || g_NNScreenUp)
-            g_HUDFireHeld = 0;
+            s_HUDFireHeld = 0;
     }
 
     // The aim point of the Targetable_Objects element (no null test).
@@ -793,17 +793,17 @@ void CHUDCamera::Update(float deltaSeconds)
     }
 
     // Firing while the latch is up.
-    if (g_HUDFireHeld != 0)
+    if (s_HUDFireHeld != 0)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
 
         // The watched object's FireWeapons().
         CClientEquippedObj* const firing = static_cast<CClientEquippedObj*>(WatchedObject(m_Watched));
 
-        if (g_HUDFireChanged != 0)
+        if (s_HUDFireChanged != 0)
         {
             // The first frame after the key changed fires with no hardpoint list at all.
-            g_HUDFireChanged = 0;
+            s_HUDFireChanged = 0;
             firing->FireWeapons(nullptr, 0, &aim,
                                 (int)GetPlayerConnectionID());
         }
@@ -848,9 +848,9 @@ void CHUDCamera::Update(float deltaSeconds)
     static Vector lastSent = {0.0f, 0.0f, 0.0f};
 
     Vector steer;
-    steer.x = g_HUDKeySteerNegX + g_HUDKeySteerPosX;
-    steer.y = g_HUDKeySteerNegY + g_HUDKeySteerPosY;
-    steer.z = g_HUDKeySteerNegZ + g_HUDKeySteerPosZ;
+    steer.x = s_HUDKeySteerNegX + s_HUDKeySteerPosX;
+    steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
+    steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
 
     // The change since last frame; its length (the 0x5f3759df estimate with one Newton step,
     // times the squared length) over 0.5 drops the ramp.
@@ -869,7 +869,7 @@ void CHUDCamera::Update(float deltaSeconds)
         const double length =
             ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
         if (length > 0.5)
-            g_HUDSteerRamp = 0.0f;
+            s_HUDSteerRamp = 0.0f;
     }
 
     // Remembered before the clamp.
@@ -896,15 +896,14 @@ void CHUDCamera::Update(float deltaSeconds)
                              (double)steer.z * steer.z;
         if (lenSq < 0.01)
         {
-            g_HUDSteerRamp = 0.0f;
+            s_HUDSteerRamp = 0.0f;
         }
         else
         {
-            const double ramp = (double)g_HUDSteerRampRate * deltaSeconds +
-                                g_HUDSteerRamp;
-            g_HUDSteerRamp = (float)ramp;
+            const double ramp = (double)s_HUDSteerRampRate * deltaSeconds + s_HUDSteerRamp;
+            s_HUDSteerRamp = (float)ramp;
             if (ramp > 1.0f)
-                g_HUDSteerRamp = 1.0f;
+                s_HUDSteerRamp = 1.0f;
         }
     }
 
@@ -940,7 +939,7 @@ void CHUDCamera::Update(float deltaSeconds)
                                (double)nose.y * dir.y +
                                (double)nose.x * dir.x;
 
-            double scale = (1.0 - pow(dot, (double)g_HUDShiftSteerExponent)) * 1.5;
+            double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * 1.5;
             if (scale < 0.1)
                 scale = 0.1f;
             if (scale > 1.0)
@@ -952,9 +951,9 @@ void CHUDCamera::Update(float deltaSeconds)
     }
     else
     {
-        steer.x = steer.x * g_HUDSteerRamp;
-        steer.y = steer.y * g_HUDSteerRamp;
-        steer.z = g_HUDSteerRamp * steer.z;
+        steer.x = steer.x * s_HUDSteerRamp;
+        steer.y = steer.y * s_HUDSteerRamp;
+        steer.z = s_HUDSteerRamp * steer.z;
     }
 
     // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
@@ -977,7 +976,7 @@ void CHUDCamera::Update(float deltaSeconds)
 void ResetCameraShakeAmount()
 {
     // Inlined in the space init in the original.
-    g_CameraShakeAmount = 0.0f;
+    s_CameraShakeAmount = 0.0f;
 }
 
 // Retail: 0x0051db00
@@ -985,12 +984,12 @@ void CHUDCamera::UpdateShake()
 {
     // A positive amplitude decays per call and snaps to zero once under 1e-4f (compared
     // unrounded).
-    if (g_CameraShakeAmount > 0.0f)
+    if (s_CameraShakeAmount > 0.0f)
     {
-        const double decayed = (double)g_CameraShakeAmount - g_CameraShakeDecay;
-        g_CameraShakeAmount = (float)decayed;
+        const double decayed = (double)s_CameraShakeAmount - s_CameraShakeDecay;
+        s_CameraShakeAmount = (float)decayed;
         if (decayed < 9.999999747378752e-05f)
-            g_CameraShakeAmount = 0.0f;
+            s_CameraShakeAmount = 0.0f;
     }
 
     if (!s_ScreenShake)
@@ -1007,15 +1006,15 @@ void CHUDCamera::UpdateShake()
     // A hull hit.
     if ((ship->GetShipFlags() & SHIP_FLAG_HULL_HIT) != 0)
     {
-        g_CameraShakeAmount = s_HullHitShake;
+        s_CameraShakeAmount = s_HullHitShake;
         ship->ClearShipFlags(SHIP_FLAG_HULL_HIT);
     }
 
     // A shield hit: raises the amplitude to s_ShieldHitShake unless already strictly greater.
     if ((ship->GetShipFlags() & SHIP_FLAG_SHIELD_HIT) != 0)
     {
-        if (!(g_CameraShakeAmount > s_ShieldHitShake))
-            g_CameraShakeAmount = s_ShieldHitShake;
+        if (!(s_CameraShakeAmount > s_ShieldHitShake))
+            s_CameraShakeAmount = s_ShieldHitShake;
         ship->ClearShipFlags(SHIP_FLAG_SHIELD_HIT);
     }
 
@@ -1024,8 +1023,8 @@ void CHUDCamera::UpdateShake()
     if (ship->GetJumpState() != JUMP_STATE_NONE && ship->GetJumpEffect() != nullptr)
     {
         double const jump = ship->GetJumpEffect()->ShakeAmplitude();
-        if (!((double)g_CameraShakeAmount > jump))
-            g_CameraShakeAmount = (float)jump;
+        if (!((double)s_CameraShakeAmount > jump))
+            s_CameraShakeAmount = (float)jump;
     }
 }
 
@@ -1036,13 +1035,13 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
     // camera.
     UpdateShake();
 
-    if (!(g_CameraShakeAmount > 0.0f))
+    if (!(s_CameraShakeAmount > 0.0f))
         return;
 
     // a = rand() * (1/32768) * (amp - -amp) + -amp; cos rounded to float, sin kept unrounded.
     {
-        const float amp = g_CameraShakeAmount;
-        const float negAmp = -g_CameraShakeAmount;
+        const float amp = s_CameraShakeAmount;
+        const float negAmp = -s_CameraShakeAmount;
         const int random = rand();
         const double angle = (double)random * 3.0517578125e-05f *
                                  ((double)amp - negAmp) + negAmp;
@@ -1062,8 +1061,8 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
 
     // A second draw, rows 0 and 1.
     {
-        const float amp = g_CameraShakeAmount;
-        const float negAmp = -g_CameraShakeAmount;
+        const float amp = s_CameraShakeAmount;
+        const float negAmp = -s_CameraShakeAmount;
         const int random = rand();
         const double angle = (double)random * 3.0517578125e-05f *
                                  ((double)amp - negAmp) + negAmp;

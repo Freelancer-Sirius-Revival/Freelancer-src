@@ -30,9 +30,9 @@ namespace CmnAsteroid
 namespace
 {
     // Flags that start true and are never written; they gate PopulateAsteroids' grid and
-    // look-ahead candidates. g_AsteroidObserverScan is in AsteroidSystem.cpp.
-    bool g_AsteroidGridSearch = true;
-    bool g_AsteroidAheadSearch = true;
+    // look-ahead candidates. s_AsteroidObserverScan is in AsteroidSystem.cpp.
+    bool s_AsteroidGridSearch = true;
+    bool s_AsteroidAheadSearch = true;
 
     // NearField widens the zone's radius by (cube size + fill distance) times this.
     float s_NearFieldMarginScale = 1.74f;
@@ -50,7 +50,7 @@ namespace
     DecompExtended::Registration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 
     // The __FILE__ of the original's FDUMP sites in this file.
-    const char g_AsteroidSystemSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";
+    const char ASTEROID_SYSTEM_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";
 
     // Logs a key of [Exclusion Zones] that has no zone to apply to: no exclusion line came
     // before it in the section, or the zone of that line does not exist.
@@ -59,7 +59,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s: [Exclusion Zones] %s follows no existing exclusion zone; "
               "the line is ignored\n",
-              g_AsteroidSystemSource, __LINE__, reader.GetFileName(), reader.GetNamePtr());
+              ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(), reader.GetNamePtr());
     }
 } // namespace
 
@@ -147,7 +147,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s: [Cube] asteroid %s names no asteroid "
                                   "archetype; the line is ignored\n",
-                                  g_AsteroidSystemSource, __LINE__, reader.GetFileName(),
+                                  ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(),
                                   reader.GetValueString(0));
                             continue;
                         }
@@ -192,7 +192,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             reader.IsValueEmpty(6))
                         {
                             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                  g_AsteroidSystemSource, 0x167,
+                                  ASTEROID_SYSTEM_SOURCE, 0x167,
                                   "invalid rotation specified for an asteroid");
                         }
                         else
@@ -284,7 +284,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         {
                             g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
-                                  g_AsteroidSystemSource, 0x18c, name, reader.GetFileName());
+                                  ASTEROID_SYSTEM_SOURCE, 0x18c, name, reader.GetFileName());
                             zone = nullptr;
                         }
                         else
@@ -435,7 +435,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 {
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
-                          g_AsteroidSystemSource, 0x246,
+                          ASTEROID_SYSTEM_SOURCE, 0x246,
                           reader.GetFileName());
                     std::free(entry);
                 }
@@ -740,7 +740,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
     double const scaledSize = (double)m_CubeSize * 0.99;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
-    if (g_AsteroidGridSearch)
+    if (s_AsteroidGridSearch)
     {
         // Unordered gives -m_CubeSize.
         int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
@@ -764,7 +764,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         }
     }
 
-    if (g_AsteroidAheadSearch)
+    if (s_AsteroidAheadSearch)
     {
         // x87 rounding differs per axis, as in the original: x rounds once, y keeps the final
         // sum unrounded, z rounds every step.

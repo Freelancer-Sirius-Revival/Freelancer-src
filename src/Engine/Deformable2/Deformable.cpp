@@ -272,12 +272,12 @@ namespace
         new (slot) CBoneRuntime();
     }
 
-    FLODHolder* g_BoneLinkHolder = nullptr;
+    FLODHolder* s_BoneLinkHolder = nullptr;
 
     void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
     {
         g_BoneLinkFn = fn;
-        g_BoneLinkHolder = holder;
+        s_BoneLinkHolder = holder;
     }
 } // namespace
 
@@ -466,7 +466,7 @@ namespace
 {
     // Module interface cache, written by the CDeformable constructor, ApplyCreateInstanceInit
     // and Initialize.
-    IDAComponent* g_System = nullptr;
+    IDAComponent* s_System = nullptr;
 } // namespace
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IRenderPipeline* g_Pipeline = nullptr;
@@ -482,7 +482,7 @@ namespace
     // Stores 0 without Release.
     void ZeroModuleInterfaceCaches()
     {
-        g_System = nullptr;
+        s_System = nullptr;
         g_MaterialLibrary = nullptr;
         g_Pipeline = nullptr;
         g_Engine = nullptr;
@@ -642,7 +642,7 @@ namespace
     void ReleaseComponentCaches()
     {
         ReleaseRenderCaches();
-        ReleaseInterface(g_System);
+        ReleaseInterface(s_System);
     }
 } // namespace
 
@@ -656,12 +656,12 @@ CDeformable::~CDeformable()
 // Helpers local to this file.
 namespace
 {
-    const char* const g_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
+    const char* const RATE_CHARSET = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
     // The DeformRate value parse of ApplyCreateInstanceInit.
     unsigned long ParseDeformRateValue(char* text)
     {
-        const size_t span = strspn(text, g_RateCharset);
+        const size_t span = strspn(text, RATE_CHARSET);
         if (span != 0)
             text[span] = '\0';
 
@@ -682,7 +682,7 @@ namespace
     }
 
     // Reused parser buffer; a failed read leaves its contents unchanged.
-    char g_DeformRateValue[0x400];
+    char s_DeformRateValue[0x400];
 } // namespace
 float g_DeformRate = 0.0f;
 
@@ -702,11 +702,11 @@ namespace
 // Retail: 0x065f1900
 Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 {
-    g_System = desc->SystemContainer;
-    if (g_System == nullptr)
+    s_System = desc->SystemContainer;
+    if (s_System == nullptr)
         return GR_GENERIC;
 
-    g_System->AddRef();
+    s_System->AddRef();
     ICOManager* dacom = DACOM_Acquire();
     IProfileParser* first = nullptr;
     if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) >= 0)
@@ -731,8 +731,8 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
             void* const section = parser->OpenSection(g_DeformableSection, IProfileParser::OPEN_SECTION_FLAGS);
             if (section != nullptr)
             {
-                if (parser->GetString(section, g_DeformRateKey, g_DeformRateValue, 0x400) != 0)
-                    rate = ParseDeformRateValue(g_DeformRateValue);
+                if (parser->GetString(section, g_DeformRateKey, s_DeformRateValue, 0x400) != 0)
+                    rate = ParseDeformRateValue(s_DeformRateValue);
                 parser->CloseSection(section);
             }
         }
@@ -747,7 +747,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
     if (QueryInterface(Iids::g_Engine, (void**)(&g_Engine)) < 0)
     {
         LogDeformError(0xB5, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
-        ReleaseInterface(g_System);
+        ReleaseInterface(s_System);
         if (first != nullptr)
             first->Release();
         return GR_GENERIC;
@@ -784,18 +784,18 @@ int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
-    if (!QueryRequired(g_System, Iids::g_RenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
+    if (!QueryRequired(s_System, Iids::g_RenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
                        "Deform: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(g_System, Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary),
+    if (!QueryRequired(s_System, Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary),
                        0xD2,
                        "Deform: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(g_System, Iids::g_RPVertexBuffer, (void**)(&g_VertexBuffer),
+    if (!QueryRequired(s_System, Iids::g_RPVertexBuffer, (void**)(&g_VertexBuffer),
                        0xD8,
                        "Deform: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(g_System, Iids::g_RPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
+    if (!QueryRequired(s_System, Iids::g_RPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
                        "Deform: Initialize: Unable to acquire IID_IIndexBufferManager, unable to continue."))
         return GR_GENERIC;
 
@@ -822,7 +822,7 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex
 {
     if (g_BoneLinkFn == nullptr)
         return GR_OK;
-    return g_BoneLinkFn(instance, archetype, g_BoneLinkHolder);
+    return g_BoneLinkFn(instance, archetype, s_BoneLinkHolder);
 }
 
 // Helpers local to this file.
@@ -1370,7 +1370,7 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* d
 namespace
 {
     // Interface offsets from the owner; none is indirect.
-    const InterfaceEntry g_InnerIIDTable[] = {
+    const InterfaceEntry INNER_IID_TABLE[] = {
         {g_IIDDeformableShort, 0},
         {g_IIDEngineComponentShort, 4},
         {Iids::g_Deformable, 0},
@@ -1384,7 +1384,7 @@ namespace
 // Retail: 0x065f2400
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Owner, g_InnerIIDTable, iid, out);
+    return QueryInterfaceTable(m_Owner, INNER_IID_TABLE, iid, out);
 }
 
 // Retail: 0x065fe060

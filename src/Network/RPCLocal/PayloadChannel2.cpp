@@ -173,13 +173,13 @@ namespace
     // The receiver copies the byte into a file static and passes the address of that static,
     // not of a temporary.
     // ===========================================================================
-    unsigned char g_LoginResponseStatic = 0;
+    unsigned char s_LoginResponseStatic = 0;
 
     bool DeliverLoginResponse(const CServerLoginResponsePacket& packet,
                               IClient* client, IChatClient*) {
         const PayloadServerByte& wire = packet.Wire;
-        g_LoginResponseStatic = wire.Field_0x00;
-        client->SendServerLoginResponse(1, g_LoginResponseStatic);
+        s_LoginResponseStatic = wire.Field_0x00;
+        client->SendServerLoginResponse(1, s_LoginResponseStatic);
         return true;
     }
 
@@ -188,7 +188,7 @@ namespace
     // The receiver delivers through a file-static pair (lazily initialised, atexit-registered
     // in the original).
     // ===========================================================================
-    ServerDestroyObjectInfo g_DestroyObjectStatic = { 0, 0 };
+    ServerDestroyObjectInfo s_DestroyObjectStatic = { 0, 0 };
 
     bool MarshalDestroyObject(CServerDestroyObjectPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
@@ -203,10 +203,10 @@ namespace
     bool DeliverDestroyObject(const CServerDestroyObjectPacket& packet,
                               IClient* client, IChatClient*) {
         const PayloadServerDestroyObject& wire = packet.Wire;
-        g_DestroyObjectStatic.ObjectID = wire.ObjectID;
+        s_DestroyObjectStatic.ObjectID = wire.ObjectID;
         // The byte zero-extended into the dword.
-        g_DestroyObjectStatic.DestroyType = wire.DestroyType;
-        client->SendServerDestroyObject(1, g_DestroyObjectStatic);
+        s_DestroyObjectStatic.DestroyType = wire.DestroyType;
+        client->SendServerDestroyObject(1, s_DestroyObjectStatic);
         return true;
     }
 
@@ -242,7 +242,7 @@ namespace
     // ch2 0x0a FLPACKET_SERVER_ACTIVATEOBJECT
     // The receiver delivers through file statics.
     // ===========================================================================
-    PayloadServerActivateObject g_ActivateObjectStatic = { 0, 0, { 0, 0, 0 }, 0 };
+    PayloadServerActivateObject s_ActivateObjectStatic = { 0, 0, { 0, 0, 0 }, 0 };
 
     bool MarshalActivateObject(CServerActivateObjectPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
@@ -258,13 +258,13 @@ namespace
     bool DeliverActivateObject(const CServerActivateObjectPacket& packet,
                                IClient* client, IChatClient*) {
         const PayloadServerActivateObject& wire = packet.Wire;
-        g_ActivateObjectStatic.ObjectID = wire.ObjectID;
-        g_ActivateObjectStatic.Activate = wire.Activate;
-        g_ActivateObjectStatic.Pad_0x05[0] = 0;
-        g_ActivateObjectStatic.Pad_0x05[1] = 0;
-        g_ActivateObjectStatic.Pad_0x05[2] = 0;
-        g_ActivateObjectStatic.ActivateParam = wire.ActivateParam;
-        client->SendServerActivateObject(1, g_ActivateObjectStatic);
+        s_ActivateObjectStatic.ObjectID = wire.ObjectID;
+        s_ActivateObjectStatic.Activate = wire.Activate;
+        s_ActivateObjectStatic.Pad_0x05[0] = 0;
+        s_ActivateObjectStatic.Pad_0x05[1] = 0;
+        s_ActivateObjectStatic.Pad_0x05[2] = 0;
+        s_ActivateObjectStatic.ActivateParam = wire.ActivateParam;
+        client->SendServerActivateObject(1, s_ActivateObjectStatic);
         return true;
     }
 
@@ -297,7 +297,7 @@ namespace
     // The receiver delivers through a file static. The payload is ServerSystemSwitchOutInfo
     // as it stands (the generic dword-pair shape on the wire).
     // ===========================================================================
-    ServerSystemSwitchOutInfo g_SystemSwitchOutStatic = { 0, 0 };
+    ServerSystemSwitchOutInfo s_SystemSwitchOutStatic = { 0, 0 };
 
     bool MarshalDwordPairByRef(CServerSystemSwitchOutPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
@@ -312,9 +312,9 @@ namespace
     bool DeliverSystemSwitchOut(const CServerSystemSwitchOutPacket& packet,
                                 IClient* client, IChatClient*) {
         const ServerSystemSwitchOutInfo& wire = packet.Wire;
-        g_SystemSwitchOutStatic.ShipID = wire.ShipID;
-        g_SystemSwitchOutStatic.GateID = wire.GateID;
-        client->SendServerSystemSwitchOut(1, g_SystemSwitchOutStatic);
+        s_SystemSwitchOutStatic.ShipID = wire.ShipID;
+        s_SystemSwitchOutStatic.GateID = wire.GateID;
+        client->SendServerSystemSwitchOut(1, s_SystemSwitchOutStatic);
         return true;
     }
 
@@ -1080,7 +1080,7 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
 // ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. Delivered out of a file-static block, not
 // re-entrant in the original either.
 // ===========================================================================
-PayloadServerSystemSwitchIn g_SystemSwitchInStatic;
+PayloadServerSystemSwitchIn s_SystemSwitchInStatic;
 
 bool MarshalSystemSwitchIn(CServerSystemSwitchInPacket& packet,
                            const unsigned int* args, unsigned int argCount) {
@@ -1091,8 +1091,8 @@ bool MarshalSystemSwitchIn(CServerSystemSwitchInPacket& packet,
 
 bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
                            IClient* client, IChatClient*) {
-    RPCPayloadWrite(g_SystemSwitchInStatic, packet.Wire);
-    client->SendServerSystemSwitchIn(1, g_SystemSwitchInStatic);
+    RPCPayloadWrite(s_SystemSwitchInStatic, packet.Wire);
+    client->SendServerSystemSwitchIn(1, s_SystemSwitchInStatic);
     return true;
 }
 

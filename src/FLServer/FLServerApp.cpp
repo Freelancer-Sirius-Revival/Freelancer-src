@@ -68,12 +68,12 @@ HANDLE g_GunThread = NULL;
 namespace
 {
     // The CGunWrapper status the gun thread last logged.
-    IGunConnection::ConnectStatus g_LastGunStatus = IGunConnection::STATUS_NONE;
+    IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
     // Server frames run since startup (incremented by the server thread, no reader).
-    unsigned int g_ServerFrameCount = 0;
+    unsigned int s_ServerFrameCount = 0;
     // The server thread's frame period in seconds (1/30). The original keeps it writable but
     // nothing writes it.
-    float g_ServerFramePeriod = 0.0333333351f;
+    float s_ServerFramePeriod = 0.0333333351f;
 } // namespace
 
 // The loading screen InitInstance registers with Common: both functions are empty, so
@@ -89,7 +89,7 @@ public:
 // Variables local to this file.
 namespace
 {
-    CServerLoadingScreen g_ServerLoadingScreen;
+    CServerLoadingScreen s_ServerLoadingScreen;
 } // namespace
 
 // Retail: 0x0040afa0
@@ -294,9 +294,9 @@ namespace
     			g_App->GetGunWrapper()->Update();
     			g_App->GetGunWrapper()->DispatchQueue();
     			IGunConnection::ConnectStatus status = g_App->GetGunWrapper()->GetStatus();
-    			if (status != g_LastGunStatus)
+    			if (status != s_LastGunStatus)
     			{
-    				g_LastGunStatus = status;
+    				s_LastGunStatus = status;
     				CString text;
     				switch (status)
     				{
@@ -410,9 +410,9 @@ namespace
     		long long deltaTicks = ticks - lastTicks;
     		double elapsed = Timing::Seconds(deltaTicks);
     		// x87 compare: equal or unordered skips the sleep.
-    		if ((double)g_ServerFramePeriod > elapsed)
+    		if ((double)s_ServerFramePeriod > elapsed)
     		{
-    			SleepEx((DWORD)(long)(((double)g_ServerFramePeriod - elapsed) * 1000.0), FALSE);
+    			SleepEx((DWORD)(long)(((double)s_ServerFramePeriod - elapsed) * 1000.0), FALSE);
     		}
     		DWORD frameStart = timeGetTime();
     		WaitForServerRunPermission();
@@ -424,7 +424,7 @@ namespace
     		g_Server.ElapseTime((float)elapsed);
     		ReleaseMutex(g_ServerMutex);
     		Timing::Read();
-    		++g_ServerFrameCount;
+    		++s_ServerFrameCount;
     		GiveClientRunPermission();
     		DWORD frameEnd = timeGetTime();
     		if (document == NULL)
@@ -577,7 +577,7 @@ BOOL CFLServerApp::InitInstance()
 	}
 	m_pMainWnd->ShowWindow(SW_SHOW);
 
-	RegisterLoadingScreen(&g_ServerLoadingScreen);
+	RegisterLoadingScreen(&s_ServerLoadingScreen);
 
 	m_ServerControl.SetINIPath(modulePath);
 	m_ServerControl.SetClientModulePath("RemoteClient.dll");

@@ -24,15 +24,15 @@
 // Types and helpers local to this file.
 namespace
 {
-    void* const g_RegisterPriority = (void*)0x40000000;
+    void* const REGISTER_PRIORITY = (void*)0x40000000;
     const unsigned long BIG_IMAGE_DESC_SIZE = 0x2C;
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
-    const char g_BigImageCpp[] =
+    const char BIG_IMAGE_CPP[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp";
-    const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";
-    const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";
-    const char g_SetLevelFailed[] = " failed to set texture level data ";
-    const char g_AllocateFailed[] = "Failed to allocate %d by %d, %d bpp texture.";
+    const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
+    const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
+    const char SET_LEVEL_FAILED[] = " failed to set texture level data ";
+    const char ALLOCATE_FAILED[] = "Failed to allocate %d by %d, %d bpp texture.";
 
     // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
     // The bit count is the Bpp of the format's descriptor.
@@ -53,18 +53,18 @@ namespace
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
     {
         char message[FORMAT_SCRATCH_SIZE];
-        g_Fdump(FDUMP_WARNING, g_WarningFormat, g_BigImageCpp, line,
-              FormatFdumpText(message, g_AllocateFailed, width, height, 0x10));
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, BIG_IMAGE_CPP, line,
+              FormatFdumpText(message, ALLOCATE_FAILED, width, height, 0x10));
     }
 
     void DumpSetLevelWarning(int line)
     {
-        g_Fdump(FDUMP_WARNING, g_WarningFormat, g_BigImageCpp, line, g_SetLevelFailed);
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, BIG_IMAGE_CPP, line, SET_LEVEL_FAILED);
     }
 
     void DumpSetLevelNotice(int line)
     {
-        g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_BigImageCpp, line, g_SetLevelFailed);
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, BIG_IMAGE_CPP, line, SET_LEVEL_FAILED);
     }
 
     // Rounds up to a power of two; a power of two stays, 0 gives 0. The shifts are signed.
@@ -885,8 +885,7 @@ namespace
     {
         ICOManager* manager = DACOM_Acquire();
         CBigImageFactory* factory = new (std::nothrow) CBigImageFactory();
-        manager->RegisterComponent(factory, Render::Factory::g_BigImage,
-                                   g_RegisterPriority);
+        manager->RegisterComponent(factory, Render::Factory::g_BigImage, REGISTER_PRIORITY);
         factory->Release();
     }
 } // namespace

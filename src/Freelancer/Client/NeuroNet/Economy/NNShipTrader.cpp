@@ -46,13 +46,13 @@ CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
 // Helpers local to this file.
 namespace
 {
-    char const g_ShipTraderMesh[] = "Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp";
-    char const g_ShipTraderCloseMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const g_WelcomeLineMesh[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
+    char const SHIP_TRADER_MESH[] = "Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp";
+    char const SHIP_TRADER_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    char const WELCOME_LINE_MESH[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
 
     // The class captions of Archetype::CShipArchetype::ShipClass 0..3; only this window reads
     // them.
-    int g_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
+    int s_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
 
     // The "Select Ship" button opens the dealer ([ShipDealer] select_ship_button).
     bool s_SelectShipButton = true;
@@ -149,7 +149,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_Hovered = -1;
     m_Selected = -1;
     m_DragStart = 1;
-    SetMesh(g_ShipTraderMesh, 0);
+    SetMesh(SHIP_TRADER_MESH, 0);
     HalfExtents.x = 0.66f;
     HalfExtents.y = 0.64f;
     HalfExtents.z = 0.0f;
@@ -160,7 +160,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {1.25f, -0.04f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CancelButton = CreateButtonControl("ShipTraderCancelButton", g_ShipTraderCloseMesh, nullptr,
+        m_CancelButton = CreateButtonControl("ShipTraderCancelButton", SHIP_TRADER_CLOSE_MESH, nullptr,
                                            "ui_select_item", nullptr, &position, nullptr, &half, 0,
                                            0, 0, 0, IDS_DIALOG_CANCEL, 0, 0);
     }
@@ -262,7 +262,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
             Vector const position = {0.97f, classY, 0.0f};
             m_RowClassTexts[row] = CreateTextControl(
                 name, "ItemName", &position, nullptr, 0.15f, 0.03f, 1.6f,
-                (unsigned)g_ShipTraderClassIDs[m_RowShipClasses[row]], FONT_ALIGN_START, 0, 1);
+                (unsigned)s_ShipTraderClassIDs[m_RowShipClasses[row]], FONT_ALIGN_START, 0, 1);
         }
 
         // The price is created with the name's ids (as in the original), then given the formatted
@@ -406,7 +406,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 Vector const position = {0.135f, -0.198f, 0.0f};
                 CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr,
                                   0.146f, 0.03f, 1.6f,
-                                  (unsigned)g_ShipTraderClassIDs[m_CurrentShipClass], FONT_ALIGN_START,
+                                  (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass], FONT_ALIGN_START,
                                   0, 1);
             }
 
@@ -439,7 +439,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.0f, 0.159f, -1.288f};
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        m_WelcomeLine = CreateStaticControl("WelcomeLine", g_WelcomeLineMesh, &position, nullptr, &zero,
+        m_WelcomeLine = CreateStaticControl("WelcomeLine", WELCOME_LINE_MESH, &position, nullptr, &zero,
                                           0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     }
 
@@ -577,7 +577,7 @@ void CNNShipTrader::RefreshRows()
         m_ShipMeshes[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_RowMeshPaths[row]), 0);
         m_ShipNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)m_RowNameIDs[row], 0);
         m_RowClassTexts[row]->SetProperty(
-            TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+            TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
         FormatGroupedNumber(priceText, m_RowPrices[row], -1);
         m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
 
@@ -825,7 +825,7 @@ void CNNShipTrader::SelectRow(int row)
             m_ShipView->LoadEquipment(&addons);
             m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
             m_ViewClass->SetProperty(
-                0x1e, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+                0x1e, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
             factsIDs = ship->IDsInfo1;
             statsIDs = ship->IDsInfo2;
             valuesIDs = ship->IDsInfo3;
@@ -837,7 +837,7 @@ void CNNShipTrader::SelectRow(int row)
         m_ShipView->LoadShip(&ship->Nickname, true, false);
         m_ShipView->LoadEquipment(&GetPlayerEquipDescList());
         m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
-        m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_CurrentShipClass],
+        m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_CurrentShipClass],
                                0);
         factsIDs = ship->IDsInfo1;
         statsIDs = ship->IDsInfo2;

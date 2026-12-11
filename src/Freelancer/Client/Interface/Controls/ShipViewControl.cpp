@@ -38,7 +38,7 @@ CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
 namespace
 {
     // The source path the viewport calls are tagged with.
-    char const* const g_ShipViewControlCpp =
+    char const* const SHIP_VIEW_CONTROL_CPP =
         "E:\\FL\\Scratch\\Source\\Client\\Interface\\ShipViewControl.cpp";
 
     // Whether a preview loaded with a fixed distance places its camera at s_FixedCameraDistance
@@ -88,13 +88,13 @@ namespace
     float const DEG_TO_RAD = 0.01745329238474369f;
 
     // This file's lazily acquired math engine.
-    CI3DMathEngine* g_ShipViewMath = nullptr;
+    CI3DMathEngine* s_ShipViewMath = nullptr;
 
     CI3DMathEngine* GetShipViewMath()
     {
-        if (g_ShipViewMath == nullptr)
-            g_ShipViewMath = Acquire3DMathEngine();
-        return g_ShipViewMath;
+        if (s_ShipViewMath == nullptr)
+            s_ShipViewMath = Acquire3DMathEngine();
+        return s_ShipViewMath;
     }
 
     // 0x3c rows {HPAttachmentType, caption IDS}; never written.
@@ -104,7 +104,7 @@ namespace
         int IDs;
     };
 
-    HPTypeCaption const g_ShipViewHPTypeCaptions[0x3c] = {
+    HPTypeCaption const SHIP_VIEW_HP_TYPE_CAPTIONS[0x3c] = {
         {HP_TYPE_GUN_SPECIAL1, 1525}, {HP_TYPE_GUN_SPECIAL2, 1526}, {HP_TYPE_GUN_SPECIAL3, 1527},
         {HP_TYPE_GUN_SPECIAL4, 1528}, {HP_TYPE_GUN_SPECIAL5, 1529}, {HP_TYPE_GUN_SPECIAL6, 1530},
         {HP_TYPE_GUN_SPECIAL7, 1531}, {HP_TYPE_GUN_SPECIAL8, 1532}, {HP_TYPE_GUN_SPECIAL9, 1533},
@@ -290,7 +290,7 @@ int ShipViewHPTypeTableType(int index)
 {
     if (index < 0 || index >= 0x3c)
         return 0;
-    return g_ShipViewHPTypeCaptions[index].HPType;
+    return SHIP_VIEW_HP_TYPE_CAPTIONS[index].HPType;
 }
 
 // Retail: 0x005836a0
@@ -554,7 +554,7 @@ void CShipViewControl::Draw()
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     ICamera* const viewCamera = AsCamera(&m_Camera);
-    Win3DSetViewport(viewCamera, g_ShipViewControlCpp, 0x1d8);
+    Win3DSetViewport(viewCamera, SHIP_VIEW_CONTROL_CPP, 0x1d8);
 
     // Clear the depth buffer over the camera's viewport.
     IRenderPipeline* const pipe = ShipViewPipeline();
@@ -583,7 +583,7 @@ void CShipViewControl::Draw()
     // The Win3D camera and the saved viewport back, white ambient.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
-                         savedViewport[3], g_ShipViewControlCpp, 0x1fc);
+                         savedViewport[3], SHIP_VIEW_CONTROL_CPP, 0x1fc);
     unsigned char const white[3] = {0xff, 0xff, 0xff};
     CEngineLight::ClearRegisteredList();
     EngineLightSetAmbientRGBBytes(white);
@@ -1514,7 +1514,7 @@ void CShipViewControl::BuildHardpointList()
             int bestType = 0;
             for (int row = 0; row < 0x3c; ++row)
             {
-                int const rowType = g_ShipViewHPTypeCaptions[row].HPType;
+                int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
                 for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
                 {
                     if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
@@ -1527,7 +1527,7 @@ void CShipViewControl::BuildHardpointList()
             if (bestRow < 0)
                 continue;
             ShipViewHPEntry entry;
-            entry.IDs = g_ShipViewHPTypeCaptions[bestRow].IDs;
+            entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
             entry.Name = name;
             entry.SortKey = bestRow;
             entry.Group = HPTypeGroup(bestType);

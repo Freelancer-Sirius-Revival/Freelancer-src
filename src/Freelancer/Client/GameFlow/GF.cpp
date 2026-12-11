@@ -67,30 +67,30 @@ namespace
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
-    char const g_GameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
-    char const g_SupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";
+    char const GAMEFLOW_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
+    char const SUPPORT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";
 
     // ------------------------------------------------------------------------------------
     // supt\Support.cpp globals.
     // ------------------------------------------------------------------------------------
     // the base frame answers CLIENT_STATE_MISSION_BRIEFING
-    bool g_GameflowMissionBriefing = false;
+    bool s_GameflowMissionBriefing = false;
     // the base frame answers CLIENT_STATE_LAUNCHING, once
-    bool g_GameflowStateFive = false;
-    float g_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
+    bool s_GameflowStateFive = false;
+    float s_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
     // The arrival caption's delay in milliseconds. Zeroed by EnterGameflowBase before it is read
     // there; its only other writer is GFScriptSequence::AddScript (SetGameflowArrivalDelayMs).
-    unsigned g_GameflowArrivalDelayMs = 0;
-    unsigned g_GameflowHoldUntilFrame = 0;
+    unsigned s_GameflowArrivalDelayMs = 0;
+    unsigned s_GameflowHoldUntilFrame = 0;
 
     // The last cursor point the tracking saw.
-    int g_HotspotLastCursor[2] = {0, 0};
-    bool g_HotspotTracking = false;
-    CHotspot* g_HoveredHotspot = nullptr;
-    int g_HotspotInputLock = 0;
+    int s_HotspotLastCursor[2] = {0, 0};
+    bool s_HotspotTracking = false;
+    CHotspot* s_HoveredHotspot = nullptr;
+    int s_HotspotInputLock = 0;
 
     // Stored by SetGameflowLocationBase; the MissionBriefing state's update reads it.
-    unsigned g_GameflowLocationBase = 0;
+    unsigned s_GameflowLocationBase = 0;
 
     // Whether a base caps the frame rate by the performance slider ([Graphics]
     // base_fps_cap_from_slider).
@@ -115,18 +115,18 @@ namespace
     {
         CHotspot* hit = nullptr;
         FindHotspotAt(point, &hit);
-        if (hit == g_HoveredHotspot)
+        if (hit == s_HoveredHotspot)
             return;
-        if (g_HoveredHotspot != nullptr)
+        if (s_HoveredHotspot != nullptr)
         {
-            g_HoveredHotspot->Hovered = 0;
-            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
+            s_HoveredHotspot->Hovered = 0;
+            s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
         }
-        g_HoveredHotspot = hit;
+        s_HoveredHotspot = hit;
         if (hit != nullptr)
         {
             hit->Hovered = 1;
-            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
+            s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
         }
     }
 
@@ -143,13 +143,13 @@ namespace
     // Retail: 0x00558e00
     bool TrackHotspotMouseMove(int const* point)
     {
-        if (g_HotspotInputLock != 0)
+        if (s_HotspotInputLock != 0)
             return false;
-        g_HotspotTracking = true;
-        g_HotspotLastCursor[0] = point[0];
-        g_HotspotLastCursor[1] = point[1];
+        s_HotspotTracking = true;
+        s_HotspotLastCursor[0] = point[0];
+        s_HotspotLastCursor[1] = point[1];
         MoveHotspotHover(point);
-        return g_HoveredHotspot != nullptr;
+        return s_HoveredHotspot != nullptr;
     }
 
     // The tracking for a mouse button message. As TrackHotspotMouseMove, then the hovered
@@ -158,18 +158,18 @@ namespace
     // Retail: 0x00558ed0
     bool TrackHotspotMouseButton(unsigned message, int const* point)
     {
-        if (g_HotspotInputLock != 0)
+        if (s_HotspotInputLock != 0)
             return false;
-        g_HotspotTracking = true;
-        g_HotspotLastCursor[0] = point[0];
-        g_HotspotLastCursor[1] = point[1];
+        s_HotspotTracking = true;
+        s_HotspotLastCursor[0] = point[0];
+        s_HotspotLastCursor[1] = point[1];
         MoveHotspotHover(point);
         int event = -1;
         if (message == WM_LBUTTONDOWN)
             event = HOTSPOT_EVENT_CLICK;
-        if (g_HoveredHotspot == nullptr)
+        if (s_HoveredHotspot == nullptr)
             return false;
-        g_HoveredHotspot->SendEvent(event, point);
+        s_HoveredHotspot->SendEvent(event, point);
         return true;
     }
 
@@ -178,12 +178,12 @@ namespace
     // Retail: 0x00558f80
     void RefreshHoveredHotspot()
     {
-        if (!g_HotspotTracking)
+        if (!s_HotspotTracking)
             return;
-        if (g_HotspotInputLock != 0)
+        if (s_HotspotInputLock != 0)
             return;
-        g_HotspotTracking = true;
-        MoveHotspotHover(g_HotspotLastCursor);
+        s_HotspotTracking = true;
+        MoveHotspotHover(s_HotspotLastCursor);
     }
 
     // The Support file's event handler for USER_MOVE and USER_BUTTON0.
@@ -217,25 +217,25 @@ namespace
         bool OnMove(int const* point)
         {
             bool hovering = false;
-            if (g_HotspotInputLock == 0)
+            if (s_HotspotInputLock == 0)
             {
-                g_HotspotLastCursor[0] = point[0];
-                g_HotspotLastCursor[1] = point[1];
-                g_HotspotTracking = true;
+                s_HotspotLastCursor[0] = point[0];
+                s_HotspotLastCursor[1] = point[1];
+                s_HotspotTracking = true;
                 MoveHotspotHover(point);
-                hovering = g_HoveredHotspot != nullptr;
+                hovering = s_HoveredHotspot != nullptr;
                 if (hovering)
                     return true;
             }
             // A hovered hotspot (only possible here when locked) gets a leave with point {0, 0}.
-            g_HotspotTracking = false;
-            if (g_HoveredHotspot != nullptr)
+            s_HotspotTracking = false;
+            if (s_HoveredHotspot != nullptr)
             {
                 int const zero[2] = {0, 0};
-                g_HoveredHotspot->Hovered = 0;
-                g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
+                s_HoveredHotspot->Hovered = 0;
+                s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
             }
-            g_HoveredHotspot = nullptr;
+            s_HoveredHotspot = nullptr;
             return hovering;
         }
 
@@ -245,34 +245,34 @@ namespace
             // Only a button-down record, and not while locked.
             if (HUDCommandRecord()->KeyDown == 0)
                 return false;
-            if (g_HotspotInputLock != 0)
+            if (s_HotspotInputLock != 0)
                 return false;
-            g_HotspotLastCursor[0] = point[0];
-            g_HotspotLastCursor[1] = point[1];
-            g_HotspotTracking = true;
+            s_HotspotLastCursor[0] = point[0];
+            s_HotspotLastCursor[1] = point[1];
+            s_HotspotTracking = true;
             CHotspot* hit = nullptr;
             FindHotspotAt(point, &hit);
-            if (hit != g_HoveredHotspot)
+            if (hit != s_HoveredHotspot)
             {
-                if (g_HoveredHotspot != nullptr)
+                if (s_HoveredHotspot != nullptr)
                 {
-                    g_HoveredHotspot->Hovered = 0;
-                    g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
+                    s_HoveredHotspot->Hovered = 0;
+                    s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
                 }
-                g_HoveredHotspot = hit;
+                s_HoveredHotspot = hit;
                 if (hit == nullptr)
                     return false;
                 hit->Hovered = 1;
-                g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
+                s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
             }
-            if (g_HoveredHotspot == nullptr)
+            if (s_HoveredHotspot == nullptr)
                 return false;
-            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_CLICK, point);
+            s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_CLICK, point);
             return true;
         }
     };
 
-    CGameflowHotspotHandler g_GameflowHotspotHandler;
+    CGameflowHotspotHandler s_GameflowHotspotHandler;
 
     // The base's world tick.
     // Retail: 0x00558ac0
@@ -280,11 +280,10 @@ namespace
     {
         // Whole milliseconds are floor(sum * 1000.0) of the unrounded sum; the rest is the sum
         // rounded to float, less ms * 0.001.
-        double const sum = (double)g_GameflowMsRemainder + deltaSeconds;
+        double const sum = (double)s_GameflowMsRemainder + deltaSeconds;
         float const sumAsFloat = (float)sum;
         double const milliseconds = floor(sum * 1000.0);
-        g_GameflowMsRemainder =
-            (float)((double)sumAsFloat - milliseconds * 0.001);
+        s_GameflowMsRemainder = (float)((double)sumAsFloat - milliseconds * 0.001);
         g_GFScriptManager.Update((int)milliseconds);
 
         float const dt = (float)deltaSeconds;
@@ -330,9 +329,9 @@ namespace
     // Retail: 0x00558c10
     int UpdateGameflowBaseFrame()
     {
-        // Zeroed while the frame counter has not passed g_GameflowHoldUntilFrame (unsigned).
+        // Zeroed while the frame counter has not passed s_GameflowHoldUntilFrame (unsigned).
         double dt = GetClientFrameTimeCapped();
-        if (!(GetClientFrameCount() > g_GameflowHoldUntilFrame))
+        if (!(GetClientFrameCount() > s_GameflowHoldUntilFrame))
             dt = 0.0;
 
         // While the local server tick is held, only the hover is dropped.
@@ -348,7 +347,7 @@ namespace
 
         if (BeginClientRenderFrame())
         {
-            Win3DSetViewport(nullptr, g_SupportCpp, 0x222);
+            Win3DSetViewport(nullptr, SUPPORT_CPP, 0x222);
             Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             DrawClientLocation();
@@ -369,11 +368,11 @@ namespace
         // The original also answers CLIENT_STATE_QUIT on a flag that nothing sets; that test is
         // left out.
         int result = CLIENT_STATE_STAY;
-        if (g_GameflowMissionBriefing)
+        if (s_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;
-        if (g_GameflowStateFive)
+        if (s_GameflowStateFive)
         {
-            g_GameflowStateFive = false;
+            s_GameflowStateFive = false;
             result = CLIENT_STATE_LAUNCHING;
         }
         return result;
@@ -554,7 +553,7 @@ namespace
             if (!SinglePlayer() && location != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
-                      g_GameflowCpp, 0xa7, location);
+                      GAMEFLOW_CPP, 0xa7, location);
                 location = 0;
             }
             // A location that is no room of any base gives way to the base's start room.
@@ -563,7 +562,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Location 0x%08x of the player is no room of any base; "
                       "the start room of base 0x%08x is used\n",
-                      g_GameflowCpp, __LINE__, location, base);
+                      GAMEFLOW_CPP, __LINE__, location, base);
                 location = 0;
             }
             if ((base & ID_VALUE_MASK) != 0)
@@ -596,7 +595,7 @@ namespace
     }
 
     // The GF state object GetGameflowState returns.
-    CGF g_Gameflow;
+    CGF s_Gameflow;
 
     // See ResetEngineInstanceCache in GF.h.
     struct EngineInstanceCache
@@ -642,18 +641,18 @@ namespace
         int Count;
     };
 
-    EngineInstanceCache g_EngineInstanceCache;
+    EngineInstanceCache s_EngineInstanceCache;
 } // namespace
 
 void ResetEngineInstanceCache()
 {
-    g_EngineInstanceCache.Reset();
+    s_EngineInstanceCache.Reset();
 }
 
 // Retail: 0x00437420
 IEnvironment* GetGameflowState()
 {
-    return &g_Gameflow;
+    return &s_Gameflow;
 }
 
 // Retail: 0x00558850
@@ -681,7 +680,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     LoadingScreenStart();
     ResetClientLocationController();
     SetClientLocationInTransition();
-    g_GameflowArrivalDelayMs = 0;
+    s_GameflowArrivalDelayMs = 0;
     SetPlayerBaseID(baseID);
     SetPlayerLocationID(locationID);
     SetGameflowLocationBase(baseID);
@@ -697,10 +696,10 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     MouseSetCursor("arrow", false);
     RefreshLoadingProgress();
     g_GFScriptManager.RegisterEvents();
-    g_GameflowMsRemainder = 0.0f;
+    s_GameflowMsRemainder = 0.0f;
     RefreshLoadingProgress();
-    g_GameflowMissionBriefing = false;
-    g_GameflowStateFive = false;
+    s_GameflowMissionBriefing = false;
+    s_GameflowStateFive = false;
     RoomControlSetLandingPending(fromIntro ? 0 : 1);
     // The LocationController's keep-audio flag, which the next ApplyClientLocationAudio reads
     // and clears.
@@ -726,10 +725,10 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     if ((runtime == nullptr || runtime->HasStartScriptRan() == 0) && showCaption)
     {
         if (runtime != nullptr && !runtime->HasLandingScript())
-            g_GameflowArrivalDelayMs = 0;
+            s_GameflowArrivalDelayMs = 0;
         // The delay is loaded unsigned and multiplied by the float 0.001f.
         float const delaySeconds = static_cast<float>(
-            (double)g_GameflowArrivalDelayMs * (double)0.001f);
+            (double)s_GameflowArrivalDelayMs * (double)0.001f);
         NNArrivalTextShowBase(delaySeconds);
     }
     RefreshLoadingProgress();
@@ -742,7 +741,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 void RequestGameflowMissionBriefing()
 {
     SetFadeImmediate(1.0f);
-    g_GameflowMissionBriefing = true;
+    s_GameflowMissionBriefing = true;
 }
 
 // Retail: 0x00558a50
@@ -763,30 +762,30 @@ void LeaveGameflowBase()
 
 void SetGameflowArrivalDelayMs(unsigned delayMs)
 {
-    g_GameflowArrivalDelayMs = delayMs;
+    s_GameflowArrivalDelayMs = delayMs;
 }
 
 // Retail: 0x00558bf0
 void HoldGameflowTime()
 {
-    g_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
+    s_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
 }
 
 // Retail: 0x00558c00
 void RequestGameflowStateFive()
 {
-    g_GameflowStateFive = true;
+    s_GameflowStateFive = true;
 }
 
 // Retail: 0x0043d590
 void SetGameflowLocationBase(unsigned baseID)
 {
-    g_GameflowLocationBase = baseID;
+    s_GameflowLocationBase = baseID;
 }
 
 unsigned GetGameflowLocationBase()
 {
-    return g_GameflowLocationBase;
+    return s_GameflowLocationBase;
 }
 
 unsigned char g_MissionBriefingNavMapUp = 0;
@@ -817,45 +816,45 @@ void ResetGameflowRoomLetterbox()
 // Retail: 0x00558db0
 void ResetHotspotTracking()
 {
-    g_HotspotTracking = false;
-    g_HoveredHotspot = nullptr;
-    g_HotspotInputLock = 0;
+    s_HotspotTracking = false;
+    s_HoveredHotspot = nullptr;
+    s_HotspotInputLock = 0;
 }
 
 // Retail: 0x00558dd0
 void ClearHoveredHotspot()
 {
-    g_HoveredHotspot = nullptr;
+    s_HoveredHotspot = nullptr;
 }
 
 // Retail: 0x00558de0
 void ClearHoveredHotspotIf(CHotspot* hotspot)
 {
-    if (hotspot == g_HoveredHotspot)
-        g_HoveredHotspot = nullptr;
+    if (hotspot == s_HoveredHotspot)
+        s_HoveredHotspot = nullptr;
 }
 
 // Retail: 0x00558e90
 void ReleaseHoveredHotspot()
 {
-    g_HotspotTracking = false;
-    if (g_HoveredHotspot != nullptr)
+    s_HotspotTracking = false;
+    if (s_HoveredHotspot != nullptr)
     {
         int const zero[2] = {0, 0};
-        g_HoveredHotspot->Hovered = 0;
-        g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
+        s_HoveredHotspot->Hovered = 0;
+        s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
     }
-    g_HoveredHotspot = nullptr;
+    s_HoveredHotspot = nullptr;
 }
 
 // Retail: 0x00559290
 void LockHotspotInput()
 {
-    g_HotspotInputLock = 1;
+    s_HotspotInputLock = 1;
 }
 
 // Retail: 0x005592a0
 void UnlockHotspotInput()
 {
-    g_HotspotInputLock = 0;
+    s_HotspotInputLock = 0;
 }

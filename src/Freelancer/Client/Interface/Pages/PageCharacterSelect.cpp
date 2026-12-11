@@ -46,16 +46,16 @@ CharacterCreateSelection g_CharacterCreateSelection;
 // Types and helpers local to this file.
 namespace
 {
-    CPageCharacterSelect g_PageCharacterSelect;
+    CPageCharacterSelect s_PageCharacterSelect;
 
-    char const g_CharacterTableKey[] = "CharacterTable"; // also the widget name
+    char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the widget name
 
     // The column captions.
-    unsigned const g_ColumnHeaderIDs[5] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
+    unsigned const COLUMN_HEADER_IDS[5] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
     // The header cells' tool tips.
-    unsigned const g_ColumnHeaderTipIDs[5] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
+    unsigned const COLUMN_HEADER_TIP_IDS[5] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
     // The column edges Create writes when the registry has none.
-    float const g_DefaultColumnEdges[5] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
+    float const DEFAULT_COLUMN_EDGES[5] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
 
     // -----------------------------------------------------------------------------------------
@@ -139,10 +139,10 @@ namespace
     typedef int(__cdecl* CharacterCompareFn)(void const*, void const*);
 
     // Used while m_Ascending[m_SortColumn] is set.
-    CharacterCompareFn const g_AscendingCompare[5] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
+    CharacterCompareFn const ASCENDING_COMPARE[5] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
                                                     CompareShipUp, CompareSystemUp};
     // Used while it is clear.
-    CharacterCompareFn const g_DescendingCompare[5] = {CompareNameDown, CompareRankDown,
+    CharacterCompareFn const DESCENDING_COMPARE[5] = {CompareNameDown, CompareRankDown,
                                                      CompareMoneyDown, CompareShipDown,
                                                      CompareSystemDown};
 
@@ -252,7 +252,7 @@ bool CPageCharacterSelect::SaveEdges()
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
-    if (keys.Create(g_CharacterTableKey, KEY_READ | KEY_WRITE) == nullptr)
+    if (keys.Create(CHARACTER_TABLE_KEY, KEY_READ | KEY_WRITE) == nullptr)
         return false;
     if (m_Edges.SaveToRegistry(&keys))
         saved = true;
@@ -295,7 +295,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    m_CharacterTable = static_cast<CUIFastTable*>(FindWidget(g_CharacterTableKey));
+    m_CharacterTable = static_cast<CUIFastTable*>(FindWidget(CHARACTER_TABLE_KEY));
     m_CharacterScroll = static_cast<CUIScroll*>(FindWidget("CharacterScroll"));
     m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
     m_NewCharacter = static_cast<CUITextMsgButton*>(FindWidget("NewCharacter"));
@@ -323,12 +323,12 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     for (unsigned column = 0; column < 5; ++column)
     {
         RdlClear(m_ColumnHeaders[column]);
-        LoadIDsIntoRdl(g_ColumnHeaderIDs[column], m_ColumnHeaders[column]);
+        LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
         RdlRemoveLastParagraph(m_ColumnHeaders[column]);
         m_Ascending[column] = 1;
         ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
         if (tip != nullptr)
-            tip->IDsAlt = g_ColumnHeaderTipIDs[column];
+            tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
     }
 
     // In the original's order.
@@ -371,7 +371,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         RegKeyStack keys;
         if (keys.Open(g_FreelancerRegKey, 0x20019) != nullptr &&
-            keys.Open(g_CharacterTableKey, 0x20019) != nullptr)
+            keys.Open(CHARACTER_TABLE_KEY, 0x20019) != nullptr)
         {
             if (m_Edges.LoadFromRegistry(&keys))
                 loaded = true;
@@ -386,7 +386,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_CharacterTable->GetEdges(&m_Edges);
         float* const cols = m_Edges.Cols.data();
         for (int index = 0; index < 5; ++index)
-            cols[index] = g_DefaultColumnEdges[index];
+            cols[index] = DEFAULT_COLUMN_EDGES[index];
     }
     m_CharacterTable->SetEdges(&m_Edges);
 
@@ -563,8 +563,8 @@ void CPageCharacterSelect::RebuildTable()
     if (characterCount != 0)
     {
         CharacterCompareFn const compare = m_Ascending[m_SortColumn] != 0
-                                              ? g_AscendingCompare[m_SortColumn]
-                                              : g_DescendingCompare[m_SortColumn];
+                                              ? ASCENDING_COMPARE[m_SortColumn]
+                                              : DESCENDING_COMPARE[m_SortColumn];
         qsort(characters.data(), (size_t)characterCount,
               sizeof(CharacterSet::CharacterInfo*), compare);
     }
@@ -1120,5 +1120,5 @@ void CPageCharacterSelect::BeginLeave()
 
 CPageCharacterSelect& GetPageCharacterSelect()
 {
-    return g_PageCharacterSelect;
+    return s_PageCharacterSelect;
 }

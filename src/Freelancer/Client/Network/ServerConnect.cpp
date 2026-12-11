@@ -34,9 +34,9 @@ char g_LocalServerDll[32] = "Server.dll";
 // Types and helpers local to this file.
 namespace
 {
-    HMODULE g_ServerModule = nullptr;
-    IServer* g_LoadedServer = nullptr;
-    IChatServer* g_LoadedChatServer = nullptr;
+    HMODULE s_ServerModule = nullptr;
+    IServer* s_LoadedServer = nullptr;
+    IChatServer* s_LoadedChatServer = nullptr;
 
     typedef IServer*(__cdecl* GetServerInterfaceFn)();
     typedef IChatServer*(__cdecl* GetChatServerInterfaceFn)();
@@ -53,43 +53,43 @@ namespace
 // Retail: 0x005b6f40
 IServer* LoadServerModule(char const* dllName)
 {
-    g_ServerModule = LoadLibraryA(dllName);
-    if (g_ServerModule == nullptr)
+    s_ServerModule = LoadLibraryA(dllName);
+    if (s_ServerModule == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
               "E:\\FL\\Scratch\\Source\\network\\ServerConnect.cpp", 0x1f, dllName);
-        return g_LoadedServer;
+        return s_LoadedServer;
     }
-    g_LoadedServer = reinterpret_cast<GetServerInterfaceFn>(
-        GetProcAddress(g_ServerModule, "GetServerInterface"))();
-    g_LoadedChatServer = reinterpret_cast<GetChatServerInterfaceFn>(
-        GetProcAddress(g_ServerModule, "GetChatServerInterface"))();
-    return g_LoadedServer;
+    s_LoadedServer = reinterpret_cast<GetServerInterfaceFn>(
+        GetProcAddress(s_ServerModule, "GetServerInterface"))();
+    s_LoadedChatServer = reinterpret_cast<GetChatServerInterfaceFn>(
+        GetProcAddress(s_ServerModule, "GetChatServerInterface"))();
+    return s_LoadedServer;
 }
 
 // Retail: 0x005b6fb0
 IServer* GetLoadedServer()
 {
-    return g_LoadedServer;
+    return s_LoadedServer;
 }
 
 // Retail: 0x005b6fc0
 IChatServer* GetLoadedChatServer()
 {
-    return g_LoadedChatServer;
+    return s_LoadedChatServer;
 }
 
 // The original takes an argument that it does not read.
 // Retail: 0x005b6fd0
 void FreeServerModule()
 {
-    if (g_ServerModule == nullptr)
+    if (s_ServerModule == nullptr)
         return;
 
-    FreeLibrary(g_ServerModule);
-    g_ServerModule = nullptr;
-    g_LoadedChatServer = nullptr;
-    g_LoadedServer = nullptr;
+    FreeLibrary(s_ServerModule);
+    s_ServerModule = nullptr;
+    s_LoadedChatServer = nullptr;
+    s_LoadedServer = nullptr;
 }
 
 // StartServer runs it first; ConnectToServer and LoginToServer run it on failure.

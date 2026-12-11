@@ -20,10 +20,10 @@ namespace
 {
 	// The open system chat windows by system id. The original compares the keys signed, so
 	// the key type is int.
-	std::map<int, CChatSystemDlg*> g_ChatSystemDialogs;
+	std::map<int, CChatSystemDlg*> s_ChatSystemDialogs;
 
 	// The encoded outgoing message.
-	char g_ChatSystemBuffer[0x800];
+	char s_ChatSystemBuffer[0x800];
 
 	// The shared chat-id header's "system" id: the target of every message this dialog
 	// submits; the sender is a zero id built on the stack.
@@ -49,7 +49,7 @@ CChatSystemDlg::~CChatSystemDlg()
 {
 	if (m_SystemID != 0xffffffff)
 	{
-		g_ChatSystemDialogs.erase((int)m_SystemID);
+		s_ChatSystemDialogs.erase((int)m_SystemID);
 	}
 }
 
@@ -69,8 +69,8 @@ END_MESSAGE_MAP()
 // Retail: 0x00416620
 CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 {
-	std::map<int, CChatSystemDlg*>::iterator it = g_ChatSystemDialogs.find((int)systemID);
-	if (it == g_ChatSystemDialogs.end())
+	std::map<int, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find((int)systemID);
+	if (it == s_ChatSystemDialogs.end())
 	{
 		return nullptr;
 	}
@@ -83,7 +83,7 @@ BOOL CChatSystemDlg::OnInitDialog()
 	CDialog::OnInitDialog();
 	::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
 	::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
-	g_ChatSystemDialogs[(int)m_SystemID] = this;
+	s_ChatSystemDialogs[(int)m_SystemID] = this;
 	wchar_t title[TITLE_CHARS];
 	GetSystemName(m_SystemID, title, TITLE_CHARS);
 	SetRichEditText(m_TitleEdit.m_hWnd, title);
@@ -137,10 +137,10 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
-			if (writer.WriteBuffer(rdl, g_ChatSystemBuffer, sizeof(g_ChatSystemBuffer), size))
+			if (writer.WriteBuffer(rdl, s_ChatSystemBuffer, sizeof(s_ChatSystemBuffer), size))
 			{
 				const ChatID sender(0);
-				g_Server.SubmitChat(sender, size, g_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
+				g_Server.SubmitChat(sender, size, s_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();
@@ -157,8 +157,8 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 // Retail: 0x00416670
 void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
 {
-	std::map<int, CChatSystemDlg*>::iterator it = g_ChatSystemDialogs.find(systemID);
-	if (it == g_ChatSystemDialogs.end() || it->second == nullptr)
+	std::map<int, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find(systemID);
+	if (it == s_ChatSystemDialogs.end() || it->second == nullptr)
 	{
 		return;
 	}

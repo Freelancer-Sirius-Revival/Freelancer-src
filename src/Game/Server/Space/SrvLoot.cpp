@@ -27,11 +27,9 @@
 namespace
 {
 // The source path every FDUMP of the original's Loot.cpp passes.
-char const g_LootCppPath[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
+char const LOOT_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
 } // namespace
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf2440
 bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
@@ -79,8 +77,6 @@ bool CSrvLoot::Find(unsigned int const& id)
     return false;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf24c0
 bool CSrvLoot::Update(float dt)
 {
@@ -142,8 +138,6 @@ bool CSrvLoot::Update(float dt)
     return !IsDestroyed();
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf2660
 bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
@@ -171,8 +165,6 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf2750
 void CSrvLoot::ApplyDamageList(DamageList& damage)
 {
@@ -186,7 +178,7 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
-              g_LootCppPath, 0xa1, id, archName, causeName);
+              LOOT_CPP_PATH, 0xa1, id, archName, causeName);
     }
 
     SetInDamageCallback(true);
@@ -225,8 +217,6 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     SetInDamageCallback(false);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf2910
 bool CSrvLoot::UpdateDecay(float dt)
 {
@@ -269,8 +259,6 @@ bool CSrvLoot::UpdateDecay(float dt)
     return true;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf2b10
 void CSrvLoot::ExplodeOnDestroy()
 {

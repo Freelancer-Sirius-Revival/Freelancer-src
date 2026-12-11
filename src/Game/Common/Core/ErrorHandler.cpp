@@ -116,12 +116,12 @@ namespace
         return e->Active;
     }
 
-    LogEntry* g_ErrorLogListHead = nullptr;
-    LogEntry* g_ErrorLogListTail = nullptr;
+    LogEntry* s_ErrorLogListHead = nullptr;
+    LogEntry* s_ErrorLogListTail = nullptr;
     void(__cdecl* g_PreviousFdump)(int, char const*, ...) = nullptr;
     // FdumpHook counts warnings and errors; Activate zeroes both. Nothing reads them back.
-    int g_FdumpWarningCount = 0;
-    int g_FdumpErrorCount = 0;
+    int s_FdumpWarningCount = 0;
+    int s_FdumpErrorCount = 0;
 
     // The default assert handler: g_ErrorAssertHandler is statically initialised to it and
     // Activate() leaves it installed when given a null handler.
@@ -159,27 +159,27 @@ namespace ErrorHandler
         // both head and tail either way.
         if (!e->Window)
         {
-            e->Next = g_ErrorLogListHead;
-            if (g_ErrorLogListTail != nullptr)
+            e->Next = s_ErrorLogListHead;
+            if (s_ErrorLogListTail != nullptr)
             {
-                g_ErrorLogListHead = e;
+                s_ErrorLogListHead = e;
                 return e;
             }
         }
-        else if (g_ErrorLogListTail != nullptr)
+        else if (s_ErrorLogListTail != nullptr)
         {
-            g_ErrorLogListTail->Next = e;
+            s_ErrorLogListTail->Next = e;
         }
-        if (g_ErrorLogListTail == nullptr)
-            g_ErrorLogListHead = e;
-        g_ErrorLogListTail = e;
+        if (s_ErrorLogListTail == nullptr)
+            s_ErrorLogListHead = e;
+        s_ErrorLogListTail = e;
         return e;
     }
 
     // Retail: 0x0630b460
     void __cdecl LogEnable(int logID)
     {
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (logID == -1 || e->LogID == logID)
             {
@@ -192,7 +192,7 @@ namespace ErrorHandler
     // Retail: 0x0630b4b0
     void __cdecl LogDisable(int logID)
     {
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (logID == -1 || e->LogID == logID)
             {
@@ -206,7 +206,7 @@ namespace ErrorHandler
     bool __cdecl IsLogEnabled(int logID)
     {
         // No -1 wildcard here, unlike LogEnable/LogDisable.
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (e->LogID == logID)
                 return LogEntryRefreshActive(e);
@@ -224,7 +224,7 @@ namespace ErrorHandler
         char buffer[0x400];
         buffer[0] = '\0';
 
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (logID != -1 && e->LogID != logID)
                 continue;
@@ -266,7 +266,7 @@ namespace ErrorHandler
         g_Fdump = g_PreviousFdump;
         g_PreviousFdump = nullptr;
 
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+        for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (e->LogID == 0x52)
             {
@@ -275,15 +275,15 @@ namespace ErrorHandler
             }
         }
 
-        LogEntry* e = g_ErrorLogListHead;
+        LogEntry* e = s_ErrorLogListHead;
         while (e != nullptr)
         {
             LogEntry* nextEntry = e->Next;
             delete e;
             e = nextEntry;
         }
-        g_ErrorLogListHead = nullptr;
-        g_ErrorLogListTail = nullptr;
+        s_ErrorLogListHead = nullptr;
+        s_ErrorLogListTail = nullptr;
     }
 
     // Helpers local to this file.
@@ -300,12 +300,12 @@ namespace ErrorHandler
             if (severityBits <= 2)
             {
                 if (severity == 2)
-                    ++g_FdumpWarningCount;
+                    ++s_FdumpWarningCount;
                 if (severity == 1)
-                    ++g_FdumpErrorCount;
+                    ++s_FdumpErrorCount;
             }
 
-            for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
+            for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
             {
                 // The LogID route (flags >> 4, unless -1) and the unsigned severity limit.
                 if (!e->Active)
@@ -403,8 +403,8 @@ namespace ErrorHandler
         g_Fdump = &FdumpHook;
         if (assertHandler != nullptr)
             g_ErrorAssertHandler = assertHandler;
-        g_FdumpWarningCount = 0;
-        g_FdumpErrorCount = 0;
+        s_FdumpWarningCount = 0;
+        s_FdumpErrorCount = 0;
 
         ReadErrorLogs(iniPath);
     }

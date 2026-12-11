@@ -16,19 +16,19 @@
 namespace
 {
     // Formats of the leaf serialisers.
-    const wchar_t g_FormatStrEmpty[] = L"%hs=\"%ls\" />";
-    const wchar_t g_FormatIntOpen[] = L"%hs=\"%d\" >";
-    const wchar_t g_FormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";
-    const wchar_t g_FormatIntEmpty[] = L"%hs=\"%d\" />";
+    const wchar_t FORMAT_STR_EMPTY[] = L"%hs=\"%ls\" />";
+    const wchar_t FORMAT_INT_OPEN[] = L"%hs=\"%d\" >";
+    const wchar_t FORMAT_INT_STR_OPEN[] = L"%hs=\"%d\" %hs=\"%ls\" >";
+    const wchar_t FORMAT_INT_EMPTY[] = L"%hs=\"%d\" />";
 
     // Element names.
-    const char g_ElementConnect[] = "Connect";
-    const char g_ElementConnectRes[] = "ConnectRes";
-    const char g_ElementConInfo[] = "ConInfo";
-    const char g_ElementConInfoRes[] = "ConInfoRes";
-    const char g_ElementConnectEv[] = "ConnectEv";
-    const char g_ElementDisconnectEv[] = "DisconnectEv";
-    const char g_ElementConnectFailedEv[] = "ConnectFailedEv";
+    const char ELEMENT_CONNECT[] = "Connect";
+    const char ELEMENT_CONNECT_RES[] = "ConnectRes";
+    const char ELEMENT_CON_INFO[] = "ConInfo";
+    const char ELEMENT_CON_INFO_RES[] = "ConInfoRes";
+    const char ELEMENT_CONNECT_EV[] = "ConnectEv";
+    const char ELEMENT_DISCONNECT_EV[] = "DisconnectEv";
+    const char ELEMENT_CONNECT_FAILED_EV[] = "ConnectFailedEv";
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
 {
     wchar_t* escaped = nullptr;
     int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, g_ElementConnect, maxChars, &written);
+    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_CONNECT, maxChars, &written);
     if (result >= 0)
     {
         const int total = written;
@@ -112,7 +112,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
         result = GunXMLEscape(m_ProtoVer, &escaped);
         if (result >= 0)
         {
-            result = GunXMLPrintf(buffer, maxChars, &written, g_FormatStrEmpty, g_GunAttr_ProtoVer, escaped);
+            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_STR_EMPTY, g_GunAttr_ProtoVer, escaped);
             if (result >= 0)
                 *length = total + written;
         }
@@ -246,7 +246,7 @@ HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* 
 {
     wchar_t* escaped = nullptr;
     int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, g_ElementConInfo, maxChars, &written);
+    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_CON_INFO, maxChars, &written);
     if (result >= 0)
     {
         int total = written;
@@ -255,7 +255,7 @@ HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* 
         result = GunXMLEscape(m_AppGUID, &escaped);
         if (result < 0)
             goto Done;
-        result = GunXMLPrintf(buffer, maxChars, &written, g_FormatIntStrOpen, g_GunAttr_Locale, m_Locale,
+        result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_STR_OPEN, g_GunAttr_Locale, m_Locale,
                               g_GunAttr_AppGUID, escaped);
         if (result < 0)
             goto Done;
@@ -274,7 +274,7 @@ HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* 
         buffer += written;
         maxChars -= written;
         total += written;
-        result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, g_ElementConInfo);
+        result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_CON_INFO);
         if (result < 0)
             goto Done;
         *length = total + written;
@@ -368,13 +368,13 @@ Failed:
 HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementConnectRes, maxChars, &written);
+    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_CONNECT_RES, maxChars, &written);
     if (result < 0)
         return result;
     int total = written;
     maxChars -= written;
     buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatIntOpen, g_GunAttr_Random, m_Random);
+    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_OPEN, g_GunAttr_Random, m_Random);
     if (result < 0)
         return result;
     buffer += written;
@@ -386,7 +386,7 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, in
     maxChars -= written;
     buffer += written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, g_ElementConnectRes);
+    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_CONNECT_RES);
     if (result < 0)
         return result;
     *length = total + written;
@@ -454,12 +454,12 @@ HRESULT __stdcall CGunConInfoResMsg::Parse()
 HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementConInfoRes, maxChars, &written);
+    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_CON_INFO_RES, maxChars, &written);
     if (result < 0)
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatIntEmpty, g_GunAttr_Time, m_Time);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, g_GunAttr_Time, m_Time);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -527,12 +527,12 @@ HRESULT __stdcall CGunConnectEvMsg::Parse()
 HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteEventOpenTag(buffer, g_ElementConnectEv, maxChars, &written);
+    HRESULT result = WriteEventOpenTag(buffer, ELEMENT_CONNECT_EV, maxChars, &written);
     if (result < 0)
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatIntEmpty, g_GunAttr_Time, m_Time);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, g_GunAttr_Time, m_Time);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -579,7 +579,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Parse()
 HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteEventOpenTag(buffer, g_ElementDisconnectEv, maxChars, &written);
+    HRESULT result = WriteEventOpenTag(buffer, ELEMENT_DISCONNECT_EV, maxChars, &written);
     if (result < 0)
         return result;
     const int total = written;
@@ -631,7 +631,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Parse()
 HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteEventOpenTag(buffer, g_ElementConnectFailedEv, maxChars, &written);
+    HRESULT result = WriteEventOpenTag(buffer, ELEMENT_CONNECT_FAILED_EV, maxChars, &written);
     if (result < 0)
         return result;
     const int total = written;

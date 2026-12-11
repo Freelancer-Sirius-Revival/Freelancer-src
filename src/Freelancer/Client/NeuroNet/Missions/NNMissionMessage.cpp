@@ -51,24 +51,24 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned g_NNMissionMessageGood = 0;      // the scanned good (KIND_SCAN_NOTICE)
-    unsigned g_NNMissionMessageScanner = 0;   // the scanning object's id
+    unsigned s_NNMissionMessageGood = 0;      // the scanned good (KIND_SCAN_NOTICE)
+    unsigned s_NNMissionMessageScanner = 0;   // the scanning object's id
     // KIND_POP_UP: the POP_UP_BUTTON_* bits (yes, no, later, ok).
-    unsigned g_NNMissionMessageButtons = 0;
-    int g_NNMissionMessageKind = 0;           // KIND_SCAN_NOTICE or KIND_POP_UP, read by Create
+    unsigned s_NNMissionMessageButtons = 0;
+    int s_NNMissionMessageKind = 0;           // KIND_SCAN_NOTICE or KIND_POP_UP, read by Create
 
     // KIND_POP_UP's title.
-    FmtStr g_NNMissionMessageTitle;
+    FmtStr s_NNMissionMessageTitle;
     // The text.
-    FmtStr g_NNMissionMessageText;
+    FmtStr s_NNMissionMessageText;
 
     int const KIND_SCAN_NOTICE = 4;
     int const KIND_POP_UP = 6;
 
-    char const g_FrameMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const g_SelectSound[] = "ui_select_item";
-    char const g_ButtonTextStyle[] = "ButtonText";
+    char const FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const SELECT_SOUND[] = "ui_select_item";
+    char const BUTTON_TEXT_STYLE[] = "ButtonText";
 
     // The time the scan notice stays up; a gone or hostile scanner sets its elapsed time to it.
     float s_ScanNoticeSeconds = 20.0f;
@@ -102,8 +102,8 @@ CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage
 // Retail: 0x0048a180
 void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
 {
-    g_NNMissionMessageScanner = scannerID;
-    g_NNMissionMessageGood = goodID;
+    s_NNMissionMessageScanner = scannerID;
+    s_NNMissionMessageGood = goodID;
 
     FmtStr notice;
     int count = 0;
@@ -120,9 +120,9 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
         }
     }
 
-    // The good goes in by reference to g_NNMissionMessageGood itself.
+    // The good goes in by reference to s_NNMissionMessageGood itself.
     notice.BeginMadLib(0x51e);
-    notice.AppendGood(g_NNMissionMessageGood);
+    notice.AppendGood(s_NNMissionMessageGood);
     notice.AppendString(0x3ca);
     notice.AppendInt((unsigned)count);
     notice.AppendString(0x3cb);
@@ -130,21 +130,21 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
 
     NNMissionMessageDestroy();
 
-    g_NNMissionMessageText = notice;
-    g_NNMissionMessageKind = KIND_SCAN_NOTICE;
+    s_NNMissionMessageText = notice;
+    s_NNMissionMessageKind = KIND_SCAN_NOTICE;
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
 // Retail: 0x0048a380
 void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons)
 {
-    g_NNMissionMessageTitle = *title;
-    g_NNMissionMessageButtons = buttons;
+    s_NNMissionMessageTitle = *title;
+    s_NNMissionMessageButtons = buttons;
     if (g_NNMainButton != nullptr)
         g_NNMainButton->ResetPanel();
     NNMissionMessageDestroy();
-    g_NNMissionMessageText = *text;
-    g_NNMissionMessageKind = KIND_POP_UP;
+    s_NNMissionMessageText = *text;
+    s_NNMissionMessageKind = KIND_POP_UP;
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
@@ -190,8 +190,8 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 {
     (void)newParent;
 
-    m_Kind = g_NNMissionMessageKind;
-    SetMesh(g_FrameMesh, 0);
+    m_Kind = s_NNMissionMessageKind;
+    SetMesh(FRAME_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
@@ -216,7 +216,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     Vector const closeExtents = {0.018f, 0.018f, 0.0f};
     if (m_Kind != KIND_POP_UP)
     {
-        m_CloseButton = CreateButtonControl("MissionCloseButton", g_CloseMesh, nullptr, g_SelectSound,
+        m_CloseButton = CreateButtonControl("MissionCloseButton", CLOSE_MESH, nullptr, SELECT_SOUND,
                                           nullptr, &closePosition, nullptr, &closeExtents, 0, 0, 0,
                                           0, IDS_TIP_CLOSE, 0, 0);
     }
@@ -239,49 +239,49 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     if (m_Kind == KIND_POP_UP)
     {
         // The server's title, upper-cased.
-        g_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+        s_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
-        if ((g_NNMissionMessageButtons & POP_UP_BUTTON_YES) != 0)
+        if ((s_NNMissionMessageButtons & POP_UP_BUTTON_YES) != 0)
         {
             Vector const yesPosition = {-0.23f, -0.209f, 0.0f};
-            m_YesButton = CreateWireButtonControl("MMYesButton", g_SelectSound, &yesPosition,
+            m_YesButton = CreateWireButtonControl("MMYesButton", SELECT_SOUND, &yesPosition,
                                                 &answerExtents, 0, 0, IDS_TIP_MISSION_OFFER_ACCEPT, 0, 0);
             Vector const captionPosition = {-0.33f, -0.187f, 0.0f};
-            CreateTextControl("MMYesText", g_ButtonTextStyle, &captionPosition, nullptr,
+            CreateTextControl("MMYesText", BUTTON_TEXT_STYLE, &captionPosition, nullptr,
                               0.198f, captionHeight, captionArg6, IDS_YES, FONT_ALIGN_CENTER, 0, 1);
         }
-        if ((g_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
+        if ((s_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
         {
             Vector const noPosition = {0.0f, -0.209f, 0.0f};
-            m_NoButton = CreateWireButtonControl("MMNoButton", g_SelectSound, &noPosition, &answerExtents,
+            m_NoButton = CreateWireButtonControl("MMNoButton", SELECT_SOUND, &noPosition, &answerExtents,
                                                0, 0, IDS_TIP_MISSION_OFFER_DECLINE, 0, 0);
             Vector const captionPosition = {-0.098f, -0.187f, 0.0f};
-            CreateTextControl("MMNoText", g_ButtonTextStyle, &captionPosition, nullptr,
+            CreateTextControl("MMNoText", BUTTON_TEXT_STYLE, &captionPosition, nullptr,
                               0.198f, captionHeight, captionArg6, IDS_NO, FONT_ALIGN_CENTER, 0, 1);
         }
-        if ((g_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
+        if ((s_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
         {
             Vector const laterPosition = {0.23f, -0.209f, 0.0f};
-            m_LaterButton = CreateWireButtonControl("MMLaterButton", g_SelectSound, &laterPosition,
+            m_LaterButton = CreateWireButtonControl("MMLaterButton", SELECT_SOUND, &laterPosition,
                                                   &answerExtents, 0, 0, IDS_TIP_MISSION_OFFER_POSTPONE, 0, 0);
             Vector const captionPosition = {0.132f, -0.187f, 0.0f};
-            CreateTextControl("MMLaterText", g_ButtonTextStyle, &captionPosition, nullptr,
+            CreateTextControl("MMLaterText", BUTTON_TEXT_STYLE, &captionPosition, nullptr,
                               0.198f, captionHeight, captionArg6, IDS_LATER, FONT_ALIGN_CENTER, 0,
                               1);
         }
         // Ok comes with the close box after all.
-        if ((g_NNMissionMessageButtons & POP_UP_BUTTON_CLOSE) != 0)
+        if ((s_NNMissionMessageButtons & POP_UP_BUTTON_CLOSE) != 0)
         {
-            m_CloseButton = CreateButtonControl("MissionCloseButton", g_CloseMesh, nullptr,
-                                              g_SelectSound, nullptr, &closePosition, nullptr,
+            m_CloseButton = CreateButtonControl("MissionCloseButton", CLOSE_MESH, nullptr,
+                                              SELECT_SOUND, nullptr, &closePosition, nullptr,
                                               &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
             Vector const okPosition = {-0.012f, -0.209f, 0.0f};
-            m_OkButton = CreateWireButtonControl("MMOkButton", g_SelectSound, &okPosition, &answerExtents,
+            m_OkButton = CreateWireButtonControl("MMOkButton", SELECT_SOUND, &okPosition, &answerExtents,
                                                0, 0, 0, 0, 0);
             Vector const captionPosition = {-0.109f, -0.187f, 0.0f};
-            CreateTextControl("MMOkText", g_ButtonTextStyle, &captionPosition, nullptr,
+            CreateTextControl("MMOkText", BUTTON_TEXT_STYLE, &captionPosition, nullptr,
                               0.195f, captionHeight, captionArg6, IDS_OK, FONT_ALIGN_CENTER, 0, 1);
         }
     }
@@ -290,23 +290,23 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     {
         Vector const extents = {0.133f, 0.026f, 0.0f};
         Vector const dropPosition = {-0.184f, -0.209f, 0.0f};
-        m_DropCargoButton = CreateWireButtonControl("DropCargoButton", g_SelectSound, &dropPosition,
+        m_DropCargoButton = CreateWireButtonControl("DropCargoButton", SELECT_SOUND, &dropPosition,
                                                   &extents, 0, 0, IDS_TIP_DROP_THE_REQUESTED_CARGO, 0, 0);
         Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
-        m_DropCargoText = CreateTextControl("DropCargoText", g_ButtonTextStyle, &dropTextPosition,
+        m_DropCargoText = CreateTextControl("DropCargoText", BUTTON_TEXT_STYLE, &dropTextPosition,
                                           nullptr, 0.26f, captionHeight,
                                           captionArg6, IDS_DROP_CARGO, FONT_ALIGN_CENTER, 0, 1);
         Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
-        m_CancelButton = CreateWireButtonControl("DCCancelButton", g_SelectSound, &cancelPosition,
+        m_CancelButton = CreateWireButtonControl("DCCancelButton", SELECT_SOUND, &cancelPosition,
                                                &extents, 0, 0, IDS_TIP_DONT_DROP_REQUESTED_CARGO, 0, 0);
         Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
-        m_CancelText = CreateTextControl("DCCancelText", g_ButtonTextStyle, &cancelTextPosition,
+        m_CancelText = CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition,
                                        nullptr, 0.26f, captionHeight,
                                        captionArg6, IDS_CANCEL, FONT_ALIGN_CENTER, 0, 1);
 
         // A scanner that is still there and ship-class (CObject::CLASS_SIMPLE) gives its pilot
         // name as the title.
-        CClientGameobj* const scanner = ClientObjDB_FindObject(g_NNMissionMessageScanner, 0);
+        CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
         if (scanner != nullptr)
         {
             CBase const* const base = scanner;
@@ -340,7 +340,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                              0.37f, &textOffset, true);
 
     // The list takes a clone of the body style node.
-    g_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+    s_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
     {
         CStyleNode const style(TEXT_STYLE_BODY);
@@ -353,7 +353,6 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     m_Text->ClearContent();
     m_Text->AppendContent(body);
 
-    // (0, 0.076, -1.288)
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);
 
@@ -387,7 +386,7 @@ void CNNMissionMessage::Update()
     if (m_Kind != KIND_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
-    CClientGameobj* const scanner = ClientObjDB_FindObject(g_NNMissionMessageScanner, 0);
+    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
     bool scannerOk = false;
     if (scanner != nullptr && player != nullptr)
     {
@@ -429,7 +428,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (clicked == m_DropCargoButton)
     {
         // Jettison all of the player's first non-mission, unmounted item of the scanned good.
-        unsigned const arch = Good2Arch(g_NNMissionMessageGood);
+        unsigned const arch = Good2Arch(s_NNMissionMessageGood);
         if (arch != 0)
         {
             EquipDesc* const desc = FindPlayerNonMissionEquip(arch);
@@ -462,9 +461,9 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (clicked == m_CloseButton || clicked == m_OkButton)
     {
-        // The kind is read from g_NNMissionMessageKind, not m_Kind. A pop-up answers "close"
+        // The kind is read from s_NNMissionMessageKind, not m_Kind. A pop-up answers "close"
         // (8); kinds 0 and 5 (no builder sets either) end the game loop.
-        int const currentKind = g_NNMissionMessageKind;
+        int const currentKind = s_NNMissionMessageKind;
         g_NNScreenUp = false;
         if (currentKind == KIND_POP_UP)
         {

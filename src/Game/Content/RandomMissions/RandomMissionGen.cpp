@@ -289,7 +289,7 @@ char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
 // Variables local to this file.
 namespace
 {
-    CRmAllGroupsEnumerator g_RmAllGroupsInstance;
+    CRmAllGroupsEnumerator s_RmAllGroupsInstance;
 } // namespace
 
 // =======================================================================================
@@ -1051,7 +1051,7 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
 // Variables local to this file.
 namespace
 {
-    CRandomMissionGenerator g_RandomMissionGeneratorInstance;
+    CRandomMissionGenerator s_RandomMissionGeneratorInstance;
 } // namespace
 
 // =======================================================================================
@@ -1687,12 +1687,12 @@ namespace
     };
 
     // The counter of the "Vignette_solar_%X" nicknames (both solar spawners).
-    unsigned int g_RmVignetteSolarCounter = 0;
+    unsigned int s_RmVignetteSolarCounter = 0;
     // The buffer both solar spawners format the nickname into.
-    char g_RmVignetteSolarName[0x20];
+    char s_RmVignetteSolarName[0x20];
 
     // The pilots of vignette solars.
-    char const* const g_RmSolarPilotNames[4] = {
+    char const* const RM_SOLAR_PILOT_NAMES[4] = {
         "pilot_rm_solar_easiest",
         "pilot_rm_solar_easy",
         "pilot_rm_solar_hard",
@@ -1816,20 +1816,20 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
 namespace
 {
     // The counter of the "Vignette_ship_%X" nicknames (BuildRmShips).
-    unsigned int g_RmVignetteShipCounter = 0;
+    unsigned int s_RmVignetteShipCounter = 0;
     // The buffer BuildRmShips formats the nickname into.
-    char g_RmVignetteShipName[0x20];
+    char s_RmVignetteShipName[0x20];
 
     // The source name of the error lines.
     char const RANDOM_MISSION_GEN_SOURCE[] = "RandomMissionGen.cpp";
     // The factions whose ship groups BuildRmShips has reported.
-    std::set<unsigned int> g_ReportedShipGroupFactions;
+    std::set<unsigned int> s_ReportedShipGroupFactions;
 
     // Logs once per faction why random missions cannot build its ship groups.
     void LogShipGroupFaction(int line, unsigned int faction, unsigned int formationID,
                              char const* problem)
     {
-        if (!g_ReportedShipGroupFactions.insert(faction).second)
+        if (!s_ReportedShipGroupFactions.insert(faction).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Faction 0x%08x (formation 0x%08x) %s; random missions with "
@@ -1928,9 +1928,9 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
             ship.TargetName = nullptr;
         }
 
-        std::sprintf(g_RmVignetteShipName, "Vignette_ship_%X", g_RmVignetteShipCounter);
-        ++g_RmVignetteShipCounter;
-        ship.Nickname = g_RmVignetteShipName;
+        std::sprintf(s_RmVignetteShipName, "Vignette_ship_%X", s_RmVignetteShipCounter);
+        ++s_RmVignetteShipCounter;
+        ship.Nickname = s_RmVignetteShipName;
         group->Ships.insert(group->Ships.end(), 1, ship);
     }
     return true;
@@ -1940,8 +1940,8 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 namespace
 {
     // The faction / mode pairs and the factions already reported by the two loot logs.
-    std::set<std::pair<unsigned int, int>> g_ReportedCriticalLoot;
-    std::set<unsigned int> g_ReportedBonusLoot;
+    std::set<std::pair<unsigned int, int>> s_ReportedCriticalLoot;
+    std::set<unsigned int> s_ReportedBonusLoot;
 
     // The VignetteCriticalLoot.ini "type" word of a critical loot mode.
     char const* CriticalLootModeName(int mode)
@@ -1962,7 +1962,7 @@ namespace
     // Logs a faction and mode with no [critical_loot], once per pair.
     void LogMissingCriticalLoot(unsigned int faction, int mode)
     {
-        if (!g_ReportedCriticalLoot.insert(std::make_pair(faction, mode)).second)
+        if (!s_ReportedCriticalLoot.insert(std::make_pair(faction, mode)).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: VignetteCriticalLoot.ini has no [critical_loot] for faction "
@@ -1973,7 +1973,7 @@ namespace
     // Logs a faction with no [RMBonusLoot] at the difficulty, once per faction.
     void LogMissingBonusLoot(unsigned int faction, float difficulty)
     {
-        if (!g_ReportedBonusLoot.insert(faction).second)
+        if (!s_ReportedBonusLoot.insert(faction).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: RMLootInfo.ini has no [RMBonusLoot] with a weight for "
@@ -2326,13 +2326,12 @@ namespace
                 {
                     RmSolarSpawn solar;
 
-                    std::sprintf(g_RmVignetteSolarName, "Vignette_solar_%X", g_RmVignetteSolarCounter);
-                    ++g_RmVignetteSolarCounter;
-                    unsigned int length =
-                        (unsigned int)std::strlen(g_RmVignetteSolarName);
+                    std::sprintf(s_RmVignetteSolarName, "Vignette_solar_%X", s_RmVignetteSolarCounter);
+                    ++s_RmVignetteSolarCounter;
+                    unsigned int length = (unsigned int)std::strlen(s_RmVignetteSolarName);
                     if (length > 0x2f)
                         length = 0x2f;
-                    std::memcpy(solar.Nickname.Data, g_RmVignetteSolarName, length);
+                    std::memcpy(solar.Nickname.Data, s_RmVignetteSolarName, length);
                     solar.Nickname.Data[length] = '\0';
                     solar.Nickname.Length = length;
 
@@ -2351,7 +2350,7 @@ namespace
                         fraction = fractionCap;
                     int const pilotIndex = (int)(
                         (double)arch->PilotChoices * fraction);
-                    unsigned int pilotID = CreateID(g_RmSolarPilotNames[pilotIndex]);
+                    unsigned int pilotID = CreateID(RM_SOLAR_PILOT_NAMES[pilotIndex]);
                     GetPilotPersonality(&pilotID, &solar.PilotPersonality);
 
                     solar.Attitude = -0.9f;

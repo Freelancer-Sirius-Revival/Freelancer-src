@@ -547,8 +547,7 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
 // Constants local to this file.
 namespace
 {
-    char const g_ObserverCppPath[] =
-        "E:\\FL\\Scratch\\Source\\Server\\space\\Observer.cpp";
+    char const OBSERVER_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Server\\space\\Observer.cpp";
 } // namespace
 
 // CREATESHIP. The odd one out: it does NOT consult ShouldBeVisible or set
@@ -570,7 +569,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 
     if (obj->IsDestroyed()) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Ship(%d) 'dead' before creation packet sent.",
-              g_ObserverCppPath, 0x19b, obj->GetID());
+              OBSERVER_CPP_PATH, 0x19b, obj->GetID());
         return;
     }
 
@@ -762,7 +761,7 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
 
     if (obj->IsDestroyed()) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: CounterMeasure(%d) 'dead' before creation packet sent.",
-              g_ObserverCppPath, 0x23c, obj->GetID());
+              OBSERVER_CPP_PATH, 0x23c, obj->GetID());
         return;
     }
 
@@ -799,7 +798,7 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
         // ERROR level, unlike the other three, as in the original.
         if (obj->IsDestroyed()) {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Loot(%d) 'dead' before creation packet sent.",
-                  g_ObserverCppPath, 0x256, obj->GetID());
+                  OBSERVER_CPP_PATH, 0x256, obj->GetID());
             return;
         }
 
@@ -858,7 +857,7 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
 
     if (obj->IsDestroyed()) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Mine(%d) 'dead' before creation packet sent.",
-              g_ObserverCppPath, 0x28a, obj->GetID());
+              OBSERVER_CPP_PATH, 0x28a, obj->GetID());
         return;
     }
 

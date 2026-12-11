@@ -98,7 +98,7 @@ namespace AlchemyImpl
 #pragma optimize("", on)
 
         // The class table, walked after the base table.
-        const NodePropertyRow g_MeshPropertyRows[] = {
+        const NodePropertyRow MESH_PROPERTY_ROWS[] = {
             {"MeshApp_MeshId", 0x0B7EE41CU, FX_PROP_INT, 0.0f, 0.0f},
             {"MeshApp_MeshName", 0x18DADCA8U, FX_PROP_NAME, 0.0f, 0.0f},
             {"MeshApp_UseParticleTransform", 0x001FC112U, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -280,7 +280,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_MeshPropertyRows, callback, context);
+        return WalkPropertyRows(MESH_PROPERTY_ROWS, callback, context);
     }
 
     // Always returns GR_OK. SpawnParticle forwards here.

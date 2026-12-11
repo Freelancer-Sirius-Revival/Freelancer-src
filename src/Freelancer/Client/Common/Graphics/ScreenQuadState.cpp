@@ -93,24 +93,24 @@ namespace
         ScreenQuadBatchNode* BeginBatch(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
     };
 
-    // The container of the current material key inside g_BatchMap (defined below, after the
+    // The container of the current material key inside s_BatchMap (defined below, after the
     // container destructor), or null.
-    ScreenQuadBatchContainer* g_ActiveContainer = nullptr;
+    ScreenQuadBatchContainer* s_ActiveContainer = nullptr;
 
-    // The material-list key ScreenQuadSetMaterialKey sets; a change nulls g_ActiveContainer.
-    unsigned long g_MaterialListKey = 0;
+    // The material-list key ScreenQuadSetMaterialKey sets; a change nulls s_ActiveContainer.
+    unsigned long s_MaterialListKey = 0;
     // The default key ScreenQuadResetDrawBatchCache and the end of ScreenQuadFlush restore.
-    unsigned long g_MaterialListKeyDefault = 0;
+    unsigned long s_MaterialListKeyDefault = 0;
 
     // The lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_ScreenQuadMath = nullptr;
+    CI3DMathEngine* s_ScreenQuadMath = nullptr;
 
 
     CI3DMathEngine* AcquireScreenQuadMath()
     {
-        if (g_ScreenQuadMath == nullptr)
-            g_ScreenQuadMath = Acquire3DMathEngine();
-        return g_ScreenQuadMath;
+        if (s_ScreenQuadMath == nullptr)
+            s_ScreenQuadMath = Acquire3DMathEngine();
+        return s_ScreenQuadMath;
     }
 
     // Every field zeroed, then RecordCount and RotVertCount zeroed again. No null check.
@@ -255,7 +255,7 @@ namespace
         }
     }
 
-    // The value of one g_BatchMap node. The original inserts a copy of a temporary;
+    // The value of one s_BatchMap node. The original inserts a copy of a temporary;
     // constructing the entry in place gives the same value. The original leaves the key words
     // of that temporary unset; every insert path overwrites them from g_ScreenQuadDefaultFrame
     // before they are read.
@@ -287,7 +287,7 @@ namespace
     };
 
     // The batch containers by material-list key.
-    std::map<unsigned long, ScreenQuadBatchEntry> g_BatchMap;
+    std::map<unsigned long, ScreenQuadBatchEntry> s_BatchMap;
 
 
     // The node goes to the live tail.
@@ -339,18 +339,18 @@ namespace
         return Current;
     }
 
-    // g_ActiveContainer, found or inserted.
+    // s_ActiveContainer, found or inserted.
     // Retail: 0x00402f40
     ScreenQuadBatchContainer* EnsureBatchContainer()
     {
-        if (g_ActiveContainer != nullptr)
-            return g_ActiveContainer;
+        if (s_ActiveContainer != nullptr)
+            return s_ActiveContainer;
 
         // An existing entry for the key is left untouched.
         std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const inserted =
-            g_BatchMap.try_emplace(g_MaterialListKey);
+            s_BatchMap.try_emplace(s_MaterialListKey);
         ScreenQuadBatchContainer* const c = &inserted.first->second.Container;
-        g_ActiveContainer = c;
+        s_ActiveContainer = c;
         if (!inserted.second)
             return c;
 
@@ -585,23 +585,23 @@ void ScreenQuadSetMaterialKey(unsigned long key)
 {
     // The previous key's container keeps its queued nodes in the map until a
     // flush names that key.
-    if (g_MaterialListKey != key)
+    if (s_MaterialListKey != key)
     {
-        g_MaterialListKey = key;
-        g_ActiveContainer = nullptr;
+        s_MaterialListKey = key;
+        s_ActiveContainer = nullptr;
     }
 }
 
 // Sole caller: the font shutdown. As in the original: with the default key already current,
-// g_ActiveContainer is left pointing into the freed node when it was set.
+// s_ActiveContainer is left pointing into the freed node when it was set.
 // Retail: 0x00402d50
 void ScreenQuadResetDrawBatchCache()
 {
-    g_BatchMap.clear();
-    if (g_MaterialListKey != g_MaterialListKeyDefault)
+    s_BatchMap.clear();
+    if (s_MaterialListKey != s_MaterialListKeyDefault)
     {
-        g_MaterialListKey = g_MaterialListKeyDefault;
-        g_ActiveContainer = nullptr;
+        s_MaterialListKey = s_MaterialListKeyDefault;
+        s_ActiveContainer = nullptr;
     }
 }
 
@@ -901,22 +901,21 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     {
         // The current container, created on demand; a new entry is given the default frame
         // through BeginBatch.
-        if (g_ActiveContainer == nullptr)
+        if (s_ActiveContainer == nullptr)
         {
             std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const
-                inserted = g_BatchMap.try_emplace(g_MaterialListKey);
-            g_ActiveContainer = &inserted.first->second.Container;
+                inserted = s_BatchMap.try_emplace(s_MaterialListKey);
+            s_ActiveContainer = &inserted.first->second.Container;
             if (inserted.second)
-                g_ActiveContainer->BeginBatch(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, true);
+                s_ActiveContainer->BeginBatch(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, true);
         }
-        FlushContainer(g_ActiveContainer);
+        FlushContainer(s_ActiveContainer);
     }
     else
     {
         // No entry -> nothing drawn.
-        std::map<unsigned long, ScreenQuadBatchEntry>::iterator const found =
-            g_BatchMap.find(key);
-        if (found != g_BatchMap.end())
+        std::map<unsigned long, ScreenQuadBatchEntry>::iterator const found = s_BatchMap.find(key);
+        if (found != s_BatchMap.end())
             FlushContainer(&found->second.Container);
     }
 
@@ -924,11 +923,11 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
-    // g_ActiveContainer is nulled only on a change.
-    if (g_MaterialListKey != g_MaterialListKeyDefault)
+    // s_ActiveContainer is nulled only on a change.
+    if (s_MaterialListKey != s_MaterialListKeyDefault)
     {
-        g_MaterialListKey = g_MaterialListKeyDefault;
-        g_ActiveContainer = nullptr;
+        s_MaterialListKey = s_MaterialListKeyDefault;
+        s_ActiveContainer = nullptr;
     }
 }
 

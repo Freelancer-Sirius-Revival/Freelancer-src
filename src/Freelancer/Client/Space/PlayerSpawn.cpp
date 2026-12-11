@@ -49,50 +49,50 @@ namespace
 {
     // Globals touched by the spawn and the space-connect prelude.
     // The ship archetype lives in Player.cpp.
-    static unsigned g_PlayerCharacterID = 0;
-    static unsigned g_PlayerConnectionID = 0;
-    static unsigned g_PlayerShipCharMirror = 0;
+    static unsigned s_PlayerCharacterID = 0;
+    static unsigned s_PlayerConnectionID = 0;
+    static unsigned s_PlayerShipCharMirror = 0;
     // The BaseWatcher on the player's Ship gameobj. SpawnPlayerShip points it at the gameobj it
     // builds; GetPlayerObjRW turns the watched pointer back into the IObjRW.
-    static BaseWatcher g_PlayerShipWatcher;
+    static BaseWatcher s_PlayerShipWatcher;
     // See PlayerSpawn.h. A byte, because the wait takes it by address.
-    static unsigned char g_PlayerLaunchAcknowledged = 0;
+    static unsigned char s_PlayerLaunchAcknowledged = 0;
 
     // The player's 99 waypoint records and the count.
     static const int MAX_PLAYER_WAYPOINTS = 0x63;
-    static PlayerWaypointRecord g_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
-    static int g_PlayerWaypointCount = 0;
+    static PlayerWaypointRecord s_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
+    static int s_PlayerWaypointCount = 0;
     // Read by GetPlayerWaypointTailTag, written only by RequestPlayerBestPath.
-    static unsigned g_PlayerWaypointTailTag = 0;
+    static unsigned s_PlayerWaypointTailTag = 0;
 
     // The multiplayer group mission-offer answer (PlayerSpawn.h).
-    static unsigned g_MissionOfferAnswered = 0;
-    static unsigned g_MissionOfferAcceptorID = 0;
-    static GFScriptSequence* g_MissionOfferSequence = nullptr;
+    static unsigned s_MissionOfferAnswered = 0;
+    static unsigned s_MissionOfferAcceptorID = 0;
+    static GFScriptSequence* s_MissionOfferSequence = nullptr;
 } // namespace
 
 // Retail: 0x004c4690
 int GetPlayerWaypointCount()
 {
-    return g_PlayerWaypointCount;
+    return s_PlayerWaypointCount;
 }
 
 // Retail: 0x004c46a0
 PlayerWaypointRecord* GetPlayerWaypoint(int index)
 {
     // Signed compares.
-    if (index < 0 || index >= g_PlayerWaypointCount)
+    if (index < 0 || index >= s_PlayerWaypointCount)
         return nullptr;
-    return &g_PlayerWaypoints[index];
+    return &s_PlayerWaypoints[index];
 }
 
 // Retail: 0x004c46c0
 void ResetPlayerWaypoints()
 {
     // Only a positive count is cleared and notified.
-    if (g_PlayerWaypointCount > 0)
+    if (s_PlayerWaypointCount > 0)
     {
-        g_PlayerWaypointCount = 0;
+        s_PlayerWaypointCount = 0;
         CHUD_Waypoint::OnPlayerWaypointsCleared();
     }
 }
@@ -100,11 +100,11 @@ void ResetPlayerWaypoints()
 // Retail: 0x004c46e0
 void RemovePlayerWaypoint(int index)
 {
-    if (index < 0 || index >= g_PlayerWaypointCount)
+    if (index < 0 || index >= s_PlayerWaypointCount)
         return;
-    --g_PlayerWaypointCount;
-    for (int slot = index; slot < g_PlayerWaypointCount; ++slot)
-        g_PlayerWaypoints[slot] = g_PlayerWaypoints[slot + 1];
+    --s_PlayerWaypointCount;
+    for (int slot = index; slot < s_PlayerWaypointCount; ++slot)
+        s_PlayerWaypoints[slot] = s_PlayerWaypoints[slot + 1];
 }
 
 // Retail: 0x004c4750
@@ -112,10 +112,10 @@ int GetPlayerWaypointMaxID()
 {
     // Signed compares.
     int maxID = 0;
-    for (int slot = 0; slot < g_PlayerWaypointCount; ++slot)
+    for (int slot = 0; slot < s_PlayerWaypointCount; ++slot)
     {
-        if (g_PlayerWaypoints[slot].AutoID > maxID)
-            maxID = g_PlayerWaypoints[slot].AutoID;
+        if (s_PlayerWaypoints[slot].AutoID > maxID)
+            maxID = s_PlayerWaypoints[slot].AutoID;
     }
     return maxID;
 }
@@ -123,7 +123,7 @@ int GetPlayerWaypointMaxID()
 // Retail: 0x004c4ea0
 unsigned GetPlayerWaypointTailTag()
 {
-    return g_PlayerWaypointTailTag;
+    return s_PlayerWaypointTailTag;
 }
 
 // Retail: 0x004c4eb0
@@ -133,7 +133,7 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, u
     // zero; so is the pad after NoPath, which the original leaves as stack garbage. The server
     // forwards the cookie, both positions and both system ids as the BestPathRequestMessage;
     // the cookie comes back in the reply header.
-    g_PlayerWaypointTailTag = tag;
+    s_PlayerWaypointTailTag = tag;
     BestPathRequest request;
     memset(&request, 0, sizeof(request));
     request.Header.ClientCookie = (unsigned)GetPlayerRepVibe();
@@ -149,53 +149,53 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, u
 // Retail: 0x004c55b0
 void ResetMissionOfferAnswer()
 {
-    g_MissionOfferAnswered = 0;
-    g_MissionOfferAcceptorID = 0;
-    g_MissionOfferSequence = nullptr;
+    s_MissionOfferAnswered = 0;
+    s_MissionOfferAcceptorID = 0;
+    s_MissionOfferSequence = nullptr;
 }
 
 void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID)
 {
     // IClientImpl::SendServerMiscObjUpdateMission (inline in the original).
-    g_MissionOfferAcceptorID = acceptorID;
-    g_MissionOfferAnswered = answered;
+    s_MissionOfferAcceptorID = acceptorID;
+    s_MissionOfferAnswered = answered;
 }
 
 unsigned GetMissionOfferAnswered()
 {
-    return g_MissionOfferAnswered;
+    return s_MissionOfferAnswered;
 }
 
 unsigned GetMissionOfferAcceptorID()
 {
-    return g_MissionOfferAcceptorID;
+    return s_MissionOfferAcceptorID;
 }
 
 GFScriptSequence* GetMissionOfferSequence()
 {
-    return g_MissionOfferSequence;
+    return s_MissionOfferSequence;
 }
 
 void SetMissionOfferSequence(GFScriptSequence* sequence)
 {
-    g_MissionOfferSequence = sequence;
+    s_MissionOfferSequence = sequence;
 }
 
 // Retail: 0x004c4780
 bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 {
     // Refused at MAX_PLAYER_WAYPOINTS records or once the largest AutoID reaches that number.
-    if (g_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
+    if (s_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
         return false;
     int const maxID = GetPlayerWaypointMaxID();
     if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
-    PlayerWaypointRecord& record = g_PlayerWaypoints[g_PlayerWaypointCount];
+    PlayerWaypointRecord& record = s_PlayerWaypoints[s_PlayerWaypointCount];
     record.Pos = pos;
     record.SystemID = systemID;
     record.ObjectID = objectID;
     record.AutoID = maxID + 1;
-    ++g_PlayerWaypointCount;
+    ++s_PlayerWaypointCount;
     return true;
 }
 
@@ -213,7 +213,7 @@ float GetPlayerShipHoldSize()
 
 unsigned GetPlayerCharacterID()
 {
-    return g_PlayerCharacterID;
+    return s_PlayerCharacterID;
 }
 
 // Variables local to this file.
@@ -222,32 +222,32 @@ namespace
     // The server's answer to IServer::RequestCreateShip and "an answer arrived". Written by
     // IClientImpl::SendServerRequestCreateShipResp; the space init clears both before the
     // request and waits on the second.
-    unsigned char g_PlayerCreateShipResult = 0;
-    unsigned char g_PlayerCreateShipAnswered = 0;
+    unsigned char s_PlayerCreateShipResult = 0;
+    unsigned char s_PlayerCreateShipAnswered = 0;
 } // namespace
 
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 {
-    // The only writer of g_PlayerCharacterID.
-    g_PlayerCreateShipAnswered = 1;
-    g_PlayerCreateShipResult = result;
-    g_PlayerCharacterID = characterID;
+    // The only writer of s_PlayerCharacterID.
+    s_PlayerCreateShipAnswered = 1;
+    s_PlayerCreateShipResult = result;
+    s_PlayerCharacterID = characterID;
 }
 
 void ClearPlayerCreateShipResponse()
 {
-    g_PlayerCreateShipAnswered = 0;
-    g_PlayerCreateShipResult = 0;
+    s_PlayerCreateShipAnswered = 0;
+    s_PlayerCreateShipResult = 0;
 }
 
 unsigned char* GetPlayerCreateShipAnsweredByte()
 {
-    return &g_PlayerCreateShipAnswered;
+    return &s_PlayerCreateShipAnswered;
 }
 
 unsigned char* GetPlayerLaunchAcknowledgedByte()
 {
-    return &g_PlayerLaunchAcknowledged;
+    return &s_PlayerLaunchAcknowledged;
 }
 
 // Retail: 0x00548eb0
@@ -257,39 +257,39 @@ bool IsPlayerShipID(unsigned id)
     {
         return false;
     }
-    return g_PlayerShipCharMirror == id;
+    return s_PlayerShipCharMirror == id;
 }
 
 unsigned GetPlayerShipID()
 {
-    return g_PlayerShipCharMirror;
+    return s_PlayerShipCharMirror;
 }
 
 unsigned GetPlayerConnectionID()
 {
-    return g_PlayerConnectionID;
+    return s_PlayerConnectionID;
 }
 
 void SetPlayerConnectionID(unsigned id)
 {
-    g_PlayerConnectionID = id;
+    s_PlayerConnectionID = id;
 }
 
 CWatchable* GetPlayerShipWatcher()
 {
-    return const_cast<CWatchable*>(g_PlayerShipWatcher.Target());
+    return const_cast<CWatchable*>(s_PlayerShipWatcher.Target());
 }
 
 void ClearPlayerShipWatcher()
 {
     // Inline in the SpaceApp ctor.
-    if (g_PlayerShipWatcher.Target() != nullptr)
-        g_PlayerShipWatcher.Set(nullptr);
+    if (s_PlayerShipWatcher.Target() != nullptr)
+        s_PlayerShipWatcher.Set(nullptr);
 }
 
 void SetPlayerLaunchAcknowledged(bool acknowledged)
 {
-    g_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
+    s_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
 }
 
 // Retail: 0x0054b520
@@ -313,9 +313,9 @@ CClientShipGameobj* SpawnPlayerShip()
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
 
-    parms.ID = g_PlayerCharacterID;
+    parms.ID = s_PlayerCharacterID;
     parms.ObjDB = GetClientObjDB();
-    parms.OwnerPlayer = g_PlayerConnectionID;
+    parms.OwnerPlayer = s_PlayerConnectionID;
 
     // The player's reputation vibe.
     parms.VibeID = (unsigned)GetPlayerRepVibe();
@@ -362,14 +362,14 @@ CClientShipGameobj* SpawnPlayerShip()
     if (!SinglePlayer())
         ship->EnableCollisionsR(true);
 
-    g_PlayerShipCharMirror = g_PlayerCharacterID;
+    s_PlayerShipCharMirror = s_PlayerCharacterID;
 
-    g_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
+    s_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
 
     // IServer::PlayerLaunch; no null test on the server.
-    g_PlayerLaunchAcknowledged = false;
+    s_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()
-        ->PlayerLaunch(g_PlayerCharacterID, g_PlayerConnectionID);
+        ->PlayerLaunch(s_PlayerCharacterID, s_PlayerConnectionID);
 
     // The new ship starts with the [Player] defaults of auto-level and the level camera, while
     // the HUD's toggles of the two keep their states from the last flight; the ship takes the

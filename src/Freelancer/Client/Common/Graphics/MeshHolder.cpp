@@ -38,16 +38,16 @@ namespace
 
     // The Win3D model cache. Freed at exit without releasing anything; Win3DModelCacheClear is
     // what releases the entries.
-    std::vector<Win3DModelCacheEntry> g_Win3DModelCache;
+    std::vector<Win3DModelCacheEntry> s_Win3DModelCache;
 
     // The linear search of LoadFromPath and Win3DModelCachePreload.
     Win3DModelCacheEntry* FindModelCacheEntry(ArchetypeIndex archHandle)
     {
-        size_t const count = g_Win3DModelCache.size();
+        size_t const count = s_Win3DModelCache.size();
         for (size_t index = 0; index < count; ++index)
         {
-            if (g_Win3DModelCache[index].ArchHandle == archHandle)
-                return &g_Win3DModelCache[index];
+            if (s_Win3DModelCache[index].ArchHandle == archHandle)
+                return &s_Win3DModelCache[index];
         }
         return nullptr;
     }
@@ -59,7 +59,7 @@ namespace
         entry.ArchHandle = archHandle;
         entry.MaterialEntry = nullptr;
         entry.AuxMaterialEntry = nullptr;
-        g_Win3DModelCache.push_back(entry);
+        s_Win3DModelCache.push_back(entry);
     }
 } // namespace
 
@@ -210,7 +210,7 @@ const Transform* CMeshHolder::GetTransform() const
 namespace
 {
     // GetBoundingSphere's lazily acquired math engine (no other reader).
-    CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
+    CI3DMathEngine* s_MeshHolderMathEngine = nullptr;
 } // namespace
 
 // Retail: 0x00421090
@@ -219,11 +219,10 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
-    if (g_MeshHolderMathEngine == nullptr)
-        g_MeshHolderMathEngine = Acquire3DMathEngine();
+    if (s_MeshHolderMathEngine == nullptr)
+        s_MeshHolderMathEngine = Acquire3DMathEngine();
     Vector world;
-    g_MeshHolderMathEngine->TransformXform(world, *instanceXform,
-                                           *outCenter);
+    s_MeshHolderMathEngine->TransformXform(world, *instanceXform, *outCenter);
     outCenter->x = world.x;
     outCenter->y = world.y;
     outCenter->z = world.z;
@@ -387,13 +386,13 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
                 AppendModelCacheEntry(loaded);
             // Every entry of that handle takes both material entries (whatever it held before
             // is overwritten, not released).
-            size_t const count = g_Win3DModelCache.size();
+            size_t const count = s_Win3DModelCache.size();
             for (size_t index = 0; index < count; ++index)
             {
-                if (g_Win3DModelCache[index].ArchHandle == loaded)
+                if (s_Win3DModelCache[index].ArchHandle == loaded)
                 {
-                    g_Win3DModelCache[index].MaterialEntry = material;
-                    g_Win3DModelCache[index].AuxMaterialEntry = auxMaterial;
+                    s_Win3DModelCache[index].MaterialEntry = material;
+                    s_Win3DModelCache[index].AuxMaterialEntry = auxMaterial;
                 }
             }
             result = true;
@@ -409,10 +408,10 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
 void Win3DModelCacheClear()
 {
     // ReleaseMaterialEntrySlot releases the material slots.
-    size_t const count = g_Win3DModelCache.size();
+    size_t const count = s_Win3DModelCache.size();
     for (size_t index = 0; index < count; ++index)
     {
-        Win3DModelCacheEntry& entry = g_Win3DModelCache[index];
+        Win3DModelCacheEntry& entry = s_Win3DModelCache[index];
         if (entry.ArchHandle != INVALID_ARCHETYPE_INDEX)
         {
             DALib::g_Engine->ReleaseHandle(entry.ArchHandle);
@@ -422,7 +421,7 @@ void Win3DModelCacheClear()
         Archetype::ReleaseMaterialEntrySlot(&entry.AuxMaterialEntry);
     }
     // The storage is kept.
-    g_Win3DModelCache.clear();
+    s_Win3DModelCache.clear();
 }
 
 // Retail: 0x0059f0d0

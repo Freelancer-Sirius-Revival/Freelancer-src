@@ -30,7 +30,7 @@ namespace
     char const* const EQUIP_DESC_SOURCE = "EquipDesc.cpp";
 
     // The equipment ids GetCargoSpaceOccupied has reported as missing.
-    std::set<unsigned> g_ReportedMissingCargoArchIDs;
+    std::set<unsigned> s_ReportedMissingCargoArchIDs;
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
     Archetype::CEquipmentArchetype* arch = Archetype::g_EquipmentDB.Find(ArchID);
     if (arch == nullptr)
     {
-        if (g_ReportedMissingCargoArchIDs.insert(ArchID).second)
+        if (s_ReportedMissingCargoArchIDs.insert(ArchID).second)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Equipment 0x%08x of a cargo item does not exist; the "

@@ -24,13 +24,13 @@ namespace
 {
 	// The '|'-separated list of files Dr. Watson attaches. In FLServer.exe only
 	// AppendDxDiagReport writes it, so it holds at most the dxdiag report.
-	wchar_t g_CrashReportFiles[0x410];
+	wchar_t s_CrashReportFiles[0x410];
 
 	// The application name handed to Dr. Watson (0x80 wchar, the last one forced to zero).
-	wchar_t g_CrashAppName[0x80];
+	wchar_t s_CrashAppName[0x80];
 
 	// Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
-	// it timed out, append the report path to g_CrashReportFiles. Nothing without
+	// it timed out, append the report path to s_CrashReportFiles. Nothing without
 	// [Crash] run_dxdiag.
 	// Retail: 0x00408b70
 	void AppendDxDiagReport()
@@ -61,16 +61,16 @@ namespace
 
 		if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
 		{
-			if (wcslen(g_CrashReportFiles) != 0)
+			if (wcslen(s_CrashReportFiles) != 0)
 			{
-				wcscat(g_CrashReportFiles, L"|");
+				wcscat(s_CrashReportFiles, L"|");
 			}
-			size_t length = wcslen(g_CrashReportFiles);
-			MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, g_CrashReportFiles + length,
+			size_t length = wcslen(s_CrashReportFiles);
+			MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, s_CrashReportFiles + length,
 				(int)(0x410 - length));
 			// As in the original, the terminator lands 0x104 wchar past the old end, not after
 			// the appended text.
-			g_CrashReportFiles[length + 0x104] = L'\0';
+			s_CrashReportFiles[length + 0x104] = L'\0';
 		}
 		CloseHandle(processInfo.hProcess);
 		CloseHandle(processInfo.hThread);
@@ -139,7 +139,7 @@ namespace
 							block->ExceptionAddress = info->ExceptionRecord->ExceptionAddress;
 							block->OfferFlags = 1;
 							block->LetRunFlags = 0x10;
-							wcscpy(block->FormalAppName, g_CrashAppName);
+							wcscpy(block->FormalAppName, s_CrashAppName);
 							strcpy(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
 							strcpy(block->PidRegKey,
 								"HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
@@ -169,8 +169,8 @@ namespace
 								block->ModuleFileName, 0x104);
 
 							AppendDxDiagReport();
-							memcpy(block->AdditionalFiles, g_CrashReportFiles,
-								(wcslen(g_CrashReportFiles) + 1) * sizeof(wchar_t));
+							memcpy(block->AdditionalFiles, s_CrashReportFiles,
+								(wcslen(s_CrashReportFiles) + 1) * sizeof(wchar_t));
 
 							ErrorHandler::Deactivate();
 
@@ -251,7 +251,7 @@ namespace
 // Retail: 0x004090f0
 void InstallCrashHandler(const wchar_t* appName)
 {
-	wcsncpy(g_CrashAppName, appName, 0x80);
-	g_CrashAppName[0x7f] = L'\0';
+	wcsncpy(s_CrashAppName, appName, 0x80);
+	s_CrashAppName[0x7f] = L'\0';
 	SetUnhandledExceptionFilter(CrashFilter);
 }

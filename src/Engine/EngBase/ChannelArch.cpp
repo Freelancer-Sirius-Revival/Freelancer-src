@@ -21,7 +21,7 @@
 namespace
 {
     // The live channel archetype count (InnerCtor counts up, Teardown down).
-    unsigned long g_ChannelArchetypeLive = 0;
+    unsigned long s_ChannelArchetypeLive = 0;
 } // namespace
 
 // Clears the frames, stride and duration and counts the archetype. No null check.
@@ -31,15 +31,15 @@ void CChannelArchetypeObject::InnerCtor()
     m_Frames = nullptr;
     m_Stride = 0;
     m_Duration = 0.0f;
-    g_ChannelArchetypeLive += 1;
+    s_ChannelArchetypeLive += 1;
 }
 
 // Variables local to this file.
 namespace
 {
     // Shared compressed-frame scratch; freed with the last channel archetype.
-    unsigned char* g_ChannelFramePool = nullptr;
-    unsigned long g_ChannelFramePoolSize = 0;
+    unsigned char* s_ChannelFramePool = nullptr;
+    unsigned long s_ChannelFramePoolSize = 0;
 } // namespace
 
 // The last live archetype also frees the shared frame pool.
@@ -48,12 +48,12 @@ void CChannelArchetypeObject::Teardown()
 {
     if (m_Frames != nullptr)
         std::free(m_Frames);
-    g_ChannelArchetypeLive -= 1;
-    if (g_ChannelArchetypeLive == 0 && g_ChannelFramePool != nullptr)
+    s_ChannelArchetypeLive -= 1;
+    if (s_ChannelArchetypeLive == 0 && s_ChannelFramePool != nullptr)
     {
-        std::free(g_ChannelFramePool);
-        g_ChannelFramePool = nullptr;
-        g_ChannelFramePoolSize = 0;
+        std::free(s_ChannelFramePool);
+        s_ChannelFramePool = nullptr;
+        s_ChannelFramePoolSize = 0;
     }
 }
 
@@ -189,12 +189,12 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     }
     if ((m_Flags & (CHANNEL_FLAG_ZERO_POS | CHANNEL_FLAG_IDENT_QUAT | CHANNEL_FLAG_COMP_QUAT3 | CHANNEL_FLAG_COMP_AXIS)) != 0 || (m_Flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
     {
-        if (fileSize > g_ChannelFramePoolSize)
+        if (fileSize > s_ChannelFramePoolSize)
         {
-            g_ChannelFramePool = (unsigned char*)(std::realloc(g_ChannelFramePool, fileSize));
-            g_ChannelFramePoolSize = fileSize;
+            s_ChannelFramePool = (unsigned char*)(std::realloc(s_ChannelFramePool, fileSize));
+            s_ChannelFramePoolSize = fileSize;
         }
-        m_Frames = g_ChannelFramePool;
+        m_Frames = s_ChannelFramePool;
     }
     else
     {
@@ -234,7 +234,7 @@ namespace
     }
 
     // The source path every FDUMP of CChannelArchetypeObject::DecompressFrames reports.
-    const char* const g_FdumpFileChannelArch =
+    const char* const FDUMP_FILE_CHANNEL_ARCH =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Channel\\channel_arch.cpp";
 
     void ChannelPutFloat(unsigned char*& dst, float value)
@@ -261,7 +261,7 @@ void CChannelArchetypeObject::DecompressFrames()
         return;
     if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
     {
-        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x13C,
+        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x13C,
                 "Cannot uncompress data other than vectors and quaternions");
         return;
     }
@@ -271,7 +271,7 @@ void CChannelArchetypeObject::DecompressFrames()
     const bool hasPos = pos || zeroPos;
     if (pos && zeroPos)
     {
-        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x15F,
+        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x15F,
                 "Inconsistent specification for vector data");
         return;
     }
@@ -285,7 +285,7 @@ void CChannelArchetypeObject::DecompressFrames()
     if ((quat && ident) || ((quat || ident) && anyPacked) || (comp3 && axis) ||
         (comp3 && comp4) || (axis && comp4))
     {
-        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x199,
+        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x199,
                 "Inconsistent specification for quaternion data");
         return;
     }
@@ -330,8 +330,7 @@ void CChannelArchetypeObject::DecompressFrames()
             }
             else
             {
-                FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x1F0,
-                        "Cannot generate vector data");
+                FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x1F0, "Cannot generate vector data");
             }
         }
         if (!hasQuat)
@@ -422,8 +421,7 @@ void CChannelArchetypeObject::DecompressFrames()
         }
         else
         {
-            FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x28E,
-                    "Cannot generate quaternion data");
+            FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x28E, "Cannot generate quaternion data");
         }
     }
     m_Frames = out;

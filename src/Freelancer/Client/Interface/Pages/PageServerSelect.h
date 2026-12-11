@@ -97,7 +97,7 @@ private:
     unsigned char m_Leaving;
     ServerSelectLeave m_LeaveDirection;
     int m_FirstVisible;                        // the scroll value at the last rebuild
-    RenderDisplayList m_ColumnHeaders[8];      // g_ColumnHeaderIDs
+    RenderDisplayList m_ColumnHeaders[8];      // COLUMN_HEADER_IDS
     RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"; no reader
     RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
     RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut

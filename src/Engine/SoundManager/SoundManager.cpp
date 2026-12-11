@@ -43,37 +43,37 @@ namespace
     }
 
     // Initialised by every CSoundManager constructor, deleted by every destructor.
-    CRITICAL_SECTION g_InstanceLock;
+    CRITICAL_SECTION s_InstanceLock;
     // The global instance list. The original builds the head node in a static initializer at
     // DLL load and registers the list teardown through _onexit; InstanceListInit below does both.
-    SoundInstanceNode g_InstanceSentinel;
-    unsigned long g_InstanceCount = 0;
+    SoundInstanceNode s_InstanceSentinel;
+    unsigned long s_InstanceCount = 0;
     struct InstanceListInit
     {
         InstanceListInit()
         {
-            g_InstanceSentinel.Next = &g_InstanceSentinel;
-            g_InstanceSentinel.Prev = &g_InstanceSentinel;
-            g_InstanceCount = 0;
+            s_InstanceSentinel.Next = &s_InstanceSentinel;
+            s_InstanceSentinel.Prev = &s_InstanceSentinel;
+            s_InstanceCount = 0;
         }
         ~InstanceListInit(); // defined after ReleaseInstancePayload
     };
-    InstanceListInit g_InstanceListInit;
-    HANDLE g_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
-    HANDLE g_NotifyThread = nullptr;
-    unsigned long g_MixerStopFlag = 0; // set by ShutdownDevice, read by NotifyThreadProc
+    InstanceListInit s_InstanceListInit;
+    HANDLE s_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
+    HANDLE s_NotifyThread = nullptr;
+    unsigned long s_MixerStopFlag = 0; // set by ShutdownDevice, read by NotifyThreadProc
 
-    unsigned long g_AllowHwToSw = 0;
-    unsigned long g_AllowSwToHw = 0;
-    unsigned long g_ForceFreqToSw = 1;
-    unsigned long g_NeverSetStartPos = 0;
-    unsigned long g_DisplayExtraDebug = 0;
-    unsigned long g_Ds3DCreateFlags = DSBCAPS_LOCDEFER | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRL3D;
+    unsigned long s_AllowHwToSw = 0;
+    unsigned long s_AllowSwToHw = 0;
+    unsigned long s_ForceFreqToSw = 1;
+    unsigned long s_NeverSetStartPos = 0;
+    unsigned long s_DisplayExtraDebug = 0;
+    unsigned long s_Ds3DCreateFlags = DSBCAPS_LOCDEFER | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRL3D;
 
-    const char g_DefaultDeviceID[] = "{00000000-0000-0000-0000-000000000000}";
+    const char DEFAULT_DEVICE_ID[] = "{00000000-0000-0000-0000-000000000000}";
     // 36 characters; the trailing "OX+-" lets "0X1F" reach the hex branch.
-    const char g_IntCharset[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-    const char g_FloatCharset[] = "0123456789eE.+-";
+    const char INT_CHARSET[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
+    const char FLOAT_CHARSET[] = "0123456789eE.+-";
 
     // The original's values: the last four bytes differ from the DirectSound SDK's DS3DALG_* GUIDs.
     const GUID DS3D_ALG_HRTF_FULL = {
@@ -84,7 +84,7 @@ namespace
         0xC241333F, 0x1C1B, 0x11D2, {0x94, 0xF5, 0x00, 0xC0, 0x4F, 0xC2, 0x8A, 0xCA}};
     const GUID DS3D_ALG_GUID_NULL = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
 
-    const unsigned long g_SpeakerTable[] = {
+    const unsigned long SPEAKER_TABLE[] = {
         DSSPEAKER_MONO,                             // 0 rejected by SetSpeakerConfig
         DSSPEAKER_HEADPHONE,                        // 1
         DSSPEAKER_STEREO,                           // 2
@@ -136,7 +136,7 @@ namespace
     // Retail: 0x06ee6fd0
     void ParseGUIDString(const char* text, GUID* out)
     {
-        if (strcmp(text, g_DefaultDeviceID) == 0)
+        if (strcmp(text, DEFAULT_DEVICE_ID) == 0)
         {
             memset(out, 0, sizeof(GUID));
             return;
@@ -178,10 +178,10 @@ namespace
     // (section, key, buffer, 0x400) into one of four global scratch buffers, never cleared first:
     // integers (also ReadProfileInt), reverb floats, deviceID and 3D_SW_Algorithm, and the
     // speakerConfiguration presence probe.
-    char g_INIIntBuffer[0x420];
-    char g_INIFloatBuffer[0x420];
-    char g_INIStringBuffer[0x420];
-    char g_INISpeakerBuffer[0x404];
+    char s_INIIntBuffer[0x420];
+    char s_INIFloatBuffer[0x420];
+    char s_INIStringBuffer[0x420];
+    char s_INISpeakerBuffer[0x404];
 
     // Applied after every integer GetString (StartupDevice and ReadProfileInt): strspn against the
     // 36-char set and cut there only when the span is non-zero; then "true"/"yes" -> 1 and
@@ -190,7 +190,7 @@ namespace
     // the result, so nothing is cut there.
     unsigned long ParseINIUnsigned(char* text)
     {
-        const size_t span = strspn(text, g_IntCharset);
+        const size_t span = strspn(text, INT_CHARSET);
         if (span != 0)
             text[span] = '\0';
         if (_stricmp(text, "true") == 0)
@@ -209,7 +209,7 @@ namespace
     // Applied after every float GetString.
     float ParseINIFloat(char* text)
     {
-        const size_t span = strspn(text, g_FloatCharset);
+        const size_t span = strspn(text, FLOAT_CHARSET);
         if (span != 0)
             text[span] = '\0';
         return (float)atof(text);
@@ -258,7 +258,7 @@ namespace
     // is obtained *out is NOT written and its previous content is returned - StartupDevice passes
     // one stack variable to every call and reads it back, so a failed acquisition keeps the
     // previous key's value. Otherwise *out = default, OpenSection(section, 3) (0 -> skip),
-    // GetString(key, g_INIIntBuffer, 0x400) (0 -> keep default), parse, CloseSection; release the
+    // GetString(key, s_INIIntBuffer, 0x400) (0 -> keep default), parse, CloseSection; release the
     // parser; return *out.
     // Retail: 0x06ee72f0
     unsigned long ReadProfileInt(ICOManager* dacom, IProfileParser* cached, const char* section,
@@ -280,8 +280,8 @@ namespace
         void* handle = parser->OpenSection(section, 3);
         if (handle != nullptr)
         {
-            if (parser->GetString(handle, key, g_INIIntBuffer, 0x400) != 0)
-                *out = ParseINIUnsigned(g_INIIntBuffer);
+            if (parser->GetString(handle, key, s_INIIntBuffer, 0x400) != 0)
+                *out = ParseINIUnsigned(s_INIIntBuffer);
             parser->CloseSection(handle);
         }
         const unsigned long value = *out;
@@ -312,7 +312,7 @@ namespace
 
     void NoticeArch(int line, const char* fmt, ISoundSource* playKey)
     {
-        if (g_DisplayExtraDebug == 0)
+        if (s_DisplayExtraDebug == 0)
             return;
         // The MixerTick callers do not test the play key.
         char text[0x2000];
@@ -493,18 +493,18 @@ namespace
     // Retail: 0x06ee17f0
     InstanceListInit::~InstanceListInit()
     {
-        SoundInstanceNode* node = g_InstanceSentinel.Next;
-        while (node != &g_InstanceSentinel)
+        SoundInstanceNode* node = s_InstanceSentinel.Next;
+        while (node != &s_InstanceSentinel)
         {
             SoundInstanceNode* next = node->Next;
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             ReleaseInstancePayload(node);
             free(node);
-            --g_InstanceCount;
+            --s_InstanceCount;
             node = next;
         }
-        g_InstanceCount = 0;
+        s_InstanceCount = 0;
     }
 
     // Retail: 0x06ee10a0
@@ -565,7 +565,7 @@ namespace
         return 0;
     }
 
-    // The DirectSound notification thread. Waits on every node's notify event plus g_MixerEvent;
+    // The DirectSound notification thread. Waits on every node's notify event plus s_MixerEvent;
     // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
     // Retail: 0x06ee18e0
     DWORD WINAPI NotifyThreadProc(void* /*Unused*/)
@@ -575,13 +575,13 @@ namespace
         DWORD playPos = 0;
         for (;;)
         {
-            EnterCriticalSection(&g_InstanceLock);
-            const unsigned long allocBytes = g_InstanceCount * 4 + 4u;
+            EnterCriticalSection(&s_InstanceLock);
+            const unsigned long allocBytes = s_InstanceCount * 4 + 4u;
             handles = static_cast<HANDLE*>(operator new(allocBytes));
             memset(handles, 0, allocBytes);
             unsigned long count = 0;
-            SoundInstanceNode* node = g_InstanceSentinel.Next;
-            while (node != &g_InstanceSentinel)
+            SoundInstanceNode* node = s_InstanceSentinel.Next;
+            while (node != &s_InstanceSentinel)
             {
                 if (node->NotifyEvent != nullptr)
                 {
@@ -590,22 +590,22 @@ namespace
                 }
                 node = node->Next;
             }
-            LeaveCriticalSection(&g_InstanceLock);
-            handles[count] = g_MixerEvent;
+            LeaveCriticalSection(&s_InstanceLock);
+            handles[count] = s_MixerEvent;
             ++count;
             const DWORD wait = WaitForMultipleObjects(count, handles, FALSE, INFINITE);
             if (wait == WAIT_FAILED)
                 break;
             HANDLE signaled = handles[wait];
-            if (signaled == g_MixerEvent)
+            if (signaled == s_MixerEvent)
             {
-                ResetEvent(g_MixerEvent);
+                ResetEvent(s_MixerEvent);
             }
             else
             {
-                EnterCriticalSection(&g_InstanceLock);
-                node = g_InstanceSentinel.Next;
-                while (node != &g_InstanceSentinel)
+                EnterCriticalSection(&s_InstanceLock);
+                node = s_InstanceSentinel.Next;
+                while (node != &s_InstanceSentinel)
                 {
                     if (node->NotifyEvent == signaled)
                     {
@@ -625,11 +625,11 @@ namespace
                     }
                     node = node->Next;
                 }
-                LeaveCriticalSection(&g_InstanceLock);
+                LeaveCriticalSection(&s_InstanceLock);
             }
             operator delete(handles);
             handles = nullptr;
-            if (g_MixerStopFlag != 0)
+            if (s_MixerStopFlag != 0)
                 break;
         }
         if (handles != nullptr)
@@ -679,9 +679,9 @@ namespace
 void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
 {
     if (globalFocus)
-        g_Ds3DCreateFlags |= DSBCAPS_GLOBALFOCUS;
+        s_Ds3DCreateFlags |= DSBCAPS_GLOBALFOCUS;
     else
-        g_Ds3DCreateFlags &= ~(unsigned long)DSBCAPS_GLOBALFOCUS;
+        s_Ds3DCreateFlags &= ~(unsigned long)DSBCAPS_GLOBALFOCUS;
 }
 
 // Retail: 0x06ee5f00
@@ -694,9 +694,9 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
         return 0;
     if ((flags & INSTANCE_STARTED) != 0)
     {
-        if (g_AllowHwToSw == 0 && (flags & INSTANCE_HARDWARE) != 0)
+        if (s_AllowHwToSw == 0 && (flags & INSTANCE_HARDWARE) != 0)
             return 0;
-        if (g_AllowSwToHw == 0 && (flags & INSTANCE_HARDWARE) == 0)
+        if (s_AllowSwToHw == 0 && (flags & INSTANCE_HARDWARE) == 0)
             return 0;
     }
     flags &= ~INSTANCE_WANT_HARDWARE;
@@ -719,7 +719,7 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
         return 0;
     flags &= ~INSTANCE_HARDWARE;
     node->StatusFlags = flags;
-    if (g_DisplayExtraDebug != 0 && hwUsed > m_FreeHwMixingBuffers)
+    if (s_DisplayExtraDebug != 0 && hwUsed > m_FreeHwMixingBuffers)
     {
         char line[0x2000];
         Fdump(FDUMP_NOTICE, 0xC2B,
@@ -903,7 +903,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     DSBUFFERDESC desc = {};
     desc.dwSize = 0x24;
     desc.dwBufferBytes = byteCount;
-    desc.dwFlags = g_Ds3DCreateFlags;
+    desc.dwFlags = s_Ds3DCreateFlags;
     desc.lpwfxFormat = &wave;
 
     if ((inFlags & SOUND_ARCH3D) != 0 && (inFlags & SOUND_ARCH_PAN) != 0)
@@ -918,7 +918,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     if ((m_Flags & SOUND_ARCH_FREQUENCY) != 0)
     {
         desc.dwFlags |= DSBCAPS_CTRLFREQUENCY;
-        if (g_ForceFreqToSw != 0)
+        if (s_ForceFreqToSw != 0)
             m_Flags |= SOUND_ARCH_SOFTWARE;
     }
     if ((m_Flags & SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) != 0 && (desc.dwFlags & DSBCAPS_CTRL3D) != 0)
@@ -1061,7 +1061,7 @@ CSoundManager::CSoundManager()
     m_InstanceSentinel->Next = m_InstanceSentinel;
     m_InstanceSentinel->Prev = m_InstanceSentinel;
     m_InstanceEmbeddedCount = 0;
-    InitializeCriticalSection(&g_InstanceLock);
+    InitializeCriticalSection(&s_InstanceLock);
     memset(m_DeviceIDString, 0, sizeof(m_DeviceIDString));
     m_Front = {0.0f, 0.0f, 1.0f};
     m_Up = {0.0f, 1.0f, 0.0f};
@@ -1069,7 +1069,7 @@ CSoundManager::CSoundManager()
     m_Velocity = {};
     m_Inner.SetSelf(this);
     m_Controlling = &m_Inner;
-    g_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
 // Retail: 0x06ee1de0
@@ -1077,8 +1077,8 @@ CSoundManager::~CSoundManager()
 {
     // In the original's order; ReleaseCom is the member-container teardown.
     ShutdownDevice();
-    DeleteCriticalSection(&g_InstanceLock);
-    CloseHandle(g_MixerEvent);
+    DeleteCriticalSection(&s_InstanceLock);
+    CloseHandle(s_MixerEvent);
     if (m_Parser != nullptr)
     {
         m_Parser->Release();
@@ -1196,7 +1196,7 @@ Genresult DACOM_API CSoundManager::SetSpeakerConfig(unsigned long index)
 {
     if (m_DirectSound == nullptr || index < 1 || index >= 0xB)
         return GR_GENERIC;
-    m_DirectSound->SetSpeakerConfig(g_SpeakerTable[index]);
+    m_DirectSound->SetSpeakerConfig(SPEAKER_TABLE[index]);
     return GR_OK;
 }
 
@@ -1220,7 +1220,7 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
     unsigned long index = 0;
     while (index < 0xB)
     {
-        if (g_SpeakerTable[index] == config)
+        if (SPEAKER_TABLE[index] == config)
             return index;
         ++index;
     }
@@ -1520,8 +1520,8 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned 
 {
     // The global instance list, matched on the play key. The Get result is ignored.
     Genresult result = GR_GENERIC;
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         if (node->PlayKey == id)
         {
@@ -1551,8 +1551,8 @@ Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned 
 {
     // As EaxGetInstance.
     Genresult result = GR_GENERIC;
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         if (node->PlayKey == id)
         {
@@ -1686,16 +1686,16 @@ int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
 void CSoundManager::StopInstancesForArch(int archID)
 {
     // GetArchID is called unconditionally; the list walk itself is unlocked.
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         SoundInstanceNode* next = node->Next;
         if (node->PlayKey->GetArchID() == archID)
         {
-            EnterCriticalSection(&g_InstanceLock);
+            EnterCriticalSection(&s_InstanceLock);
             UnlinkInstance(node);
-            SetEvent(g_MixerEvent);
-            LeaveCriticalSection(&g_InstanceLock);
+            SetEvent(s_MixerEvent);
+            LeaveCriticalSection(&s_InstanceLock);
         }
         node = next;
     }
@@ -1748,14 +1748,14 @@ void CSoundManager::UnlinkInstance(SoundInstanceNode* node)
     node->Next->Prev = node->Prev;
     ReleaseInstancePayload(node);
     free(node);
-    --g_InstanceCount;
+    --s_InstanceCount;
 }
 
 SoundInstanceNode* CSoundManager::FindInstanceByKey(ISoundSource* playKey)
 {
     // Inline walks of the global list comparing the node's play key with the key; no key test.
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         if (node->PlayKey == playKey)
             return node;
@@ -1857,11 +1857,11 @@ void CSoundManager::SplicePendingInstances()
     SoundInstanceNode* last = m_InstanceSentinel->Prev;
     m_InstanceSentinel->Next = m_InstanceSentinel;
     m_InstanceSentinel->Prev = m_InstanceSentinel;
-    first->Prev = g_InstanceSentinel.Prev;
-    last->Next = &g_InstanceSentinel;
-    g_InstanceSentinel.Prev->Next = first;
-    g_InstanceSentinel.Prev = last;
-    g_InstanceCount += m_InstanceEmbeddedCount;
+    first->Prev = s_InstanceSentinel.Prev;
+    last->Next = &s_InstanceSentinel;
+    s_InstanceSentinel.Prev->Next = first;
+    s_InstanceSentinel.Prev = last;
+    s_InstanceCount += m_InstanceEmbeddedCount;
     m_InstanceEmbeddedCount = 0;
 }
 
@@ -2157,7 +2157,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
             return 0;
     }
     node->LastStartTick = tick;
-    if (g_NeverSetStartPos != 0)
+    if (s_NeverSetStartPos != 0)
         return 1;
     CSoundArchetype* archetype = LookupArchetype(playKey->GetArchID());
     if (archetype == nullptr)
@@ -2192,7 +2192,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
         archetype->Release();
         return 0;
     }
-    if (g_DisplayExtraDebug != 0 && playKey->IsLooping() == 0)
+    if (s_DisplayExtraDebug != 0 && playKey->IsLooping() == 0)
     {
         char line[0x2000];
         Fdump(FDUMP_NOTICE, 0xEAC,
@@ -2277,7 +2277,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         DWORD dummyFreq = 0;
         if (dup->GetFrequency(&dummyFreq) >= 0)
             node->StatusFlags |= INSTANCE_FREQUENCY;
-        else if (g_DisplayExtraDebug != 0)
+        else if (s_DisplayExtraDebug != 0)
             Fdump(FDUMP_NOTICE, 0xCC1,
                   FormatFdumpText(message, "Failed to get requested freq control for instance of %d.\n",
                                     playKey->GetArchID()));
@@ -2464,10 +2464,10 @@ Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
     SoundInstanceNode* inst = FindInstanceByKey(playKey);
     if (inst != nullptr)
     {
-        EnterCriticalSection(&g_InstanceLock);
+        EnterCriticalSection(&s_InstanceLock);
         UnlinkInstance(inst);
-        SetEvent(g_MixerEvent);
-        LeaveCriticalSection(&g_InstanceLock);
+        SetEvent(s_MixerEvent);
+        LeaveCriticalSection(&s_InstanceLock);
     }
     // EVERY attached node whose key matches is removed; the walk continues past each removal.
     AttachedNode* attached = m_AttachedSentinel->Next;
@@ -2499,16 +2499,16 @@ Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned lon
     ClearAttached();
     if (count == 0)
     {
-        EnterCriticalSection(&g_InstanceLock);
-        SoundInstanceNode* node = g_InstanceSentinel.Next;
-        while (node != &g_InstanceSentinel)
+        EnterCriticalSection(&s_InstanceLock);
+        SoundInstanceNode* node = s_InstanceSentinel.Next;
+        while (node != &s_InstanceSentinel)
         {
             SoundInstanceNode* next = node->Next;
             UnlinkInstance(node);
             node = next;
         }
-        SetEvent(g_MixerEvent);
-        LeaveCriticalSection(&g_InstanceLock);
+        SetEvent(s_MixerEvent);
+        LeaveCriticalSection(&s_InstanceLock);
         return GR_OK;
     }
     for (unsigned long index = 0; index < count; ++index)
@@ -2535,7 +2535,7 @@ unsigned long DACOM_API CSoundManager::GetAttachedCount()
 
 unsigned long DACOM_API CSoundManager::GetPlayingCount()
 {
-    return g_InstanceCount;
+    return s_InstanceCount;
 }
 
 // Retail: 0x06ee56f0
@@ -2572,11 +2572,11 @@ void CSoundManager::DumpDeviceNotices()
 
     if ((m_CapsFlags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
     {
-        requested = (g_AllowHwToSw != 0) ? "" : " NOT";
+        requested = (s_AllowHwToSw != 0) ? "" : " NOT";
         Fdump(FDUMP_NOTICE, 0xBAA,
               FormatFdumpText(line, "SoundMgr:Transfer of HW buffers to SW while playing%s allowed.\n",
                                 requested));
-        requested = (g_AllowSwToHw != 0) ? "" : " NOT";
+        requested = (s_AllowSwToHw != 0) ? "" : " NOT";
         Fdump(FDUMP_NOTICE, 0xBAC,
               FormatFdumpText(line, "SoundMgr:Transfer of SW buffers to HW while playing%s allowed.\n",
                                 requested));
@@ -2602,12 +2602,12 @@ void CSoundManager::DumpDeviceNotices()
         Fdump(FDUMP_NOTICE, 0xBC6, FormatFdumpText(line, "SoundMgr:Using Right Handed Coordinates.\n"));
     if ((m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) != 0)
         Fdump(FDUMP_NOTICE, 0xBCA, FormatFdumpText(line, "SoundMgr:Forcing all 2D buffers to SW.\n"));
-    if (g_ForceFreqToSw != 0)
+    if (s_ForceFreqToSw != 0)
         Fdump(FDUMP_NOTICE, 0xBCF,
               FormatFdumpText(line, "SoundMgr:Forcing all frequency controlled buffers to SW.\n"));
-    if (g_NeverSetStartPos != 0)
+    if (s_NeverSetStartPos != 0)
         Fdump(FDUMP_NOTICE, 0xBD4, FormatFdumpText(line, "SoundMgr:Offsetting start times disabled.\n"));
-    if (g_DisplayExtraDebug != 0)
+    if (s_DisplayExtraDebug != 0)
         Fdump(FDUMP_NOTICE, 0xBD9, FormatFdumpText(line, "SoundMgr:Extra debug info enabled.\n"));
 
     enabled = ((m_CapsFlags & SOUND_FLAG_EAX) != 0) ? "ENABLED" : "DISABLED";
@@ -2774,8 +2774,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "useEAX", g_INIIntBuffer, 0x400) != 0)
-                value = ParseINIUnsigned(g_INIIntBuffer);
+            if (ini->GetString(audio, "useEAX", s_INIIntBuffer, 0x400) != 0)
+                value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2794,8 +2794,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbBaseEnvironment", g_INIIntBuffer, 0x400) != 0)
-                value = ParseINIUnsigned(g_INIIntBuffer);
+            if (ini->GetString(audio, "reverbBaseEnvironment", s_INIIntBuffer, 0x400) != 0)
+                value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2810,8 +2810,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbMasterVolume", g_INIFloatBuffer, 0x400) != 0)
-                floatValue = ParseINIFloat(g_INIFloatBuffer);
+            if (ini->GetString(audio, "reverbMasterVolume", s_INIFloatBuffer, 0x400) != 0)
+                floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2826,8 +2826,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbDecayTime", g_INIFloatBuffer, 0x400) != 0)
-                floatValue = ParseINIFloat(g_INIFloatBuffer);
+            if (ini->GetString(audio, "reverbDecayTime", s_INIFloatBuffer, 0x400) != 0)
+                floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2842,8 +2842,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbDamping", g_INIFloatBuffer, 0x400) != 0)
-                floatValue = ParseINIFloat(g_INIFloatBuffer);
+            if (ini->GetString(audio, "reverbDamping", s_INIFloatBuffer, 0x400) != 0)
+                floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2858,8 +2858,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* audio = ini->OpenSection("AudioProperties", 3);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbMix", g_INIFloatBuffer, 0x400) != 0)
-                floatValue = ParseINIFloat(g_INIFloatBuffer);
+            if (ini->GetString(audio, "reverbMix", s_INIFloatBuffer, 0x400) != 0)
+                floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
     }
@@ -2871,12 +2871,12 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
-        strncpy(m_DeviceIDString, g_DefaultDeviceID, 0x28);
+        strncpy(m_DeviceIDString, DEFAULT_DEVICE_ID, 0x28);
         void* section = ini->OpenSection("SoundManager", 3);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "deviceID", g_INIStringBuffer, 0x400) != 0)
-                strncpy(m_DeviceIDString, g_INIStringBuffer, 0x28);
+            if (ini->GetString(section, "deviceID", s_INIStringBuffer, 0x400) != 0)
+                strncpy(m_DeviceIDString, s_INIStringBuffer, 0x28);
             ini->CloseSection(section);
         }
     }
@@ -2904,8 +2904,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* section = ini->OpenSection("SoundManager", 3);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "3D_SW_Algorithm", g_INIStringBuffer, 0x400) != 0)
-                strncpy(algBuf, g_INIStringBuffer, 0x20);
+            if (ini->GetString(section, "3D_SW_Algorithm", s_INIStringBuffer, 0x400) != 0)
+                strncpy(algBuf, s_INIStringBuffer, 0x20);
             ini->CloseSection(section);
         }
     }
@@ -2937,7 +2937,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     }
     else if (_stricmp(algBuf, "NONE") == 0)
     {
-        g_Ds3DCreateFlags = (g_Ds3DCreateFlags & ~DSBCAPS_CTRL3D) | DSBCAPS_CTRLPAN;
+        s_Ds3DCreateFlags = (s_Ds3DCreateFlags & ~DSBCAPS_CTRL3D) | DSBCAPS_CTRLPAN;
         CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_GUID_NULL);
     }
 
@@ -2950,8 +2950,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* section = ini->OpenSection("SoundManager", 3);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "useNoHW", g_INIIntBuffer, 0x400) != 0)
-                value = ParseINIUnsigned(g_INIIntBuffer);
+            if (ini->GetString(section, "useNoHW", s_INIIntBuffer, 0x400) != 0)
+                value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(section);
         }
     }
@@ -2985,7 +2985,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         m_CapsFlags &= ~SOUND_FLAG_ALL2D_IN_SOFTWARE;
     }
 
-    // Presence probe of speakerConfiguration into g_INISpeakerBuffer; only when the key exists is
+    // Presence probe of speakerConfiguration into s_INISpeakerBuffer; only when the key exists is
     // it read through ReadProfileInt (default 2) and applied after the device is up.
     unsigned char speakerKey = 0;
     unsigned long speakerValue = 0;
@@ -2996,7 +2996,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         void* section = ini->OpenSection("SoundManager", 3);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "speakerConfiguration", g_INISpeakerBuffer, 0x400) != 0)
+            if (ini->GetString(section, "speakerConfiguration", s_INISpeakerBuffer, 0x400) != 0)
                 speakerFound = 0;
             ini->CloseSection(section);
         }
@@ -3024,25 +3024,25 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     else
         m_Flags &= ~SOUND_FLAG_HW3D;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_HW_TO_SW", g_AllowHwToSw, &value);
+    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_HW_TO_SW", s_AllowHwToSw, &value);
     if (value != 0 && (m_Flags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
-        g_AllowHwToSw = 1;
+        s_AllowHwToSw = 1;
     else
-        g_AllowHwToSw = 0;
+        s_AllowHwToSw = 0;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_SW_TO_HW", g_AllowSwToHw, &value);
+    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_SW_TO_HW", s_AllowSwToHw, &value);
     if (value != 0 && (m_Flags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
-        g_AllowSwToHw = 1;
+        s_AllowSwToHw = 1;
     else
-        g_AllowSwToHw = 0;
+        s_AllowSwToHw = 0;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "FORCE_FREQ_CONTROL_TO_SW", g_ForceFreqToSw, &value);
-    g_ForceFreqToSw = value;
-    ReadProfileInt(dacom, cached, "SoundManager", "NEVER_SET_START_POS", g_NeverSetStartPos, &value);
-    g_NeverSetStartPos = value;
-    ReadProfileInt(dacom, cached, "SoundManager", "DISPLAY_EXTRA_DEBUG_INFO", g_DisplayExtraDebug,
+    ReadProfileInt(dacom, cached, "SoundManager", "FORCE_FREQ_CONTROL_TO_SW", s_ForceFreqToSw, &value);
+    s_ForceFreqToSw = value;
+    ReadProfileInt(dacom, cached, "SoundManager", "NEVER_SET_START_POS", s_NeverSetStartPos, &value);
+    s_NeverSetStartPos = value;
+    ReadProfileInt(dacom, cached, "SoundManager", "DISPLAY_EXTRA_DEBUG_INFO", s_DisplayExtraDebug,
                    &value);
-    g_DisplayExtraDebug = value;
+    s_DisplayExtraDebug = value;
 
     // The 32-bit product is converted as unsigned.
     ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", 0x64, &value);
@@ -3059,11 +3059,11 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
 // Retail: 0x06ee1a40
 unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
 {
-    if (g_NotifyThread == nullptr)
+    if (s_NotifyThread == nullptr)
     {
         unsigned long tid = 0;
-        g_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, nullptr, 0, &tid);
-        if (g_NotifyThread == nullptr)
+        s_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, nullptr, 0, &tid);
+        if (s_NotifyThread == nullptr)
         {
             Fdump(FDUMP_ERROR, 0x347, "SoundManager: couldn't create thread for looping sounds.\n");
             return 0;
@@ -3100,24 +3100,24 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
     // Does not release the parser cache m_Parser. As in the original, the notify thread is only
     // flagged and its handle closed: no SetEvent, no wait before the lists are freed.
-    if (g_NotifyThread != nullptr)
+    if (s_NotifyThread != nullptr)
     {
-        g_MixerStopFlag = 1;
-        CloseHandle(g_NotifyThread);
-        g_NotifyThread = nullptr;
+        s_MixerStopFlag = 1;
+        CloseHandle(s_NotifyThread);
+        s_NotifyThread = nullptr;
     }
     // Drain the global list without taking the instance lock.
-    if (g_InstanceCount != 0)
+    if (s_InstanceCount != 0)
     {
-        SoundInstanceNode* node = g_InstanceSentinel.Next;
-        while (node != &g_InstanceSentinel)
+        SoundInstanceNode* node = s_InstanceSentinel.Next;
+        while (node != &s_InstanceSentinel)
         {
             SoundInstanceNode* next = node->Next;
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             ReleaseInstancePayload(node);
             free(node);
-            --g_InstanceCount;
+            --s_InstanceCount;
             node = next;
         }
     }
@@ -3226,16 +3226,16 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     if (listenerPose != nullptr)
         ApplyListenerFromSource(listenerPose);
 
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         SoundInstanceNode* next = node->Next;
         if (FindAttached(node->PlayKey) == nullptr)
         {
-            EnterCriticalSection(&g_InstanceLock);
+            EnterCriticalSection(&s_InstanceLock);
             UnlinkInstance(node);
             dirty = 1;
-            LeaveCriticalSection(&g_InstanceLock);
+            LeaveCriticalSection(&s_InstanceLock);
         }
         node = next;
     }
@@ -3264,7 +3264,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 if (existing != nullptr)
                 {
                     // The notice is emitted inside the lock.
-                    EnterCriticalSection(&g_InstanceLock);
+                    EnterCriticalSection(&s_InstanceLock);
                     UnlinkInstance(existing);
                     dirty = 1;
                     if (created >= m_MaxChannels)
@@ -3275,7 +3275,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                         NoticeArch(0x97C,
                                    "Had to stop instance of arch %d because it is no longer playing.\n",
                                    playKey);
-                    LeaveCriticalSection(&g_InstanceLock);
+                    LeaveCriticalSection(&s_InstanceLock);
                 }
                 else if (created >= m_MaxChannels)
                     NoticeArch(0x98C,
@@ -3296,10 +3296,10 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     if (playKey->Is3d() != 0 && (existing->DsCapsFlags & DSBCAPS_MUTE3DATMAXDISTANCE) != 0 &&
                         !(existing->DistSq < existing->MaxDistSq))
                     {
-                        EnterCriticalSection(&g_InstanceLock);
+                        EnterCriticalSection(&s_InstanceLock);
                         UnlinkInstance(existing);
                         dirty = 1;
-                        LeaveCriticalSection(&g_InstanceLock);
+                        LeaveCriticalSection(&s_InstanceLock);
                     }
                     else
                     {
@@ -3333,15 +3333,15 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     // Dirty is set before the re-check under the lock.
     if (m_InstanceEmbeddedCount != 0)
     {
-        EnterCriticalSection(&g_InstanceLock);
+        EnterCriticalSection(&s_InstanceLock);
         dirty = 1;
         if (m_InstanceEmbeddedCount != 0)
             SplicePendingInstances();
-        LeaveCriticalSection(&g_InstanceLock);
+        LeaveCriticalSection(&s_InstanceLock);
     }
 
-    node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         MixerApplyInstance(node);
         node = node->Next;
@@ -3352,8 +3352,8 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 
     // Play pass. IsLooping is asked before MixerSetStartOffset; no null checks on the key or the
     // buffer.
-    node = g_InstanceSentinel.Next;
-    while (node != &g_InstanceSentinel)
+    node = s_InstanceSentinel.Next;
+    while (node != &s_InstanceSentinel)
     {
         SoundInstanceNode* next = node->Next;
         const unsigned char looping = node->PlayKey->IsLooping();
@@ -3381,7 +3381,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 Fdump(FDUMP_ERROR, 0xA17, "Sound buffer was lost!");
             if (locFlags == DSBPLAY_LOCHARDWARE)
             {
-                if (g_DisplayExtraDebug != 0)
+                if (s_DisplayExtraDebug != 0)
                     Fdump(FDUMP_NOTICE, 0xA2C,
                           FormatFdumpText(
                               line, "Trying to restart instance of arch %d in SW because HW not available.\n",
@@ -3392,15 +3392,15 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 if (hr >= 0)
                 {
                     node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | locFlags;
-                    if (g_DisplayExtraDebug != 0)
+                    if (s_DisplayExtraDebug != 0)
                         Fdump(FDUMP_NOTICE, 0xA3D, "SUCCEEDED!\n");
                 }
-                else if (g_DisplayExtraDebug != 0)
+                else if (s_DisplayExtraDebug != 0)
                     Fdump(FDUMP_NOTICE, 0xA43, "FAILED!\n");
             }
             else
             {
-                if (g_DisplayExtraDebug != 0)
+                if (s_DisplayExtraDebug != 0)
                     Fdump(FDUMP_NOTICE, 0xA4D,
                           FormatFdumpText(
                               line, "Trying to restart instance of arch %d in for some unknown reason.\n",
@@ -3409,10 +3409,10 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 if (hr >= 0)
                 {
                     node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | INSTANCE_SOFTWARE;
-                    if (g_DisplayExtraDebug != 0)
+                    if (s_DisplayExtraDebug != 0)
                         Fdump(FDUMP_NOTICE, 0xA5D, "SUCCEEDED!\n");
                 }
-                else if (g_DisplayExtraDebug != 0)
+                else if (s_DisplayExtraDebug != 0)
                     Fdump(FDUMP_NOTICE, 0xA62, "FAILED!\n");
             }
         }
@@ -3426,7 +3426,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     }
 
     if (dirty != 0)
-        SetEvent(g_MixerEvent);
+        SetEvent(s_MixerEvent);
 
     return GR_OK;
 }
@@ -3531,9 +3531,9 @@ unsigned long DACOM_API CSoundManager::GetArchetypeReady(void* id)
 Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
 {
     // out receives the play key, StatusFlags and DsCapsFlags. No null check on out.
-    if (index < 0 || (unsigned long)index >= g_InstanceCount)
+    if (index < 0 || (unsigned long)index >= s_InstanceCount)
         return GR_GENERIC;
-    SoundInstanceNode* node = g_InstanceSentinel.Next;
+    SoundInstanceNode* node = s_InstanceSentinel.Next;
     int remain = index;
     while (remain != 0)
     {

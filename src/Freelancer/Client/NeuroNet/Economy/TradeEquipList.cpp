@@ -26,18 +26,18 @@ int g_TradeWidgetNameCounter = 0;
 // Helpers local to this file.
 namespace
 {
-    wchar_t const* const g_CountFormat = L"%d";
+    wchar_t const* const COUNT_FORMAT = L"%d";
 
-    char const* const g_CreditsIconMesh = "equipment\\models\\commodities\\nn_icons\\COMMOD_credits.3db";
-    char const* const g_ItemViewMesh = "interface\\multiplayer\\trade\\TRADE_item_view.3db";
-    char const* const g_ItemInfoMesh = "interface\\multiplayer\\trade\\TRADE_plyr_item_info.3db";
-    char const* const g_QuestionMesh = "interface\\multiplayer\\trade\\TRADE_question.3db";
-    char const* const g_DownArrowMesh = "interface\\multiplayer\\trade\\TRADE_down_arrow.3db";
-    char const* const g_UpArrowMesh = "interface\\multiplayer\\trade\\TRADE_up_arrow.3db";
-    char const* const g_ScrollHandleMesh = "interface\\multiplayer\\trade\\TRADE_scrollhandle.3db";
-    char const* const g_InventoryScrollBarMesh =
+    char const* const CREDITS_ICON_MESH = "equipment\\models\\commodities\\nn_icons\\COMMOD_credits.3db";
+    char const* const ITEM_VIEW_MESH = "interface\\multiplayer\\trade\\TRADE_item_view.3db";
+    char const* const ITEM_INFO_MESH = "interface\\multiplayer\\trade\\TRADE_plyr_item_info.3db";
+    char const* const QUESTION_MESH = "interface\\multiplayer\\trade\\TRADE_question.3db";
+    char const* const DOWN_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_down_arrow.3db";
+    char const* const UP_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_up_arrow.3db";
+    char const* const SCROLL_HANDLE_MESH = "interface\\multiplayer\\trade\\TRADE_scrollhandle.3db";
+    char const* const INVENTORY_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_inventoryscrollbar.3db";
-    char const* const g_TransferScrollBarMesh =
+    char const* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
     // The bits of bits under mask merged into old (the ButtonControl flag bytes):
@@ -178,7 +178,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
         zero = {0.0f, 0.0f, 0.0f};
         FormatTradeWidgetName("InfoCard");
         InfoCard = parent->CreateButtonControl(
-            g_TradeWidgetName, g_QuestionMesh, g_QuestionMesh, nullptr, nullptr, &at, nullptr, &zero,
+            g_TradeWidgetName, QUESTION_MESH, QUESTION_MESH, nullptr, nullptr, &at, nullptr, &zero,
             0, 0, 0, 1, 0, 0, 0);
         InfoCard->SetOwnerData(this);
         InfoCard->HalfExtentsFromMesh();
@@ -193,7 +193,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("InfoFrame");
     InfoFrame = parent->CreateButtonControl(
-        g_TradeWidgetName, g_ItemInfoMesh, g_ItemInfoMesh, nullptr, nullptr, &base, nullptr, &zero, 1,
+        g_TradeWidgetName, ITEM_INFO_MESH, ITEM_INFO_MESH, nullptr, nullptr, &base, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
     InfoFrame->SetOwnerData(this);
     InfoFrame->HalfExtentsFromMesh();
@@ -205,7 +205,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconFrame");
     IconFrame = parent->CreateButtonControl(
-        g_TradeWidgetName, g_ItemViewMesh, g_ItemViewMesh, nullptr, nullptr, &at, nullptr, &zero, 1,
+        g_TradeWidgetName, ITEM_VIEW_MESH, ITEM_VIEW_MESH, nullptr, nullptr, &at, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
     IconFrame->SetOwnerData(this);
     IconFrame->SetGlow(1);
@@ -219,7 +219,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     zero = {0.0f, 0.0f, 0.0f};
     at = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconMesh");
-    IconMesh = parent->CreateStaticControl(g_TradeWidgetName, g_ItemViewMesh, &iconAt, nullptr, &at, 0,
+    IconMesh = parent->CreateStaticControl(g_TradeWidgetName, ITEM_VIEW_MESH, &iconAt, nullptr, &at, 0,
                                            0, 0, 1, 0, 1, 1, 100, 0, 0, &zero);
     IconMesh->SetUserData(PointerField(IconMesh));
     IconMesh->SetOwnerData(this);
@@ -301,7 +301,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     if (newItem->ArchID == 0)
     {
         // Credits.
-        IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(g_CreditsIconMesh), 0);
+        IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(CREDITS_ICON_MESH), 0);
         ItemName->SetProperty(TEXT_PROP_SET_IDS, 0x476, 0);
         if (InfoCard != nullptr)
             InfoCard->Hide();
@@ -325,7 +325,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     }
 
     wchar_t countText[58];
-    swprintf(countText, 58, g_CountFormat, newItem->Count);
+    swprintf(countText, 58, COUNT_FORMAT, newItem->Count);
     ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
     // The entry's Cached is the trade selection: its bit 0 becomes bit 6 of both frames'
@@ -407,7 +407,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     }
 
     // Four rows is the transfer list's bar, anything else the inventory's.
-    char const* const backMesh = (VisibleRows == 4) ? g_TransferScrollBarMesh : g_InventoryScrollBarMesh;
+    char const* const backMesh = (VisibleRows == 4) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
     Vector thumbMouse = {0.01f, 0.018f, 0.0f};
     Vector thumbOffset1 = {0.0f, 0.0f, 0.0f};
     Vector thumbOffset0 = {0.0f, 0.0f, 0.0f};
@@ -419,9 +419,9 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Vector backOffset = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("ScrollBar");
     ScrollBar = Parent->CreateScrollControl(
-        g_TradeWidgetName, backMesh, &backOffset, scrollBackHP, &backMouse, true, g_DownArrowMesh,
-        &nextOffset, scrollDownHP, &nextMouse, false, g_UpArrowMesh, &prevOffset, scrollUpHP,
-        &prevMouse, false, g_ScrollHandleMesh, &thumbOffset0, &thumbOffset1, thumbTopHP,
+        g_TradeWidgetName, backMesh, &backOffset, scrollBackHP, &backMouse, true, DOWN_ARROW_MESH,
+        &nextOffset, scrollDownHP, &nextMouse, false, UP_ARROW_MESH, &prevOffset, scrollUpHP,
+        &prevMouse, false, SCROLL_HANDLE_MESH, &thumbOffset0, &thumbOffset1, thumbTopHP,
         thumbBottomHP, &thumbMouse, false, 0, 0, VisibleRows, false, false);
     ScrollBar->SetOwnerData(this);
 
@@ -551,7 +551,7 @@ void CTradeEquipList::Refresh(int index)
         for (; row < Lines.size(); ++row)
         {
             CTradeEquipListLine* const line = Lines[row];
-            line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(g_ItemViewMesh), 0);
+            line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(ITEM_VIEW_MESH), 0);
             line->ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
             line->ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
             line->InUse = 0;

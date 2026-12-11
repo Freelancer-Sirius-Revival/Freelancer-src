@@ -76,26 +76,26 @@ public:
 namespace
 {
     // The Lua helpers of ReadLine: tab-separated, 0-based i, string and number values only.
-    char g_GetProfileLine[] =
+    char s_GetProfileLine[] =
         "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
         "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
         "i = i - 1;\t\t\tend\t\tend\t\tn, v = nextvar(n);\tend\treturn nil;end";
 
-    char g_GetTableLine[] =
+    char s_GetTableLine[] =
         "function __get_table_line (table, i)\tlocal n, v = next(table, nil)\twhile n do\t\tlocal t = type(v);\t\t"
         "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
         "i = i - 1;\t\t\tend\t\tend\t\tn, v = next(table, n);\tend\treturn nil;end";
 } // namespace
 
-static_assert(sizeof(g_GetTableLine) == 0xF8, "PE __get_table_line 0xF7 + NUL");
-static_assert(sizeof(g_GetProfileLine) == 0xEB, "PE __get_profile_line 0xEA + NUL");
+static_assert(sizeof(s_GetTableLine) == 0xF8, "PE __get_table_line 0xF7 + NUL");
+static_assert(sizeof(s_GetProfileLine) == 0xEB, "PE __get_profile_line 0xEA + NUL");
 
 // Constants local to this file.
 namespace
 {
-    const char g_FdumpPath[] =
+    const char FDUMP_PATH[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\LuaProfile\\LuaProfile.cpp";
-    const char g_FdumpFmt[] = "%s(%d) : ERROR:General:%s";
+    const char FDUMP_FMT[] = "%s(%d) : ERROR:General:%s";
     const int FDUMP_LINE = 0x167;
 } // namespace
 
@@ -107,7 +107,7 @@ static void LuaErrorMessage(void)
     if (lua_isstring(param) == 0)
         return;
     char* message = lua_getstring(param);
-    g_Fdump(FDUMP_ERROR, g_FdumpFmt, g_FdumpPath, FDUMP_LINE, message);
+    g_Fdump(FDUMP_ERROR, FDUMP_FMT, FDUMP_PATH, FDUMP_LINE, message);
 }
 
 // Helpers local to this file.
@@ -255,8 +255,8 @@ void CFLuaObject::OpenLuaVm()
 {
     lua_State* previous = lua_setstate(nullptr);
     lua_open();
-    lua_dostring(g_GetProfileLine);
-    lua_dostring(g_GetTableLine);
+    lua_dostring(s_GetProfileLine);
+    lua_dostring(s_GetTableLine);
     // lua_seterrormethod installs LuaErrorMessage as _ERRORMESSAGE.
     lua_pushcfunction(&LuaErrorMessage);
     lua_seterrormethod();

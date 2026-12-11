@@ -40,7 +40,7 @@ namespace
     const double EXPECTED_ASPECT = 1.333;
     const double ASPECT_TOLERANCE = 0.05;
 
-    const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
+    const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // Solve()'s constants.
     const float  MIN_DELTA_TIME = 9.999999747378752e-06f;
@@ -429,7 +429,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     // The watcher is tested again, as in the original.
     if (WatchedObject(m_Watched) == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_CockpitCpp, 0x3c9,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", COCKPIT_CPP, 0x3c9,
               "no object linked to third person camera");
         m_Initialised = 1;
         return;
@@ -472,7 +472,7 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CockpitCpp, 0x3e9,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", COCKPIT_CPP, 0x3e9,
                   "third person camera unable to calculate viewer transform, missin linked Ship*");
         }
     }
@@ -961,7 +961,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0x347
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: third person cockpit file not found '%s'\n",
-              g_CockpitCpp, 0x347, cockpitINIPath);
+              COCKPIT_CPP, 0x347, cockpitINIPath);
         ok = false;
     }
 
@@ -973,7 +973,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         {
             // Client\space\Cockpit.cpp:0x34e
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [ThirdPerson] is obsolete in file %s\n",
-                  g_CockpitCpp, 0x34e, cockpitINIPath);
+                  COCKPIT_CPP, 0x34e, cockpitINIPath);
         }
     }
 
@@ -988,7 +988,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0x35e
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
-              g_CockpitCpp, 0x35e, aspect);
+              COCKPIT_CPP, 0x35e, aspect);
         ok = false;
     }
 

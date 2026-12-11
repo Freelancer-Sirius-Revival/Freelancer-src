@@ -21,12 +21,12 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char g_NewCharSource[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
+    const char NEW_CHAR_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
 
-    NewChar::CDatabase g_NewCharDatabase;
+    NewChar::CDatabase s_NewCharDatabase;
 } // namespace
 
-NewChar::IDatabase* NewChar::g_TheDB = &g_NewCharDatabase;
+NewChar::IDatabase* NewChar::g_TheDB = &s_NewCharDatabase;
 
 // Retail: 0x06313890
 NewChar::CDatabase::CDatabase()
@@ -48,7 +48,7 @@ bool NewChar::CDatabase::Load(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to open configuration file (%s)\n",
-              g_NewCharSource, 0x1cd, path);
+              NEW_CHAR_SOURCE, 0x1cd, path);
         return false;
     }
 

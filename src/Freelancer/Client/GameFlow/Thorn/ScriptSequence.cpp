@@ -52,7 +52,7 @@ CGFScriptManager g_GFScriptManager;
 // Variables local to this file.
 namespace
 {
-    bool g_GFScriptSequenceSkipLatch = false;
+    bool s_GFScriptSequenceSkipLatch = false;
 
     // Whether Escape also skips a letterboxed sequence its script marks unskippable
     // ([Cinematics] escape_skips_all).
@@ -73,21 +73,21 @@ namespace
 // Retail: 0x004548f0
 void GFScriptSequenceSetSkipOption(float value)
 {
-    g_GFScriptSequenceSkipLatch = false;
+    s_GFScriptSequenceSkipLatch = false;
     if (!((double)value >= 0.5))
-        g_GFScriptSequenceSkipLatch = true;
+        s_GFScriptSequenceSkipLatch = true;
 }
 
 // Retail: 0x00454910
 bool GFScriptSequenceSkipLatch()
 {
-    return g_GFScriptSequenceSkipLatch;
+    return s_GFScriptSequenceSkipLatch;
 }
 
 // Constants local to this file.
 namespace
 {
-    char const* const g_ScriptSequenceFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
+    char const* const SCRIPT_SEQUENCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
 
     // The fixed-rate ducking of Setup / StopPlayback: -20 dB at 2.5 dB per second; 1e10 means
     // "the ducking config".
@@ -634,7 +634,7 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
     else
     {
         text = m_DialogName;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", g_ScriptSequenceFile,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", SCRIPT_SEQUENCE_FILE,
               0x38b, m_OfferType);
     }
 

@@ -14,7 +14,7 @@ LPTOP_LEVEL_EXCEPTION_FILTER g_MovieSavedFilter = nullptr;
 // Variables local to this file.
 namespace
 {
-    DWORD g_MovieTlsIndex = 0xFFFFFFFF;
+    DWORD s_MovieTlsIndex = 0xFFFFFFFF;
 } // namespace
 
 struct MovieXcptAct
@@ -29,7 +29,7 @@ namespace
 {
     // The exception-action table: ten records, then the first FPE record, the FPE record count
     // and the record count.
-    MovieXcptAct g_MovieXcptAct[0x0A] = {
+    MovieXcptAct s_MovieXcptAct[0x0A] = {
         {0xC0000005, 0x0Bu, 0},
         {0xC000001D, 0x04u, 0},
         {0xC0000096, 0x04u, 0},
@@ -41,9 +41,9 @@ namespace
         {0xC0000092, 0x08u, 0},
         {0xC0000093, 0x08u, 0},
     };
-    int g_MovieFpeFirst = 3;
-    int g_MovieFpeSpan = 7;
-    int g_MovieXcptCount = 0x0A;
+    int s_MovieFpeFirst = 3;
+    int s_MovieFpeSpan = 7;
+    int s_MovieXcptCount = 0x0A;
     void (__cdecl* g_MovieSigInt)(int) = nullptr;
     void (__cdecl* g_MovieSigBreak)(int) = nullptr;
     void (__cdecl* g_MovieSigAbrt)(int) = nullptr;
@@ -60,7 +60,7 @@ struct MovieThreadData
     uint8_t Pad_0x0C[0x8];
     uint32_t HoldRand;              // _holdrand: 1 on creation (MovieInitPtd)
     uint8_t Pad_0x18[0x38];
-    MovieXcptAct* XcptActTab;      // _pxcptacttab: g_MovieXcptAct (MovieInitPtd), searched by MovieRaise
+    MovieXcptAct* XcptActTab;      // _pxcptacttab: s_MovieXcptAct (MovieInitPtd), searched by MovieRaise
     int XcptInfoPtrs;               // _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
     int FpeCode;                    // _tfpecode: MovieRaise(SIGFPE) sets 0x8C and passes it to the handler
     uint8_t Pad_0x5C[0x4];
@@ -75,20 +75,20 @@ namespace
     // Retail: 0x06ad136e
     void MovieInitPtd(MovieThreadData* ptd)
     {
-        ptd->XcptActTab = g_MovieXcptAct;
+        ptd->XcptActTab = s_MovieXcptAct;
         ptd->HoldRand = 1;
     }
 
-    // TlsGetValue of g_MovieTlsIndex. A miss allocates a new block and stores the thread id.
+    // TlsGetValue of s_MovieTlsIndex. A miss allocates a new block and stores the thread id.
     // Retail: 0x06ad1381
     MovieThreadData* MovieGetPtd()
     {
         DWORD saved = GetLastError();
-        MovieThreadData* ptd = (MovieThreadData*)TlsGetValue(g_MovieTlsIndex);
+        MovieThreadData* ptd = (MovieThreadData*)TlsGetValue(s_MovieTlsIndex);
         if (ptd == nullptr)
         {
             ptd = (MovieThreadData*)MovieCrtCalloc(1, sizeof(MovieThreadData));
-            if (ptd == nullptr || TlsSetValue(g_MovieTlsIndex, ptd) == 0)
+            if (ptd == nullptr || TlsSetValue(s_MovieTlsIndex, ptd) == 0)
             {
                 MovieAmsgExit(0x10);
             }
@@ -110,7 +110,7 @@ int MovieInitThreadData()
 {
     MovieInitStaticLocks();
     DWORD index = TlsAlloc();
-    g_MovieTlsIndex = index;
+    s_MovieTlsIndex = index;
     if (index == 0xFFFFFFFF)
     {
         return 0;
@@ -120,7 +120,7 @@ int MovieInitThreadData()
     {
         return 0;
     }
-    if (TlsSetValue(g_MovieTlsIndex, ptd) == 0)
+    if (TlsSetValue(s_MovieTlsIndex, ptd) == 0)
     {
         return 0;
     }
@@ -144,7 +144,7 @@ namespace
     // Retail: 0x06ad79e5
     MovieXcptAct* MovieFindXcpt(int signal, MovieXcptAct* table)
     {
-        int count = g_MovieXcptCount;
+        int count = s_MovieXcptCount;
         MovieXcptAct* end = table + count;
         MovieXcptAct* at = table;
         if (table->Signal != (uint32_t)signal)
@@ -247,7 +247,7 @@ namespace
                 savedFpeCode = ptd->FpeCode;
                 ptd->FpeCode = _FPE_EXPLICITGEN;
                 // The bounds are read again after every store.
-                for (int index = g_MovieFpeFirst; index < g_MovieFpeFirst + g_MovieFpeSpan; index = index + 1)
+                for (int index = s_MovieFpeFirst; index < s_MovieFpeFirst + s_MovieFpeSpan; index = index + 1)
                 {
                     ptd->XcptActTab[index].Handler = 0;
                 }

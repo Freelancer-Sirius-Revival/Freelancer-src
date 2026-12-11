@@ -59,10 +59,10 @@ public:
     // log when the file does not open).
     void FlushQueuedScripts();
 
-    // The three containers of g_CharacterInfoDB emptied and m_AnimScript closed. Callers:
+    // The three containers of s_CharacterInfoDB emptied and m_AnimScript closed. Callers:
     // ShutdownGameflow and WinMain's teardown.
     static void Shutdown();
-    // Every reference count of g_CharacterInfoDB back to 0 and, with an animation interface,
+    // Every reference count of s_CharacterInfoDB back to 0 and, with an animation interface,
     // m_AnimScript replaced by a new empty script. Callers: the space exit and
     // LeaveGameflowBase.
     static void ResetScripts();

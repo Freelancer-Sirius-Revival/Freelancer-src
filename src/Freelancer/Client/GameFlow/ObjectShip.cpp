@@ -41,27 +41,27 @@
 namespace
 {
     // The CObjectShip singleton. Written by RebuildModel, cleared by the destructor.
-    CObjectShip* g_GFObjectShip = nullptr;
+    CObjectShip* s_GFObjectShip = nullptr;
 
     // ObjectShip.cpp's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* g_ObjectShipMath = nullptr;
+    CI3DMathEngine* s_ObjectShipMath = nullptr;
     // The second one, GFShipPlaceOnMount's.
-    CI3DMathEngine* g_ObjectShipMountMath = nullptr;
+    CI3DMathEngine* s_ObjectShipMountMath = nullptr;
 
-    char const g_ObjectShipCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectShip.cpp";
+    char const OBJECT_SHIP_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectShip.cpp";
 
     CI3DMathEngine* ObjectShipMath()
     {
-        if (g_ObjectShipMath == nullptr)
-            g_ObjectShipMath = Acquire3DMathEngine();
-        return g_ObjectShipMath;
+        if (s_ObjectShipMath == nullptr)
+            s_ObjectShipMath = Acquire3DMathEngine();
+        return s_ObjectShipMath;
     }
 
     CI3DMathEngine* ObjectShipMountMath()
     {
-        if (g_ObjectShipMountMath == nullptr)
-            g_ObjectShipMountMath = Acquire3DMathEngine();
-        return g_ObjectShipMountMath;
+        if (s_ObjectShipMountMath == nullptr)
+            s_ObjectShipMountMath = Acquire3DMathEngine();
+        return s_ObjectShipMountMath;
     }
 
     // The inverse frame the ObjectShip functions build inline: R^T P negated as the
@@ -179,7 +179,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
-                      g_ObjectShipCpp, 0x84, flame->ID, flame->GetString());
+                      OBJECT_SHIP_CPP, 0x84, flame->ID, flame->GetString());
             }
         }
     }
@@ -261,7 +261,7 @@ ObjectShipEngineSound::~ObjectShipEngineSound()
 // Retail: 0x00446be0
 CObjectShip* GFObjectShip()
 {
-    return g_GFObjectShip;
+    return s_GFObjectShip;
 }
 
 // Retail: 0x00446ef0
@@ -301,7 +301,7 @@ CObjectShip::~CObjectShip()
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
         DALib::g_Engine->DestroyInstance(m_Instance);
     // Cleared whichever ship this is.
-    g_GFObjectShip = nullptr;
+    s_GFObjectShip = nullptr;
 }
 
 // Retail: 0x0044fd00
@@ -332,7 +332,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
 // Retail: 0x00447210
 void CObjectShip::RebuildModel()
 {
-    g_GFObjectShip = this;
+    s_GFObjectShip = this;
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
@@ -652,7 +652,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == -1)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", g_ObjectShipCpp, 0x275,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", OBJECT_SHIP_CPP, 0x275,
               hardpoint->Value);
         return;
     }
@@ -670,7 +670,7 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == -1)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", g_ObjectShipCpp, 0x295,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", OBJECT_SHIP_CPP, 0x295,
               hardpoint->Value);
         return;
     }

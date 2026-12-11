@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-// Static-initialisation order: g_TestString and ThrusterEquipConsts::g_InteriorSoundName and
+// Static-initialisation order: s_TestString and ThrusterEquipConsts::g_InteriorSoundName and
 // g_ExteriorSoundName are dynamically initialised; this TU follows EquipDesc.cpp and precedes
 // Loadout.cpp and GoodList.cpp.
 
@@ -25,7 +25,7 @@ using CmnGoods::PATH_CHARS;
 // Types and helpers local to this file.
 namespace
 {
-    const char g_ConstantsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
+    const char CONSTANTS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
 
     struct FloatKey
     {
@@ -119,7 +119,7 @@ namespace
     void DumpUnknownConstant(INIReader& reader, int line)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
-              g_ConstantsSource, line, reader.GetLinePtr());
+              CONSTANTS_SOURCE, line, reader.GetLinePtr());
     }
 } // namespace
 
@@ -131,7 +131,7 @@ namespace
 namespace
 {
     // [Constants] TestValue. Written by ReadConstants, read by nothing.
-    float g_TestValue = 3.1415f;
+    float s_TestValue = 3.1415f;
 
     // [Constants] TestString: a fixed 0x80-byte string with its length, seeded with "sample" by
     // a static initializer and refilled by ReadConstants through CopyBounded. Read by nothing
@@ -165,7 +165,7 @@ namespace
         return out;
     }
 
-    FixedString80 g_TestString = MakeTestString();
+    FixedString80 s_TestString = MakeTestString();
 } // namespace
 
 // [Constants] tuning values (declared in Common/Constants.h), with the original's defaults.
@@ -269,7 +269,7 @@ bool __cdecl ReadConstants(char const* relPath)
         return false;
 
     FloatKey constantsFloats[] = {
-        {"TestValue", &g_TestValue},
+        {"TestValue", &s_TestValue},
         {"COLLISION_DAMAGE_FACTOR", &g_CollisionDamageFactor},
         {"LOOT_OWNER_SAFE_TIME", &g_LootOwnerSafeTime},
         {"LOOT_UNSEEN_LIFE_TIME", &g_LootUnseenLifeTime},
@@ -385,12 +385,12 @@ bool __cdecl ReadConstants(char const* relPath)
                     char const* const text = reader.GetValueString();
                     if (text == nullptr)
                     {
-                        g_TestString.Length = 0;
-                        g_TestString.Text[0] = '\0';
+                        s_TestString.Length = 0;
+                        s_TestString.Text[0] = '\0';
                     }
                     else
                     {
-                        g_TestString.Length = CopyBounded(g_TestString.Text, 0x80, text);
+                        s_TestString.Length = CopyBounded(s_TestString.Text, 0x80, text);
                     }
                     continue;
                 }

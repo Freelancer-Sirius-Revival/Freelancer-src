@@ -169,7 +169,7 @@ struct SubmitDirectiveBehavior {
     int OpType;
     unsigned int BehaviorID;
 };
-static const SubmitDirectiveBehavior g_SubmitDirectiveBehaviors[] = {
+static const SubmitDirectiveBehavior SUBMIT_DIRECTIVE_BEHAVIORS[] = {
     { OP_TYPE_DIRECTIVE_GOTO_OP,              BEHAVIOR_GOTO },
     { OP_TYPE_DIRECTIVE_FOLLOW_OP,            BEHAVIOR_FOLLOW },
     { OP_TYPE_DIRECTIVE_TRAIL_OP,             BEHAVIOR_TRAIL },
@@ -295,11 +295,11 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
     if (currentKind != DIRECTIVE_INFO_CANCEL) return OP_R_TYPE_DIRECTIVE_BUSY;
 
     unsigned int result = OP_R_TYPE_INVALID;
-    size_t const pairCount = sizeof(g_SubmitDirectiveBehaviors) / sizeof(g_SubmitDirectiveBehaviors[0]);
+    size_t const pairCount = sizeof(SUBMIT_DIRECTIVE_BEHAVIORS) / sizeof(SUBMIT_DIRECTIVE_BEHAVIORS[0]);
     for (size_t index = 0; index < pairCount; ++index) {
-        if (op->OperationType != g_SubmitDirectiveBehaviors[index].OpType) continue;
+        if (op->OperationType != SUBMIT_DIRECTIVE_BEHAVIORS[index].OpType) continue;
         if (behavior->SetCurrentDirective(
-                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, g_SubmitDirectiveBehaviors[index].BehaviorID), op)) {
+                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, SUBMIT_DIRECTIVE_BEHAVIORS[index].BehaviorID), op)) {
             result = OP_R_TYPE_ACCEPTED;
         }
     }

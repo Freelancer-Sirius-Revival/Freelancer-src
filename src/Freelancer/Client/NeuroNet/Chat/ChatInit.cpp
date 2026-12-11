@@ -63,10 +63,10 @@ namespace
     int s_ChatInputMaxChars = 127;
     // The text style of the notices (TEXT_STYLE_NOTICE): flags byte 1 and the colour above it
     // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
-    TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
+    TextRenderAttributes s_ChatStyleAttrsNotice = {0x1d1dbf01u};
 
     const DecompExtended::Key CHAT_KEYS[] = {
-        DecompExtended::Colour("Chat", "notice_colour", &g_ChatStyleAttrsNotice.Packed,
+        DecompExtended::Colour("Chat", "notice_colour", &s_ChatStyleAttrsNotice.Packed,
                              DecompExtended::Rgb(191, 29, 29), DecompExtended::COLOUR_XRGB,
                              DecompExtended::SIDE_CLIENT,
                              "Colour of the chat notices, such as the joining and departing "
@@ -116,31 +116,31 @@ namespace
     // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
     // byte in its low byte and the RGB colour above it (flags | RGB << 8);
     // StyleCollection::SetStyle copies Packed.
-    TextRenderAttributes g_ChatStyleAttrs_d5ec = {0xffffff10};
-    TextRenderAttributes g_ChatStyleAttrsConsole = {0x1dbf3b16u};
-    TextRenderAttributes g_ChatStyleAttrsUniverse = {0xffffff00};
-    TextRenderAttributes g_ChatStyleAttrsSystem = {0xe0c38700};
-    TextRenderAttributes g_ChatStyleAttrsLocal = {0x1dbf3b00u};
-    TextRenderAttributes g_ChatStyleAttrsPlayer = {0x1dbf3b02u};
-    TextRenderAttributes g_ChatStyleAttrs_e784 = {0xffffff01};
-    TextRenderAttributes g_ChatStyleAttrsGroup = {0xfd7eff00};
-    TextRenderAttributes g_ChatStyleAttrs_66b7 = {0x52eaf501u};
-    TextRenderAttributes g_ChatStyleAttrs_2b34 = {0x52eaf506u};
-    TextRenderAttributes g_ChatStyleAttrs_66ac = {0xffffff00};
-    TextRenderAttributes g_ChatStyleAttrsButton = {0xe0c38708};
-    TextRenderAttributes g_ChatStyleAttrsScreenTitle = {0xe0c38718};
-    TextRenderAttributes g_ChatStyleAttrsScreenSubtitle = {0xe0c38718};
-    TextRenderAttributes g_ChatStyleAttrsColumnHeader = {0xe0c38708};
-    TextRenderAttributes g_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u};
-    TextRenderAttributes g_ChatStyleAttrsRow = {0xe0c38700};
-    TextRenderAttributes g_ChatStyleAttrsRowSelected = {0x52eaf500u};
-    TextRenderAttributes g_ChatStyleAttrsDisabled = {0xb6b6b600};
-    TextRenderAttributes g_ChatStyleAttrsRowDetail = {0xe0c38708};
-    TextRenderAttributes g_ChatStyleAttrsRowDetailSelected = {0x52eaf508u};
-    TextRenderAttributes g_ChatStyleAttrs_867f = {0xb6b6b608};
-    TextRenderAttributes g_ChatStyleAttrsBody = {0xe0c38700};
-    TextRenderAttributes g_ChatStyleAttrs_686c = {0xe0c38728};
-    TextRenderAttributes g_ChatStyleAttrsCardTitle = {0xe0c38701};
+    TextRenderAttributes s_ChatStyleAttrs_d5ec = {0xffffff10};
+    TextRenderAttributes s_ChatStyleAttrsConsole = {0x1dbf3b16u};
+    TextRenderAttributes s_ChatStyleAttrsUniverse = {0xffffff00};
+    TextRenderAttributes s_ChatStyleAttrsSystem = {0xe0c38700};
+    TextRenderAttributes s_ChatStyleAttrsLocal = {0x1dbf3b00u};
+    TextRenderAttributes s_ChatStyleAttrsPlayer = {0x1dbf3b02u};
+    TextRenderAttributes s_ChatStyleAttrs_e784 = {0xffffff01};
+    TextRenderAttributes s_ChatStyleAttrsGroup = {0xfd7eff00};
+    TextRenderAttributes s_ChatStyleAttrs_66b7 = {0x52eaf501u};
+    TextRenderAttributes s_ChatStyleAttrs_2b34 = {0x52eaf506u};
+    TextRenderAttributes s_ChatStyleAttrs_66ac = {0xffffff00};
+    TextRenderAttributes s_ChatStyleAttrsButton = {0xe0c38708};
+    TextRenderAttributes s_ChatStyleAttrsScreenTitle = {0xe0c38718};
+    TextRenderAttributes s_ChatStyleAttrsScreenSubtitle = {0xe0c38718};
+    TextRenderAttributes s_ChatStyleAttrsColumnHeader = {0xe0c38708};
+    TextRenderAttributes s_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u};
+    TextRenderAttributes s_ChatStyleAttrsRow = {0xe0c38700};
+    TextRenderAttributes s_ChatStyleAttrsRowSelected = {0x52eaf500u};
+    TextRenderAttributes s_ChatStyleAttrsDisabled = {0xb6b6b600};
+    TextRenderAttributes s_ChatStyleAttrsRowDetail = {0xe0c38708};
+    TextRenderAttributes s_ChatStyleAttrsRowDetailSelected = {0x52eaf508u};
+    TextRenderAttributes s_ChatStyleAttrs_867f = {0xb6b6b608};
+    TextRenderAttributes s_ChatStyleAttrsBody = {0xe0c38700};
+    TextRenderAttributes s_ChatStyleAttrs_686c = {0xe0c38728};
+    TextRenderAttributes s_ChatStyleAttrsCardTitle = {0xe0c38701};
 
     // ChatRegisterTextStyles' colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
@@ -153,44 +153,44 @@ namespace
 // Retail: 0x00468c20
 void ChatRegisterTextStyles()
 {
-    StyleCollection::SetStyle(0xd5ec, g_ChatStyleAttrs_d5ec);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_CONSOLE, g_ChatStyleAttrsConsole);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_UNIVERSE, g_ChatStyleAttrsUniverse);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_SYSTEM, g_ChatStyleAttrsSystem);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_LOCAL, g_ChatStyleAttrsLocal);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_PLAYER, g_ChatStyleAttrsPlayer);
-    StyleCollection::SetStyle(0xe784, g_ChatStyleAttrs_e784);
-    StyleCollection::SetStyle(TEXT_STYLE_NOTICE, g_ChatStyleAttrsNotice);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_GROUP, g_ChatStyleAttrsGroup);
-    StyleCollection::SetStyle(0x66b7, g_ChatStyleAttrs_66b7);
-    StyleCollection::SetStyle(0x2b34, g_ChatStyleAttrs_2b34);
-    StyleCollection::SetStyle(0x66ac, g_ChatStyleAttrs_66ac);
-    StyleCollection::SetStyle(TEXT_STYLE_BUTTON, g_ChatStyleAttrsButton);
-    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_TITLE, g_ChatStyleAttrsScreenTitle);
-    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_SUBTITLE, g_ChatStyleAttrsScreenSubtitle);
-    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER, g_ChatStyleAttrsColumnHeader);
-    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER_SORTED, g_ChatStyleAttrsColumnHeaderSorted);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW, g_ChatStyleAttrsRow);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_SELECTED, g_ChatStyleAttrsRowSelected);
-    StyleCollection::SetStyle(TEXT_STYLE_DISABLED, g_ChatStyleAttrsDisabled);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL, g_ChatStyleAttrsRowDetail);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL_SELECTED, g_ChatStyleAttrsRowDetailSelected);
-    StyleCollection::SetStyle(0x867f, g_ChatStyleAttrs_867f);
+    StyleCollection::SetStyle(0xd5ec, s_ChatStyleAttrs_d5ec);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_CONSOLE, s_ChatStyleAttrsConsole);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_UNIVERSE, s_ChatStyleAttrsUniverse);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_SYSTEM, s_ChatStyleAttrsSystem);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_LOCAL, s_ChatStyleAttrsLocal);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_PLAYER, s_ChatStyleAttrsPlayer);
+    StyleCollection::SetStyle(0xe784, s_ChatStyleAttrs_e784);
+    StyleCollection::SetStyle(TEXT_STYLE_NOTICE, s_ChatStyleAttrsNotice);
+    StyleCollection::SetStyle(TEXT_STYLE_CHAT_GROUP, s_ChatStyleAttrsGroup);
+    StyleCollection::SetStyle(0x66b7, s_ChatStyleAttrs_66b7);
+    StyleCollection::SetStyle(0x2b34, s_ChatStyleAttrs_2b34);
+    StyleCollection::SetStyle(0x66ac, s_ChatStyleAttrs_66ac);
+    StyleCollection::SetStyle(TEXT_STYLE_BUTTON, s_ChatStyleAttrsButton);
+    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_TITLE, s_ChatStyleAttrsScreenTitle);
+    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_SUBTITLE, s_ChatStyleAttrsScreenSubtitle);
+    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER, s_ChatStyleAttrsColumnHeader);
+    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER_SORTED, s_ChatStyleAttrsColumnHeaderSorted);
+    StyleCollection::SetStyle(TEXT_STYLE_ROW, s_ChatStyleAttrsRow);
+    StyleCollection::SetStyle(TEXT_STYLE_ROW_SELECTED, s_ChatStyleAttrsRowSelected);
+    StyleCollection::SetStyle(TEXT_STYLE_DISABLED, s_ChatStyleAttrsDisabled);
+    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL, s_ChatStyleAttrsRowDetail);
+    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL_SELECTED, s_ChatStyleAttrsRowDetailSelected);
+    StyleCollection::SetStyle(0x867f, s_ChatStyleAttrs_867f);
 
     // Four styles take the HUD chrome colour, and one more reuses the body record with the
     // pulse amber.
     unsigned long const chrome = (unsigned long)g_HUDChromeColorRGBA[0] |
                                  ((unsigned long)g_HUDChromeColorRGBA[1] << 8) |
                                  ((unsigned long)g_HUDChromeColorRGBA[2] << 16);
-    ChatStyleTakeColor(g_ChatStyleAttrsBody, chrome);
-    StyleCollection::SetStyle(TEXT_STYLE_BODY, g_ChatStyleAttrsBody);
-    StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, g_ChatStyleAttrsBody);
-    ChatStyleTakeColor(g_ChatStyleAttrs_686c, chrome);
-    StyleCollection::SetStyle(0x686c, g_ChatStyleAttrs_686c);
-    ChatStyleTakeColor(g_ChatStyleAttrsCardTitle, chrome);
-    StyleCollection::SetStyle(TEXT_STYLE_CARD_TITLE, g_ChatStyleAttrsCardTitle);
-    ChatStyleTakeColor(g_ChatStyleAttrsBody, g_NNPaletteAmber);
-    StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, g_ChatStyleAttrsBody);
+    ChatStyleTakeColor(s_ChatStyleAttrsBody, chrome);
+    StyleCollection::SetStyle(TEXT_STYLE_BODY, s_ChatStyleAttrsBody);
+    StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, s_ChatStyleAttrsBody);
+    ChatStyleTakeColor(s_ChatStyleAttrs_686c, chrome);
+    StyleCollection::SetStyle(0x686c, s_ChatStyleAttrs_686c);
+    ChatStyleTakeColor(s_ChatStyleAttrsCardTitle, chrome);
+    StyleCollection::SetStyle(TEXT_STYLE_CARD_TITLE, s_ChatStyleAttrsCardTitle);
+    ChatStyleTakeColor(s_ChatStyleAttrsBody, g_NNPaletteAmber);
+    StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, s_ChatStyleAttrsBody);
 
     // TEXT_STYLE_LIST is a list; the original clones each node twice and deletes the first clone.
     RenderDisplayList style;
@@ -229,10 +229,10 @@ std::string g_ChatImageRoot;
 // Helpers local to this file.
 namespace
 {
-    const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
+    const char NN_CHAT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
 
-    RenderDisplayList g_ChatServerMotd;
-    int g_ChatServerMotdVersion = 0;
+    RenderDisplayList s_ChatServerMotd;
+    int s_ChatServerMotdVersion = 0;
 
     // The clock()/1000*1000 stamp every chat path computes (signed division by 1000).
     int ChatNowMsRounded()
@@ -243,7 +243,7 @@ namespace
 
     void ChatNotice(int line, char const* message)
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_NNChatCpp, line, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", NN_CHAT_CPP, line, message);
     }
 
     // ChatInit's prefix idiom (four times): a CStyleNode of TEXT_STYLE_NOTICE, then the IDS text
@@ -859,7 +859,7 @@ namespace
         return true;
     }
 
-    CChatCommandHandler g_ChatCommandHandler;
+    CChatCommandHandler s_ChatCommandHandler;
 } // namespace
 
 // Helpers local to this file.
@@ -935,9 +935,9 @@ void ChatGroupTradeRequestRemoved(unsigned shipID)
 // Retail: 0x0046b0f0
 void ChatSetServerMotd(const wchar_t* text)
 {
-    RdlClear(g_ChatServerMotd);
-    AppendTextAsRdl(text, (unsigned int)wcslen(text), g_ChatServerMotd, false);
-    ++g_ChatServerMotdVersion;
+    RdlClear(s_ChatServerMotd);
+    AppendTextAsRdl(text, (unsigned int)wcslen(text), s_ChatServerMotd, false);
+    ++s_ChatServerMotdVersion;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -982,11 +982,11 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
 // Retail: 0x0046b0d0
 RenderDisplayList* ChatGetServerMotdRdl()
 {
-    return &g_ChatServerMotd;
+    return &s_ChatServerMotd;
 }
 
 // Retail: 0x0046b0e0
 int ChatGetServerMotdVersion()
 {
-    return g_ChatServerMotdVersion;
+    return s_ChatServerMotdVersion;
 }

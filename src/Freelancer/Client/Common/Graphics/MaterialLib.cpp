@@ -64,12 +64,12 @@ namespace Archetype
             MaterialCacheLock(MaterialCacheLock const&) = delete;
             MaterialCacheLock& operator=(MaterialCacheLock const&) = delete;
         };
-        MaterialCacheLock g_MaterialCacheLock;
+        MaterialCacheLock s_MaterialCacheLock;
 
         // The cache, keyed by path CRC. The ENTRY lives in the tree node, not in a separate
         // allocation, so the pointer every caller holds stays valid until the node is erased.
         // At exit the nodes are only freed -- nothing is released through the libraries.
-        std::map<unsigned long, CliMaterialEntry> g_MaterialCacheByCRC;
+        std::map<unsigned long, CliMaterialEntry> s_MaterialCacheByCRC;
 
         // The texture size limit while the high-detail-textures option is below 1.0
         // ([Graphics] low_detail_texture_size of decomp_extended.ini).
@@ -92,13 +92,13 @@ namespace Archetype
         // Retail: 0x0041a9a0
         bool FindOrInsertMaterialEntry(char const* path, CliMaterialEntry** out)
         {
-            EnterCriticalSection(&g_MaterialCacheLock.Cs);
+            EnterCriticalSection(&s_MaterialCacheLock.Cs);
             CliMaterialEntry candidate;
             candidate.Init(path);
             std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> const result =
-                g_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
+                s_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
                     candidate.PathCRC, candidate));
-            LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+            LeaveCriticalSection(&s_MaterialCacheLock.Cs);
 
             CliMaterialEntry* const entry = &result.first->second;
             *out = entry;
@@ -222,9 +222,9 @@ namespace Archetype
                     entry->MatAnimHandle == nullptr)
                 {
                     unsigned long const key = entry->PathCRC;   // the node dies with the erase
-                    EnterCriticalSection(&g_MaterialCacheLock.Cs);
-                    g_MaterialCacheByCRC.erase(key);
-                    LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+                    EnterCriticalSection(&s_MaterialCacheLock.Cs);
+                    s_MaterialCacheByCRC.erase(key);
+                    LeaveCriticalSection(&s_MaterialCacheLock.Cs);
                     entry = nullptr;
                 }
             }
@@ -273,9 +273,9 @@ namespace Archetype
                 entry->MatAnimHandle == nullptr)
             {
                 unsigned long const key = entry->PathCRC;       // the node dies with the erase
-                EnterCriticalSection(&g_MaterialCacheLock.Cs);
-                g_MaterialCacheByCRC.erase(key);
-                LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+                EnterCriticalSection(&s_MaterialCacheLock.Cs);
+                s_MaterialCacheByCRC.erase(key);
+                LeaveCriticalSection(&s_MaterialCacheLock.Cs);
                 return nullptr;
             }
         }
@@ -321,13 +321,13 @@ namespace Archetype
         if (entry == nullptr)
             return -1;
 
-        EnterCriticalSection(&g_MaterialCacheLock.Cs);
+        EnterCriticalSection(&s_MaterialCacheLock.Cs);
         if (entry->MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
-        LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+        LeaveCriticalSection(&s_MaterialCacheLock.Cs);
         return 0;
     }
 
@@ -337,7 +337,7 @@ namespace Archetype
         int remaining = -1;
         if (*slot != nullptr)
         {
-            EnterCriticalSection(&g_MaterialCacheLock.Cs);
+            EnterCriticalSection(&s_MaterialCacheLock.Cs);
             CliMaterialEntry* entry = *slot;
             if (entry != nullptr)
             {
@@ -349,10 +349,10 @@ namespace Archetype
                 if (remaining <= 0)
                 {
                     unsigned long const key = entry->PathCRC;   // the node dies with the erase
-                    g_MaterialCacheByCRC.erase(key);
+                    s_MaterialCacheByCRC.erase(key);
                 }
             }
-            LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+            LeaveCriticalSection(&s_MaterialCacheLock.Cs);
         }
         *slot = nullptr;
         return remaining;
@@ -363,22 +363,22 @@ namespace Archetype
     {
         // Called once from the client shutdown. Under the cache lock, and with no library null
         // tests anywhere.
-        EnterCriticalSection(&g_MaterialCacheLock.Cs);
+        EnterCriticalSection(&s_MaterialCacheLock.Cs);
 
         // Every entry's handles given back (DestroyMaterialEntryResources, the body
         // ReleaseMaterialEntrySlot also uses). Reference counts are ignored.
         int count = 0;
-        std::map<unsigned long, CliMaterialEntry>::iterator it = g_MaterialCacheByCRC.begin();
-        for (; it != g_MaterialCacheByCRC.end(); ++it)
+        std::map<unsigned long, CliMaterialEntry>::iterator it = s_MaterialCacheByCRC.begin();
+        for (; it != s_MaterialCacheByCRC.end(); ++it)
         {
             ++count;
             DestroyMaterialEntryResources(&it->second);
         }
 
         // erase(begin, end): every entry is freed with its node.
-        g_MaterialCacheByCRC.clear();
+        s_MaterialCacheByCRC.clear();
 
-        LeaveCriticalSection(&g_MaterialCacheLock.Cs);
+        LeaveCriticalSection(&s_MaterialCacheLock.Cs);
 
         return count;
     }
@@ -457,7 +457,7 @@ namespace
         }
     };
 
-    CRoomBatcherSink g_RoomBatcherSink;
+    CRoomBatcherSink s_RoomBatcherSink;
 
     // Retail: 0x0041a640
     void DACOM_API CRoomBatcherSink::BeginRecord(void* /*Material*/, void* object, void* room)
@@ -478,7 +478,7 @@ void RoomBatcherBegin()
     if (batcher == nullptr)
         return;
     batcher->SetBinOrder(1, 1);
-    batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&g_RoomBatcherSink));
+    batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&s_RoomBatcherSink));
 }
 
 // Flush every bin (so the sink sees each record), observer off.

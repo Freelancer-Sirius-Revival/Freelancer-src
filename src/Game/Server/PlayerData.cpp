@@ -523,17 +523,17 @@ bool PlayerData::HasSelectedCharacter() const
 namespace
 {
     // GetCharacterName's fallback; otherwise the result aliases the vibe's own name buffer.
-    const wchar_t g_ChatBadName[] = L">>>BAD   NAME<<<";
+    const wchar_t CHAT_BAD_NAME[] = L">>>BAD   NAME<<<";
 } // namespace
 
 // Retail: 0x06d4eda0
 const wchar_t* PlayerData::GetCharacterName() const
 {
-    const wchar_t* displayName = g_ChatBadName;
+    const wchar_t* displayName = CHAT_BAD_NAME;
     FmtStr name1;
     FmtStr name2;
     if (::Reputation::Vibe::GetName(RepVibe, name1, name2, displayName) == -2)
-        displayName = g_ChatBadName;
+        displayName = CHAT_BAD_NAME;
     return displayName;
 }
 

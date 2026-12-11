@@ -34,38 +34,38 @@ extern "C"
 // Types and helpers local to this file.
 namespace
 {
-    const char* const g_LuaParserCpp = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
+    const char* const LUA_PARSER_CPP = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
 
-    lua_State* g_ThornLuaState = nullptr;
-    bool g_LuaOpened = false;
-    bool g_LuaConstantsRegistered = false; // Module lifetime.
-    lua_Object g_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
-    ThornScene* g_LoadScene = nullptr;
+    lua_State* s_ThornLuaState = nullptr;
+    bool s_LuaOpened = false;
+    bool s_LuaConstantsRegistered = false; // Module lifetime.
+    lua_Object s_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
+    ThornScene* s_LoadScene = nullptr;
     // Handle that AddEntity returns for the entity being parsed; -1 otherwise.
-    int g_LoadEntityHandle = -1;
-    IScriptEngine* g_LoadScriptEngine = nullptr; // Borrowed module state.
+    int s_LoadEntityHandle = -1;
+    IScriptEngine* s_LoadScriptEngine = nullptr; // Borrowed module state.
     // Borrowed current context; nested Builds replace it.
-    IThornComContext* g_LoadComContext = nullptr;
+    IThornComContext* s_LoadComContext = nullptr;
     // Module-lifetime map from entity name to its last published handle; loads do not clear it.
-    std::map<std::string, int> g_LuaEntityHandles;
+    std::map<std::string, int> s_LuaEntityHandles;
 
     bool FindLuaEntityHandle(const char* name, int* outHandle)
     {
-        const std::map<std::string, int>::const_iterator found = g_LuaEntityHandles.find(name);
-        if (found == g_LuaEntityHandles.end())
+        const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(name);
+        if (found == s_LuaEntityHandles.end())
             return false;
         *outHandle = found->second;
         return true;
     }
-    unsigned int g_LoadDurationMs = 0; // SCENE descriptor duration.
-    unsigned int g_TableEntryCount = 0; // First-pass table entries.
+    unsigned int s_LoadDurationMs = 0; // SCENE descriptor duration.
+    unsigned int s_TableEntryCount = 0; // First-pass table entries.
 
     // Count argument 2 only when it is a table.
     // Retail: 0x06f25320
     void CountTableEntry()
     {
         if (lua_istable(lua_lua2C(2)) != 0)
-            ++g_TableEntryCount;
+            ++s_TableEntryCount;
     }
 
 
@@ -128,12 +128,12 @@ namespace
     // The parser's readers test the parent table before each lookup.
     lua_Object GetFieldOrNil(lua_Object table, const char* key)
     {
-        return lua_istable(table) != 0 ? GetField(table, key) : g_ThornLuaNil;
+        return lua_istable(table) != 0 ? GetField(table, key) : s_ThornLuaNil;
     }
 
     lua_Object GetIndexOrNil(lua_Object table, double index)
     {
-        return lua_istable(table) != 0 ? GetIndex(table, index) : g_ThornLuaNil;
+        return lua_istable(table) != 0 ? GetIndex(table, index) : s_ThornLuaNil;
     }
 
     // Table/key lookup, cached fallback, nil gate, _ftol.
@@ -241,7 +241,7 @@ namespace
             OutputDebugStringA(message);
         if (g_Fdump != nullptr)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_LuaParserCpp, line,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", LUA_PARSER_CPP, line,
                   TextOrEmpty(message));
         }
     }
@@ -256,7 +256,7 @@ namespace
     void RegisterThornLuaConstants()
     {
         // Registers once, in the VM the parser selected.
-        if (g_LuaConstantsRegistered)
+        if (s_LuaConstantsRegistered)
             return;
         lua_pushcfunction(&LuaErrorMethod);
         lua_seterrormethod();
@@ -331,7 +331,7 @@ namespace
         SetGlobalNumber("STOP_IK", 22.0);
         SetGlobalNumber("START", 23.0);
         SetGlobalNumber("PROPERTY_ANIM", 0.0);
-        g_ThornLuaNil = lua_getglobal(const_cast<char*>(
+        s_ThornLuaNil = lua_getglobal(const_cast<char*>(
             "I hope this doesnt exist because I am counting on it being nil"));
         SetGlobalNumber("F_NONE", 0.0);
         SetGlobalNumber("F_EXP", 1.0);
@@ -342,7 +342,7 @@ namespace
         SetGlobalNumber("L_DIRECT", 3.0);
         SetGlobalNumber("Y", 1.0);
         SetGlobalNumber("N", 0.0);
-        g_LuaConstantsRegistered = true;
+        s_LuaConstantsRegistered = true;
     }
 
     // Retail: 0x06f24c20
@@ -362,7 +362,7 @@ namespace
     void ForeachUserProp()
     {
         // Tests value nil, key nil, then value string, in that order.
-        if (g_LoadEntityHandle == -1)
+        if (s_LoadEntityHandle == -1)
             return;
         lua_Object keyObj = lua_lua2C(1);
         lua_Object valueObj = lua_lua2C(2);
@@ -375,7 +375,7 @@ namespace
         const char* value = lua_getstring(valueObj);
         const char* key = lua_getstring(keyObj);
         // Nested loads may change the receiver; every engine uses the same implementation.
-        g_LoadScriptEngine->SetUserProp(g_LoadEntityHandle, key, value);
+        s_LoadScriptEngine->SetUserProp(s_LoadEntityHandle, key, value);
     }
 
     // The MOTION_PATH case only builds a descriptor; the entity that AddEntity constructs
@@ -597,7 +597,7 @@ namespace
     lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index)
     {
         if (lua_istable(table) == 0)
-            return g_ThornLuaNil;
+            return s_ThornLuaNil;
         lua_pushobject(table);
         lua_pushnumber((double)index);
         return lua_gettable();
@@ -609,7 +609,7 @@ namespace
     lua_Object GetLightFloatIndex(lua_Object table, const float* index)
     {
         if (lua_istable(table) == 0)
-            return g_ThornLuaNil;
+            return s_ThornLuaNil;
         lua_pushobject(table);
         // The float is widened only after lua_pushobject.
         // Every caller passes a local float index.
@@ -1123,7 +1123,7 @@ namespace
     {
         // Defaults and the saved duration precede every property callback.
         std::memset(descriptor->SceneBlob, 0, 3 * sizeof(unsigned int));
-        descriptor->SceneBlob[3] = g_LoadDurationMs;
+        descriptor->SceneBlob[3] = s_LoadDurationMs;
         descriptor->SceneBlob[4] = 0;
         descriptor->SceneBlob[5] = 6;
         descriptor->SceneBlob[6] = 6;
@@ -1317,15 +1317,15 @@ namespace
                 descriptor->SrtGrp = sortGroup;
                 descriptor->UsrFlg = userFlags;
                 LoadEntitySpatialDesc(table, descriptor);
-                g_LoadScriptEngine->AddEntity(descriptor, &g_LoadEntityHandle);
+                s_LoadScriptEngine->AddEntity(descriptor, &s_LoadEntityHandle);
                 {
                     // Name is read before the key is built; the shared handle is
                     // read after map[] and before the key is destroyed.
                     const char* publishedName = descriptor->Name;
                     std::string key;
                     key.assign(publishedName);
-                    int& publishedHandle = g_LuaEntityHandles[key];
-                    publishedHandle = g_LoadEntityHandle;
+                    int& publishedHandle = s_LuaEntityHandles[key];
+                    publishedHandle = s_LoadEntityHandle;
                 }
                 const lua_Object userProperties = GetFieldOrNil(table, "userprops");
                 if (lua_istable(userProperties) != 0)
@@ -1334,7 +1334,7 @@ namespace
                     lua_pushcfunction(&ForeachUserProp);
                     lua_callfunction(lua_getglobal(const_cast<char*>("foreach")));
                 }
-                g_LoadEntityHandle = -1;
+                s_LoadEntityHandle = -1;
                 // No descriptor unwind owner exists after typed construction.
                 delete descriptor;
             }
@@ -1380,17 +1380,17 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
     if (lua_istable(props) != 0)
     {
         const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
-        if (lua_isnil(stringObject) == 0 && g_LoadComContext != nullptr)
+        if (lua_isnil(stringObject) == 0 && s_LoadComContext != nullptr)
         {
             ThornUserEventDesc* descriptor = &temporary->m_UserEventDesc;
             int resultID;
-            g_LoadScriptEngine->AddEvent(descriptor, &resultID);
+            s_LoadScriptEngine->AddEvent(descriptor, &resultID);
             // Changes only the temporary packet after the published copy.
             temporary->m_UserEventDesc.UniqueID = resultID;
             const char* string = lua_getstring(stringObject);
             // The original leaves this context null, so the call never happens there; here
             // it is kept for modern context providers.
-            g_LoadComContext->SetUserEventString(descriptor, string);
+            s_LoadComContext->SetUserEventString(descriptor, string);
         }
     }
     // Normal temporary delete, then the common curve Release.
@@ -1420,7 +1420,7 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
     ThornPsysPropEventDesc* descriptor = &temporary->m_PsysPropDesc;
     int resultID;
     // The module engine is read after all property callbacks.
-    g_LoadScriptEngine->AddEvent(descriptor, &resultID);
+    s_LoadScriptEngine->AddEvent(descriptor, &resultID);
     // Changes only this temporary packet, after the factory copy.
     descriptor->UniqueID = resultID;
     DestroyNative(temporary);
@@ -1439,7 +1439,7 @@ namespace
         if (descriptor != nullptr)
         {
             int resultID;
-            g_LoadScriptEngine->AddEvent(descriptor, &resultID);
+            s_LoadScriptEngine->AddEvent(descriptor, &resultID);
             // Exact common object, not a spanning array view.
             static_cast<ThornEventDesc*>(descriptor)->UniqueID = resultID;
         }
@@ -1831,7 +1831,7 @@ namespace
             FindLuaEntityHandle(lua_getstring(primaryName), &common.PrimaryIndex))
         {
             primaryDesc = static_cast<const ThornEntitySnap*>(
-                g_LoadScriptEngine->GetEntityDesc(common.PrimaryIndex));
+                s_LoadScriptEngine->GetEntityDesc(common.PrimaryIndex));
         }
         const lua_Object secondaryName = GetIndexOrNil(names, 2.0);
         if (lua_isnil(secondaryName) == 0)
@@ -1839,7 +1839,7 @@ namespace
             if (FindLuaEntityHandle(lua_getstring(secondaryName), &common.SecondaryIndex))
             {
                 secondaryDesc = static_cast<const ThornEntitySnap*>(
-                    g_LoadScriptEngine->GetEntityDesc(common.SecondaryIndex));
+                    s_LoadScriptEngine->GetEntityDesc(common.SecondaryIndex));
             }
             else
             {
@@ -1847,7 +1847,7 @@ namespace
                 std::sprintf(message,
                              "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
                              type, ThornEventTypeDebugName((unsigned int)type));
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_LuaParserCpp, 0x505, message);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", LUA_PARSER_CPP, 0x505, message);
                 common.Type = 0;
             }
         }
@@ -1883,7 +1883,7 @@ namespace
                 const unsigned int positionBits = (unsigned int)spatialSnap.Flags | 2;
                 BitCopy(spatialSnap.Pos.x, positionBits);
                 // The copy goes to UpdateEntity before any temporary event exists.
-                g_LoadScriptEngine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
+                s_LoadScriptEngine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
             common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
         }
@@ -1925,20 +1925,20 @@ bool ThornLuaOpen()
     lua_open();
     lua_mathlibopen();
     lua_iolibopen();
-    g_ThornLuaState = lua_setstate(oldState);
-    g_LuaOpened = (g_ThornLuaState != nullptr);
-    return g_LuaOpened;
+    s_ThornLuaState = lua_setstate(oldState);
+    s_LuaOpened = (s_ThornLuaState != nullptr);
+    return s_LuaOpened;
 }
 
 // Retail: 0x06f24cb0
 void ThornLuaClose()
 {
     // Unconditionally selects the current module VM before closing it.
-    lua_State* oldState = lua_setstate(g_ThornLuaState);
+    lua_State* oldState = lua_setstate(s_ThornLuaState);
     lua_close();
     lua_setstate(oldState);
-    g_ThornLuaState = nullptr;
-    g_LuaOpened = false;
+    s_ThornLuaState = nullptr;
+    s_LuaOpened = false;
 }
 
 // Types and helpers local to this file.
@@ -1955,7 +1955,7 @@ namespace
         // Retail: 0x06f25070
         explicit CThornLuaLoadParser(ThornScene& scene)
             : m_Scene(scene), m_EntityCount(0), m_EventCount(0), m_DurationMs(0),
-              m_OldState(lua_setstate(g_ThornLuaState))
+              m_OldState(lua_setstate(s_ThornLuaState))
         {
             // The parser VM is selected before any filesystem work.
             RegisterThornLuaConstants();
@@ -2030,7 +2030,7 @@ namespace
             FdumpLuaError(0x497, "LUA unable to parse file \n");
             return (Genresult)(-1);
         }
-        g_TableEntryCount = 0;
+        s_TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
         // As in the original, this block stays open on the invalid-entities return.
@@ -2039,8 +2039,8 @@ namespace
         lua_pushobject(entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
-        m_EntityCount = g_TableEntryCount;
-        g_TableEntryCount = 0;
+        m_EntityCount = s_TableEntryCount;
+        s_TableEntryCount = 0;
         const lua_Object events = lua_getglobal("events");
         if (lua_isnil(events) == 0 && lua_istable(events) != 0)
         {
@@ -2048,9 +2048,9 @@ namespace
             lua_pushcfunction(CountTableEntry);
             lua_callfunction(lua_getglobal("foreach"));
         }
-        m_EventCount = g_TableEntryCount;
+        m_EventCount = s_TableEntryCount;
         m_DurationMs = (unsigned int)LuaSecondsToMilliseconds(lua_getglobal("duration"));
-        g_LoadDurationMs = m_DurationMs;
+        s_LoadDurationMs = m_DurationMs;
         lua_endblock();
         return GR_OK;
     }
@@ -2060,13 +2060,13 @@ namespace
     {
         if (m_EntityCount == 0 && m_DurationMs == 0 && Load(fileSystem) < 0)
             return (Genresult)(-1);
-        g_LoadScriptEngine = engine;
+        s_LoadScriptEngine = engine;
         // Keeps the borrowed current parser context after a successful Load.
         // Nested Builds replace this module state; no AddRef, Release or restoration.
         // USER_EVENT reads it across AddEvent and the Lua string callbacks.
-        g_LoadComContext = comContext;
-        g_LoadScene = &m_Scene;
-        g_LoadEntityHandle = -1; // Before lua_beginblock/foreach.
+        s_LoadComContext = comContext;
+        s_LoadScene = &m_Scene;
+        s_LoadEntityHandle = -1; // Before lua_beginblock/foreach.
         lua_beginblock();
         if (m_EntityCount != 0)
         {

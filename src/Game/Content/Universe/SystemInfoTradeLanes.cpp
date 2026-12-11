@@ -287,13 +287,13 @@ namespace
     // The source name of the error lines.
     char const TRADE_LANES_SOURCE[] = "SystemInfoTradeLanes.cpp";
     // The encounters whose lane attack has been reported.
-    std::set<unsigned int> g_ReportedLaneAttackEncounters;
+    std::set<unsigned int> s_ReportedLaneAttackEncounters;
 
     // Logs once per encounter why its lane attack is not spawned.
     void ReportLaneAttackEncounter(int line, unsigned int encounterID, unsigned int ringID,
                                    char const* problem)
     {
-        if (!g_ReportedLaneAttackEncounters.insert(encounterID).second)
+        if (!s_ReportedLaneAttackEncounters.insert(encounterID).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Encounter 0x%08x, picked for a lane attack at ring 0x%08x, "

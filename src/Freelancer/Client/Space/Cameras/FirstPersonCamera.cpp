@@ -50,15 +50,15 @@ namespace
     // The capacity of both strings the loader collects.
     const unsigned INI_STRING_CAPACITY = 0x104;
 
-    const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
+    const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // Update()'s head-motion state and tuning, each read only by that update.
-    float g_CockpitLastForwardSpeed = 0.0f;
-    float g_CockpitHeadLag = 0.0f;
-    float g_CockpitLagScale = 0.3f;
-    float g_CockpitHeadPivot = 1.5f;
-    float g_CockpitRollPerSpin = -4.0f;
-    float g_CockpitRollLimit = 4.0f;
+    float s_CockpitLastForwardSpeed = 0.0f;
+    float s_CockpitHeadLag = 0.0f;
+    float s_CockpitLagScale = 0.3f;
+    float s_CockpitHeadPivot = 1.5f;
+    float s_CockpitRollPerSpin = -4.0f;
+    float s_CockpitRollLimit = 4.0f;
 
     CI3DMathEngine* FirstPersonMathEngine()
     {
@@ -263,17 +263,16 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         float accel = 0.0f;
         if (deltaSeconds > 0.0)
         {
-            accel = (float)(
-                ((double)localVelocity.z - g_CockpitLastForwardSpeed) / deltaSeconds);
+            accel = (float)(((double)localVelocity.z - s_CockpitLastForwardSpeed) / deltaSeconds);
         }
 
         // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
         // times 0.01.
-        double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * g_CockpitLagScale;
+        double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * s_CockpitLagScale;
         if (accel < 0.0f)
             step = -step;
-        step = step - g_CockpitHeadLag;
-        g_CockpitLastForwardSpeed = localVelocity.z;
+        step = step - s_CockpitHeadLag;
+        s_CockpitLastForwardSpeed = localVelocity.z;
         step = step * 0.01;
 
         // At most 3 * dt either way.
@@ -283,8 +282,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             step = negLimit;
         else if (step > limit)
             step = limit;
-        g_CockpitHeadLag = (float)(step + g_CockpitHeadLag);
-        const float lag = g_CockpitHeadLag;
+        s_CockpitHeadLag = (float)(step + s_CockpitHeadLag);
+        const float lag = s_CockpitHeadLag;
 
         // The mesh's orientation back from the engine.
         meshRot = *m_Mesh.GetOrientation();
@@ -309,12 +308,12 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         localSpin = spin;
 
         // Roll from the ship-space spin about Y, clamped.
-        double roll = (double)localSpin.y * g_CockpitRollPerSpin;
-        const float negRollLimit = -g_CockpitRollLimit;
+        double roll = (double)localSpin.y * s_CockpitRollPerSpin;
+        const float negRollLimit = -s_CockpitRollLimit;
         if (roll < negRollLimit)
             roll = negRollLimit;
-        else if (roll > g_CockpitRollLimit)
-            roll = g_CockpitRollLimit;
+        else if (roll > s_CockpitRollLimit)
+            roll = s_CockpitRollLimit;
         Vector rollAngles;
         rollAngles.z = (float)roll;
         rollAngles.x = 0.0f;
@@ -324,7 +323,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // The head pivot (0, pivot, 0) through the camera part's orientation, taken off the
         // part's position.
         Vector pivot;
-        pivot = {0.0f, g_CockpitHeadPivot, 0.0f};
+        pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
         Vector pivotOffset;
         FirstPersonMathEngine()->TransformMatrix(pivotOffset, m_HeadOrientation,
                                                  pivot);
@@ -483,7 +482,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0xe4 -- a warning only; the rest of the loader still runs.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit file not found '%s'\n",
-              g_CockpitCpp, 0xe4, cockpitINIPath);
+              COCKPIT_CPP, 0xe4, cockpitINIPath);
     }
 
     while (reader.ReadHeader())
@@ -536,7 +535,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
         // Client\space\Cockpit.cpp:0xf9
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
-              g_CockpitCpp, 0xf9, cockpitINIPath);
+              COCKPIT_CPP, 0xf9, cockpitINIPath);
     }
     (void)materialLibraryLength;
 
@@ -578,7 +577,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0x113
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
-              g_CockpitCpp, 0x113, aspect);
+              COCKPIT_CPP, 0x113, aspect);
     }
 }
 

@@ -17,9 +17,9 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const g_SwappedMaterialCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\SwappedMaterial.cpp";
-    char const* const g_NoDtName = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
-    char const* const g_NoMaterial = "%s(%d) : *** ERROR: cannot find material name %s\n";
+    char const* const SWAPPED_MATERIAL_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\SwappedMaterial.cpp";
+    char const* const NO_DT_NAME = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
+    char const* const NO_MATERIAL = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
     // FindTextureByCRC writes straight into the member, so a miss leaves the member as it was.
     // It reads only the key's CRC; the original leaves the name unset, here it is null.
@@ -155,7 +155,7 @@ bool SwappedMaterial::CaptureOriginal()
     }
 
     if (!found)
-        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0x9c, MaterialName);
+        g_Fdump(FDUMP_ERROR, NO_DT_NAME, SWAPPED_MATERIAL_CPP, 0x9c, MaterialName);
     material->Release();
     return true;
 }
@@ -166,7 +166,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
     IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, g_NoMaterial, g_SwappedMaterialCpp, 0xdf, MaterialName);
+        g_Fdump(FDUMP_ERROR, NO_MATERIAL, SWAPPED_MATERIAL_CPP, 0xdf, MaterialName);
         return;
     }
 
@@ -207,7 +207,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
     }
 
     if (!found)
-        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0xd4, MaterialName);
+        g_Fdump(FDUMP_ERROR, NO_DT_NAME, SWAPPED_MATERIAL_CPP, 0xd4, MaterialName);
 
     material->ApplyVerify(nullptr, 1.0f);
     material->Release();

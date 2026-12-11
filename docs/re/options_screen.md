@@ -7,8 +7,8 @@ The options window of the original is `NN_Preferences : WinControl` (one vtable 
 | File | Contents | Decomp code |
 |---|---|---|
 | `<user>\PerfOptions.ini` | floating-point performance/sound parameters, optional `[Display]` section | `LoadPerfOptions` / `SavePerfOptions` (`PerfOptions.cpp`); the window saves through `SavePerfOptions("PerfOptions.ini")` |
-| `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); its defaults drive the first-run seeding (below) | `CNNPreferences` (`g_OptListPath`), seeding — `CNNPreferences::SeedGraphicsDefaults` |
-| `DATA\INTERFACE\keylist.ini` | groups and key list of the Controls page (`USER_*`) | `CNNPreferences` (`g_KeyListPath`) |
+| `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); its defaults drive the first-run seeding (below) | `CNNPreferences` (`OPT_LIST_PATH`), seeding — `CNNPreferences::SeedGraphicsDefaults` |
+| `DATA\INTERFACE\keylist.ini` | groups and key list of the Controls page (`USER_*`) | `CNNPreferences` (`KEY_LIST_PATH`) |
 | `DATA\INTERFACE\KeyMap.ini` | base `KeyCmd` entries and groups | `LoadKeyMapINI` (`KeyMap.cpp`) |
 | `<user>\UserKeyMap.ini` | user overrides | `LoadUserKeyMapINI`, `SaveUserKeyMapINI`, path — `EnsureUserKeyMapPath` |
 

@@ -30,7 +30,7 @@ int g_BarCharacterCount = 0;
 namespace
 {
     // The next bar scene id, post-incremented by CContentBase::CreateBarScene only.
-    int g_BarSceneNextID = 1;
+    int s_BarSceneNextID = 1;
 
     // {kind, weight} of BaseNpc::ChooseOffer's choice vector.
     struct BarOfferChoice
@@ -497,7 +497,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                                  unsigned int controllerID)
 {
-    int const sceneID = g_BarSceneNextID++;
+    int const sceneID = s_BarSceneNextID++;
 
     BarScene scene;
     scene.Base = this;

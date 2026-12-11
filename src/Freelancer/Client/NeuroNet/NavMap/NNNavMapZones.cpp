@@ -98,11 +98,11 @@ namespace
         int State;
         int Value;
     };
-    NavMapStatePair const g_NavMapRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
-    NavMapStatePair const g_NavMapRsOff[] = {{0x8d, 0}, {0, 0}};
-    NavMapStatePair const g_NavMapTssTexture[] = {{1, 4}, {2, 2}, {3, 0}, {4, 4},
+    NavMapStatePair const NAV_MAP_RS_ON[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
+    NavMapStatePair const NAV_MAP_RS_OFF[] = {{0x8d, 0}, {0, 0}};
+    NavMapStatePair const NAV_MAP_TSS_TEXTURE[] = {{1, 4}, {2, 2}, {3, 0}, {4, 4},
                                                   {5, 2}, {6, 0}, {0, 0}};
-    NavMapStatePair const g_NavMapTssDiffuse[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1},
+    NavMapStatePair const NAV_MAP_TSS_DIFFUSE[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1},
                                                   {5, 2}, {6, 1}, {0, 0}};
 
     void ApplyRenderStates(NavMapStatePair const* table)
@@ -392,9 +392,9 @@ void CNNNavMap::DrawZoneShading()
     // The modelview at the zone depth, the line state.
     BeginMapLines(this, NAV_MAP_ZONE_DEPTH);
     // The pipeline states, both stages on diffuse.
-    ApplyRenderStates(g_NavMapRsOn);
-    ApplyStageStates(0, g_NavMapTssDiffuse);
-    ApplyStageStates(1, g_NavMapTssDiffuse);
+    ApplyRenderStates(NAV_MAP_RS_ON);
+    ApplyStageStates(0, NAV_MAP_TSS_DIFFUSE);
+    ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
     NavMapLightingOff lightingOff;
 
     // The vertices into g_NavMapBufferHandles[1].
@@ -416,8 +416,8 @@ void CNNNavMap::DrawZoneShading()
                                        (unsigned)m_ShadeIndexCount);
 
     // The off state table, twice.
-    ApplyRenderStates(g_NavMapRsOff);
-    ApplyRenderStates(g_NavMapRsOff);
+    ApplyRenderStates(NAV_MAP_RS_OFF);
+    ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
 // Retail: 0x0049c740
@@ -751,7 +751,7 @@ void CNNNavMap::DrawTerrainPatches()
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-    ApplyRenderStates(g_NavMapRsOn);
+    ApplyRenderStates(NAV_MAP_RS_ON);
     NavMapLightingOff lightingOff;
 
     // The vertices into g_NavMapBufferHandles[0].
@@ -777,8 +777,8 @@ void CNNNavMap::DrawTerrainPatches()
         pipeline->SetTextureStageTexture(
             0, (m_TerrainShapes[m_TerrainPatchShape[patch]])->GetGPUHandle(0));
         pipeline->SetTextureStageState(0, 0xb, 0);
-        ApplyStageStates(0, g_NavMapTssTexture);
-        ApplyStageStates(1, g_NavMapTssDiffuse);
+        ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
+        ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
         g_NavMapDraw->DrawIndexedPrimitive(
             4, (unsigned)m_TerrainMinIndex[patch],
             (unsigned)m_TerrainNumVertices[patch],
@@ -788,7 +788,7 @@ void CNNNavMap::DrawTerrainPatches()
 
     // The texture off, the off state table.
     pipeline->SetTextureStageTexture(0, nullptr);
-    ApplyRenderStates(g_NavMapRsOff);
+    ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
 // Retail: 0x0049b600
@@ -1050,9 +1050,9 @@ void CNNNavMap::DrawTradeLanes()
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
     pipeline->SetTextureStageTexture(0, m_TradeLaneShapes[m_TradeLaneFrame]->GetGPUHandle(0));
     pipeline->SetTextureStageState(0, 0xb, 0);
-    ApplyStageStates(0, g_NavMapTssTexture);
-    ApplyStageStates(1, g_NavMapTssDiffuse);
-    ApplyRenderStates(g_NavMapRsOn);
+    ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
+    ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
+    ApplyRenderStates(NAV_MAP_RS_ON);
     NavMapLightingOff lightingOff;
 
     // The vertices into g_NavMapBufferHandles[2].
@@ -1075,7 +1075,7 @@ void CNNNavMap::DrawTradeLanes()
 
     // The texture off, the off state table.
     pipeline->SetTextureStageTexture(0, nullptr);
-    ApplyRenderStates(g_NavMapRsOff);
+    ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
 // Retail: 0x00498bd0

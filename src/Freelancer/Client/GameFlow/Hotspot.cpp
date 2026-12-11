@@ -13,12 +13,12 @@
 // Helpers local to this file.
 namespace
 {
-    char const g_HotspotCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
+    char const HOTSPOT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
 
     // The original also sets a float to 0.6 at start-up here that nothing reads.
 
     // The global hotspot list. Its destruction frees the nodes, not the hotspots.
-    std::list<CHotspot*> g_Hotspots;
+    std::list<CHotspot*> s_Hotspots;
 } // namespace
 
 // Retail: 0x00555db0
@@ -32,7 +32,7 @@ CHotspot::CHotspot()
     ScreenRect.Top = 0;
     ScreenRect.RectWidth = 0;
     ScreenRect.RectHeight = 0;
-    g_Hotspots.push_back(this);
+    s_Hotspots.push_back(this);
 }
 
 // Retail: 0x00555ea0
@@ -42,11 +42,11 @@ CHotspot::~CHotspot()
     ClearHoveredHotspotIf(this);
 
     // The first node holding this leaves the list.
-    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
+    for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
     {
         if (*it == this)
         {
-            g_Hotspots.erase(it);
+            s_Hotspots.erase(it);
             break;
         }
     }
@@ -71,7 +71,7 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
     CHotspot* best = nullptr;
     float bestScore = 0.0f;
 
-    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
+    for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
     {
         CHotspot* const hotspot = *it;
         if (!hotspot->Enabled)
@@ -117,11 +117,11 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 // Retail: 0x00556200
 bool ReportLeakedHotspots()
 {
-    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
+    for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
     {
         CHotspot* const hotspot = *it;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", g_HotspotCpp,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", HOTSPOT_CPP,
               0x161, hotspot, hotspot->Cookie);
     }
-    return g_Hotspots.size() == 0;
+    return s_Hotspots.size() == 0;
 }

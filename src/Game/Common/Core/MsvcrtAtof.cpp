@@ -26,7 +26,7 @@ namespace
     // MSVCRT's 12-byte decimal power tables.
     // Five words of mantissa followed by the biased exponent. The table is indexed
     // in groups of seven: 10^(1..7), 10^(8,16..56), then powers of 64,512,4096.
-    static unsigned short const g_PositivePowers[29][6] = {
+    static unsigned short const POSITIVE_POWERS[29][6] = {
         {0x0000, 0x0000, 0x0000, 0x0000, 0xa000, 0x4002},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xc800, 0x4005},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xfa00, 0x4008},
@@ -58,7 +58,7 @@ namespace
         {0xc94c, 0x979b, 0x8a20, 0x5202, 0xc460, 0x7525},
     };
 
-    static unsigned short const g_NegativePowers[29][6] = {
+    static unsigned short const NEGATIVE_POWERS[29][6] = {
         {0xcccd, 0xcccd, 0xcccc, 0xcccc, 0xcccc, 0x3ffb},
         {0x3d71, 0xd70a, 0x70a3, 0x0a3d, 0xa3d7, 0x3ff8},
         {0x645a, 0xdf3b, 0x8d4f, 0x6e97, 0x8312, 0x3ff5},
@@ -175,8 +175,8 @@ namespace
             remaining >>= 3;
             if (digit != 0)
             {
-                unsigned short const* row = negative ? g_NegativePowers[group + digit - 1] :
-                    g_PositivePowers[group + digit - 1];
+                unsigned short const* row = negative ? NEGATIVE_POWERS[group + digit - 1] :
+                    POSITIVE_POWERS[group + digit - 1];
                 ExtendedDecimal factor;
                 memcpy(factor.Mantissa, row, sizeof(factor.Mantissa));
                 factor.Exponent = row[5];

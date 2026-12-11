@@ -19,10 +19,10 @@ unsigned int g_ServerVersion = 0;
 // Helpers local to this file.
 namespace
 {
-    const char* g_LocalServerPrefix = "SrvLocal-";
+    const char* s_LocalServerPrefix = "SrvLocal-";
 
     // An empty wide string the ctor assigns to ServerName / ServerDescription.
-    const wchar_t g_EmptyWide[1] = { 0 };
+    const wchar_t EMPTY_WIDE[1] = { 0 };
 } // namespace
 
 // Retail: 0x0040aee0
@@ -69,8 +69,8 @@ ServerControl::ServerControl()
 
 	ListServerHost.assign("localhost");
 	ListServerPort = 0x9988;
-	ServerName.assign(g_EmptyWide);
-	ServerDescription.assign(g_EmptyWide);
+	ServerName.assign(EMPTY_WIDE);
+	ServerDescription.assign(EMPTY_WIDE);
 
 	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
 	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
@@ -107,7 +107,7 @@ bool ServerControl::SetINIPath(const char* path)
 	if (*path == '\0')
 	{
 		strcpy(INIPath, INIFileName);
-		strcpy(LocalServerINIPath, g_LocalServerPrefix);
+		strcpy(LocalServerINIPath, s_LocalServerPrefix);
 		strcat(LocalServerINIPath, INIFileName);
 	}
 	else
@@ -116,7 +116,7 @@ bool ServerControl::SetINIPath(const char* path)
 		_makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
 
 		char localName[0x104];
-		strcpy(localName, g_LocalServerPrefix);
+		strcpy(localName, s_LocalServerPrefix);
 		strcat(localName, INIFileName);
 		_makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
 	}

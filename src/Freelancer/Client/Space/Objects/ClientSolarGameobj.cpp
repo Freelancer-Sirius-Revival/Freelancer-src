@@ -49,10 +49,10 @@
 namespace
 {
     // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
-    CI3DMathEngine* g_SolarMath = nullptr;
+    CI3DMathEngine* s_SolarMath = nullptr;
 
     // The source file the log lines of this file report.
-    char const g_SolarCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\solar.cpp";
+    char const SOLAR_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\space\\solar.cpp";
 } // namespace
 
 // Retail: 0x005475b0
@@ -150,10 +150,10 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         DALib::g_Engine->GetInstanceExtent(inst, 0,
                                          &radius, &center);
         Transform const& xform = GetTransform();
-        if (g_SolarMath == nullptr)
-            g_SolarMath = Acquire3DMathEngine();
+        if (s_SolarMath == nullptr)
+            s_SolarMath = Acquire3DMathEngine();
         Vector world;
-        g_SolarMath->TransformXform(world, xform, center);
+        s_SolarMath->TransformXform(world, xform, center);
         center = world;
         return radius;
     }
@@ -337,7 +337,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: ring %s names zone %s, which the system does not "
                         "have; the ring is left out\n",
-                        g_SolarCppPath, __LINE__, reader.GetFileName(), file.Data, zone.Data);
+                        SOLAR_CPP_PATH, __LINE__, reader.GetFileName(), file.Data, zone.Data);
                 continue;
             }
             TexturePanelsCreate()->Load(file.Data, zone.Data);

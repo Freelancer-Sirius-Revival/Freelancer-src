@@ -13,7 +13,7 @@
 // Variables local to this file.
 namespace
 {
-    CPageOptions g_PageOptions;
+    CPageOptions s_PageOptions;
 } // namespace
 
 // Retail: 0x005735d0
@@ -60,5 +60,5 @@ bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 
 CPageOptions& GetPageOptions()
 {
-    return g_PageOptions;
+    return s_PageOptions;
 }

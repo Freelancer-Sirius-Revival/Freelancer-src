@@ -51,7 +51,7 @@ void SetPlayerCruise(bool on);
 // IBehaviorManager::UpdateCurrentBehaviorEngageEngine.
 void SetPlayerEngageEngine(bool on);
 
-// Clamps to [-1, 1], stores the result in g_PlayerThrottle, forwards it as the throttle, and
+// Clamps to [-1, 1], stores the result in s_PlayerThrottle, forwards it as the throttle, and
 // then -- only when the clamped value is exactly zero -- drops cruise.
 void SetPlayerThrottle(float throttle);
 
@@ -77,7 +77,7 @@ bool GetPlayerEngineCruiseActive();
 bool GetPlayerEngineIsActive();
 
 // -------------------------------------------------------------------------------------------
-// Mouse-flight lock toggle: g_MouseFlightLocked, and the pair of getters that read it.
+// Mouse-flight lock toggle: s_MouseFlightLocked, and the pair of getters that read it.
 //
 // IsMouseFlightUnlocked and IsMouseFlightLocked both open with NNMainButtonHasActivePanel
 // (NNModal.h), a query on the NeuroNet main button singleton; with a panel open both answer as

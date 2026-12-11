@@ -42,19 +42,19 @@ namespace
     constexpr unsigned IDS_MOUSE_BUTTON6 = 0x3ac;
     constexpr unsigned IDS_MOUSE_BUTTON7 = 0x3ad;
 
-    char const* const g_KeyCmdNicknames[KEY_CMD_NICKNAME_COUNT] = {
+    char const* const KEY_CMD_NICKNAMES[KEY_CMD_NICKNAME_COUNT] = {
 #include "KeyMapNicknames.inc"
     };
 
     // Every KeyCmd, by value.
-    std::list<KeyCmd> g_KeyCmds;
+    std::list<KeyCmd> s_KeyCmds;
     // Every [KeyMap] group, by value.
-    std::list<KeyMapGroup> g_KeyMapGroups;
+    std::list<KeyMapGroup> s_KeyMapGroups;
     // The active groups, newest first. The walkers read a node's next pointer after its body,
     // as a list iterator does.
-    std::list<KeyMapGroup*> g_ActiveGroups;
-    bool g_KeyMapLoaded = false;
-    char g_UserKeyMapPath[0x104] = {};
+    std::list<KeyMapGroup*> s_ActiveGroups;
+    bool s_KeyMapLoaded = false;
+    char s_UserKeyMapPath[0x104] = {};
 
     // The keys held down, each with the modifier mask captured at its key-down.
     struct KeyMapHeldKey
@@ -62,7 +62,7 @@ namespace
         unsigned Key;
         unsigned Modifiers;
     };
-    std::list<KeyMapHeldKey> g_HeldKeys;
+    std::list<KeyMapHeldKey> s_HeldKeys;
 
     // The nickname lookup: stricmp against the 0xcc names in order, the first match wins, no
     // match gives 0 (USER_NONE).
@@ -71,7 +71,7 @@ namespace
         unsigned index = 0;
         for (; index < KEY_CMD_NICKNAME_COUNT; ++index)
         {
-            if (_stricmp(name, g_KeyCmdNicknames[index]) == 0)
+            if (_stricmp(name, KEY_CMD_NICKNAMES[index]) == 0)
                 return index;
         }
         return 0;
@@ -80,7 +80,7 @@ namespace
     // The first KeyCmd in list order with this id.
     KeyCmd* FindKeyCmdByNicknameID(unsigned nicknameID)
     {
-        for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
+        for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
         {
             if (it->NicknameID == nicknameID)
                 return &*it;
@@ -265,15 +265,15 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
         if (reader.IsHeader("KeyCmd"))
         {
             // If the section does not resolve, the appended node is removed again.
-            g_KeyCmds.push_back(defaultKeyCmd);
-            if (!ParseKeyCmdSection(reader, &g_KeyCmds.back()))
-                g_KeyCmds.pop_back();
+            s_KeyCmds.push_back(defaultKeyCmd);
+            if (!ParseKeyCmdSection(reader, &s_KeyCmds.back()))
+                s_KeyCmds.pop_back();
         }
         else if (reader.IsHeader("KeyMap"))
         {
             ++groupCount;
-            g_KeyMapGroups.push_back(KeyMapGroup());
-            KeyMapGroup& group = g_KeyMapGroups.back();
+            s_KeyMapGroups.push_back(KeyMapGroup());
+            KeyMapGroup& group = s_KeyMapGroups.back();
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
@@ -308,7 +308,7 @@ int LoadUserKeyMapINI(char const* path)
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
         return 0;
 
-    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
+    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
         it->Bindings.clear();
 
     // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
@@ -354,7 +354,7 @@ int SaveUserKeyMapINI(char const* fullPath)
     fprintf(file, "; Freelancer - User Key Commands\n");
     fprintf(file, "\n[KeyMap=1.1]\n");
 
-    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
+    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
     {
         KeyCmd* const cmd = &*it;
         if (cmd->Bindings.empty())
@@ -363,7 +363,7 @@ int SaveUserKeyMapINI(char const* fullPath)
             continue;
 
         char const* nick = (cmd->NicknameID < KEY_CMD_NICKNAME_COUNT)
-                               ? g_KeyCmdNicknames[cmd->NicknameID]
+                               ? KEY_CMD_NICKNAMES[cmd->NicknameID]
                                : "USER_NONE";
         fprintf(file, "\n[KeyCmd]\n");
         fprintf(file, "nickname = %s\n", nick);
@@ -398,14 +398,14 @@ char const* GetKeyMapINIRelPath()
 char const* EnsureUserKeyMapPath()
 {
     // Built once.
-    if (g_UserKeyMapPath[0] == '\0')
+    if (s_UserKeyMapPath[0] == '\0')
     {
-        GetUserDataPath(g_UserKeyMapPath);
+        GetUserDataPath(s_UserKeyMapPath);
         // An unconditional strcat (no length check), as in the original.
-        size_t len = strlen(g_UserKeyMapPath);
-        memcpy(g_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
+        size_t len = strlen(s_UserKeyMapPath);
+        memcpy(s_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
-    return g_UserKeyMapPath;
+    return s_UserKeyMapPath;
 }
 
 // Retail: 0x00577ef0
@@ -418,7 +418,7 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
     // Every command with this id writes out->NicknameID.
-    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
+    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
     {
         KeyCmd* const cmd = &*it;
         if (cmd->NicknameID != nicknameID)
@@ -508,7 +508,7 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
 KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
 {
     // An unset nickname reads as "".
-    for (std::list<KeyMapGroup>::iterator it = g_KeyMapGroups.begin(); it != g_KeyMapGroups.end();
+    for (std::list<KeyMapGroup>::iterator it = s_KeyMapGroups.begin(); it != s_KeyMapGroups.end();
          ++it)
     {
         if (_stricmp(it->Nickname.c_str(), groupNickname) == 0)
@@ -524,12 +524,12 @@ namespace
     {
         // The head of Register / UnregisterAcceleratorGroup. The flag is set only after a
         // successful load, so a failed load is retried on the next call.
-        if (g_KeyMapLoaded)
+        if (s_KeyMapLoaded)
             return;
         int loaded = LoadKeyMapINI("interface/KeyMap.ini", true);
         if (loaded == 0)
             return; // the caller still resolves the group after a failed load
-        g_KeyMapLoaded = true;
+        s_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
 
@@ -620,15 +620,15 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
         return false;
     }
 
-    for (std::list<KeyMapGroup*>::iterator it = g_ActiveGroups.begin();
-         it != g_ActiveGroups.end(); ++it)
+    for (std::list<KeyMapGroup*>::iterator it = s_ActiveGroups.begin();
+         it != s_ActiveGroups.end(); ++it)
     {
         if (*it == group)
             return true;
     }
     // The newest group sits at the front and every walker goes front to back, so the most
     // recently registered group wins.
-    g_ActiveGroups.push_front(group);
+    s_ActiveGroups.push_front(group);
     return true;
 }
 
@@ -636,7 +636,7 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
 void UnregisterAcceleratorGroup(char const* groupNickname)
 {
     // An empty active list returns before any load, lookup or error box.
-    if (g_ActiveGroups.empty())
+    if (s_ActiveGroups.empty())
         return;
     EnsureKeyMapLoaded();
 
@@ -648,12 +648,12 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
     }
 
     // Only the first node holding the group is removed.
-    for (std::list<KeyMapGroup*>::iterator it = g_ActiveGroups.begin();
-         it != g_ActiveGroups.end(); ++it)
+    for (std::list<KeyMapGroup*>::iterator it = s_ActiveGroups.begin();
+         it != s_ActiveGroups.end(); ++it)
     {
         if (*it != group)
             continue;
-        g_ActiveGroups.erase(it);
+        s_ActiveGroups.erase(it);
         return;
     }
 }
@@ -749,19 +749,19 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
                 KeyMapHeldKey held;
                 held.Key = key;
                 held.Modifiers = liveModifiers;
-                g_HeldKeys.push_back(held);
+                s_HeldKeys.push_back(held);
             }
             else
             {
                 // Key up: every held node with this key lends its modifiers to the record and
                 // is removed; the walk continues past an erase, so the last match wins.
-                std::list<KeyMapHeldKey>::iterator it = g_HeldKeys.begin();
-                while (it != g_HeldKeys.end())
+                std::list<KeyMapHeldKey>::iterator it = s_HeldKeys.begin();
+                while (it != s_HeldKeys.end())
                 {
                     if (it->Key != 0 && it->Key == record->Key)
                     {
                         record->Modifiers = it->Modifiers;
-                        it = g_HeldKeys.erase(it);
+                        it = s_HeldKeys.erase(it);
                         restoreModifiers = true;
                         continue;
                     }
@@ -774,8 +774,8 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         // from the record for every binding.
         if (record->Key != 0)
         {
-            for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
-                 groupIt != g_ActiveGroups.end(); ++groupIt)
+            for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
+                 groupIt != s_ActiveGroups.end(); ++groupIt)
             {
                 KeyMapGroup* const group = *groupIt;
                 for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
@@ -873,8 +873,8 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
     if (record->Key == 0)
         return false;
 
-    for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
-         groupIt != g_ActiveGroups.end(); ++groupIt)
+    for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
+         groupIt != s_ActiveGroups.end(); ++groupIt)
     {
         KeyMapGroup* const group = *groupIt;
         for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
@@ -902,8 +902,8 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
     // A command with the id writes out->NicknameID even when it has no binding. Nothing is
     // null-tested.
-    for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
-         groupIt != g_ActiveGroups.end(); ++groupIt)
+    for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
+         groupIt != s_ActiveGroups.end(); ++groupIt)
     {
         KeyMapGroup* const group = *groupIt;
         for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();

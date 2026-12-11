@@ -236,7 +236,6 @@ void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
     if (window == nullptr)
         return;
 
-    // {0, 0.076, -1.288}.
     Vector const position = {0.0f, 0.076f, -1.288f};
     window->SetPosition(&position);
 

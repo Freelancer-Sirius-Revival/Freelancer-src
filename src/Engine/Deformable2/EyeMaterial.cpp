@@ -15,16 +15,16 @@
 namespace
 {
     // The source file name of the one diagnostic in the material code.
-    const char* const g_FdumpFileMaterialImpl =
+    const char* const FDUMP_FILE_MATERIAL_IMPL =
         "C:\\work\\builds\\dalibs\\DALIBS~1\\build\\include\\imaterialimpl.h";
 
     // Four zero bytes, the Description of every EyeMaterial parameter.
-    const char g_ParamNoDescription[4] = {0, 0, 0, 0};
-    const char* const g_TextureNameNone = "(None)";
+    const char PARAM_NO_DESCRIPTION[4] = {0, 0, 0, 0};
+    const char* const TEXTURE_NAME_NONE = "(None)";
     // The defaults and ranges CEyeMaterial::GetParameterTable hands MaterialParamValue::Set by
     // address.
-    const float g_ParamZeros[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    const float g_ParamOnes[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    const float PARAM_ZEROS[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const float PARAM_ONES[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     // FLT_EPSILON, the slack of ValueWithinDeclaredRange's range test.
     const float PARAM_RANGE_SLACK = 1.1920928955078125e-07f;
     // The dead zone of the eye UV offset (a double).
@@ -1024,7 +1024,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
             void* texture;
             if (library->FindTextureByCRC(&query, &texture) < 0)
             {
-                verified = std::strcmp(row->Name, g_TextureNameNone) == 0;
+                verified = std::strcmp(row->Name, TEXTURE_NAME_NONE) == 0;
             }
             else
             {
@@ -1041,7 +1041,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
             library->DecRefByID(oldHandle);
         if (!verified)
         {
-            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_FdumpFileMaterialImpl, 0x23F,
+            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", FDUMP_FILE_MATERIAL_IMPL, 0x23F,
                   FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->Name));
         }
         index += 1;
@@ -1176,7 +1176,7 @@ void* __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 namespace
 {
     // No entry is indirect.
-    const InterfaceEntry g_EyeMaterialInterfaces[] = {
+    const InterfaceEntry EYE_MATERIAL_INTERFACES[] = {
         {Iids::g_Material, 0},
         {nullptr, 0}};
 } // namespace
@@ -1184,7 +1184,7 @@ namespace
 // Retail: 0x06600910
 Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** out)
 {
-    return QueryInterfaceTable(m_Owner, g_EyeMaterialInterfaces, iid, out);
+    return QueryInterfaceTable(m_Owner, EYE_MATERIAL_INTERFACES, iid, out);
 }
 
 // The original shares this body with the factory's AddRef.
@@ -1224,7 +1224,7 @@ namespace
     };
 
     // Stage 0 texture-stage states.
-    const StateValue g_EyeStage0States[] = {
+    const StateValue EYE_STAGE0_STATES[] = {
         {D3DTSS_COLOROP, D3DTOP_MODULATE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
         {D3DTSS_COLORARG2, D3DTA_DIFFUSE},
@@ -1234,7 +1234,7 @@ namespace
         {0, 0}
     };
     // Stage 1.
-    const StateValue g_EyeStage1States[] = {
+    const StateValue EYE_STAGE1_STATES[] = {
         {D3DTSS_COLOROP, D3DTOP_DISABLE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
         {D3DTSS_COLORARG2, D3DTA_CURRENT},
@@ -1244,7 +1244,7 @@ namespace
         {0, 0}
     };
     // Render states when translucent.
-    const StateValue g_EyeBlendStates[] = {
+    const StateValue EYE_BLEND_STATES[] = {
         {D3DRS_LIGHTING, TRUE},
         {D3DRS_SPECULARENABLE, FALSE},
         {D3DRS_ALPHABLENDENABLE, TRUE},
@@ -1253,7 +1253,7 @@ namespace
         {0, 0}
     };
     // Render states when opaque.
-    const StateValue g_EyeOpaqueStates[] = {
+    const StateValue EYE_OPAQUE_STATES[] = {
         {D3DRS_LIGHTING, TRUE},
         {D3DRS_SPECULARENABLE, FALSE},
         {D3DRS_ALPHABLENDENABLE, FALSE},
@@ -1323,13 +1323,13 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, (int)(row->AddressV + 1));
 
     IRenderPipeline* listPipeline = m_Pipeline;
-    for (const StateValue* state = g_EyeStage0States; state->State != 0; ++state)
+    for (const StateValue* state = EYE_STAGE0_STATES; state->State != 0; ++state)
         listPipeline->SetTextureStageState(0, state->State, state->Value);
     listPipeline = m_Pipeline;
-    for (const StateValue* state = g_EyeStage1States; state->State != 0; ++state)
+    for (const StateValue* state = EYE_STAGE1_STATES; state->State != 0; ++state)
         listPipeline->SetTextureStageState(1, state->State, state->Value);
     listPipeline = m_Pipeline;
-    const StateValue* const renderStates = m_Translucent != 0 ? g_EyeBlendStates : g_EyeOpaqueStates;
+    const StateValue* const renderStates = m_Translucent != 0 ? EYE_BLEND_STATES : EYE_OPAQUE_STATES;
     for (const StateValue* state = renderStates; state->State != 0; ++state)
         listPipeline->SetRenderState((D3DRENDERSTATETYPE)state->State, state->Value);
 
@@ -1395,20 +1395,20 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
     static MaterialParamDesc table[10];
     if (table[0].Value.Type == MATERIAL_PARAM_NONE)
     {
-        const unsigned long ones = PointerToDword(g_ParamOnes);
-        const unsigned long zeros = PointerToDword(g_ParamZeros);
-        table[0].Init(MATERIAL_PARAM_VECTOR3, 0, "Ac", "Ambient Color", g_ParamNoDescription, ones, zeros, ones);
-        table[1].Init(MATERIAL_PARAM_VECTOR3, 0, "Dc", "Diffuse Color", g_ParamNoDescription, ones, zeros, ones);
-        table[2].Init(MATERIAL_PARAM_VECTOR3, 0, "Ec", "Emissive Color", g_ParamNoDescription, zeros, zeros, ones);
-        table[3].Init(MATERIAL_PARAM_VECTOR3, 0, "Sc", "Specular Color", g_ParamNoDescription, zeros, zeros, ones);
-        table[4].Init(MATERIAL_PARAM_FLOAT, 0, "Sp", "Specular Power", g_ParamNoDescription, zeros, zeros, ones);
-        table[5].Init(MATERIAL_PARAM_FLOAT, 0, "Oc", "Opacity ", g_ParamNoDescription, ones, zeros, ones);
-        table[6].Init(MATERIAL_PARAM_TEXTURE_NAME, 0, "Dt_name", "Texture Name", g_ParamNoDescription,
-                      PointerToDword(g_TextureNameNone), 0, 0);
-        table[7].Init(MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode", g_ParamNoDescription, 4, 0, 0);
-        table[8].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", g_ParamNoDescription, 2,
+        const unsigned long ones = PointerToDword(PARAM_ONES);
+        const unsigned long zeros = PointerToDword(PARAM_ZEROS);
+        table[0].Init(MATERIAL_PARAM_VECTOR3, 0, "Ac", "Ambient Color", PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        table[1].Init(MATERIAL_PARAM_VECTOR3, 0, "Dc", "Diffuse Color", PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        table[2].Init(MATERIAL_PARAM_VECTOR3, 0, "Ec", "Emissive Color", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        table[3].Init(MATERIAL_PARAM_VECTOR3, 0, "Sc", "Specular Color", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        table[4].Init(MATERIAL_PARAM_FLOAT, 0, "Sp", "Specular Power", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        table[5].Init(MATERIAL_PARAM_FLOAT, 0, "Oc", "Opacity ", PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        table[6].Init(MATERIAL_PARAM_TEXTURE_NAME, 0, "Dt_name", "Texture Name", PARAM_NO_DESCRIPTION,
+                      PointerToDword(TEXTURE_NAME_NONE), 0, 0);
+        table[7].Init(MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode", PARAM_NO_DESCRIPTION, 4, 0, 0);
+        table[8].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", PARAM_NO_DESCRIPTION, 2,
                       0, 0);
-        table[9].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode", g_ParamNoDescription, 2,
+        table[9].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode", PARAM_NO_DESCRIPTION, 2,
                       0, 0);
     }
     if (outBase != nullptr)

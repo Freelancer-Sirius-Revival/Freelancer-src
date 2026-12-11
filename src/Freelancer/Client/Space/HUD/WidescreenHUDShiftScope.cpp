@@ -26,10 +26,10 @@
 namespace
 {
     // The shift on the Win3D camera now, and the camera state it replaced.
-    float g_HUDShift = 0.0f;
-    float g_BaseScreenCenterX = 0.0f;
-    Matrix g_BaseView = {};
-    Vector g_BaseViewPos = {};
+    float s_HUDShift = 0.0f;
+    float s_BaseScreenCenterX = 0.0f;
+    Matrix s_BaseView = {};
+    Vector s_BaseViewPos = {};
 
     // Children that stay centred inside a shifted window: CHUD_Status's special-mode captions
     // (HUD_Status.cpp) span the whole screen from x = -0.513; CNNMainButton's
@@ -94,9 +94,9 @@ namespace
 
     void RestoreCamera(CSpaceCamera* cam)
     {
-        cam->ViewXform.rotation = g_BaseView;
-        cam->ViewXform.translation = g_BaseViewPos;
-        cam->ScreenCenterX = g_BaseScreenCenterX;
+        cam->ViewXform.rotation = s_BaseView;
+        cam->ViewXform.translation = s_BaseViewPos;
+        cam->ScreenCenterX = s_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
         cam->MarkViewDirty();
@@ -105,9 +105,9 @@ namespace
     void SetShift(float shiftPx)
     {
         CSpaceCamera* const cam = Win3DGetCamera();
-        if (g_HUDShift != 0.0f)
+        if (s_HUDShift != 0.0f)
             RestoreCamera(cam);
-        g_HUDShift = shiftPx;
+        s_HUDShift = shiftPx;
         if (shiftPx == 0.0f)
             return;
 
@@ -116,9 +116,9 @@ namespace
         // row 2. A point at depth d = -z moves s*d sideways, which XScale (pixels per unit at
         // depth 1) turns into shiftPx on screen at every depth.
         cam->GetViewTransform();
-        g_BaseView = cam->ViewXform.rotation;
-        g_BaseViewPos = cam->ViewXform.translation;
-        g_BaseScreenCenterX = cam->ScreenCenterX;
+        s_BaseView = cam->ViewXform.rotation;
+        s_BaseViewPos = cam->ViewXform.translation;
+        s_BaseScreenCenterX = cam->ScreenCenterX;
 
         double const s = (double)shiftPx / (double)cam->XScale;
         cam->ShearView(s);
@@ -162,15 +162,15 @@ float WidescreenHUDShiftPixelsFor(CWin3D const* object)
 
 float WidescreenHUDCurrentShift()
 {
-    return g_HUDShift;
+    return s_HUDShift;
 }
 
 bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 {
-    if (g_HUDShift == 0.0f)
+    if (s_HUDShift == 0.0f)
         return false;
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double const s = (double)g_HUDShift / (double)cam->XScale;
+    double const s = (double)s_HUDShift / (double)cam->XScale;
     *out = *in;
     for (int column = 0; column < 3; ++column)
     {
@@ -206,9 +206,9 @@ void WidescreenHUDCursorRay(Vector* outRay)
 }
 
 WidescreenHUDShiftScope::WidescreenHUDShiftScope(float shiftPx, bool drawIn)
-    : previousShift(g_HUDShift)
+    : previousShift(s_HUDShift)
     , draw(drawIn)
-    , changed(shiftPx != g_HUDShift)
+    , changed(shiftPx != s_HUDShift)
 {
     if (!changed)
         return;

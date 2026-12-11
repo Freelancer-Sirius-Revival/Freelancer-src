@@ -21,10 +21,10 @@
 namespace
 {
     // The buffer ReadQuoted copies a quoted string into.
-    char g_MgsdbQuoted[0x100];
+    char s_MgsdbQuoted[0x100];
 
     // The "true" result of EvaluateIf; null is "false", anything else is a message.
-    const char* const g_MgsdbTrue = (const char*)1;
+    const char* const MGSDB_TRUE = (const char*)1;
 
     // The characters that may follow a keyword.
     // Retail: 0x06d23c7f
@@ -41,7 +41,7 @@ namespace
         unsigned int CapsOffset;
     };
 
-    const MgsdbCapsKey g_MgsdbCapsKeys[] = {
+    const MgsdbCapsKey MGSDB_CAPS_KEYS[] = {
         {"Caps", offsetof(Rp9Caps8, Caps)},
         {"Caps2", offsetof(Rp9Caps8, Caps2)},
         {"Caps3", offsetof(Rp9Caps8, Caps3)},
@@ -411,7 +411,7 @@ const char* MgsdbDatabase::ReadQuoted()
         SetError("Expecting ");
         return nullptr;
     }
-    char* out = g_MgsdbQuoted;
+    char* out = s_MgsdbQuoted;
     do
     {
         if (*m_Cursor == '"')
@@ -419,10 +419,10 @@ const char* MgsdbDatabase::ReadQuoted()
             *out = '\0';
             ++m_Cursor;
             SkipWhite();
-            return g_MgsdbQuoted;
+            return s_MgsdbQuoted;
         }
         *out++ = *m_Cursor++;
-    } while (out <= g_MgsdbQuoted + 0xFF);
+    } while (out <= s_MgsdbQuoted + 0xFF);
     SetError("String too long");
     return nullptr;
 }
@@ -541,13 +541,13 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
     else
     {
         bool found = false;
-        for (size_t index = 0; index < sizeof(g_MgsdbCapsKeys) / sizeof(g_MgsdbCapsKeys[0]); ++index)
+        for (size_t index = 0; index < sizeof(MGSDB_CAPS_KEYS) / sizeof(MGSDB_CAPS_KEYS[0]); ++index)
         {
-            if (!Match(g_MgsdbCapsKeys[index].Name))
+            if (!Match(MGSDB_CAPS_KEYS[index].Name))
                 continue;
 
-            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].CapsOffset);
-            m_Cursor += strlen(g_MgsdbCapsKeys[index].Name);
+            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + MGSDB_CAPS_KEYS[index].CapsOffset);
+            m_Cursor += strlen(MGSDB_CAPS_KEYS[index].Name);
             found = true;
             break;
         }
@@ -722,8 +722,8 @@ const char* MgsdbDatabase::CompareGuid(unsigned long op)
     guid[3] = b4 * 0x10000 + b3;
     const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, 0x10) == 0;
     if (op == MGSDB_OP_EQ)
-        return equal ? g_MgsdbTrue : nullptr;
-    return equal ? nullptr : g_MgsdbTrue;
+        return equal ? MGSDB_TRUE : nullptr;
+    return equal ? nullptr : MGSDB_TRUE;
 }
 
 // "driver <op> A.B.C.D" against the driver version.
@@ -750,17 +750,17 @@ const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
     switch (op)
     {
     case MGSDB_OP_EQ:
-        return (lo == rhsLo && hi == rhsHi) ? g_MgsdbTrue : nullptr;
+        return (lo == rhsLo && hi == rhsHi) ? MGSDB_TRUE : nullptr;
     case MGSDB_OP_NE:
-        return (lo == rhsLo && hi == rhsHi) ? nullptr : g_MgsdbTrue;
+        return (lo == rhsLo && hi == rhsHi) ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_GT:
-        return (hi < rhsHi || (hi <= rhsHi && lo <= rhsLo)) ? nullptr : g_MgsdbTrue;
+        return (hi < rhsHi || (hi <= rhsHi && lo <= rhsLo)) ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_LT:
-        return (rhsHi < hi || (rhsHi <= hi && rhsLo <= lo)) ? nullptr : g_MgsdbTrue;
+        return (rhsHi < hi || (rhsHi <= hi && rhsLo <= lo)) ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_GE:
-        return (hi < rhsHi || (hi <= rhsHi && lo < rhsLo)) ? nullptr : g_MgsdbTrue;
+        return (hi < rhsHi || (hi <= rhsHi && lo < rhsLo)) ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_LE:
-        return (rhsHi < hi || (rhsHi <= hi && rhsLo < lo)) ? nullptr : g_MgsdbTrue;
+        return (rhsHi < hi || (rhsHi <= hi && rhsLo < lo)) ? nullptr : MGSDB_TRUE;
     default:
         return "Invalid";
     }
@@ -816,25 +816,25 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
     switch (op)
     {
     case MGSDB_OP_EQ:
-        return current == rhs ? g_MgsdbTrue : nullptr;
+        return current == rhs ? MGSDB_TRUE : nullptr;
     case MGSDB_OP_NE:
-        return current == rhs ? nullptr : g_MgsdbTrue;
+        return current == rhs ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_GT:
-        return rhs < current ? g_MgsdbTrue : nullptr;
+        return rhs < current ? MGSDB_TRUE : nullptr;
     case MGSDB_OP_LT:
-        return current < rhs ? g_MgsdbTrue : nullptr;
+        return current < rhs ? MGSDB_TRUE : nullptr;
     case MGSDB_OP_GE:
-        return current < rhs ? nullptr : g_MgsdbTrue;
+        return current < rhs ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_LE:
-        return rhs < current ? nullptr : g_MgsdbTrue;
+        return rhs < current ? nullptr : MGSDB_TRUE;
     case MGSDB_OP_AND:
-        return (current & rhs) == 0 ? nullptr : g_MgsdbTrue;
+        return (current & rhs) == 0 ? nullptr : MGSDB_TRUE;
     default:
         return "Invalid";
     }
 }
 
-// "<key> <op> <value>": g_MgsdbTrue / null for true / false, otherwise the error message.
+// "<key> <op> <value>": MGSDB_TRUE / null for true / false, otherwise the error message.
 // Retail: 0x06d23e0a
 const char* MgsdbDatabase::EvaluateIf()
 {
@@ -1114,7 +1114,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
                 SetError("IF's nested too deep");
                 return false;
             }
-            if (result == g_MgsdbTrue)
+            if (result == MGSDB_TRUE)
             {
                 if (state != 2)
                     state = 1;

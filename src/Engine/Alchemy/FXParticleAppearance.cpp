@@ -42,7 +42,7 @@ namespace AlchemyImpl
 #pragma optimize("", on)
 
         // The class table, walked after the base table.
-        const NodePropertyRow g_ParticlePropertyRows[] = {
+        const NodePropertyRow PARTICLE_PROPERTY_ROWS[] = {
             {"ParticleApp_LifeName", 0x0EC7A290U, FX_PROP_NAME, 0.0f, 0.0f},
             {"ParticleApp_DeathName", 0x03B76E6CU, FX_PROP_NAME, 0.0f, 0.0f},
             {"ParticleApp_UseDynamicRotation", 0xE34C3C55, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -191,7 +191,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(g_ParticlePropertyRows, callback, context);
+        return WalkPropertyRows(PARTICLE_PROPERTY_ROWS, callback, context);
     }
 
     // ---- CFXParticleAppearance ----

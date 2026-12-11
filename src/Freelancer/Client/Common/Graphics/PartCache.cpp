@@ -31,17 +31,17 @@ namespace
     const int MAX_WIRE_INDICES = 16000;
 
     // The source path the FDUMP lines carry.
-    const char g_PartCacheSource[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp";
+    const char PART_CACHE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp";
 
     // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
     // PartCache::Draw are its only users).
-    CI3DMathEngine* g_PartCacheMath = nullptr;
+    CI3DMathEngine* s_PartCacheMath = nullptr;
 
     CI3DMathEngine* PartCacheMath()
     {
-        if (g_PartCacheMath == nullptr)
-            g_PartCacheMath = Acquire3DMathEngine();
-        return g_PartCacheMath;
+        if (s_PartCacheMath == nullptr)
+            s_PartCacheMath = Acquire3DMathEngine();
+        return s_PartCacheMath;
     }
 
     // Release the held interface, if any, and clear the slot.
@@ -87,19 +87,19 @@ namespace
     }
 
     // The VMeshData CRCs LogBadWire has reported.
-    std::set<unsigned> g_ReportedBadWires;
+    std::set<unsigned> s_ReportedBadWires;
 
     // Logs a wire whose indices do not fit its mesh, once per VMeshData CRC.
     void LogBadWire(unsigned meshCrc, unsigned meshVertex, unsigned meshVertices,
                     unsigned remapCount)
     {
-        if (!g_ReportedBadWires.insert(meshCrc).second)
+        if (!s_ReportedBadWires.insert(meshCrc).second)
             return;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: VMeshWire of VMeshData 0x%08x uses vertex %u of a mesh with "
               "%u vertices or more than its %u remapped vertices; the part is left out of the "
               "wireframe\n",
-              g_PartCacheSource, __LINE__, meshCrc, meshVertex, meshVertices, remapCount);
+              PART_CACHE_SOURCE, __LINE__, meshCrc, meshVertex, meshVertices, remapCount);
     }
 } // namespace
 
@@ -644,7 +644,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     {
         g_Fdump(FDUMP_TRACE1,
               "%s(%d) : TRACE_1:General:%s",
-              g_PartCacheSource,
+              PART_CACHE_SOURCE,
               0xE0,
               "way too many indicies in the wireframe object");
         Clear();
@@ -660,14 +660,14 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 namespace
 {
     // {render state, value} pairs ended by state 0.
-    unsigned long const g_PartDrawStatesOff[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned long const PART_DRAW_STATES_OFF[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                                 D3DRS_ALPHABLENDENABLE, 0, 0};
-    unsigned long const g_PartDrawColourVertexOn[] = {D3DRS_COLORVERTEX, 1,
+    unsigned long const PART_DRAW_COLOUR_VERTEX_ON[] = {D3DRS_COLORVERTEX, 1,
                                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
                                                      0};
-    unsigned long const g_PartDrawColourVertexOff[] = {D3DRS_COLORVERTEX, 0, 0};
+    unsigned long const PART_DRAW_COLOUR_VERTEX_OFF[] = {D3DRS_COLORVERTEX, 0, 0};
     // {texture stage state, value} pairs for stage 0, ended by type 0.
-    unsigned long const g_PartDrawStage0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    unsigned long const PART_DRAW_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                              D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                              D3DTSS_COLORARG2, D3DTA_CURRENT,
                                              D3DTSS_ALPHAOP, D3DTOP_DISABLE,
@@ -691,9 +691,9 @@ namespace
 // Retail: 0x00406510
 void PartCache::Draw(ICamera* camera, Transform const* xform)
 {
-    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawStatesOff);
+    PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_STATES_OFF);
     DALib::g_Pipeline->SetTextureStageTexture(0, nullptr);
-    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOn);
+    PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_COLOUR_VERTEX_ON);
     if (m_TotalVertices == 0)
     {
         return;
@@ -775,7 +775,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     }
     DALib::g_VertexBuffer->UnlockVertexMemory(&lockOut);
 
-    unsigned long const* stage = g_PartDrawStage0;
+    unsigned long const* stage = PART_DRAW_STAGE0;
     unsigned long type = stage[0];
     while (type != 0)
     {
@@ -807,7 +807,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     DALib::g_Pipeline->DrawIndexedPrimitiveVB(2, lockOut.Listing.VertexBuffer,
                                             (unsigned)lockOut.Listing.BaseVertex, vertexTotal,
                                             m_MergedIndices, indexTotal, 0);
-    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOff);
+    PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_COLOUR_VERTEX_OFF);
 }
 
 // Retail: 0x00402580

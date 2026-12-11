@@ -361,7 +361,7 @@ Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDe
 namespace
 {
     // The two keyed reads in StartupFromOuter() share this buffer.
-    char g_BatcherProfileValue[0x400];
+    char s_BatcherProfileValue[0x400];
 
     unsigned long ReadBatcherProfileUnsigned(ICOManager* manager, IProfileParser* initialParser,
                                             const char* key, unsigned long defaultValue)
@@ -386,28 +386,28 @@ namespace
         void* section = parser->OpenSection("MaterialBatcher", 3);
         if (section != nullptr)
         {
-            if (parser->GetString(section, key, g_BatcherProfileValue, sizeof(g_BatcherProfileValue)) != 0)
+            if (parser->GetString(section, key, s_BatcherProfileValue, sizeof(s_BatcherProfileValue)) != 0)
             {
-                const size_t span = std::strspn(g_BatcherProfileValue,
+                const size_t span = std::strspn(s_BatcherProfileValue,
                     "0123456789truefalsynoxTRUEFALSYNOX+-");
                 if (span != 0)
-                    g_BatcherProfileValue[span] = '\0';
-                if (_stricmp(g_BatcherProfileValue, "true") == 0 ||
-                    _stricmp(g_BatcherProfileValue, "yes") == 0)
+                    s_BatcherProfileValue[span] = '\0';
+                if (_stricmp(s_BatcherProfileValue, "true") == 0 ||
+                    _stricmp(s_BatcherProfileValue, "yes") == 0)
                     value = 1;
-                else if (_stricmp(g_BatcherProfileValue, "false") == 0 ||
-                         _stricmp(g_BatcherProfileValue, "no") == 0)
+                else if (_stricmp(s_BatcherProfileValue, "false") == 0 ||
+                         _stricmp(s_BatcherProfileValue, "no") == 0)
                     value = 0;
-                else if (std::strchr(g_BatcherProfileValue, 'x') != nullptr ||
-                         std::strchr(g_BatcherProfileValue, 'X') != nullptr)
-                    value = std::strtoul(g_BatcherProfileValue, nullptr, 16);
+                else if (std::strchr(s_BatcherProfileValue, 'x') != nullptr ||
+                         std::strchr(s_BatcherProfileValue, 'X') != nullptr)
+                    value = std::strtoul(s_BatcherProfileValue, nullptr, 16);
                 else
                 {
                     // Retail calls strspn("0123456789+-") but ignores its result.
-                    std::strspn(g_BatcherProfileValue, "0123456789+-");
+                    std::strspn(s_BatcherProfileValue, "0123456789+-");
                     // MsvcrtAtoi wraps out-of-range values mod 2^32 like the original runtime;
                     // the UCRT atoi saturates.
-                    value = (unsigned long)MsvcrtAtoi(g_BatcherProfileValue);
+                    value = (unsigned long)MsvcrtAtoi(s_BatcherProfileValue);
                 }
             }
             parser->CloseSection(section);

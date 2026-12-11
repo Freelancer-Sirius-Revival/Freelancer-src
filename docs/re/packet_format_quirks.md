@@ -79,7 +79,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 ### 3.1 Delivered from file-level statics: `0x02`, `0x06`, `0x0a`, `0x21`, `0x22`
 
-ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYSTEM_SWITCH_OUT`, `0x22 SYSTEM_SWITCH_IN` are delivered from `.data` (`0x06dbb904`, `0x06dbb824/28`, `0x06dbb8f4..fc`, `0x06dbb82c/30`, `0x06dbb91c`) — not reentrant in retail either; decomp: file-level statics in `PayloadChannel2.cpp` (`g_LoginResponseStatic`, `g_DestroyObjectStatic`, `g_ActivateObjectStatic`, `g_SystemSwitchOutStatic`, `g_SystemSwitchInStatic`). The ch3 statics are in section 4.
+ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYSTEM_SWITCH_OUT`, `0x22 SYSTEM_SWITCH_IN` are delivered from `.data` (`0x06dbb904`, `0x06dbb824/28`, `0x06dbb8f4..fc`, `0x06dbb82c/30`, `0x06dbb91c`) — not reentrant in retail either; decomp: file-level statics in `PayloadChannel2.cpp` (`s_LoginResponseStatic`, `s_DestroyObjectStatic`, `s_ActivateObjectStatic`, `s_SystemSwitchOutStatic`, `s_SystemSwitchInStatic`). The ch3 statics are in section 4.
 
 ### 3.2 `0x04 CREATESHIP` and `0x42 CREATESOLAR`
 

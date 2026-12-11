@@ -24,7 +24,7 @@ namespace AlchemyImpl
         const unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
 
         // The base set's property table (walked by EnumerateProps).
-        const NodePropertyRow g_NodePropertyRows[] = {
+        const NodePropertyRow NODE_PROPERTY_ROWS[] = {
             {"Node_ClassName", NODE_CLASS_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
             {"Node_Name", NODE_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
             {"Node_LifeSpan", NODE_LIFE_SPAN_HASH, FX_PROP_FLOAT, 0.0f, NODE_PROPERTY_ROW_MAX},
@@ -395,7 +395,7 @@ namespace AlchemyImpl
     int DACOM_API CFXNodePropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                      void* context)
     {
-        return WalkPropertyRows(g_NodePropertyRows, callback, context);
+        return WalkPropertyRows(NODE_PROPERTY_ROWS, callback, context);
     }
 
     // Node_Name's assignment, buffer and CRC.

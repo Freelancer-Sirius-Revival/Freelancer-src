@@ -47,14 +47,14 @@ wchar_t g_NNLoadSaveText[0x100];
 // Constants local to this file.
 namespace
 {
-    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
-    char const g_BlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const g_FrameMesh[] = "Interface\\LoadSave\\LS_background.cmp";
-    char const g_ButtonMesh[] = "Interface\\LoadSave\\FRONT_button.cmp";
-    char const g_InfoFrameMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
-    char const g_DescripButtonMesh[] = "Interface\\LoadSave\\LS_bottomframe.3db";
-    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    wchar_t const g_EmptyText[] = L"";
+    char const NN_LOAD_SAVE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
+    char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const FRAME_MESH[] = "Interface\\LoadSave\\LS_background.cmp";
+    char const BUTTON_MESH[] = "Interface\\LoadSave\\FRONT_button.cmp";
+    char const INFO_FRAME_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    char const DESCRIP_BUTTON_MESH[] = "Interface\\LoadSave\\LS_bottomframe.3db";
+    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    wchar_t const EMPTY_TEXT[] = L"";
 
     // Half the width of the five page buttons' hit boxes.
     float s_ButtonHalfWidth = 0.13f;
@@ -125,15 +125,13 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     float const zFar = -1.05f;
 
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("LoadSave_BlackPlane", g_BlackPlaneMesh, &planePosition, nullptr, &zero, 0, 0,
+    CreateStaticControl("LoadSave_BlackPlane", BLACK_PLANE_MESH, &planePosition, nullptr, &zero, 0, 0,
                         0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
-    // {0.14, 0, -1.05}
     Vector const framePosition = {0.14f, 0.0f, zFar};
-    CreateStaticControl("LoadSave_Frame", g_FrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+    CreateStaticControl("LoadSave_Frame", FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
-    // {0.145, 0.25, -1.05}, 0.27 x 0.03.
     Vector const titlePosition = {0.145f, 0.25f, zFar};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr,
                               0.27f, 0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
@@ -146,19 +144,19 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     float const buttonY = 0.27f;
     Vector const buttonHalf = {s_ButtonHalfWidth, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
-    m_Buttons[0] = CreateButtonControl("LoadSave_SaveGame", g_ButtonMesh, nullptr, nullptr, nullptr,
+    m_Buttons[0] = CreateButtonControl("LoadSave_SaveGame", BUTTON_MESH, nullptr, nullptr, nullptr,
                                      &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, 0, 0);
-    m_Buttons[1] = CreateButtonControl("LoadSave_LoadGame", g_ButtonMesh, nullptr, nullptr, nullptr,
+    m_Buttons[1] = CreateButtonControl("LoadSave_LoadGame", BUTTON_MESH, nullptr, nullptr, nullptr,
                                      &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME, 0, 0);
     Vector const deletePosition = {buttonX, buttonY - 0.0916f, zFar};
-    m_Buttons[2] = CreateButtonControl("LoadSave_Delete", g_ButtonMesh, nullptr, nullptr, nullptr,
+    m_Buttons[2] = CreateButtonControl("LoadSave_Delete", BUTTON_MESH, nullptr, nullptr, nullptr,
                                      &deletePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME, 0, 0);
     Vector const mainMenuPosition = {buttonX, buttonY - 0.1832f, zFar};
-    m_Buttons[3] = CreateButtonControl("LoadSave_MainMenu", g_ButtonMesh, nullptr, nullptr, nullptr,
+    m_Buttons[3] = CreateButtonControl("LoadSave_MainMenu", BUTTON_MESH, nullptr, nullptr, nullptr,
                                      &mainMenuPosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_MAIN_MENU, 0,
                                      0);
     Vector const resumePosition = {buttonX, buttonY - 0.2748f, zFar};
-    m_Buttons[4] = CreateButtonControl("LoadSave_ResumeGame", g_ButtonMesh, nullptr, nullptr, nullptr,
+    m_Buttons[4] = CreateButtonControl("LoadSave_ResumeGame", BUTTON_MESH, nullptr, nullptr, nullptr,
                                      &resumePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_TO_GAME, 0, 0);
 
     // No null test.
@@ -200,9 +198,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         text->SetBlinkColourOff(&g_NNPaletteAmber);
     }
 
-    // {-0.33, -0.2, -1.05}
     Vector const infoFramePosition = {buttonX, -0.2f, zFar};
-    CreateStaticControl("LoadSave_InfoFrame", g_InfoFrameMesh, &infoFramePosition, nullptr, &zero, 0,
+    CreateStaticControl("LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, 0,
                         0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     // The info texts, from {-0.32, -0.125, -1.05} down by 0, 0.02, 0.0425, 0.0625, 0.085, 0.105,
@@ -249,7 +246,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_InfoTitles[2]->SetProperty(TEXT_PROP_SET_IDS, 0x5ec, 0);
     m_InfoTitles[3]->SetProperty(TEXT_PROP_SET_IDS, 0x591, 0);
     for (int index = 0; index < 4; ++index)
-        m_InfoValues[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_EmptyText), 0);
+        m_InfoValues[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     // Height and text scale are computed in double and stored as float.
     m_VisibleRows = m_Mode == NN_LOAD_SAVE_MODE_SAVE ? 0x10 : 0x14;
@@ -291,13 +288,13 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         Vector const editPosition = {descripX - 0.26f,
                                      descripY + 0.015f, zFar};
         m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f,
-                                       0.03f, const_cast<wchar_t*>(g_EmptyText));
+                                       0.03f, const_cast<wchar_t*>(EMPTY_TEXT));
         m_DescripEdit->SetMaxLength(0x1e);
         m_DescripEdit->Activate();
 
         Vector const descripPosition = {descripX, descripY, zFar};
         Vector const descripHalf = {0.27f, 0.029f, 0.0f};
-        m_DescripButton = CreateButtonControl("LoadSave_DescripButton", g_DescripButtonMesh, nullptr,
+        m_DescripButton = CreateButtonControl("LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
                                             nullptr, nullptr, &descripPosition, nullptr,
                                             &descripHalf, 0, 0, 1, 0, IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, 0, 0);
         m_DescripButton->SetMontageMode(1);
@@ -329,10 +326,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f,
                             scrollHeight, 0, 100, m_VisibleRows, 0);
 
-    // {0.415, 0.26, -1.05}
     Vector const closePosition = {0.41500002f, 0.26f, zFar};
     Vector const closeHalf = {0.02f, 0.02f, 0.0f};
-    m_CloseButton = CreateButtonControl("LoadSave_Close", g_CloseMesh, nullptr, nullptr, nullptr,
+    m_CloseButton = CreateButtonControl("LoadSave_Close", CLOSE_MESH, nullptr, nullptr, nullptr,
                                       &closePosition, nullptr, &closeHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
     m_CloseButton->SetMontageMode(1);
 
@@ -340,7 +336,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     wchar_t prefixText[0x100];
     if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText, 0x100) == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", g_NNLoadSaveCpp,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", NN_LOAD_SAVE_CPP,
               0x18e, 0x65d);
     }
     m_SaveNamePrefix.assign(prefixText, wcslen(prefixText));
@@ -378,7 +374,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid load/save mode %d\n", g_NNLoadSaveCpp, 0x1bc,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid load/save mode %d\n", NN_LOAD_SAVE_CPP, 0x1bc,
               m_Mode);
     }
 
@@ -531,7 +527,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 ClearListsAndSelection();
                 if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x3ab,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x3ab,
                           "Failed to delete character\n");
                 }
                 RefreshSaveList();
@@ -560,7 +556,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 }
                 else
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x366,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x366,
                           "No server, cannot save\n");
                 }
                 RefreshSaveList();
@@ -568,7 +564,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             }
             break;
         default:
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", g_NNLoadSaveCpp,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", NN_LOAD_SAVE_CPP,
                   0x2dc, m_ConfirmMode);
             break;
         }
@@ -662,7 +658,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             ResumeAndDelete();
             return 0;
         }
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x260, "Unknown button\n");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x260, "Unknown button\n");
         return 0;
     }
     case WIN_NOTIFY_HIGHLIGHT:
@@ -749,7 +745,7 @@ void CNNLoadSave::SaveGame()
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x366,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x366,
               "No server, cannot save\n");
     }
     RefreshSaveList();
@@ -797,7 +793,7 @@ void CNNLoadSave::RefreshSaveList()
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x446,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x446,
               "Failed to retrieve available save games\n");
     }
 
@@ -869,8 +865,8 @@ void CNNLoadSave::SelectSave(int index)
     int const count = (int)m_Entries.size();
     if (index < 0 || index >= count)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n", g_NNLoadSaveCpp,
-              0x4ea, index);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
+              NN_LOAD_SAVE_CPP, 0x4ea, index);
         return;
     }
 
@@ -880,7 +876,7 @@ void CNNLoadSave::SelectSave(int index)
     if (system != nullptr)
         m_InfoValues[0]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)system->GetStridName(), 0);
     else
-        m_InfoValues[0]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_EmptyText), 0);
+        m_InfoValues[0]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     wchar_t number[0x400];
     swprintf(number, 0x400, L"%d", info->Money);
@@ -897,7 +893,7 @@ void CNNLoadSave::SelectSave(int index)
     }
     else
     {
-        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_EmptyText), 0);
+        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
     }
 
     // NNLoadSaveEntryText's body.
@@ -909,7 +905,7 @@ void CNNLoadSave::SelectSave(int index)
             if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                      g_NNLoadSaveCpp, 0x64d, info->DescripStrID);
+                      NN_LOAD_SAVE_CPP, 0x64d, info->DescripStrID);
             }
             description = g_NNLoadSaveText;
         }
@@ -949,8 +945,8 @@ void CNNLoadSave::LoadSave(int index)
     int const count = (int)m_Entries.size();
     if (index < 0 || index >= count)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n", g_NNLoadSaveCpp,
-              0x502, index);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
+              NN_LOAD_SAVE_CPP, 0x502, index);
         return;
     }
     CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
@@ -1012,7 +1008,7 @@ wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
         if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                  g_NNLoadSaveCpp, 0x64d, info->DescripStrID);
+                  NN_LOAD_SAVE_CPP, 0x64d, info->DescripStrID);
         }
         return g_NNLoadSaveText;
     }

@@ -38,7 +38,7 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    const char g_CECargoSource[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
+    const char CE_CARGO_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
 } // namespace
 
 CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
@@ -117,7 +117,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
 
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: %s cannot find a cargo pod attached to hardpoint %s for %s.",
-          g_CECargoSource, 0x39, IdentifyEquipment(), hp,
+          CE_CARGO_SOURCE, 0x39, IdentifyEquipment(), hp,
           m_Owner->GetArchetype()->Nickname.GetString());
 }
 
