@@ -183,20 +183,20 @@ public:
         return 0;
     }
 
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* d,
-                         void* /*E*/) override
+    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
+                                void* /*C*/, int* outCount, void* /*E*/) override
     {
         if (!VMeshHandleValid(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         if (part->GetData() == nullptr)
             return 0;
-        const int mode = (int)((intptr_t)a);
-        const unsigned long flags = (unsigned long)((uintptr_t)b);
-        int* out = d;
+        const int mode = (int)((intptr_t)queryMode);
+        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
+        int* out = outCount;
         if (mode != 0 && mode != 2 && mode != 3)
             return 0;
-        if ((flags & 0xFFF) != 3 || (flags & 0x4000) == 0 || out == nullptr)
+        if ((flagBits & 0xFFF) != 3 || (flagBits & 0x4000) == 0 || out == nullptr)
             return 0;
         if (mode == 3)
             *out = part->GetRef()->VertexCount;
@@ -227,8 +227,9 @@ public:
 
     // Returns false.
     // Retail: 0x06c2d850
-    int DACOM_API SplitByPlane(void* /*Handle*/, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/,
-                         void* /*E*/, void* /*F*/) override
+    int DACOM_API SplitByPlane(void* /*Handle*/, float* /*Plane*/, void* /*PlaneDBits*/,
+                               void** /*OutFront*/, void** /*OutBack*/, void* /*E*/,
+                               void* /*F*/) override
     {
         return 0;
     }

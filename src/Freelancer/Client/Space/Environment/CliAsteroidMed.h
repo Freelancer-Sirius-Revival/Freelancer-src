@@ -28,11 +28,12 @@ public:
     // An instant-kill asteroid (m_WatchListed) touched by a ship (CObject::CLASS_SHIP)
     // explodes at the contact point; anything else goes to CClientGameobj's handler with the
     // same arguments.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                 void const* d) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                               CClientGameobj* other, void const* otherSubObjID) override;
     // An ordinary asteroid reports through CClientGameobj's handler; an instant-kill one sends
     // IServer::SPBadLandsObjCollision -- in multiplayer only for objects the local player owns.
-    void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
+                                 CClientGameobj* other, void const* otherSubObjID) override;
     // Explode once (no action pending) with the explosion archetype, whose process must be
     // PROCESS_NONE; FDUMP warnings otherwise.
     void Explode(Vector const* pos) override;

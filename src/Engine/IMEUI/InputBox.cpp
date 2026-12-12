@@ -19,9 +19,9 @@ namespace
 CInputBox::CInputBox()
     : m_Caret(NULL)
 {
-    memset(&m_RcBounding, 0, sizeof(m_RcBounding));
-    m_NCaretPosX = 0;
-    m_NCaretPosY = 0;
+    memset(&m_Bounding, 0, sizeof(m_Bounding));
+    m_CaretPosX = 0;
+    m_CaretPosY = 0;
     m_Title[0] = 0;
     m_MarginX = 0;
     m_MarginY = 0;
@@ -37,9 +37,9 @@ CInputBox::CInputBox()
 CInputBox::CInputBox(const CInputBox& other)
     : m_Caret(other.m_Caret)
 {
-    m_RcBounding = other.m_RcBounding;
-    m_NCaretPosX = other.m_NCaretPosX;
-    m_NCaretPosY = other.m_NCaretPosY;
+    m_Bounding = other.m_Bounding;
+    m_CaretPosX = other.m_CaretPosX;
+    m_CaretPosY = other.m_CaretPosY;
     memcpy(m_Title, other.m_Title, sizeof(m_Title));
     m_MarginX = other.m_MarginX;
     m_MarginY = other.m_MarginY;
@@ -58,9 +58,9 @@ CInputBox::~CInputBox()
 CInputBox& CInputBox::operator=(const CInputBox& other)
 {
     m_Caret = other.m_Caret;
-    m_RcBounding = other.m_RcBounding;
-    m_NCaretPosX = other.m_NCaretPosX;
-    m_NCaretPosY = other.m_NCaretPosY;
+    m_Bounding = other.m_Bounding;
+    m_CaretPosX = other.m_CaretPosX;
+    m_CaretPosY = other.m_CaretPosY;
     for (unsigned index = 0; index < 32; ++index) m_Title[index] = other.m_Title[index];
     m_MarginX = other.m_MarginX;
     m_MarginY = other.m_MarginY;
@@ -87,7 +87,7 @@ void CInputBox::OnKillFocus()
 
 void CInputBox::Resize(const RECT* rect)
 {
-    m_RcBounding = *rect;
+    m_Bounding = *rect;
     RecalcCaretPos();
 }
 
@@ -146,11 +146,11 @@ bool CInputBox::MoveCaret(bool right, bool headTail)
 void CInputBox::RecalcCaretPos()
 {
     POINT position;
-    if (CalcCaretPos(&position)) m_NCaretPosX = position.x;
+    if (CalcCaretPos(&position)) m_CaretPosX = position.x;
     if (m_HasFocus)
     {
-        m_Caret.SetPos(m_RcBounding.left + m_NCaretPosX + m_MarginX,
-                      m_RcBounding.top + m_NCaretPosY + m_MarginY);
+        m_Caret.SetPos(m_Bounding.left + m_CaretPosX + m_MarginX,
+                      m_Bounding.top + m_CaretPosY + m_MarginY);
     }
 }
 
@@ -163,7 +163,7 @@ Caret* CInputBox::GetCaret()
 // Retail: 0x06711ab0
 const RECT* CInputBox::GetRect()
 {
-    return &m_RcBounding;
+    return &m_Bounding;
 }
 
 // Retail: 0x06711ad0

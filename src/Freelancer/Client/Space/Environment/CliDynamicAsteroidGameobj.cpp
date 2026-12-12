@@ -143,14 +143,15 @@ bool CCliDynamicAsteroidGameobj::Find(unsigned const& id)
 }
 
 // Retail: 0x00525480
-void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                         void const* d)
+void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
+                                             void const* subObjID, CClientGameobj* other,
+                                             void const* otherSubObjID)
 {
-    // b is not read.
-    (void)b;
+    // subObjID is not read.
+    (void)subObjID;
     // SUBOBJ_ID_NONE's word zero-extended. Unlike CClientGameobj::OnCollision there is no
     // ReportCollisionToServer afterwards.
-    other->OnSurfaceCollisionHit(a, d, this,
+    other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
                    reinterpret_cast<void const*>((uintptr_t)SUBOBJ_ID_NONE));
 
     if (m_Active == 0)
@@ -159,7 +160,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
         return;
 
-    Explode(&a->Point);
+    Explode(&contact->Point);
 
     // The shot's owner must be the player's character.
     if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())

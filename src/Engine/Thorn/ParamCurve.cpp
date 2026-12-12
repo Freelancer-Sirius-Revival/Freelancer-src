@@ -628,11 +628,12 @@ namespace
             EvaluateExtended(t, output);
         }
 
-        void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) override
+        void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
+                                              ThornExtendedProgress* output) override
         {
-            // Signed remainder, then one float store of remainder / b.
-            const int remainder = a % b;
-            const float normalized = (float)(remainder / (double)b);
+            // Signed remainder, then one float store of remainder / period.
+            const int remainder = elapsed % period;
+            const float normalized = (float)(remainder / (double)period);
             EvaluateToExtended(&normalized, output);
         }
 
@@ -785,11 +786,11 @@ namespace
 #pragma warning(push)
 #pragma warning(disable: 4716) // Virtual evaluator returns the extended value on the x87 stack.
         // Retail: 0x06f2f810
-        float DACOM_API WrapEvaluate(int a, int b) override
+        float DACOM_API WrapEvaluate(int elapsed, int period) override
         {
-            // Signed remainder, then one float store of remainder / b.
-            const int remainder = a % b;
-            const float normalized = (float)(remainder / (double)b);
+            // Signed remainder, then one float store of remainder / period.
+            const int remainder = elapsed % period;
+            const float normalized = (float)(remainder / (double)period);
             return Evaluate(normalized);
         }
 #pragma warning(pop)

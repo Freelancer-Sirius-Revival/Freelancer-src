@@ -22,9 +22,12 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) = 0;
     // Pass the camera and engine instance to g_Renderer2 with the backdrop / starsphere
     // override material.
-    virtual Genresult DACOM_API DrawBackdrop(void* a, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawStarsphere(void* a, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawFadingShadows(void* a, void* b, void* c, void* d) = 0;
-    virtual Genresult DACOM_API DrawFixedShadows(void* a, void* b, void* c, void* d) = 0;
-    virtual Genresult DACOM_API CountVisibleGeometry(void* a, InstanceIndex b, void* c) = 0;
+    virtual Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) = 0;
+    virtual Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) = 0;
+    virtual Genresult DACOM_API DrawFadingShadows(void* camera, void* instances,
+                                                  void* instanceCount, void* unused) = 0;
+    virtual Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
+                                                 void* unused) = 0;
+    virtual Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
+                                                     void* outCount) = 0;
 };

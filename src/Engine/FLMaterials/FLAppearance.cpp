@@ -395,27 +395,55 @@ namespace
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
             int DACOM_API Initialize() override;
-            int DACOM_API CreateArchetype(ArchetypeIndex a, IFileSystem* b) override { (void)a; (void)b; return GR_OK; }
-            int DACOM_API DuplicateArchetype(ArchetypeIndex a, ArchetypeIndex b) override { (void)a; (void)b; return GR_OK; }
-            int DACOM_API DestroyArchetype(ArchetypeIndex a) override { (void)a; return GR_OK; }
-            int DACOM_API QueryArchetype(ArchetypeIndex a, const char* b, void** c) override
+            int DACOM_API CreateArchetype(ArchetypeIndex archetype,
+                                          IFileSystem* fileSystem) override
             {
-                (void)a;
-                (void)b;
-                (void)c;
+                (void)archetype;
+                (void)fileSystem;
+                return GR_OK;
+            }
+            int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype,
+                                             ArchetypeIndex oldArchetype) override
+            {
+                (void)newArchetype;
+                (void)oldArchetype;
+                return GR_OK;
+            }
+            int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override
+            {
+                (void)archetype;
+                return GR_OK;
+            }
+            int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* name,
+                                         void** out) override
+            {
+                (void)archetype;
+                (void)name;
+                (void)out;
                 return GR_GENERIC;
             }
-            int DACOM_API CreateInstance(InstanceIndex a, ArchetypeIndex b) override { (void)a; (void)b; return GR_OK; }
-            int DACOM_API DestroyInstance(InstanceIndex a) override;
-            int DACOM_API UpdateInstance(InstanceIndex a, void* b) override { (void)a; (void)b; return GR_OK; }
-            int DACOM_API QueryInstance(InstanceIndex a, const char* b, void** c) override
+            int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override
             {
-                (void)a;
-                (void)b;
-                (void)c;
+                (void)instance;
+                (void)archetype;
+                return GR_OK;
+            }
+            int DACOM_API DestroyInstance(InstanceIndex instance) override;
+            int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) override
+            {
+                (void)instance;
+                (void)arg;
+                return GR_OK;
+            }
+            int DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
+                                        void** out) override
+            {
+                (void)instance;
+                (void)iid;
+                (void)out;
                 return GR_GENERIC;
             }
-            int DACOM_API Notify(void* a) override { (void)a; return GR_OK; }
+            int DACOM_API Notify(void* arg) override { (void)arg; return GR_OK; }
 
         private:
             CFLAppearanceBase* m_Owner; // the appearance that holds this face
@@ -451,18 +479,22 @@ namespace
         Genresult DACOM_API SetDirectionalLight(const float* first, const float* second) override;
         Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) override;
         Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) override;
-        Genresult DACOM_API DrawBackdrop(void* a, InstanceIndex extra) override;
-        Genresult DACOM_API DrawStarsphere(void* a, InstanceIndex extra) override;
-        Genresult DACOM_API DrawFadingShadows(void* a, void* b, void* c, void* d) override;
-        Genresult DACOM_API DrawFixedShadows(void* a, void* b, void* c, void* d) override;
-        Genresult DACOM_API CountVisibleGeometry(void* a, InstanceIndex b, void* c) override;
+        Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) override;
+        Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) override;
+        Genresult DACOM_API DrawFadingShadows(void* camera, void* instances, void* instanceCount,
+                                              void* unused) override;
+        Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
+                                             void* unused) override;
+        Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
+                                                 void* outCount) override;
 
         Genresult FinishCreate(EngineComponentDesc* desc, void** instance);
         Genresult EngineInitialize();
 
         IDAComponent* GetOuter() const { return m_Outer; }
-        Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad, unsigned char addExtent,
-                                 unsigned char useBounds, void* a, void* b, void* c, void* d);
+        Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
+                                 unsigned char addExtent, unsigned char useBounds, void* camera,
+                                 void* shadowInstances, void* shadowCount, void* unused);
 
     private:
         CEngineFace m_EngineFace;
@@ -941,15 +973,16 @@ namespace
     }
 
     Genresult CFLAppearanceBase::DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
-                                                unsigned char addExtent, unsigned char useBounds, void* a, void* b,
-                                                void* c, void* d)
+                                                unsigned char addExtent, unsigned char useBounds,
+                                                void* camera, void* shadowInstances,
+                                                void* shadowCount, void* unused)
     {
-        (void)d;
+        (void)unused;
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
             return (Genresult)-1;
-        const int instanceCount = (int)((unsigned long)c);
+        const int instanceCount = (int)((unsigned long)shadowCount);
         if (instanceCount == 0)
             return GR_OK;
 
@@ -973,7 +1006,7 @@ namespace
             return (Genresult)-1;
 
         PipelineApplyRsTable(m_Pipeline, SHADOW_DRAW_RS);
-        PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(a)->GetViewTransform());
+        PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(camera)->GetViewTransform());
         ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
         ShadowRenderStateScope depthBias(m_Pipeline, D3DRS_ZBIAS, 4);
@@ -995,7 +1028,7 @@ namespace
         {
             ShadowVertWriter writer;
             writer.Reset((char*)lockOut.Vertices, (int)lockCount, lockOut.Listing.Fvf);
-            const ShadowInstance* instances = static_cast<const ShadowInstance*>(b);
+            const ShadowInstance* instances = static_cast<const ShadowInstance*>(shadowInstances);
             for (int index = 0; index < instanceCount; ++index)
             {
                 IEngine* engine = m_Engine;
@@ -1093,82 +1126,89 @@ namespace
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::DrawBackdrop(void* a, InstanceIndex extra)
+    Genresult DACOM_API CFLAppearanceBase::DrawBackdrop(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
             return GR_OK;
-        CCameraBlob* camera = m_Camera;
+        CCameraBlob* blob = m_Camera;
         IDAComponent* const override = s_Overrides[5];
-        camera->BindArg(a, 1, 0);
-        CallSetPerspective(m_Pipeline, camera);
-        FillLocalAxes(camera);
-        if (camera->OwnTransform() != 0)
+        blob->BindArg(camera, 1, 0);
+        CallSetPerspective(m_Pipeline, blob);
+        FillLocalAxes(blob);
+        if (blob->OwnTransform() != 0)
         {
             const Vector translation = {};
-            camera->SetOrientationAndTranslation(static_cast<ICamera*>(a)->GetOrientation(), &translation);
+            blob->SetOrientationAndTranslation(static_cast<ICamera*>(camera)->GetOrientation(),
+                                               &translation);
             Transform inverse;
-            camera->BuildInverseTransform(&inverse);
-            *camera->ViewTransform() = inverse;
+            blob->BuildInverseTransform(&inverse);
+            *blob->ViewTransform() = inverse;
         }
         // Draws the instance with the backdrop override material.
         IRenderer2* const renderer = m_Renderer;
-        camera = m_Camera;
-        renderer->RenderInstance(camera, extra, 1.0f, 0, nullptr, override);
-        camera = m_Camera;
-        if (camera->BackdropClip() != 0)
+        blob = m_Camera;
+        renderer->RenderInstance(blob, extra, 1.0f, 0, nullptr, override);
+        blob = m_Camera;
+        if (blob->BackdropClip() != 0)
         {
-            camera->SetBackdropClip(0);
-            CallSetPerspective(m_Pipeline, camera);
+            blob->SetBackdropClip(0);
+            CallSetPerspective(m_Pipeline, blob);
         }
-        camera->ClearArg();
+        blob->ClearArg();
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::DrawStarsphere(void* a, InstanceIndex extra)
+    Genresult DACOM_API CFLAppearanceBase::DrawStarsphere(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
             return GR_OK;
         // m_Pipeline is used with no null test, as in the original.
         AppearanceRenderStateScope savedState(m_Pipeline);
         IDAComponent* const override = s_Overrides[6];
-        CCameraBlob* camera = m_Camera;
-        camera->BindArg(a, 0, 1);
+        CCameraBlob* blob = m_Camera;
+        blob->BindArg(camera, 0, 1);
         {
-            const Matrix* orientation = static_cast<ICamera*>(a)->GetOrientation();
+            const Matrix* orientation = static_cast<ICamera*>(camera)->GetOrientation();
             Vector translation = {};
-            camera->SetOrientationAndTranslation(orientation, &translation);
+            blob->SetOrientationAndTranslation(orientation, &translation);
             Transform inverse;
-            camera->BuildInverseTransform(&inverse);
-            *camera->ViewTransform() = inverse;
+            blob->BuildInverseTransform(&inverse);
+            *blob->ViewTransform() = inverse;
         }
         // Draws the instance with the starsphere override material.
         IRenderer2* const renderer = m_Renderer;
-        camera = m_Camera;
-        renderer->RenderInstance(camera, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
-        camera = m_Camera;
-        if (camera->BackdropClip() != 0)
+        blob = m_Camera;
+        renderer->RenderInstance(blob, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
+        blob = m_Camera;
+        if (blob->BackdropClip() != 0)
         {
-            camera->SetBackdropClip(0);
-            CallSetPerspective(m_Pipeline, camera);
+            blob->SetBackdropClip(0);
+            CallSetPerspective(m_Pipeline, blob);
         }
-        camera->ClearArg();
+        blob->ClearArg();
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* a, void* b, void* c, void* d)
+    Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* camera, void* instances,
+                                                             void* instanceCount, void* unused)
     {
-        DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent, s_FadingShadowUseBounds, a, b, c, d);
+        DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
+                       s_FadingShadowUseBounds, camera, instances, instanceCount, unused);
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* a, void* b, void* c, void* d)
+    Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* camera, void* instances,
+                                                            void* instanceCount, void* unused)
     {
-        DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent, s_FixedShadowUseBounds, a, b, c, d);
+        DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
+                       s_FixedShadowUseBounds, camera, instances, instanceCount, unused);
         return GR_OK;
     }
 
     // Retail: 0x066ff620
-    Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* a, InstanceIndex b, void* c)
+    Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* camera,
+                                                                InstanceIndex instance,
+                                                                void* outCount)
     {
         void* visible = nullptr;
         const Genresult got = GetOverrideMaterial(8, &visible);
@@ -1176,8 +1216,8 @@ namespace
             return GR_OK;
         FlmVisibleCounterReset();
         // Neither m_Renderer nor the result pointer is tested for null.
-        m_Renderer->RenderInstance(a, b, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
-        FlmVisibleCounterCopy((unsigned long*)c);
+        m_Renderer->RenderInstance(camera, instance, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
+        FlmVisibleCounterCopy((unsigned long*)outCount);
         return GR_OK;
     }
 } // namespace

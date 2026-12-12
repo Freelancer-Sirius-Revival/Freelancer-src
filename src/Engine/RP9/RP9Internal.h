@@ -403,7 +403,8 @@ public:
     Genresult DACOM_API GetTextureInterface(void* handle, void* unusedA, void* unusedB) override;
     Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                             unsigned int pitch, unsigned int* srcFormat,
-                                            const void* pixels, void* a, void* b) override;
+                                            const void* pixels, void* unused,
+                                            void* palette) override;
     Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) override;
     Genresult DACOM_API SetRenderTarget(void* handle, void* unusedA, void* unusedB) override;
     Genresult DACOM_API GetRenderTarget(void* handle) override;
@@ -454,24 +455,24 @@ public:
     Genresult DACOM_API CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData, unsigned int count) override;
     Genresult DACOM_API LockIB(void* handle, unsigned int* offset, void** out,
                                unsigned int count) override;
-    Genresult DACOM_API UnlockIB(void* a) override;
-    Genresult DACOM_API SelectIB(void* a, unsigned int baseVertexIndex,
-                                 unsigned int unused3, unsigned int unused4) override;
-    Genresult DACOM_API GetIBCapacity(void* a, unsigned int* outCapacity) override;
-    Genresult DACOM_API IsIBValid(void* a) override;
+    Genresult DACOM_API UnlockIB(void* handle) override;
+    Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex, unsigned int unused3,
+                                 unsigned int unused4) override;
+    Genresult DACOM_API GetIBCapacity(void* handle, unsigned int* outCapacity) override;
+    Genresult DACOM_API IsIBValid(void* handle) override;
 
     Genresult DACOM_API CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
                                  unsigned int flags) override;
-    Genresult DACOM_API DestroyVB(void** a) override;
+    Genresult DACOM_API DestroyVB(void** handle) override;
     Genresult DACOM_API ResizeVB(void* handle, unsigned int fvf, unsigned int count) override;
     Genresult DACOM_API CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* srcData, unsigned int startVertex, unsigned int count) override;
     Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
                                unsigned int count) override;
-    Genresult DACOM_API UnlockVB(void* a) override;
+    Genresult DACOM_API UnlockVB(void* handle) override;
     Genresult DACOM_API UnsupportedVertexBufferOperation(void* handle) override;
-    Genresult DACOM_API SelectVB(void* a) override;
+    Genresult DACOM_API SelectVB(void* handle) override;
     Genresult DACOM_API GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount) override;
-    Genresult DACOM_API IsVBValid(void* a) override;
+    Genresult DACOM_API IsVBValid(void* handle) override;
 
     Genresult DACOM_API SetGammaEnable(unsigned char enable) override;
     Genresult DACOM_API GetGammaEnable() override;

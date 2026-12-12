@@ -733,7 +733,7 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
 
 // Retail: 0x06ee11f0
 CSoundArchetype::CSoundArchetype()
-    : m_NChannels(0), m_BytesPerSample(0), m_NSamplesPerSec(0), m_NBlockAlign(0), m_LoopStart(0), m_LoopEnd(0),
+    : m_ChannelCount(0), m_BytesPerSample(0), m_SamplesPerSec(0), m_BlockAlign(0), m_LoopStart(0), m_LoopEnd(0),
       m_NumFrames(0), m_Gain(0.0f), m_DurationMs(0), m_Flags(0), m_Buffer(nullptr), m_SamplesReady(0),
       m_RefCount(1) // in the original the caller stores the 1 after construction
 {
@@ -789,11 +789,11 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
     // The four format words. No null check. Returns the sample rate and block align as one
     // dword, as the original does; callers ignore the result.
     unsigned short* format = static_cast<unsigned short*>(out);
-    format[0] = m_NChannels;
+    format[0] = m_ChannelCount;
     format[1] = m_BytesPerSample;
-    format[2] = m_NSamplesPerSec;
-    format[3] = m_NBlockAlign;
-    return (Genresult)((unsigned long)m_NSamplesPerSec | ((unsigned long)m_NBlockAlign << 16));
+    format[2] = m_SamplesPerSec;
+    format[3] = m_BlockAlign;
+    return (Genresult)((unsigned long)m_SamplesPerSec | ((unsigned long)m_BlockAlign << 16));
 }
 
 // Retail: 0x06ee1550
@@ -818,7 +818,7 @@ float DACOM_API CSoundArchetype::GetGain()
 // Retail: 0x06ee15a0
 unsigned long DACOM_API CSoundArchetype::GetChannelCount()
 {
-    return m_NChannels;
+    return m_ChannelCount;
 }
 
 // Retail: 0x06ee15b0
@@ -875,29 +875,29 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
         m_Buffer = nullptr;
     }
     m_Flags = inFlags;
-    m_NChannels = fmt8[0];
+    m_ChannelCount = fmt8[0];
     m_BytesPerSample = fmt8[1];
-    m_NSamplesPerSec = fmt8[2];
-    m_NBlockAlign = fmt8[3];
+    m_SamplesPerSec = fmt8[2];
+    m_BlockAlign = fmt8[3];
     m_LoopStart = inLoopStart;
     m_LoopEnd = inLoopEnd;
     // Unsigned divisions with no zero guards, as retail.
-    m_NumFrames = byteCount / m_NBlockAlign;
-    m_DurationMs = (m_NumFrames * 1000) / m_NSamplesPerSec;
+    m_NumFrames = byteCount / m_BlockAlign;
+    m_DurationMs = (m_NumFrames * 1000) / m_SamplesPerSec;
 
     // The format's block align is NOT the input align but bits * channels * 0.125 through ftol,
     // truncated to a word.
     WAVEFORMATEX wave;
     wave.wFormatTag = WAVE_FORMAT_PCM;
-    wave.nChannels = m_NChannels;
-    wave.nSamplesPerSec = m_NSamplesPerSec;
+    wave.nChannels = m_ChannelCount;
+    wave.nSamplesPerSec = m_SamplesPerSec;
     const unsigned short bits =
-        (unsigned short)((int)m_NBlockAlign * 8 / (int)m_NChannels);
+        (unsigned short)((int)m_BlockAlign * 8 / (int)m_ChannelCount);
     wave.wBitsPerSample = bits;
     const unsigned short avgAlign = (unsigned short)(
-        Ftol32((double)((int)bits * (int)m_NChannels) * 0.125));
+        Ftol32((double)((int)bits * (int)m_ChannelCount) * 0.125));
     wave.nBlockAlign = avgAlign;
-    wave.nAvgBytesPerSec = (unsigned long)avgAlign * m_NSamplesPerSec;
+    wave.nAvgBytesPerSec = (unsigned long)avgAlign * m_SamplesPerSec;
     wave.cbSize = 0;
 
     DSBUFFERDESC desc = {};
@@ -2056,7 +2056,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     if ((node->StatusFlags & INSTANCE_FREQUENCY) != 0)
     {
         // Unsigned clamp to [100, 100000].
-        const int rate = (int)archetype->GetNSamplesPerSec();
+        const int rate = (int)archetype->GetSamplesPerSec();
         float pitch;
         if (playKey->GetPitch(&pitch) >= 0)
         {
@@ -2177,14 +2177,14 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     unsigned long samples =
         Ftol32(((double)(unsigned long long)delta *
                 (double)0.001f) *
-               (double)(int)archetype->GetNSamplesPerSec());
+               (double)(int)archetype->GetSamplesPerSec());
     // No zero-length loop guard in retail.
     if (playKey->IsLooping() != 0 && samples > archetype->GetLoopEnd())
         samples = ((samples - archetype->GetLoopStart()) % (archetype->GetLoopEnd() - archetype->GetLoopStart())) +
                   archetype->GetLoopStart();
-    const unsigned long byteOffset = (unsigned long)archetype->GetNBlockAlign() * samples;
+    const unsigned long byteOffset = (unsigned long)archetype->GetBlockAlign() * samples;
     const unsigned long maxBytes =
-        archetype->GetNumFrames() * (unsigned long)archetype->GetNBlockAlign();
+        archetype->GetNumFrames() * (unsigned long)archetype->GetBlockAlign();
     // A start offset past the end of the sound releases the looked-up archetype as the
     // other exit does.
     if (maxBytes <= byteOffset)
@@ -2288,7 +2288,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 
     if ((caps.dwFlags & DSBCAPS_CTRLPOSITIONNOTIFY) != 0)
     {
-        const unsigned long align = archetype->GetNBlockAlign();
+        const unsigned long align = archetype->GetBlockAlign();
         node->LoopStartBytes = archetype->GetLoopStart() * align;
         node->LoopEndBytes = archetype->GetLoopEnd() * align;
     }

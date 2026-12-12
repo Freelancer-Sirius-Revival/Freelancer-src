@@ -227,7 +227,8 @@ struct IParamCurve : IDAComponent
     virtual int DACOM_API Slot15PersistStub(void* unused) = 0;
     virtual int DACOM_API Slot16PersistStub(void* unused) = 0;
     virtual void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) = 0;
-    virtual void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) = 0;
+    virtual void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
+                                                  ThornExtendedProgress* output) = 0;
 };
 
 // The common eleven-word event descriptor, which the event holds and copies in whole.

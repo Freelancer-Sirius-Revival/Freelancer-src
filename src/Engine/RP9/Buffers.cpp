@@ -204,9 +204,9 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
 }
 
 // Retail: 0x06d131b2
-Genresult DACOM_API CDirectX9::ResizeIB(void* a, unsigned int count)
+Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
 {
-    Rp9IB* wrapper = static_cast<Rp9IB*>(a);
+    Rp9IB* wrapper = static_cast<Rp9IB*>(handle);
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
@@ -350,9 +350,9 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
 }
 
 // Retail: 0x06d13d23
-Genresult DACOM_API CDirectX9::GetIBCapacity(void* a, unsigned int* outCapacity)
+Genresult DACOM_API CDirectX9::GetIBCapacity(void* handle, unsigned int* outCapacity)
 {
-    Rp9IB* wrapper = ResolveIBHandle(a);
+    Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr || outCapacity == nullptr)
         return (Genresult)E_FAIL;
     *outCapacity = wrapper->Capacity;
@@ -360,11 +360,11 @@ Genresult DACOM_API CDirectX9::GetIBCapacity(void* a, unsigned int* outCapacity)
 }
 
 // Retail: 0x06d13b69
-Genresult DACOM_API CDirectX9::IsIBValid(void* a)
+Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
 {
-    if (a == nullptr)
+    if (handle == nullptr)
         return GR_OK;
-    Rp9IB* wrapper = ResolveIBHandle(a);
+    Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper != nullptr && wrapper->GPU != nullptr)
         return 1;
     return GR_OK;
@@ -707,12 +707,12 @@ Genresult DACOM_API CDirectX9::GetVBInfo(void* handle, unsigned int* outFvf, uns
     return result;
 }
 
-Genresult DACOM_API CDirectX9::IsVBValid(void* a)
+Genresult DACOM_API CDirectX9::IsVBValid(void* handle)
 {
-    if (a == nullptr)
+    if (handle == nullptr)
         return GR_OK;
-    if (a == SHARED_VB)
+    if (handle == SHARED_VB)
         return 1;
-    Rp9VB* wrapper = static_cast<Rp9VB*>(a);
+    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     return (wrapper->GPU != nullptr) ? (Genresult)(1) : GR_OK;
 }

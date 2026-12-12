@@ -195,7 +195,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f610
-    Genresult DACOM_API CFXEffectObject::SetTransform(unsigned long a, const Transform* b)
+    Genresult DACOM_API CFXEffectObject::SetTransform(unsigned long slot, const Transform* xform)
     {
         // See the header. Initialize sets m_TransformExtra as an alias to the
         // override-folder record. On a node, SetNodeTransform's a is the slot index
@@ -203,8 +203,8 @@ namespace AlchemyImpl
         // ScriptPsys.cpp (1, Xform), ParticleEffect.cpp (0, &World).
 
         // The override node takes the call alone, with no null test on the node.
-        const unsigned long slotIndex = a;
-        const Transform* const source = b;
+        const unsigned long slotIndex = slot;
+        const Transform* const source = xform;
         if (m_TransformExtra != nullptr)
         {
             IDAComponent* const node = m_TransformExtra->Node;
@@ -229,12 +229,12 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f6a0
-    Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long a, Transform** b)
+    Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long slot, Transform** out)
     {
-        // m_TransformExtra takes priority over the node list, no null test. a = slot index,
-        // b = the out pointer.
-        const unsigned long slotIndex = a;
-        Transform** const outSlot = b;
+        // m_TransformExtra takes priority over the node list, no null test. out receives the
+        // node's transform pointer.
+        const unsigned long slotIndex = slot;
+        Transform** const outSlot = out;
         if (m_TransformExtra != nullptr)
         {
             IDAComponent* const node = m_TransformExtra->Node;
@@ -287,9 +287,9 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621fb50
-    Genresult DACOM_API CFXEffectObject::EnumerateNodes(void* a, void* b)
+    Genresult DACOM_API CFXEffectObject::EnumerateNodes(void* callback, void* context)
     {
-        return WalkNodesEnumerate(a, b);
+        return WalkNodesEnumerate(callback, context);
     }
 
     // Retail: 0x0621fba0

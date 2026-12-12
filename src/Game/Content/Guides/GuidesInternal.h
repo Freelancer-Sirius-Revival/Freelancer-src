@@ -48,10 +48,10 @@ public:
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;
-    // Both ids; m_OriginBase only when outBase1 is given, m_DestinationBase only when both
+    // Both ids; m_OriginBase only when outOriginBase is given, m_DestinationBase only when both
     // are.
-    void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
-                    CContentBase** outBase2) override;
+    void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+                    CContentBase** outOriginBase, CContentBase** outDestinationBase) override;
 
     // Swaps the origin and destination ids and bases.
     virtual void SwapTargets();

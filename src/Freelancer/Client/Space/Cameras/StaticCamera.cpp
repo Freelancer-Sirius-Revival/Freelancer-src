@@ -49,7 +49,7 @@ void CStaticCamera::Deactivate()
 }
 
 // Retail: 0x0051e9d0
-int CStaticCamera::HandleCommand74(SpaceCommand* command)
+int CStaticCamera::HandleCommand(SpaceCommand* command)
 {
     // No null test on `command`.
     if (command->ID == USER_CANCEL)

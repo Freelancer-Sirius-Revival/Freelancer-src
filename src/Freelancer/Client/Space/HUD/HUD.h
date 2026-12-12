@@ -33,10 +33,11 @@ extern double g_PlayerNameDrop;
 // rectangle the HUD camera just applied, Init() once (false deletes the element), Shutdown()
 // before the elements are deleted.
 //
-// Slot7() and Slot8() receive the command record the space command dispatch hands the active
-// camera (SpaceCommand, whose first dword is the command id; CHUD_Button::MouseEvent() builds
-// one). No HUD element overrides Slot7() to Slot10(), and only CHUD_Steer overrides Slot1();
-// their purpose is not known.
+// FilterCommand() and HandleCommand() receive the command record the space command dispatch
+// hands the active camera (SpaceCommand, whose first dword is the command id; CHUD_Button::
+// MouseEvent() builds one) through the HUD camera's FilterCommand() and HandleCommand(). No HUD
+// element overrides FilterCommand() to Slot10(), and only CHUD_Steer overrides Slot1(); the
+// purpose of Slot1(), Slot9() and Slot10() is not known.
 // -------------------------------------------------------------------------------------------
 
 class CHUDItem  // retail: HUDItem
@@ -52,8 +53,8 @@ public:
     // Watch the target's Watchable, or nothing.
     virtual void SetTarget(IObjRW* target);
     virtual void Render(CSpaceCamera* camera, float deltaSeconds);
-    virtual bool Slot7(SpaceCommand* command);
-    virtual bool Slot8(SpaceCommand* command);
+    virtual bool FilterCommand(SpaceCommand* command);
+    virtual bool HandleCommand(SpaceCommand* command);
     virtual bool Slot9(SpaceCommand* command);
     virtual void Slot10();
 
@@ -172,10 +173,10 @@ void HUDElementListSetViewport(int const* viewRect4);
 // CHUDItem::Render() on every active element, bracketed by the material batcher's bin order
 // (1, -1) / (1, 1). Its one caller is the HUD camera's draw.
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds);
-// True at the first active element whose Slot7(command) is true.
-bool HUDElementListAnySlot7(SpaceCommand* command);
-// The same over Slot8().
-bool HUDElementListAnySlot8(SpaceCommand* command);
+// True at the first active element whose FilterCommand(command) is true.
+bool HUDElementListFilterCommand(SpaceCommand* command);
+// The same over HandleCommand().
+bool HUDElementListHandleCommand(SpaceCommand* command);
 // Release the static_txm texture, Shutdown() on every element, delete every element, empty
 // the list, then clear the HUD ShapeDB. Called by the space teardown.
 void HUDElementListShutdown();

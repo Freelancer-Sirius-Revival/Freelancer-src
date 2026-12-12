@@ -300,7 +300,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    int m_Wanted; // "yes" 0, "no" 1
+    int m_WantsNoMission; // "no" 1: holds while the player has no live mission; "yes" 0
 };
 
 // Cnd_HealthDec: message OBJECT_DAMAGED.

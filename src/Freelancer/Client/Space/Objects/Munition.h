@@ -33,8 +33,8 @@ public:
     // 0, starts the const_effect.
     void Update(float dt) override;
     // Empty.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                 void const* d) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                               CClientGameobj* other, void const* otherSubObjID) override;
     // Drop the companion's node from the effect list, then CClientGameobj::Explode.
     void Explode(Vector const* pos) override;
     // *out = identity rotation, zero translation.
@@ -67,8 +67,10 @@ public:
     // The projectile's destructor body; nothing of its own.
     ~CClientMunitionGameobj() override;
 
-    // other->OnMunitionHit(a, d, this), then this->ReportCollisionToServer(a, b, other, d).
-    void OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    // other->OnMunitionHit(contact, otherSubObjID, this), then
+    // this->ReportCollisionToServer(contact, subObjID, other, otherSubObjID).
+    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                     CClientGameobj* other, void const* otherSubObjID) override;
 };
 
 struct CBeamEffect; // BeamEffect.h
@@ -92,12 +94,15 @@ public:
     // Unless IsExploding -- the pair (other->OnMunitionHit, this->ReportCollisionToServer), the
     // CBeam's velocity zeroed, the beam effect flagged hit (SetHitFlags(true, other == player))
     // and released, the companion's node dropped, then CClientProjectileGameobj::Explode at a.
-    void OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                     CClientGameobj* other, void const* otherSubObjID) override;
     // Empty.
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     // The munition-collision report to the server, IServer::SPMunitionCollision -- in
     // multiplayer only for the player's own shots.
-    void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
+                                 CClientGameobj* other, void const* otherSubObjID) override;
     unsigned GetTypeBits() const override;
 
 private:
@@ -132,7 +137,8 @@ public:
     // owner is this connection, UPDATE_DUMB in multiplayer.
     void Update(float dt) override;
     // Only a CBeam munition reaches CClientGameobj's munition-hit effect.
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     // While m_NebulaUpdateTimer is exactly 0, the nebula at the position into m_CurrentNebula /
     // its fog factor into m_NebulaFogFactor, and m_NebulaUpdateTimer = 1.0f.
     void UpdateNebula(float dt) override;
@@ -154,7 +160,8 @@ public:
     // As the mine's with CLASS_COUNTER_MEASURE.
     void Update(float dt) override;
     // Empty.
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     // The mine's.
     void UpdateNebula(float dt) override;
 };
@@ -175,10 +182,12 @@ public:
     // As the mine's with CLASS_GUIDED.
     void Update(float dt) override;
     // The mine's (CBeam munitions only).
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     // The munition-collision report to the server (IServer::SPMunitionCollision) -- in
     // multiplayer only when other belongs to this connection.
-    void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
+                                 CClientGameobj* other, void const* otherSubObjID) override;
     // The const_effect particle of m_OneShotCompanion is let go of this game object (no owner,
     // part -1 and the game object's frame), then CClientProjectileGameobj::Explode.
     void Explode(Vector const* pos) override;

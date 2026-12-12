@@ -381,17 +381,18 @@ namespace
     // The GF state object: the client state while docked at a base.
     struct CGF : public IEnvironment  // retail: GF
     {
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override;
         bool Slot01(unsigned a, unsigned b, unsigned c) override;
-        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override;
-        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override;
-        bool Slot04(unsigned a, unsigned b, unsigned c) override;
+        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override;
+        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+                           unsigned long packed) override;
+        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override;
         void Slot05() override;
         void Slot06(unsigned a) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
-        void Slot10() override;
+        void OnEntryAnnounced() override;
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
@@ -408,12 +409,12 @@ namespace
     // original's switch on the message ends in the two GetKeyState calls, their results
     // dropped, and true.
     // Retail: 0x00437150
-    bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
+    bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
     {
         (void)a;
         (void)message;
-        (void)b;
-        (void)c;
+        (void)wParam;
+        (void)lParam;
         if (Win3DFindByName("CTID") != nullptr)
             return true;
         GetKeyState(VK_SHIFT);
@@ -433,10 +434,10 @@ namespace
 
     // A mouse move: true whatever TrackHotspotMouseMove said.
     // Retail: 0x00437200
-    bool CGF::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
+    bool CGF::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
     {
         (void)a;
-        (void)b;
+        (void)wParam;
         int point[2] = {0, 0};
         UnpackCursorPoint(point, packed);
         TrackHotspotMouseMove(point);
@@ -445,10 +446,10 @@ namespace
 
     // A mouse button: TrackHotspotMouseButton is the answer.
     // Retail: 0x00437230
-    bool CGF::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
+    bool CGF::OnMouseButton(unsigned a, unsigned message, unsigned wParam, unsigned long packed)
     {
         (void)a;
-        (void)b;
+        (void)wParam;
         int point[2] = {0, 0};
         UnpackCursorPoint(point, packed);
         return TrackHotspotMouseButton(message, point);
@@ -456,11 +457,11 @@ namespace
 
     // Always true; the MissionBriefing state has the same body.
     // Retail: 0x0043d160
-    bool CGF::Slot04(unsigned a, unsigned b, unsigned c)
+    bool CGF::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
     {
         (void)a;
-        (void)b;
-        (void)c;
+        (void)wParam;
+        (void)packed;
         return true;
     }
 
@@ -501,7 +502,7 @@ namespace
 
     // Empty. The state machine calls it for CLIENT_STATE_DOCKED.
     // Retail: 0x00401e90
-    void CGF::Slot10()
+    void CGF::OnEntryAnnounced()
     {
     }
 

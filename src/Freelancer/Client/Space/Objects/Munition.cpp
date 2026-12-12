@@ -153,14 +153,14 @@ void CClientProjectileGameobj::Update(float dt)
 }
 
 // Retail: 0x0053d4f0
-void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b,
-                                       CClientGameobj* other, void const* d)
+void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                                     void const* subObjID, CClientGameobj* other,
+                                                     void const* otherSubObjID)
 {
-    // Empty.
     (void)contact;
-    (void)b;
+    (void)subObjID;
     (void)other;
-    (void)d;
+    (void)otherSubObjID;
 }
 
 // Retail: 0x00542870
@@ -193,11 +193,11 @@ CClientMunitionGameobj::~CClientMunitionGameobj()
 }
 
 // Retail: 0x0053ed80
-void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                     void const* d)
+void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                                         CClientGameobj* other, void const* otherSubObjID)
 {
-    other->OnMunitionHit(a, d, this);
-    ReportCollisionToServer(a, b, other, d);
+    other->OnMunitionHit(contact, otherSubObjID, this);
+    ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
 }
 
 // ===========================================================================
@@ -259,13 +259,13 @@ void CClientBeamGameobj::Update(float dt)
 }
 
 // Retail: 0x0053f690
-void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                 void const* d)
+void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                                     CClientGameobj* other, void const* otherSubObjID)
 {
     if (IsExploding())
         return;
-    other->OnMunitionHit(a, d, this);
-    ReportCollisionToServer(a, b, other, d);
+    other->OnMunitionHit(contact, otherSubObjID, this);
+    ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
     bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
     // The CBeam's velocity zeroed -- no null test.
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
@@ -277,24 +277,24 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
         m_BeamAlloc = nullptr;
     }
     m_EffectList.Remove(&m_Companion);
-    CClientProjectileGameobj::Explode(&a->Point);
+    CClientProjectileGameobj::Explode(&contact->Point);
 }
 
 // Retail: 0x0053f780
-void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                       CClientGameobj* munition)
 {
-    // Empty.
-    (void)a;
-    (void)b;
+    (void)contact;
+    (void)subObjID;
     (void)munition;
 }
 
 // Retail: 0x0053f790
-void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                 void const* d)
+void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
+                                                 void const* subObjID, CClientGameobj* other,
+                                                 void const* otherSubObjID)
 {
-    // b is not read.
-    (void)b;
+    (void)subObjID;
     // In multiplayer only the player's own shots report (owner against the player's character
     // id; no null test on the narrowed object).
     if (!SinglePlayer())
@@ -304,13 +304,13 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
             return;
     }
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
-    Vector const* const hitPos = &a->Point;
+    Vector const* const hitPos = &contact->Point;
     SPMunitionCollisionInfo info;
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
     // The low word of d, the sub-object that was hit. The original never writes the pad.
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);
@@ -563,11 +563,12 @@ void CClientMineGameobj::Update(float dt)
 }
 
 // Retail: 0x0053eaa0
-void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                       CClientGameobj* munition)
 {
     if (!IsBeamMunition(munition))
         return;
-    CClientGameobj::OnMunitionHit(a, b, munition);
+    CClientGameobj::OnMunitionHit(contact, subObjID, munition);
 }
 
 // Retail: 0x0053ea60
@@ -612,11 +613,12 @@ void CClientCounterMeasureGameobj::Update(float dt)
 }
 
 // Retail: 0x0053f780
-void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const* contact,
+                                                 void const* subObjID, CClientGameobj* munition)
 {
     // Empty.
-    (void)a;
-    (void)b;
+    (void)contact;
+    (void)subObjID;
     (void)munition;
 }
 
@@ -663,20 +665,22 @@ void CClientGuidedGameobj::Update(float dt)
 }
 
 // Retail: 0x0053eaa0
-void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                         CClientGameobj* munition)
 {
     // The mine's OnMunitionHit.
     if (!IsBeamMunition(munition))
         return;
-    CClientGameobj::OnMunitionHit(a, b, munition);
+    CClientGameobj::OnMunitionHit(contact, subObjID, munition);
 }
 
 // Retail: 0x0053ee00
-void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                   void const* d)
+void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
+                                                   void const* subObjID, CClientGameobj* other,
+                                                   void const* otherSubObjID)
 {
-    // b is not read.
-    (void)b;
+    // subObjID is not read.
+    (void)subObjID;
     // In multiplayer only a collision with an object this connection owns reports.
     if (!SinglePlayer())
     {
@@ -689,12 +693,12 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     }
     // No null test on the narrowed object.
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
-    Vector const* const hitPos = &a->Point;
+    Vector const* const hitPos = &contact->Point;
     SPMunitionCollisionInfo info;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0; // the original never writes the pad
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);

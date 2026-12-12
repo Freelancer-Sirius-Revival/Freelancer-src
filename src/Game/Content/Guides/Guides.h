@@ -137,23 +137,23 @@ struct CGuideDesc : public CGuideDescBase
     {
     }
 
-    // *outID1 = OriginID, *outID2 = DestinationID; the bases only when their out-pointer is
-    // given (DestinationBase only after a given OriginBase one).
-    void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
-                    CContentBase** outBase2) const
+    // *outOriginID = OriginID, *outDestinationID = DestinationID; the bases only when their
+    // out-pointer is given (DestinationBase only after a given OriginBase one).
+    void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+                    CContentBase** outOriginBase, CContentBase** outDestinationBase) const
     {
-        *outID1 = OriginID;
-        *outID2 = DestinationID;
-        if (outBase1 == nullptr)
+        *outOriginID = OriginID;
+        *outDestinationID = DestinationID;
+        if (outOriginBase == nullptr)
             return;
-        *outBase1 = OriginBase;
-        if (outBase2 == nullptr)
+        *outOriginBase = OriginBase;
+        if (outDestinationBase == nullptr)
             return;
-        *outBase2 = DestinationBase;
+        *outDestinationBase = DestinationBase;
     }
 
     // The two target ids and their bases (FindTargetBase; classIDs goes to it by value).
-    void SetTargets(unsigned int const* id1, unsigned int const* id2,
+    void SetTargets(unsigned int const* originID, unsigned int const* destinationID,
                     std::vector<unsigned int> const* classIDs, int const* rep);
     // The base of target *objectID: through a jump object (OBJ_JUMP_GATE) a random base of
     // the destination system accepting *rep's affiliation (IsBaseOfAffiliation), else the
@@ -307,15 +307,15 @@ public:
         return false;
     }
     // Each out-base is tested on its own, unlike the overrides.
-    virtual void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
-                            CContentBase** outBase2)
+    virtual void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+                            CContentBase** outOriginBase, CContentBase** outDestinationBase)
     {
-        *outID2 = 0;
-        *outID1 = 0;
-        if (outBase1 != nullptr)
-            *outBase1 = nullptr;
-        if (outBase2 != nullptr)
-            *outBase2 = nullptr;
+        *outDestinationID = 0;
+        *outOriginID = 0;
+        if (outOriginBase != nullptr)
+            *outOriginBase = nullptr;
+        if (outDestinationBase != nullptr)
+            *outDestinationBase = nullptr;
     }
     // The goto and dock guides recompute their target id from its name here
     // (FindObjectIDByName).

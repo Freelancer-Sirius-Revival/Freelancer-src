@@ -127,14 +127,14 @@ class CObjectProp;
 //                 first); false when no camera has that name.
 //   TrackCamera -- with no move running and a camera of that name, a 2-second cosine-eased
 //                  move to it (m_CameraMoving and g_NNKeepPanelOpen set), dropped at once
-//                  when the camera is already there; answers m_CameraMoving. Done(a, b, 0)
+//                  when the camera is already there; answers m_CameraMoving. Done(context, b, 0)
 //                  when the move ends.
 //   UpdateCameraMove -- the per-frame step, from the room update.
 //   TrackScriptCamera -- a step (the low byte of stepForward: forward / backward) along the
 //                  room's "Camera_Track_%d" cameras, m_TrackCameraIndex the current number;
 //                  with repeatIfThere a camera already standing there repeats the step
 //                  (IsCameraAt). Answers TrackCamera's result.
-typedef void(__cdecl* RoomCameraDoneCallback)(void* a, void* b, unsigned char arg);
+typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* b, unsigned char arg);
 
 // The player's ship lands in the next room that starts its scenes (read by
 // RoomShipPadTable::PlayLanding only). Callers: EnterGameflowBase with !m_FromIntro;
@@ -337,8 +337,8 @@ public:
 
     // With the SHADOWS option, "shadow_glare" and the room's shadow light on:
     // IFLAppearance::DrawFixedShadows (flag set) or DrawFadingShadows with the camera and the
-    // dword pair {a, the bits of b (the floor height)}.
-    void DrawShadow(unsigned long a, float b, unsigned char flag);
+    // dword pair {instance, the bits of height (the floor height)}.
+    void DrawShadow(unsigned long instance, float height, unsigned char flag);
 
     // Fog enable, scene ambient and the lights for object. CCharacterObject's draw calls it
     // directly.
@@ -377,13 +377,14 @@ public:
     // (NavBar.cpp).
     void ClearCameraMoving();
 
-    // With c != -1 and b == 3, Activate on every room button whose location or behavior
-    // equals c. a is not read. Callers: the NavBar.
-    void NotifyControllers(int a, int b, int c);
+    // With buttonType != -1 and b == 3, Activate on every room button whose location or behavior
+    // equals buttonType. Callers: the NavBar, with the type of the nav button.
+    void NotifyControllers(int unused, int b, int buttonType);
     bool SnapCamera(char const* cameraName);
-    bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* a, void* b);
+    bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext,
+                     void* b);
     void UpdateCameraMove(float delta);
-    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* a, void* b,
+    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* doneContext, void* b,
                            unsigned char repeatIfThere);
 
     // Sets ROOM_START_SCRIPT_REQUESTED: the room update runs the room characters' start script

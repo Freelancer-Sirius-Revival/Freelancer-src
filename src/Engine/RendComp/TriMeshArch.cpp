@@ -466,14 +466,14 @@ int DACOM_API CTriMeshArch::CloseFaceGroup()
     return 0;
 }
 
-// The new group of type a is appended.
+// The new group of type primitiveType is appended.
 // Retail: 0x06c22740
-int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
+int DACOM_API CTriMeshArch::AddFaceGroup(void* primitiveType)
 {
     if (!CursorAtEnd())
         return -1;
     TriMeshGroup* group = TriMeshGroupNew();
-    group->Type = (unsigned long)((uintptr_t)a);
+    group->Type = (unsigned long)((uintptr_t)primitiveType);
     m_Groups.insert(m_Groups.end(), 1, group);
     m_Cursor = m_Groups.size();
     return 0;
@@ -575,11 +575,11 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
 }
 
 // Retail: 0x06c22990
-int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* a)
+int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* context)
 {
     if (CursorAtEnd())
         return -1;
-    m_Groups[m_Cursor]->MaterialContext = a;
+    m_Groups[m_Cursor]->MaterialContext = context;
     return 0;
 }
 
@@ -654,7 +654,8 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
 }
 
 // Retail: 0x06c22d50
-int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, void** c, void** d)
+int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void** outStride,
+                                             void** outElementSize, void** outCount)
 {
     if (CursorAtEnd())
         return -1;
@@ -682,10 +683,10 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, vo
         stream = &group->Vertices->Diffuse;
         break;
     case MESH_CHANNEL_EDGE_ANGLES:
-        *a = group->EdgeAngles;
-        *b = (void*)(4);
-        *d = (void*)((uintptr_t)(group->EdgeCount >> 1));
-        *c = (void*)(4);
+        *outData = group->EdgeAngles;
+        *outStride = (void*)(4);
+        *outCount = (void*)((uintptr_t)(group->EdgeCount >> 1));
+        *outElementSize = (void*)(4);
         return 0;
     case MESH_CHANNEL_EXTRA0:
     case MESH_CHANNEL_EXTRA1:
@@ -701,26 +702,26 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, vo
             extra = 3;
         if (group->ExtraStreams == nullptr)
         {
-            *a = nullptr;
-            *b = nullptr;
-            *d = nullptr;
-            *c = nullptr;
+            *outData = nullptr;
+            *outStride = nullptr;
+            *outCount = nullptr;
+            *outElementSize = nullptr;
             return 0;
         }
         stream = &group->ExtraStreams[extra];
-        *a = (unsigned char*)stream->Base;
-        *b = (void*)((uintptr_t)stream->Stride);
-        *d = (void*)((uintptr_t)stream->Count);
-        *c = (void*)((uintptr_t)stream->ByteSize);
+        *outData = (unsigned char*)stream->Base;
+        *outStride = (void*)((uintptr_t)stream->Stride);
+        *outCount = (void*)((uintptr_t)stream->Count);
+        *outElementSize = (void*)((uintptr_t)stream->ByteSize);
         return 0;
     }
     default:
         return -1;
     }
-    *a = (unsigned char*)stream->Base;
-    *b = (void*)((uintptr_t)stream->Stride);
-    *d = (void*)((uintptr_t)stream->Count);
-    *c = (void*)((uintptr_t)stream->ByteSize);
+    *outData = (unsigned char*)stream->Base;
+    *outStride = (void*)((uintptr_t)stream->Stride);
+    *outCount = (void*)((uintptr_t)stream->Count);
+    *outElementSize = (void*)((uintptr_t)stream->ByteSize);
     return 0;
 }
 
@@ -756,17 +757,18 @@ namespace
 } // namespace
 
 // Retail: 0x06c22fe0
-int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void* c, void* d)
+int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* dataStride,
+                                             void* elementSize, void* elementCount)
 {
     if (CursorAtEnd())
         return -1;
     if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
-    const unsigned char* src = (const unsigned char*)a;
-    const unsigned long srcStride = (unsigned long)((uintptr_t)b);
-    const unsigned long size = (unsigned long)((uintptr_t)c);
-    const unsigned long count = (unsigned long)((uintptr_t)d);
+    const unsigned char* src = (const unsigned char*)data;
+    const unsigned long srcStride = (unsigned long)((uintptr_t)dataStride);
+    const unsigned long size = (unsigned long)((uintptr_t)elementSize);
+    const unsigned long count = (unsigned long)((uintptr_t)elementCount);
     switch ((unsigned long)channel)
     {
     case MESH_CHANNEL_POSITION:
@@ -833,7 +835,7 @@ namespace
 } // namespace
 
 // Retail: 0x06c23650
-int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
+int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** outIndices, void** outCount)
 {
     if (CursorAtEnd())
         return -1;
@@ -841,18 +843,18 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
     const unsigned long bits = (unsigned long)channel;
     if (bits == MESH_CHANNEL_EDGE_INDICES)
     {
-        *a = group->EdgeIndices;
-        *b = (void*)((uintptr_t)group->EdgeCount);
+        *outIndices = group->EdgeIndices;
+        *outCount = (void*)((uintptr_t)group->EdgeCount);
         return 0;
     }
     const int slot = TriMeshLockedSlot(bits);
     if (slot < 0)
         return -1;
-    *a = m_Locked[slot];
+    *outIndices = m_Locked[slot];
     if (bits == MESH_CHANNEL_EDGE_ANGLES)
-        *b = (void*)((uintptr_t)(group->EdgeCount >> 1));
+        *outCount = (void*)((uintptr_t)(group->EdgeCount >> 1));
     else
-        *b = (void*)((uintptr_t)group->IndexCount);
+        *outCount = (void*)((uintptr_t)group->IndexCount);
     return 0;
 }
 

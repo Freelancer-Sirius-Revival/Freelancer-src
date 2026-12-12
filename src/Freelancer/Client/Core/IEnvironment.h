@@ -18,7 +18,7 @@
 //   GetEnvironmentType  IsClientIntroEnvironment, EnterClientState (CLIENT_STATE_BASE)
 //   PreInit             InitializeEngine
 //   Shutdown            the atexit teardown
-//   Slot10              EnterClientState (CLIENT_STATE_DOCKED / CLIENT_STATE_LAUNCHING)
+//   OnEntryAnnounced    EnterClientState (CLIENT_STATE_DOCKED / CLIENT_STATE_LAUNCHING)
 //   Resize              the render surface reset (width, height)
 //   Init                EnterClientState
 //   Destroy             EnterClientState (every case), the atexit teardown, CSpaceApp::Shutdown
@@ -26,20 +26,25 @@
 // The functions declared before GetEnvironmentType are called by nothing; the window procedure
 // feeds input through the Win3D manager and CEventHandler, not through them.
 //
-// Names: GetEnvironmentType through Update (except Slot10) are named after what every one of the
-// four bodies and every caller does; the original names are not known. Functions with no caller
-// and no shared meaning keep SlotNN.
+// Names: GetEnvironmentType through Update are named after what every one of the four bodies and
+// every caller does, OnEntryAnnounced after its caller (the state machine calls it on the state
+// it enters next while the current state stays); the original names are not known. The input
+// handlers are named after the input command the original CSpaceApp bodies build from their
+// arguments (USER_KEY, USER_MOVE, USER_BUTTON, USER_WHEEL). Functions with no caller and no
+// shared meaning keep SlotNN.
 
 struct IInputEvent
 {
-    // A key message (a, message, b, c).
-    virtual bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) = 0;
+    // A key message (a, message, wParam, lParam).
+    virtual bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) = 0;
     virtual bool Slot01(unsigned a, unsigned b, unsigned c) = 0;
-    // A mouse move (a, b, packed lParam).
-    virtual bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) = 0;
-    // A mouse button (a, message, b, packed lParam).
-    virtual bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) = 0;
-    virtual bool Slot04(unsigned a, unsigned b, unsigned c) = 0;
+    // A mouse move (a, wParam, packed lParam).
+    virtual bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) = 0;
+    // A mouse button (a, message, wParam, packed lParam).
+    virtual bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+                               unsigned long packed) = 0;
+    // A mouse wheel turn (a, wParam with the key-state bits, packed lParam).
+    virtual bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) = 0;
 };
 
 // IEnvironment::GetEnvironmentType's answers.
@@ -64,7 +69,7 @@ struct IEnvironment : public IInputEvent
     // Once, from the atexit teardown. Empty in CIntroFocus.
     virtual void Shutdown() = 0;
     // Empty in all four classes.
-    virtual void Slot10() = 0;
+    virtual void OnEntryAnnounced() = 0;
     // The render surface size. Empty in CMissionBriefing.
     virtual void Resize(int width, int height) = 0;
     // Enters the state; false refuses it (EnterClientState then returns null).

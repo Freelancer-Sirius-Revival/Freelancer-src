@@ -226,12 +226,12 @@ IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
         result = EnterBaseState(previousState);
         break;
     case CLIENT_STATE_DOCKED:
-        // The previous state is returned as is; CGF's Slot10 is an empty body.
-        GetGameflowState()->Slot10();
+        // The previous state is returned as is; CGF's OnEntryAnnounced is an empty body.
+        GetGameflowState()->OnEntryAnnounced();
         break;
     case CLIENT_STATE_LAUNCHING:
-        // The previous state is returned as is; CSpaceApp's Slot10 is empty too.
-        GetSpaceState()->Slot10();
+        // The previous state is returned as is; CSpaceApp's OnEntryAnnounced is empty too.
+        GetSpaceState()->OnEntryAnnounced();
         break;
     case CLIENT_STATE_MENU:
         result = EnterMenuState(previousState);

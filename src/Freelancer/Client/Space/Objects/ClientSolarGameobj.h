@@ -29,9 +29,10 @@ public:
     float GetPhysicalRadiusAndCenter(Vector& center) override;
     unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                       void* extra) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                 void const* d) override;
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                               CClientGameobj* other, void const* otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     void Explode(Vector const* pos) override;
 
     // The client half of an [Object] section, read after the spawn rewound the reader: ring,

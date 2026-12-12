@@ -98,7 +98,7 @@ struct GFScriptSequence
         std::string Name;
     };
 
-    typedef void(__cdecl* StopCallback)(void* a, void* b, unsigned char arg);
+    typedef void(__cdecl* StopCallback)(void* context, void* b, unsigned char arg);
 
     void SetBindMode(int bindMode) { m_BindMode = bindMode; }
     void SetLoop(unsigned char loop) { m_Loop = loop; }

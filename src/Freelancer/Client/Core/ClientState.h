@@ -12,10 +12,10 @@
 
 // The state objects: CSpaceApp, CGF (the base), CIntroFocus (Interface/Pages/MenuNavState.h) and
 // CMissionBriefing (MissionBriefing.cpp). EnterClientState per id: QUIT quits, SPACE space
-// Init(0), BASE CGF Init(from intro), DOCKED CGF Slot10 (state kept), LAUNCHING space Slot10
-// (state kept), MENU CIntroFocus Init(0), LOAD_GAME reconnect on g_LoadGameCharacterID then CGF
-// Init(1) or space Init(0), MISSION_BRIEFING CMissionBriefing Init(0). The callers store the
-// answer in g_ClientGlobals.CurrentState.
+// Init(0), BASE CGF Init(from intro), DOCKED CGF OnEntryAnnounced (state kept), LAUNCHING
+// space OnEntryAnnounced (state kept), MENU CIntroFocus Init(0), LOAD_GAME reconnect on
+// g_LoadGameCharacterID then CGF Init(1) or space Init(0), MISSION_BRIEFING CMissionBriefing
+// Init(0). The callers store the answer in g_ClientGlobals.CurrentState.
 
 enum ClientState : int
 {
@@ -23,8 +23,10 @@ enum ClientState : int
     CLIENT_STATE_QUIT = 1,
     CLIENT_STATE_SPACE = 2,
     CLIENT_STATE_BASE = 3,
-    CLIENT_STATE_DOCKED = 4,           // space's answer when the player's ship docks; CGF Slot10, state kept
-    CLIENT_STATE_LAUNCHING = 5,        // the base frame's answer once a launch script starts; space Slot10, state kept
+    // Space's answer when the player's ship docks; CGF OnEntryAnnounced, state kept.
+    CLIENT_STATE_DOCKED = 4,
+    // The base frame's answer once a launch script starts; space OnEntryAnnounced, state kept.
+    CLIENT_STATE_LAUNCHING = 5,
     CLIENT_STATE_MENU = 6,             // CIntroFocus
     CLIENT_STATE_LOAD_GAME = 7,
     CLIENT_STATE_MISSION_BRIEFING = 8,

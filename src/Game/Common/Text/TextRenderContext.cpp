@@ -814,12 +814,12 @@ class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage  // retail: 
 {
 private:
     // Width / Height live in the CTextImage base (CImageNode reads them there).
-    HDC m_HdcSrc;
-    HBITMAP m_HBitmap;
-    HGDIOBJ m_HOldBmp;
+    HDC m_SourceDC;
+    HBITMAP m_Bitmap;
+    HGDIOBJ m_OldBitmap;
 
 public:
-    HDC GetHdcSrc() const { return m_HdcSrc; }
+    HDC GetHdcSrc() const { return m_SourceDC; }
 
     // Called only from CreateImage.
     // Retail: 0x06327880
@@ -829,9 +829,9 @@ public:
         {
             Height = 0.0f;
             Width = 0.0f;
-            m_HdcSrc = nullptr;
-            m_HBitmap = nullptr;
-            m_HOldBmp = nullptr;
+            m_SourceDC = nullptr;
+            m_Bitmap = nullptr;
+            m_OldBitmap = nullptr;
             return;
         }
 
@@ -849,11 +849,11 @@ public:
 
         Height = 0.0f;
         Width = 0.0f;
-        m_HdcSrc = nullptr;
-        m_HOldBmp = nullptr;
-        m_HBitmap = (HBITMAP)LoadImageA(nullptr, loadPath, IMAGE_BITMAP, 0, 0,
+        m_SourceDC = nullptr;
+        m_OldBitmap = nullptr;
+        m_Bitmap = (HBITMAP)LoadImageA(nullptr, loadPath, IMAGE_BITMAP, 0, 0,
                                       LR_LOADFROMFILE | LR_CREATEDIBSECTION);
-        if (m_HBitmap == nullptr)
+        if (m_Bitmap == nullptr)
         {
             char buffer[0x2000];
             _snprintf(buffer, 0x2000, "Failed to load image from \"%s\"\n", loadPath);
@@ -865,15 +865,15 @@ public:
         // GetObjectA's result is not checked: the DIBSECTION is zeroed first, so a failure
         // leaves Width / Height at 0.
         HDC screenDC = GetDC(nullptr);
-        m_HdcSrc = CreateCompatibleDC(screenDC);
-        if (m_HdcSrc != nullptr)
+        m_SourceDC = CreateCompatibleDC(screenDC);
+        if (m_SourceDC != nullptr)
         {
             DIBSECTION dib;
             memset(&dib, 0, sizeof(dib));
-            GetObjectA(m_HBitmap, sizeof(dib), &dib);
+            GetObjectA(m_Bitmap, sizeof(dib), &dib);
             Width = (float)dib.dsBm.bmWidth;
             Height = (float)dib.dsBm.bmHeight;
-            m_HOldBmp = SelectObject(m_HdcSrc, m_HBitmap);
+            m_OldBitmap = SelectObject(m_SourceDC, m_Bitmap);
         }
         ReleaseDC(nullptr, screenDC);
     }
@@ -881,17 +881,17 @@ public:
     // Retail: 0x06327af0
     virtual ~CBMPImage() override
     {
-        if (m_HdcSrc != nullptr)
+        if (m_SourceDC != nullptr)
         {
-            SelectObject(m_HdcSrc, m_HOldBmp);
-            DeleteDC(m_HdcSrc);
-            m_HdcSrc = nullptr;
-            m_HOldBmp = nullptr;
+            SelectObject(m_SourceDC, m_OldBitmap);
+            DeleteDC(m_SourceDC);
+            m_SourceDC = nullptr;
+            m_OldBitmap = nullptr;
         }
-        if (m_HBitmap != nullptr)
+        if (m_Bitmap != nullptr)
         {
-            DeleteObject(m_HBitmap);
-            m_HBitmap = nullptr;
+            DeleteObject(m_Bitmap);
+            m_Bitmap = nullptr;
         }
     }
 };

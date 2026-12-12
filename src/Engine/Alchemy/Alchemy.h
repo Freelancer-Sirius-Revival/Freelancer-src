@@ -73,8 +73,8 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CreateVertexBuffer() override;
         Genresult DACOM_API ReleaseVertexBuffer() override;
-        Genresult DACOM_API ComposeNodeTransforms(void* a, IDAComponent* b) override;
-        Genresult DACOM_API UpdateNodes(void* a, IDAComponent* b) override;
+        Genresult DACOM_API ComposeNodeTransforms(void* unused, IDAComponent* startNode) override;
+        Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) override;
         Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) override;
         Genresult DACOM_API GetDrawCookie() override
         {
@@ -82,7 +82,7 @@ namespace AlchemyImpl
         }
         Genresult DACOM_API CreateNamedNode(const char* name, void* unused) override;
         Genresult DACOM_API AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw) override;
-        Genresult DACOM_API AttachNodeFiltered(void* a, IDAComponent* b) override;
+        Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) override;
         Genresult DACOM_API DetachNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
@@ -135,7 +135,7 @@ namespace AlchemyImpl
         // Shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
         // The descendant walk of UpdateNodes; a carries the frame time as float bits.
-        void WalkNodeChainFlagDispatch(void* a, IDAComponent* node);
+        void WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node);
 
         CDacomInnerUnknown<CAlchemy> m_Inner;
         IDAComponent* m_Controller;

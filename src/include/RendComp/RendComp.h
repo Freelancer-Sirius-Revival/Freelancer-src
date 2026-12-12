@@ -44,8 +44,8 @@ struct ICamera;
 struct IRenderer2 : IDAComponent
 {
 
-    virtual int DACOM_API QueryGeometry(ArchetypeIndex a, float lod, void* c, void* d, void* e, int* f,
-                                void* g) = 0;
+    virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
+                                        void* e, int* out, void* g) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) = 0;
     virtual int DACOM_API NoOp(void* a, void* b, void* c, void* d, void* e, void* f,
@@ -63,12 +63,14 @@ struct IRenderer2 : IDAComponent
 
     virtual int DACOM_API GetInstanceLODRange(InstanceIndex inst, int index, float* outA, float* outB) = 0;
     virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float a, float b) = 0;
-    virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex a, void* b, void* c, void* d, void* e, int* f,
-                                 void* g) = 0;
+    virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
+                                             void* flags, void* e, int* out, void* g) = 0;
     virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused, unsigned long flags) = 0;
-    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* a, void* b) = 0;
+    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused,
+                                                      void* flags) = 0;
     virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused, unsigned long* out) = 0;
-    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* a, unsigned long* b) = 0;
+    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
+                                                      unsigned long* out) = 0;
 };
 
 struct IRenderComponent : IDAComponent
@@ -82,12 +84,12 @@ struct IRenderComponent : IDAComponent
     virtual int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* arg) = 0;
     virtual int DACOM_API QueryMeshInstance(InstanceIndex instID, void* handle, const char* iid, void** out) = 0;
     virtual int DACOM_API UpdateMeshInstances(void* instID) = 0;
-    virtual int DACOM_API QueryGeometry(void* handle, int mode, void* a, void* b, void* c, int* d,
-                                 void* e) = 0;
+    virtual int DACOM_API QueryGeometry(void* handle, int lodBits, void* queryMode, void* flags,
+                                        void* c, int* outCount, void* e) = 0;
     virtual int DACOM_API GetBounds(void* handle, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(void* handle, float lod, void* out) = 0;
-    virtual int DACOM_API SplitByPlane(void* handle, float* a, void* b, void** c, void** d, void* e,
-                                 void* f) = 0;
+    virtual int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits,
+                                       void** outFront, void** outBack, void* flags, void* f) = 0;
     virtual int DACOM_API RenderInstance(ICamera* camera, void* handle, InstanceIndex inst, unsigned long flags,
                                  const Transform* xform, void* extra) = 0;
     virtual int DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;

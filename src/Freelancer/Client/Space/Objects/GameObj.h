@@ -205,28 +205,32 @@ public:
     virtual CNebulaEffect* GetNebula(float* outB);
     // m_CurrentNebula = m_NebulaFogFactor = 0, m_NebulaUpdateTimer = 10.0f.
     virtual void ResetNebula();
-    // The collision pair: other->OnSurfaceCollisionHit(a, d, this, b), then
-    // this->ReportCollisionToServer(a, b, other, d).
-    virtual void OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d);
+    // The collision pair: other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
+    // subObjID), then this->ReportCollisionToServer(contact, subObjID, other, otherSubObjID).
+    // subObjID is this object's sub-object id, otherSubObjID the other object's.
+    virtual void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                             CClientGameobj* other, void const* otherSubObjID);
     // Empty. CClientSimpleGameobj applies the root entry.
     virtual void ApplyDamageList(DamageList const& damage);
     // DESTROY_VANISH -> MarkForRemoval(true); DESTROY_FUSE -> m_Flags |= 4 and
     // Explode(nullptr); anything else FDUMPs "Invalid DestroyType!".
     virtual void Destroy(int destroyType);
     // Surface-hit effect (the archetype's distance record for the collision damage, then
-    // SpawnSurfaceHitEffect). contact holds the hit point and the surface normal; b and d are
-    // not read.
-    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                         void const* d);
+    // SpawnSurfaceHitEffect). contact holds the hit point and the surface normal; subObjID and
+    // otherSubObjID are not read.
+    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                       CClientGameobj* other, void const* otherSubObjID);
     // Munition-hit effect (the distance record for the munition's hull damage, then a random
     // live effect of the munition through SpawnSplashHitEffect). The munition game object is the
     // third argument (the munition's OnCollision passes `this` last).
-    virtual void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition);
+    virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                               CClientGameobj* munition);
     // Empty. The arguments are CClientEquippedObj's: a gun hardpoint's sub-object id, the
     // target object id and its sub-object.
     virtual void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj);
     // Multiplayer collision report through IServer::SPObjCollision.
-    virtual void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d);
+    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
+                                         CClientGameobj* other, void const* otherSubObjID);
     // Explode at pos (null = GetPosition()) through CAction_Explode and m_Actions.Add, or
     // MarkForRemoval(true) when there is no explosion.
     virtual void Explode(Vector const* pos);

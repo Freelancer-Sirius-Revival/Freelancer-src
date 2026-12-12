@@ -1086,9 +1086,9 @@ namespace
         // The munition's CObject::CLASS_PROJECTILE object (no null test before the archetype
         // read).
         CObject* const munObject = munition->GetObject();
-        CObject* const shot7 = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
+        CObject* const projectile = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
         Archetype::CMunitionArchetype const* const munArch =
-            static_cast<Archetype::CMunitionArchetype const*>(shot7->GetArchetype());
+            static_cast<Archetype::CMunitionArchetype const*>(projectile->GetArchetype());
         float const damage =
             munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
         EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
@@ -1104,10 +1104,10 @@ namespace
         }
         // A random live effect of the munition archetype's companion.
         EffectArch* const liveEffect =
-            Archetype::CliMunitionPickLiveEffect(shot7->GetArchetype()->Companion);
+            Archetype::CliMunitionPickLiveEffect(projectile->GetArchetype()->Companion);
         // The CObject::CLASS_OBJECT object's velocity (no test).
-        CObject* const shot1 = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
-        Vector const velocity = shot1->GetVelocity();
+        CObject* const object = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
+        Vector const velocity = object->GetVelocity();
         m_Host->SpawnSplashHitEffect(liveEffect, &hitInfo->Point, &hitInfo->SurfaceNormal, &velocity, nullptr);
         companion.Clear();
     }

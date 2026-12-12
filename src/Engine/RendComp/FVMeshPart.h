@@ -33,20 +33,22 @@ public:
     int DACOM_API GetFaceGroupCount(int* out) override;
     int DACOM_API OpenFaceGroup(int index, int mode) override;
     int DACOM_API CloseFaceGroup() override;
-    int DACOM_API AddFaceGroup(void* a) override;
+    int DACOM_API AddFaceGroup(void* primitiveType) override;
     int DACOM_API RemoveFaceGroup(int index) override;
     int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;
     int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;
     int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
     int DACOM_API GetFaceGroupMaterialContext(void** out) override;
-    int DACOM_API SetFaceGroupMaterialContext(void* a) override;
+    int DACOM_API SetFaceGroupMaterialContext(void* context) override;
     int DACOM_API OpenFaceGroupChannels(unsigned long flags) override;
     int DACOM_API CloseFaceGroupChannels() override;
     int DACOM_API LockFaceGroupChannels(unsigned long mask) override;
     int DACOM_API UnlockFaceGroupChannels() override;
-    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override;
-    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override;
-    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override;
+    int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
+                                   void** outElementSize, void** outCount) override;
+    int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride, void* elementSize,
+                                   void* elementCount) override;
+    int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) override;
     int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;
     int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;
     int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;

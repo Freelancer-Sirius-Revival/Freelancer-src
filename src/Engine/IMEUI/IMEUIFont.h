@@ -25,10 +25,10 @@ public:
     void UpdateFont();
     HFONT GetHFont();
     const LOGFONTA* GetLogFont() const;
-    HDC GetHDC() const { return m_HDC; }
+    HDC GetHDC() const { return m_DeviceContext; }
 
 private:
-    HDC m_HDC;
+    HDC m_DeviceContext;
     HFONT m_Font;
     LOGFONTA m_LogFont;
     bool m_Dirty;

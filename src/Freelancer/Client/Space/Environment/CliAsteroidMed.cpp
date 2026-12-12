@@ -61,8 +61,9 @@ bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 }
 
 // Retail: 0x00524f20
-void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                                     void const* d)
+void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                                   void const* subObjID, CClientGameobj* other,
+                                                   void const* otherSubObjID)
 {
     // The original also tests other's CBase, never null for a live object.
     if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
@@ -71,16 +72,17 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
         Explode(&contact->Point);
         return;
     }
-    CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
+    CClientGameobj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
 // Retail: 0x00524f80
-void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
-                                     void const* d)
+void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
+                                                     void const* subObjID, CClientGameobj* other,
+                                                     void const* otherSubObjID)
 {
     if (m_WatchListed == 0)
     {
-        CClientGameobj::ReportCollisionToServer(a, b, other, d);
+        CClientGameobj::ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
         return;
     }
 
@@ -109,7 +111,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     SPBadLandsObjCollisionInfo info;
     info.BadLandsObjID = GetID();
     info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0a = 0;
     server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }

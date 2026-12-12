@@ -79,7 +79,8 @@ public:
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(void* arg) override;
 
-    int DACOM_API QueryGeometry(ArchetypeIndex a, float lod, void* c, void* d, void* e, int* f, void* g) override;
+    int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags, void* e,
+                                int* out, void* g) override;
     int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) override;
     int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) override;
     int DACOM_API NoOp(void* a, void* b, void* c, void* d, void* e, void* f, void* g) override;
@@ -95,11 +96,13 @@ public:
     int DACOM_API SetArchetypeLODRange(ArchetypeIndex id, int index, float a, float b) override;
     int DACOM_API GetInstanceLODRange(InstanceIndex inst, int index, float* outA, float* outB) override;
     int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float a, float b) override;
-    int DACOM_API QueryGeometryAtLOD(ArchetypeIndex a, void* b, void* c, void* d, void* e, int* f, void* g) override;
+    int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
+                                     void* flags, void* e, int* out, void* g) override;
     int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused, unsigned long flags) override;
-    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* a, void* b) override;
+    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused, void* flags) override;
     int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused, unsigned long* out) override;
-    int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* a, unsigned long* b) override;
+    int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
+                                              unsigned long* out) override;
 
     // Non-delegating inner IDAComponent. The engine keeps this one in its component list; the
     // outer interfaces above forward QI/AddRef/Release to m_Outer.
@@ -721,15 +724,17 @@ int DACOM_API CRenderManager::Notify(void* arg)
     return 0;
 }
 
-int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex a, float lod, void* c, void* d, void* e, int* f, void* g)
+int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
+                                            void* flags, void* e, int* out, void* g)
 {
-    FLODSet* set = FindSet(ArchetypeKey(a));
+    FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return 0;
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->Plugin->QueryGeometry(entry->Handle, BitCast<int>(lod), c, d, e, f, g) & 0xFF;
+    return entry->Plugin->QueryGeometry(entry->Handle, BitCast<int>(lod), queryMode, flags, e, out,
+                                        g) & 0xFF;
 }
 
 // The plugin's answer is cut to its low byte.
@@ -1037,18 +1042,20 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
     return SetArchetypeLODRange(arch, index, a, b);
 }
 
-// The plugin of LOD b gets the bits of 1.0f as its LOD; the answer is cut to its low byte.
+// The plugin of LOD lodIndex gets the bits of 1.0f as its LOD; the answer is cut to its low byte.
 // Retail: 0x06c332b0
-int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex a, void* b, void* c, void* d, void* e, int* f, void* g)
+int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
+                                                 void* flags, void* e, int* out, void* g)
 {
-    FLODSet* set = FindSet(ArchetypeKey(a));
+    FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return 0;
-    const int lodIndex = (int)((intptr_t)b);
-    if (lodIndex >= set->LODCount)
+    const int index = (int)((intptr_t)lodIndex);
+    if (index >= set->LODCount)
         return 0;
-    FLODEntry& entry = set->Entries[lodIndex];
-    return entry.Plugin->QueryGeometry(entry.Handle, LOD_ONE_BITS, c, d, e, f, g) & 0xFF;
+    FLODEntry& entry = set->Entries[index];
+    return entry.Plugin->QueryGeometry(entry.Handle, LOD_ONE_BITS, queryMode, flags, e, out,
+                                       g) & 0xFF;
 }
 
 // Retail: 0x06c33890
@@ -1062,13 +1069,14 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
 }
 
 // Retail: 0x06c33900
-int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* a, void* b)
+int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* unused,
+                                                          void* flags)
 {
     ArchetypeIndex arch = g_Engine->GetInstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
     g_Engine->ReleaseHandle(arch);
-    return SetArchetypeRootLODSelection(arch, a, (unsigned long)((uintptr_t)b));
+    return SetArchetypeRootLODSelection(arch, unused, (unsigned long)((uintptr_t)flags));
 }
 
 // Retail: 0x06c33950
@@ -1084,13 +1092,14 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
 }
 
 // Retail: 0x06c339c0
-int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void* a, unsigned long* b)
+int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void* unused,
+                                                          unsigned long* out)
 {
     ArchetypeIndex arch = g_Engine->GetInstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
     g_Engine->ReleaseHandle(arch);
-    return GetArchetypeRootLODSelection(arch, a, b);
+    return GetArchetypeRootLODSelection(arch, unused, out);
 }
 
 // The descriptor's SystemContainer, AddRef'd; none -> -2.

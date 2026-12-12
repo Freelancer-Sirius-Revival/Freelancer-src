@@ -436,9 +436,9 @@ public:
     {
         return m_MeshLive->CloseFaceGroup();
     }
-    int DACOM_API AddFaceGroup(void* a) override
+    int DACOM_API AddFaceGroup(void* primitiveType) override
     {
-        return m_MeshLive->AddFaceGroup(a);
+        return m_MeshLive->AddFaceGroup(primitiveType);
     }
     int DACOM_API RemoveFaceGroup(int index) override
     {
@@ -460,9 +460,9 @@ public:
     {
         return m_MeshLive->GetFaceGroupMaterialContext(out);
     }
-    int DACOM_API SetFaceGroupMaterialContext(void* a) override
+    int DACOM_API SetFaceGroupMaterialContext(void* context) override
     {
-        return m_MeshLive->SetFaceGroupMaterialContext(a);
+        return m_MeshLive->SetFaceGroupMaterialContext(context);
     }
     int DACOM_API OpenFaceGroupChannels(unsigned long flags) override
     {
@@ -480,17 +480,19 @@ public:
     {
         return m_MeshLive->UnlockFaceGroupChannels();
     }
-    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override
+    int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
+                                   void** outElementSize, void** outCount) override
     {
-        return m_MeshLive->GetFaceGroupData(channel, a, b, c, d);
+        return m_MeshLive->GetFaceGroupData(channel, outData, outStride, outElementSize, outCount);
     }
-    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override
+    int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride, void* elementSize,
+                                   void* elementCount) override
     {
-        return m_MeshLive->SetFaceGroupData(channel, a, b, c, d);
+        return m_MeshLive->SetFaceGroupData(channel, data, dataStride, elementSize, elementCount);
     }
-    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override
+    int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) override
     {
-        return m_MeshLive->GetFaceGroupIndices(channel, a, b);
+        return m_MeshLive->GetFaceGroupIndices(channel, outIndices, outCount);
     }
     int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override
     {
@@ -732,18 +734,18 @@ public:
 
     // Mode 0 / 2 = triangle count, 3 = vertex count.
     // Retail: 0x06c215a0
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* out,
-                         void* /*E*/) override
+    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
+                                void* /*C*/, int* out, void* /*E*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;
-        const int queryMode = (int)((intptr_t)a);
-        const unsigned long flags = (unsigned long)((uintptr_t)b);
-        if (QueryGeometryCanWrite(queryMode, flags, out) == 0)
+        const int mode = (int)((intptr_t)queryMode);
+        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
+        if (QueryGeometryCanWrite(mode, flagBits, out) == 0)
             return 0;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
         int* countOut = out;
-        if (queryMode == 3)
+        if (mode == 3)
             *countOut = mesh->VertexCount();
         else
             *countOut = mesh->TriangleCount();
@@ -770,26 +772,27 @@ public:
         return 1;
     }
 
-    int DACOM_API SplitByPlane(void* handle, float* a, void* b, void** c, void** d, void* e, void* /*F*/) override
+    int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits, void** outFront,
+                               void** outBack, void* flags, void* /*F*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
         float planeD;
-        BitCopy(planeD, b);
-        const unsigned char splitFlags = (unsigned char)((uintptr_t)e);
+        BitCopy(planeD, planeDBits);
+        const unsigned char flagBits = (unsigned char)((uintptr_t)flags);
         CTriMeshArch* front = nullptr;
         CTriMeshArch* back = nullptr;
-        if (mesh->SplitByPlane((const float*)a, planeD, splitFlags, &front, &back) < 0)
+        if (mesh->SplitByPlane((const float*)plane, planeD, flagBits, &front, &back) < 0)
             return 0;
         void* frontValue = front;
         if (frontValue == nullptr)
             frontValue = (void*)((intptr_t)-1);
-        *c = frontValue;
+        *outFront = frontValue;
         void* backValue = back;
         if (backValue == nullptr)
             backValue = (void*)((intptr_t)-1);
-        *d = backValue;
+        *outBack = backValue;
         return 1;
     }
 

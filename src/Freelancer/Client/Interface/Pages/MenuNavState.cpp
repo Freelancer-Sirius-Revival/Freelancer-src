@@ -956,12 +956,12 @@ namespace
 
     public:
         // Retail: 0x0043d8f0
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override
         {
             (void)a;
             (void)message;
-            (void)b;
-            (void)c;
+            (void)wParam;
+            (void)lParam;
             return false;
         }
 
@@ -975,30 +975,31 @@ namespace
         }
 
         // Retail: 0x004b50e0
-        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override
+        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override
         {
             (void)a;
-            (void)b;
+            (void)wParam;
             (void)packed;
             return false;
         }
 
         // Retail: 0x0043d8f0
-        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override
+        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+                           unsigned long packed) override
         {
             (void)a;
             (void)message;
-            (void)b;
+            (void)wParam;
             (void)packed;
             return false;
         }
 
         // Retail: 0x004b50e0
-        bool Slot04(unsigned a, unsigned b, unsigned c) override
+        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override
         {
             (void)a;
-            (void)b;
-            (void)c;
+            (void)wParam;
+            (void)packed;
             return false;
         }
 
@@ -1031,7 +1032,7 @@ namespace
         }
 
         // Retail: 0x00401e90
-        void Slot10() override
+        void OnEntryAnnounced() override
         {
         }
 

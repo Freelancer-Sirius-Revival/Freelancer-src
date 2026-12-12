@@ -276,17 +276,17 @@ IEnvironment* GetSpaceState()
     return &g_SpaceApp;
 }
 
-// OnKeyMessage, OnMouseMove, OnMouseButton and Slot04: vestigial pre-DirectInput
+// OnKeyMessage, OnMouseMove, OnMouseButton and OnMouseWheel: vestigial pre-DirectInput
 // window-message handlers that build an input event and offer it to the active camera and the
 // watched gameobj. Nothing calls the IInputEvent window-message handlers on any IEnvironment
 // state; these overrides return false, and the original bodies are not ported (unreached).
 // Retail: 0x0054a0e0
-bool CSpaceApp::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
+bool CSpaceApp::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
 {
     (void)a;
     (void)message;
-    (void)b;
-    (void)c;
+    (void)wParam;
+    (void)lParam;
     return false;
 }
 
@@ -301,30 +301,30 @@ bool CSpaceApp::Slot01(unsigned a, unsigned b, unsigned c)
 }
 
 // Retail: 0x0054a210
-bool CSpaceApp::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
+bool CSpaceApp::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
 {
     (void)a;
-    (void)b;
+    (void)wParam;
     (void)packed;
     return false;
 }
 
 // Retail: 0x0054a2e0
-bool CSpaceApp::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
+bool CSpaceApp::OnMouseButton(unsigned a, unsigned message, unsigned wParam, unsigned long packed)
 {
     (void)a;
     (void)message;
-    (void)b;
+    (void)wParam;
     (void)packed;
     return false;
 }
 
 // Retail: 0x0054a450
-bool CSpaceApp::Slot04(unsigned a, unsigned b, unsigned c)
+bool CSpaceApp::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
 {
     (void)a;
-    (void)b;
-    (void)c;
+    (void)wParam;
+    (void)packed;
     return false;
 }
 
@@ -356,7 +356,7 @@ void CSpaceApp::PreInit()
 
 // Empty (one case of the client state machine calls it).
 // Retail: 0x00401e90
-void CSpaceApp::Slot10()
+void CSpaceApp::OnEntryAnnounced()
 {
 }
 

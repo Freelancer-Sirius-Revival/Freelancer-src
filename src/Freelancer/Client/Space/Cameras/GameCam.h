@@ -43,8 +43,8 @@ enum GameCameraSlot
     GAME_CAM_SLOT_ACTIVATE     = 0x64,
     GAME_CAM_SLOT_DEACTIVATE   = 0x68,
     GAME_CAM_SLOT_UPDATE       = 0x6c,
-    GAME_CAM_SLOT_COMMAND70    = 0x70,
-    GAME_CAM_SLOT_COMMAND74    = 0x74,
+    GAME_CAM_SLOT_FILTER_COMMAND = 0x70,
+    GAME_CAM_SLOT_HANDLE_COMMAND = 0x74,
     GAME_CAM_SLOT_DRAW_SCENE    = 0x78,
     GAME_CAM_SLOT_SOUND_MODE    = 0x7c,
     GAME_CAM_SLOT_COUNT        = 32          // the table has 32 slots
@@ -72,8 +72,8 @@ struct CGameCamera : CSpaceCamera
     virtual bool Activate(int const* viewRect4);
     virtual void Deactivate();
     virtual void Update(float deltaSeconds);
-    virtual int HandleCommand70(SpaceCommand* command);
-    virtual int HandleCommand74(SpaceCommand* command);
+    virtual int FilterCommand(SpaceCommand* command);
+    virtual int HandleCommand(SpaceCommand* command);
     virtual void DrawScene(unsigned layerFlags, unsigned param2);
     virtual int GetSoundMode();
 
@@ -136,9 +136,9 @@ struct CHUDCamera : CGameCamera, CEventHandler
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     // Offer a command to the HUD elements unless a NeuroNet window is up. CGameCamera's own
-    // HandleCommand70() and HandleCommand74() return 0.
-    int HandleCommand70(SpaceCommand* command) override;
-    int HandleCommand74(SpaceCommand* command) override;
+    // FilterCommand() and HandleCommand() return 0.
+    int FilterCommand(SpaceCommand* command) override;
+    int HandleCommand(SpaceCommand* command) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
     int GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;

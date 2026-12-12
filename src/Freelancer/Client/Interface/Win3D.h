@@ -160,7 +160,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // False.
     virtual bool Slot21(unsigned a, unsigned b, unsigned c, unsigned d);
     // False here. The input handler passes the record's WParam / LParam for USER_CHAR.
-    virtual bool CharEvent(unsigned a, unsigned b);
+    virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // False here. Broadcast by Win3DBroadcast.
     virtual bool ProcessMessage(unsigned msg, unsigned a, unsigned b);
     // Slot24 on every child.

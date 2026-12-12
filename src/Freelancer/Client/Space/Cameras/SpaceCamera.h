@@ -233,8 +233,8 @@ static_assert(offsetof(SpaceCommand, TargetPos) == 0x0c, "command targetPos @ +0
 static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retail 0x28)");
 
 // Route a command through the in-flight camera controller. False when no controller exists;
-// otherwise the active camera sees it through HandleCommand70(), a record whose id is then 0 is
-// consumed, HandleCommand74() may consume it, and ids above 0xe go on to the watched client
+// otherwise the active camera sees it through FilterCommand(), a record whose id is then 0 is
+// consumed, HandleCommand() may consume it, and ids above 0xe go on to the watched client
 // ship's command handler. True whenever the controller exists and the id is above 0xe or a
 // camera consumed it.
 bool SpaceSendCommand(SpaceCommand* command);

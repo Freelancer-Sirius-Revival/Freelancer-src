@@ -482,7 +482,7 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 }
 
 // Retail: 0x06c30a80
-int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*PrimitiveType*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x9E,
             "VMPartArch add_facegroup: not implemented");
@@ -544,7 +544,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 }
 
 // Retail: 0x06c30bd0
-int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
@@ -580,10 +580,11 @@ int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
     return m_Owner->m_Cursor >= 0 ? 0 : -1;
 }
 
-// The VMeshFillChannelRecord record over the part's vertex range -> *a pointer, *b stride,
-// *c element size, *d vertex count.
+// The VMeshFillChannelRecord record over the part's vertex range -> *outData pointer,
+// *outStride stride, *outElementSize element size, *outCount vertex count.
 // Retail: 0x06c30c60
-int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** a, void** b, void** c, void** d)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** outData, void** outStride,
+                                                void** outElementSize, void** outCount)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
@@ -593,38 +594,40 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** a, void** b,
     VmeshChannelRecord record;
     VMeshFillChannelRecord(m_Owner->m_Data->Header, m_Owner->m_Ref->VertexStart, m_Owner->m_Ref->VertexCount,
                            channelID, &record);
-    *a = record.Pointer;
-    *b = (void*)((intptr_t)record.Stride);
-    *d = (void*)((intptr_t)record.VertexCount);
-    *c = (void*)((intptr_t)record.ElemBytes);
+    *outData = record.Pointer;
+    *outStride = (void*)((intptr_t)record.Stride);
+    *outCount = (void*)((intptr_t)record.VertexCount);
+    *outElementSize = (void*)((intptr_t)record.ElemBytes);
     return 0;
 }
 
 // Retail: 0x06c30ce0
-int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*A*/, void* /*B*/, void* /*C*/,
-                                     void* /*D*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
+                                                void* /*DataStride*/, void* /*ElementSize*/,
+                                                void* /*ElementCount*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x13F,
             "VMPartArch set_facegroup_data: not implemented");
     return (int)0xFFFFFFF9;
 }
 
-// *b = the selected facegroup's IndexCount; *a = header + 0x10 + 12 * FaceGroups
+// *outCount = the selected facegroup's IndexCount; *outIndices = header + 0x10 + 12 * FaceGroups
 // + 6 * (FacegroupStart + m_Cursor). As in the original, the facegroup index is scaled by
 // 6 bytes here.
 // Retail: 0x06c30d90
-int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** a, void** b)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
+                                                   void** outCount)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
     const unsigned int groupIndex =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
     const VmeshDataHeader* header = m_Owner->m_Data->Header;
-    *b = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
+    *outCount = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
     const unsigned int scaled =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2 +
         (unsigned int)m_Owner->m_Cursor;
-    *a = (unsigned char*)((const unsigned char*)header) + 0x10 +
+    *outIndices = (unsigned char*)((const unsigned char*)header) + 0x10 +
          scaled * 6;
     return 0;
 }

@@ -41,10 +41,10 @@ namespace AlchemyImpl
         // each failure FDUMPs "Failed to set node transform. Continuing.", and the result is
         // GR_OK. This never writes m_TransformExtra. a is the node transform slot index
         // (0 composed, 1 raw), b the 12-float source; ScriptPsys Tick passes (1, Xform).
-        Genresult DACOM_API SetTransform(unsigned long a, const Transform* b) override;
+        Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
         // m_TransformExtra's node GetNodeTransform(a, b) when set, else the first list
         // node's; no count or null test.
-        Genresult DACOM_API GetTransform(unsigned long a, Transform** b) override;
+        Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
         Genresult DACOM_API ComposeTransforms(void* arg) override;
@@ -58,7 +58,7 @@ namespace AlchemyImpl
         // flag. See WalkNodesFlagged.
         Genresult DACOM_API IsFinished(void* arg) override;
         // Per-node {Id,Node} enumeration callback. See WalkNodesEnumerate.
-        Genresult DACOM_API EnumerateNodes(void* a, void* b) override;
+        Genresult DACOM_API EnumerateNodes(void* callback, void* context) override;
         // Destroy/free effect nodes by bitmask (1=emitters, 2=fields,
         // 4=appearances, 7=all).
         Genresult DACOM_API DestroyNodes(void* arg) override;

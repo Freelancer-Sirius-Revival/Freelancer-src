@@ -33,7 +33,8 @@ public:
     // other->OnSurfaceCollisionHit(a, d, this, SUBOBJ_ID_NONE); then an active asteroid hit
     // by a munition explodes at a and, when the shot is the player's and the owner's zone is
     // lootable, may drop loot (IServer::MineAsteroid).
-    void OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
+    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                     CClientGameobj* other, void const* otherSubObjID) override;
     // Deactivate, collisions off, the companion's effect dropped, then the explosion (process
     // must be PROCESS_NONE) at pos or GetPosition().
     void Explode(Vector const* pos) override;

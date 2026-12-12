@@ -9,7 +9,7 @@
 //
 //   Activate()         base activate, bars in, tell the ship the view is cinematic
 //   Deactivate()       the mirror image, bars out
-//   HandleCommand74()  USER_CANCEL hands the view back to the player
+//   HandleCommand()    USER_CANCEL hands the view back to the player
 //
 // Everything else, including the per-frame update, is CGameCamera's.
 
@@ -19,7 +19,7 @@ struct CStaticCamera : CGameCamera
 {
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    int HandleCommand74(SpaceCommand* command) override;
+    int HandleCommand(SpaceCommand* command) override;
 
 };
 

@@ -1186,12 +1186,12 @@ void CGameCamera::Deactivate()
 {
 }
 
-int CGameCamera::HandleCommand70(SpaceCommand* command)
+int CGameCamera::FilterCommand(SpaceCommand* command)
 {
     return 0;
 }
 
-int CGameCamera::HandleCommand74(SpaceCommand* command)
+int CGameCamera::HandleCommand(SpaceCommand* command)
 {
     return 0;
 }
@@ -1215,22 +1215,22 @@ char const* CHUDCamera::GetName()
 }
 
 // Retail: 0x0051da40
-int CHUDCamera::HandleCommand70(SpaceCommand* command)
+int CHUDCamera::FilterCommand(SpaceCommand* command)
 {
     // While a NeuroNet window holds the screen nothing is offered to the HUD; otherwise 1 when
-    // some element's Slot7 took it.
-    if (!g_NNScreenUp && HUDElementListAnySlot7(command))
+    // some element's FilterCommand took it.
+    if (!g_NNScreenUp && HUDElementListFilterCommand(command))
         return 1;
     return 0;
 }
 
 // Retail: 0x0051da70
-int CHUDCamera::HandleCommand74(SpaceCommand* command)
+int CHUDCamera::HandleCommand(SpaceCommand* command)
 {
-    // The same gate, then Slot8.
+    // The same gate, then HandleCommand.
     if (g_NNScreenUp)
         return 0;
-    return HUDElementListAnySlot8(command) ? 1 : 0;
+    return HUDElementListHandleCommand(command) ? 1 : 0;
 }
 
 // Retail: 0x00517320

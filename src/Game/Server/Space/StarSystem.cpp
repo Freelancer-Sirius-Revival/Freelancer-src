@@ -435,10 +435,10 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 // Ships: single player sends CREATESHIP at once; multiplayer only tracks the live ones.
 void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
-    SystemListNode* node2 = m_Ships.m_Head;
-    while (node2 != nullptr) {
-        SystemListNode* const next = node2->Next;
-        CSrvGameObject* const obj = node2->Data;
+    SystemListNode* shipNode = m_Ships.m_Head;
+    while (shipNode != nullptr) {
+        SystemListNode* const next = shipNode->Next;
+        CSrvGameObject* const obj = shipNode->Data;
         if (single) {
             CObject* const raw = obj->Cobj();
             CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
@@ -452,7 +452,7 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
         } else if (!obj->IsDestroyed()) {
             view->AddTrackedObject(obj);
         }
-        node2 = next;
+        shipNode = next;
     }
 }
 
@@ -508,14 +508,14 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
         }
         ::operator delete(descs);
     } else {
-        SystemListNode* node2 = lootHead;
-        while (node2 != nullptr) {
-            SystemListNode* const next = node2->Next;
-            CSrvGameObject* const obj = node2->Data;
+        SystemListNode* lootNode = lootHead;
+        while (lootNode != nullptr) {
+            SystemListNode* const next = lootNode->Next;
+            CSrvGameObject* const obj = lootNode->Data;
             if (!obj->IsDestroyed()) {
                 view->AddTrackedObject(obj);
             }
-            node2 = next;
+            lootNode = next;
         }
     }
 }

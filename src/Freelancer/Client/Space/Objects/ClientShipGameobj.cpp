@@ -1020,10 +1020,11 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
 }
 
 // Retail: 0x00545e90
-void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                                 void const* d)
+void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                               void const* subObjID, CClientGameobj* other,
+                                               void const* otherSubObjID)
 {
-    CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
+    CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
     // The player's damage-indicator arrow towards the contact point.
     if (this != GetPlayerObjRW())
         return;
@@ -1034,11 +1035,12 @@ void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
 }
 
 // Retail: 0x00545ed0
-void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                       CClientGameobj* munition)
 {
-    CClientEquippedObj::OnMunitionHit(a, b, munition);
+    CClientEquippedObj::OnMunitionHit(contact, subObjID, munition);
 
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     if (SubObjectID::IsShieldEquipID(subObj))
         m_ShipFlags |= SHIP_FLAG_SHIELD_HIT;
     else
@@ -1049,7 +1051,7 @@ void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void cons
     if (GetHUDDamageIndicator() == nullptr)
         return;
     Vector const velocity = munition->GetVelocity();
-    GetHUDDamageIndicator()->FlashAlongRay(&a->Point, &velocity);
+    GetHUDDamageIndicator()->FlashAlongRay(&contact->Point, &velocity);
 }
 
 // Retail: 0x00545d80

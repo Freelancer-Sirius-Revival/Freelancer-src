@@ -100,18 +100,18 @@ public:
     Genresult FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
                           unsigned long inFlags);
 
-    unsigned short GetNSamplesPerSec() const { return m_NSamplesPerSec; }
-    unsigned short GetNBlockAlign() const { return m_NBlockAlign; }
+    unsigned short GetSamplesPerSec() const { return m_SamplesPerSec; }
+    unsigned short GetBlockAlign() const { return m_BlockAlign; }
     unsigned long GetLoopStart() const { return m_LoopStart; }
     unsigned long GetLoopEnd() const { return m_LoopEnd; }
     unsigned long GetFlags() const { return m_Flags; }
     IDirectSoundBuffer* GetBuffer() const { return m_Buffer; }
 
 private:
-    unsigned short m_NChannels;
+    unsigned short m_ChannelCount;
     unsigned short m_BytesPerSample;
-    unsigned short m_NSamplesPerSec;
-    unsigned short m_NBlockAlign;
+    unsigned short m_SamplesPerSec;
+    unsigned short m_BlockAlign;
     unsigned long m_LoopStart;
     unsigned long m_LoopEnd;
     unsigned long m_NumFrames;

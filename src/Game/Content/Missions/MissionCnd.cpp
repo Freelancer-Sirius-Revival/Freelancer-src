@@ -1107,10 +1107,10 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_HasMsn
 // ---------------------------------------------------------------------------------------
 
-// The original leaves m_Wanted unset; here it starts at 0.
+// The original leaves m_WantsNoMission unset; here it starts at 0.
 CCndHasMsn::CCndHasMsn(CMissionScript* inMission)
     : CCnd(inMission)
-    , m_Wanted(0)
+    , m_WantsNoMission(0)
 {
 }
 
@@ -1123,11 +1123,11 @@ void CCndHasMsn::Parse(INIReader& reader)
     answer = reader.GetValueString(0);
     if (strcmp(answer.Data, "yes") == 0)
     {
-        m_Wanted = 0;
+        m_WantsNoMission = 0;
         return;
     }
     if (strcmp(answer.Data, "no") == 0)
-        m_Wanted = 1;
+        m_WantsNoMission = 1;
 }
 
 // Retail: 0x06ec26b0
@@ -1137,8 +1137,8 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     if (player == nullptr)
         return false;
     if ((player->GetLiveMission() & ID_VALUE_MASK) != 0)
-        return m_Wanted == 0;
-    return m_Wanted == 1;
+        return m_WantsNoMission == 0;
+    return m_WantsNoMission == 1;
 }
 
 // ---------------------------------------------------------------------------------------

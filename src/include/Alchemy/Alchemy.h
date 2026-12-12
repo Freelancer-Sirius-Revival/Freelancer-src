@@ -76,7 +76,7 @@ struct IFxNodeLibrary : IDAComponent
     virtual Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback,
                                            void* context) = 0;
     virtual Genresult DACOM_API ClearNodeLibrary() = 0;
-    virtual Genresult DACOM_API MakeUniqueName(const char* a, const char** b) = 0;
+    virtual Genresult DACOM_API MakeUniqueName(const char* name, const char** out) = 0;
     virtual Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) = 0;
     virtual Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) = 0;
 };
@@ -87,25 +87,26 @@ struct IAlchemy : IFxNodeLibrary
 {
     virtual Genresult DACOM_API CreateVertexBuffer() = 0;
     virtual Genresult DACOM_API ReleaseVertexBuffer() = 0;
-    virtual Genresult DACOM_API ComposeNodeTransforms(void* a, IDAComponent* b) = 0;
-    virtual Genresult DACOM_API UpdateNodes(void* a, IDAComponent* b) = 0;
-    virtual Genresult DACOM_API DrawNodes(void* a, IDAComponent* b) = 0;
+    virtual Genresult DACOM_API ComposeNodeTransforms(void* unused, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API GetDrawCookie() = 0;
     virtual Genresult DACOM_API CreateNamedNode(const char* name, void* unused) = 0;
-    virtual Genresult DACOM_API AttachNode(IDAComponent* a, IDAComponent* b) = 0;
-    virtual Genresult DACOM_API AttachNodeFiltered(void* a, IDAComponent* b) = 0;
+    virtual Genresult DACOM_API AttachNode(IDAComponent* parent, IDAComponent* child) = 0;
+    virtual Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) = 0;
     virtual Genresult DACOM_API DetachNode(IDAComponent* node) = 0;
     virtual Genresult DACOM_API SubmitNode(IDAComponent* node) = 0;
     virtual Genresult DACOM_API SubmitChildNodes(IDAComponent* node) = 0;
     virtual Genresult DACOM_API GetRootNode(IDAComponent** out) = 0;
-    virtual Genresult DACOM_API FindNode(IDAComponent** a, void* b, IDAComponent* c) = 0;
+    virtual Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey,
+                                         IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API SetUpdateCallback(void* fn) = 0;
     virtual Genresult DACOM_API SetFilterCallback(void* fn) = 0;
     virtual Genresult DACOM_API BeginDraw() = 0;
     virtual Genresult DACOM_API EndDraw() = 0;
     virtual Genresult DACOM_API SetUseMaterialBatcher(unsigned char value) = 0;
     virtual Genresult DACOM_API GetUseMaterialBatcher() = 0;
-    virtual Genresult DACOM_API EnqueueAppearance(void* a, IDAComponent* b) = 0;
+    virtual Genresult DACOM_API EnqueueAppearance(void* listIndex, IDAComponent* appearance) = 0;
     virtual void* DACOM_API GetVertexBufferHandle() = 0;
     virtual Genresult DACOM_API SetDrawFlags(unsigned char* pair) = 0;
     virtual Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) = 0;
@@ -194,9 +195,9 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API ComposeTransforms(void* arg) = 0;
     virtual Genresult DACOM_API Update(void* arg) = 0;
     virtual Genresult DACOM_API Draw(void* arg) = 0;
-    virtual Genresult DACOM_API FindNodeByID(void* a, void** b) = 0;
+    virtual Genresult DACOM_API FindNodeByID(void* id, void** out) = 0;
     virtual Genresult DACOM_API IsFinished(void* arg) = 0;
-    virtual Genresult DACOM_API EnumerateNodes(void* a, void* b) = 0;
+    virtual Genresult DACOM_API EnumerateNodes(void* callback, void* context) = 0;
     // Frees nodes by mask: 1 emitters, 2 fields, 4 appearances, 7 all.
     virtual Genresult DACOM_API DestroyNodes(void* arg) = 0;
     // Forwards to every node's SetNodeLODInput.

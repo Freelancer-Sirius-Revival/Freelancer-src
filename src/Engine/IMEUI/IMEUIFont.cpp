@@ -41,7 +41,8 @@ BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
 }
 
 CImeUiFont::CImeUiFont(IMEInputBox* owner)
-    : m_HDC(nullptr), m_Font(nullptr), m_Dirty(false), m_Color(0), m_X(0), m_Y(0), m_Owner(owner)
+    : m_DeviceContext(nullptr), m_Font(nullptr), m_Dirty(false), m_Color(0), m_X(0), m_Y(0),
+      m_Owner(owner)
 {
     memset(&m_LogFont, 0, sizeof(m_LogFont));
 }
@@ -50,12 +51,12 @@ CImeUiFont::CImeUiFont(IMEInputBox* owner)
 // Retail: 0x06712440
 CImeUiFont::~CImeUiFont()
 {
-    if (m_HDC != nullptr)
-        SelectObject(m_HDC, nullptr);
+    if (m_DeviceContext != nullptr)
+        SelectObject(m_DeviceContext, nullptr);
     if (m_Font != nullptr)
         DeleteObject(m_Font);
-    if (m_HDC != nullptr)
-        DeleteObject(m_HDC);
+    if (m_DeviceContext != nullptr)
+        DeleteObject(m_DeviceContext);
 }
 
 // The old DC goes to DeleteObject as well, as in the original.
@@ -66,11 +67,11 @@ void CImeUiFont::UpdateFont()
 
     if (m_Font != nullptr)
         DeleteObject(m_Font);
-    if (m_HDC != nullptr)
-        DeleteObject(m_HDC);
-    m_HDC = CreateCompatibleDC(nullptr);
+    if (m_DeviceContext != nullptr)
+        DeleteObject(m_DeviceContext);
+    m_DeviceContext = CreateCompatibleDC(nullptr);
     m_Font = CreateFontIndirectA(&m_LogFont);
-    SelectObject(m_HDC, m_Font);
+    SelectObject(m_DeviceContext, m_Font);
     m_Dirty = false;
 }
 
@@ -111,11 +112,11 @@ void CImeUiFont::GetTextExtent(const wchar_t* text, int* width, int* height)
     if (text == nullptr || *text == 0)
         return;
     UpdateFont();
-    if (m_HDC == nullptr || m_Font == nullptr)
+    if (m_DeviceContext == nullptr || m_Font == nullptr)
         return;
 
     SIZE size;
-    if (IMEUI_GetTextExtent(m_HDC, text, lstrlenW(text), &size))
+    if (IMEUI_GetTextExtent(m_DeviceContext, text, lstrlenW(text), &size))
     {
         *width = size.cx;
         *height = size.cy;

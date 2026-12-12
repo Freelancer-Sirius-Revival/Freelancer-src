@@ -96,12 +96,12 @@ namespace
             CNavBar::OpenButton(HOTSPOT_START_EQUIP_DEALER);
     }
 
-    // The stop callback of a click's behaviour script: a is the
+    // The stop callback of a click's behaviour script: context is the
     // character (the sequence's callback context).
     // Retail: 0x00445d30
-    void __cdecl OnBehaviorScriptStopped(void* a, void* /*b*/, unsigned char /*arg*/)
+    void __cdecl OnBehaviorScriptStopped(void* context, void* /*b*/, unsigned char /*arg*/)
     {
-        OpenRoleDealer(static_cast<CCharacterObject*>(a)->GetRole());
+        OpenRoleDealer(static_cast<CCharacterObject*>(context)->GetRole());
     }
 
     // The first node whose behaviour has key, or null.

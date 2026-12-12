@@ -101,9 +101,9 @@ protected:
 
 private:
     Caret m_Caret;
-    RECT m_RcBounding;
-    int m_NCaretPosX;
-    int m_NCaretPosY;
+    RECT m_Bounding;
+    int m_CaretPosX;
+    int m_CaretPosY;
     unsigned short m_Title[32];
     DWORD m_MarginX;
     DWORD m_MarginY;

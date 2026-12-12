@@ -79,9 +79,10 @@ public:
     unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                       void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                 void const* d) override;
-    void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                               CClientGameobj* other, void const* otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                       CClientGameobj* munition) override;
     // m_SubTargets[subObj] = {targetID, targetSubObj}.
     void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
 

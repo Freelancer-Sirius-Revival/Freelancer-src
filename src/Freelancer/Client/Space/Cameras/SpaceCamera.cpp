@@ -522,15 +522,15 @@ bool SpaceSendCommand(SpaceCommand* command)
     CGameCamera* camera = CSpaceApp::GetActiveCamera();
     if (camera != nullptr)
     {
-        // HandleCommand70(); the result is ignored, but a record whose id it cleared to 0 is
+        // FilterCommand(); the result is ignored, but a record whose id it cleared to 0 is
         // consumed.
-        camera->HandleCommand70(command);
+        camera->FilterCommand(command);
         if (command->ID == 0)
             return true;
 
-        // HandleCommand74(); non-zero consumes the record.
+        // HandleCommand(); non-zero consumes the record.
         camera = CSpaceApp::GetActiveCamera();
-        if (camera->HandleCommand74(command) != 0)
+        if (camera->HandleCommand(command) != 0)
             return true;
 
         camera = CSpaceApp::GetActiveCamera();

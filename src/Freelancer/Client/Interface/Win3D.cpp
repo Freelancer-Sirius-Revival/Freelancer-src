@@ -541,7 +541,7 @@ bool CWin3D::Slot21(unsigned /*A*/, unsigned /*B*/, unsigned /*C*/, unsigned /*D
 }
 
 // Retail: 0x0043d8a0
-bool CWin3D::CharEvent(unsigned /*A*/, unsigned /*B*/)
+bool CWin3D::CharEvent(unsigned /*WParam*/, unsigned /*LParam*/)
 {
     return false;
 }
@@ -1473,17 +1473,17 @@ namespace
         {
             // CharEvent to the focus object and its answer returned; without a focus, to every
             // registered object until one returns true.
-            unsigned const b = HUDCommandRecord()->LParam;
-            unsigned const a = HUDCommandRecord()->WParam;
+            unsigned const lParam = HUDCommandRecord()->LParam;
+            unsigned const wParam = HUDCommandRecord()->WParam;
             if (s_KeyFocus != nullptr)
-                return s_KeyFocus->CharEvent(a, b);
+                return s_KeyFocus->CharEvent(wParam, lParam);
             bool handled = false;
             for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
             {
                 CWin3D* const object = static_cast<CWin3D*>(node->Payload);
                 if (object == nullptr)
                     continue;
-                handled = object->CharEvent(a, b) || handled;
+                handled = object->CharEvent(wParam, lParam) || handled;
                 if (handled)
                     break;
             }

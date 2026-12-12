@@ -51,20 +51,22 @@ struct IMesh : IDAComponent
     virtual int DACOM_API GetFaceGroupCount(int* out) = 0;
     virtual int DACOM_API OpenFaceGroup(int index, int mode) = 0;
     virtual int DACOM_API CloseFaceGroup() = 0;
-    virtual int DACOM_API AddFaceGroup(void* a) = 0;
+    virtual int DACOM_API AddFaceGroup(void* primitiveType) = 0;
     virtual int DACOM_API RemoveFaceGroup(int index) = 0;
     virtual int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) = 0;
     virtual int DACOM_API GetFaceGroupMaterial(IMaterial** out) = 0;
     virtual int DACOM_API SetFaceGroupMaterial(IMaterial* material) = 0;
     virtual int DACOM_API GetFaceGroupMaterialContext(void** out) = 0;
-    virtual int DACOM_API SetFaceGroupMaterialContext(void* a) = 0;
+    virtual int DACOM_API SetFaceGroupMaterialContext(void* context) = 0;
     virtual int DACOM_API OpenFaceGroupChannels(unsigned long flags) = 0;
     virtual int DACOM_API CloseFaceGroupChannels() = 0;
     virtual int DACOM_API LockFaceGroupChannels(unsigned long mask) = 0;
     virtual int DACOM_API UnlockFaceGroupChannels() = 0;
-    virtual int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) = 0;
-    virtual int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) = 0;
-    virtual int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) = 0;
+    virtual int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
+                                           void** outElementSize, void** outCount) = 0;
+    virtual int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride,
+                                           void* elementSize, void* elementCount) = 0;
+    virtual int DACOM_API GetFaceGroupIndices(int channel, void** outIndices, void** outCount) = 0;
     virtual int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) = 0;
     virtual int DACOM_API GetFaceGroupIndexCount(int selector, void** out) = 0;
     virtual int DACOM_API SetFaceGroupIndexCount(int selector, int count) = 0;

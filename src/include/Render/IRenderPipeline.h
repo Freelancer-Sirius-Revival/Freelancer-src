@@ -95,7 +95,8 @@ struct IRenderPipeline : IDAComponent
                                                     void* unusedB) = 0;
     virtual Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
-                                                    const void* pixels, void* a, void* b) = 0;
+                                                    const void* pixels, void* unused,
+                                                    void* palette) = 0;
     // The original takes a RECT by value after each (handle, level) pair, but only the pairs
     // are read: the surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) always
     // runs with null rects. No caller exists in any module, so the RECT parameters are not

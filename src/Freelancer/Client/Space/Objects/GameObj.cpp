@@ -531,11 +531,12 @@ void CClientGameobj::ResetNebula()
 }
 
 // Retail: 0x00539c90
-void CClientGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d)
+void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
+                                 CClientGameobj* other, void const* otherSubObjID)
 {
     // No null test on other.
-    other->OnSurfaceCollisionHit(a, d, this, b);
-    ReportCollisionToServer(a, b, other, d);
+    other->OnSurfaceCollisionHit(contact, otherSubObjID, this, subObjID);
+    ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
 }
 
 // Retail: 0x0053e4a0
@@ -562,12 +563,13 @@ void CClientGameobj::Destroy(int destroyType)
 }
 
 // Retail: 0x00539cd0
-void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                             void const* d)
+void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                           void const* subObjID, CClientGameobj* other,
+                                           void const* otherSubObjID)
 {
-    // b and d are not read.
-    (void)b;
-    (void)d;
+    // subObjID and otherSubObjID are not read.
+    (void)subObjID;
+    (void)otherSubObjID;
     Vector const* const hit = &contact->Point;
     float const speed = sqrtf(hit->x * hit->x + hit->y * hit->y + hit->z * hit->z);
     // other's mass is read first.
@@ -581,12 +583,13 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
 }
 
 // Retail: 0x00539d80
-void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                   CClientGameobj* munition)
 {
-    // a points at the hit point and the surface normal; b is not read.
+    // contact holds the hit point and the surface normal; subObjID is not read.
     // None of the narrowed munition objects below is tested for null.
-    (void)b;
-    Vector const* const hit = &a->Point;
+    (void)subObjID;
+    Vector const* const hit = &contact->Point;
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
     // The distance record for the munition's hull damage.
@@ -594,12 +597,12 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     // Keyed by the shot's owner.
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
-    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &a->SurfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal, nullptr);
     // A random live effect of the munition's companion.
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
         ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     Vector const velocity = ObjectCast<CObject>(munition->m_Object, CObject::CLASS_OBJECT)->GetVelocity();
-    SpawnSplashHitEffect(liveEffect, hit, &a->SurfaceNormal, &velocity, nullptr);
+    SpawnSplashHitEffect(liveEffect, hit, &contact->SurfaceNormal, &velocity, nullptr);
 }
 
 // Retail: 0x0053f780
@@ -611,10 +614,12 @@ void CClientGameobj::SetSubTarget(unsigned short subObj, unsigned targetID, unsi
 }
 
 // Retail: 0x00539e70
-void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d)
+void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
+                                             void const* subObjID, CClientGameobj* other,
+                                             void const* otherSubObjID)
 {
-    // a is not read; b and d are sub-object ids (low words).
-    (void)a;
+    // contact is not read; subObjID and otherSubObjID are sub-object ids (low words).
+    (void)contact;
     if (other->GetID() == 0)
         return;
     // In multiplayer only collisions of objects the local player owns report; a failed narrow
@@ -644,10 +649,10 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     // The original leaves Pad_0x0e unset; here it is zero.
     SPObjCollisionInfo info;
     info.SourceID = GetID();
-    info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     info.Pad_0x06 = 0;
     info.TargetID = other->GetID();
-    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
     info.DamageBits = BitCast<unsigned>(damage);
     // No null test on the server interface.

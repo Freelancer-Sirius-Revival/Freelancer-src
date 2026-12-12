@@ -551,9 +551,9 @@ void CRoomRuntime::ClearCameraMoving()
 }
 
 // Retail: 0x0044d240
-void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
+void CRoomRuntime::NotifyControllers(int /*Unused*/, int b, int buttonType)
 {
-    if (c == -1)
+    if (buttonType == -1)
         return;
     if (b != 3)
         return;
@@ -561,7 +561,7 @@ void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
     for (int index = 0; index < m_ControllerCount; ++index)
     {
         CRoomButton* const button = m_Controllers[index];
-        if ((int)button->GetLocation() == c || button->GetBehavior() == c)
+        if ((int)button->GetLocation() == buttonType || button->GetBehavior() == buttonType)
             button->Activate();
     }
 }
@@ -696,8 +696,8 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 }
 
 // Retail: 0x0044ba60
-bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* a,
-                               void* b)
+bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
+                               void* doneContext, void* b)
 {
     if (m_CameraMoving != 0)
         return false;
@@ -713,7 +713,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     float const fromZFar = SetCameraMoveEnds(info);
     m_CameraFromZFar = fromZFar;
     m_CameraDone = done;
-    m_CameraDoneContext = a;
+    m_CameraDoneContext = doneContext;
     m_CameraDoneB = b;
 
     // When the camera is already there (a NaN keeps the move) the move is dropped again. The far
@@ -834,8 +834,8 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x0044bfd0
-bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* a, void* b,
-                                     unsigned char repeatIfThere)
+bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback done,
+                                     void* doneContext, void* b, unsigned char repeatIfThere)
 {
     // A step along the room's numbered "Camera_Track_%d" cameras, m_TrackCameraIndex the
     // current number (0 = none yet). Only the low byte of stepForward is tested: set steps
@@ -851,8 +851,8 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
         // The first step goes to Camera_Track_1.
         m_TrackCameraIndex = 1;
         if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, a, b, 0);
-        return TrackCamera(FIRST_TRACK, done, a, b);
+            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
+        return TrackCamera(FIRST_TRACK, done, doneContext, b);
     }
 
     if (forward)
@@ -860,14 +860,14 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
         m_TrackCameraIndex += 1;
         sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
         if (repeatIfThere != 0 && IsCameraAt(name))
-            return TrackScriptCamera(stepForward, done, a, b, 0);
-        if (TrackCamera(name, done, a, b))
+            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
+        if (TrackCamera(name, done, doneContext, b))
             return true;
         // No such camera, or already there -> back to 1.
         m_TrackCameraIndex = 1;
         if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, a, b, 0);
-        return TrackCamera(FIRST_TRACK, done, a, b);
+            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
+        return TrackCamera(FIRST_TRACK, done, doneContext, b);
     }
 
     m_TrackCameraIndex -= 1;
@@ -888,8 +888,8 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
     // The repeat passes stepForward = 0 (backward).
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
     if (repeatIfThere != 0 && IsCameraAt(name))
-        return TrackScriptCamera(0, done, a, b, 0);
-    return TrackCamera(name, done, a, b);
+        return TrackScriptCamera(0, done, doneContext, b, 0);
+    return TrackCamera(name, done, doneContext, b);
 }
 
 // Retail: 0x0044ad70
@@ -1902,7 +1902,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 }
 
 // Retail: 0x0044b370
-void CRoomRuntime::DrawShadow(unsigned long a, float b, unsigned char flag)
+void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned char flag)
 {
     // The shadow light is RoomData::ShadowLight.
     if (GetGameOption(GAME_OPT_SHADOWS) == 0)
@@ -1916,7 +1916,7 @@ void CRoomRuntime::DrawShadow(unsigned long a, float b, unsigned char flag)
                                       reinterpret_cast<void**>(&appearance)) >= 0)
     {
         // DrawFixedShadows with flag set, else DrawFadingShadows.
-        unsigned long pair[2] = {a, BitCast<unsigned long>(b)};
+        unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
         if (flag != 0)
             appearance->DrawFixedShadows(m_Camera, pair, reinterpret_cast<void*>(1),
                                reinterpret_cast<void*>((intptr_t)(-1)));

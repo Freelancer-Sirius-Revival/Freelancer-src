@@ -288,22 +288,24 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 }
 
 // Retail: 0x00548520
-void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                                  void const* d)
+void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                                void const* subObjID, CClientGameobj* other,
+                                                void const* otherSubObjID)
 {
     // A moon, planet, sun or black hole ignores the hit (no null test on the narrowed object).
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
-    CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
+    CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
 // Retail: 0x00548570
-void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                        CClientGameobj* munition)
 {
     // The same test.
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
-    CClientEquippedObj::OnMunitionHit(a, b, munition);
+    CClientEquippedObj::OnMunitionHit(contact, subObjID, munition);
 }
 
 // Retail: 0x005485b0

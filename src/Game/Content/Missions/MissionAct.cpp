@@ -44,7 +44,7 @@ namespace
 
     // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
     // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
-    unsigned char ParseBoolSlot0(INIReader& reader)
+    unsigned char ReadFirstValueBool(INIReader& reader)
     {
         return reader.GetValueBool(0) ? 1 : 0;
     }
@@ -185,7 +185,7 @@ CActGcsClamp::CActGcsClamp(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActGcsClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ParseBoolSlot0(reader);
+    m_Clamp = ReadFirstValueBool(reader);
 }
 
 // Retail: 0x06ec8b30
@@ -210,7 +210,7 @@ CActRandomPop::CActRandomPop(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActRandomPop::Parse(INIReader& reader)
 {
-    m_Enabled = ParseBoolSlot0(reader);
+    m_Enabled = ReadFirstValueBool(reader);
 }
 
 // Retail: 0x06ecdb50
@@ -281,7 +281,7 @@ CActRpopAttClamp::CActRpopAttClamp(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActRpopAttClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ParseBoolSlot0(reader);
+    m_Clamp = ReadFirstValueBool(reader);
 }
 
 // Retail: 0x06ece7a0
@@ -305,7 +305,7 @@ CActRpopTlAttacksEnabled::CActRpopTlAttacksEnabled(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActRpopTlAttacksEnabled::Parse(INIReader& reader)
 {
-    m_Enabled = ParseBoolSlot0(reader);
+    m_Enabled = ReadFirstValueBool(reader);
 }
 
 // Retail: 0x06ece7d0
@@ -810,7 +810,7 @@ CActLockManeuvers::CActLockManeuvers(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActLockManeuvers::Parse(INIReader& reader)
 {
-    m_Lock = ParseBoolSlot0(reader);
+    m_Lock = ReadFirstValueBool(reader);
 }
 
 // The player state is not null-checked.
@@ -854,7 +854,7 @@ CActNagClamp::CActNagClamp(CMissionScript* inMission)
 // Retail: 0x06ecdb30
 void CActNagClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ParseBoolSlot0(reader);
+    m_Clamp = ReadFirstValueBool(reader);
 }
 
 // Retail: 0x06ecb420

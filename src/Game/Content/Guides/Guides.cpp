@@ -296,17 +296,17 @@ void CTargetGuide::Reset()
 }
 
 // Retail: 0x06f068f0
-void CTargetGuide::GetTargets(unsigned int* outID1, unsigned int* outID2,
-                              CContentBase** outBase1, CContentBase** outBase2)
+void CTargetGuide::GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+                              CContentBase** outOriginBase, CContentBase** outDestinationBase)
 {
-    *outID1 = m_OriginID;
-    *outID2 = m_DestinationID;
-    if (outBase1 == nullptr)
+    *outOriginID = m_OriginID;
+    *outDestinationID = m_DestinationID;
+    if (outOriginBase == nullptr)
         return;
-    *outBase1 = m_OriginBase;
-    if (outBase2 == nullptr)
+    *outOriginBase = m_OriginBase;
+    if (outDestinationBase == nullptr)
         return;
-    *outBase2 = m_DestinationBase;
+    *outDestinationBase = m_DestinationBase;
 }
 
 // Retail: 0x06f068d0
@@ -1025,13 +1025,13 @@ void CWanderGuide::Start()
 
 // The class list is copied for each FindTargetBase call (into the by-value argument).
 // Retail: 0x06f06260
-void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
+void CGuideDesc::SetTargets(unsigned int const* originID, unsigned int const* destinationID,
                             std::vector<unsigned int> const* classIDs, int const* rep)
 {
-    OriginID = *id1;
-    DestinationID = *id2;
-    OriginBase = FindTargetBase(id1, *classIDs, rep);
-    DestinationBase = FindTargetBase(id2, *classIDs, rep);
+    OriginID = *originID;
+    DestinationID = *destinationID;
+    OriginBase = FindTargetBase(originID, *classIDs, rep);
+    DestinationBase = FindTargetBase(destinationID, *classIDs, rep);
 }
 
 // Retail: 0x06f06300

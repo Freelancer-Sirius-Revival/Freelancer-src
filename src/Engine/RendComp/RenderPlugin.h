@@ -142,14 +142,14 @@ public:
         return 0;
     }
 
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* out,
-                         void* /*E*/) override
+    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
+                                void* /*C*/, int* out, void* /*E*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;
-        const int queryMode = (int)((intptr_t)a);
-        const unsigned long flags = (unsigned long)((uintptr_t)b);
-        if (QueryGeometryCanWrite(queryMode, flags, out) == 0)
+        const int mode = (int)((intptr_t)queryMode);
+        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
+        if (QueryGeometryCanWrite(mode, flagBits, out) == 0)
             return 0;
         return 1;
     }
@@ -169,8 +169,9 @@ public:
     }
 
     // As in g_SphereMesh, whose split always fails: 0 either way.
-    int DACOM_API SplitByPlane(void* handle, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/, void* /*E*/,
-                         void* /*F*/) override
+    int DACOM_API SplitByPlane(void* handle, float* /*Plane*/, void* /*PlaneDBits*/,
+                               void** /*OutFront*/, void** /*OutBack*/, void* /*Flags*/,
+                               void* /*F*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;

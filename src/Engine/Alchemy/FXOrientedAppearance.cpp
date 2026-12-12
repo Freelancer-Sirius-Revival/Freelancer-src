@@ -96,8 +96,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Rect's bounds with the oriented max (C > B ? C : B; differs from rect only for NaN)
-    // and the peeled tail pass at t0.
+    // Rect's bounds with the oriented max (axis > frame ? axis : frame, of the axis override and
+    // tex frame ramps; differs from rect only for NaN) and the peeled tail pass at t0.
     // Retail: 0x0622bed0
     Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(float* outSphere)
     {
@@ -111,11 +111,11 @@ namespace AlchemyImpl
         const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
         const float firstPrimary = (float)(ForwardAppearanceSingleEval(
             m_Descriptor->PrimarySizeRamp, firstOuterTime, firstInnerTime) * scale);
-        const float firstB = (float)ForwardAppearanceSingleEval(
+        const float firstFrame = (float)ForwardAppearanceSingleEval(
             m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstC = ForwardAppearanceSingleEval(
+        const double firstAxis = ForwardAppearanceSingleEval(
             m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstSide = firstC > (double)firstB ? firstC : firstB;
+        const double firstSide = firstAxis > (double)firstFrame ? firstAxis : firstFrame;
         const double firstRadius = firstSide * firstPrimary;
         outSphere[0] = head->Pos.x;
         outSphere[1] = head->Pos.y;
@@ -127,11 +127,11 @@ namespace AlchemyImpl
             const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
             const float tailPrimary = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
-            const float tailB = (float)ForwardAppearanceSingleEval(
+            const float tailFrame = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailC = ForwardAppearanceSingleEval(
+            const double tailAxis = ForwardAppearanceSingleEval(
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailSide = tailC > (double)tailB ? tailC : tailB;
+            const double tailSide = tailAxis > (double)tailFrame ? tailAxis : tailFrame;
             const double tailRadius = tailSide * tailPrimary;
             float tailSphere[4];
             tailSphere[0] = tail->Pos.x;
@@ -146,11 +146,11 @@ namespace AlchemyImpl
                 const float innerTime = (float)((double)particle->InvDuration * particle->Age);
                 const float primary = (float)(ForwardAppearanceSingleEval(
                     m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-                const float b = (float)ForwardAppearanceSingleEval(
+                const float frame = (float)ForwardAppearanceSingleEval(
                     m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const double c = ForwardAppearanceSingleEval(
+                const double axis = ForwardAppearanceSingleEval(
                     m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const double side = c > (double)b ? c : b;
+                const double side = axis > (double)frame ? axis : frame;
                 const double radius = side * primary;
                 float sphere[4];
                 sphere[0] = particle->Pos.x;

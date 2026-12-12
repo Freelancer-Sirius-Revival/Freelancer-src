@@ -88,12 +88,12 @@ namespace AlchemyImpl
         // children replaces the accumulator with its own world transform for the subtree,
         // then restores it.
         // Retail: 0x06201620
-        void PropagateNodeChainTransform(IDAComponent* node, void* a)
+        void PropagateNodeChainTransform(IDAComponent* node, void* unused)
         {
             while (node != nullptr)
             {
                 IGenericFx* const fx = AsFXNode(node);
-                fx->ComposeNodeTransform(a, &s_NodeWalkXform);
+                fx->ComposeNodeTransform(unused, &s_NodeWalkXform);
                 IDAComponent* const child = fx->GetFirstChild();
                 if (child != nullptr)
                 {
@@ -101,7 +101,7 @@ namespace AlchemyImpl
                     fx->GetNodeTransform(0, &world);
                     Transform saved = s_NodeWalkXform;
                     s_NodeWalkXform = *world;
-                    PropagateNodeChainTransform(child, a);
+                    PropagateNodeChainTransform(child, unused);
                     s_NodeWalkXform = saved;
                 }
                 node = fx->GetNextSibling();
@@ -110,15 +110,15 @@ namespace AlchemyImpl
     } // namespace
 
     // Used by UpdateNodes: per node, UpdateNode then GetNodeFlags. Flag bit 0 calls this
-    // CAlchemy's SubmitNode(node); otherwise the walk descends into the children. a carries
+    // CAlchemy's SubmitNode(node); otherwise the walk descends into the children. deltaBits carries
     // the frame time as float bits.
     // Retail: 0x06201810
-    void CAlchemy::WalkNodeChainFlagDispatch(void* a, IDAComponent* node)
+    void CAlchemy::WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node)
     {
         while (node != nullptr)
         {
             IDAComponent* next = CallGetNextSibling(node);
-            float dt = BitCast<float>(a);
+            float dt = BitCast<float>(deltaBits);
             AsFXNode(node)->UpdateNode(dt);
             unsigned long flag = 0;
             AsFXNode(node)->GetNodeFlags(&flag);
@@ -130,7 +130,7 @@ namespace AlchemyImpl
             {
                 IDAComponent* child = CallGetFirstChild(node);
                 if (child != nullptr)
-                    WalkNodeChainFlagDispatch(a, child);
+                    WalkNodeChainFlagDispatch(deltaBits, child);
             }
             node = next;
         }
@@ -323,49 +323,49 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062016c0
-    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* a, IDAComponent* b)
+    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* unused, IDAComponent* startNode)
     {
-        // The start node is b, or g_RootNode when b is null, and is dereferenced without a
-        // null test. Its world transform replaces s_NodeWalkXform and is not restored; the
-        // child loop is PropagateNodeChainTransform. The start node's own siblings are not
-        // visited.
-        IDAComponent* startNode = b;
-        if (startNode == nullptr)
-            startNode = g_RootNode;
+        // The start node is startNode, or g_RootNode when it is null, and is dereferenced
+        // without a null test. Its world transform replaces s_NodeWalkXform and is not
+        // restored; the child loop is PropagateNodeChainTransform. The start node's own
+        // siblings are not visited.
+        IDAComponent* start = startNode;
+        if (start == nullptr)
+            start = g_RootNode;
         static const float IDENTITY_XFORM12[12] = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f,
                                                    0.f, 0.f, 1.f, 0.f, 0.f, 0.f};
         std::memcpy(&s_NodeWalkXform, IDENTITY_XFORM12, sizeof(s_NodeWalkXform));
-        IGenericFx* const startFX = AsFXNode(startNode);
-        startFX->ComposeNodeTransform(a, &s_NodeWalkXform);
+        IGenericFx* const startFX = AsFXNode(start);
+        startFX->ComposeNodeTransform(unused, &s_NodeWalkXform);
         Transform* world = nullptr;
         startFX->GetNodeTransform(0, &world);
         s_NodeWalkXform = *world;
-        PropagateNodeChainTransform(startFX->GetFirstChild(), a);
+        PropagateNodeChainTransform(startFX->GetFirstChild(), unused);
         return GR_OK;
     }
 
     // Retail: 0x06201870
-    Genresult DACOM_API CAlchemy::UpdateNodes(void* a, IDAComponent* b)
+    Genresult DACOM_API CAlchemy::UpdateNodes(void* deltaBits, IDAComponent* startNode)
     {
-        // b (the root when null), then its descendants through WalkNodeChainFlagDispatch.
-        IDAComponent* startNode = b;
-        if (startNode == nullptr)
-            startNode = g_RootNode;
-        if (startNode == nullptr)
+        // startNode (the root when null), then its descendants through WalkNodeChainFlagDispatch.
+        IDAComponent* start = startNode;
+        if (start == nullptr)
+            start = g_RootNode;
+        if (start == nullptr)
             return GR_OK;
 
-        float dt = BitCast<float>(a);
-        AsFXNode(startNode)->UpdateNode(dt);
+        float dt = BitCast<float>(deltaBits);
+        AsFXNode(start)->UpdateNode(dt);
         unsigned long flag = 0;
-        AsFXNode(startNode)->GetNodeFlags(&flag);
+        AsFXNode(start)->GetNodeFlags(&flag);
         if ((flag & 1) != 0)
         {
-            SubmitNode(startNode);
+            SubmitNode(start);
             return GR_OK;
         }
-        IDAComponent* child = CallGetFirstChild(startNode);
+        IDAComponent* child = CallGetFirstChild(start);
         if (child != nullptr)
-            WalkNodeChainFlagDispatch(a, child);
+            WalkNodeChainFlagDispatch(deltaBits, child);
         return GR_OK;
     }
 
@@ -436,18 +436,18 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06201ed0
-    Genresult DACOM_API CAlchemy::AttachNodeFiltered(void* a, IDAComponent* b)
+    Genresult DACOM_API CAlchemy::AttachNodeFiltered(void* filterArgument, IDAComponent* child)
     {
         // Filter the parent before attaching the child.
         IDAComponent* filterResult = nullptr;
         if (g_FilterCallback != nullptr)
-            filterResult = g_FilterCallback(a, b);
+            filterResult = g_FilterCallback(filterArgument, child);
         // The original attaches to whatever the filter gave; with no callback (or one
         // answering null) the parent is null and LinkNodeTree dereferences it. Here the
         // attach fails then, as AttachNode fails for a child that already has a parent.
         if (filterResult == nullptr)
             return GR_GENERIC;
-        return AttachNode(filterResult, b);
+        return AttachNode(filterResult, child);
     }
 
     Genresult DACOM_API CAlchemy::DetachNode(IDAComponent* node)

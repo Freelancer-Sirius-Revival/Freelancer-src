@@ -36,17 +36,18 @@ namespace
     // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override;
         bool Slot01(unsigned a, unsigned b, unsigned c) override;
-        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override;
-        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override;
-        bool Slot04(unsigned a, unsigned b, unsigned c) override;
+        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override;
+        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+                           unsigned long packed) override;
+        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override;
         void Slot05() override;
         void Slot06(unsigned a) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
-        void Slot10() override;
+        void OnEntryAnnounced() override;
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
@@ -91,12 +92,13 @@ namespace
     // Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and GetKeyState(VK_CONTROL)
     // with their results dropped; true either way.
     // Retail: 0x0043d130
-    bool CMissionBriefing::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
+    bool CMissionBriefing::OnKeyMessage(unsigned a, unsigned message, unsigned wParam,
+                                        unsigned lParam)
     {
         (void)a;
         (void)message;
-        (void)b;
-        (void)c;
+        (void)wParam;
+        (void)lParam;
         if (!ChatIsInputOpen())
         {
             GetKeyState(VK_SHIFT);
@@ -105,7 +107,7 @@ namespace
         return true;
     }
 
-    // Slot01, OnMouseMove and Slot04 share one body in the original.
+    // Slot01, OnMouseMove and OnMouseWheel share one body in the original.
     // Retail: 0x0043d160
     bool CMissionBriefing::Slot01(unsigned a, unsigned b, unsigned c)
     {
@@ -115,39 +117,40 @@ namespace
         return true;
     }
 
-    bool CMissionBriefing::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
+    bool CMissionBriefing::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
     {
         (void)a;
-        (void)b;
+        (void)wParam;
         (void)packed;
         return true;
     }
 
-    bool CMissionBriefing::Slot04(unsigned a, unsigned b, unsigned c)
+    bool CMissionBriefing::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
     {
         (void)a;
-        (void)b;
-        (void)c;
+        (void)wParam;
+        (void)packed;
         return true;
     }
 
     // Retail: 0x0043d150
-    bool CMissionBriefing::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
+    bool CMissionBriefing::OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+                                         unsigned long packed)
     {
         (void)a;
         (void)message;
-        (void)b;
+        (void)wParam;
         (void)packed;
         return true;
     }
 
-    // Slot05 and Slot10 share one empty body in the original.
+    // Slot05 and OnEntryAnnounced share one empty body in the original.
     // Retail: 0x00401e90
     void CMissionBriefing::Slot05()
     {
     }
 
-    void CMissionBriefing::Slot10()
+    void CMissionBriefing::OnEntryAnnounced()
     {
     }
 

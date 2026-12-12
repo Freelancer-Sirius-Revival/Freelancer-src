@@ -192,22 +192,22 @@ Genresult DACOM_API CDirectX9::DestroyTexture(void* handle)
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::IsTexture(void* a)
+Genresult DACOM_API CDirectX9::IsTexture(void* handle)
 {
     const Genresult ready = NeedDeviceLifetime(
         "is_texture() called outside of device lifetime", 3232);
     if (ready != GR_OK)
         return ready;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(a);
+    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     if (wrapper == nullptr || wrapper->Texture == nullptr)
         return GR_GENERIC;
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
+Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, unsigned long* outInfo)
 {
-    void* handle = a;
-    unsigned long* out = (unsigned long*)(c);
+    void* handle = textureHandle;
+    unsigned long* out = (unsigned long*)(outInfo);
     if (m_Device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, 3244, "WARNING", "lock_texture() called outside of device lifetime");
@@ -248,9 +248,8 @@ Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
 }
 
 // Retail: 0x06d0e1af
-Genresult DACOM_API CDirectX9::UnlockTexture(void* a, int level)
+Genresult DACOM_API CDirectX9::UnlockTexture(void* handle, int level)
 {
-    void* handle = a;
     if (m_Device == nullptr)
     {
         // Reuses LockTexture's message verbatim.
@@ -348,7 +347,8 @@ Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*a*/, void* /*unusedA*
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
-                                                   const void* pixels, void* /*a*/, void* palette)
+                                                   const void* pixels, void* /*Unused*/,
+                                                   void* palette)
 {
     if (m_Device == nullptr)
     {

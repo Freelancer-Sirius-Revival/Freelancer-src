@@ -479,11 +479,12 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 }
 
 // Retail: 0x005340b0
-void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
-                                 void const* d)
+void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
+                                               void const* subObjID, CClientGameobj* other,
+                                               void const* otherSubObjID)
 {
-    // b is the hit sub-object id (its low word).
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    // subObjID is the hit sub-object id (its low word).
+    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
         CClientEquip* const wrapper = FindEquipFX(subObj);
@@ -494,29 +495,30 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
             (void)GetVelocity();
             (void)other->GetVelocity();
             (void)other->GetMass();
-            CliShieldEquipFXCollisionHit(wrapper, contact, other, d);
+            CliShieldEquipFXCollisionHit(wrapper, contact, other, otherSubObjID);
             return;
         }
     }
-    CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
+    CClientGameobj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
 // Retail: 0x00534190
-void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
+void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+                                       CClientGameobj* munition)
 {
-    // b is the hit sub-object id (its low word).
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    // subObjID is the hit sub-object id (its low word).
+    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
         // As in OnSurfaceCollisionHit.
         CClientEquip* const wrapper = FindEquipFX(subObj);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
-            CliShieldEquipFXMunitionHit(wrapper, a, munition);
+            CliShieldEquipFXMunitionHit(wrapper, contact, munition);
             return;
         }
     }
-    CClientGameobj::OnMunitionHit(a, b, munition);
+    CClientGameobj::OnMunitionHit(contact, subObjID, munition);
 }
 
 // Retail: 0x005356c0

@@ -236,14 +236,14 @@ void CHUDItem::Render(CSpaceCamera* camera, float deltaSeconds)
 }
 
 // Retail: 0x0053f330
-bool CHUDItem::Slot7(SpaceCommand* command)
+bool CHUDItem::FilterCommand(SpaceCommand* command)
 {
     (void)command;
     return false;
 }
 
 // Retail: 0x0053f330
-bool CHUDItem::Slot8(SpaceCommand* command)
+bool CHUDItem::HandleCommand(SpaceCommand* command)
 {
     (void)command;
     return false;
@@ -391,22 +391,22 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 }
 
 // Retail: 0x004c7820
-bool HUDElementListAnySlot7(SpaceCommand* command)
+bool HUDElementListFilterCommand(SpaceCommand* command)
 {
     for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
     {
-        if (item->Slot7(command))
+        if (item->FilterCommand(command))
             return true;
     }
     return false;
 }
 
 // Retail: 0x004c7860
-bool HUDElementListAnySlot8(SpaceCommand* command)
+bool HUDElementListHandleCommand(SpaceCommand* command)
 {
     for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
     {
-        if (item->Slot8(command))
+        if (item->HandleCommand(command))
             return true;
     }
     return false;
