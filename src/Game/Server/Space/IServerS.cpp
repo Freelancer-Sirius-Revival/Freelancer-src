@@ -30,6 +30,8 @@
 #include "../AntiCheat.h"
 #include "Common/Solar.h"
 #include "Common/RichText.h"
+#include "Common/ActionDB.h"
+#include "Common/DecompExtended.h"
 #include "Decomp/BitCast.h"
 #include <windows.h>
 #include <vector>
@@ -53,6 +55,41 @@ struct GroupPositionEntry {
     unsigned int RepVibe;    // +0x14 PlayerData::RepVibe
 };
 static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
+
+// PlayerLaunch places the server's copy of a launching ship where the owner's client starts the
+// launch ([Fixes] launch_copy_on_path); off, at the launch point.
+bool s_FixLaunchCopyOnPath = true;
+
+const DecompExtended::Key LAUNCH_FIX_KEYS[] = {
+    DecompExtended::Bool("Fixes", "launch_copy_on_path", &s_FixLaunchCopyOnPath, true,
+                         DecompExtended::SIDE_SERVER,
+                         "In multiplayer the client of a player who launches from a docking "
+                         "ring starts the ship 240 m behind the launch point and moves it out "
+                         "along the launch path. The original server places its copy of the ship "
+                         "at the launch point, and at the client's first position report the "
+                         "copy slides about 190 m backwards within a tenth of a second; other "
+                         "players see the ship appear at the launch point and jump back the same "
+                         "way. On, the server places its copy where the client starts the "
+                         "launch, and the ship moves out of the ring for everyone as it does for "
+                         "its pilot. Launches from stations and capital ships start at the launch "
+                         "point either way."),
+};
+
+DecompExtended::Registration s_LaunchFixKeysRegistration(LAUNCH_FIX_KEYS);
+
+// Where the owner's client has a ship that launches from the object launchObjID of sys when the
+// launch starts, for a ship placed at shipPos with orientation shipOrient (LaunchPathStart).
+// Without a launch object the client starts the ship at shipPos.
+Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector const& shipPos,
+                         Matrix const& shipOrient) {
+    if (launchObjID == 0)
+        return shipPos;
+    CSrvGameObject* const launchObj = sys->FindObject(launchObjID);
+    CEqObj const* const launchEq = (launchObj != nullptr) ? launchObj->Ceqobj() : nullptr;
+    if (launchEq == nullptr)
+        return shipPos;
+    return LaunchPathStart(*launchEq, shipPos, shipOrient);
+}
 
 } // namespace
 
@@ -286,6 +323,12 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
         ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
         g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
     }
+
+    // LAUNCH above carries the launch point. In multiplayer the server's copy starts where the
+    // owner's client starts the launch, so that the client's first position report continues
+    // from the copy's place ([Fixes] launch_copy_on_path).
+    if (s_FixLaunchCopyOnPath && !SinglePlayer())
+        req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
 
     // The zero velocities are stored again although the request already holds them.
     req.Velocity = {0.0f, 0.0f, 0.0f};

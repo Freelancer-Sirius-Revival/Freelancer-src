@@ -126,7 +126,7 @@ See the guide [Object lights and beam lights](architecture/object-lights-and-bea
 
 The decomp corrects defects of the original; [retail_bugs_fixed.md](retail_bugs_fixed.md) describes each fix. Most change nothing with the stock game data. Those that change what a player of the stock game sees or hears are named in the list at the top of that page. They are of two kinds:
 
-- Fixes with a key in `[Fixes]` of `decomp_extended.ini`: 17 of them are on by default and 5 off. `false` for a key gives the original's behaviour. The keys and their defaults are in the table of [retail_bugs_fixed.md](retail_bugs_fixed.md).
+- Fixes with a key in `[Fixes]` of `decomp_extended.ini`: 18 of them are on by default and 5 off. `false` for a key gives the original's behaviour. The keys and their defaults are in the table of [retail_bugs_fixed.md](retail_bugs_fixed.md).
 - Fixes without a key: they are always on, because the original's behaviour is a fault (a crash, a hang, memory damage) or an interface defect that no player would choose.
 
 ## Needed on current Windows

@@ -181,6 +181,7 @@
 {"Fixes", "turret_aim_wraparound"},
 {"Fixes", "population_sphere_per_system"},
 {"Fixes", "mission_zones_skip_exclusions"},
+{"Fixes", "launch_copy_on_path"},
 {"Fixes", "ammo_per_barrel"},
 {"Fixes", "near_objects_update_once"},
 {"FLServer", "legal_notice_ids"},

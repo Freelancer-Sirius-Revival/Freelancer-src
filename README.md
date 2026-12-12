@@ -104,7 +104,7 @@ or modder meets:
 
 `decomp_extended.ini` holds the decomp's own settings: values the original keeps in its code
 (distances, speeds, times, limits), the fixes of `[Fixes]`, and the display and interface
-options. It has 557 keys in 109 sections. The programs read it from the data folder and from
+options. It has 558 keys in 109 sections. The programs read it from the data folder and from
 beside the EXE; where both files set a key, the value beside the EXE counts, so a mod ships its
 values in `DATA` and a player overrides them in the program folder. A key that is not set keeps
 its default. `bin\decomp_extended.ini` is a template with every key commented out at its
