@@ -9,13 +9,19 @@
 
 #include "RichEditText.h"
 
+// Constants local to this file.
+namespace
+{
+	UINT const UTF16_CODE_PAGE = 1200;
+} // namespace
+
 // Retail: 0x00409800
 int GetRichEditText(HWND window, wchar_t* buf, int bufBytes)
 {
 	GETTEXTEX request;
 	request.cb = bufBytes;
 	request.flags = GT_DEFAULT;
-	request.codepage = 1200;
+	request.codepage = UTF16_CODE_PAGE;
 	request.lpDefaultChar = NULL;
 	request.lpUsedDefChar = NULL;
 	return (int)SendMessageA(window, EM_GETTEXTEX, (WPARAM)&request, (LPARAM)buf);
@@ -26,7 +32,7 @@ void SetRichEditText(HWND window, const wchar_t* text)
 {
 	SETTEXTEX request;
 	request.flags = ST_DEFAULT;
-	request.codepage = 1200;
+	request.codepage = UTF16_CODE_PAGE;
 	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }
 
@@ -37,7 +43,7 @@ void AppendRichEditText(HWND window, const wchar_t* text)
 	SendMessageA(window, EM_SETSEL, (WPARAM)length, (LPARAM)length);
 	SETTEXTEX request;
 	request.flags = ST_SELECTION;
-	request.codepage = 1200;
+	request.codepage = UTF16_CODE_PAGE;
 	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }
 

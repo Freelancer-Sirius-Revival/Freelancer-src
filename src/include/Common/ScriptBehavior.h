@@ -16,6 +16,10 @@
 // ScriptBehavior — serializable behavior description
 // ============================================================================
 
+// Capacities shared by the input description and the serialized behavior.
+constexpr int BEHAVIOR_ID_SLOTS = 32;
+constexpr int BEHAVIOR_SCRIPT_SLOTS = 32;
+
 // The values of DialogType (CharacterBehaviorDescription / ScriptBehavior); the client picks the
 // cursor `talk_<name>` of the same name (CCharacterObject::UpdateCursor).
 enum CharacterDialogType
@@ -54,7 +58,7 @@ struct CharacterBehaviorDescription
           IDArrayCount(0), ScriptCount(0), DialogType(0), OfferID(0), OfferKind(0),
           RtcID(0), Filter(0)
     {
-        for (int index = 0; index < 32; ++index)
+        for (int index = 0; index < BEHAVIOR_SCRIPT_SLOTS; ++index)
         {
             ScriptFiles[index] = nullptr;
             ScriptKinds[index] = 0;
@@ -74,11 +78,11 @@ struct CharacterBehaviorDescription
     unsigned RelocateLocationID;
     unsigned StartRoomLocationID;
     unsigned char BindSingleCharacter;
-    unsigned IDArray[32];
-    char const* StringArray[32];
+    unsigned IDArray[BEHAVIOR_ID_SLOTS];
+    char const* StringArray[BEHAVIOR_ID_SLOTS];
     int IDArrayCount;
-    char const* ScriptFiles[32];
-    unsigned ScriptKinds[32];
+    char const* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
+    unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];
     int ScriptCount;
     unsigned DialogType;
     unsigned OfferID;             // echoed by the client in IServer::MissionResponse
@@ -124,13 +128,13 @@ public:
     unsigned StartRoomLocationID;
     unsigned char BindSingleCharacter; // default 1
     // Two parallel arrays of 32 entries each, ids and strings; IDArrayCount entries are used.
-    unsigned IDArray[32];
-    char* StringArray[32];
+    unsigned IDArray[BEHAVIOR_ID_SLOTS];
+    char* StringArray[BEHAVIOR_ID_SLOTS];
     int IDArrayCount;
     // Second pair of parallel arrays: the script files and the ScriptEntryKind paired with
     // each; ScriptCount entries are used. Marshal and Unmarshal carry both.
-    char* ScriptFiles[32];
-    unsigned ScriptKinds[32];
+    char* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
+    unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];
     int ScriptCount;
     unsigned DialogType;
     unsigned OfferID;

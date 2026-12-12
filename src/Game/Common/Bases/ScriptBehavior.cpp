@@ -49,20 +49,20 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     RelocateLocationID = other.RelocateLocationID;
     StartRoomLocationID = other.StartRoomLocationID;
     BindSingleCharacter = other.BindSingleCharacter;
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
     {
         IDArray[i] = other.IDArray[i];
     }
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
     {
         StringArray[i] = other.StringArray[i];
     }
     IDArrayCount = other.IDArrayCount;
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
     {
         ScriptFiles[i] = other.ScriptFiles[i];
     }
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
     {
         ScriptKinds[i] = other.ScriptKinds[i];
     }
@@ -133,13 +133,13 @@ void ScriptBehavior::Clear()
     Autoplay = 0;
     RelocateLocationID = 0;
     StartRoomLocationID = 0;
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
     {
         IDArray[i] = 0;
         StringArray[i] = nullptr;
     }
     IDArrayCount = 0;
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
     {
         ScriptFiles[i] = nullptr;
         ScriptKinds[i] = 0;
@@ -164,7 +164,7 @@ void ScriptBehavior::Destroy()
     {
         MallocStrfree(&StringArray[i]);
     }
-    for (int i = 0; i < 32; ++i)
+    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
     {
         MallocStrfree(&ScriptFiles[i]);
     }
@@ -275,8 +275,8 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     // The original reads IDArrayCount entries into the 32-entry arrays and re-reads the bound
     // from the object each pass, so the 33rd string pointer lands on the count. Here at most 32
     // are read.
-    if (IDArrayCount > 32)
-        IDArrayCount = 32;
+    if (IDArrayCount > BEHAVIOR_ID_SLOTS)
+        IDArrayCount = BEHAVIOR_ID_SLOTS;
     for (int i = 0; i < IDArrayCount; ++i)
     {
         buf->GetVoid(&scratch, 4);
@@ -286,8 +286,8 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, 4);
     ScriptCount = (int)scratch;
     // The same for the second pair: in the original the 33rd kind lands on ScriptCount.
-    if (ScriptCount > 32)
-        ScriptCount = 32;
+    if (ScriptCount > BEHAVIOR_SCRIPT_SLOTS)
+        ScriptCount = BEHAVIOR_SCRIPT_SLOTS;
     for (int i = 0; i < ScriptCount; ++i)
     {
         ScriptFiles[i] = buf->GetString();

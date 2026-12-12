@@ -279,32 +279,36 @@ namespace
         return true;
     }
 
+    // Samples per angle in the polar grid.
+    int const SPHERE_GRID_SIDE = 16;
+    int const SPHERE_POINT_COUNT = SPHERE_GRID_SIDE * SPHERE_GRID_SIDE;
+
     // out[256] = center + *radius * the unit directions of a 16 x 16 polar grid (polar angle
     // i * pi/16, azimuth j * pi/8; entry j * 16 + i). The table is a function-local static
     // built once.
     // Retail: 0x06f61570
     void GetSpherePoints(Vector const* center, float const* radius, Vector* out)
     {
-        static Vector directions[256];
+        static Vector directions[SPHERE_POINT_COUNT];
         static bool directionsBuilt = false;
         if (!directionsBuilt)
         {
-            for (int polar = 0; polar < 16; ++polar)
+            for (int polar = 0; polar < SPHERE_GRID_SIDE; ++polar)
             {
                 double const polarAngle = polar * (double)0.19634954631328583f;
                 double const sinPolar = std::sin(polarAngle);
                 float const cosPolar = (float)std::cos(polarAngle);
-                for (int azimuth = 0; azimuth < 16; ++azimuth)
+                for (int azimuth = 0; azimuth < SPHERE_GRID_SIDE; ++azimuth)
                 {
                     double const azimuthAngle = azimuth * 0.39269909262657166;
-                    Vector& direction = directions[azimuth * 16 + polar];
+                    Vector& direction = directions[azimuth * SPHERE_GRID_SIDE + polar];
                     direction = {(float)(std::cos(azimuthAngle) * sinPolar),
                                  (float)(std::sin(azimuthAngle) * sinPolar), cosPolar};
                 }
             }
             directionsBuilt = true;
         }
-        for (int index = 0; index < 256; ++index)
+        for (int index = 0; index < SPHERE_POINT_COUNT; ++index)
         {
             double const r = *radius;
             // x is added unrounded; y and z are stored as floats first.
@@ -471,17 +475,17 @@ namespace
                               float cylinderHeight, Vector* outPosition, Vector* outFrom,
                               CSystemInfo* system)
     {
-        Vector points[256];
+        Vector points[SPHERE_POINT_COUNT];
         GetSpherePoints(&center, &radius, points);
         std::vector<std::pair<unsigned int, unsigned int>> candidates;
-        candidates.reserve(256);
+        candidates.reserve(SPHERE_POINT_COUNT);
         double const halfHeight = cylinderHeight * 0.5;
         double const maxHeight = lookFrom.y + halfHeight;
-        for (unsigned int polar = 0; polar < 16; ++polar)
+        for (unsigned int azimuth = 0; azimuth < SPHERE_GRID_SIDE; ++azimuth)
         {
-            for (unsigned int azimuth = 0; azimuth < 16; ++azimuth)
+            for (unsigned int polar = 0; polar < SPHERE_GRID_SIDE; ++polar)
             {
-                *outPosition = points[polar * 16 + azimuth];
+                *outPosition = points[azimuth * SPHERE_GRID_SIDE + polar];
                 bool fits = true;
                 if (s_SpawnHeightBand)
                 {
@@ -493,7 +497,7 @@ namespace
                 if (!TestExclusionSpheres(outPosition, insideSpheres, &TRUE_VALUE, &TRUE_VALUE))
                     fits = false;
                 if (TestExclusionSpheres(outPosition, outsideSpheres, &TRUE_VALUE, &FALSE_VALUE) && fits)
-                    candidates.push_back(std::make_pair(polar, azimuth));
+                    candidates.push_back(std::make_pair(azimuth, polar));
             }
         }
 
@@ -506,7 +510,8 @@ namespace
                     (double)(long long)(candidates.size() - 1) +
                 0.5);
             size_t const pick = (size_t)(int)scaled;
-            *outPosition = points[candidates[pick].first * 16 + candidates[pick].second];
+            *outPosition = points[candidates[pick].first * SPHERE_GRID_SIDE +
+                                  candidates[pick].second];
             candidates.erase(candidates.begin() + (std::ptrdiff_t)pick);
 
             bool zoneFailed = false;
