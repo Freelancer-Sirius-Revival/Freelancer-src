@@ -393,7 +393,6 @@ void CSrvMineDropper::Launch(Vector const& target)
     // The original leaves the guided-only target fields unset; here the record is
     // value-initialised.
     ServerLaunchRecord record = {};
-    record.EquipID = SUBOBJ_ID_NONE;
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     record.OwnerID = GetOwner()->GetID();
     record.Arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
@@ -471,7 +470,6 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
         return;
 
     ServerLaunchRecord record = {};
-    record.EquipID = SUBOBJ_ID_NONE;
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     record.OwnerID = GetOwner()->GetID();
     record.Arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
@@ -605,7 +603,6 @@ void CSrvGun::LaunchGuided(Vector const& target)
         return;
 
     ServerLaunchRecord record = {};
-    record.EquipID = SUBOBJ_ID_NONE;
     record.TargetID = 0;
     record.TargetSubID = SUBOBJ_ID_NONE;
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();

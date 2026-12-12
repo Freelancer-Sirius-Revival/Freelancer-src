@@ -114,8 +114,7 @@ void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint target
 // Retail: 0x06ed5940
 void CSolarNpc::DeleteReputationHandle()
 {
-    if (ReputationHandle != nullptr)
-        delete ReputationHandle;
+    delete ReputationHandle;
     ReputationHandle = nullptr;
 }
 

@@ -77,7 +77,7 @@ namespace
              it != base->Factions.end(); ++it)
         {
             if (!it->MissionTypes.empty())
-                items.insert(items.end(), 1, VendorFaction(it->Group, it->Weight));
+                items.push_back(VendorFaction(it->Group, it->Weight));
         }
 
         // FEELING_FRIENDLY and FEELING_NEUTRAL keep the candidate; anything else is erased in

@@ -343,16 +343,13 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         // The inverse of the object's frame: rotation transposed, translation -(M^T * P).
         Transform const& objectFrame = GetTransform();
         Matrix const& rotation = objectFrame.rotation;
-        Vector objectPos;
-        objectPos = objectFrame.translation;
+        Vector objectPos = objectFrame.translation;
         Vector rotated;
         ShipTransposeRotate(rotated, rotation, objectPos);
         Transform inverse;
-        int row = 0;
-        for (row = 0; row < 3; ++row)
+        for (int row = 0; row < 3; ++row)
         {
-            int col = 0;
-            for (col = 0; col < 3; ++col)
+            for (int col = 0; col < 3; ++col)
                 inverse.rotation.e[row][col] = rotation.e[col][row];
         }
         inverse.translation.x = -rotated.x;

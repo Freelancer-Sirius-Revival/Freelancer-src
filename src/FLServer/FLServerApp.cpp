@@ -311,10 +311,7 @@ namespace
     				case IGunConnection::STATUS_DISCONNECTED:
     					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTION_LOST);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-    					if (wrapper != NULL)
-    					{
-    						delete wrapper;
-    					}
+    					delete wrapper;
     					g_App->SetGunWrapper(NULL);
     					break;
     				case IGunConnection::STATUS_CONNECTED:
@@ -333,10 +330,7 @@ namespace
     			// A connection is dropped and re-made after 13 hours (46800 s).
     			if (status == IGunConnection::STATUS_CONNECTED && timeGetTime() / 1000 - connectTime > 46800)
     			{
-    				if (wrapper != NULL)
-    				{
-    					delete wrapper;
-    				}
+    				delete wrapper;
     				g_App->SetGunWrapper(NULL);
     			}
     		}
@@ -663,16 +657,13 @@ bool CFLServerApp::BeginShutdown()
 				for (;;)
 				{
 					MSG msg;
-					if (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
+					while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
 					{
-						do
+						if (!PumpMessage())
 						{
-							if (!PumpMessage())
-							{
-								TerminateThread(g_ServerThread, 0);
-								break;
-							}
-						} while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE));
+							TerminateThread(g_ServerThread, 0);
+							break;
+						}
 					}
 					if (--tries == 0)
 					{
@@ -727,10 +718,7 @@ bool CFLServerApp::PollShutdownThread()
 	{
 		return false;
 	}
-	if (m_ShutdownThread != NULL)
-	{
-		delete m_ShutdownThread;
-	}
+	delete m_ShutdownThread;
 	m_ShutdownThread = NULL;
 	m_ShuttingDown = false;
 	return true;
@@ -752,10 +740,7 @@ bool CFLServerApp::PollStartupThread()
 			return false;
 		}
 		started = exitCode == 1;
-		if (m_StartupThread != NULL)
-		{
-			delete m_StartupThread;
-		}
+		delete m_StartupThread;
 		m_StartupThread = NULL;
 		DoWaitCursor(-1);
 		m_StartupPending = false;

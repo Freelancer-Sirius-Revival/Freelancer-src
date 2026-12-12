@@ -454,8 +454,7 @@ namespace AlchemyImpl
         pool->Items = ::operator new(itemBytes);
         const unsigned long linkBytes = count * sizeof(PoolLink);
         pool->FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
-        unsigned long index = 0;
-        for (index = 0; index < pool->Capacity; ++index)
+        for (unsigned long index = 0; index < pool->Capacity; ++index)
             AppendPoolNode(&pool->FreeHead, &pool->FreeTail, &pool->FreeNodes[index]);
     }
 

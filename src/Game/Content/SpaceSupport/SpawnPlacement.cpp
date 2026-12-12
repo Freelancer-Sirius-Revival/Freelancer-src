@@ -1222,9 +1222,8 @@ namespace
         double const rightZ = y0 - forward.x;
         float const invRight = (float)(
             1.0 / std::sqrt((rightX * rightX + rightY * rightY) + rightZ * rightZ));
-        Vector right;
-        right = {(float)(rightX * invRight), (float)(rightY * invRight),
-                 (float)(rightZ * invRight)};
+        Vector right = {(float)(rightX * invRight), (float)(rightY * invRight),
+                        (float)(rightZ * invRight)};
         Vector upRaw;
         Matrix const orientation = BuildColumnMatrix(right, forward, &upRaw);
         SetBlocksOrientation(blocks, orientation);
@@ -1521,8 +1520,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Pointer);
     bool const wander = desc->Type == GUIDE_TYPE_WANDER;
     // The original zeroes it per pick.
-    Vector origin;
-    origin = {0.0f, 0.0f, 0.0f};
+    Vector origin = {0.0f, 0.0f, 0.0f};
 
     if (plan->Kind == SPAWN_PLAN_DOCK)
     {

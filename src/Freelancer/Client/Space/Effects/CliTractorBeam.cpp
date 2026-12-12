@@ -195,8 +195,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
             // The spread excess / radius * 0.8 pi.
             float const spread = (float)((double)excess / radius *
                                                     SPARK_SPREAD_SCALE);
-            Vector lookDir;
-            lookDir = {toLoot[0], toLoot[1], toLoot[2]};
+            Vector lookDir = {toLoot[0], toLoot[1], toLoot[2]};
             Matrix const look = LookMatrixYup(lookDir);
             Matrix lookMatrix;
             for (int row = 0; row < 3; ++row)

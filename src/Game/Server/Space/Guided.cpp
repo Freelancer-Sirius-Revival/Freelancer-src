@@ -32,8 +32,7 @@ namespace
     {
         Vector tmp;
         Server_MathEngine()->TransformMatrix(tmp, m, v);
-        Vector out;
-        out = tmp;
+        Vector out = tmp;
         return out;
     }
 } // namespace
@@ -187,8 +186,7 @@ bool CSrvGuided::Update(float dt)
     // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass; otherwise, or
     // when that fails, the target's centre of mass. The original leaves the position unset
     // if the re-read finds no target (ruled out above); here it starts at zero.
-    Vector targetPos;
-    targetPos = {0.0f, 0.0f, 0.0f};
+    Vector targetPos = {0.0f, 0.0f, 0.0f};
     IObjRW* const posTarget = Cguided()->GetTarget();
     if (posTarget != nullptr)
     {
@@ -210,8 +208,7 @@ bool CSrvGuided::Update(float dt)
     if (Cguided()->SeekerCanSee(targetPos))
     {
         // Same shape for velocity: sub-object velocity, else the target's.
-        Vector targetVel;
-        targetVel = {0.0f, 0.0f, 0.0f};
+        Vector targetVel = {0.0f, 0.0f, 0.0f};
         IObjRW* const velTarget = Cguided()->GetTarget();
         if (velTarget != nullptr)
         {
@@ -378,8 +375,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 
     // The transform is fetched again, as in the original.
     Transform const& xform2 = GetTransform();
-    Vector forward;
-    forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
+    Vector forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
 
     Vector wanted;
     wanted.z = (float)((double)forward.z * (double)speed);

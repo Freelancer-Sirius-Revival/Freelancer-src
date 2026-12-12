@@ -74,11 +74,9 @@ namespace
         negated.x = -rotated.x;
         negated.y = -rotated.y;
         negated.z = -rotated.z;
-        int row = 0;
-        for (row = 0; row < 3; ++row)
+        for (int row = 0; row < 3; ++row)
         {
-            int col = 0;
-            for (col = 0; col < 3; ++col)
+            for (int col = 0; col < 3; ++col)
                 out.rotation.e[row][col] = r.e[col][row];
         }
         out.translation = negated;
@@ -284,11 +282,9 @@ CObjectShip::CObjectShip(CRoomRuntime* inOwner, ObjectShipDesc const& desc)
 // Retail: 0x00446fb0
 CObjectShip::~CObjectShip()
 {
-    if (m_Equipment != nullptr)
-        delete m_Equipment;
+    delete m_Equipment;
     MallocStrfree(&m_LaunchScript);
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     delete[] m_EngineFX;
     delete[] m_LoopSounds;
@@ -333,8 +329,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
 void CObjectShip::RebuildModel()
 {
     s_GFObjectShip = this;
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     delete[] m_EngineFX;
     delete[] m_LoopSounds;
@@ -388,8 +383,7 @@ void CObjectShip::BuildHardpointArrays()
     m_LoopSounds = new ObjectShipEngineSound[hpCount];
     m_RumbleSounds = new ObjectShipEngineSound[hpCount];
     // GetInstance is called once per array.
-    int index = 0;
-    for (index = 0; index < hpCount; ++index)
+    for (int index = 0; index < hpCount; ++index)
     {
         m_LoopSounds[index].Instance =
             m_Visuals.GetSummary()->GetInstance(index);
@@ -407,8 +401,7 @@ void CObjectShip::Update(double deltaSeconds)
         return;
 
     float const delta = deltaSeconds;
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         // A bound sound follows its instance.
         ObjectShipEngineSound& loop = m_LoopSounds[index];
@@ -484,8 +477,7 @@ void CObjectShip::DrawEffects(ICamera* camera)
         return;
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return;
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_EngineFX[index].Particles.Draw(camera);
 }
 
@@ -508,8 +500,7 @@ void CObjectShip::StartEngineEffects()
     int const nozzles = m_Ship->NumExhaustNozzles;
     CacheString hpName;
     hpName.Clear();
-    int number = 0;
-    for (number = 1; number <= nozzles; ++number)
+    for (int number = 1; number <= nozzles; ++number)
     {
         FormatHardpointName(&hpName, "HpEngine0%d", number);
         int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
@@ -525,8 +516,7 @@ void CObjectShip::StartEngineEffects()
 // Retail: 0x00447f00
 void CObjectShip::StopEngineEffects()
 {
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         ObjectShipEngineFX& fx = m_EngineFX[index];
         if (fx.Particles.GetEffect() != nullptr)
@@ -555,8 +545,7 @@ void CObjectShip::StartEngineSound()
         int const nozzles = m_Ship->NumExhaustNozzles;
         CacheString hpName;
         hpName.Clear();
-        int number = 0;
-        for (number = 1; number <= nozzles; ++number)
+        for (int number = 1; number <= nozzles; ++number)
         {
             FormatHardpointName(&hpName, "HpEngine0%d", number);
             int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
@@ -604,8 +593,7 @@ void CObjectShip::StartEngineSound()
 // Retail: 0x004481b0
 void CObjectShip::StopEngineSound()
 {
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         if (m_LoopSounds[index].Source != nullptr)
             m_LoopSounds[index].Source->SetLooping(0);
@@ -617,8 +605,7 @@ void CObjectShip::StopEngineSound()
 // Retail: 0x00448210
 void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 {
-    int index = 0;
-    for (index = 0; index < m_Visuals.GetCount(); ++index)
+    for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         if (m_LoopSounds[index].Source != nullptr)
             m_LoopSounds[index].Source->SetAttenuation(attenuation);
@@ -630,8 +617,7 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 // Retail: 0x00448540
 void CObjectShip::SetEquipment(EquipDescList const* list)
 {
-    if (m_Equipment != nullptr)
-        delete m_Equipment;
+    delete m_Equipment;
     m_Equipment = new EquipDescList();
     *m_Equipment = *list;
 }
@@ -856,8 +842,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     {
         if (!(it->Health == 0.0f))
             continue;
-        int partIndex = 0;
-        for (partIndex = 0; partIndex < partCount; ++partIndex)
+        for (int partIndex = 0; partIndex < partCount; ++partIndex)
         {
             const InstanceIndex part = parts[partIndex];
             NameKey nameOut;

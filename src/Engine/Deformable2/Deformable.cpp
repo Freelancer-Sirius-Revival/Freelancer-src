@@ -1404,10 +1404,7 @@ unsigned long DACOM_API CDeformableInner::Release()
         return m_RefCount;
     m_RefCount = 1;
     CDeformableObject* object = m_Owner;
-    if (object != nullptr)
-    {
-        delete object;
-    }
+    delete object;
     return 0;
 }
 

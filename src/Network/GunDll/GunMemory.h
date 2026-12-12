@@ -145,6 +145,5 @@ void GunSharedPool<elementSize>::Release()
     GunPool* const oldPool = static_cast<GunPool*>(
         InterlockedExchangePointer(reinterpret_cast<void* volatile*>(&s_Pool), nullptr));
     s_Ready = false;
-    if (oldPool != nullptr)
-        delete oldPool;
+    delete oldPool;
 }

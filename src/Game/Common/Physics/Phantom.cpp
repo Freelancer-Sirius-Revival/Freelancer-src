@@ -64,8 +64,7 @@ PhySys::CPhantom::~CPhantom()
         PhySys_DeleteBody(Body);
     if (Surface != nullptr)
         ivp_free_aligned(Surface);
-    if (SurfaceManager != nullptr)
-        delete SurfaceManager;
+    delete SurfaceManager;
 }
 
 // An object entered the phantom: with a listener and a client object (client_data), the

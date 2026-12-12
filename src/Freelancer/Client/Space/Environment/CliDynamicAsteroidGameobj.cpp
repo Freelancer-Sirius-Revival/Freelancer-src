@@ -386,59 +386,56 @@ void CliDynamicAsteroid::Destroy()
 // Retail: 0x00525800
 void CliDynamicAsteroid::ParseINI(INIReader& reader)
 {
-    if (reader.ReadValue())
+    while (reader.ReadValue())
     {
-        do
+        if (reader.IsValue("asteroid"))
         {
-            if (reader.IsValue("asteroid"))
+            char const* const name = reader.GetValueString(0);
+            IDString id;
+            id.ID = CreateID(name);
+            m_Arch = Archetype::GetDynamicAsteroid(Archetype::GetDynamicAsteroidID(id));
+            if (m_Arch == nullptr)
             {
-                char const* const name = reader.GetValueString(0);
-                IDString id;
-                id.ID = CreateID(name);
-                m_Arch = Archetype::GetDynamicAsteroid(Archetype::GetDynamicAsteroidID(id));
-                if (m_Arch == nullptr)
-                {
-                    g_Fdump(FDUMP_WARNING,
-                          "%s(%d) : *** WARNING: dynamic asteroid archetype (%s) not found",
-                          CLI_ASTEROID_SOURCE_FILE, 0x8cb, name);
-                }
-                if (m_Arch != nullptr)
-                {
-                    m_Arch->Load();
-                    if (m_Arch->Companion != nullptr)
-                        m_Arch->Companion->Load(0);
-                }
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: dynamic asteroid archetype (%s) not found",
+                      CLI_ASTEROID_SOURCE_FILE, 0x8cb, name);
             }
-            else if (reader.IsValue("count"))
+            if (m_Arch != nullptr)
             {
-                m_CountINI = (int)reader.GetValueFloat(0);
+                m_Arch->Load();
+                if (m_Arch->Companion != nullptr)
+                    m_Arch->Companion->Load(0);
             }
-            else if (reader.IsValue("placement_radius"))
-            {
-                // 0.7 is a double.
-                float const radius = reader.GetValueFloat(0);
-                m_PlacementRadius = radius;
-                m_PlacementRadiusInner = (float)(radius * 0.7);
-            }
-            else if (reader.IsValue("max_velocity"))
-            {
-                m_MaxVelocity = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("max_angular_velocity"))
-            {
-                m_MaxAngularVelocity = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("color_shift"))
-            {
-                // All three read, then stored.
-                float const r = reader.GetValueFloat(0);
-                float const g = reader.GetValueFloat(1);
-                float const b = reader.GetValueFloat(2);
-                m_ColorShift0 = r;
-                m_ColorShift1 = g;
-                m_ColorShift2 = b;
-            }
-        } while (reader.ReadValue());
+        }
+        else if (reader.IsValue("count"))
+        {
+            m_CountINI = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("placement_radius"))
+        {
+            // 0.7 is a double.
+            float const radius = reader.GetValueFloat(0);
+            m_PlacementRadius = radius;
+            m_PlacementRadiusInner = (float)(radius * 0.7);
+        }
+        else if (reader.IsValue("max_velocity"))
+        {
+            m_MaxVelocity = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("max_angular_velocity"))
+        {
+            m_MaxAngularVelocity = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("color_shift"))
+        {
+            // All three read, then stored.
+            float const r = reader.GetValueFloat(0);
+            float const g = reader.GetValueFloat(1);
+            float const b = reader.GetValueFloat(2);
+            m_ColorShift0 = r;
+            m_ColorShift1 = g;
+            m_ColorShift2 = b;
+        }
     }
 
     ReleaseSlots();
@@ -524,7 +521,6 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     CDynamicAsteroid* const dynamic =
         ObjectCast<CDynamicAsteroid>(obj, CObject::CLASS_DYNAMIC_ASTEROID);
     CDynamicAsteroid::CreateParms parms;
-    parms.SystemID = 0;
     parms.Velocity = {0.0f, 0.0f, 0.0f};
     parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
     parms.SystemID = StarSysGetActiveSystemID();
@@ -794,8 +790,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         material.Ambient.b = material.Diffuse.b;
     }
 
-    Transform view;
-    view = *camera->GetViewTransform();
+    Transform view = *camera->GetViewTransform();
 
     for (int index = 0; index < m_SlotCount; ++index)
     {
@@ -814,8 +809,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
 
         // PIPELINE_STATE_VIEWSPACE_LIGHTS set -> the combined modelview; otherwise world and
         // view apart.
-        Transform world;
-        world = m_SlotPtrs[index]->GetTransform();
+        Transform world = m_SlotPtrs[index]->GetTransform();
         int modelviewFlag = 1;
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &modelviewFlag);
         if (modelviewFlag != 0)

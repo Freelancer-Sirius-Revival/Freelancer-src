@@ -192,8 +192,7 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
         }
     }
     delete newList;
-    if (modList != nullptr)
-        delete modList;
+    delete modList;
     return E_OUTOFMEMORY;
 }
 
@@ -291,8 +290,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         }
     }
     delete items;
-    if (session != nullptr)
-        delete session;
+    delete session;
     return result;
 }
 
@@ -485,8 +483,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
                     result = SendGunMessage(&message);
                 if (result >= 0)
                 {
-                    if (m_LastSentItems != nullptr)
-                        delete m_LastSentItems;
+                    delete m_LastSentItems;
                     m_LastSentItems = snapshot;
                     snapshot = nullptr;
                     m_HostDataDirty = 0;
@@ -498,8 +495,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
     {
         FreeLastSentHostData();
     }
-    if (snapshot != nullptr)
-        delete snapshot;
+    delete snapshot;
     if (data != nullptr)
     {
         data->Free();

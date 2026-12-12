@@ -45,8 +45,7 @@ GFLightWrapper* GFLightRegistryGet(int index)
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 {
     // Part of the CThornLight constructor in the original: the first null slot.
-    int index = 0;
-    for (index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
+    for (int index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
         if (s_GFLightRegistry[index] == nullptr)
         {
@@ -162,15 +161,14 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* inOutCount)
 {
-    int index = 0;
-    for (index = 0; index < *inOutCount; ++index)
+    for (int index = 0; index < *inOutCount; ++index)
     {
         outLights[index] = nullptr;
         outScores[index] = 0.0f;
     }
     *inOutCount = 0;
 
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         GFLightWrapper* wrapper = list[index];
         if (wrapper == nullptr)
@@ -192,8 +190,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         int slot = 0;
         while (slot < used && score < outScores[slot])
             ++slot;
-        int move = 0;
-        for (move = used; move > slot; --move)
+        for (int move = used; move > slot; --move)
         {
             outLights[move] = outLights[move - 1];
             outScores[move] = outScores[move - 1];
@@ -253,8 +250,7 @@ void CThornLight::PushLightOrientation()
     Vector rotated;
     ThornLightMath()->TransformMatrix(rotated, m_Orient,
                                       m_Direction);
-    Vector look;
-    look = rotated;
+    Vector look = rotated;
     Matrix const lookOrient = LookMatrixYup(look);
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)

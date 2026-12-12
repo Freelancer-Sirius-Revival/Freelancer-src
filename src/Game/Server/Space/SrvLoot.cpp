@@ -367,19 +367,17 @@ void CSrvLoot::SplitStack()
         int const spinRollA = rand();
         float const spinA = (float)(
             (double)spinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
-        Vector spinX;
-        spinX = {(float)((double)rot.e[0][0] * (double)spinA),
-                 (float)((double)rot.e[1][0] * (double)spinA),
-                 (float)((double)rot.e[2][0] * (double)spinA)};
+        Vector spinX = {(float)((double)rot.e[0][0] * (double)spinA),
+                        (float)((double)rot.e[1][0] * (double)spinA),
+                        (float)((double)rot.e[2][0] * (double)spinA)};
 
         // The same about the third column.
         int const spinRollB = rand();
         float const spinB = (float)(
             (double)spinRollB * (1.0 / 32768.0) * 0.8 - 0.4);
-        Vector spinZ;
-        spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
-                 (float)((double)rot.e[1][2] * (double)spinB),
-                 (float)((double)rot.e[2][2] * (double)spinB)};
+        Vector spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
+                        (float)((double)rot.e[1][2] * (double)spinB),
+                        (float)((double)rot.e[2][2] * (double)spinB)};
 
         record.AngularVelocity.x =
             (float)((double)spinX.x + (double)spinZ.x);

@@ -75,7 +75,7 @@ ServerControl::ServerControl()
 	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
 	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
 
-	LogCategories.insert(LogCategories.end(), 1, 0x10000);
+	LogCategories.push_back(0x10000);
 
 	memset(&AppGUID, 0, sizeof(AppGUID));
 }
@@ -86,10 +86,7 @@ ServerControl::~ServerControl()
 	if (!LogOpen)
 		return;
 
-	if (LogFile != nullptr)
-	{
-		delete LogFile;
-	}
+	delete LogFile;
 	LogFile = nullptr;
 	LogOpen = false;
 }
@@ -161,10 +158,7 @@ bool ServerControl::OpenLog(const char* fileName)
 {
 	if (LogOpen)
 	{
-		if (LogFile != nullptr)
-		{
-			delete LogFile;
-		}
+		delete LogFile;
 		LogFile = nullptr;
 		LogOpen = false;
 	}
@@ -184,10 +178,7 @@ bool ServerControl::CloseLog()
 	{
 		return false;
 	}
-	if (LogFile != nullptr)
-	{
-		delete LogFile;
-	}
+	delete LogFile;
 	LogFile = nullptr;
 	LogOpen = false;
 	return true;
@@ -208,7 +199,7 @@ bool ServerControl::WriteLog(const char* data, int count)
 // Retail: 0x00401d40
 bool ServerControl::AddLogCategory(int category)
 {
-	LogCategories.insert(LogCategories.end(), 1, category);
+	LogCategories.push_back(category);
 	return true;
 }
 

@@ -506,8 +506,7 @@ namespace AlchemyImpl
                 }
                 else
                 {
-                    Transform m;
-                    m = *mesh->GetTransform();
+                    Transform m = *mesh->GetTransform();
                     Vector worldPos;
                     math->TransformXform(worldPos,
                                          *world,

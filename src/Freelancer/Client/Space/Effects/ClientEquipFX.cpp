@@ -1325,8 +1325,7 @@ namespace
             // The inverse of the host's transform: rotation transposed, position -(M^T * P).
             Transform const& hostFrame = m_Host->GetTransform();
             Matrix const& hostRotation = hostFrame.rotation;
-            Vector hostPos;
-            hostPos = hostFrame.translation;
+            Vector hostPos = hostFrame.translation;
             Vector rotated;
             ShipTransposeRotate(rotated, hostRotation, hostPos);
             Transform inverse;

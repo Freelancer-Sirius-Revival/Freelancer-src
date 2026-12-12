@@ -135,8 +135,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     }
 
     DeformPartDesc entries[4];
-    int index = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         entries[index].LODCount = 0;
         entries[index].LODs = nullptr;
@@ -151,14 +150,13 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     DeformLODDesc lodSlots[4][16];
     char paths[4][0x400];
     int count = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
             continue;
         strcpy(paths[count], GetFullFilename(part->Mesh.c_str()));
-        int lod = 0;
-        for (lod = 0; lod < 16; ++lod)
+        for (int lod = 0; lod < 16; ++lod)
         {
             lodSlots[count][lod].FileSystem = nullptr;
             lodSlots[count][lod].Name = nullptr;
@@ -179,7 +177,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 
     // A material-library reference per bodypart mesh while the body loads.
     Archetype::CliMaterialEntry* materials[4];
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -192,7 +190,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
     RefreshLoadingProgress();
 
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -205,7 +203,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     // LOD's switch distance (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)); the
     // last one is the table's distance at 0. A part without a mesh gets 0 and no table.
     int entryIndex = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -216,8 +214,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         }
         int const lodCount = entries[entryIndex].LODCount;
         Counts[index] = lodCount;
-        int lod = 0;
-        for (lod = 0; lod < lodCount; ++lod)
+        for (int lod = 0; lod < lodCount; ++lod)
         {
             DetailSwitchTable* const detailSwitchTable = part->SwitchTable;
             float const fraction = (float)(
@@ -270,8 +267,7 @@ CCharacterHotspot::~CCharacterHotspot()
 void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
 {
     const Vector* const where = DALib::g_Engine->GetInstancePosition(m_Character->GetEngineInstance());
-    Vector center;
-    center = *where;
+    Vector center = *where;
 
     float screenX = 0.0f;
     float screenY = 0.0f;
@@ -332,8 +328,7 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     : CRoomObject(inOwner)
 {
     m_LOD.Instance = nullptr;
-    int index = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         m_LOD.Counts[index] = 0;
         m_LOD.Tables[index] = nullptr;
@@ -341,9 +336,9 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     m_Hotspot = nullptr;
     m_Role = CHARACTER_ROLE_NONE;
     m_Placement = nullptr;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
         m_LODIDs[index] = -1;
-    for (index = 0; index < MAX_ACCESSORIES; ++index)
+    for (int index = 0; index < MAX_ACCESSORIES; ++index)
     {
         m_AccessoryInstances[index] = -1;
         m_AccessoryHardpoints[index].Clear();
@@ -464,8 +459,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         {
             m_LOD.Counts[index] = s_SharedCharacterLOD.Counts[index];
             m_LOD.Tables[index] = s_SharedCharacterLOD.Tables[index];
-            int lod16 = 0;
-            for (lod16 = 0; lod16 < 16; ++lod16)
+            for (int lod16 = 0; lod16 < 16; ++lod16)
                 m_LOD.SwitchObject[index][lod16] = s_SharedCharacterLOD.SwitchObject[index][lod16];
         }
     }
@@ -627,10 +621,8 @@ void CCharacterObject::Update(double deltaSeconds)
     }
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
-    Vector pos;
-    pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
-    Matrix orient;
-    orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
+    Vector pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
+    Matrix orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
     if (m_HasLastPose == 0 || memcmp(&m_LastPos, &pos, sizeof(pos)) != 0 ||
         memcmp(&m_LastOrient, &orient, sizeof(orient)) != 0)
     {
@@ -674,8 +666,7 @@ void CCharacterObject::Update(double deltaSeconds)
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
                            (float)(m_Hotspot->ScreenRect.Top + -0x1e));
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation;
+    Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
 
@@ -723,8 +714,7 @@ void CCharacterObject::PickLods(ICamera* camera)
     // 100% switch distance, one LOD coarser, or past the last: the first part keeps its last LOD,
     // the others none. The picks are packed.
     int written = 0;
-    int part = 0;
-    for (part = 0; part < 4; ++part)
+    for (int part = 0; part < 4; ++part)
     {
         int const count = m_LOD.Counts[part];
         if (count <= 0)
@@ -1224,8 +1214,7 @@ void ReleaseSharedCharacterLOD()
     if (s_SharedCharacterLOD.Instance != nullptr)
         DALib::g_Deform->Destroy(s_SharedCharacterLOD.Instance);
     s_SharedCharacterLOD.Instance = nullptr;
-    int index = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         s_SharedCharacterLOD.Counts[index] = 0;
         s_SharedCharacterLOD.Tables[index] = nullptr;
@@ -1338,8 +1327,7 @@ void PlacePlayerAtSetpoint(char const* setpointName)
 
     // The setpoint vector's size is re-read every pass.
     SetpointInfo const* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < room->Setpoints.size(); ++index)
+    for (size_t index = 0; index < room->Setpoints.size(); ++index)
     {
         SetpointInfo const* const setpoint = room->Setpoints[index];
         if (_stricmp(setpoint->Name, setpointName) == 0) // DACOM stricmp

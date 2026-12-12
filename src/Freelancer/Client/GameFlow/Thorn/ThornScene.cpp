@@ -173,8 +173,7 @@ void GFFogApply()
 CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc)
 {
-    int index = 0;
-    for (index = 0; index < 3; ++index)
+    for (int index = 0; index < 3; ++index)
         m_Ambient[index] = (int)desc->SceneBlob[index];
 }
 

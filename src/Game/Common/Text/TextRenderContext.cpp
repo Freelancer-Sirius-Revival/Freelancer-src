@@ -982,10 +982,7 @@ CTextRenderContext::CTextImage* CDeviceTRC::CreateImage(const char* const filena
 // Retail: 0x063285f0
 void CDeviceTRC::DestroyImage(CTextImage* img)
 {
-    if (img != nullptr)
-    {
-        delete img;
-    }
+    delete img;
 }
 
 void CDeviceTRC::BindToDc(HDC inDC)

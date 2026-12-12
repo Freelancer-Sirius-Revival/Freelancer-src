@@ -643,8 +643,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
         // difference; a failed GetHardpoint writes nothing and leaves the previous difference
         // in it. Before the first call the original holds whatever was there; here it starts
         // at zero.
-        Vector work;
-        work = {0.0f, 0.0f, 0.0f};
+        Vector work = {0.0f, 0.0f, 0.0f};
         for (std::list<int>::iterator it = candidates.begin(); it != candidates.end(); ++it)
         {
             pub::SpaceObj::GetTerminalInfo(*dockTargetID, *it, info);
@@ -727,12 +726,10 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     Transform hardpointXform;
     hardpointXform.rotation = hardpointOrientation;
     hardpointXform.translation = hardpoint;
-    Vector back;
-    back = {0.0f, 0.0f, -5000.0f};
+    Vector back = {0.0f, 0.0f, -5000.0f};
     Vector farPoint;
     ContentMathEngine()->TransformXform(farPoint, hardpointXform, back);
-    Vector farObject;
-    farObject = farPoint;
+    Vector farObject = farPoint;
 
     double toFarSquare = DistanceSquared(shipPosition, farObject);
     float toFarStored = (float)toFarSquare;

@@ -2500,8 +2500,7 @@ bool CActSetOrient::Execute()
         return true;
     Matrix rotation;
     ContentMathEngine()->QuaternionToMatrix(rotation, m_Orientation);
-    Matrix newOrientation;
-    newOrientation = rotation;
+    Matrix newOrientation = rotation;
     unsigned int const systemID = system->GetSystemID();
     RelocateShip(&objectID, &systemID, &position, &newOrientation);
     return true;
@@ -2585,8 +2584,7 @@ bool CActRelocateForm::Execute()
     for (; it != members.end(); ++it)
     {
         CContentShipBase* const member = *it;
-        Vector slotPosition;
-        slotPosition = {0.0f, 0.0f, 0.0f};
+        Vector slotPosition = {0.0f, 0.0f, 0.0f};
         Matrix slotOrientation;
         memset(&slotOrientation, 0, sizeof(slotOrientation));
         formation->GetSlotTransform(member->GetFormationSlot(), &slotPosition, &slotOrientation);
@@ -2594,10 +2592,8 @@ bool CActRelocateForm::Execute()
         ContentMathEngine()->TransformXform(worldPosition, m_Placement, slotPosition);
         Matrix worldRotation;
         ContentMathEngine()->MulMatrix(worldRotation, m_Placement.rotation, slotOrientation);
-        Vector position;
-        position = worldPosition;
-        Matrix orientation;
-        orientation = worldRotation;
+        Vector position = worldPosition;
+        Matrix orientation = worldRotation;
         unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
         unsigned int const shipID = member->SpaceObjID;
         RelocateShip(&shipID, &systemID, &position, &orientation);
@@ -2630,10 +2626,8 @@ bool CActRelocateShip::Execute()
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
-    Vector position;
-    position = m_Placement.translation;
-    Matrix orientation;
-    orientation = m_Placement.rotation;
+    Vector position = m_Placement.translation;
+    Matrix orientation = m_Placement.rotation;
     RelocateShip(&objectID, &systemID, &position, &orientation);
     return true;
 }
@@ -3338,8 +3332,7 @@ namespace
         Matrix objectOrientation;
         memset(&objectOrientation, 0, sizeof(objectOrientation));
         pub::SpaceObj::GetLocation(*relObjID, objectPosition, objectOrientation);
-        Matrix objectRotation;
-        objectRotation = objectOrientation;
+        Matrix objectRotation = objectOrientation;
 
         Matrix heading3;
         memset(&heading3, 0, sizeof(heading3));

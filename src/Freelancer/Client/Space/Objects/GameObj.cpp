@@ -154,11 +154,9 @@ namespace
         Transform basis;
         basis.rotation = obj->GetOrientation();
         basis.translation = {0.0f, 0.0f, 0.0f};
-        Vector target;
-        target = direction;
+        Vector target = direction;
         Matrix const facing = GetDirectionMatrix(basis, target);
-        int row = 0;
-        for (row = 0; row < 3; ++row)
+        for (int row = 0; row < 3; ++row)
         {
             out->rotation.e[row][0] = facing.e[row][0];
             out->rotation.e[row][1] = -facing.e[row][2];
@@ -736,8 +734,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
                 newCapacity = 0;
             GameobjSound* const block = static_cast<GameobjSound*>(
                 ::operator new((size_t)newCapacity * sizeof(GameobjSound)));
-            int copy = 0;
-            for (copy = 0; copy < size; ++copy)
+            for (int copy = 0; copy < size; ++copy)
                 block[copy] = m_SoundsBegin[copy];
             block[size] = added;
             ::operator delete(m_SoundsBegin);
@@ -789,8 +786,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             // one whose run time is lowest strictly below HIT_EFFECT_REPLACE_CEILING, else slot 0.
             int chosen = 0;
             float best = HIT_EFFECT_REPLACE_CEILING;
-            int index = 0;
-            for (index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
+            for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
                 CParticleEffect* const slot = m_HitEffects[index];
                 if (slot == nullptr || (slot->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)

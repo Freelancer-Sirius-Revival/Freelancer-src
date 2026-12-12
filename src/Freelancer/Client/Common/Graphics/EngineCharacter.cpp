@@ -591,8 +591,7 @@ void EngineCharacterCache::DeleteAll()
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
-        if (it->Body != nullptr)
-            delete it->Body;
+        delete it->Body;
         it->Body = nullptr;
         it = m_Nodes.erase(it);
     }

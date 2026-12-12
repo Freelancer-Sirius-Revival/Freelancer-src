@@ -410,8 +410,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, shineFrame);
     Win3DBindTexture(reinterpret_cast<void*>(shineFrame[0]));
     Win3DBegin(WIN3D_QUADS);
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
         lights[index]->DrawShine(camera);
     Win3DEnd();
 
@@ -419,7 +418,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightBulbTexture, 0, bulbFrame);
     Win3DBindTexture(reinterpret_cast<void*>(bulbFrame[0]));
     Win3DBegin(WIN3D_QUADS);
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
         lights[index]->DrawBulb(camera);
     Win3DEnd();
 

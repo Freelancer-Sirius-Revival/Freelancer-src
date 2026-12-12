@@ -512,8 +512,7 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
 CRoomCamera* RoomCameraCreate()
 {
     float posOrient[12];
-    int index = 0;
-    for (index = 0; index < 12; ++index)
+    for (int index = 0; index < 12; ++index)
         posOrient[index] = 0.0f;
     posOrient[3] = 1.0f;
     posOrient[7] = 1.0f;
@@ -526,8 +525,7 @@ CRoomCamera* RoomCameraCreate()
 // Retail: 0x00556ca0
 void RoomCameraDestroy(CRoomCamera* camera)
 {
-    if (camera != nullptr)
-        delete camera;
+    delete camera;
 }
 
 // Retail: 0x00556cb0

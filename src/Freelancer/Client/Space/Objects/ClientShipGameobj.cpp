@@ -1852,8 +1852,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
             dock = static_cast<CEqObj*>(dockObject);
         m_Actions.Add(new CAction_Land(this, dock));
 
-        Vector zero;
-        zero = {0.0f, 0.0f, 0.0f};
+        Vector zero = {0.0f, 0.0f, 0.0f};
         static_cast<IObjAffect*>(this)->SetAxisThrottle(zero);
 
         // The camera only follows the watched player ship.

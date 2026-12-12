@@ -597,8 +597,7 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
     if (object->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
         IVP_Controller* const controller = object->GolemController;
-        if (controller != nullptr)
-            delete controller;
+        delete controller;
         object->GolemController = nullptr;
     }
 
@@ -614,10 +613,7 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
 void CmnPhySys::PhySys_DeleteBody(IVP_Real_Object* body)
 {
     // ~IVP_Object is virtual, so this reaches the IVP_Polygon or IVP_Ball destructor.
-    if (body != nullptr)
-    {
-        delete body;
-    }
+    delete body;
 }
 
 // Helpers local to this file.
@@ -637,13 +633,11 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
 {
     // The golem / remote controller; cleared either way.
     IVP_Controller* const controller = object->GolemController;
-    if (controller != nullptr)
-        delete controller;
+    delete controller;
     object->GolemController = nullptr;
 
     CPhyCollisionStateManager* const manager = object->CollisionStateMgr;
-    if (manager != nullptr)
-        delete manager;
+    delete manager;
     object->CollisionStateMgr = nullptr;
 
     // Only with a body are BodyPtr / PhysicsSystemID cleared.
@@ -655,8 +649,7 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
     }
 
     IVP_SurfaceManager* const surfaceManager = object->SurfaceManager;
-    if (surfaceManager != nullptr)
-        delete surfaceManager;
+    delete surfaceManager;
     object->SurfaceManager = nullptr;
 }
 

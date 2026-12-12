@@ -100,8 +100,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 void __cdecl ResetFormationState(CContentShipBase* ship)
 {
     unsigned int formationID = ship->GetFormationID();
-    Vector offset;
-    offset = {0.0f, 0.0f, 0.0f};
+    Vector offset = {0.0f, 0.0f, 0.0f};
     if (ship->GetFormation() != nullptr)
     {
         Vector slotPosition = ship->GetFormation()->GetSlotPosition(ship->GetFormationSlot());
@@ -507,8 +506,7 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
     // rejects (a player slot left at -1 by pass 1, or an index past the slots) gets the
     // previous block's transform. Declared outside the loop for the same carry-over; the
     // original's first values are indeterminate, here they are zero.
-    Vector slotPosition;
-    slotPosition = {0.0f, 0.0f, 0.0f};
+    Vector slotPosition = {0.0f, 0.0f, 0.0f};
     Matrix slotOrientation;
     std::memset(&slotOrientation, 0, sizeof(slotOrientation));
     for (std::list<CContentNpcShipParams>::iterator it = blocks->begin(); it != blocks->end();

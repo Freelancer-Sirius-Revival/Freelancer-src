@@ -371,129 +371,123 @@ int GraphLibraryLoad(char const* path)
     name[0] = '\0';
     GraphPoint points[0x400];
 
-    if (reader.ReadHeader())
+    while (reader.ReadHeader())
     {
+        if (!reader.IsHeader("IGraph"))
+            continue;
+
+        nameLen = 0;
+        name[0] = '\0';
+        if (!reader.ReadValue())
+            continue;
+
+        unsigned pointCount = 0;
         do
         {
-            if (!reader.IsHeader("IGraph"))
-                continue;
-
-            nameLen = 0;
-            name[0] = '\0';
-            if (!reader.ReadValue())
-                continue;
-
-            unsigned pointCount = 0;
-            do
+            if (reader.IsValue("nickname"))
             {
-                if (reader.IsValue("nickname"))
+                char const* const value = reader.GetValueString();
+                if (value == nullptr)
                 {
-                    char const* const value = reader.GetValueString();
-                    if (value == nullptr)
-                    {
-                        nameLen = 0;
-                        name[0] = '\0';
-                    }
-                    else
-                    {
-                        nameLen = CopyBoundedString(name, 0x80, value);
-                    }
-                    continue;
-                }
-
-                if (!reader.IsValue("type"))
-                    continue;
-
-                // "type" starts the key list: every value after it in the section is read as a
-                // key, so a nickname that follows it reports "unknown IGraph parameter".
-                char const* const typeName = reader.GetValueString();
-                int type;
-                if (_stricmp(typeName, "FLOAT") == 0)
-                {
-                    type = GRAPH_ELEM_FLOAT;
-                }
-                else if (_stricmp(typeName, "COLOR") == 0)
-                {
-                    type = GRAPH_ELEM_COLOR;
-                }
-                else if (_stricmp(typeName, "INTEGER") == 0)
-                {
-                    type = GRAPH_ELEM_INTEGER;
+                    nameLen = 0;
+                    name[0] = '\0';
                 }
                 else
                 {
-                    MessageBoxA(nullptr, reader.GetValueString(), "Error: invalid IGraph::ElemType",
-                                0);
+                    nameLen = CopyBoundedString(name, 0x80, value);
+                }
+                continue;
+            }
+
+            if (!reader.IsValue("type"))
+                continue;
+
+            // "type" starts the key list: every value after it in the section is read as a
+            // key, so a nickname that follows it reports "unknown IGraph parameter".
+            char const* const typeName = reader.GetValueString();
+            int type;
+            if (_stricmp(typeName, "FLOAT") == 0)
+            {
+                type = GRAPH_ELEM_FLOAT;
+            }
+            else if (_stricmp(typeName, "COLOR") == 0)
+            {
+                type = GRAPH_ELEM_COLOR;
+            }
+            else if (_stricmp(typeName, "INTEGER") == 0)
+            {
+                type = GRAPH_ELEM_INTEGER;
+            }
+            else
+            {
+                MessageBoxA(nullptr, reader.GetValueString(), "Error: invalid IGraph::ElemType",
+                            0);
+                pointCount = 0;
+                continue;
+            }
+
+            while (reader.ReadValue())
+            {
+                if (reader.IsValue("point"))
+                {
+                    // Points past the 0x400 the key array holds (a modded graph file)
+                    // are ignored.
+                    if (pointCount >= sizeof(points) / sizeof(points[0]))
+                        continue;
+                    points[pointCount].x = reader.GetValueFloat(0);
+                    if (type == GRAPH_ELEM_FLOAT)
+                    {
+                        points[pointCount].Value = reader.GetValueFloat(1);
+                    }
+                    else if (type == GRAPH_ELEM_INTEGER || type == GRAPH_ELEM_COLOR)
+                    {
+                        points[pointCount].Bits = (unsigned)(
+                            (int)reader.GetValueFloat(1));
+                    }
+                    ++pointCount;
+                }
+                else
+                {
+                    MessageBoxA(nullptr, reader.GetLinePtr(),
+                                "Error: unknown IGraph parameter", 0);
+                }
+            }
+
+            bool duplicate = false;
+            for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin();
+                 it != s_GraphLibrary.end(); ++it)
+            {
+                if (_stricmp(it->GetName(), name) == 0)
+                {
+                    duplicate = true;
+                    break;
+                }
+            }
+
+            if (!duplicate)
+            {
+                {
+                    CGraphData temp;
+                    s_GraphLibrary.push_back(temp);
+                }
+                CGraphData* const graph = &s_GraphLibrary.back();
+                if (graph->SetName(name))
+                {
+                    GraphDesc desc;
+                    desc.ElemType = type;
+                    desc.Count = pointCount;
+                    desc.Data = points;
+                    static_cast<IGraph*>(graph)->SetData(&desc);
+                    ++created;
                     pointCount = 0;
                     continue;
                 }
+                s_GraphLibrary.pop_back();
+            }
 
-                if (reader.ReadValue())
-                {
-                    do
-                    {
-                        if (reader.IsValue("point"))
-                        {
-                            // Points past the 0x400 the key array holds (a modded graph file)
-                            // are ignored.
-                            if (pointCount >= sizeof(points) / sizeof(points[0]))
-                                continue;
-                            points[pointCount].x = reader.GetValueFloat(0);
-                            if (type == GRAPH_ELEM_FLOAT)
-                            {
-                                points[pointCount].Value = reader.GetValueFloat(1);
-                            }
-                            else if (type == GRAPH_ELEM_INTEGER || type == GRAPH_ELEM_COLOR)
-                            {
-                                points[pointCount].Bits = (unsigned)(
-                                    (int)reader.GetValueFloat(1));
-                            }
-                            ++pointCount;
-                        }
-                        else
-                        {
-                            MessageBoxA(nullptr, reader.GetLinePtr(),
-                                        "Error: unknown IGraph parameter", 0);
-                        }
-                    } while (reader.ReadValue());
-                }
-
-                bool duplicate = false;
-                for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin();
-                     it != s_GraphLibrary.end(); ++it)
-                {
-                    if (_stricmp(it->GetName(), name) == 0)
-                    {
-                        duplicate = true;
-                        break;
-                    }
-                }
-
-                if (!duplicate)
-                {
-                    {
-                        CGraphData temp;
-                        s_GraphLibrary.push_back(temp);
-                    }
-                    CGraphData* const graph = &s_GraphLibrary.back();
-                    if (graph->SetName(name))
-                    {
-                        GraphDesc desc;
-                        desc.ElemType = type;
-                        desc.Count = pointCount;
-                        desc.Data = points;
-                        static_cast<IGraph*>(graph)->SetData(&desc);
-                        ++created;
-                        pointCount = 0;
-                        continue;
-                    }
-                    s_GraphLibrary.pop_back();
-                }
-
-                MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", 0);
-                pointCount = 0;
-            } while (reader.ReadValue());
-        } while (reader.ReadHeader());
+            MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", 0);
+            pointCount = 0;
+        } while (reader.ReadValue());
     }
 
     (void)nameLen;

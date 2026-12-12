@@ -207,8 +207,7 @@ void GunEndpointList::DeleteAll()
     while (m_Size > 0)
     {
         GunEndpointNode* const node = m_Head->Next;
-        if (node->Endpoint != nullptr)
-            delete node->Endpoint;
+        delete node->Endpoint;
         Unlink(node);
     }
 }

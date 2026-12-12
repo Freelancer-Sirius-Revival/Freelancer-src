@@ -987,12 +987,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     msg18.Count = take;
     Server_ControllerDispatch(0, pub::Controller::Message::LOOT_ACQUIRED, &msg18);
 
-    // The inlined constructor's defaults, then overwritten field by field.
     PayloadServerItemTractored tractored;
-    tractored.LootID = 0;
-    tractored.ShipID = 0;
-    tractored.TractorEquipID = SUBOBJ_ID_NONE;
-    tractored.UnitsTaken = 0;
     tractored.LootID = lootObj->GetID();
     tractored.ShipID = ship->GetID();
     tractored.TractorEquipID = tractorID;

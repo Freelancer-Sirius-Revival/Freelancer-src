@@ -152,10 +152,7 @@ bool ActionDB::Remove(IAction* action)
         curr = curr->Next;
     }
     bool const result = (curr == action);
-    if (action != nullptr)
-    {
-        delete action;
-    }
+    delete action;
     return result;
 }
 

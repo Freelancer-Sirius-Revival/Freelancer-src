@@ -839,8 +839,7 @@ namespace
             return m_RefCount;
         m_RefCount = 1;
         CProfileParserObject* object = m_Owner;
-        if (object != nullptr)
-            delete object;
+        delete object;
         return 0;
     }
 } // namespace

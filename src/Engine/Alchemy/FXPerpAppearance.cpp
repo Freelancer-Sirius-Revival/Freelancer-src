@@ -240,8 +240,7 @@ namespace AlchemyImpl
         const Transform* const view = camera->GetViewTransform();
         Transform viewWorld;
         Shared3DMath()->MulTransform(viewWorld, *view, m_NodeWorldXform);
-        Transform modelview;
-        modelview = viewWorld;
+        Transform modelview = viewWorld;
         g_RenderPipeline->SetModelview(&modelview);
 
         g_PerpDrawContext.Draw();
@@ -292,8 +291,7 @@ namespace AlchemyImpl
         }
         std::int32_t lastFrame = -1;
         ICamera* const camera = g_DrawCookie;
-        Vector cameraPosition;
-        cameraPosition = *camera->GetPosition();
+        Vector cameraPosition = *camera->GetPosition();
         const float scale = (float)ForwardAppearanceSingleEval(
             m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
 
@@ -310,10 +308,8 @@ namespace AlchemyImpl
                 continue;
 
             Vector* const axis = &static_cast<PooledPerpParticle*>(particle)->Axis;
-            Vector velocity;
-            velocity = particle->Vel;
-            Vector previousAxis;
-            previousAxis = *axis;
+            Vector velocity = particle->Vel;
+            Vector previousAxis = *axis;
             const double velocitySquared = (((double)velocity.x * velocity.x) +
                 ((double)velocity.z * velocity.z)) + ((double)velocity.y * velocity.y);
             const float roundedVelocitySquared = (float)velocitySquared;
@@ -344,8 +340,7 @@ namespace AlchemyImpl
                     velocity.y = 0.0f;
                 }
             }
-            Vector position;
-            position = particle->Pos;
+            Vector position = particle->Pos;
             if (cameraFade)
             {
                 Vector localCamera;

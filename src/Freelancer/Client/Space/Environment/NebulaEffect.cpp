@@ -1644,8 +1644,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 
     ICamera* const cam = camera;
     const Vector* const camPosPtr = cam->GetPosition();
-    Vector camPos;
-    camPos = *camPosPtr;
+    Vector camPos = *camPosPtr;
     // The camera's cut flag (CSpaceCamera::Cut, raised by CSpaceApp::RaiseActiveCameraCut
     // when the view jumps).
     unsigned char const cameraCut = camera->Cut;
@@ -1824,8 +1823,7 @@ namespace
         edge->x = (float)(edge->x * inv);
         edge->y = (float)(edge->y * inv);
         edge->z = (float)(edge->z * inv);
-        Vector dir;
-        dir = *edge;
+        Vector dir = *edge;
         float const reach = zone->GetRadiusAlong(dir) * 1.15f;
         double const scale = reach / Vec3Length(edge);
         edge->x = (float)(edge->x * scale);
@@ -2026,8 +2024,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
     // Zone sphere in view space; a ClassifySphere result below 3 draws nothing.
     {
-        Vector zoneWorld;
-        zoneWorld = zonePos;
+        Vector zoneWorld = zonePos;
         Vector zoneView = {};
         AcquireNebulaMath()->InverseTransform(zoneView, view, zoneWorld);
         Vector const center = { zoneView.x, zoneView.y, zoneView.z };
@@ -2163,8 +2160,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         float const v[3] = { p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z };
 
         // A point on or behind the eye plane is skipped.
-        Vector pWorld;
-        pWorld = {p[0], p[1], p[2]};
+        Vector pWorld = {p[0], p[1], p[2]};
         Vector pView = {};
         AcquireNebulaMath()->InverseTransform(pView, view, pWorld);
         float const depth = -pView.z;
@@ -2299,10 +2295,7 @@ void CNebulaEffect::Shutdown()
         for (NebulaZoneShellMap::iterator it = shells.begin(); it != shells.end(); ++it)
         {
             NebulaZoneShell* const shell = it->second;
-            if (shell != nullptr)
-            {
-                delete shell;
-            }
+            delete shell;
         }
         shells.clear();
     }

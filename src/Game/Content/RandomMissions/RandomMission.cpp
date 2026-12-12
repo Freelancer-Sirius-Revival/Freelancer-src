@@ -518,8 +518,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         RegisterRmDestSystem(target->GetSystemID());
 
         bool found = false;
-        Vector arrival;
-        arrival = {1e10f, 1e10f, 1e10f};
+        Vector arrival = {1e10f, 1e10f, 1e10f};
         for (unsigned int backIndex = 0; backIndex < target->GetJumps().size(); ++backIndex)
         {
             if (target->GetJumps()[backIndex].ObjectID == jump.GotoObject)
@@ -723,8 +722,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         }
         else
         {
-            Vector origin;
-            origin = {0.0f, 0.0f, 0.0f};
+            Vector origin = {0.0f, 0.0f, 0.0f};
             m_Mission->EnemyGroup = PickEnemyGroup(baseSystem, &origin, m_Mission->OfferGroup);
         }
     }

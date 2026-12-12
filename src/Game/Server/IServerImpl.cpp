@@ -88,14 +88,12 @@ void Server_LoadSinglePlayerState(INIReader& reader) {
     INIReader::State saved;
     reader.GetState(saved);
     double time = 0.0;
-    if (reader.ReadHeader()) {
-        do {
-            if (!reader.IsHeader("Time"))
-                continue;
-            reader.ReadValue();
-            time = reader.GetValueFloat(0);
-            break;
-        } while (reader.ReadHeader());
+    while (reader.ReadHeader()) {
+        if (!reader.IsHeader("Time"))
+            continue;
+        reader.ReadValue();
+        time = reader.GetValueFloat(0);
+        break;
     }
     reader.SetState(saved);
     g_ServerTimeBase = time;
@@ -784,14 +782,12 @@ namespace
         INIReader::State saved;
         reader.GetState(saved);
         double time = 0.0;
-        if (reader.ReadHeader()) {
-            do {
-                if (!reader.IsHeader("Time"))
-                    continue;
-                reader.ReadValue();
-                time = reader.GetValueFloat(0);
-                break;
-            } while (reader.ReadHeader());
+        while (reader.ReadHeader()) {
+            if (!reader.IsHeader("Time"))
+                continue;
+            reader.ReadValue();
+            time = reader.GetValueFloat(0);
+            break;
         }
         reader.SetState(saved);
         g_ServerTimeBase = time;

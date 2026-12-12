@@ -99,8 +99,7 @@ namespace AlchemyImpl
                 {
                     Transform* world = nullptr;
                     fx->GetNodeTransform(0, &world);
-                    Transform saved;
-                    saved = s_NodeWalkXform;
+                    Transform saved = s_NodeWalkXform;
                     s_NodeWalkXform = *world;
                     PropagateNodeChainTransform(child, a);
                     s_NodeWalkXform = saved;
@@ -610,8 +609,7 @@ namespace AlchemyImpl
         g_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
         g_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
         ApplyParticleDrawRenderState();
-        unsigned long index = 0;
-        for (index = 0; index < 9; ++index)
+        for (unsigned long index = 0; index < 9; ++index)
             g_DrawCounters[index] = 0;
         return GR_OK;
     }

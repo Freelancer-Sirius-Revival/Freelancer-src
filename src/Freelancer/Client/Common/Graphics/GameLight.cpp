@@ -248,41 +248,38 @@ void LightAnimationLoad(char const* path)
 
         Light::CAnimationArch* const anim = new Light::CAnimationArch();
         Light::AnimFrame* lastFrame = nullptr; // cleared per section
-        if (reader.ReadValue())
+        while (reader.ReadValue())
         {
-            do
+            if (reader.IsValue("name"))
             {
-                if (reader.IsValue("name"))
+                char const* const value = reader.GetValueString();
+                if (value == nullptr)
                 {
-                    char const* const value = reader.GetValueString();
-                    if (value == nullptr)
-                    {
-                        anim->NameLen = 0;
-                        anim->Name[0] = '\0';
-                    }
-                    else
-                    {
-                        anim->NameLen = CopyBoundedString(anim->Name, 0x20, value);
-                    }
+                    anim->NameLen = 0;
+                    anim->Name[0] = '\0';
                 }
-                else if (reader.IsValue("frame"))
+                else
                 {
-                    lastFrame = new Light::AnimFrame;
-                    lastFrame->Time = reader.GetValueFloat(0);
-                    lastFrame->Color[0] = (unsigned char)(
-                        (int)reader.GetValueFloat(1));
-                    lastFrame->Color[1] = (unsigned char)(
-                        (int)reader.GetValueFloat(2));
-                    lastFrame->Color[2] = (unsigned char)(
-                        (int)reader.GetValueFloat(3));
-                    lastFrame->Intensity = reader.GetValueFloat(4);
-                    // Only a positive (or unordered) intensity is kept.
-                    if (lastFrame->Intensity <= 0.0f)
-                        lastFrame->Intensity = 0.01f;
-                    lastFrame->EndMarker = 0;
-                    anim->Append(lastFrame);
+                    anim->NameLen = CopyBoundedString(anim->Name, 0x20, value);
                 }
-            } while (reader.ReadValue());
+            }
+            else if (reader.IsValue("frame"))
+            {
+                lastFrame = new Light::AnimFrame;
+                lastFrame->Time = reader.GetValueFloat(0);
+                lastFrame->Color[0] = (unsigned char)(
+                    (int)reader.GetValueFloat(1));
+                lastFrame->Color[1] = (unsigned char)(
+                    (int)reader.GetValueFloat(2));
+                lastFrame->Color[2] = (unsigned char)(
+                    (int)reader.GetValueFloat(3));
+                lastFrame->Intensity = reader.GetValueFloat(4);
+                // Only a positive (or unordered) intensity is kept.
+                if (lastFrame->Intensity <= 0.0f)
+                    lastFrame->Intensity = 0.01f;
+                lastFrame->EndMarker = 0;
+                anim->Append(lastFrame);
+            }
         }
 
         if (lastFrame != nullptr)

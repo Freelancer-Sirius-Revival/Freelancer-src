@@ -335,8 +335,7 @@ int CFaceBehavior::Update()
         {
             Vector const col2 = MatrixColumn2(
                 sys->SelfTarget.Iface->GetTransform().rotation);
-            Vector negCol2;
-            negCol2 = -col2;
+            Vector negCol2 = -col2;
 
             // |FaceAxis|^2, kept on the x87 stack, hence double.
             Vector axis;
@@ -398,8 +397,7 @@ int CFaceBehavior::Update()
     {
         Vector const col2 = MatrixColumn2(
             sys->SelfTarget.Iface->GetTransform().rotation);
-        Vector negCol2;
-        negCol2 = -col2;
+        Vector negCol2 = -col2;
         m_Face.SetDirection(negCol2);
         break;
     }

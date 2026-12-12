@@ -1692,10 +1692,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
 // Retail: 0x06331940
 void __cdecl FreeSpatial(ISpatialPartition* spatial)
 {
-    if (spatial != nullptr)
-    {
-        delete spatial;
-    }
+    delete spatial;
 }
 
 // "QuadTree" is compared but has no partition behind it: it returns null like an unknown

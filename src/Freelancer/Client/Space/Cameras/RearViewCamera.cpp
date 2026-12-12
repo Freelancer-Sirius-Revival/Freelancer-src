@@ -52,8 +52,7 @@ void CRearViewCamera::Update(float deltaSeconds)
     {
         IObjRW* const object = GameCameraGetTarget(this);
 
-        Matrix orientation;
-        orientation = object->GetTransform().rotation;
+        Matrix orientation = object->GetTransform().rotation;
 
         // cos/sin kept double; per row, x' and z' both from the row's original x and z.
         // Column 1 is untouched.

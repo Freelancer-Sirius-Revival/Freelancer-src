@@ -379,8 +379,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // No match: an error, and Category keeps its value.
             char const* const text = reader->GetValueString();
             bool found = false;
-            unsigned index = 0;
-            for (index = 0; index < 4; ++index)
+            for (unsigned index = 0; index < 4; ++index)
             {
                 if (CATEGORIES[index].Name != nullptr &&
                     CallDacomStricmp(text, CATEGORIES[index].Name) == 0)

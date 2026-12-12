@@ -719,8 +719,7 @@ void CHardpointSummary::Clear()
 // Retail: 0x06334680
 void CHardpointSummary::Destroy()
 {
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
         MallocStrfree(const_cast<char**>(&m_Names[index]));
     delete[] m_Names;
     m_Names = nullptr;
@@ -761,8 +760,7 @@ long CHardpointSummary::GetInstance(int index) const
 int CHardpointSummary::FindName(char const* name) const
 {
     int result = -1;
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
     {
         if (_stricmp(m_Names[index], name) == 0)
             result = index;
@@ -775,8 +773,7 @@ int CHardpointSummary::FindName(char const* name) const
 long CHardpointSummary::FindNameInstance(char const* name) const
 {
     int result = -1;
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
     {
         if (_stricmp(m_Names[index], name) == 0)
             result = index;
@@ -791,8 +788,7 @@ long CHardpointSummary::FindNameInstance(char const* name) const
 HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 {
     HardpointInfo const* result = nullptr;
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
     {
         if (CallDacomStricmp(m_Names[index], name) == 0)
             result = &m_Infos[index];
@@ -877,8 +873,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
         m_Infos = new HardpointInfo[m_Count];
         m_Instances = new long[m_Count];
 
-        int index = 0;
-        for (index = 0; index < m_Count; ++index)
+        for (int index = 0; index < m_Count; ++index)
         {
             m_Names[index] = nullptr;
             m_Instances[index] = -1;
@@ -896,7 +891,6 @@ int CHardpointSummary::AnalyzeInstance(long instance)
 // Retail: 0x06334a60
 void CHardpointSummary::ExpireInstance()
 {
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
         m_Instances[index] = -1;
 }

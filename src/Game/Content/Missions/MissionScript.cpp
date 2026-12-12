@@ -372,8 +372,7 @@ void Trigger::Rearm()
 // Retail: 0x06ebb7f0
 void Trigger::DeleteContents()
 {
-    if (Condition != nullptr)
-        delete Condition;
+    delete Condition;
     std::list<CAct*>::iterator it = Actions.begin();
     for (; it != Actions.end(); ++it)
     {
@@ -677,8 +676,7 @@ CMissionScript::~CMissionScript()
     std::map<unsigned int, CMissionNag*>::iterator nagIt = Nags.begin();
     while (nagIt != Nags.end())
     {
-        if (nagIt->second != nullptr)
-            delete nagIt->second;
+        delete nagIt->second;
         nagIt = Nags.erase(nagIt);
     }
     m_FriendlyFireOffLabels.clear();
@@ -858,8 +856,7 @@ void CMissionScript::EndMission()
     std::map<unsigned int, CMissionNag*>::iterator nagIt = Nags.begin();
     while (nagIt != Nags.end())
     {
-        if (nagIt->second != nullptr)
-            delete nagIt->second;
+        delete nagIt->second;
         nagIt = Nags.erase(nagIt);
     }
     // The timer actions stay owned by their triggers.
@@ -1714,8 +1711,6 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     MissionAmbientScene scene;
                     scene.Path.Clear();
                     scene.Handle = -1;
-                    scene.RoomID = 0;
-                    scene.BaseID = 0;
                     scene.Path = reader->GetValueString(0);
                     scene.RoomID = (unsigned int)reader->GetValueInt(1);
                     scene.BaseID = (unsigned int)reader->GetValueInt(2);

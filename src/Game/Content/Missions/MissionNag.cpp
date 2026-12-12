@@ -78,8 +78,7 @@ void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
     std::map<unsigned int, CMissionNag*>::iterator it = Nags.find(id);
     if (it != Nags.end())
     {
-        if (it->second != nullptr)
-            delete it->second;
+        delete it->second;
         Nags.erase(it);
     }
     if (!Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
@@ -728,8 +727,7 @@ bool CActNagOff::Execute()
     std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->Nags.find(m_NagID);
     if (it == m_Mission->Nags.end())
         return true;
-    if (it->second != nullptr)
-        delete it->second;
+    delete it->second;
     m_Mission->Nags.erase(it);
     return true;
 }

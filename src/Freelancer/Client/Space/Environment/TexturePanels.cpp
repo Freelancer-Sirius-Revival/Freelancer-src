@@ -521,8 +521,7 @@ void TexturePanelsDestroyAll()
     for (TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next; n != &s_PanelsListSentinel;
          n = n->Next)
     {
-        if (n->Panels != nullptr)
-            delete n->Panels;
+        delete n->Panels;
     }
     TexturePanelsGlobalNode* n = s_PanelsListSentinel.Next;
     while (n != &s_PanelsListSentinel)
@@ -693,8 +692,7 @@ void CTexturePanels::Update(ICamera* camera, float dt)
     // point -- both into the same local, which nothing reads afterwards. GetImmersion below gets
     // the camera's world position.
     {
-        Vector camV;
-        camV = camPos;
+        Vector camV = camPos;
         Transform zoneXf;
         ZoneToTransform(*m_Zone, zoneXf);
         Vector local;

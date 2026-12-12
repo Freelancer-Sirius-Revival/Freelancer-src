@@ -317,8 +317,7 @@ bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id)
 void __stdcall GunDeleteItem(GunAttributeTable* item, void* context)
 {
     (void)context;
-    if (item != nullptr)
-        delete item;
+    delete item;
 }
 
 GunItemList::GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
@@ -386,8 +385,7 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     }
     copy->ID = item->ID;
     GunAttributeTable* const old = destination->Remove(item->ID);
-    if (old != nullptr)
-        delete old;
+    delete old;
     if (!destination->LinkFront(copy, destination->m_Hash(copy->ID) & destination->m_Mask))
     {
         delete copy;

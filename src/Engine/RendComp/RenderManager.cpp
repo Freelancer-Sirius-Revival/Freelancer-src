@@ -322,8 +322,7 @@ unsigned long DACOM_API CRenderManager::CInner::Release()
     if (m_RefCount != 0)
         return m_RefCount;
     m_RefCount = 1;
-    if (m_Owner != nullptr)
-        delete m_Owner;
+    delete m_Owner;
     return 0;
 }
 

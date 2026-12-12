@@ -74,8 +74,7 @@ bool CGcsConversation::AddLine(CGcsLine* line)
         m_Lines.insert(m_Lines.end(), 1, line);
         return true;
     }
-    if (line != nullptr)
-        delete line;
+    delete line;
     return false;
 }
 
@@ -605,8 +604,7 @@ bool CGcsCombatConversation::AddLineOrClear(CGcsLine* line)
         m_Lines.insert(m_Lines.end(), 1, line);
         return true;
     }
-    if (line != nullptr)
-        delete line;
+    delete line;
     m_System = nullptr;
     return false;
 }
@@ -715,8 +713,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         m_Lines.insert(m_Lines.end(), 1, line);
         return;
     }
-    if (line != nullptr)
-        delete line;
+    delete line;
     m_System = nullptr;
 }
 

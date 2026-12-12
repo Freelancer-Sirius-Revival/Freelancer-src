@@ -34,8 +34,7 @@ CContentMessageRouter::~CContentMessageRouter()
     for (; it != m_PendingMessages.end(); ++it)
     {
         CStateMachineMessage* pending = *it;
-        if (pending != nullptr)
-            delete pending;
+        delete pending;
     }
 }
 
@@ -127,7 +126,6 @@ void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* 
         msg->Delivered = 1;
         handler->ReceiveMessage(msg);
     }
-    if (msg != nullptr)
-        delete msg;
+    delete msg;
     m_PendingMessages.erase(first);
 }

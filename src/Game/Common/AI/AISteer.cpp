@@ -52,8 +52,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     // every path.
     Matrix result;
 
-    Vector zRaw;
-    zRaw = -forward;
+    Vector zRaw = -forward;
 
     // Double 0.0001; leaves on less only (NaN goes on). The degenerate exit
     // copies the all-zero local.

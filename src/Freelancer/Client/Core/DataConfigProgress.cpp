@@ -182,36 +182,30 @@ bool LoadClientINIData(char const* iniPath)
     {
         if (reader.IsHeader("Data"))
         {
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
-                {
-                    LoadClientDataValue(reader);
-                } while (reader.ReadValue());
+                LoadClientDataValue(reader);
             }
         }
         else if (reader.IsHeader("Resources"))
         {
             // A failed DLL is reported and the null handle is still pushed onto the ids
             // module list, so the ids of the DLLs after it keep their index.
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
-                {
-                    if (!reader.IsValue("DLL"))
-                        continue;
+                if (!reader.IsValue("DLL"))
+                    continue;
 
-                    HMODULE const module = LoadLibraryA(reader.GetValueString());
-                    if (module == nullptr)
-                    {
-                        char const* const name = reader.GetValueString();
-                        DWORD const error = GetLastError();
-                        g_Fdump(FDUMP_ERROR,
-                              "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
-                              MAIN_CPP_PATH, 0x22c, name, error);
-                    }
-                    RegisterIDsResourceModule(module);
-                } while (reader.ReadValue());
+                HMODULE const module = LoadLibraryA(reader.GetValueString());
+                if (module == nullptr)
+                {
+                    char const* const name = reader.GetValueString();
+                    DWORD const error = GetLastError();
+                    g_Fdump(FDUMP_ERROR,
+                          "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
+                          MAIN_CPP_PATH, 0x22c, name, error);
+                }
+                RegisterIDsResourceModule(module);
             }
         }
     }

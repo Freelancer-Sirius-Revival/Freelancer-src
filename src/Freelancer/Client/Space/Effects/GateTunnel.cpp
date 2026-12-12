@@ -117,8 +117,7 @@ GateTunnelList::~GateTunnelList()
     for (size_t index = 0; index < size(); ++index)
     {
         CGateTunnel* const tunnel = (*this)[index];
-        if (tunnel != nullptr)
-            delete tunnel;
+        delete tunnel;
     }
 }
 
@@ -1031,8 +1030,7 @@ void GateTunnelsClear()
     for (size_t index = 0; index < g_GateTunnels.size(); ++index)
     {
         CGateTunnel* const tunnel = g_GateTunnels[index];
-        if (tunnel != nullptr)
-            delete tunnel;
+        delete tunnel;
     }
     g_GateTunnels.clear();
 }

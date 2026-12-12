@@ -177,8 +177,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
 
     object->EnableCollisionsR(false);
     static_cast<IObjAffect*>(m_Ship)->SetThrottle(1.0f);
-    Vector zeroAxis;
-    zeroAxis = {0.0f, 0.0f, 0.0f};
+    Vector zeroAxis = {0.0f, 0.0f, 0.0f};
     static_cast<IObjAffect*>(m_Ship)->SetAxisThrottle(zeroAxis);
 
     // Both frames start as the ship's transform. With a jump effect the end frame is its gate

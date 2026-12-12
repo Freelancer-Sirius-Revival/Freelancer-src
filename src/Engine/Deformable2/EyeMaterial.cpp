@@ -466,8 +466,7 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
         }
         index += 1;
     }
-    if (m_TextureRows != nullptr)
-        delete[] m_TextureRows; // rows destroyed last to first, then the counted block
+    delete[] m_TextureRows; // rows destroyed last to first, then the counted block
     m_TextureRows = nullptr;
     m_TextureLib = nullptr;
     m_Pipeline = nullptr;
@@ -1204,8 +1203,7 @@ unsigned long DACOM_API CEyeMaterialInner::Release()
     if (m_RefCount != 0)
         return m_RefCount;
     m_RefCount = 1;
-    if (m_Owner != nullptr)
-        delete m_Owner;
+    delete m_Owner;
     return 0;
 }
 

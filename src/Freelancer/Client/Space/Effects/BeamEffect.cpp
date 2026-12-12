@@ -356,8 +356,7 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     float const endR = (float)((double)delta1 * t + nearR);
     float const startRNeg = (float)(-((double)delta0 * t + nearR));
 
-    Vector worldT;
-    worldT = worldXform->translation;
+    Vector worldT = worldXform->translation;
 
     // Local axis samples: cross arms in local XY, beam extent along local Z.
     Vector vx;
@@ -579,8 +578,7 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     SetVec(&tipX, tipR, 0.0f, 0.0f);
     Vector tipY;
     SetVec(&tipY, 0.0f, tipR, 0.0f);
-    Vector worldT;
-    worldT = worldXform->translation;
+    Vector worldT = worldXform->translation;
     Vector midLocal;
     SetVec(&midLocal, 0.0f, 0.0f, midR * t);
     Vector startLocal;

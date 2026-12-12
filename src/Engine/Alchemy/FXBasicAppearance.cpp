@@ -516,8 +516,7 @@ namespace AlchemyImpl
         Shared3DMath()->MulTransform(viewTemporary,
             *view,
             m_NodeWorldXform);
-        Transform viewWorld;
-        viewWorld = viewTemporary;
+        Transform viewWorld = viewTemporary;
         float frameBlock[5];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;

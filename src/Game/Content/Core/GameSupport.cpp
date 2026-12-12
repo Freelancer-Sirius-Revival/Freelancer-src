@@ -142,8 +142,7 @@ namespace
             BestPathPoint* points =
                 reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
             int count = 0;
-            Vector last;
-            last = {0.0f, 0.0f, 0.0f};
+            Vector last = {0.0f, 0.0f, 0.0f};
             for (std::list<NNPathLeg>::const_iterator leg = legs.begin(); leg != legs.end(); ++leg)
                 AppendLegPoints(points, &count, &last, &*leg, request->FromSystemID);
 
@@ -273,8 +272,7 @@ namespace
                 // The last point written in this system gets the exit connection as its
                 // object.
                 BestPathPoint* lastPoint = nullptr;
-                Vector last;
-                last = {0.0f, 0.0f, 0.0f};
+                Vector last = {0.0f, 0.0f, 0.0f};
                 for (std::list<NNPathLeg>::const_iterator leg = legs.begin();
                      leg != legs.end() && count < maxPoints; ++leg)
                 {
@@ -362,8 +360,7 @@ namespace
     CGameSupport::~CGameSupport()
     {
         UnloadContentGameTables();
-        if (g_MessageRouter != nullptr)
-            delete g_MessageRouter;
+        delete g_MessageRouter;
     }
 
     // Retail: 0x06f002e0

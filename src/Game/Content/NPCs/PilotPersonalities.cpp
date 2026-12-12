@@ -910,91 +910,88 @@ namespace
         refs.Job.Clear();
         nickname.Clear();
 
-        if (reader->ReadValue())
+        while (reader->ReadValue())
         {
-            do
+            if (reader->IsValue("nickname"))
+                nickname.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("inherit"))
             {
-                if (reader->IsValue("nickname"))
-                    nickname.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("inherit"))
+                // Every non-empty reference of the (already loaded) parent
+                // overwrites ours; the parent's own inherit is not copied.
+                refs.Inherit.ID = CreateID(reader->GetValueString());
+                if (!refs.Inherit.IsEmpty())
                 {
-                    // Every non-empty reference of the (already loaded) parent
-                    // overwrites ours; the parent's own inherit is not copied.
-                    refs.Inherit.ID = CreateID(reader->GetValueString());
-                    if (!refs.Inherit.IsEmpty())
-                    {
-                        std::map<unsigned int, PilotRefs>::iterator parent = s_Pilots.find(refs.Inherit.ID);
-                        if (!(parent != s_Pilots.end()))
-                            continue;
+                    std::map<unsigned int, PilotRefs>::iterator parent = s_Pilots.find(refs.Inherit.ID);
+                    if (!(parent != s_Pilots.end()))
+                        continue;
 
-                        PilotRefs from = parent->second;
-                        if (!from.EvadeDodge.IsEmpty())
-                            refs.EvadeDodge = from.EvadeDodge;
-                        if (!from.EvadeBreak.IsEmpty())
-                            refs.EvadeBreak = from.EvadeBreak;
-                        if (!from.BuzzHeadToward.IsEmpty())
-                            refs.BuzzHeadToward = from.BuzzHeadToward;
-                        if (!from.BuzzPassBy.IsEmpty())
-                            refs.BuzzPassBy = from.BuzzPassBy;
-                        if (!from.Trail.IsEmpty())
-                            refs.Trail = from.Trail;
-                        if (!from.Strafe.IsEmpty())
-                            refs.Strafe = from.Strafe;
-                        if (!from.EngineKill.IsEmpty())
-                            refs.EngineKill = from.EngineKill;
-                        if (!from.Repair.IsEmpty())
-                            refs.Repair = from.Repair;
-                        if (!from.Gun.IsEmpty())
-                            refs.Gun = from.Gun;
-                        if (!from.Mine.IsEmpty())
-                            refs.Mine = from.Mine;
-                        if (!from.Missile.IsEmpty())
-                            refs.Missile = from.Missile;
-                        if (!from.DamageReaction.IsEmpty())
-                            refs.DamageReaction = from.DamageReaction;
-                        if (!from.MissileReaction.IsEmpty())
-                            refs.MissileReaction = from.MissileReaction;
-                        if (!from.Countermeasure.IsEmpty())
-                            refs.Countermeasure = from.Countermeasure;
-                        if (!from.Formation.IsEmpty())
-                            refs.Formation = from.Formation;
-                        if (!from.Job.IsEmpty())
-                            refs.Job = from.Job;
-                    }
+                    PilotRefs from = parent->second;
+                    if (!from.EvadeDodge.IsEmpty())
+                        refs.EvadeDodge = from.EvadeDodge;
+                    if (!from.EvadeBreak.IsEmpty())
+                        refs.EvadeBreak = from.EvadeBreak;
+                    if (!from.BuzzHeadToward.IsEmpty())
+                        refs.BuzzHeadToward = from.BuzzHeadToward;
+                    if (!from.BuzzPassBy.IsEmpty())
+                        refs.BuzzPassBy = from.BuzzPassBy;
+                    if (!from.Trail.IsEmpty())
+                        refs.Trail = from.Trail;
+                    if (!from.Strafe.IsEmpty())
+                        refs.Strafe = from.Strafe;
+                    if (!from.EngineKill.IsEmpty())
+                        refs.EngineKill = from.EngineKill;
+                    if (!from.Repair.IsEmpty())
+                        refs.Repair = from.Repair;
+                    if (!from.Gun.IsEmpty())
+                        refs.Gun = from.Gun;
+                    if (!from.Mine.IsEmpty())
+                        refs.Mine = from.Mine;
+                    if (!from.Missile.IsEmpty())
+                        refs.Missile = from.Missile;
+                    if (!from.DamageReaction.IsEmpty())
+                        refs.DamageReaction = from.DamageReaction;
+                    if (!from.MissileReaction.IsEmpty())
+                        refs.MissileReaction = from.MissileReaction;
+                    if (!from.Countermeasure.IsEmpty())
+                        refs.Countermeasure = from.Countermeasure;
+                    if (!from.Formation.IsEmpty())
+                        refs.Formation = from.Formation;
+                    if (!from.Job.IsEmpty())
+                        refs.Job = from.Job;
                 }
-                else if (reader->IsValue("evade_dodge_id"))
-                    refs.EvadeDodge.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("evade_break_id"))
-                    refs.EvadeBreak.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("buzz_head_toward_id"))
-                    refs.BuzzHeadToward.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("buzz_pass_by_id"))
-                    refs.BuzzPassBy.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("trail_id"))
-                    refs.Trail.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("strafe_id"))
-                    refs.Strafe.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("engine_kill_id"))
-                    refs.EngineKill.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("repair_id"))
-                    refs.Repair.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("gun_id"))
-                    refs.Gun.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("mine_id"))
-                    refs.Mine.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("missile_id"))
-                    refs.Missile.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("damage_reaction_id"))
-                    refs.DamageReaction.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("missile_reaction_id"))
-                    refs.MissileReaction.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("countermeasure_id"))
-                    refs.Countermeasure.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("formation_id"))
-                    refs.Formation.ID = CreateID(reader->GetValueString());
-                else if (reader->IsValue("job_id"))
-                    refs.Job.ID = CreateID(reader->GetValueString());
-            } while (reader->ReadValue());
+            }
+            else if (reader->IsValue("evade_dodge_id"))
+                refs.EvadeDodge.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("evade_break_id"))
+                refs.EvadeBreak.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("buzz_head_toward_id"))
+                refs.BuzzHeadToward.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("buzz_pass_by_id"))
+                refs.BuzzPassBy.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("trail_id"))
+                refs.Trail.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("strafe_id"))
+                refs.Strafe.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("engine_kill_id"))
+                refs.EngineKill.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("repair_id"))
+                refs.Repair.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("gun_id"))
+                refs.Gun.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("mine_id"))
+                refs.Mine.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("missile_id"))
+                refs.Missile.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("damage_reaction_id"))
+                refs.DamageReaction.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("missile_reaction_id"))
+                refs.MissileReaction.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("countermeasure_id"))
+                refs.Countermeasure.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("formation_id"))
+                refs.Formation.ID = CreateID(reader->GetValueString());
+            else if (reader->IsValue("job_id"))
+                refs.Job.ID = CreateID(reader->GetValueString());
         }
 
         // Unique insert: a pilot nickname seen before keeps its first definition.
@@ -1137,17 +1134,14 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             Personality::CountermeasureUseStruct block;
             IDString nickname;
             nickname.Clear();
-            if (reader->ReadValue())
+            while (reader->ReadValue())
             {
-                do
-                {
-                    if (reader->IsValue("nickname"))
-                        nickname.ID = CreateID(reader->GetValueString());
-                    else if (reader->IsValue("countermeasure_active_time"))
-                        block.CountermeasureActiveTime = reader->GetValueFloat(0);
-                    else if (reader->IsValue("countermeasure_unactive_time"))
-                        block.CountermeasureUnactiveTime = reader->GetValueFloat(0);
-                } while (reader->ReadValue());
+                if (reader->IsValue("nickname"))
+                    nickname.ID = CreateID(reader->GetValueString());
+                else if (reader->IsValue("countermeasure_active_time"))
+                    block.CountermeasureActiveTime = reader->GetValueFloat(0);
+                else if (reader->IsValue("countermeasure_unactive_time"))
+                    block.CountermeasureUnactiveTime = reader->GetValueFloat(0);
             }
             if (!nickname.IsEmpty())
                 s_CountermeasureBlocks.insert(std::make_pair(nickname.ID, block));

@@ -158,8 +158,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
 // Retail: 0x06f47880
 void CContentPlayerState::SetShipObject(CContentPlayerShip* newShip)
 {
-    if (m_ShipObject != nullptr)
-        delete m_ShipObject;
+    delete m_ShipObject;
     m_ShipObject = newShip;
 }
 
@@ -201,8 +200,7 @@ bool CContentPlayerState::HasShip() const
 // Retail: 0x06f47af0
 Vector* CContentPlayerState::GetPosition(Vector* out) const
 {
-    Vector position;
-    position = {0.0f, 0.0f, 0.0f};
+    Vector position = {0.0f, 0.0f, 0.0f};
     if (m_ShipObject != nullptr)
     {
         m_ShipObject->GetPosition(&position);

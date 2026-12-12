@@ -71,8 +71,7 @@ void AnimScriptSet::Destroy()
 // Retail: 0x00555b20
 int AnimScriptSet::Find(char const* name) const
 {
-    int index = 0;
-    for (index = 0; index < Count; ++index)
+    for (int index = 0; index < Count; ++index)
     {
         if (strcmp(name, Names[index]) == 0)
             return index;

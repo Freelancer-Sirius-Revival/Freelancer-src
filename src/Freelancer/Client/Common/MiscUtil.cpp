@@ -600,7 +600,6 @@ bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
         s_MiscUtilMath = Acquire3DMathEngine();
     Vector inView;
     s_MiscUtilMath->TransformXform(inView, *view, *center);
-    Vector local;
-    local = inView;
+    Vector local = inView;
     return camera->ClassifySphere(&local, radius) >= SPHERE_STRADDLING;
 }

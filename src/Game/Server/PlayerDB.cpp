@@ -1200,7 +1200,6 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
         fread(magic, 1, 4, buffer.File);
         if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
             fclose(buffer.File);
-            buffer.File = nullptr;
             buffer.File = fopen(filePath, "rb");
             if (buffer.File != nullptr) {
                 buffer.ReadTail(4);
@@ -1216,24 +1215,22 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     if (loaded) {
         reader.OpenMemory(buffer.Contents.c_str(),
                            (unsigned int)buffer.Contents.size());
-        if (reader.ReadHeader()) {
+        while (reader.ReadHeader()) {
+            int commentDepth = 0;
+            if (!reader.IsHeader("Player") || !reader.ReadValue())
+                continue;
             do {
-                int commentDepth = 0;
-                if (!reader.IsHeader("Player") || !reader.ReadValue())
+                if (reader.IsValue("/*"))
+                    ++commentDepth;
+                else if (reader.IsValue("*/"))
+                    --commentDepth;
+                if (commentDepth > 0 || !reader.IsValue("name"))
                     continue;
-                do {
-                    if (reader.IsValue("/*"))
-                        ++commentDepth;
-                    else if (reader.IsValue("*/"))
-                        --commentDepth;
-                    if (commentDepth > 0 || !reader.IsValue("name"))
-                        continue;
-                    wchar_t wideBuf[0x400];
-                    HexToWide(reader.GetValueString(), wideBuf);
-                    outName.assign(wideBuf, wcslen(wideBuf));
-                    return;
-                } while (reader.ReadValue());
-            } while (reader.ReadHeader());
+                wchar_t wideBuf[0x400];
+                HexToWide(reader.GetValueString(), wideBuf);
+                outName.assign(wideBuf, wcslen(wideBuf));
+                return;
+            } while (reader.ReadValue());
         }
     }
 

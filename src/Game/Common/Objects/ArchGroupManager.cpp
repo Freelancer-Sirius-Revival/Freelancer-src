@@ -710,8 +710,7 @@ int ArchGroupManager::Clear()
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
         ArchGroup* const group = it->second;
-        if (group != nullptr)
-            delete group;
+        delete group;
     }
     m_Groups->clear();
     m_Count = 0;
@@ -746,8 +745,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
     }
 
     ArchGroup* const group = it->second;
-    if (group != nullptr)
-        delete group;
+    delete group;
     m_Groups->erase(it);
     m_Count = (unsigned)m_Groups->size();
     return true;
@@ -852,8 +850,7 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
                 std::map<unsigned short, ArchGroup*>::iterator const erased = it;
                 if (!wasFirst)
                     --it;
-                if (entry != nullptr)
-                    delete entry;
+                delete entry;
                 m_Groups->erase(erased);
                 m_Count = (unsigned)m_Groups->size();
                 if (wasFirst)

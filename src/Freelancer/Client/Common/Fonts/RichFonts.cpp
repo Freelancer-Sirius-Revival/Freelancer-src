@@ -112,70 +112,67 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
             unsigned int mask = 0;
             RenderDisplayList styleList;
 
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
+                if (reader.IsValue("name"))
                 {
-                    if (reader.IsValue("name"))
-                    {
-                        styleID = HashStyleName(reader.GetValueString());
-                    }
-                    else if (reader.IsValue("font"))
-                    {
-                        // The font index goes into bits 3..7 of the flag byte.
-                        unsigned char const font = (unsigned char)reader.GetValueInt(0);
-                        unsigned char const flags = (unsigned char)packed;
-                        unsigned char const newFlags =
-                            (unsigned char)((font << 3) ^ (flags & TEXT_ATTR_STYLE_MASK));
-                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
-                        mask |= TEXT_ATTR_FONT_MASK;
-                    }
-                    else if (reader.IsValue("bold"))
-                    {
-                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
-                        unsigned char const flags = (unsigned char)packed;
-                        unsigned char const newFlags =
-                            (unsigned char)(flags ^ ((value ^ flags) & TEXT_ATTR_BOLD));
-                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
-                        mask |= TEXT_ATTR_BOLD;
-                    }
-                    else if (reader.IsValue("italic"))
-                    {
-                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
-                        unsigned char const flags = (unsigned char)packed;
-                        unsigned char const newFlags =
-                            (unsigned char)(flags ^ (((value << 1) ^ flags) & TEXT_ATTR_ITALIC));
-                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
-                        mask |= TEXT_ATTR_ITALIC;
-                    }
-                    else if (reader.IsValue("underline"))
-                    {
-                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
-                        unsigned char const flags = (unsigned char)packed;
-                        unsigned char const newFlags =
-                            (unsigned char)(flags ^ (((value << 2) ^ flags) & TEXT_ATTR_UNDERLINE));
-                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
-                        mask |= TEXT_ATTR_UNDERLINE;
-                    }
-                    else if (reader.IsValue("color"))
-                    {
-                        unsigned int const red = (unsigned char)reader.GetValueInt(0);
-                        unsigned int const green = (unsigned char)reader.GetValueInt(1);
-                        unsigned int const blue = (unsigned char)reader.GetValueInt(2);
-                        packed = (packed & 0xff) | (red << 8) | (green << 16) | (blue << 24);
-                        mask |= TEXT_ATTR_COLOR_MASK;
-                    }
-                    else if (reader.IsValue("justify"))
-                    {
-                        char const* const justify = reader.GetValueString();
-                        if (_stricmp(justify, "left") == 0)
-                            AppendJustify(styleList, TEXT_JUSTIFY_LEFT);
-                        else if (_stricmp(justify, "center") == 0)
-                            AppendJustify(styleList, TEXT_JUSTIFY_CENTER);
-                        else if (_stricmp(justify, "right") == 0)
-                            AppendJustify(styleList, TEXT_JUSTIFY_RIGHT);
-                    }
-                } while (reader.ReadValue());
+                    styleID = HashStyleName(reader.GetValueString());
+                }
+                else if (reader.IsValue("font"))
+                {
+                    // The font index goes into bits 3..7 of the flag byte.
+                    unsigned char const font = (unsigned char)reader.GetValueInt(0);
+                    unsigned char const flags = (unsigned char)packed;
+                    unsigned char const newFlags =
+                        (unsigned char)((font << 3) ^ (flags & TEXT_ATTR_STYLE_MASK));
+                    packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                    mask |= TEXT_ATTR_FONT_MASK;
+                }
+                else if (reader.IsValue("bold"))
+                {
+                    unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                    unsigned char const flags = (unsigned char)packed;
+                    unsigned char const newFlags =
+                        (unsigned char)(flags ^ ((value ^ flags) & TEXT_ATTR_BOLD));
+                    packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                    mask |= TEXT_ATTR_BOLD;
+                }
+                else if (reader.IsValue("italic"))
+                {
+                    unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                    unsigned char const flags = (unsigned char)packed;
+                    unsigned char const newFlags =
+                        (unsigned char)(flags ^ (((value << 1) ^ flags) & TEXT_ATTR_ITALIC));
+                    packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                    mask |= TEXT_ATTR_ITALIC;
+                }
+                else if (reader.IsValue("underline"))
+                {
+                    unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                    unsigned char const flags = (unsigned char)packed;
+                    unsigned char const newFlags =
+                        (unsigned char)(flags ^ (((value << 2) ^ flags) & TEXT_ATTR_UNDERLINE));
+                    packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                    mask |= TEXT_ATTR_UNDERLINE;
+                }
+                else if (reader.IsValue("color"))
+                {
+                    unsigned int const red = (unsigned char)reader.GetValueInt(0);
+                    unsigned int const green = (unsigned char)reader.GetValueInt(1);
+                    unsigned int const blue = (unsigned char)reader.GetValueInt(2);
+                    packed = (packed & 0xff) | (red << 8) | (green << 16) | (blue << 24);
+                    mask |= TEXT_ATTR_COLOR_MASK;
+                }
+                else if (reader.IsValue("justify"))
+                {
+                    char const* const justify = reader.GetValueString();
+                    if (_stricmp(justify, "left") == 0)
+                        AppendJustify(styleList, TEXT_JUSTIFY_LEFT);
+                    else if (_stricmp(justify, "center") == 0)
+                        AppendJustify(styleList, TEXT_JUSTIFY_CENTER);
+                    else if (_stricmp(justify, "right") == 0)
+                        AppendJustify(styleList, TEXT_JUSTIFY_RIGHT);
+                }
             }
 
             // The TRANode goes after any justify nodes.

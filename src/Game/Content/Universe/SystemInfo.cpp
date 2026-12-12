@@ -130,8 +130,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
         else if (reader->IsHeader("Object"))
         {
             unsigned int objectID = 0;
-            Vector position;
-            position = {0.0f, 0.0f, 0.0f};
+            Vector position = {0.0f, 0.0f, 0.0f};
             // The 0x30 block is copied whole below.
             Transform placement;
             SetMatrixIdentity(&placement.rotation);
@@ -272,8 +271,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                      m_EncounterParameters->begin();
                  it != m_EncounterParameters->end(); ++it)
             {
-                if (it->second != nullptr)
-                    delete it->second;
+                delete it->second;
             }
             delete m_EncounterParameters;
         }
@@ -1157,8 +1155,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 
     // Up to 32 objects of the system, any distance.
     unsigned int objectIDs[0x20];
-    Vector origin;
-    origin = {0.0f, 0.0f, 0.0f};
+    Vector origin = {0.0f, 0.0f, 0.0f};
     unsigned int objectCount;
     pub::System::ScanObjects(m_SystemID, objectIDs, 0x20, origin, -1.0f,
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |

@@ -118,8 +118,7 @@ GFScriptEntry::~GFScriptEntry()
         Script->Teardown();
     MallocStrfree(&ScriptFile);
     ThornScriptDestroy(&Engine);
-    if (Script != nullptr)
-        delete Script;
+    delete Script;
     Script = nullptr;
     Engine = nullptr;
     ScriptFile = nullptr;
@@ -207,10 +206,9 @@ GFScriptSequence::GFScriptSequence()
       m_Name(nullptr)
 {
     m_PlayerCsys.SetIdentity();
-    int index = 0;
-    for (index = 0; index < 3; ++index)
+    for (int index = 0; index < 3; ++index)
         m_CameraPos[index] = 0.0f;
-    for (index = 0; index < 9; ++index)
+    for (int index = 0; index < 9; ++index)
         m_CameraOrient[index] = 0.0f;
 }
 
@@ -230,23 +228,20 @@ GFScriptSequence::~GFScriptSequence()
     m_Entries = nullptr;
     m_DialogName.Destroy();
     m_DialogDescription.Destroy();
-    if (m_OfferDialog != nullptr)
-        delete m_OfferDialog;
+    delete m_OfferDialog;
     m_OfferDialog = nullptr;
     MallocStrfree(&m_Name);
     std::list<Prop>::iterator propIt = m_Props.begin();
     for (; propIt != m_Props.end(); ++propIt)
     {
-        if (propIt->Prop != nullptr)
-            delete propIt->Prop;
+        delete propIt->Prop;
         propIt->Prop = nullptr;
     }
     m_Props.clear();
     std::list<Character>::iterator charIt = m_Characters.begin();
     for (; charIt != m_Characters.end(); ++charIt)
     {
-        if (charIt->Character != nullptr)
-            delete charIt->Character;
+        delete charIt->Character;
         charIt->Character = nullptr;
     }
     m_Characters.clear();
@@ -416,8 +411,7 @@ void GFScriptSequence::Setup()
     m_CameraPos[0] = transform.translation.x;
     m_CameraPos[1] = transform.translation.y;
     m_CameraPos[2] = transform.translation.z;
-    int index = 0;
-    for (index = 0; index < 9; ++index)
+    for (int index = 0; index < 9; ++index)
         m_CameraOrient[index] = transform.rotation.e[index / 3][index % 3];
     m_CameraHalfFovX = camera->GetHalfFovXDeg();
     m_CameraZNear = camera->GetZNear();
@@ -425,7 +419,7 @@ void GFScriptSequence::Setup()
 
     m_HasAmbient = 0;
     m_HasMusic = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
     {
         IScriptEngine* const engine = m_Entries[index].Engine;
         unsigned char ambient = 0;
@@ -553,8 +547,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     {
         CRoomCamera* const camera = GetRoomRuntimeRoomCamera(m_Room);
         Transform transform;
-        int index = 0;
-        for (index = 0; index < 9; ++index)
+        for (int index = 0; index < 9; ++index)
             transform.rotation.e[index / 3][index % 3] = m_CameraOrient[index];
         transform.translation.x = m_CameraPos[0];
         transform.translation.y = m_CameraPos[1];
@@ -565,8 +558,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
         RoomCameraSetZFar(camera, m_CameraZFar);
     }
 
-    int index = 0;
-    for (index = 0; index < m_Count; ++index)
+    for (int index = 0; index < m_Count; ++index)
     {
         IScriptEngine* const engine = m_Entries[index].Engine;
         GFScriptTouchEntities(engine, false);
@@ -588,8 +580,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
     SetMissionOfferSequence(nullptr);
     if (m_OfferShown == 0)
         return;
-    if (m_OfferDialog != nullptr)
-        delete m_OfferDialog;
+    delete m_OfferDialog;
     m_OfferDialog = nullptr;
     if (m_Letterbox != 0)
     {
@@ -688,8 +679,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 
     if (seq->m_OfferShown == 0)
         return;
-    if (seq->m_OfferDialog != nullptr)
-        delete seq->m_OfferDialog;
+    delete seq->m_OfferDialog;
     seq->m_OfferDialog = nullptr;
     if (seq->m_Letterbox != 0)
     {
@@ -709,8 +699,7 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
     seq->m_InfoClosed = 1;
     if (seq->m_InfoShown == 0)
         return;
-    if (seq->m_InfoDialog != nullptr)
-        delete seq->m_InfoDialog;
+    delete seq->m_InfoDialog;
     seq->m_InfoDialog = nullptr;
     if (seq->m_Letterbox != 0)
     {
@@ -737,8 +726,7 @@ void GFScriptSequence::ClearProps()
     std::list<Prop>::iterator it = m_Props.begin();
     for (; it != m_Props.end(); ++it)
     {
-        if (it->Prop != nullptr)
-            delete it->Prop;
+        delete it->Prop;
         it->Prop = nullptr;
     }
     m_Props.clear();
@@ -794,8 +782,7 @@ int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
     for (offset = 1; offset <= span; ++offset)
     {
         int const kind = m_Entries[m_Current + offset].Kind;
-        int kindIndex = 0;
-        for (kindIndex = 0; kindIndex < kindCount; ++kindIndex)
+        for (int kindIndex = 0; kindIndex < kindCount; ++kindIndex)
         {
             if (kind == kinds[kindIndex])
                 return offset;
@@ -1001,8 +988,7 @@ void CGFScriptManager::Update(int ms)
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
-        int index = 0;
-        for (index = 0; index < script->GetSpawnedCount(); ++index)
+        for (int index = 0; index < script->GetSpawnedCount(); ++index)
         {
             if (script->GetSpawned()[index] != nullptr)
                 script->GetSpawned()[index]->RefreshSound();
@@ -1040,8 +1026,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
-        int index = 0;
-        for (index = 0; index < script->GetSpawnedCount(); ++index)
+        for (int index = 0; index < script->GetSpawnedCount(); ++index)
         {
             CThornComponent* const object = script->GetSpawned()[index];
             if (object == nullptr)
@@ -1096,8 +1081,7 @@ void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
         if (*it != sequence)
             continue;
 
-        if (sequence != nullptr)
-            delete sequence;
+        delete sequence;
         m_Sequences.erase(it);
         return;
     }

@@ -2259,9 +2259,7 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
     unsigned int one = 1;
     client->SendServerLoadHint(one, hint);
 
-    if (hint != nullptr) {
-        delete hint;
-    }
+    delete hint;
     return true;
 }
 

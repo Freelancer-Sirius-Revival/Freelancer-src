@@ -945,8 +945,7 @@ void CNavBar::Rebuild()
     // ButtonControl child names queued.
     Buttons.clear();
     char controlName[0x100];
-    int index = 0;
-    for (index = 1; index < 10; ++index)
+    for (int index = 1; index < 10; ++index)
     {
         sprintf(controlName, "RoomControl%d", index);
         m_RoomControlNames.push_back(std::string(controlName));
@@ -956,8 +955,7 @@ void CNavBar::Rebuild()
 
     // One button per hotspot of the current room.
     RoomData* const data = CurrentRoomRuntime()->GetRoom();
-    size_t hotspotIndex = 0;
-    for (hotspotIndex = 0; hotspotIndex < data->Hotspots.size(); ++hotspotIndex)
+    for (size_t hotspotIndex = 0; hotspotIndex < data->Hotspots.size(); ++hotspotIndex)
     {
         RoomButtonInfo const* const hotspot = data->Hotspots[hotspotIndex];
 
@@ -1698,8 +1696,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     // script named after that prefix (the prefix is assumed to lead the entry).
     char stateKey[8];
     sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
-    int index = 0;
-    for (index = 0; index < 4; ++index)
+    for (int index = 0; index < 4; ++index)
     {
         char const* const transition = from->Hotspot->StateTransition[index];
         if (transition != nullptr && strstr(transition, stateKey) != nullptr)
@@ -1991,24 +1988,21 @@ void CNavBar::DeleteRoomControls()
     // For 1..9 each "RoomControl%d", then "ButtonControl%d", window that is a CWinControl is
     // deleted (no Destroy).
     char name[0x100];
-    int index = 0;
-    for (index = 1; index < 10; ++index)
+    for (int index = 1; index < 10; ++index)
     {
         sprintf(name, "RoomControl%d", index);
         CWin3D* found = Win3DFindByName(name);
         if (found != nullptr)
         {
             CWinControl* const control = found->AsWinControl();
-            if (control != nullptr)
-                delete control;
+            delete control;
         }
         sprintf(name, "ButtonControl%d", index);
         found = Win3DFindByName(name);
         if (found != nullptr)
         {
             CWinControl* const control = found->AsWinControl();
-            if (control != nullptr)
-                delete control;
+            delete control;
         }
     }
 }

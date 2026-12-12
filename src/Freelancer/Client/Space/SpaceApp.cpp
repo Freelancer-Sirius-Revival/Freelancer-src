@@ -722,8 +722,7 @@ namespace
             // The collision state, the dampings and the collision group name (strcpy, unbounded)
             // off the object as it is now.
             parms.EnableCollisions = PhySys::GetCollisionState(object) ? 1 : 0;
-            Vector angularDamping;
-            angularDamping = parms.AngularDamping;
+            Vector angularDamping = parms.AngularDamping;
             PhySys::GetDamping(object, parms.LinearDamping, angularDamping);
             parms.AngularDamping = angularDamping;
             strcpy(parms.Name, PhySys::GetCollisionGroup(object));

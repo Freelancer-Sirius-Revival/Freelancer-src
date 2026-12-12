@@ -53,8 +53,7 @@ namespace
 
     bool ApplyFloatKey(INIReader& reader, FloatKey const* keys, unsigned count)
     {
-        unsigned index = 0;
-        for (index = 0; index < count; ++index)
+        for (unsigned index = 0; index < count; ++index)
         {
             if (reader.IsValue(keys[index].Name))
             {
@@ -68,8 +67,7 @@ namespace
 
     bool ApplyUintCreateID(INIReader& reader, UintKey const* keys, unsigned count)
     {
-        unsigned index = 0;
-        for (index = 0; index < count; ++index)
+        for (unsigned index = 0; index < count; ++index)
         {
             if (reader.IsValue(keys[index].Name))
             {
@@ -83,8 +81,7 @@ namespace
 
     bool ApplyIntFtol(INIReader& reader, IntKey const* keys, unsigned count)
     {
-        unsigned index = 0;
-        for (index = 0; index < count; ++index)
+        for (unsigned index = 0; index < count; ++index)
         {
             if (reader.IsValue(keys[index].Name))
             {
@@ -99,8 +96,7 @@ namespace
 
     bool ApplyDoubleKey(INIReader& reader, DoubleKey const* keys, unsigned count)
     {
-        unsigned index = 0;
-        for (index = 0; index < count; ++index)
+        for (unsigned index = 0; index < count; ++index)
         {
             if (reader.IsValue(keys[index].Name))
             {

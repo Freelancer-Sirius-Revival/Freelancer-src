@@ -155,41 +155,38 @@ bool CharacterEncounter::Load(char const* path)
             role.Role.Clear();
             role.Character = nullptr;
             role.Spot = -1;
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
+                if (reader.IsValue("actor"))
                 {
-                    if (reader.IsValue("actor"))
+                    // Unless a character is already set, the specific NPC of the same name.
+                    role.Role = reader.GetValueString();
+                    if (role.Character == nullptr)
                     {
-                        // Unless a character is already set, the specific NPC of the same name.
-                        role.Role = reader.GetValueString();
-                        if (role.Character == nullptr)
-                        {
-                            unsigned int const key = CreateID(reader.GetValueString());
-                            NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
-                            if (it != g_SpecificNpcs.end())
-                                role.Character = &it->second;
-                        }
-                    }
-                    else if (reader.IsValue("spot"))
-                    {
-                        // The result is not tested.
-                        pub::GF::GetCharacterPlacementByName(LocationID, reader.GetValueString(),
-                                                             role.Spot);
-                    }
-                    else if (reader.IsValue("npc"))
-                    {
-                        // Replaces any earlier character.
                         unsigned int const key = CreateID(reader.GetValueString());
                         NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
                         if (it != g_SpecificNpcs.end())
                             role.Character = &it->second;
                     }
-                    else if (reader.IsValue("fidget"))
-                    {
-                        role.Fidget = reader.GetValueString();
-                    }
-                } while (reader.ReadValue());
+                }
+                else if (reader.IsValue("spot"))
+                {
+                    // The result is not tested.
+                    pub::GF::GetCharacterPlacementByName(LocationID, reader.GetValueString(),
+                                                         role.Spot);
+                }
+                else if (reader.IsValue("npc"))
+                {
+                    // Replaces any earlier character.
+                    unsigned int const key = CreateID(reader.GetValueString());
+                    NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
+                    if (it != g_SpecificNpcs.end())
+                        role.Character = &it->second;
+                }
+                else if (reader.IsValue("fidget"))
+                {
+                    role.Fidget = reader.GetValueString();
+                }
             }
             Roles.push_back(role);
         }

@@ -54,10 +54,7 @@ void __cdecl WeaponModDBLoad(char const* path)
         if (!reader.IsHeader("WeaponType"))
             continue;
         current = nullptr;
-        if (!reader.ReadValue())
-            continue;
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
@@ -79,7 +76,7 @@ void __cdecl WeaponModDBLoad(char const* path)
                 if (current->ShieldMods.find(shieldID) == current->ShieldMods.end())
                     current->ShieldMods[shieldID] = modifier;
             }
-        } while (reader.ReadValue());
+        }
     }
 }
 

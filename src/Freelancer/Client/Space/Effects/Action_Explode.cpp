@@ -192,8 +192,7 @@ bool CAction_Explode::Update(float dt)
     // Every effect whose delay was reached starts as a world one-shot at the blast point with
     // the Gameobj's orientation and velocity (no companion).
     std::vector<Archetype::ExplosionEffect> const& effects = m_Arch->Effects;
-    size_t index = 0;
-    for (index = 0; index < effects.size(); ++index)
+    for (size_t index = 0; index < effects.size(); ++index)
     {
         Archetype::ExplosionEffect const& effect = effects[index];
         if (!DelayReachedThisTick(effect.Strength))
@@ -280,8 +279,7 @@ void CAction_Explode::Shatter()
     std::vector<CObject*> pieces;
     CollectChildPieces(rootInstance, m_Arch->NumChildPieces, pieces);
 
-    size_t index = 0;
-    for (index = 0; index < pieces.size(); ++index)
+    for (size_t index = 0; index < pieces.size(); ++index)
     {
         CObject* const piece = pieces[index];
 

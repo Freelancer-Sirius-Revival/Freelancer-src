@@ -363,8 +363,7 @@ namespace AlchemyImpl
             set->EmitCountRamp->GetKeyValue(0, &keyObject);
             IFxAnimatedSingle* keys = static_cast<IFxAnimatedSingle*>(keyObject);
             const long keyCount = (long)keys->GetKeyCount();
-            long keyIndex = 0;
-            for (keyIndex = 0; keyIndex < keyCount; ++keyIndex)
+            for (long keyIndex = 0; keyIndex < keyCount; ++keyIndex)
             {
                 float keyTime = 0.0f;
                 if (keys->GetKeyTime((int)keyIndex, &keyTime) != GR_OK)

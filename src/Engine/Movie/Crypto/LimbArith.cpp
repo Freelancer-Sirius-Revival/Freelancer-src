@@ -418,54 +418,50 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
     lens[2] = 1;
     lens[3] = 0;
     selector = (CompareLimbs((int)Movie_BlockAt(block, 0x100), sigB, (int)block, sigA) > 0) ? 1u : 0u;
-    if (lens[1 - selector] != 0)
+    while (lens[1 - selector] != 0)
     {
-        do
+        unsigned int other;
+        unsigned int quotientWidth;
+        unsigned int* dividend;
+        unsigned int* divisor;
+        int remainderLen;
+        unsigned int quotientLen;
+        unsigned int productWidth;
+        unsigned int productLen;
+        if (g_MovieGraphCode != 0)
         {
-            unsigned int other;
-            unsigned int quotientWidth;
-            unsigned int* dividend;
-            unsigned int* divisor;
-            int remainderLen;
-            unsigned int quotientLen;
-            unsigned int productWidth;
-            unsigned int productLen;
-            if (g_MovieGraphCode != 0)
-            {
-                break;
-            }
-            other = 1 - selector;
-            quotientWidth = lens[selector] - lens[other] + 1;
-            dividend = Movie_BlockSlot(block, selector);
-            divisor = Movie_BlockSlot(block, other);
-            remainderLen = Movie_DivideLimbs(
-                dividend,
-                lens[selector],
-                divisor,
-                (int)lens[other],
-                0,
-                (unsigned int)Movie_BlockAt(block, 0x400),
-                Movie_BlockAt(block, 0x608));
-            lens[selector] = (unsigned int)remainderLen;
-            CopyLimbs(dividend, Movie_BlockAt(block, 0x608), (unsigned int)remainderLen);
-            quotientLen = SignificantLimbs(Movie_BlockAt(block, 0x400), quotientWidth);
-            Movie_MultiplySchoolbook(
-                Movie_BlockAt(block, 0x400),
-                quotientLen,
-                Movie_BlockSlot(block, other + 2),
-                lens[other + 2],
-                Movie_BlockAt(block, 0x608));
-            productWidth = lens[other + 2] + quotientLen;
-            productLen = SignificantLimbs(Movie_BlockAt(block, 0x608), productWidth);
-            lens[selector + 2] = Movie_AddLimbsLength(
-                Movie_BlockAt(block, 0x608),
-                productLen,
-                Movie_BlockSlot(block, selector + 2),
-                lens[selector + 2],
-                (int)Movie_BlockSlot(block, selector + 2));
-            selector = other;
+            break;
         }
-        while (lens[1 - selector] != 0);
+        other = 1 - selector;
+        quotientWidth = lens[selector] - lens[other] + 1;
+        dividend = Movie_BlockSlot(block, selector);
+        divisor = Movie_BlockSlot(block, other);
+        remainderLen = Movie_DivideLimbs(
+            dividend,
+            lens[selector],
+            divisor,
+            (int)lens[other],
+            0,
+            (unsigned int)Movie_BlockAt(block, 0x400),
+            Movie_BlockAt(block, 0x608));
+        lens[selector] = (unsigned int)remainderLen;
+        CopyLimbs(dividend, Movie_BlockAt(block, 0x608), (unsigned int)remainderLen);
+        quotientLen = SignificantLimbs(Movie_BlockAt(block, 0x400), quotientWidth);
+        Movie_MultiplySchoolbook(
+            Movie_BlockAt(block, 0x400),
+            quotientLen,
+            Movie_BlockSlot(block, other + 2),
+            lens[other + 2],
+            Movie_BlockAt(block, 0x608));
+        productWidth = lens[other + 2] + quotientLen;
+        productLen = SignificantLimbs(Movie_BlockAt(block, 0x608), productWidth);
+        lens[selector + 2] = Movie_AddLimbsLength(
+            Movie_BlockAt(block, 0x608),
+            productLen,
+            Movie_BlockSlot(block, selector + 2),
+            lens[selector + 2],
+            (int)Movie_BlockSlot(block, selector + 2));
+        selector = other;
     }
 
     resultCount = lens[selector];

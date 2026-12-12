@@ -2016,8 +2016,7 @@ namespace
         // SOUND_SOURCE_AMBIENT.
         static const char* const TYPES[] = {"normal", "interface", "voice", "music", "ambience"};
         static const unsigned TYPE_IDS[] = {0, 1, 2, 3, 4};
-        int index = 0;
-        for (index = 0; index < 5; ++index)
+        for (int index = 0; index < 5; ++index)
         {
             if (_stricmp(value, TYPES[index]) == 0)
             {

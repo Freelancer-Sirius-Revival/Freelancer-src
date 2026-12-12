@@ -374,7 +374,6 @@ namespace
         parms.NextRing = 0;
         parms.TradelaneSpaceNameID = 0;
         parms.AtmosphereRange = 0.0f;
-        parms.DockWithBaseID = 0;
 
         // HitPts is an integer in the record; DockingBaseID goes into both DockingBaseID and
         // DockWithBaseID.
@@ -840,8 +839,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             parms.CanAITractor = true;
             parms.Temporary = (desc->Temporary != 0);
             loot->Init(parms);
-            Vector noSpin;
-            noSpin = {0.0f, 0.0f, 0.0f};
+            Vector noSpin = {0.0f, 0.0f, 0.0f};
             PhySys::RCBegin(loot, desc->Position, desc->Velocity, desc->Orientation, noSpin);
         }
 

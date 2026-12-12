@@ -137,8 +137,7 @@ namespace
         // type mask OBJ_SOLAR_NO_WAYPOINT_MASK).
         unsigned int objects[0x3e8];
         unsigned int count = 0;
-        Vector origin;
-        origin = {0.0f, 0.0f, 0.0f};
+        Vector origin = {0.0f, 0.0f, 0.0f};
         pub::System::ScanObjects(spaceEnter->SystemID, objects, 0x3e8, origin, FLT_MAX,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 

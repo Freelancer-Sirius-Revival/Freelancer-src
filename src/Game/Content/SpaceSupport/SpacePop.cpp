@@ -130,12 +130,10 @@ Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
             placementXform.rotation.e[row][column] = Orientation.e[row][column];
     }
     placementXform.translation = Position;
-    Vector source;
-    source = *point;
+    Vector source = *point;
     Vector result;
     ContentMathEngine()->TransformXform(result, placementXform, source);
-    Vector out;
-    out = result;
+    Vector out = result;
     return out;
 }
 
@@ -401,13 +399,11 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = ahead->begin();
              it != ahead->end() && spawned == 0; ++it)
         {
-            Vector offset;
-            offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};
+            Vector offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};
             Vector const aheadPoint = placement->TransformPoint(&offset);
             SpaceObjPlacement aheadPlacement;
             aheadPlacement.SetAt(&aheadPoint);
-            Vector noVelocity;
-            noVelocity = {0.0f, 0.0f, 0.0f};
+            Vector noVelocity = {0.0f, 0.0f, 0.0f};
             SpawnRequest request(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship, aheadPlacement, noVelocity,
                                   &spheres);
             unsigned int const limit = (unsigned int)(__int64)(
@@ -460,8 +456,7 @@ namespace
         if (!TestExclusionSpheres(&placement->Position, &spheres, &all, &inside))
             return;
 
-        Vector noVelocity;
-        noVelocity = {0.0f, 0.0f, 0.0f};
+        Vector noVelocity = {0.0f, 0.0f, 0.0f};
         int spawned = 0;
         for (int pass = 0; pass < 2; ++pass)
         {
@@ -623,8 +618,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     unsigned int const systemID = playerShip->GetSystem()->GetSystemID();
     unsigned int objects[0x40];
     unsigned int objectCount = 0;
-    Vector origin;
-    origin = {0.0f, 0.0f, 0.0f};
+    Vector origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(systemID, objects, 0x40, origin, -1.0f, OBJ_SHIP_MASK, objectCount);
     int const blockRep = params->ReputationHandle->GetReputation();
 
@@ -871,13 +865,11 @@ bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* pos
 {
     // Used by PopulateAround before any transform construction or encounter selection.
     std::vector<SpacePopExclusionSphere> const spheres = SpacePopSpheresOfSystem(systemID);
-    Vector point;
-    point = *position;
+    Vector point = *position;
     for (size_t index = 0; index < spheres.size(); ++index)
     {
         SpacePopExclusionSphere const* sphere = &spheres[index];
-        Vector center;
-        center = {sphere->x, sphere->y, sphere->z};
+        Vector center = {sphere->x, sphere->y, sphere->z};
         Vector const delta = SubtractVectors(center, point);
         // (z*z + y*y) + x*x, stored as float.
         float const square = (float)(

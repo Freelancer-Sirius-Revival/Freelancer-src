@@ -809,8 +809,7 @@ namespace AlchemyImpl
 
     void CGenericFXObjectBase::ReleaseAssociatedFields()
     {
-        unsigned long index = 0;
-        for (index = 0; index < m_FieldCount; ++index)
+        for (unsigned long index = 0; index < m_FieldCount; ++index)
         {
             if (m_AssociatedFields[index] != nullptr)
                 m_AssociatedFields[index]->Release();

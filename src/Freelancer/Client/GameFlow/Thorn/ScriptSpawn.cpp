@@ -65,12 +65,11 @@ void GFScript::Spawn()
     int const count = (int)m_Engine->GetEntityCount();
     m_Spawned = new CThornComponent*[count];
     m_SpawnedCount = count;
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
         m_Spawned[index] = nullptr;
 
     CThornScene* lastScene = nullptr;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
         unsigned char const reference = (unsigned char)(snap->Flags & 1);
@@ -158,7 +157,7 @@ void GFScript::Spawn()
         m_Spawned[index] = object;
     }
 
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         if (m_Spawned[index] == nullptr)
             continue;
@@ -166,7 +165,7 @@ void GFScript::Spawn()
         m_Spawned[index]->SetSpawnTable(m_Spawned, count);
     }
 
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         if (m_Spawned[index] == nullptr)
             continue;
@@ -174,7 +173,7 @@ void GFScript::Spawn()
         m_Spawned[index]->SetEntityIndex(index);
     }
 
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         CThornComponent* const object = m_Spawned[index];
         if (object == nullptr)

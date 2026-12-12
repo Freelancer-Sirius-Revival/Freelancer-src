@@ -432,12 +432,9 @@ namespace
         }
 
         int extraShows = 0;
-        if (ShowCursor(TRUE) < 0)
+        while (ShowCursor(TRUE) < 0)
         {
-            do
-            {
-                ++extraShows;
-            } while (ShowCursor(TRUE) < 0);
+            ++extraShows;
         }
 
         const bool continueFlag =
@@ -603,8 +600,7 @@ namespace
         {
             GetNNToolTipSingleton()->Destroy();
             CNNToolTipControl* const tip = GetNNToolTipSingleton();
-            if (tip != nullptr)
-                delete tip;
+            delete tip;
         }
         NNRolloverDestroyGlobal();
         ChatShutdown();

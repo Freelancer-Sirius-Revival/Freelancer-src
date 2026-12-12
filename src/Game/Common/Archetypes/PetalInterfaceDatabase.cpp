@@ -114,8 +114,7 @@ void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char 
     record.NicknameID = CreateID(nickname);
     record.Mesh.assign(mesh, strlen(mesh));
 
-    int extraIndex = 0;
-    for (extraIndex = 0; extraIndex < extraCount; ++extraIndex)
+    for (int extraIndex = 0; extraIndex < extraCount; ++extraIndex)
         record.Extras.push_back(StringAlloc(extraNames[extraIndex], true));
 
     m_Categories[category].insert(
@@ -154,10 +153,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
     {
         if (!reader.IsHeader("ObjectTable"))
             continue;
-        if (!reader.ReadValue())
-            continue;
-
-        do
+        while (reader.ReadValue())
         {
             char const* valueName = reader.GetNamePtr();
             int category = ObjectTableCategory(valueName);
@@ -198,7 +194,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             // AddRecord.
             if (category != -1)
                 AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
-        } while (reader.ReadValue());
+        }
     }
 
     // The reader is closed explicitly here, as in the original; the failed-open path does not

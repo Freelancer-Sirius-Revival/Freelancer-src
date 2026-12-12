@@ -111,8 +111,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     }
 
     // GetLastError is reported on THIS, not the child.
-    if (child != nullptr)
-        delete child;
+    delete child;
     *created = nullptr;
     m_LastError = GetLastError();
     return (Genresult)(0xFFFFFFFA);

@@ -30,8 +30,7 @@ namespace
     // PlaceLaunchedShip hands the math engine copies of its operands.
     Vector CopyVector(Vector const& source)
     {
-        Vector out;
-        out = source;
+        Vector out = source;
         return out;
     }
 
@@ -82,8 +81,8 @@ namespace
         if (terminalType != TERM_MOOR_SMALL && terminalType != TERM_MOOR_MEDIUM &&
             terminalType != TERM_MOOR_LARGE)
         {
-            Vector axis;
-            axis = {params->Orientation.e[0][1], params->Orientation.e[1][1], params->Orientation.e[2][1]};
+            Vector axis = {params->Orientation.e[0][1], params->Orientation.e[1][1],
+                           params->Orientation.e[2][1]};
             float sinHalf = (float)std::sin(HALF_PI_DOUBLE);
             double length = std::sqrt((double)axis.x * axis.x +
                                       (double)axis.y * axis.y +
@@ -102,8 +101,7 @@ namespace
             params->Orientation = product;
         }
 
-        Vector mountPosition;
-        mountPosition = {0.0f, 0.0f, 0.0f};
+        Vector mountPosition = {0.0f, 0.0f, 0.0f};
         Matrix mountOrientation;
         std::memset(&mountOrientation, 0, sizeof(mountOrientation));
         pub::FindHardpoint("HpMount", params->ShipArchID, mountPosition, mountOrientation);
@@ -178,8 +176,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
     int dockIndex = -1;
     pub::SpaceObj::TerminalInfo info;
     std::memset(&info, 0, sizeof(info));
-    Vector hardpointPosition;
-    hardpointPosition = {0.0f, 0.0f, 0.0f};
+    Vector hardpointPosition = {0.0f, 0.0f, 0.0f};
     Matrix hardpointOrientation;
     std::memset(&hardpointOrientation, 0, sizeof(hardpointOrientation));
 

@@ -528,10 +528,7 @@ namespace
             prev->Next = next;
             next->Prev = prev;
             CRDLNode* node = cur->Node;
-            if (node != nullptr)
-            {
-                delete node;
-            }
+            delete node;
             free(cur);
             rdl.DecrementCount();
             cur = next;

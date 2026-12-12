@@ -111,8 +111,7 @@ int CSystemInfo::RebuildTradeLanes()
     // Every trade lane ring of the system (any distance).
     unsigned int rings[0x80];
     unsigned int ringCount = 0;
-    Vector origin;
-    origin = {0.0f, 0.0f, 0.0f};
+    Vector origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(m_SystemID, rings, 0x80, origin, -1.0f, OBJ_TRADELANE_RING, ringCount);
 
     for (unsigned int index = 0; index < ringCount; ++index)

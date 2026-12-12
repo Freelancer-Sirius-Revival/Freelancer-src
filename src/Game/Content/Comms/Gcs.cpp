@@ -525,8 +525,7 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
     // radius -1).
     unsigned int objects[0x40];
     unsigned int count = 0;
-    Vector center;
-    center = {0.0f, 0.0f, 0.0f};
+    Vector center = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(*systemID, objects, 0x40, center, -1.0f, OBJ_STATION | OBJ_CAPITAL, count);
     FindSystemInfo(systemID);   // result unused
 

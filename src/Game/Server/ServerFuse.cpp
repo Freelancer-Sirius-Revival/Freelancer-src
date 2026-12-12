@@ -934,8 +934,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     Server_MathEngine()->Rotate(rotated, ownerXform, axis);
 
                     // Results unused.
-                    Vector axisThrottle;
-                    axisThrottle = rotated;
+                    Vector axisThrottle = rotated;
                     static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(axisThrottle);
 
                     float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
@@ -1098,8 +1097,7 @@ void ServerFuseDB::Clear()
 {
     for (std::map<unsigned, CServerFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
     {
-        if (it->second != nullptr)
-            delete it->second;
+        delete it->second;
     }
     s_Fuses.clear();
 }

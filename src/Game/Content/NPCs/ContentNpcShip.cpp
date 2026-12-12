@@ -526,8 +526,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
             if (result)
             {
                 // The original leaves the destination unset for other kinds; here it is zero.
-                Vector destination;
-                destination = {0.0f, 0.0f, 0.0f};
+                Vector destination = {0.0f, 0.0f, 0.0f};
                 int kind = (int)outType;
                 if (kind > 0)
                 {
@@ -732,8 +731,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
     // start at zero / identity. Never read: the only callers passing null also pass no
     // system, and pub::SpaceObj::Relocate ignores them for system 0.
     // RelocateShip is pub::SpaceObj::Relocate plus the dock queues.
-    Vector localPosition;
-    localPosition = {0.0f, 0.0f, 0.0f};
+    Vector localPosition = {0.0f, 0.0f, 0.0f};
     Matrix localOrientation(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);

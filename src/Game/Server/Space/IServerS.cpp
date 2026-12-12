@@ -255,8 +255,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     // The result is not tested. The original leaves hpPos unset when the call fails; here
     // it starts at zero.
-    Vector hpPos;
-    hpPos = {0.0f, 0.0f, 0.0f};
+    Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
     unsigned int launchObjID = 0;

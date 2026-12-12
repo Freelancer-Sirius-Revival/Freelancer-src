@@ -236,8 +236,7 @@ void RoomData::ReadSetScript(char const* relPath)
         return;
 
     int const entityCount = (int)engine->GetEntityCount();
-    int index = 0;
-    for (index = 0; index < entityCount; ++index)
+    for (int index = 0; index < entityCount; ++index)
     {
         ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
         Csys frame;
@@ -365,8 +364,7 @@ void RoomData::ReadSetScript(char const* relPath)
     ThornScriptDestroy(&engine);
 
     // Every setpoint whose name follows the zs/zg convention gets a placement.
-    size_t setpointIndex = 0;
-    for (setpointIndex = 0; setpointIndex < Setpoints.size(); ++setpointIndex)
+    for (size_t setpointIndex = 0; setpointIndex < Setpoints.size(); ++setpointIndex)
     {
         SetpointInfo const* const setpoint = Setpoints[setpointIndex];
         if (!setpoint->Props.Valid)
@@ -583,8 +581,7 @@ void RoomData::SetupCamera()
     }
 
     // RoomCameraInfo::operator= inlined.
-    size_t index = 0;
-    for (index = 0; index < Cameras.size(); ++index)
+    for (size_t index = 0; index < Cameras.size(); ++index)
     {
         RoomCameraInfo const* const candidate = Cameras[index];
         if (CallDacomStricmp(CameraName, candidate->Name) == 0)
@@ -630,8 +627,7 @@ void RoomData::Clear()
     RoomID = 0;
     Nickname = nullptr;
     FilePath = nullptr;
-    int slot = 0;
-    for (slot = 0; slot < ANIMATION_SLOTS; ++slot)
+    for (int slot = 0; slot < ANIMATION_SLOTS; ++slot)
     {
         Animations[slot] = nullptr;
         AnimationLoop[slot] = false;
@@ -691,8 +687,7 @@ void RoomData::Destroy()
 {
     MallocStrfree(&Nickname);
     MallocStrfree(&FilePath);
-    int slot = 0;
-    for (slot = 0; slot < AnimationCount; ++slot)
+    for (int slot = 0; slot < AnimationCount; ++slot)
         MallocStrfree(&Animations[slot]);
     MallocStrfree(&GoodscartScript);
     Music.Clear();
@@ -741,8 +736,7 @@ void RoomData::Unfixup()
 // Retail: 0x06277000
 void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum)
 {
-    size_t setIndex = 0;
-    for (setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
+    for (size_t setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
         FlashLightSets[setIndex]->Fixup(instance, hpSum, this);
 }
 
@@ -750,8 +744,7 @@ void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum
 // Retail: 0x06277050
 void RoomData::UnfixupFlashLightList()
 {
-    size_t setIndex = 0;
-    for (setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
+    for (size_t setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
         FlashLightSets[setIndex]->Unfixup();
 }
 
@@ -1068,8 +1061,7 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 
     // The last match wins.
     CharPlaceInfo* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < CharacterPlacements.size(); ++index)
+    for (size_t index = 0; index < CharacterPlacements.size(); ++index)
     {
         if (CallDacomStricmp(name, CharacterPlacements[index]->Name) == 0)
             found = CharacterPlacements[index];
@@ -1208,8 +1200,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         else if (reader->IsValue("state_transition"))
         {
             // All four slots in use -> the value is dropped.
-            int slot = 0;
-            for (slot = 0; slot < 4; ++slot)
+            for (int slot = 0; slot < 4; ++slot)
             {
                 if (button.StateTransition[slot] == nullptr)
                 {
@@ -1314,8 +1305,7 @@ void RoomData::UnsetupCamera()
 RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
     RoomCameraInfo const* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < Cameras.size(); ++index)
+    for (size_t index = 0; index < Cameras.size(); ++index)
     {
         if (CallDacomStricmp(name, Cameras[index]->Name) == 0)
             found = Cameras[index];
@@ -1337,8 +1327,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     RoomCameraInfo const* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < Cameras.size(); ++index)
+    for (size_t index = 0; index < Cameras.size(); ++index)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(Cameras[index]->Name, candidate);
@@ -1358,8 +1347,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
     SetpointInfo const* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < Setpoints.size(); ++index)
+    for (size_t index = 0; index < Setpoints.size(); ++index)
     {
         if (CallDacomStricmp(name, Setpoints[index]->Name) == 0)
             found = Setpoints[index];
@@ -1381,8 +1369,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     SetpointInfo const* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < Setpoints.size(); ++index)
+    for (size_t index = 0; index < Setpoints.size(); ++index)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(Setpoints[index]->Name, candidate);
@@ -1402,8 +1389,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
 CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 {
     CharPlaceInfo* found = nullptr;
-    size_t index = 0;
-    for (index = 0; index < CharacterPlacements.size(); ++index)
+    for (size_t index = 0; index < CharacterPlacements.size(); ++index)
     {
         if (CallDacomStricmp(name, CharacterPlacements[index]->Name) == 0)
             found = CharacterPlacements[index];

@@ -362,8 +362,7 @@ namespace
             return;
         }
 
-        Vector pos3;
-        pos3 = barrelWs;
+        Vector pos3 = barrelWs;
         unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
         CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->FlashRadius);
         if (light == nullptr)

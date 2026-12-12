@@ -48,8 +48,7 @@ GFCameraPool::~GFCameraPool()
 
 void GFCameraPool::Reset()
 {
-    int index = 0;
-    for (index = 0; index < 0x100; ++index)
+    for (int index = 0; index < 0x100; ++index)
     {
         ResetSlot(Slots[index]);
         Priority[index] = -1;
@@ -100,8 +99,7 @@ void GFCameraPool::Free(int slot)
 
     int best = -1;
     int bestPriority = -0x100;
-    int index = 0;
-    for (index = 0; index < 0x100; ++index)
+    for (int index = 0; index < 0x100; ++index)
     {
         if (Occupied[index] == 0 || CanBeActive[index] == 0)
             continue;

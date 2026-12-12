@@ -68,96 +68,84 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     INIReader reader;
     if (reader.Open(INIPath.Text, false))
     {
-        if (reader.ReadHeader())
+        while (reader.ReadHeader())
         {
-            do
+            if (reader.IsHeader("Freelancer"))
             {
-                if (reader.IsHeader("Freelancer"))
+                while (reader.ReadValue())
                 {
-                    if (reader.ReadValue())
-                    {
-                        do
-                        {
-                            if (!reader.IsValue("data path"))
-                                continue;
+                    if (!reader.IsValue("data path"))
+                        continue;
 
-                            const char* value = reader.GetValueString();
-                            if (value == nullptr)
-                            {
-                                DataPath.Length = 0;
-                                DataPath.Text[0] = '\0';
-                            }
-                            else
-                            {
-                                DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, value);
-                            }
-                        } while (reader.ReadValue());
+                    const char* value = reader.GetValueString();
+                    if (value == nullptr)
+                    {
+                        DataPath.Length = 0;
+                        DataPath.Text[0] = '\0';
+                    }
+                    else
+                    {
+                        DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, value);
                     }
                 }
-                else if (reader.IsHeader("Startup"))
+            }
+            else if (reader.IsHeader("Startup"))
+            {
+                while (reader.ReadValue())
                 {
-                    if (reader.ReadValue())
-                    {
-                        do
-                        {
-                            // The count is tested after the name, and bumped before the
-                            // null check, so a null value still uses up a slot.
-                            if (!reader.IsValue("movie_file") || movieCount >= 3)
-                                continue;
+                    // The count is tested after the name, and bumped before the
+                    // null check, so a null value still uses up a slot.
+                    if (!reader.IsValue("movie_file") || movieCount >= 3)
+                        continue;
 
-                            const char* value = reader.GetValueString();
-                            ClientPathString& movie = MovieFiles[movieCount];
-                            ++movieCount;
-                            if (value == nullptr)
-                            {
-                                movie.Length = 0;
-                                movie.Text[0] = '\0';
-                            }
-                            else
-                            {
-                                movie.Length = CopyBoundedString(movie.Text, MAX_PATH, value);
-                            }
-                        } while (reader.ReadValue());
-                    }
-                }
-                else if (reader.IsHeader("Data"))
-                {
-                    if (reader.ReadValue())
+                    const char* value = reader.GetValueString();
+                    ClientPathString& movie = MovieFiles[movieCount];
+                    ++movieCount;
+                    if (value == nullptr)
                     {
-                        do
-                        {
-                            if (reader.IsValue("gate_tunnels"))
-                            {
-                                const char* value = reader.GetValueString();
-                                if (value == nullptr)
-                                {
-                                    GateTunnels.Length = 0;
-                                    GateTunnels.Text[0] = '\0';
-                                }
-                                else
-                                {
-                                    GateTunnels.Length =
-                                        CopyBoundedString(GateTunnels.Text, MAX_PATH, value);
-                                }
-                            }
-                            else if (reader.IsValue("jump_effect"))
-                            {
-                                const char* value = reader.GetValueString();
-                                if (value == nullptr)
-                                {
-                                    JumpEffect.Length = 0;
-                                    JumpEffect.Text[0] = '\0';
-                                }
-                                else
-                                {
-                                    JumpEffect.Length =
-                                        CopyBoundedString(JumpEffect.Text, MAX_PATH, value);
-                                }
-                            }
-                        } while (reader.ReadValue());
+                        movie.Length = 0;
+                        movie.Text[0] = '\0';
+                    }
+                    else
+                    {
+                        movie.Length = CopyBoundedString(movie.Text, MAX_PATH, value);
                     }
                 }
-            } while (reader.ReadHeader());
+            }
+            else if (reader.IsHeader("Data"))
+            {
+                while (reader.ReadValue())
+                {
+                    if (reader.IsValue("gate_tunnels"))
+                    {
+                        const char* value = reader.GetValueString();
+                        if (value == nullptr)
+                        {
+                            GateTunnels.Length = 0;
+                            GateTunnels.Text[0] = '\0';
+                        }
+                        else
+                        {
+                            GateTunnels.Length =
+                                CopyBoundedString(GateTunnels.Text, MAX_PATH, value);
+                        }
+                    }
+                    else if (reader.IsValue("jump_effect"))
+                    {
+                        const char* value = reader.GetValueString();
+                        if (value == nullptr)
+                        {
+                            JumpEffect.Length = 0;
+                            JumpEffect.Text[0] = '\0';
+                        }
+                        else
+                        {
+                            JumpEffect.Length =
+                                CopyBoundedString(JumpEffect.Text, MAX_PATH, value);
+                        }
+                    }
+                }
+            }
         }
     }
     else

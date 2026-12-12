@@ -174,8 +174,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
 Genresult DACOM_API CThornDeformable::SetFloorHeight(float height)
 {
     m_FloorHeight = height;
-    Vector point;
-    point = {0.0f, height, 0.0f};
+    Vector point = {0.0f, height, 0.0f};
     Vector const world = GetFrame().TransFromFrame(point);
     m_Character->SetFloorHeight(world.y);
     return GR_OK;
@@ -216,8 +215,7 @@ Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
 Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char const* name,
                                                         Transform* out)
 {
-    Vector pos;
-    pos = {0.0f, 0.0f, 0.0f};
+    Vector pos = {0.0f, 0.0f, 0.0f};
     Matrix orient;
     MatrixSetIdentity(orient);
 

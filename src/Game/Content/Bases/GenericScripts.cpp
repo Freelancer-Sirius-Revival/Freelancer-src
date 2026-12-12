@@ -206,7 +206,7 @@ char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsi
                 }
             }
             if (!excludedFlag)
-                candidates.insert(candidates.end(), 1, script);
+                candidates.push_back(script);
         }
 
         if (candidates.empty())
@@ -785,7 +785,7 @@ void __cdecl LoadGcsExclusions(char const* path)
                             reader.GetLineNum(), script.c_str());
                     continue;
                 }
-                current->second.insert(current->second.end(), 1, script);
+                current->second.push_back(script);
             }
         }
     }

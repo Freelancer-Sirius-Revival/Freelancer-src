@@ -127,7 +127,7 @@ void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
     std::vector<unsigned short>::iterator it =
         std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
     if (it == m_TriggeredSubObjs.end())
-        m_TriggeredSubObjs.insert(m_TriggeredSubObjs.end(), 1, subObjID);
+        m_TriggeredSubObjs.push_back(subObjID);
 }
 
 // Retail: 0x062bd790
@@ -224,8 +224,7 @@ CFuse::~CFuse()
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
          ++it)
     {
-        if (it->second != nullptr)
-            delete it->second;
+        delete it->second;
     }
     m_Actions.clear();
     m_Burns.clear();
@@ -252,8 +251,7 @@ void CFuse::FreeActions()
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
          ++it)
     {
-        if (it->second != nullptr)
-            delete it->second;
+        delete it->second;
     }
     m_Actions.clear();
 }

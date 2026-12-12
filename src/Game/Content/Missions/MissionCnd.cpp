@@ -695,8 +695,7 @@ void CCndDistCircle::OnActivate()
     m_CircleObjID = pub::GetNicknameID(m_CircleObj.Data);
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_CircleObjID, m_CircleCenter, orientation);
-    Vector forward;
-    forward = {0.0f, 0.0f, -1.0f};
+    Vector forward = {0.0f, 0.0f, -1.0f};
     Vector axis;
     ContentMathEngine()->TransformMatrix(axis, orientation, forward);
     m_Normal = axis;

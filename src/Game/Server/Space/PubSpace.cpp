@@ -1036,8 +1036,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                     }
                 }
                 float otherRadius = 0.0f;
-                Vector other;
-                other = {0.0f, 0.0f, 0.0f};
+                Vector other = {0.0f, 0.0f, 0.0f};
                 if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
                     CSrvGameObject* const obj = Server_LookupLiveObject(id);
                     if (obj != nullptr) {
@@ -1099,8 +1098,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
         if (system != nullptr) {
             count2 = system->ScanObjects(ids, 0x400, &pos, searchRadius, OBJ_PLANET);
             for (unsigned int index = 0; index < count2; ++index) {
-                Vector other;
-                other = {0.0f, 0.0f, 0.0f};
+                Vector other = {0.0f, 0.0f, 0.0f};
                 float otherRadius = 0.0f;
                 unsigned int const id = ids[index];
                 if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
@@ -1222,8 +1220,7 @@ SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned in
     if (dockSystem != launchSystem) {
         PhySys::CreateParms parms;
         launchSystem->RemoveShip(shipRw, &parms);
-        Vector pos;
-        pos = {0.0f, 0.0f, 0.0f};
+        Vector pos = {0.0f, 0.0f, 0.0f};
         Matrix const orient(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);

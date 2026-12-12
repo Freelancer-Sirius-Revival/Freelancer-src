@@ -146,8 +146,7 @@ void SetpointProperties::SetSegment(char const* newSegment)
 {
     strcpy(NameBuffer, newSegment);
     size_t length = strlen(NameBuffer);
-    size_t index = 0;
-    for (index = 0; index < length; ++index)
+    for (size_t index = 0; index < length; ++index)
         NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
 }
 
@@ -169,8 +168,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     char* work = nullptr;
     MallocStrcpy(&work, fullName);
     size_t length = strlen(work);
-    size_t index = 0;
-    for (index = 0; index < length; ++index)
+    for (size_t index = 0; index < length; ++index)
         work[index] = (char)tolower((unsigned char)work[index]);
 
     char* prefixToken = strtok(work, "/");
@@ -457,8 +455,7 @@ void RoomButtonInfo::Destroy()
     MallocStrfree(const_cast<char**>(&RoomSwitch));
     MallocStrfree(const_cast<char**>(&VirtualRoom));
     MallocStrfree(const_cast<char**>(&SetVirtualRoom));
-    int transitionIndex = 0;
-    for (transitionIndex = 0; transitionIndex < 4; ++transitionIndex)
+    for (int transitionIndex = 0; transitionIndex < 4; ++transitionIndex)
         MallocStrfree(const_cast<char**>(&StateTransition[transitionIndex]));
     Clear();
 }

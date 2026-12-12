@@ -125,8 +125,7 @@ CRoomObject::CRoomObject(CRoomRuntime* inOwner)
 CRoomObject::~CRoomObject()
 {
     // The size is re-read each pass.
-    size_t index = 0;
-    for (index = 0; index < MaterialEntries.size(); ++index)
+    for (size_t index = 0; index < MaterialEntries.size(); ++index)
         Archetype::ReleaseMaterialEntrySlot(&MaterialEntries[index]);
     MaterialEntries.clear();
 
@@ -215,8 +214,7 @@ namespace
                                   std::vector<CharPlaceInfo*> const& source)
     {
         int wanted = 0;
-        int index = 0;
-        for (index = 0; index < (int)source.size(); ++index)
+        for (int index = 0; index < (int)source.size(); ++index)
         {
             if (source[index]->Posture != SETPOINT_POSTURE_SPECIAL)
                 ++wanted;
@@ -224,7 +222,7 @@ namespace
         // Reserves exactly that many, as the original does.
         if (placements.capacity() < (size_t)wanted)
             placements.reserve((size_t)wanted);
-        for (index = 0; index < (int)source.size(); ++index)
+        for (int index = 0; index < (int)source.size(); ++index)
         {
             CharPlaceInfo* const info = source[index];
             if (info->Posture == SETPOINT_POSTURE_SPECIAL)
@@ -321,8 +319,7 @@ namespace
 // Retail: 0x0044ceb0
 void CRoomRuntime::ClearButtons()
 {
-    int index = 0;
-    for (index = 0; index < 0x80; ++index)
+    for (int index = 0; index < 0x80; ++index)
         m_Controllers[index] = nullptr;
     m_ControllerCount = 0;
 }
@@ -332,8 +329,7 @@ void CRoomRuntime::ClearButtons()
 // Retail: 0x0044d1c0
 void CRoomRuntime::DeleteButtons()
 {
-    int index = 0;
-    for (index = 0; index < m_ControllerCount; ++index)
+    for (int index = 0; index < m_ControllerCount; ++index)
     {
         if (m_Controllers[index] != nullptr)
         {
@@ -358,15 +354,14 @@ CRoomRuntime::CRoomRuntime()
     m_LocationBase = nullptr;
     m_Room = nullptr;
 
-    unsigned index = 0;
-    for (index = 0; index < 0x20; ++index)
+    for (unsigned index = 0; index < 0x20; ++index)
         m_AnimationPlaybacks[index] = 0xffffffff;
 
     m_RoomLightCount = 0;
-    for (index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < 0x80; ++index)
         m_RoomLights[index] = nullptr;
     m_FrameLightCount = 0;
-    for (index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < 0x80; ++index)
         m_FrameLights[index] = nullptr;
 
     m_FrameAmbient.r = 0.0f;
@@ -381,19 +376,19 @@ CRoomRuntime::CRoomRuntime()
     m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 0;
     m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = 0;
     m_SceneFlags[ROOM_START_SCRIPT_RAN] = 0;
-    for (index = 0; index < 0x40; ++index)
+    for (unsigned index = 0; index < 0x40; ++index)
         m_Characters[index] = nullptr;
     m_PropCount = 0;
-    for (index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < 0x80; ++index)
         m_Props[index] = nullptr;
-    for (index = 0; index < 0x200; ++index)
+    for (unsigned index = 0; index < 0x200; ++index)
         m_Flashlights[index] = nullptr;
     m_FlashlightCount = 0;
 
     ClearButtons();
 
     // One index of each array per pass.
-    for (index = 0; index < 0x10; ++index)
+    for (unsigned index = 0; index < 0x10; ++index)
     {
         m_SceneAmbient[index] = nullptr;
         m_SceneTraffic[index] = nullptr;
@@ -416,12 +411,11 @@ CRoomRuntime::~CRoomRuntime()
     // Every script sequence of any room is deleted. The scene counts are re-read each pass and
     // never written.
     g_GFScriptManager.DestroyAll();
-    int sceneIndex = 0;
-    for (sceneIndex = 0; sceneIndex < m_SceneAmbientCount; ++sceneIndex)
+    for (int sceneIndex = 0; sceneIndex < m_SceneAmbientCount; ++sceneIndex)
         MallocStrfree(&m_SceneAmbient[sceneIndex]);
-    for (sceneIndex = 0; sceneIndex < m_SceneTrafficCount; ++sceneIndex)
+    for (int sceneIndex = 0; sceneIndex < m_SceneTrafficCount; ++sceneIndex)
         MallocStrfree(&m_SceneTraffic[sceneIndex]);
-    for (sceneIndex = 0; sceneIndex < m_SceneOnceCount; ++sceneIndex)
+    for (int sceneIndex = 0; sceneIndex < m_SceneOnceCount; ++sceneIndex)
         MallocStrfree(&m_SceneOnce[sceneIndex]);
 
     DeleteButtons();
@@ -429,8 +423,7 @@ CRoomRuntime::~CRoomRuntime()
     // Only when the RoomData has FlashLightSet records.
     if (!m_Room->FlashLightSets.empty())
     {
-        int flashIndex = 0;
-        for (flashIndex = 0; flashIndex < m_FlashlightCount; ++flashIndex)
+        for (int flashIndex = 0; flashIndex < m_FlashlightCount; ++flashIndex)
         {
             if (m_Flashlights[flashIndex] != nullptr)
                 delete m_Flashlights[flashIndex];
@@ -441,8 +434,7 @@ CRoomRuntime::~CRoomRuntime()
 
     // Deleting the room's main prop first sets m_Scripts.Script and m_MainScript to -1, because
     // the prop's own destructor closes that script.
-    int propIndex = 0;
-    for (propIndex = 0; propIndex < m_PropCount; ++propIndex)
+    for (int propIndex = 0; propIndex < m_PropCount; ++propIndex)
     {
         if (m_Props[propIndex]->RoomMain == 1)
         {
@@ -455,20 +447,17 @@ CRoomRuntime::~CRoomRuntime()
     }
     m_PropCount = 0;
 
-    int characterSlot = 0;
-    for (characterSlot = 0; characterSlot < 0x40; ++characterSlot)
+    for (int characterSlot = 0; characterSlot < 0x40; ++characterSlot)
         DeleteCharacter(characterSlot);
 
     RoomCameraDestroy(m_Camera);
     m_Camera = nullptr;
-    int lightIndex = 0;
-    for (lightIndex = 0; lightIndex < m_RoomLightCount; ++lightIndex)
+    for (int lightIndex = 0; lightIndex < m_RoomLightCount; ++lightIndex)
         GFLightWrapperDestroy(&m_RoomLights[lightIndex]);
     m_RoomLightCount = 0;
     m_FrameLightCount = 0;
 
-    int animIndex = 0;
-    for (animIndex = 0; animIndex < m_Room->AnimationCount; ++animIndex)
+    for (int animIndex = 0; animIndex < m_Room->AnimationCount; ++animIndex)
         AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]);
 
     m_Scripts.Destroy();
@@ -489,8 +478,7 @@ CRoomRuntime::~CRoomRuntime()
 void CRoomRuntime::LoadProps()
 {
     m_PropCount = 0;
-    unsigned index = 0;
-    for (index = 0; index < m_Room->Props.size(); ++index)
+    for (unsigned index = 0; index < m_Room->Props.size(); ++index)
     {
         RoomPropInfo const* record = m_Room->Props[index];
         if (!RtcSlider::IsEnabled((unsigned long)record->PriorityID))
@@ -530,8 +518,7 @@ void CRoomRuntime::LoadProps()
 CObjectProp* CRoomRuntime::FindProp(char const* name)
 {
     // The first prop whose name (null -> "") equals name byte for byte.
-    int index = 0;
-    for (index = 0; index < m_PropCount; ++index)
+    for (int index = 0; index < m_PropCount; ++index)
     {
         if (strcmp(m_Props[index]->GetName(), name) == 0)
             return m_Props[index];
@@ -571,8 +558,7 @@ void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
     if (b != 3)
         return;
     // The count is re-read each pass and the entries are not null-tested.
-    int index = 0;
-    for (index = 0; index < m_ControllerCount; ++index)
+    for (int index = 0; index < m_ControllerCount; ++index)
     {
         CRoomButton* const button = m_Controllers[index];
         if ((int)button->GetLocation() == c || button->GetBehavior() == c)
@@ -602,8 +588,7 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
 {
     std::vector<RoomCameraInfo*> const& cameras = m_Room->Cameras;
     int const count = (int)cameras.size();
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         RoomCameraInfo const* const info = cameras[index];
         if (_stricmp(cameraName, info->Name) == 0)
@@ -676,8 +661,7 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName)
     Quaternion fromQuat;
     RoomCameraMath()->MatrixToQuaternion(fromQuat,
                                          *camera->GetOrientation());
-    Vector fromPos;
-    fromPos = *camera->GetPosition();
+    Vector fromPos = *camera->GetPosition();
     float const fromHalfFovX = camera->GetHalfFovXDeg();
     float const fromZNear = camera->GetZNear();
     float const fromZFar = camera->GetZFar();
@@ -921,8 +905,7 @@ void CRoomRuntime::RequestCharacterScripts()
 CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 {
     // The first slot whose character's record key is key.
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetProps().GetKey() == key)
@@ -935,8 +918,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 CCharacterObject* CRoomRuntime::PlayerCharacter()
 {
     // The first character on a placement whose char type is SETPOINT_CHAR_PC.
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -952,8 +934,7 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
 CCharacterObject* CRoomRuntime::FindCharacterByRole(int role)
 {
     // The first character whose role is role.
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetRole() == role)
@@ -967,8 +948,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 {
     // The first character on a placement whose setpoint segment
     // (SetpointProperties::ExtractFromName) is name (DACOM stricmp).
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -1059,8 +1039,7 @@ namespace
                            unsigned char const* flags, int const& count, unsigned char findable,
                            int kind, unsigned char loop)
     {
-        int index = 0;
-        for (index = 0; index < count; ++index)
+        for (int index = 0; index < count; ++index)
         {
             GFScriptSequence* const sequence =
                 g_GFScriptManager.CreateSequence(runtime, findable);
@@ -1099,8 +1078,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     while (characters->List.Traverse(characterCursor, true))
         ++characterCount;
 
-    int characterIndex = 0;
-    for (characterIndex = 0; characterIndex < characterCount; ++characterIndex)
+    for (int characterIndex = 0; characterIndex < characterCount; ++characterIndex)
     {
         CharacterProperties const* character = nullptr;
         int step = 0;
@@ -1148,8 +1126,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
     CCharacterObject* character = nullptr;
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const candidate = m_Characters[slot];
         if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
@@ -1178,8 +1155,7 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 void CRoomRuntime::StartScenes()
 {
     RoomData* const room = this->m_Room;
-    int recordIndex = 0;
-    for (recordIndex = 0; recordIndex < (int)room->AmbientScripts.size();
+    for (int recordIndex = 0; recordIndex < (int)room->AmbientScripts.size();
          ++recordIndex)
     {
         AmbientScriptInfo const& record = *room->AmbientScripts[recordIndex];
@@ -1217,8 +1193,7 @@ void CRoomRuntime::StartScenes()
     MetaNode<AmbientScriptProperties>* cursor = nullptr;
     while (scripts->List.Traverse(cursor, true))
         ++nodeCount;
-    int nodeIndex = 0;
-    for (nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex)
+    for (int nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex)
     {
         // A walk that ran out would read through null; nodeIndex < nodeCount keeps it reachable.
         AmbientScriptProperties const* script = nullptr;
@@ -1300,8 +1275,7 @@ void CRoomRuntime::StartScenes()
 
     // ROOM_ENTRY_SCRIPT_STARTED is set after each character, even when no sequence could be
     // made.
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -1356,8 +1330,7 @@ void CRoomRuntime::PlayScenes()
 // Retail: 0x0044d200
 void CRoomRuntime::UpdateButtons(float delta)
 {
-    int index = 0;
-    for (index = 0; index < m_ControllerCount; ++index)
+    for (int index = 0; index < m_ControllerCount; ++index)
         m_Controllers[index]->Update(delta);
 }
 
@@ -1387,8 +1360,7 @@ void CRoomRuntime::Update(double deltaSeconds)
     // FlashLight::Update on each light; the count is re-read every iteration.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_FLASHLIGHTS) > 0)
     {
-        int index = 0;
-        for (index = 0; index < m_FlashlightCount; ++index)
+        for (int index = 0; index < m_FlashlightCount; ++index)
             m_Flashlights[index]->Update(delta);
     }
 
@@ -1483,8 +1455,7 @@ RoomShipPadTable::~RoomShipPadTable()
 {
     // Each pad cleared. The pads have no destructor of their own (the only resize, in Build,
     // runs on an empty table), so the clear runs here; std::vector frees the storage.
-    size_t index = 0;
-    for (index = 0; index < Pads.size(); ++index)
+    for (size_t index = 0; index < Pads.size(); ++index)
         Pads[index].Clear();
 }
 
@@ -1592,8 +1563,7 @@ void ClearRoomObjectList()
 void CRoomRuntime::StartAnimations()
 {
     RoomData* room = this->m_Room;
-    int index = 0;
-    for (index = 0; index < room->AnimationCount; ++index)
+    for (int index = 0; index < room->AnimationCount; ++index)
     {
         char const* name = room->Animations[index];
         int const script = m_Scripts.Find(name);
@@ -1618,8 +1588,7 @@ void CRoomRuntime::StartAnimations()
 void CRoomRuntime::LoadFlashlights()
 {
     // The size is re-read every iteration.
-    int setIndex = 0;
-    for (setIndex = 0; setIndex < (int)m_Room->FlashLightSets.size();
+    for (int setIndex = 0; setIndex < (int)m_Room->FlashLightSets.size();
          ++setIndex)
     {
         FlashLightSetInfo* set = m_Room->FlashLightSets[setIndex];
@@ -1640,8 +1609,7 @@ void CRoomRuntime::LoadFlashlights()
 
         Vector const black = {0.0f, 0.0f, 0.0f};
         // The count is re-read after every light.
-        int lightIndex = 0;
-        for (lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
+        for (int lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
         {
             // A room with more flashlights than the table holds (modded room data) keeps the
             // first 0x200.
@@ -1689,8 +1657,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     int const lightCapacity = (int)(sizeof(runtime->m_RoomLights) / sizeof(runtime->m_RoomLights[0]));
     if (lightCount > lightCapacity)
         lightCount = lightCapacity;
-    int lightIndex = 0;
-    for (lightIndex = 0; lightIndex < lightCount; ++lightIndex)
+    for (int lightIndex = 0; lightIndex < lightCount; ++lightIndex)
     {
         RoomLightInfo* light = room->Lights[lightIndex];
         runtime->m_RoomLights[lightIndex] = GFLightWrapperCreate(
@@ -1766,8 +1733,7 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
     m_FrameAmbient.b = m_Room->AmbientColor.z;
     m_FrameLightCount = 0;
 
-    int index = 0;
-    for (index = 0; index < m_RoomLightCount; ++index)
+    for (int index = 0; index < m_RoomLightCount; ++index)
     {
         GFLightWrapper* wrapper = m_RoomLights[index];
         if (wrapper == nullptr || wrapper->Light == nullptr)
@@ -1780,7 +1746,7 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
 
     // Then every enabled script light, same filter.
     const int count = GFLightRegistryCount();
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         GFLightWrapper* wrapper = GFLightRegistryGet(index);
         if (wrapper == nullptr || wrapper->Light == nullptr)

@@ -188,8 +188,7 @@ CClientEquippedObj::~CClientEquippedObj()
     if (eqArch->Fuses != nullptr)
     {
         std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->Fuses;
-        size_t fuseIndex = 0;
-        for (fuseIndex = 0; fuseIndex < archFuses.size(); ++fuseIndex)
+        for (size_t fuseIndex = 0; fuseIndex < archFuses.size(); ++fuseIndex)
         {
             CClientFuse* const proto = ClientFuseDB::Find(archFuses[fuseIndex].Fuse.ID);
             if (proto != nullptr)
@@ -205,8 +204,7 @@ CClientEquippedObj::~CClientEquippedObj()
         if (ignitions.Items != nullptr)
         {
             std::vector<Archetype::GroupFuse> const& groupFuses = *ignitions.Items;
-            size_t groupFuseIndex = 0;
-            for (groupFuseIndex = 0; groupFuseIndex < groupFuses.size(); ++groupFuseIndex)
+            for (size_t groupFuseIndex = 0; groupFuseIndex < groupFuses.size(); ++groupFuseIndex)
             {
                 CClientFuse* const proto = ClientFuseDB::Find(groupFuses[groupFuseIndex].Fuse.ID);
                 if (proto != nullptr)
@@ -947,8 +945,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                         gun->GetTarget(target, targetSubObj);
                         if (target != nullptr)
                         {
-                            Transform targetXform;
-                            targetXform = target->GetTransform();
+                            Transform targetXform = target->GetTransform();
                             if (s_FireLeadMath == nullptr)
                                 s_FireLeadMath = Acquire3DMathEngine();
                             Vector world;

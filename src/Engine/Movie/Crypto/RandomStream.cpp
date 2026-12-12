@@ -589,7 +589,6 @@ namespace
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length)
 {
     RngRequest request;
-    request.Magic = 0;
     request.Flags = 0;
     request.Seed = 0;
     request.Length = 0;
@@ -642,33 +641,29 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
     Movie_MultiplyModulo(first, first, square, context, product);
     Movie_SubtractModulo(square, shifted, square, context);
     bitIndex = bitLength - 1;
-    if (bitIndex != 0)
+    while (bitIndex != 0)
     {
-        do
-        {
-            unsigned int index;
-            unsigned int bitWord;
-            --bitIndex;
-            index = (unsigned int)bitIndex;
-            Movie_MultiplyModulo(fourth, fourth, shifted, context, product);
-            Movie_MultiplyModulo(shifted, square, shifted, context, product);
-            Movie_MultiplyModulo(fourth, fifth, fourth, context, product);
-            Movie_MultiplyModulo(fifth, fifth, fifth, context, product);
-            Movie_AddModulo(fifth, shifted, fifth, context);
-            Movie_ShiftModulo(fifth, -1, fifth, context);
-            bitWord = third[index >> 5];
-            if (((bitWord >> (index & 0x1f)) & 1) == 0)
-                continue;
+        unsigned int index;
+        unsigned int bitWord;
+        --bitIndex;
+        index = (unsigned int)bitIndex;
+        Movie_MultiplyModulo(fourth, fourth, shifted, context, product);
+        Movie_MultiplyModulo(shifted, square, shifted, context, product);
+        Movie_MultiplyModulo(fourth, fifth, fourth, context, product);
+        Movie_MultiplyModulo(fifth, fifth, fifth, context, product);
+        Movie_AddModulo(fifth, shifted, fifth, context);
+        Movie_ShiftModulo(fifth, -1, fifth, context);
+        bitWord = third[index >> 5];
+        if (((bitWord >> (index & 0x1f)) & 1) == 0)
+            continue;
 
-            Movie_MultiplyModulo(square, fourth, shifted, context, product);
-            Movie_MultiplyModulo(first, fourth, fourth, context, product);
-            Movie_AddModulo(fourth, fifth, fourth, context);
-            Movie_ShiftModulo(fourth, -1, fourth, context);
-            Movie_MultiplyModulo(first, fifth, fifth, context, product);
-            Movie_AddModulo(fifth, shifted, fifth, context);
-            Movie_ShiftModulo(fifth, -1, fifth, context);
-        }
-        while (bitIndex != 0);
+        Movie_MultiplyModulo(square, fourth, shifted, context, product);
+        Movie_MultiplyModulo(first, fourth, fourth, context, product);
+        Movie_AddModulo(fourth, fifth, fourth, context);
+        Movie_ShiftModulo(fourth, -1, fourth, context);
+        Movie_MultiplyModulo(first, fifth, fifth, context, product);
+        Movie_AddModulo(fifth, shifted, fifth, context);
+        Movie_ShiftModulo(fifth, -1, fifth, context);
     }
     Movie_FreeBlock(work);
 }

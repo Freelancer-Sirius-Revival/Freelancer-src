@@ -139,8 +139,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         return out;
 
     int const count = (int)engine->GetEntityCount();
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
         if (entity == nullptr || entity->Type != THORN_ENTITY_DEFORMABLE)

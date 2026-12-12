@@ -66,50 +66,47 @@ namespace
         unsigned infocard = 0;
         Archetype::CSolarArchetype const* arch = nullptr;
 
-        if (reader.ReadValue())
+        while (reader.ReadValue())
         {
-            do
+            // The original stops reading the section once ids_name, nickname and group are
+            // known, which skips later infocard and archetype keys; here the whole section
+            // is read.
+            if (reader.IsValue("nickname"))
             {
-                // The original stops reading the section once ids_name, nickname and group are
-                // known, which skips later infocard and archetype keys; here the whole section
-                // is read.
-                if (reader.IsValue("nickname"))
+                nick.ID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("ids_name"))
+            {
+                idsName = (unsigned)reader.GetValueInt(0);
+            }
+            else if (reader.IsValue("infocard_ids") || reader.IsValue("ids_info"))
+            {
+                infocard = (unsigned)reader.GetValueInt(0);
+            }
+            else if (reader.IsValue("group"))
+            {
+                char const* text = reader.GetValueString();
+                if (text == nullptr)
                 {
-                    nick.ID = CreateID(reader.GetValueString());
+                    group.Length = 0;
+                    group.Data[0] = '\0';
                 }
-                else if (reader.IsValue("ids_name"))
+                else
                 {
-                    idsName = (unsigned)reader.GetValueInt(0);
+                    unsigned len = (unsigned)std::strlen(text);
+                    if (len >= 16)
+                        len = 15;
+                    std::memcpy(group.Data, text, len);
+                    group.Data[len] = '\0';
+                    group.Length = len;
                 }
-                else if (reader.IsValue("infocard_ids") || reader.IsValue("ids_info"))
-                {
-                    infocard = (unsigned)reader.GetValueInt(0);
-                }
-                else if (reader.IsValue("group"))
-                {
-                    char const* text = reader.GetValueString();
-                    if (text == nullptr)
-                    {
-                        group.Length = 0;
-                        group.Data[0] = '\0';
-                    }
-                    else
-                    {
-                        unsigned len = (unsigned)std::strlen(text);
-                        if (len >= 16)
-                            len = 15;
-                        std::memcpy(group.Data, text, len);
-                        group.Data[len] = '\0';
-                        group.Length = len;
-                    }
-                }
-                else if (reader.IsValue("archetype"))
-                {
-                    IDString archName;
-                    archName.ID = CreateID(reader.GetValueString());
-                    arch = Archetype::GetSolar(Archetype::GetAsteroidID(archName));
-                }
-            } while (reader.ReadValue());
+            }
+            else if (reader.IsValue("archetype"))
+            {
+                IDString archName;
+                archName.ID = CreateID(reader.GetValueString());
+                arch = Archetype::GetSolar(Archetype::GetAsteroidID(archName));
+            }
         }
 
         if (nick.IsEmpty())

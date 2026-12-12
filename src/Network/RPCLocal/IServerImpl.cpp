@@ -379,9 +379,7 @@ void IServerImpl::Shutdown() {
     // Only this copy is cleared; g_RPCConnection and the IClient proxy's copy keep the freed
     // pointer, as in retail (see Transport.h). Retail tests the pointer again here; on this
     // path it is never null.
-    if (s_ServerConnection != nullptr) {
-        delete s_ServerConnection;
-    }
+    delete s_ServerConnection;
     s_ServerConnection = nullptr;
 
     m_PacketFactory->Release();

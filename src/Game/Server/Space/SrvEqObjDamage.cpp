@@ -615,10 +615,6 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 if (fate == DamageEntry::SubObjFate::LOOT)
                 {
                     EquipDropLootMessage event;
-                    event.SystemID = 0;
-                    event.InflictorID = 0;
-                    event.ObjID = 0;
-                    event.Cause = DamageCause::UNKNOWN;
                     event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
                     event.InflictorID = out.InflictorID;
                     event.ObjID = GetID();
@@ -721,10 +717,6 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 if (fate == DamageEntry::SubObjFate::LOOT)
                 {
                     EquipDropLootMessage event;
-                    event.SystemID = 0;
-                    event.InflictorID = 0;
-                    event.ObjID = 0;
-                    event.Cause = DamageCause::UNKNOWN;
                     event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
                     event.ObjID = GetID();
                     event.InflictorID = out.InflictorID;
@@ -1351,13 +1343,8 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
 
     // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
-    ev.ObjID = 0;
-    ev.SystemID = 0;
-    ev.InflictorID = 0;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.Cause = DamageCause::UNKNOWN;
-    ev.Damage = 0.0f;
     ev.RelativeDamage = 0.0f;
     ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -1413,13 +1400,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
 
     // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
-    ev.ObjID = 0;
-    ev.SystemID = 0;
-    ev.InflictorID = 0;
-    ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.Cause = DamageCause::UNKNOWN;
-    ev.Damage = 0.0f;
     ev.RelativeDamage = 0.0f;
     ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -1502,13 +1483,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 
     // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
-    ev.ObjID = 0;
-    ev.SystemID = 0;
-    ev.InflictorID = 0;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
-    ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.Cause = DamageCause::UNKNOWN;
-    ev.Damage = 0.0f;
     ev.RelativeDamage = 0.0f;
     ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -1557,13 +1532,7 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     // The controller's OBJECT_DAMAGED event; EQUIP_TYPE_POWER, the ratios over
     // CEqObj::m_MaxPower with no zero test.
     ObjectDamagedMessage ev;
-    ev.ObjID = 0;
-    ev.SystemID = 0;
-    ev.InflictorID = 0;
-    ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.Cause = DamageCause::UNKNOWN;
-    ev.Damage = 0.0f;
     ev.RelativeDamage = 0.0f;
     ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;

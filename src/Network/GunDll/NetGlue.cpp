@@ -121,8 +121,7 @@ HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
         if (result >= 0)
             return result;
     }
-    if (message != nullptr)
-        delete message;
+    delete message;
     return result;
 }
 

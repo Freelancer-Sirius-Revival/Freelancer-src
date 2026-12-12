@@ -203,8 +203,7 @@ void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
     orientationInput = csys->rotation;
     positionInput = csys->translation;
     math->TransposeTransform(transformedPosition, orientationInput, positionInput);
-    Vector tmp;
-    tmp = transformedPosition;
+    Vector tmp = transformedPosition;
     Vector neg;
     if (negateOrder == EventInverseNegateOrder::SHARED)
         NegateVector3(&neg, &tmp);

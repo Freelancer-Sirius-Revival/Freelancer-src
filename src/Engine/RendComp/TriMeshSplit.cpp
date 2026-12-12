@@ -627,11 +627,9 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
         backArch->m_Name[0] = '\0';
         return 0;
     }
-    if (frontArch != nullptr)
-        delete frontArch;
+    delete frontArch;
     *outFront = nullptr;
-    if (backArch != nullptr)
-        delete backArch;
+    delete backArch;
     *outBack = nullptr;
     return -1;
 }

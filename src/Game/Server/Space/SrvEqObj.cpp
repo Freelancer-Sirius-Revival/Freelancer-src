@@ -234,7 +234,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         if (gun->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
             continue;
 
-        fired.insert(fired.end(), 1, gun->GetID());
+        fired.push_back(gun->GetID());
 
         // The first gun with a target supplies it.
         if (lockTarget == nullptr)
@@ -320,7 +320,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    info.TargetIDs.insert(info.TargetIDs.end(), 1, target->GetID());
+    info.TargetIDs.push_back(target->GetID());
 
     unsigned int const skipPlayerID = (unsigned int)sourceClient;
     GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
@@ -372,7 +372,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
-        info.TargetIDs.insert(info.TargetIDs.end(), 1, (*it)->GetID());
+        info.TargetIDs.push_back((*it)->GetID());
 
     unsigned int const skipPlayerID = (unsigned int)sourceClient;
     GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
@@ -972,8 +972,6 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
             {
                 // The controller's DEATH_FUSE_LIT event.
                 DeathFuseLitMessage ev;
-                ev.SystemID = 0;
-                ev.ObjID = 0;
                 ev.ObjType = 0;
                 ev.Lifetime = 0.0f;
                 ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -1070,11 +1068,6 @@ void CSrvEqObj::Explode()
         return;
 
     ExplosionDamageEvent event;
-    event.ExplodingObjID = 0;
-    event.InflictorID = 0;
-    event.Cause = DamageCause::EXPLOSION;
-    event.ExplosionArch = nullptr;
-    event.SkipCollisionGroup = nullptr;
     event.ExplodingObjID = GetID();
     event.InflictorID = GetID();
     event.Cause = DamageCause::EXPLOSION;
@@ -1441,8 +1434,6 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
                 // DEATH_FUSE_LIT event.
                 m_DeathFuseLit = 1;
                 DeathFuseLitMessage ev;
-                ev.SystemID = 0;
-                ev.ObjID = 0;
                 ev.ObjType = 0;
                 ev.Lifetime = 0.0f;
                 ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;

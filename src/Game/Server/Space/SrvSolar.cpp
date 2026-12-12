@@ -234,9 +234,8 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
         int const random = rand();
         double const angle = (double)((float)random * 3.0517578125e-05f)
                            * (double)TWO_PI_FLOAT;
-        Vector local;
-        local = {(float)(cos(angle) * s_ArrivalRingRadius),
-                 (float)(sin(angle) * s_ArrivalRingRadius), -s_ArrivalDistanceBehind};
+        Vector local = {(float)(cos(angle) * s_ArrivalRingRadius),
+                        (float)(sin(angle) * s_ArrivalRingRadius), -s_ArrivalDistanceBehind};
         Vector out;
         Server_MathEngine()->TransformXform(out, xform, local);
         outPos = out;

@@ -85,8 +85,7 @@ struct MirrorPropertyBucket
                   "Cannot find record to remove\n");
             return;
         }
-        if (found->Data != nullptr)
-            delete found->Data;
+        delete found->Data;
         List.Remove(found);
     }
 

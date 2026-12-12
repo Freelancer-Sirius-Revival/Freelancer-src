@@ -298,8 +298,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     }
 
     // The ship's rotation turned by -yaw (columns 0 and 2; cos rounded to float, sin kept double).
-    Matrix m;
-    m = *shipRot;
+    Matrix m = *shipRot;
     {
         const double angle = -(double)this->m_Yaw;
         const float cosA = (float)cos(angle);

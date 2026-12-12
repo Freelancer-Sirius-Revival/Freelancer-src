@@ -837,13 +837,11 @@ namespace
             }
             else if (reader.IsHeader("Music"))
             {
-                if (!reader.ReadValue())
-                    continue;
-                do
+                while (reader.ReadValue())
                 {
                     if (reader.IsValue("space"))
                         system.SetSpaceMusicID(CreateID(reader.GetValueString()));
-                } while (reader.ReadValue());
+                }
             }
             else if (reader.IsHeader("Object"))
             {

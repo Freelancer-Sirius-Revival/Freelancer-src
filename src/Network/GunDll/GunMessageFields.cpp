@@ -590,10 +590,8 @@ void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsig
 // Retail: 0x1001b7c0
 void GunHostData::Free()
 {
-    if (NewItems != nullptr)
-        delete NewItems;
-    if (Mod != nullptr)
-        delete Mod;
+    delete NewItems;
+    delete Mod;
     GunFree(Del);
 }
 
@@ -733,11 +731,9 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
     return result;
 
 FreeItem:
-    if (item != nullptr)
-        delete item;
+    delete item;
 m_FreeList:
-    if (list != nullptr)
-        delete list;
+    delete list;
     return result;
 }
 
@@ -791,10 +787,8 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
     }
 
 Failed:
-    if (newObject != nullptr)
-        delete newObject;
-    if (mod != nullptr)
-        delete mod;
+    delete newObject;
+    delete mod;
     GunFree(del);
     return result;
 }
@@ -846,10 +840,8 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
     }
 
 Failed:
-    if (newObject != nullptr)
-        delete newObject;
-    if (mod != nullptr)
-        delete mod;
+    delete newObject;
+    delete mod;
     GunFree(del);
     return result;
 }

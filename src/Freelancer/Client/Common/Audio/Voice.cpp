@@ -188,44 +188,41 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                 char extendName[0x80];
                 extendName[0] = '\0';
 
-                if (reader.ReadValue())
+                while (reader.ReadValue())
                 {
-                    do
+                    if (reader.IsValue("nickname"))
                     {
-                        if (reader.IsValue("nickname"))
+                        char const* nickname = reader.GetValueString();
+                        local.m_ID.ID = CreateID(nickname);
+                        local.m_Name = StringAlloc(nickname, false);
+                    }
+                    else if (reader.IsValue("extend"))
+                    {
+                        char const* extend = reader.GetValueString();
+                        if (extend == nullptr)
                         {
-                            char const* nickname = reader.GetValueString();
-                            local.m_ID.ID = CreateID(nickname);
-                            local.m_Name = StringAlloc(nickname, false);
-                        }
-                        else if (reader.IsValue("extend"))
-                        {
-                            char const* extend = reader.GetValueString();
-                            if (extend == nullptr)
-                            {
-                                extendLength = 0;
-                                extendName[0] = '\0';
-                            }
-                            else
-                            {
-                                extendLength = CopyBoundedString(extendName, sizeof(extendName), extend);
-                            }
-                        }
-                        else if (reader.IsValue("script"))
-                        {
-                            // Straight from the pointer, no null test.
-                            char const* script = reader.GetValueString();
-                            local.m_Scripts.push_back(std::string(script));
+                            extendLength = 0;
+                            extendName[0] = '\0';
                         }
                         else
                         {
-                            g_Fdump(FDUMP_WARNING,
-                                  "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                                  VOICE_SOURCE, 0x203, local.m_ID.GetString(),
-                                  reader.GetNamePtr());
-                            reader.LogLink("");
+                            extendLength = CopyBoundedString(extendName, sizeof(extendName), extend);
                         }
-                    } while (reader.ReadValue());
+                    }
+                    else if (reader.IsValue("script"))
+                    {
+                        // Straight from the pointer, no null test.
+                        char const* script = reader.GetValueString();
+                        local.m_Scripts.push_back(std::string(script));
+                    }
+                    else
+                    {
+                        g_Fdump(FDUMP_WARNING,
+                              "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
+                              VOICE_SOURCE, 0x203, local.m_ID.GetString(),
+                              reader.GetNamePtr());
+                        reader.LogLink("");
+                    }
                 }
 
                 if (extendLength == 0)
@@ -264,42 +261,39 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     CVoiceMsg msg;
                     msg.m_Owner = current;
 
-                    if (reader.ReadValue())
+                    while (reader.ReadValue())
                     {
-                        do
+                        if (reader.IsValue("file"))
                         {
-                            if (reader.IsValue("file"))
-                            {
-                                current->SetSoundFile(msg.m_ID.ID, reader.GetValueString());
-                            }
-                            else if (reader.IsValue("priority"))
-                            {
-                                msg.m_Priority =
-                                    (signed char)reader.GetValueInt(0);
-                            }
-                            else if (reader.IsValue("attenuation"))
-                            {
-                                msg.m_Attenuation =
-                                    (signed char)reader.GetValueInt(0);
-                            }
-                            else if (reader.IsValue("duration"))
-                            {
-                                // The INI files carry it; nothing stores it.
-                            }
-                            else if (reader.IsValue("msg"))
-                            {
-                                msg.m_ID.ID = CreateID(reader.GetValueString(0));
-                            }
-                            else
-                            {
-                                g_Fdump(FDUMP_WARNING,
-                                      "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
-                                      "parameter %s",
-                                      VOICE_SOURCE, 0x249, current->GetName(),
-                                      reader.GetNamePtr());
-                                reader.LogLink("");
-                            }
-                        } while (reader.ReadValue());
+                            current->SetSoundFile(msg.m_ID.ID, reader.GetValueString());
+                        }
+                        else if (reader.IsValue("priority"))
+                        {
+                            msg.m_Priority =
+                                (signed char)reader.GetValueInt(0);
+                        }
+                        else if (reader.IsValue("attenuation"))
+                        {
+                            msg.m_Attenuation =
+                                (signed char)reader.GetValueInt(0);
+                        }
+                        else if (reader.IsValue("duration"))
+                        {
+                            // The INI files carry it; nothing stores it.
+                        }
+                        else if (reader.IsValue("msg"))
+                        {
+                            msg.m_ID.ID = CreateID(reader.GetValueString(0));
+                        }
+                        else
+                        {
+                            g_Fdump(FDUMP_WARNING,
+                                  "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
+                                  "parameter %s",
+                                  VOICE_SOURCE, 0x249, current->GetName(),
+                                  reader.GetNamePtr());
+                            reader.LogLink("");
+                        }
                     }
 
                     if (msg.m_ID.IsEmpty())

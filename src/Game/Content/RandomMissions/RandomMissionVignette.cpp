@@ -770,8 +770,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         {
             CRmObjective* const countdown = *active;
             RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
-            if (countdown != nullptr)
-                delete countdown;
+            delete countdown;
         }
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
                                                      m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,

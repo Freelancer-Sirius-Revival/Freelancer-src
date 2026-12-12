@@ -617,8 +617,7 @@ namespace
             Quaternion quaternionResult;
             std::memcpy(&matrixInput, matrixRecords, sizeof(matrixInput));
             math->MatrixToQuaternion(quaternionResult, matrixInput);
-            Quaternion quat;
-            quat = quaternionResult;
+            Quaternion quat = quaternionResult;
 
             const float* nextRecord = matrixRecords + 9;
             float position[3];
@@ -812,8 +811,7 @@ namespace
                 Quaternion orientation;
                 EvalOrientation(t, &orientation.w);
                 CI3DMathEngine* math = AcquireSplineMathEngine();
-                Quaternion quaternionInput;
-                quaternionInput = orientation;
+                Quaternion quaternionInput = orientation;
                 Matrix matrixResult;
                 math->QuaternionToMatrix(matrixResult, quaternionInput);
                 std::memcpy(outXform, &matrixResult, sizeof(matrixResult));
@@ -854,8 +852,7 @@ namespace
             Matrix mat9;
             BuildTangentMatrix(tangent, &mat9);
             CI3DMathEngine* math = AcquireSplineMathEngine();
-            Matrix matrixInput;
-            matrixInput = mat9;
+            Matrix matrixInput = mat9;
             Quaternion quaternionResult;
             math->MatrixToQuaternion(quaternionResult, matrixInput);
             std::memcpy(out, &quaternionResult, sizeof(quaternionResult));

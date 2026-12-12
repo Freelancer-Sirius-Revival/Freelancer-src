@@ -1058,9 +1058,7 @@ namespace
                 ++s_CursorCount;
             }
 
-            if (!reader.ReadValue())
-                continue;
-            do
+            while (reader.ReadValue())
             {
                 if (reader.IsValue("shape"))
                 {
@@ -1126,7 +1124,7 @@ namespace
                 {
                     cursor->m_Scale = reader.GetValueFloat(0);
                 }
-            } while (reader.ReadValue());
+            }
         } while (reader.ReadHeader());
     }
 } // namespace

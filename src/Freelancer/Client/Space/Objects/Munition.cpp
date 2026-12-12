@@ -537,8 +537,7 @@ Vector CClientMineGameobj::GetVelocity() const
     // A destroyed mine (m_Flags bit 2) answers {0,0,0}.
     if ((m_Flags & 4) != 0)
     {
-        Vector zero;
-        zero = {0.0f, 0.0f, 0.0f};
+        Vector zero = {0.0f, 0.0f, 0.0f};
         return zero;
     }
     return IObjInspectImpl::GetVelocity();

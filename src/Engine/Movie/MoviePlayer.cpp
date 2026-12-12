@@ -237,19 +237,15 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 				paused = true;
 			}
 
-			if (PeekMessageA(&message, nullptr, 0, 0, 0) != 0)
+			while (PeekMessageA(&message, nullptr, 0, 0, 0) != 0)
 			{
-				do
+				if (GetMessageA(&message, nullptr, 0, 0) == 0)
 				{
-					if (GetMessageA(&message, nullptr, 0, 0) == 0)
-					{
-						return E_FAIL;
-					}
-					TranslateMessage(&message);
-					DispatchMessageA(&message);
-					Sleep(0);
+					return E_FAIL;
 				}
-				while (PeekMessageA(&message, nullptr, 0, 0, 0) != 0);
+				TranslateMessage(&message);
+				DispatchMessageA(&message);
+				Sleep(0);
 			}
 
 			if (g_GraphBuilder == nullptr)

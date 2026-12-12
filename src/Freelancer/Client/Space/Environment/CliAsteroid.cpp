@@ -612,30 +612,27 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 // field's zone, when it has one.
                 reader.SetState(savedDyn);
                 unsigned char zoneSet = 0;
-                if (reader.ReadValue())
+                while (reader.ReadValue())
                 {
-                    do
-                    {
-                        if (!reader.IsValue("zone"))
-                            continue;
+                    if (!reader.IsValue("zone"))
+                        continue;
 
-                        char const* nick = reader.GetValueString();
-                        Universe::IZone* z = const_cast<Universe::IZone*>(
-                            Universe::GetZone(StarSysGetActiveSystemID(), nick));
-                        if (z == nullptr)
-                        {
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
-                                  "Zone (%s)",
-                                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp",
-                                  0x212, nick);
-                        }
-                        else
-                        {
-                            dyn->SetZone(z);
-                            zoneSet = 1;
-                        }
-                    } while (reader.ReadValue());
+                    char const* nick = reader.GetValueString();
+                    Universe::IZone* z = const_cast<Universe::IZone*>(
+                        Universe::GetZone(StarSysGetActiveSystemID(), nick));
+                    if (z == nullptr)
+                    {
+                        g_Fdump(FDUMP_ERROR,
+                              "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
+                              "Zone (%s)",
+                              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp",
+                              0x212, nick);
+                    }
+                    else
+                    {
+                        dyn->SetZone(z);
+                        zoneSet = 1;
+                    }
                 }
                 if (zoneSet == 0 && Zone != nullptr)
                     dyn->SetZone(Zone);
@@ -944,8 +941,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     m_NebulaLookupPending = 0;
 
     const Vector* const pos3 = AsCamera(cam)->GetPosition();
-    Vector camPos;
-    camPos = *pos3;
+    Vector camPos = *pos3;
 
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
@@ -1526,8 +1522,7 @@ namespace
 
     Vector AsteroidVec(float x, float y, float z)
     {
-        Vector v;
-        v = {x, y, z};
+        Vector v = {x, y, z};
         return v;
     }
 
@@ -1673,8 +1668,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     ICamera* const camera = AsCamera(cam);
     CmnAsteroid::AsteroidField* const cmn = m_CmnField;
 
-    Transform viewXform;
-    viewXform = *camera->GetViewTransform();
+    Transform viewXform = *camera->GetViewTransform();
 
     // The cached eye position and orientation.
     static Vector cachedPos;
@@ -1695,8 +1689,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     float const cosY = (float)cos(angleY);
 
     // GetHalfFovXDeg once more, the result dropped, as in the original.
-    Matrix orient9;
-    orient9 = *camera->GetOrientation();
+    Matrix orient9 = *camera->GetOrientation();
     const float* const pos3 = (const float*)camera->GetPosition();
     Vector const camPos = AsteroidVec(pos3[0], pos3[1], pos3[2]);
     camera->GetHalfFovXDeg();
@@ -2009,8 +2002,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
 {
     unsigned char ambientDone = 0;
     const Vector* const pos3 = AsCamera(cam)->GetPosition();
-    Vector camPos;
-    camPos = *pos3;
+    Vector camPos = *pos3;
 
     // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
     if (m_HasBillboards != 0 && GetGameOption(GAME_OPT_ASTEROID_EXT) > 1 &&

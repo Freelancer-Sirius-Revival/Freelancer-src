@@ -289,7 +289,6 @@ void CSrvShip::TickJettison(float dt)
     EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
-    record.ID = 0;
     record.Arch = nullptr;
     record.HitPts = 0.0f;
     record.ContentsArch = nullptr;

@@ -82,10 +82,7 @@ namespace
         object->DestroyWindows();
 
         object = g_PlayerObject;
-        if (object != nullptr)
-        {
-            delete object;
-        }
+        delete object;
         g_PlayerObject = nullptr;
     }
 } // namespace

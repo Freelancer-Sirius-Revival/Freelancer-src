@@ -733,8 +733,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         // first route, oriented towards the exit; entryPoint is where that lane is joined.
         // The original leaves entryPoint unset when no lane matches (which cannot happen: the
         // exit ring is a lane end); here it starts at 0.
-        Vector entryPoint;
-        entryPoint = {0.0f, 0.0f, 0.0f};
+        Vector entryPoint = {0.0f, 0.0f, 0.0f};
         for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
              lane != planner.Lanes.end(); ++lane)
         {

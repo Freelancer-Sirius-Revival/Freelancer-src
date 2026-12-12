@@ -163,7 +163,7 @@ void __cdecl LoadNewsItems(INIReader* reader)
         {
             NewsItem item;
             LoadNewsItemValues(reader, &item);
-            g_NewsItems.insert(g_NewsItems.end(), 1, item);
+            g_NewsItems.push_back(item);
         }
     }
 }

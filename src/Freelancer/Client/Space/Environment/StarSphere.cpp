@@ -2740,10 +2740,7 @@ void StarSphereDestroyAll()
     StarSphereListNode* const sentinel = list->Sentinel;
     for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        if (node->Sphere != nullptr)
-        {
-            delete node->Sphere;
-        }
+        delete node->Sphere;
     }
 
     // Every node unlinked and freed, the size counting down.

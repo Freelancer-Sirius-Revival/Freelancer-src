@@ -401,8 +401,7 @@ namespace
                 &entry->State->ScriptBehaviors.Complete,
                 &entry->State->AmbientScripts.Complete,
             };
-            int syncIndex = 0;
-            for (syncIndex = 0; syncIndex < 3; ++syncIndex)
+            for (int syncIndex = 0; syncIndex < 3; ++syncIndex)
             {
                 unsigned char* const flag = syncFlags[syncIndex];
                 if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
@@ -457,8 +456,7 @@ namespace
             &entry->Runtime->MissionOffers.Complete,
             &entry->Runtime->News.Complete,
         };
-        int syncIndex = 0;
-        for (syncIndex = 0; syncIndex < 2; ++syncIndex)
+        for (int syncIndex = 0; syncIndex < 2; ++syncIndex)
         {
             unsigned char* const flag = syncFlags[syncIndex];
             if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
@@ -527,8 +525,7 @@ namespace
             object.PrevRing.Length = 0;
             object.PrevRing.Data[0] = '\0';
             unsigned const objectCount = (unsigned)system->GetObjectCount();
-            unsigned objectIndex = 0;
-            for (objectIndex = 0; objectIndex < objectCount; ++objectIndex)
+            for (unsigned objectIndex = 0; objectIndex < objectCount; ++objectIndex)
             {
                 if (!system->GetSystemObject(objectIndex, &object))
                     continue;

@@ -34,9 +34,8 @@ namespace
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out)
 {
-    Vector offset;
-    offset = {(float)(std::cos((double)(*heading)) * *range), 0.0f,
-              (float)(-(std::sin((double)(*heading)) * *range))};
+    Vector offset = {(float)(std::cos((double)(*heading)) * *range), 0.0f,
+                     (float)(-(std::sin((double)(*heading)) * *range))};
 
     Vector position;
     ContentMathEngine()->TransformXform(position, *anchor, offset);

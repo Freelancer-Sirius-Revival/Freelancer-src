@@ -164,8 +164,7 @@ unsigned long DACOM_API CStreamerInner::Release()
     // The destructor's ShutdownDevice clears g_Streamer; this does not.
     m_RefCount = 1;
     CSoundStreamer* owner = m_Self;
-    if (owner != nullptr)
-        delete owner;
+    delete owner;
     return 0;
 }
 

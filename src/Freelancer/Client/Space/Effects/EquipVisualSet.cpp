@@ -72,8 +72,7 @@ void EquipVisualSet::Clear()
 
     operator delete(m_Instances);
     operator delete(m_ArchIDs);
-    if (m_Summary != nullptr)
-        delete m_Summary;
+    delete m_Summary;
 
     m_Summary = nullptr;
     m_Count = 0;

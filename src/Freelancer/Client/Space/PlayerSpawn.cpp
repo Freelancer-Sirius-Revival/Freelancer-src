@@ -311,7 +311,6 @@ CClientShipGameobj* SpawnPlayerShip()
     // original's stores.
     CShip::CreateParms parms{};
     parms.DockingBaseID = 0;
-    parms.VibeID = 0xffffffff;
 
     parms.ID = s_PlayerCharacterID;
     parms.ObjDB = GetClientObjDB();

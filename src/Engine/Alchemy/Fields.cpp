@@ -674,8 +674,7 @@ namespace AlchemyImpl
         : CGenericFXObjectBase(primaryIID, factoryName), m_CollidePropertySet(nullptr),
           m_Reflect(0.0f), m_UpdateDt(0.0f)
     {
-        unsigned long index = 0;
-        for (index = 0; index < 3; ++index)
+        for (unsigned long index = 0; index < 3; ++index)
         {
             m_Normal[index] = 0.0f;
             m_Corner[index] = 0.0f;

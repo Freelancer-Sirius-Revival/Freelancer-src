@@ -2107,10 +2107,9 @@ namespace AlchemyImpl
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(0x435), m_ChannelFlags(0)
     {
-        unsigned long index = 0;
-        for (index = 0; index < CHANNEL_COUNT; ++index)
+        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
             m_Children[index] = nullptr;
-        for (index = 0; index < CHANNEL_COUNT; ++index)
+        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
             if (m_Children[index] != nullptr)
             {
@@ -2154,8 +2153,7 @@ namespace AlchemyImpl
     // Retail: 0x062436a0
     Genresult DACOM_API CFXAnimatedTransform::Reset()
     {
-        unsigned long index = 0;
-        for (index = 0; index < CHANNEL_COUNT; ++index)
+        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
             m_Children[index]->Reset();
             CFXAnimatedSingle* key = new CFXAnimatedSingle();
@@ -2171,8 +2169,7 @@ namespace AlchemyImpl
     // Retail: 0x06243770
     Genresult DACOM_API CFXAnimatedTransform::CopyFrom(IAnimatedTransform* other)
     {
-        unsigned long index = 0;
-        for (index = 0; index < CHANNEL_COUNT; ++index)
+        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
             IDAComponent* otherChild = nullptr;
             other->GetChild(index, &otherChild);
@@ -2208,8 +2205,7 @@ namespace AlchemyImpl
         const bool examineEveryKey = s_FixEffectTransformAllKeys;
         m_ChannelFlags = 0;
         unsigned long bit = 1;
-        unsigned long index = 0;
-        for (index = 0; index < CHANNEL_COUNT; ++index)
+        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
             CAnimatedSingleRamp* child = m_Children[index];
             const int keyCount = child->GetKeyCount();
@@ -2284,8 +2280,7 @@ namespace AlchemyImpl
         float cosA;
         StoreAlchemyFpuFloat(cosA, ComputeAlchemyFpuCosine(radA));
         const double sinA = ComputeAlchemyFpuSine(radA);
-        int column = 0;
-        for (column = 0; column < 3; ++column)
+        for (int column = 0; column < 3; ++column)
         {
             const double row1 = out9[3 + column];
             StoreAlchemyFpuFloat(out9[3 + column],
@@ -2298,7 +2293,7 @@ namespace AlchemyImpl
         float cosB;
         StoreAlchemyFpuFloat(cosB, ComputeAlchemyFpuCosine(radB));
         const double sinB = ComputeAlchemyFpuSine(radB);
-        for (column = 0; column < 3; ++column)
+        for (int column = 0; column < 3; ++column)
         {
             const double row0 = out9[column];
             StoreAlchemyFpuFloat(out9[column],

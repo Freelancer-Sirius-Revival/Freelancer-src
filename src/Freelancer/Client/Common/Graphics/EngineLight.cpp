@@ -339,8 +339,7 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     CI3DMathEngine* const math = LightsCameraMath();
     Vector rotated;
     math->TransformMatrix(rotated, frame12->Orient, *direction);
-    Vector dir;
-    dir = rotated;
+    Vector dir = rotated;
     const Matrix look = LookMatrixYup(dir);
     light->SetOrientation(&look);
 
@@ -1133,8 +1132,7 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
 
     CEngineLight::ClearRegisteredList();
 
-    unsigned index = 0;
-    for (index = 0; index < count; ++index)
+    for (unsigned index = 0; index < count; ++index)
         lights[index]->ApplyNearby(camera, pos3, &ambient);
 
     // Each float * 255.0 (times [Lighting] room_ambient_scale) in double, truncated and clamped.

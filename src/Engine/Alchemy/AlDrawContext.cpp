@@ -452,8 +452,7 @@ namespace AlchemyImpl
     // (EnqueueAppearanceToList does not AddRef), so there is nothing to release.
     void ClearBatchLists()
     {
-        unsigned long list = 0;
-        for (list = 0; list < BATCH_LIST_COUNT; ++list)
+        for (unsigned long list = 0; list < BATCH_LIST_COUNT; ++list)
         {
             g_BatchLists[list].Head = nullptr;
             g_BatchLists[list].Tail = nullptr;
@@ -497,8 +496,7 @@ namespace AlchemyImpl
     // Retail: 0x06201cc0
     void FlushAppearanceBatches()
     {
-        unsigned long list = 0;
-        for (list = 0; list < BATCH_LIST_COUNT; ++list)
+        for (unsigned long list = 0; list < BATCH_LIST_COUNT; ++list)
         {
             IGenericFx* head = g_BatchLists[list].Head;
             if (head == nullptr)

@@ -661,8 +661,7 @@ void BeamEffectArch::InitDefaults()
     // Every float from ColorCoreR to the end (the original stores a 28th float, which the decomp
     // leaves out).
     float* f = &ColorCoreR;
-    int index = 0;
-    for (index = 0; index < 27; ++index)
+    for (int index = 0; index < 27; ++index)
         f[index] = 1.0f;
 }
 

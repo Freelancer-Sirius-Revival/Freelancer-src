@@ -159,17 +159,14 @@ namespace
             char path[0x2000];
             _snprintf(path, 0x2000, "%s\\%s", g_Display.DataPath.Text, movie.Text);
             MediaPlayer::PlayMovie(g_ClientGlobals.Window, g_Display.Fullscreen != 0, path);
-            if (MediaPlayer::UpdateMovie())
+            while (MediaPlayer::UpdateMovie())
             {
-                do
+                if (!PumpInitMessages())
                 {
-                    if (!PumpInitMessages())
-                    {
-                        // Stop the movie and fail; MediaPlayer is not shut down.
-                        MediaPlayer::StopMovie();
-                        return false;
-                    }
-                } while (MediaPlayer::UpdateMovie());
+                    // Stop the movie and fail; MediaPlayer is not shut down.
+                    MediaPlayer::StopMovie();
+                    return false;
+                }
             }
             MediaPlayer::StopMovie();
         }
@@ -416,12 +413,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
         else
         {
             int extraShows = 0;
-            if (ShowCursor(TRUE) < 0)
+            while (ShowCursor(TRUE) < 0)
             {
-                do
-                {
-                    ++extraShows;
-                } while (ShowCursor(TRUE) < 0);
+                ++extraShows;
             }
             INT_PTR const result =
                 DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(0x82), g_ClientGlobals.Window,

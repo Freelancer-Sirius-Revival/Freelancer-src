@@ -90,8 +90,7 @@ CAttachedEquip::~CAttachedEquip()
         m_Debris->Release();
         m_Debris = nullptr;
     }
-    if (m_Attachment != nullptr)
-        delete m_Attachment;
+    delete m_Attachment;
     m_Arch->Release();
 }
 
@@ -204,8 +203,7 @@ void CAttachedEquip::Disconnect()
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0xd1,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }
-        if (m_Attachment != nullptr)
-            delete m_Attachment;
+        delete m_Attachment;
         m_Attachment = nullptr;
     }
     CExternalEquip::Disconnect();

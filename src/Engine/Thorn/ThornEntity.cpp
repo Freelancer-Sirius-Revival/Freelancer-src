@@ -664,8 +664,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
     m_Snap.Pos = *pos;
     if (m_GeoControl != nullptr)
     {
-        Vector world;
-        world = *pos;
+        Vector world = *pos;
         if (m_ParentCsys != nullptr)
         {
             const ThornCsys* parent = m_ParentCsys;
@@ -700,8 +699,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
         BitCopy((&m_Snap.Orient.e[0][0])[index], (&orient->e[0][0])[index]);
     if (m_GeoControl != nullptr)
     {
-        Matrix world;
-        world = *orient;
+        Matrix world = *orient;
         if (m_ParentCsys != nullptr)
         {
             const ThornCsys* parent = m_ParentCsys;

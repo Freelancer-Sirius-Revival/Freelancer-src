@@ -402,8 +402,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
     void* voiceID = nullptr;
     CCharacterObject* actor = nullptr;
     bool found = false;
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         CThornComponent* const entity = table[index];
         if (entity != nullptr && entity->FindActor(m_Speaker, &voiceID, &actor))

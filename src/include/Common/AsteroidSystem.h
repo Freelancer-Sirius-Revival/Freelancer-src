@@ -163,8 +163,7 @@ namespace CmnAsteroid
         // Deletes the rest of the chain.
         ~AsteroidMarker()
         {
-            if (Next != nullptr)
-                delete Next;
+            delete Next;
         }
 
         unsigned long CubeID;       // owning cube's id

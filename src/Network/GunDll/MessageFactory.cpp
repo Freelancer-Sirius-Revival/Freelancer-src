@@ -126,8 +126,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
         GunFree(wide);
     if (document != nullptr)
         GunXMLRelease(document);
-    if (created != nullptr)
-        delete created;
+    delete created;
     return result;
 }
 

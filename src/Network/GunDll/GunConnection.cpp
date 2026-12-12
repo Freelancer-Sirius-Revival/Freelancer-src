@@ -151,23 +151,17 @@ CGunConnection::~CGunConnection()
     }
     if (m_Allocator != nullptr)
         m_Allocator->Release();
-    if (m_ComInit != nullptr)
-        delete m_ComInit;
-    if (m_Sink != nullptr)
-        delete m_Sink;
+    delete m_ComInit;
+    delete m_Sink;
     GunFree(m_GameVersion);
     GunFree(m_AppGUIDText);
     GunFree(m_KeyName);
-    if (m_CryptContext != nullptr)
-        delete m_CryptContext;
-    if (m_SessionKey != nullptr)
-        delete m_SessionKey;
+    delete m_CryptContext;
+    delete m_SessionKey;
     // The host tables, freed as DestroySession frees them; the
     // original's destructor does not free them.
-    if (m_SessionItems != nullptr)
-        delete m_SessionItems;
-    if (m_ConnectionAttributes != nullptr)
-        delete m_ConnectionAttributes;
+    delete m_SessionItems;
+    delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
 }
 

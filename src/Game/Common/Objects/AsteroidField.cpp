@@ -95,8 +95,7 @@ AsteroidField::~AsteroidField()
     m_Cubes.clear();
     m_LootZones.clear();
     FlushChanges();
-    if (m_ExclusionMgr != nullptr)
-        delete m_ExclusionMgr;
+    delete m_ExclusionMgr;
 }
 
 // Retail: 0x062a4940
@@ -113,154 +112,151 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
     {
         if (reader.IsHeader("Cube"))
         {
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
+                // The unrounded value times DEGREES_TO_RADIANS_FLOAT, one rounding to float.
+                if (reader.IsValue("xaxis_rotation"))
                 {
-                    // The unrounded value times DEGREES_TO_RADIANS_FLOAT, one rounding to float.
-                    if (reader.IsValue("xaxis_rotation"))
+                    for (unsigned index = 0; index < 4; ++index)
+                        m_Rotations.Angles[0][index] =
+                            (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                }
+                else if (reader.IsValue("yaxis_rotation"))
+                {
+                    for (unsigned index = 0; index < 4; ++index)
+                        m_Rotations.Angles[1][index] =
+                            (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                }
+                else if (reader.IsValue("zaxis_rotation"))
+                {
+                    for (unsigned index = 0; index < 4; ++index)
+                        m_Rotations.Angles[2][index] =
+                            (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                }
+                else if (reader.IsValue("asteroid"))
+                {
+                    // A line whose asteroid archetype does not exist is left out.
+                    IDString nameID;
+                    nameID.ID = CreateID(reader.GetValueString(0));
+                    Archetype::CAsteroidArchetype* const arch =
+                        Archetype::GetAsteroid(Archetype::GetAsteroidID(nameID));
+                    if (arch == nullptr)
                     {
-                        for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[0][index] =
-                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                        g_Fdump(FDUMP_ERROR,
+                              "%s(%d) : *** ERROR: %s: [Cube] asteroid %s names no asteroid "
+                              "archetype; the line is ignored\n",
+                              ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(),
+                              reader.GetValueString(0));
+                        continue;
                     }
-                    else if (reader.IsValue("yaxis_rotation"))
+                    arch->Load();
+                    if (arch->Companion != nullptr)
+                        Archetype::CliObjLoad(arch->Companion, 0);
+
+                    // See the entry's comment in AsteroidSystem.h for the release that
+                    // balances arch->Load().
+                    ArchList.push_back(AsteroidCubeArchEntry());
+                    AsteroidCubeArchEntry& entry = ArchList.back();
+                    entry.Arch = arch;
+
+                    // Values 1 and 2 are rounded to float, value 3 stays unrounded until
+                    // after its clamp to [-1, 1] (unordered keeps the value). Times
+                    // ArchCubeSize * 0.5 in double, one rounding.
+                    float extentX = reader.GetValueFloat(1);
+                    float extentY = reader.GetValueFloat(2);
+                    double extentZ = reader.ValueNum(3);
+                    if (extentX < -1.0f)
+                        extentX = -1.0f;
+                    else if (extentX > 1.0f)
+                        extentX = 1.0f;
+                    if (extentY < -1.0f)
+                        extentY = -1.0f;
+                    else if (extentY > 1.0f)
+                        extentY = 1.0f;
+                    if (extentZ < -1.0)
+                        extentZ = -1.0;
+                    else if (extentZ > 1.0)
+                        extentZ = 1.0;
+                    double const halfCube = (double)ArchCubeSize * 0.5;
+                    entry.Extent.x = (float)(halfCube * extentX);
+                    entry.Extent.y = (float)(halfCube * extentY);
+                    entry.Extent.z = (float)(halfCube * (float)extentZ);
+
+                    // They are read in the order 5, 4, 6, as in the original.
+                    float angleX = 0.0f;
+                    float angleY = 0.0f;
+                    float angleZ = 0.0f;
+                    if (reader.IsValueEmpty(4) || reader.IsValueEmpty(5) ||
+                        reader.IsValueEmpty(6))
                     {
-                        for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[1][index] =
-                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
+                              ASTEROID_SYSTEM_SOURCE, 0x167,
+                              "invalid rotation specified for an asteroid");
                     }
-                    else if (reader.IsValue("zaxis_rotation"))
+                    else
                     {
-                        for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.Angles[2][index] =
-                                (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
+                        angleY = reader.GetValueFloat(5);
+                        angleX = reader.GetValueFloat(4);
+                        angleZ = reader.GetValueFloat(6);
                     }
-                    else if (reader.IsValue("asteroid"))
+
+                    // Identity, then three row rotations. cos is rounded to float, sin
+                    // and r stay unrounded.
+                    Matrix& entryOrient = entry.Orient;
+                    for (int row = 0; row < 3; ++row)
+                        for (int col = 0; col < 3; ++col)
+                            entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
                     {
-                        // A line whose asteroid archetype does not exist is left out.
-                        IDString nameID;
-                        nameID.ID = CreateID(reader.GetValueString(0));
-                        Archetype::CAsteroidArchetype* const arch =
-                            Archetype::GetAsteroid(Archetype::GetAsteroidID(nameID));
-                        if (arch == nullptr)
+                        // Rows 1 and 2 by angleX.
+                        double const r = (double)angleX * DEGREES_TO_RADIANS_FLOAT;
+                        double const c = X87CosF(r);
+                        double const s = X87Sin(r);
+                        for (int col = 0; col < 3; ++col)
                         {
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s: [Cube] asteroid %s names no asteroid "
-                                  "archetype; the line is ignored\n",
-                                  ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(),
-                                  reader.GetValueString(0));
-                            continue;
-                        }
-                        arch->Load();
-                        if (arch->Companion != nullptr)
-                            Archetype::CliObjLoad(arch->Companion, 0);
-
-                        // See the entry's comment in AsteroidSystem.h for the release that
-                        // balances arch->Load().
-                        ArchList.push_back(AsteroidCubeArchEntry());
-                        AsteroidCubeArchEntry& entry = ArchList.back();
-                        entry.Arch = arch;
-
-                        // Values 1 and 2 are rounded to float, value 3 stays unrounded until
-                        // after its clamp to [-1, 1] (unordered keeps the value). Times
-                        // ArchCubeSize * 0.5 in double, one rounding.
-                        float extentX = reader.GetValueFloat(1);
-                        float extentY = reader.GetValueFloat(2);
-                        double extentZ = reader.ValueNum(3);
-                        if (extentX < -1.0f)
-                            extentX = -1.0f;
-                        else if (extentX > 1.0f)
-                            extentX = 1.0f;
-                        if (extentY < -1.0f)
-                            extentY = -1.0f;
-                        else if (extentY > 1.0f)
-                            extentY = 1.0f;
-                        if (extentZ < -1.0)
-                            extentZ = -1.0;
-                        else if (extentZ > 1.0)
-                            extentZ = 1.0;
-                        double const halfCube = (double)ArchCubeSize * 0.5;
-                        entry.Extent.x = (float)(halfCube * extentX);
-                        entry.Extent.y = (float)(halfCube * extentY);
-                        entry.Extent.z = (float)(halfCube * (float)extentZ);
-
-                        // They are read in the order 5, 4, 6, as in the original.
-                        float angleX = 0.0f;
-                        float angleY = 0.0f;
-                        float angleZ = 0.0f;
-                        if (reader.IsValueEmpty(4) || reader.IsValueEmpty(5) ||
-                            reader.IsValueEmpty(6))
-                        {
-                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                  ASTEROID_SYSTEM_SOURCE, 0x167,
-                                  "invalid rotation specified for an asteroid");
-                        }
-                        else
-                        {
-                            angleY = reader.GetValueFloat(5);
-                            angleX = reader.GetValueFloat(4);
-                            angleZ = reader.GetValueFloat(6);
-                        }
-
-                        // Identity, then three row rotations. cos is rounded to float, sin
-                        // and r stay unrounded.
-                        Matrix& entryOrient = entry.Orient;
-                        for (int row = 0; row < 3; ++row)
-                            for (int col = 0; col < 3; ++col)
-                                entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
-                        {
-                            // Rows 1 and 2 by angleX.
-                            double const r = (double)angleX * DEGREES_TO_RADIANS_FLOAT;
-                            double const c = X87CosF(r);
-                            double const s = X87Sin(r);
-                            for (int col = 0; col < 3; ++col)
-                            {
-                                double const a = entryOrient.e[1][col];
-                                double const b = entryOrient.e[2][col];
-                                entryOrient.e[1][col] = (float)(c * a - s * b);
-                                entryOrient.e[2][col] = (float)(a * s + c * b);
-                            }
-                        }
-                        {
-                            // Rows 0 and 2 by angleY.
-                            double const r = (double)angleY * DEGREES_TO_RADIANS_FLOAT;
-                            double const c = X87CosF(r);
-                            double const s = X87Sin(r);
-                            for (int col = 0; col < 3; ++col)
-                            {
-                                double const a = entryOrient.e[0][col];
-                                double const b = entryOrient.e[2][col];
-                                entryOrient.e[0][col] = (float)(c * a + s * b);
-                                entryOrient.e[2][col] = (float)(c * b - a * s);
-                            }
-                        }
-                        {
-                            // Rows 0 and 1 by angleZ.
-                            double const r = (double)angleZ * DEGREES_TO_RADIANS_FLOAT;
-                            double const c = X87CosF(r);
-                            double const s = X87Sin(r);
-                            for (int col = 0; col < 3; ++col)
-                            {
-                                double const a = entryOrient.e[0][col];
-                                double const b = entryOrient.e[1][col];
-                                entryOrient.e[0][col] = (float)(c * a - s * b);
-                                entryOrient.e[1][col] = (float)(a * s + c * b);
-                            }
-                        }
-
-                        entry.Mine = false;
-                        entry.InstantKill = false;
-                        if (!reader.IsValueEmpty(7))
-                        {
-                            char const* flag = reader.GetValueString(7);
-                            if (std::strcmp(flag, "mine") == 0)
-                                entry.Mine = true;
-                            else if (std::strcmp(flag, "instant_kill") == 0)
-                                entry.InstantKill = true;
+                            double const a = entryOrient.e[1][col];
+                            double const b = entryOrient.e[2][col];
+                            entryOrient.e[1][col] = (float)(c * a - s * b);
+                            entryOrient.e[2][col] = (float)(a * s + c * b);
                         }
                     }
-                } while (reader.ReadValue());
+                    {
+                        // Rows 0 and 2 by angleY.
+                        double const r = (double)angleY * DEGREES_TO_RADIANS_FLOAT;
+                        double const c = X87CosF(r);
+                        double const s = X87Sin(r);
+                        for (int col = 0; col < 3; ++col)
+                        {
+                            double const a = entryOrient.e[0][col];
+                            double const b = entryOrient.e[2][col];
+                            entryOrient.e[0][col] = (float)(c * a + s * b);
+                            entryOrient.e[2][col] = (float)(c * b - a * s);
+                        }
+                    }
+                    {
+                        // Rows 0 and 1 by angleZ.
+                        double const r = (double)angleZ * DEGREES_TO_RADIANS_FLOAT;
+                        double const c = X87CosF(r);
+                        double const s = X87Sin(r);
+                        for (int col = 0; col < 3; ++col)
+                        {
+                            double const a = entryOrient.e[0][col];
+                            double const b = entryOrient.e[1][col];
+                            entryOrient.e[0][col] = (float)(c * a - s * b);
+                            entryOrient.e[1][col] = (float)(a * s + c * b);
+                        }
+                    }
+
+                    entry.Mine = false;
+                    entry.InstantKill = false;
+                    if (!reader.IsValueEmpty(7))
+                    {
+                        char const* flag = reader.GetValueString(7);
+                        if (std::strcmp(flag, "mine") == 0)
+                            entry.Mine = true;
+                        else if (std::strcmp(flag, "instant_kill") == 0)
+                            entry.InstantKill = true;
+                    }
+                }
             }
         }
         else if (reader.IsHeader("Exclusion Zones"))
@@ -271,81 +267,78 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             // The zone the keys after an exclusion line apply to: the one that line added, or
             // null while no line of this section has added one.
             Exclusion::AsteroidExclusionZone* zone = nullptr;
-            if (reader.ReadValue())
+            while (reader.ReadValue())
             {
-                do
+                if (reader.IsValue("exclusion"))
                 {
-                    if (reader.IsValue("exclusion"))
+                    // The const GetZone is used here (GetNonConstZone serves the
+                    // LootableZone "zone" key below).
+                    char const* name = reader.GetValueString(0);
+                    Universe::IZone const* found = Universe::GetZone(m_SystemID, name);
+                    if (found == nullptr)
                     {
-                        // The const GetZone is used here (GetNonConstZone serves the
-                        // LootableZone "zone" key below).
-                        char const* name = reader.GetValueString(0);
-                        Universe::IZone const* found = Universe::GetZone(m_SystemID, name);
-                        if (found == nullptr)
-                        {
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
-                                  ASTEROID_SYSTEM_SOURCE, 0x18c, name, reader.GetFileName());
-                            zone = nullptr;
-                        }
-                        else
-                        {
-                            m_ExclusionMgr->push_back(found, m_Zone);
-                            zone = m_ExclusionMgr->back();
-                        }
+                        g_Fdump(FDUMP_ERROR,
+                              "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
+                              ASTEROID_SYSTEM_SOURCE, 0x18c, name, reader.GetFileName());
+                        zone = nullptr;
                     }
-                    else if (reader.IsValue("exclude_billboards"))
+                    else
                     {
-                        if (zone == nullptr)
-                        {
-                            LogExclusionKeyWithoutZone(reader);
-                            continue;
-                        }
-                        // Truncation of the unrounded value.
-                        int const count = (int)reader.ValueNum(0);
-                        if (count > 0)
-                            zone->ExcludeBillboards = 1;
+                        m_ExclusionMgr->push_back(found, m_Zone);
+                        zone = m_ExclusionMgr->back();
                     }
-                    else if (reader.IsValue("billboard_count"))
+                }
+                else if (reader.IsValue("exclude_billboards"))
+                {
+                    if (zone == nullptr)
                     {
-                        if (zone == nullptr)
-                        {
-                            LogExclusionKeyWithoutZone(reader);
-                            continue;
-                        }
-                        int const count = (int)reader.ValueNum(0);
-                        if (count > 0)
-                            zone->BillboardCount = (float)count;
+                        LogExclusionKeyWithoutZone(reader);
+                        continue;
                     }
-                    else if (reader.IsValue("exclude_dynamic_asteroids"))
+                    // Truncation of the unrounded value.
+                    int const count = (int)reader.ValueNum(0);
+                    if (count > 0)
+                        zone->ExcludeBillboards = 1;
+                }
+                else if (reader.IsValue("billboard_count"))
+                {
+                    if (zone == nullptr)
                     {
-                        if (zone == nullptr)
-                        {
-                            LogExclusionKeyWithoutZone(reader);
-                            continue;
-                        }
-                        // Only for sphere or ellipsoid zones.
-                        int const count = (int)reader.ValueNum(0);
-                        if (count > 0)
-                        {
-                            unsigned const shape = zone->ZonePtr->GetShape();
-                            if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
-                                zone->ExcludeDynamicAsteroids = 1;
-                        }
+                        LogExclusionKeyWithoutZone(reader);
+                        continue;
                     }
-                    else if (reader.IsValue("empty_cube_frequency"))
+                    int const count = (int)reader.ValueNum(0);
+                    if (count > 0)
+                        zone->BillboardCount = (float)count;
+                }
+                else if (reader.IsValue("exclude_dynamic_asteroids"))
+                {
+                    if (zone == nullptr)
                     {
-                        if (zone == nullptr)
-                        {
-                            LogExclusionKeyWithoutZone(reader);
-                            continue;
-                        }
-                        // The unrounded value is tested; below 0 or unordered is skipped.
-                        double const freq = reader.ValueNum(0);
-                        if (freq >= 0.0)
-                            zone->EmptyCubeFrequency = (float)freq;
+                        LogExclusionKeyWithoutZone(reader);
+                        continue;
                     }
-                } while (reader.ReadValue());
+                    // Only for sphere or ellipsoid zones.
+                    int const count = (int)reader.ValueNum(0);
+                    if (count > 0)
+                    {
+                        unsigned const shape = zone->ZonePtr->GetShape();
+                        if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
+                            zone->ExcludeDynamicAsteroids = 1;
+                    }
+                }
+                else if (reader.IsValue("empty_cube_frequency"))
+                {
+                    if (zone == nullptr)
+                    {
+                        LogExclusionKeyWithoutZone(reader);
+                        continue;
+                    }
+                    // The unrounded value is tested; below 0 or unordered is skipped.
+                    double const freq = reader.ValueNum(0);
+                    if (freq >= 0.0)
+                        zone->EmptyCubeFrequency = (float)freq;
+                }
             }
         }
         else if (reader.IsHeader("LootableZone"))
@@ -615,8 +608,7 @@ void AsteroidField::FlushChanges()
             ++it;
         }
     }
-    if (m_Changes != nullptr)
-        delete m_Changes;
+    delete m_Changes;
     m_Changes = nullptr;
 }
 

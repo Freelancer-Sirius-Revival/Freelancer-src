@@ -345,8 +345,7 @@ CRmConversationMessage::CRmConversationMessage(CRmConversationBase* source)
 // Retail: 0x06f87dc0
 CRmConversationMessage::~CRmConversationMessage()
 {
-    if (Conversation != nullptr)
-        delete Conversation;
+    delete Conversation;
 }
 
 // The copy is not tested for null, as in the original.

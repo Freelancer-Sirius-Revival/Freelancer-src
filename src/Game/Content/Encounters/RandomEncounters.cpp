@@ -160,8 +160,7 @@ void CRandEncParams::Spawn(bool forced)
         {
             unsigned int const systemID = spawnSystem->GetSystemID();
             float const radius = (float)EmptyPosRadius;
-            Vector point;
-            point = around.translation;
+            Vector point = around.translation;
             bool empty = true;
             pub::SpaceObj::IsPosEmpty(systemID, point, radius, empty);
             if (!empty)

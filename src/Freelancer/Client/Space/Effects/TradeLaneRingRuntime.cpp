@@ -703,8 +703,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) == 0)
         {
             Vector const velocity = ship->GetVelocity();
-            Vector v;
-            v = velocity;
+            Vector v = velocity;
             speed = TlVecLength(&v);
         }
         // Only a speed strictly above 1 divides.

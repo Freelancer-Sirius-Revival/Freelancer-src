@@ -546,13 +546,11 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             }
             else if (ini.IsHeader("PerfCount"))
             {
-                if (!ini.ReadValue())
-                    continue;
-                do
+                while (ini.ReadValue())
                 {
                     if (ini.IsValue("count"))
                         expected = Ftol(ini.GetValueFloat(0));
-                } while (ini.ReadValue());
+                }
             }
             else if (ini.IsHeader("PerfOptions"))
             {
@@ -562,9 +560,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                           "perfoptions out of date -- reverting to defaults");
                     break;
                 }
-                if (!ini.ReadValue())
-                    continue;
-                do
+                while (ini.ReadValue())
                 {
                     if (!ok)
                         break;
@@ -582,13 +578,11 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                     }
                     option->Value = value;
                     ok = versionOk;
-                } while (ini.ReadValue());
+                }
             }
             else if (ini.IsHeader("Display") && display != nullptr)
             {
-                if (!ini.ReadValue())
-                    continue;
-                do
+                while (ini.ReadValue())
                 {
                     if (ini.IsValue("size"))
                     {
@@ -599,7 +593,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                         display->ColorBpp = ini.GetValueInt(0);
                     else if (ini.IsValue("depth_bpp"))
                         display->DepthBpp = ini.GetValueInt(0);
-                } while (ini.ReadValue());
+                }
             }
         } while (ini.ReadHeader());
 

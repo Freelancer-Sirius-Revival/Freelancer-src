@@ -577,8 +577,7 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
     if (!g_PhysicalSystems.empty())
         return;
 
-    if (g_PhySysMaterial != nullptr)
-        delete g_PhySysMaterial;
+    delete g_PhySysMaterial;
     g_PhySysMaterial = nullptr;
     IVP_SurfaceBuilder_Pointsoup::Cleanup();
 }

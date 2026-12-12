@@ -693,8 +693,7 @@ unsigned long DACOM_API CMaterialImpl::CInner::Release()
     if (remaining == 0)
     {
         m_RefCount = 1;
-        if (m_Owner != nullptr)
-            delete m_Owner;
+        delete m_Owner;
     }
     return remaining;
 }

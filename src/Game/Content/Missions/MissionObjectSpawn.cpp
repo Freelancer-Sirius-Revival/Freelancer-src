@@ -213,8 +213,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             if (playerSystem != nullptr && ship->Radius > 0.0f)
             {
                 unsigned int systemID = playerSystem->GetSystemID();
-                Vector position;
-                position = local.translation;
+                Vector position = local.translation;
                 bool empty = true;
                 pub::SpaceObj::IsPosEmpty(systemID, position, ship->Radius, empty);
                 if (!empty)

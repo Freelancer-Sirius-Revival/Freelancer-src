@@ -503,8 +503,7 @@ namespace
     // fallback.
     void Quat4ToMat9(Matrix* out9, const Quaternion* src4)
     {
-        Quaternion quat;
-        quat = *src4;
+        Quaternion quat = *src4;
         CI3DMathEngine* math = AcquireSceneEventMathEngine();
         SceneQuatToMatrix(math, out9, quat);
     }
@@ -644,8 +643,7 @@ namespace
         Matrix baseMatrix;
         baseQuaternion = baseQuat4;
         math->QuaternionToMatrix(baseMatrix, baseQuaternion);
-        Matrix base9;
-        base9 = baseMatrix;
+        Matrix base9 = baseMatrix;
         math = AcquireSceneEventMathEngine();
         Matrix resultMatrix;
         if (kind <= 2)
@@ -738,8 +736,7 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
         }
     }
 
-    Vector stablePosition;
-    stablePosition = *pos;
+    Vector stablePosition = *pos;
     Vector direction;
     direction.x = pos->x - m_IkEffectorXform.translation.x;
     direction.y = pos->y - m_IkEffectorXform.translation.y;
@@ -2471,8 +2468,7 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
             Quaternion quaternionWords;
             if (secondary->GetMotionPath()->GetOrientationAt(percent, &quaternionWords) == GR_OK)
             {
-                Quaternion quat;
-                quat = quaternionWords;
+                Quaternion quat = quaternionWords;
                 Matrix pathMatrix;
                 CI3DMathEngine* math = AcquireSceneEventMathEngine();
                 math->QuaternionToMatrix(pathMatrix, quat);

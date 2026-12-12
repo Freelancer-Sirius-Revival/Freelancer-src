@@ -722,8 +722,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     float const dz = obj->GetPosition().z - pos.z;
                     float const dy = obj->GetPosition().y - pos.y;
                     float const dx = obj->GetPosition().x - pos.x;
-                    Vector impulse;
-                    impulse = {dx, dy, dz};
+                    Vector impulse = {dx, dy, dz};
                     float const distance = (float)(
                         std::sqrt((double)dx * (double)dx +
                                   (double)dy * (double)dy +
@@ -866,8 +865,7 @@ void ClientFuseDB::Clear()
     // Virtual-delete every non-null prototype, then erase all nodes.
     for (std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
     {
-        if (it->second != nullptr)
-            delete it->second;
+        delete it->second;
     }
     s_Fuses.clear();
 }

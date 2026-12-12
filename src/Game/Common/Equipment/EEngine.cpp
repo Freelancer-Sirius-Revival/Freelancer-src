@@ -66,7 +66,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
 
         unsigned short subObjID = ownerObj->InstToSubobjID(hpHandle);
 
-        m_Nozzles.insert(m_Nozzles.end(), 1, ExhaustNozzleInfo());
+        m_Nozzles.push_back(ExhaustNozzleInfo());
         ExhaustNozzleInfo& newRecord = m_Nozzles.back();
         newRecord.SubObjID = subObjID;
         newRecord.Index = index;

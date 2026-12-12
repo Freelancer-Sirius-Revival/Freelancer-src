@@ -334,8 +334,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     // m_HPMountOffset as source and the local as destination, then copied back.
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
     CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector source;
-    source = m_HPMountOffset;
+    Vector source = m_HPMountOffset;
     math->TransposeTransform(delta, ownerXform.rotation, source);
     m_HPMountOffset = delta;
     return ok;

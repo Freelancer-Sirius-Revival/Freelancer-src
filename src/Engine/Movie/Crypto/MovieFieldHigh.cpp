@@ -220,16 +220,13 @@ long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rig
     unsigned int leftLength = leftCount;
     unsigned int rightLength = (unsigned int)rightCount;
     unsigned int savedRight = rightLength;
-    if (leftLength > rightLength)
+    while (leftLength > rightLength)
     {
-        do
+        if (leftLimbs[leftLength - 1] != 0)
         {
-            if (leftLimbs[leftLength - 1] != 0)
-            {
-                return 1;
-            }
-            --leftLength;
-        } while (leftLength > rightLength);
+            return 1;
+        }
+        --leftLength;
     }
     if (rightLength > leftLength)
     {
@@ -878,23 +875,20 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
         do
         {
             int squares = squareSteps;
-            if (squares != 0)
+            while (squares != 0)
             {
-                do
+                if (ok != 0)
                 {
-                    if (ok != 0)
+                    if (MultiplyFieldLimbs(work, work, (int*)fieldHolder, upper) != 0)
                     {
-                        if (MultiplyFieldLimbs(work, work, (int*)fieldHolder, upper) != 0)
-                        {
-                            ok = 1;
-                        }
-                        else
-                        {
-                            ok = 0;
-                        }
+                        ok = 1;
                     }
-                    --squares;
-                } while (squares != 0);
+                    else
+                    {
+                        ok = 0;
+                    }
+                }
+                --squares;
             }
             if (Movie_FieldLimbsAreZero((int)(workAddress + bytePair), (int*)field) == 0)
             {

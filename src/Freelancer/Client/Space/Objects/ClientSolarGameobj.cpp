@@ -75,8 +75,7 @@ CClientSolarGameobj::CClientSolarGameobj()
 CClientSolarGameobj::~CClientSolarGameobj()
 {
     // GateEffect is not cleared after the delete.
-    if (GateEffect != nullptr)
-        delete GateEffect;
+    delete GateEffect;
     // Disconnect from the ObjDB and from this INotify; no null test on the narrowed object.
     if (m_Object != nullptr)
     {
@@ -456,8 +455,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         {
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
-                if (GateEffect != nullptr)
-                    delete GateEffect;
+                delete GateEffect;
                 GateEffect = nullptr;
             }
         }

@@ -305,8 +305,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     m_CentreAhead = ahead;
     float cullDistSq = (float)((double)radius * radius *
                                           (double)CLOUDS_CULL_SLACK);
-    Vector aheadLocal;
-    aheadLocal = {0.0f, 0.0f, -ahead};
+    Vector aheadLocal = {0.0f, 0.0f, -ahead};
 
     // m_Centre = the camera transform applied to that vector.
     Transform const camXf = cam->GetTransform();
@@ -1103,8 +1102,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (depth > aheadThreshold)
         {
             // The squared length is kept on the FPU and also stored as a float.
-            Vector t;
-            t = {0.0f, 0.0f, -m_CentreAhead};
+            Vector t = {0.0f, 0.0f, -m_CentreAhead};
             Vector d;
             Win3DVec3Sub(&d, &t, &vp);
             double const dist2 = ((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x;

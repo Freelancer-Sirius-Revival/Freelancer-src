@@ -66,9 +66,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
     {
         if (!reader.IsHeader("CFG"))
             continue;
-        if (!reader.ReadValue())
-            continue;
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("COCKPIT_ATTENUATION"))
                 s_CockpitAttenuation = reader.GetValueFloat(0);
@@ -109,7 +107,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
                 if (DALib::g_Sound != nullptr)
                     DALib::g_Sound->SetRolloffFactor(reader.GetValueFloat(0));
             }
-        } while (reader.ReadValue());
+        }
     } while (reader.ReadHeader());
 }
 

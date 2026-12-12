@@ -66,8 +66,7 @@ GFScript::GFScript()
 // Retail: 0x0044eb20
 GFScript::~GFScript()
 {
-    int index = 0;
-    for (index = 0; index < m_SpawnedCount; ++index)
+    for (int index = 0; index < m_SpawnedCount; ++index)
     {
         if (m_Spawned[index] != nullptr)
             delete m_Spawned[index];
@@ -123,8 +122,7 @@ void GFScript::Teardown()
     if (m_TornDown != 0)
         return;
     StopScriptSounds();
-    int index = 0;
-    for (index = 0; index < m_SpawnedCount; ++index)
+    for (int index = 0; index < m_SpawnedCount; ++index)
     {
         CThornComponent* const object = m_Spawned[index];
         if (object == nullptr)
@@ -180,8 +178,7 @@ void GFScript::CollectSoundEvents()
     if (m_Engine == nullptr)
         return;
     int const count = (int)m_Engine->GetEventCount();
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (int index = 0; index < count; ++index)
     {
         ThornEventDesc const* const event =
             static_cast<ThornEventDesc const*>(m_Engine->GetEventByIndex(index));
@@ -430,8 +427,7 @@ void GFScript::Restart()
 // Retail: 0x0044f970
 void GFScript::DrawEffects(ICamera* camera)
 {
-    int index = 0;
-    for (index = 0; index < m_SpawnedCount; ++index)
+    for (int index = 0; index < m_SpawnedCount; ++index)
     {
         if (m_Spawned[index] != nullptr)
             m_Spawned[index]->DrawEffects(camera);

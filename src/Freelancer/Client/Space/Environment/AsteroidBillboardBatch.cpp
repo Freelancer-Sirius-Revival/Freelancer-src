@@ -462,8 +462,7 @@ void AsteroidBillboardBatch::Vertex(float x, float y, float z)
     if (QuadCounter < 4)
         return;
     QuadCounter = 0;
-    int index = 0;
-    for (index = 0; index < 2; ++index)
+    for (int index = 0; index < 2; ++index)
     {
         float* const outPos = reinterpret_cast<float*>(PosCursor.Ptr);
         outPos[0] = Saved[index].Pos.x;
@@ -529,8 +528,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     outCorner0[1] = sy;
     outCorner0[2] = sz;
 
-    int axis = 0;
-    for (axis = 0; axis < 3; ++axis)
+    for (int axis = 0; axis < 3; ++axis)
     {
         outCorner3[axis] = outCorner0[axis];
         outCorner2[axis] = outCorner0[axis];
@@ -545,8 +543,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     ColorRGB lightColor = {0.0f, 0.0f, 0.0f};
     float const zero[3] = {0.0f, 0.0f, 0.0f};
     int lit = 0;
-    int slotIndex = 0;
-    for (slotIndex = 0; slotIndex < lightCount; ++slotIndex)
+    for (int slotIndex = 0; slotIndex < lightCount; ++slotIndex)
     {
         if (lit >= m_MaxLights)
             break;
@@ -728,8 +725,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     else
     {
         float const diffuse[3] = {m_TintedDiffuse0, m_TintedDiffuse1, m_TintedDiffuse2};
-        int axis = 0;
-        for (axis = 0; axis < 3; ++axis)
+        for (int axis = 0; axis < 3; ++axis)
         {
             corner3[axis] = diffuse[axis];
             corner2[axis] = diffuse[axis];
@@ -1204,8 +1200,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     float const range = m_SizeMax - m_SizeMin;
     float const invCount = (float)(1.0 / (double)m_RockCount);
 
-    int index = 0;
-    for (index = 0; index < m_RockCount; ++index)
+    for (int index = 0; index < m_RockCount; ++index)
     {
         AsteroidBillboardRock* const rock = &m_Rocks[index];
         rock->Pos = {0.0f, 0.0f, 0.0f};

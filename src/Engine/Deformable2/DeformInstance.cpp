@@ -365,8 +365,7 @@ void CDeformInstance::Teardown()
     {
         if (node->Active != 0)
         {
-            if (node->Event != nullptr)
-                delete node->Event;
+            delete node->Event;
             node->Event = nullptr;
         }
         else
@@ -749,8 +748,7 @@ namespace
         if (node->Active != 0)
         {
             CIkEvent* event = node->Event;
-            if (event != nullptr)
-                delete event;
+            delete event;
             node->Event = nullptr;
             return;
         }

@@ -1430,8 +1430,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         Transform placement;
         placement.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         placement.translation = {0.0f, 0.0f, 0.0f};
-        Vector position;
-        position = {0.0f, 0.0f, 0.0f};
+        Vector position = {0.0f, 0.0f, 0.0f};
         Matrix orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         int kind = 0;
         bool anchor = true;
