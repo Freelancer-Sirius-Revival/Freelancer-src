@@ -37,9 +37,7 @@ namespace
 
 CI3DMathEngine* UIWidgetMathEngine()
 {
-    if (s_UIWidgetMathEngine == nullptr)
-        s_UIWidgetMathEngine = Acquire3DMathEngine();
-    return s_UIWidgetMathEngine;
+    return MathEngineCached(s_UIWidgetMathEngine);
 }
 
 unsigned char g_UIPageLayoutFrames = 0;
@@ -173,11 +171,9 @@ namespace UIPage
             MatrixSetIdentity(local.rotation);
             local.translation = {entry->Left, entry->Top, 0.0f};
 
-            if (s_UIPageMathEngine == nullptr)
-                s_UIPageMathEngine = Acquire3DMathEngine();
 
             Transform placed;
-            s_UIPageMathEngine->MulTransform(placed, *mat, local);
+            MathEngineCached(s_UIPageMathEngine)->MulTransform(placed, *mat, local);
 
             // SetTransform gets a copy, as retail.
             Transform placedCopy = placed;

@@ -323,9 +323,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         PhySys::CreateParms parms;
         parms.Mass = equip->EquipArch()->Mass;
         parms.LinearDamping = 0.0f;
-        parms.AngularDamping.x = 0.0f;
-        parms.AngularDamping.y = 0.0f;
-        parms.AngularDamping.z = 0.0f;
+        parms.AngularDamping = {0.0f, 0.0f, 0.0f};
         parms.SystemID = parentObj->PhysicsSystemID;
         _itoa((int)equip->GetOwner()->GetID(), parms.Name, 0x18);
         if (equip->EquipArch()->HasRotationInertia)

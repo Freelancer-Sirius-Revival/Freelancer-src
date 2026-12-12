@@ -150,12 +150,8 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_Selected = -1;
     m_DragStart = 1;
     SetMesh(SHIP_TRADER_MESH, 0);
-    HalfExtents.x = 0.66f;
-    HalfExtents.y = 0.64f;
-    HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.64f;
-    m_HitOffset.y = -0.27f;
-    m_HitOffset.z = 0.0f;
+    HalfExtents = {0.66f, 0.64f, 0.0f};
+    m_HitOffset = {0.64f, -0.27f, 0.0f};
 
     {
         Vector const position = {1.25f, -0.04f, 0.0f};

@@ -808,10 +808,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         info.Velocity = Vector{0.0f, 0.0f, 0.0f};
         info.Position = Vector{0.0f, 0.0f, 0.0f};
         info.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
-        std::memset(&info.Orientation, 0, sizeof(info.Orientation));
-        info.Orientation.e[0][0] = 1.0f;
-        info.Orientation.e[1][1] = 1.0f;
-        info.Orientation.e[2][2] = 1.0f;
+        MatrixSetIdentity(info.Orientation);
         info.Units = 0;
         info.HitPtsScale = 0.0f;
         info.CanAITractor = 1;
@@ -1548,9 +1545,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
 
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
-    info.Orientation.e[0][0] = 1.0f;
-    info.Orientation.e[1][1] = 1.0f;
-    info.Orientation.e[2][2] = 1.0f;
+    MatrixSetIdentity(info.Orientation);
     info.VibeGroupID = -1;
     info.VisitValue = 1;
     info.HitPts = -1;
@@ -1821,10 +1816,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     if (!group->Formation.IsEmpty())
     {
         Transform placement;
-        std::memset(&placement.rotation, 0, sizeof(placement.rotation));
-        placement.rotation.e[0][0] = 1.0f;
-        placement.rotation.e[1][1] = 1.0f;
-        placement.rotation.e[2][2] = 1.0f;
+        MatrixSetIdentity(placement.rotation);
         placement.translation = spawnPoint;
         PlaceFormationBlocks(&blocks, FindFormation(&group->Formation.ID), &placement);
     }
@@ -1927,10 +1919,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
             info->Position.z = parentPosition.z + inLoot->RelPosOffset.z;
             info->Velocity = linear;
             info->AngularVelocity = angular;
-            std::memset(&info->Orientation, 0, sizeof(info->Orientation));
-            info->Orientation.e[0][0] = 1.0f;
-            info->Orientation.e[1][1] = 1.0f;
-            info->Orientation.e[2][2] = 1.0f;
+            MatrixSetIdentity(info->Orientation);
             pub::SpaceObj::CreateLoot(inLoot->SpaceObjID, *info);
         }
     }

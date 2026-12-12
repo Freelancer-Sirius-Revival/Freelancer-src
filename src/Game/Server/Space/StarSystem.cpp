@@ -1026,8 +1026,8 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
         if (node == nullptr || found != nullptr)
             break;
         CSrvGameObject* const obj = node->Data;
-        CObject* const raw = const_cast<CObject*>(obj->Cobject());
-        CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
+        CObject const* const raw = obj->Cobject();
+        CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
         // The nickname is read even off a null narrowing, as in the original; the solar
         // list never holds anything else.
         if (solar->GetNickname().ID == *nicknameID)

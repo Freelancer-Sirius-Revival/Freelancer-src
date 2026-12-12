@@ -390,10 +390,7 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     // Leaves out.LockTarget / out.LockSubID as the caller's default. No m_Owner test.
     Vector const ownerVel = m_Owner->GetVelocity();
     // The barrel point.
-    Vector muzzle;
-    muzzle.x = 0.0f;
-    muzzle.y = 0.0f;
-    muzzle.z = 0.0f;
+    Vector muzzle = {0.0f, 0.0f, 0.0f};
     if (!IsDestroyed())
         muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     Vector delta;
@@ -423,10 +420,7 @@ void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& v
 {
     // Unlike ComputeLaunchInfoOneBarrel, dx and dy stay unrounded, dz and the
     // scale are rounded to float. No zero-length guard.
-    Vector muzzle;
-    muzzle.x = 0.0f;
-    muzzle.y = 0.0f;
-    muzzle.z = 0.0f;
+    Vector muzzle = {0.0f, 0.0f, 0.0f};
     if (!IsDestroyed())
         muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     double const dx = (double)target.x - muzzle.x;
@@ -462,10 +456,7 @@ CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
 Vector CELauncher::GetBarrelPosWS(unsigned barrel) const
 {
     // No index or -1 test.
-    Vector out;
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    Vector out = {0.0f, 0.0f, 0.0f};
     if (!IsDestroyed())
         out = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     return out;
@@ -475,10 +466,7 @@ Vector CELauncher::GetBarrelPosWS(unsigned barrel) const
 Vector CELauncher::GetBarrelDirWS(unsigned barrel) const
 {
     // No index or -1 test.
-    Vector out;
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    Vector out = {0.0f, 0.0f, 0.0f};
     if (!IsDestroyed())
         out = BarrelDirWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Orient);
     return out;
@@ -489,10 +477,7 @@ Vector CELauncher::GetAvgBarrelPosWS() const
 {
     // Float sums times an unrounded reciprocal (no zero-count guard). Not called
     // inside Common.dll.
-    Vector sum;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    sum.z = 0.0f;
+    Vector sum = {0.0f, 0.0f, 0.0f};
     unsigned count = CountLauncherBarrels(*this);
     for (unsigned barrel = 0; barrel < count; ++barrel)
     {
@@ -513,10 +498,7 @@ Vector CELauncher::GetAvgBarrelPosWS() const
 Vector CELauncher::GetAvgBarrelDirWS() const
 {
     // As GetAvgBarrelPosWS. Not called inside Common.dll.
-    Vector sum;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    sum.z = 0.0f;
+    Vector sum = {0.0f, 0.0f, 0.0f};
     unsigned count = CountLauncherBarrels(*this);
     for (unsigned barrel = 0; barrel < count; ++barrel)
     {

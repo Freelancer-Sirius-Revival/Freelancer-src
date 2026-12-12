@@ -325,7 +325,8 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        Transform local = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), { 0.0f, 0.0f, 0.0f } };
+        Transform local;
+        TransformSetIdentity(local);
         IAnimatedTransform* const anim = FindNodeAnimatedTransform();
         anim->Evaluate(m_AppearanceOuterTime, m_Age, &local);
         Transform composed;

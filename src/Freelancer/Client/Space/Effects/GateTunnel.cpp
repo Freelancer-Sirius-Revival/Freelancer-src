@@ -270,8 +270,7 @@ CGateTunnel::CGateTunnel()
 {
     m_ID.Clear();
 
-    m_Frame.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    m_Frame.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(m_Frame);
     m_LightDirection = {0.0f, 1.0f, 0.0f};
 
     m_ID.ID = CreateID("default");
@@ -949,14 +948,10 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
             ring1.z = 0.0f;
 
             // Each site acquires the engine when null.
-            if (s_GateTunnelMath == nullptr)
-                s_GateTunnelMath = Acquire3DMathEngine();
             Vector rotated0;
-            s_GateTunnelMath->Rotate(rotated0, frame0, ring0);
-            if (s_GateTunnelMath == nullptr)
-                s_GateTunnelMath = Acquire3DMathEngine();
+            MathEngineCached(s_GateTunnelMath)->Rotate(rotated0, frame0, ring0);
             Vector rotated1;
-            s_GateTunnelMath->Rotate(rotated1, frame1, ring1);
+            MathEngineCached(s_GateTunnelMath)->Rotate(rotated1, frame1, ring1);
 
             Win3DTexCoord2f((float)((double)angle + layer->UOffset),
                             (float)((double)t * layer->VScale +

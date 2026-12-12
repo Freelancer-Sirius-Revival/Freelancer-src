@@ -160,9 +160,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
-    Offset.x = 0.0f;
-    Offset.y = 0.052f;
-    Offset.z = 0.0f;
+    Offset = {0.0f, 0.052f, 0.0f};
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
 
     // The 25 texts, in the original's order.

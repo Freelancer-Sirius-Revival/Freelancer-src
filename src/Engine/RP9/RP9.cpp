@@ -1726,9 +1726,7 @@ namespace
 
     CI3DMathEngine* Rp9MathEngine()
     {
-        if (s_Rp9MathEngine == nullptr)
-            s_Rp9MathEngine = Create3DMathEngine();
-        return s_Rp9MathEngine;
+        return MathEngineCached(s_Rp9MathEngine);
     }
 
     // Also the normalise SetLookat does three times. The squared length and sqrt stay in double

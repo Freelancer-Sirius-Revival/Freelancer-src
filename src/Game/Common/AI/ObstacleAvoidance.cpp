@@ -853,9 +853,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
         float radius = 0.0f;
         Vector centre;
         obj->GetPhysicalRadius(radius, centre);
-        outSlot.Direction.x = 0.0f;
-        outSlot.Direction.y = 1.0f;
-        outSlot.Direction.z = 0.0f;
+        outSlot.Direction = {0.0f, 1.0f, 0.0f};
         outSlot.Point = centre;
         outSlot.Timer = radius;
         float range = 0.0f;

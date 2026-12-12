@@ -219,10 +219,8 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
-    if (s_MeshHolderMathEngine == nullptr)
-        s_MeshHolderMathEngine = Acquire3DMathEngine();
     Vector world;
-    s_MeshHolderMathEngine->TransformXform(world, *instanceXform, *outCenter);
+    MathEngineCached(s_MeshHolderMathEngine)->TransformXform(world, *instanceXform, *outCenter);
     outCenter->x = world.x;
     outCenter->y = world.y;
     outCenter->z = world.z;

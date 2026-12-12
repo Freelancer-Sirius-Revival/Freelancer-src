@@ -427,9 +427,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     CClientSolarGameobj* const solar = new CClientSolarGameobj();
     solar->Create(arch);
     CObject* const solarObject = static_cast<CBase*>(solar)->Cobject();
-    CSolar* solarCObject = nullptr;
-    if (solarObject != nullptr && IsObjectClass(solarObject, CObject::CLASS_SOLAR))
-        solarCObject = static_cast<CSolar*>(solarObject);
+    CSolar* const solarCObject = ObjectCast<CSolar>(solarObject, CObject::CLASS_SOLAR);
     solarCObject->Init(parms);
     solar->PostCreateInit();
     ClientObjDB_RegisterGameobj(solar, false);
@@ -540,12 +538,8 @@ void CEqObj::CreateParms::SetDefaults()
     ID = 0;
     ObjDB = nullptr;
     OwnerPlayer = 0;
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
-    Velocity.x = 0.0f;
-    Velocity.y = 0.0f;
-    Velocity.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
+    Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
     MarkedByPlayerID = 0;
     Win3DIdentityRotation3X3(&Orient);

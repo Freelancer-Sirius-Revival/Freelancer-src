@@ -235,19 +235,8 @@ void CSpaceCamera::Construct()
     // No memset: as in the original, exactly the fields below are written, and ScreenCenterX/Y,
     // the viewport and the pad bytes are left as the storage held them -- SetViewport() fills
     // those in.
-    for (int index = 0; index < 9; ++index)
-    {
-        (&WorldXform.rotation.e[0][0])[index] = 0.0f;
-        (&ViewXform.rotation.e[0][0])[index] = 0.0f;
-    }
-    WorldXform.rotation.e[0][0] = 1.0f;
-    WorldXform.rotation.e[1][1] = 1.0f;
-    WorldXform.rotation.e[2][2] = 1.0f;
-    ViewXform.rotation.e[0][0] = 1.0f;
-    ViewXform.rotation.e[1][1] = 1.0f;
-    ViewXform.rotation.e[2][2] = 1.0f;
-    WorldXform.translation = {0.0f, 0.0f, 0.0f};
-    ViewXform.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(WorldXform);
+    TransformSetIdentity(ViewXform);
 
     ViewDirty = 1;
     Cut = 0;
@@ -770,10 +759,8 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear()
 // Retail: 0x0040ff50
 int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    if (s_CameraMathEngine == nullptr)
-        s_CameraMathEngine = Acquire3DMathEngine();
     Vector local;
-    s_CameraMathEngine->InverseTransform(local, WorldXform, *world);
+    MathEngineCached(s_CameraMathEngine)->InverseTransform(local, WorldXform, *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
     if (!(-ZNear >= local.z))
@@ -799,10 +786,8 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     local.z = -ZNear;
     Matrix rotation;
     rotation = this->WorldXform.rotation;
-    if (s_CameraMathEngine == nullptr)
-        s_CameraMathEngine = Acquire3DMathEngine();
     Vector dir;
-    s_CameraMathEngine->TransformMatrix(dir, rotation, local);
+    MathEngineCached(s_CameraMathEngine)->TransformMatrix(dir, rotation, local);
     outDir->x = dir.x;
     outDir->y = dir.y;
     outDir->z = dir.z;
@@ -859,11 +844,9 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     if (ViewDirty == 0)
         return &ViewXform;
 
-    if (s_CameraMathEngine == nullptr)
-        s_CameraMathEngine = Acquire3DMathEngine();
     Vector out;
-    s_CameraMathEngine->TransposeTransform(out, this->WorldXform.rotation,
-                                           this->WorldXform.translation);
+    MathEngineCached(s_CameraMathEngine)->TransposeTransform(out, this->WorldXform.rotation,
+                                                             this->WorldXform.translation);
 
     const float* r = &this->WorldXform.rotation.e[0][0];
     float* v = &this->ViewXform.rotation.e[0][0];

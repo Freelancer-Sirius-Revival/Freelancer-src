@@ -1230,9 +1230,7 @@ void CNNNavMap::PlaceItems()
         xform.rotation.e[0][1] = (float)(-sinValue);
         xform.rotation.e[1][0] = (float)sinValue;
         xform.rotation.e[1][1] = (float)cosValue;
-        if (g_NavMapMath == nullptr)
-            g_NavMapMath = Acquire3DMathEngine();
-        g_NavMapMath->Scale(xform.rotation, xform.rotation, meshScale);
+        MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, meshScale);
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
         engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
         engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);

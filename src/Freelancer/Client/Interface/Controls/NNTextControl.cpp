@@ -379,10 +379,8 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     m_Attached = 1;
     Matrix attach;
     GetAttachOrientation(&attach);
-    if (s_TextControlMath == nullptr)
-        s_TextControlMath = Acquire3DMathEngine();
     Matrix product;
-    s_TextControlMath->MulMatrix(product, *newOrientation, attach);
+    MathEngineCached(s_TextControlMath)->MulMatrix(product, *newOrientation, attach);
     Placement.rotation = product;
 }
 

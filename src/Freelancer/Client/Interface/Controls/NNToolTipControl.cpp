@@ -162,10 +162,8 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // Through this file's own engine.
     Matrix orientation;
     orientation = cam->WorldXform.rotation;
-    if (s_ToolTipMath == nullptr)
-        s_ToolTipMath = Acquire3DMathEngine();
     Vector topLeft;
-    s_ToolTipMath->TransformMatrix(topLeft, orientation, topLeftLocal);
+    MathEngineCached(s_ToolTipMath)->TransformMatrix(topLeft, orientation, topLeftLocal);
 
     // The bottom-right corner, with the other operation order, then Win3DTransformByMatrix.
     Vector bottomRightLocal;

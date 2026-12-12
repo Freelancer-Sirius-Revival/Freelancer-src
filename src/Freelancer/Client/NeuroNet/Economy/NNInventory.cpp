@@ -1046,12 +1046,8 @@ void CNNInventory::CreateControls()
     {
         // The half next to a dealer.
         SetMesh("Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp", 0);
-        HalfExtents.x = 0.66f;
-        HalfExtents.y = 0.397f;
-        HalfExtents.z = 0.0f;
-        m_HitOffset.x = 0.64f;
-        m_HitOffset.y = -0.398f;
-        m_HitOffset.z = 0.0f;
+        HalfExtents = {0.66f, 0.397f, 0.0f};
+        m_HitOffset = {0.64f, -0.398f, 0.0f};
         if (Dealer->TradeMode == TRADE_MODE_COMMODITY)
         {
             showFilters = 0;

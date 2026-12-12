@@ -824,9 +824,7 @@ namespace
         if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
             CObject* const obj = go->GetObject();
-            CSolar* solar = nullptr;
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
-                solar = static_cast<CSolar*>(obj);
+            CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
             if (((unsigned char)solar->GetType() & 7) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
@@ -1556,10 +1554,8 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 Vector piecePos = {};
                 field->GetPiecePos(piece, &piecePos.x);
 
-                if (s_PanelPieceMath == nullptr)
-                    s_PanelPieceMath = Acquire3DMathEngine();
                 Vector viewPoint;
-                s_PanelPieceMath->TransformXform(viewPoint, *viewXform, piecePos);
+                MathEngineCached(s_PanelPieceMath)->TransformXform(viewPoint, *viewXform, piecePos);
                 Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
 
                 // The piece radius; a sphere class below 3 skips the piece.
@@ -1684,10 +1680,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
             }
 
             // A sphere class below 3 (unsigned) skips the piece.
-            if (s_PanelPieceMath == nullptr)
-                s_PanelPieceMath = Acquire3DMathEngine();
             Vector viewCenter;
-            s_PanelPieceMath->TransformXform(viewCenter, *viewXform, *center);
+            MathEngineCached(s_PanelPieceMath)->TransformXform(viewCenter, *viewXform, *center);
             Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
             unsigned short const classValue =
                 (unsigned short)ClassifySphere(&viewCenter3, radius);
@@ -1722,9 +1716,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
 
 CI3DMathEngine* GameobjMathEngine()
 {
-    if (s_GameobjMathEngine == nullptr)
-        s_GameobjMathEngine = Acquire3DMathEngine();
-    return s_GameobjMathEngine;
+    return MathEngineCached(s_GameobjMathEngine);
 }
 
 // Retail: 0x00539b40
@@ -1928,9 +1920,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
                 CObject* const obj = go->GetObject();
-                CSolar* solar = nullptr;
-                if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
-                    solar = static_cast<CSolar*>(obj);
+                CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
                 if (((unsigned char)solar->GetType() & 7) != 0)
                     continue;
             }

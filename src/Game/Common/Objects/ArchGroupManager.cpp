@@ -42,9 +42,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_DestroyedObj = nullptr;
     m_BoundsValid = false;
     m_BoundRadius = 0.0f;
-    m_BoundCenter.x = 0.0f;
-    m_BoundCenter.y = 0.0f;
-    m_BoundCenter.z = 0.0f;
+    m_BoundCenter = {0.0f, 0.0f, 0.0f};
 
     // The root instance of the group: the child of the owner's instance named by Arch's "obj".
     m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName.Value);
@@ -214,9 +212,7 @@ void ArchGroup::Destroy()
             // (sic), as in the original.
             PhySys::DetachParms parms;
             parms.LinearDamping = 0.0f;
-            parms.AngularDamping.x = 0.0f;
-            parms.AngularDamping.y = 0.0f;
-            parms.AngularDamping.z = 0.0f;
+            parms.AngularDamping = {0.0f, 0.0f, 0.0f};
             parms.Mass = m_Arch->Mass;
             if (m_Arch->HasRotationInertia)
             {
@@ -305,9 +301,7 @@ bool ArchGroup::GetVelocity(Vector& out) const
 {
     // The velocity of the CObject riding on the root instance; no null test of
     // the user data.
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    out = {0.0f, 0.0f, 0.0f};
     if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
     out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
@@ -446,9 +440,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 // Retail: 0x062a0360
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    out = {0.0f, 0.0f, 0.0f};
     if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
 

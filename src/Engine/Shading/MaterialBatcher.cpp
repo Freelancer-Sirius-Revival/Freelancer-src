@@ -874,10 +874,8 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     const Transform* matrixA = source->World;
     const Transform* matrixB = source->View;
     static CI3DMathEngine* gBatchMathEngine = nullptr;
-    if (gBatchMathEngine == nullptr)
-        gBatchMathEngine = Create3DMathEngine();
     Transform combined;
-    gBatchMathEngine->MulTransform(combined, *matrixB, *matrixA);
+    MathEngineCached(gBatchMathEngine)->MulTransform(combined, *matrixB, *matrixA);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     // Retail re-reads World/View after the math call.

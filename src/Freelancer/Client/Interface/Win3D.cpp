@@ -763,10 +763,8 @@ void Win3DCursorRayThroughEngine(Vector* ray, CI3DMathEngine*& engine)
     local.z = -cam->ZNear;
     Matrix camOrientation;
     camOrientation = cam->WorldXform.rotation;
-    if (engine == nullptr)
-        engine = Acquire3DMathEngine();
     Vector world;
-    engine->TransformMatrix(world, camOrientation, local);
+    MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
     double const inv =
         1.0 / sqrt((double)world.x * world.x +
                    (double)world.y * world.y +
@@ -786,10 +784,8 @@ void Win3DCursorRayFromNearPlane(Vector* ray, CI3DMathEngine*& engine)
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix camOrientation;
     camOrientation = cam->WorldXform.rotation;
-    if (engine == nullptr)
-        engine = Acquire3DMathEngine();
     Vector world;
-    engine->TransformMatrix(world, camOrientation, local);
+    MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
     double const inv =
         1.0 / sqrt((double)world.x * world.x +
                    (double)world.y * world.y +

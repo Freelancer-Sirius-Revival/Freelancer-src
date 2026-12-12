@@ -50,9 +50,7 @@ namespace
             // Narrowed to a solar and read without a null test, as in the original (the list
             // holds only solars).
             CObject* const obj = go->GetObject();
-            CEqObj* solar = nullptr;
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
-                solar = static_cast<CEqObj*>(obj);
+            CEqObj* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
             if (solar->GetBase() == s_BestPathBaseID)
             {
                 s_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));

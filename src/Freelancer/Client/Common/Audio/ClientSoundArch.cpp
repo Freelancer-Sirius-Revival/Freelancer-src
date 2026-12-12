@@ -852,9 +852,7 @@ namespace
 
     CI3DMathEngine* AcquireSoundMathEngine()
     {
-        if (s_SoundMathEngine == nullptr)
-            s_SoundMathEngine = Acquire3DMathEngine();
-        return s_SoundMathEngine;
+        return MathEngineCached(s_SoundMathEngine);
     }
 
     // Attached: the local position through the instance transform into world space. Else

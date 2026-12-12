@@ -212,11 +212,7 @@ void CButtonScaler::Update()
         const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
         xform.translation = current->translation;
 
-        if (s_ButtonScalerMath == nullptr)
-        {
-            s_ButtonScalerMath = Acquire3DMathEngine();
-        }
-        s_ButtonScalerMath->Scale(xform.rotation, xform.rotation, scale);
+        MathEngineCached(s_ButtonScalerMath)->Scale(xform.rotation, xform.rotation, scale);
 
         DALib::g_Engine->SetInstanceMatrix(instance, &xform);
         DALib::g_Engine->UpdateInstance(instance, 0, nullptr);

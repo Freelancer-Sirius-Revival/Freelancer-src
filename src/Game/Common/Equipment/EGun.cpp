@@ -135,10 +135,7 @@ namespace
         {
             // ComputeTgtLeadPosition's result is ignored, as in the original. On false (a
             // destroyed gun) the original leaves the lead unset; here it starts at zero.
-            Vector lead;
-            lead.x = 0.0f;
-            lead.y = 0.0f;
-            lead.z = 0.0f;
+            Vector lead = {0.0f, 0.0f, 0.0f};
             gun.ComputeTgtLeadPosition(lead);
             Vector origin = gun.GetTurretOrigin();
             dir.x = lead.x - origin.x;
@@ -277,9 +274,7 @@ CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype 
     , m_LockElapsed(0.0f)
 {
     MatrixSetIdentity(m_TurretFrame);
-    m_TargetPoint.x = 0.0f;
-    m_TargetPoint.y = 0.0f;
-    m_TargetPoint.z = 0.0f;
+    m_TargetPoint = {0.0f, 0.0f, 0.0f};
     m_TargetPointAge = FLT_MAX;
 }
 
@@ -646,10 +641,7 @@ void CEGun::ComputeTurretFrame()
     else
     {
         EngineJointBlock const* const rel = InstanceRelative(root);
-        Vector up;
-        up.x = 0.0f;
-        up.y = 1.0f;
-        up.z = 0.0f;
+        Vector up = {0.0f, 1.0f, 0.0f};
         Acquire3DMathEngine()->TransformMatrix(localYaw, rel->Orient, up);
     }
     Vector yawAxisWS;
@@ -668,10 +660,7 @@ void CEGun::ComputeTurretFrame()
     else
     {
         Matrix const rootOri = *DALib::g_Engine->GetInstanceOrientation(root);
-        Vector right;
-        right.x = 1.0f;
-        right.y = 0.0f;
-        right.z = 0.0f;
+        Vector right = {1.0f, 0.0f, 0.0f};
         Acquire3DMathEngine()->TransformMatrix(pitchAxisWS, rootOri, right);
     }
 

@@ -24,9 +24,7 @@ namespace
 
     CI3DMathEngine* ShipMath()
     {
-        if (s_ShipMath == nullptr)
-            s_ShipMath = Acquire3DMathEngine();
-        return s_ShipMath;
+        return MathEngineCached(s_ShipMath);
     }
 
     // The eased fraction's cap.
@@ -57,9 +55,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
 
     // None of the calls below tests the narrowed CShip.
     CObject* const object = m_Gameobj->GetObject();
-    CShip* ship = nullptr;
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
-        ship = static_cast<CShip*>(object);
+    CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
 
     // Control exclusion 7 -- with a SetControlExclusion(0) first when 7 is already excluded.
     PhySys::CController::Register(this, ship);

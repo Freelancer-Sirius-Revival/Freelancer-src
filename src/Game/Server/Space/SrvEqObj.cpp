@@ -410,13 +410,11 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             }
             else
             {
-                CSimple* simple = nullptr;
-                if (target != nullptr)
-                {
-                    CObject const* const raw = target->Cobject();
-                    if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SIMPLE))
-                        simple = const_cast<CSimple*>(static_cast<CSimple const*>(raw));
-                }
+                CSimple* const simple =
+                    (target != nullptr)
+                        ? const_cast<CSimple*>(
+                              ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE))
+                        : nullptr;
                 changed = gun->SetTarget(simple, subTarget);
             }
         }

@@ -45,9 +45,7 @@ namespace
     // g_EffectMathEngine, acquired on first use.
     CI3DMathEngine* ParticleMath()
     {
-        if (g_EffectMathEngine == nullptr)
-            g_EffectMathEngine = Acquire3DMathEngine();
-        return g_EffectMathEngine;
+        return MathEngineCached(g_EffectMathEngine);
     }
 
     // The clamp bounds of the setters; a NaN fails both comparisons and passes through

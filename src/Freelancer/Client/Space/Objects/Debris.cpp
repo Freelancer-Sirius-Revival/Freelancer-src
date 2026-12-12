@@ -356,10 +356,8 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         inverse.translation.y = -rotated.y;
         inverse.translation.z = -rotated.z;
 
-        if (s_DebrisMathEngine == nullptr)
-            s_DebrisMathEngine = Acquire3DMathEngine();
         Transform local;
-        s_DebrisMathEngine->MulTransform(local, inverse, world);
+        MathEngineCached(s_DebrisMathEngine)->MulTransform(local, inverse, world);
 
         // The trail id is tested again, as in the original.
         int const index = (int)GetIndex();

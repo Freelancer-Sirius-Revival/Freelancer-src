@@ -191,9 +191,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     parms.ResolveCompoundMindists = 0;
     parms.Name[0] = 0;
     parms.Position = center;
-    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                               0.0f, 1.0f, 0.0f,
-                               0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(parms.Orientation);
     parms.Listener = ph;
     ph->TypeMask = typeMask;
     ph->SystemID = systemID;

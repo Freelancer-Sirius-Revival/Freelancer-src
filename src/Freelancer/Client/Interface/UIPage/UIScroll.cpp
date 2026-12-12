@@ -31,9 +31,7 @@ namespace
 
     CI3DMathEngine* UIScrollMath()
     {
-        if (s_UIScrollMath == nullptr)
-            s_UIScrollMath = Acquire3DMathEngine();
-        return s_UIScrollMath;
+        return MathEngineCached(s_UIScrollMath);
     }
 
     // The one-time UITextures.ini load latch in the ctor.
@@ -142,11 +140,7 @@ CUIScroll::CUIScroll()
         rects[index]->y1 = 0.0f;
         rects[index]->Hot = false;
     }
-    for (int index = 0; index < 12; ++index)
-        (&m_InverseLayout.rotation.e[0][0])[index] = 0.0f;
-    m_InverseLayout.rotation.e[0][0] = 1.0f;
-    m_InverseLayout.rotation.e[1][1] = 1.0f;
-    m_InverseLayout.rotation.e[2][2] = 1.0f;
+    TransformSetIdentity(m_InverseLayout);
     m_ScrollOffset = {0.0f, 0.0f, 0.0f};
     m_DefaultPage = m_Page;
 

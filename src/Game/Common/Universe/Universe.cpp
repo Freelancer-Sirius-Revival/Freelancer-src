@@ -711,10 +711,7 @@ namespace
         unsigned gotoID = 0;
         unsigned char visit = 0;
         bool sawGoto = false;
-        Vector pos;
-        pos.x = -0.1f;
-        pos.y = -0.1f;
-        pos.z = -0.1f;
+        Vector pos = {-0.1f, -0.1f, -0.1f};
 
         // No value at all: the carried nickname is not written back.
         if (!reader.ReadValue())
@@ -979,9 +976,7 @@ namespace
         Reputation::Vibe::FreeStatic();
 
         UniverseLoadCarry carry;
-        carry.SystemPos.x = 0.0f;
-        carry.SystemPos.y = 0.0f;
-        carry.SystemPos.z = 0.0f;
+        carry.SystemPos = {0.0f, 0.0f, 0.0f};
         carry.ObjectNickname = 0;
 
         INIReader reader;

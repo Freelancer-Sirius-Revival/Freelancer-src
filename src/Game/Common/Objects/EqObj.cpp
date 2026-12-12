@@ -98,9 +98,7 @@ CEqObj::CEqObj(Class objectClass)
     m_Notify = nullptr;
     m_ExplosionDmgCached = false;
     m_ExplosionDmgRadius = 0.0f;
-    m_ExplosionDmgCenter.x = 0.0f;
-    m_ExplosionDmgCenter.y = 0.0f;
-    m_ExplosionDmgCenter.z = 0.0f;
+    m_ExplosionDmgCenter = {0.0f, 0.0f, 0.0f};
     m_ControlExclusion = 0;
     m_BehaviorMgr = nullptr;
     m_Power = 0.0f;
@@ -454,10 +452,9 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
 
     // Default traverser over every equip; each equip whose GetEquipDesc(desc) returns true
     // goes through VC6's insert(end(), 1, desc), written out.
-    EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
     EquipTraverser walk;
-    for (CEquip const* eq = mutableEquipManager.Traverse(walk); eq != nullptr;
-         eq = mutableEquipManager.Traverse(walk))
+    for (CEquip const* eq = m_EquipManager.Traverse(walk); eq != nullptr;
+         eq = m_EquipManager.Traverse(walk))
     {
         if (!eq->GetEquipDesc(desc))
             continue;
@@ -1207,9 +1204,8 @@ float CEqObj::GetTotalHitPts() const
     // Own hit points + the attached equipment but the shield + living arch groups.
     float total = GetHitPts();
 
-    EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
+    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
         total += eq->GetHitPoints();
 
     ArchGrpTraverser groupTrav;
@@ -1227,9 +1223,8 @@ float CEqObj::GetTotalMaxHitPts() const
 {
     float total = GetMaxHitPts();
 
-    EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
+    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
         total += eq->GetMaxHitPoints();
 
     ArchGrpTraverser groupTrav;
@@ -1249,9 +1244,8 @@ float CEqObj::GetTotalRelativeHealth() const
     float hit = GetHitPts();
     float maximum = GetMaxHitPts();
 
-    EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = mutableEquipManager.Traverse(trav); eq != nullptr; eq = mutableEquipManager.Traverse(trav))
+    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
     {
         hit += eq->GetHitPoints();
         maximum += eq->GetMaxHitPoints();

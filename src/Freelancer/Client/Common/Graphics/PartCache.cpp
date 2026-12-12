@@ -39,9 +39,7 @@ namespace
 
     CI3DMathEngine* PartCacheMath()
     {
-        if (s_PartCacheMath == nullptr)
-            s_PartCacheMath = Acquire3DMathEngine();
-        return s_PartCacheMath;
+        return MathEngineCached(s_PartCacheMath);
     }
 
     // Release the held interface, if any, and clear the slot.

@@ -611,9 +611,7 @@ namespace
     {
         // The same lazy 3DMathEngine as the nebula's.
         static CI3DMathEngine* gPanelsMath = nullptr;
-        if (gPanelsMath == nullptr)
-            gPanelsMath = Acquire3DMathEngine();
-        return gPanelsMath;
+        return MathEngineCached(gPanelsMath);
     }
 
     // The zone's transform (orientation, then position), as the original reads it.

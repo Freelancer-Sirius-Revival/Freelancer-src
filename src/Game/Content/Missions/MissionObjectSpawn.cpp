@@ -326,9 +326,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     // The SolarInfo template.
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
-    info.Orientation.e[0][0] = 1.0f;
-    info.Orientation.e[1][1] = 1.0f;
-    info.Orientation.e[2][2] = 1.0f;
+    MatrixSetIdentity(info.Orientation);
     info.VibeGroupID = -1;
     info.VisitValue = 1;
     info.HitPts = -1;

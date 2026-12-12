@@ -427,9 +427,7 @@ MissionLoot::MissionLoot()
     Nickname.Clear();
     // The original leaves two bytes of LootInfo unwritten; the memset here zeroes them.
     std::memset(&Info, 0, sizeof(Info));
-    Info.Orientation.e[0][0] = 1.0f;
-    Info.Orientation.e[1][1] = 1.0f;
-    Info.Orientation.e[2][2] = 1.0f;
+    MatrixSetIdentity(Info.Orientation);
     Info.CanAITractor = 1;
     Info.Mission = 0;
     RelPosObj.Clear();
@@ -453,10 +451,7 @@ MissionSolar::MissionSolar()
     , Visit(0)
 {
     Nickname.Clear();
-    std::memset(&Orientation, 0, sizeof(Orientation));
-    Orientation.e[0][0] = 1.0f;
-    Orientation.e[1][1] = 1.0f;
-    Orientation.e[2][2] = 1.0f;
+    MatrixSetIdentity(Orientation);
     Position = {0.0f, 0.0f, 0.0f};
     // The accessories are left as they are.
     SpaceCostume.PartIDs[0] = 0;
@@ -576,10 +571,7 @@ MissionShipGroup::MissionShipGroup()
     , ArrivalDockIndex(-1)
 {
     Nickname.Clear();
-    std::memset(&Orientation, 0, sizeof(Orientation));
-    Orientation.e[0][0] = 1.0f;
-    Orientation.e[1][1] = 1.0f;
-    Orientation.e[2][2] = 1.0f;
+    MatrixSetIdentity(Orientation);
     Position = {0.0f, 0.0f, 0.0f};
     RelPosObj.Clear();
     ArrivalObj.Clear();

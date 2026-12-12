@@ -89,9 +89,7 @@ namespace
 
     CI3DMathEngine* GetShipViewMath()
     {
-        if (s_ShipViewMath == nullptr)
-            s_ShipViewMath = Acquire3DMathEngine();
-        return s_ShipViewMath;
+        return MathEngineCached(s_ShipViewMath);
     }
 
     // 0x3c rows {HPAttachmentType, caption IDS}; never written.

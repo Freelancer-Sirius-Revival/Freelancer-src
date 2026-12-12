@@ -47,9 +47,7 @@ void SystemManagerGunGroupManager::Construct()
     // Every member starts at zero: m_TargetWatcher through its constructor, the members the
     // steps below do not write here.
     m_LastGunFireResult = 0;
-    m_AimOffset.x = 0.0f;
-    m_AimOffset.y = 0.0f;
-    m_AimOffset.z = 0.0f;
+    m_AimOffset = {0.0f, 0.0f, 0.0f};
     m_ScanTimer = 0.0f;
     for (int i = 0; i < 0x40; ++i)
     {

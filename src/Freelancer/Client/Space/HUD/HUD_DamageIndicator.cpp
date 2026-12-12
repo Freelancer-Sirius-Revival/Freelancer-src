@@ -38,11 +38,7 @@ namespace
 
     CI3DMathEngine* DamageIndicatorMath()
     {
-        if (s_DamageIndicatorMath == nullptr)
-        {
-            s_DamageIndicatorMath = Acquire3DMathEngine();
-        }
-        return s_DamageIndicatorMath;
+        return MathEngineCached(s_DamageIndicatorMath);
     }
 
     char const DAMAGE_INDICATOR_CPP[] =

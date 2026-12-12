@@ -303,9 +303,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     // Zeroes m_DestPointOffset only; m_TerminalType and m_RequestedDockPortIndex are not
     // touched here.
-    m_DestPointOffset.x = 0.0f;
-    m_DestPointOffset.y = 0.0f;
-    m_DestPointOffset.z = 0.0f;
+    m_DestPointOffset = {0.0f, 0.0f, 0.0f};
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
 
     // GetHardpoint returns non-zero when there is no such hardpoint; then m_HPMountOffset is
@@ -313,9 +311,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     Vector hpPos;   // left uninitialised, as in the original
     if (m_OwnerContext->GetHardpoint("hpmount", &hpPos, nullptr) != 0)
     {
-        m_HPMountOffset.x = 0.0f;
-        m_HPMountOffset.y = 0.0f;
-        m_HPMountOffset.z = 0.0f;
+        m_HPMountOffset = {0.0f, 0.0f, 0.0f};
         return ok;
     }
 
@@ -428,10 +424,7 @@ void CDockBehavior::RecomputeApproach()
     EnterState(nextState);
 
     // m_Offset = 0, then SetMaxThrustBearing(pi).
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    Vector zero = {0.0f, 0.0f, 0.0f};
     m_Move.SetOffset(zero);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_MaxApproachSpeed = 1000.0f;
@@ -1412,10 +1405,7 @@ void CDockBehavior::BuildFinalApproachSpline()
 
     // Without a formation leader, the owner's formation offset rotated into
     // world space by the 3DMathEngine's TransformMatrix.
-    Vector formationOffset;
-    formationOffset.x = 0.0f;
-    formationOffset.y = 0.0f;
-    formationOffset.z = 0.0f;
+    Vector formationOffset = {0.0f, 0.0f, 0.0f};
     bool const hasLeader = sys->FormationLeaders.GetFormationLeader() != nullptr;
     if (!hasLeader)
     {

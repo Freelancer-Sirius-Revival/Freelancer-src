@@ -223,9 +223,7 @@ namespace
     // before calling the engine directly.
     CI3DMathEngine* TransformMathEngine()
     {
-        if (s_TransformMathEngine == nullptr)
-            s_TransformMathEngine = Acquire3DMathEngine();
-        return s_TransformMathEngine;
+        return MathEngineCached(s_TransformMathEngine);
     }
 } // namespace
 
@@ -741,9 +739,7 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
         // local = MulTransform(view, xform).
         Transform const* const view =
             (objectOrNull)->GetViewTransform();
-        if (s_Win3DModelviewMath == nullptr)
-            s_Win3DModelviewMath = Acquire3DMathEngine();
-        s_Win3DModelviewMath->MulTransform(local, *view, *xform);
+        MathEngineCached(s_Win3DModelviewMath)->MulTransform(local, *view, *xform);
         src = &local;
     }
 
@@ -1502,10 +1498,8 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 // Retail: 0x00423b90
 void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
 {
-    if (s_TransformMathEngine == nullptr)
-        s_TransformMathEngine = Acquire3DMathEngine();
     Vector result;
-    s_TransformMathEngine->TransformMatrix(result, mat, source);
+    MathEngineCached(s_TransformMathEngine)->TransformMatrix(result, mat, source);
     out = result;
 }
 

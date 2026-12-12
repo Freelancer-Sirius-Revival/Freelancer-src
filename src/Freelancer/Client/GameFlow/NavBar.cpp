@@ -1960,9 +1960,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     MatrixSetIdentity(xform.rotation);
     const Transform* const currentTransform = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = currentTransform->translation;
-    if (s_NavBarMath == nullptr)
-        s_NavBarMath = Acquire3DMathEngine();
-    s_NavBarMath->Scale(xform.rotation, xform.rotation, scale);
+    MathEngineCached(s_NavBarMath)->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }

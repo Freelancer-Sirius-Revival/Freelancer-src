@@ -480,10 +480,7 @@ int CTrailBehavior::OnUpdate()
     m_Face.SetWatchObject(leader);
     if (sys->Timers.IsTimer5Active())
     {
-        Vector up;
-        up.x = 0.0f;
-        up.y = 0.0f;
-        up.z = 1.0f;
+        Vector up = {0.0f, 0.0f, 1.0f};
         m_Face.SetUpVector(up);
     }
     m_Face.Update(m_DeltaTime);

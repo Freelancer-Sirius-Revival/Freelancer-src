@@ -541,9 +541,7 @@ void RoomData::SetupCamera()
 
     if (CallDacomStricmp(CameraName, "debug_straight_up") == 0)
     {
-        Camera.Frame.Pos.x = 0.0f;
-        Camera.Frame.Pos.y = 0.0f;
-        Camera.Frame.Pos.z = 0.0f;
+        Camera.Frame.Pos = {0.0f, 0.0f, 0.0f};
         Camera.Frame.Orient.e[0][0] = 1.0f;
         Camera.Frame.Orient.e[0][1] = 0.0f;
         Camera.Frame.Orient.e[0][2] = 0.0f;
@@ -641,32 +639,18 @@ void RoomData::Clear()
     Music.Clear();
     MusicLoop = true;
     Ambient.Clear();
-    AmbientColor.x = 1.0f;
-    AmbientColor.y = 1.0f;
-    AmbientColor.z = 1.0f;
-    ShadowLightPosition.x = 0.0f;
-    ShadowLightPosition.y = 0.0f;
-    ShadowLightPosition.z = 0.0f;
-    ShadowLightDirection.x = 0.0f;
-    ShadowLightDirection.y = 1.0f;
-    ShadowLightDirection.z = 0.0f;
-    ShadowLightColor.x = 0.0f;
-    ShadowLightColor.y = 0.0f;
-    ShadowLightColor.z = 0.0f;
-    GlareLightPosition.x = 0.0f;
-    GlareLightPosition.y = 0.0f;
-    GlareLightPosition.z = 0.0f;
-    GlareLightDirection.x = 0.0f;
-    GlareLightDirection.y = 1.0f;
-    GlareLightDirection.z = 0.0f;
+    AmbientColor = {1.0f, 1.0f, 1.0f};
+    ShadowLightPosition = {0.0f, 0.0f, 0.0f};
+    ShadowLightDirection = {0.0f, 1.0f, 0.0f};
+    ShadowLightColor = {0.0f, 0.0f, 0.0f};
+    GlareLightPosition = {0.0f, 0.0f, 0.0f};
+    GlareLightDirection = {0.0f, 1.0f, 0.0f};
     AmbientLoop = true;
     ShadowLight = false;
     ShadowLightWorldSpaceDir = true;
     GlareLight = false;
     GlareLightWorldSpaceDir = true;
-    GlareLightColor.x = 0.0f;
-    GlareLightColor.y = 0.0f;
-    GlareLightColor.z = 0.0f;
+    GlareLightColor = {0.0f, 0.0f, 0.0f};
     CameraName = nullptr;
     Camera.Name = nullptr;
     ResetRoomCamera(Camera);

@@ -177,11 +177,8 @@ void CWinButton::Update()
     angles = {0.0f, m_SpinAngle, 0.0f};
     Matrix const spin = RotateMatrix(angles);
     // g_Win3DObjectMath, acquired while still null.
-    if (g_Win3DObjectMath == nullptr)
-        g_Win3DObjectMath = Acquire3DMathEngine();
     Transform live;
-    g_Win3DObjectMath->MulMatrix(live.rotation, m_RestPose.rotation,
-                                 spin);
+    MathEngineCached(g_Win3DObjectMath)->MulMatrix(live.rotation, m_RestPose.rotation, spin);
     live.translation = m_RestPose.translation;
     Placement.rotation = live.rotation;
     Placement.translation = live.translation;

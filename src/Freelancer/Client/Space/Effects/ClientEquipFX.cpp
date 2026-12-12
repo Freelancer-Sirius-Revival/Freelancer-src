@@ -988,12 +988,9 @@ namespace
             CClientGameobj* const owner = m_Host;
             if (static_cast<IObjRW*>(owner) != GetPlayerObjRW())
                 break;
-            CShip* ship = nullptr;
-            if (owner != nullptr && owner->GetObject() != nullptr &&
-                IsObjectClass(owner->GetObject(), CObject::CLASS_SHIP))
-            {
-                ship = static_cast<CShip*>(owner->GetObject());
-            }
+            CShip* const ship = (owner != nullptr)
+                                    ? ObjectCast<CShip>(owner->GetObject(), CObject::CLASS_SHIP)
+                                    : nullptr;
             if (!ship->IsLaunching())
                 NNVoiceEnqueue(SHIELD_DEACTIVATED_ID, 0);
             break;
@@ -1089,9 +1086,7 @@ namespace
         // The munition's CObject::CLASS_PROJECTILE object (no null test before the archetype
         // read).
         CObject* const munObject = munition->GetObject();
-        CObject* shot7 = nullptr;
-        if (munObject != nullptr && IsObjectClass(munObject, CObject::CLASS_PROJECTILE))
-            shot7 = munObject;
+        CObject* const shot7 = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
         Archetype::CMunitionArchetype const* const munArch =
             static_cast<Archetype::CMunitionArchetype const*>(shot7->GetArchetype());
         float const damage =
@@ -1111,9 +1106,7 @@ namespace
         EffectArch* const liveEffect =
             Archetype::CliMunitionPickLiveEffect(shot7->GetArchetype()->Companion);
         // The CObject::CLASS_OBJECT object's velocity (no test).
-        CObject* shot1 = nullptr;
-        if (munObject != nullptr && IsObjectClass(munObject, CObject::CLASS_OBJECT))
-            shot1 = munObject;
+        CObject* const shot1 = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
         Vector const velocity = shot1->GetVelocity();
         m_Host->SpawnSplashHitEffect(liveEffect, &hitInfo->Point, &hitInfo->SurfaceNormal, &velocity, nullptr);
         companion.Clear();
@@ -1316,10 +1309,8 @@ namespace
             // World = instance frame of the nozzle's part (no test) * hardpoint.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 cur->ParentInstance);
-            if (s_EngineNozzleMath == nullptr)
-                s_EngineNozzleMath = Acquire3DMathEngine();
             Transform combined;
-            s_EngineNozzleMath->MulTransform(combined, *instance, hpXform);
+            MathEngineCached(s_EngineNozzleMath)->MulTransform(combined, *instance, hpXform);
             Transform const world = combined;
 
             // The inverse of the host's transform: rotation transposed, position -(M^T * P).
@@ -1339,10 +1330,8 @@ namespace
             inverse.translation.z = -rotated.z;
 
             // local = inverse * world; its position is added into *outPos.
-            if (s_EngineNozzleMath == nullptr)
-                s_EngineNozzleMath = Acquire3DMathEngine();
             Transform local;
-            s_EngineNozzleMath->MulTransform(local, inverse, world);
+            MathEngineCached(s_EngineNozzleMath)->MulTransform(local, inverse, world);
             Transform const localCopy = local;
             outPos->x = (float)((double)localCopy.translation.x +
                                            (double)outPos->x);
@@ -2247,22 +2236,18 @@ namespace
         wrapper->m_TrailEffect = nullptr;
 
         // The host's CShip (null otherwise -- GetSpeed is called on it regardless).
-        CShip* ship = nullptr;
-        if (wrapper->m_Host != nullptr && wrapper->m_Host->GetObject() != nullptr &&
-            IsObjectClass(wrapper->m_Host->GetObject(), CObject::CLASS_SHIP))
-        {
-            ship = static_cast<CShip*>(wrapper->m_Host->GetObject());
-        }
+        CShip* const ship =
+            (wrapper->m_Host != nullptr)
+                ? ObjectCast<CShip>(wrapper->m_Host->GetObject(), CObject::CLASS_SHIP)
+                : nullptr;
         wrapper->m_CruiseSpeed = ship->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
         // With GAME_OPT_AUDIO_GROUP at 2, the thruster speed replaces it.
         if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2)
         {
-            CShip* thrusterShip = nullptr;
-            if (wrapper->m_Host != nullptr && wrapper->m_Host->GetObject() != nullptr &&
-                IsObjectClass(wrapper->m_Host->GetObject(), CObject::CLASS_SHIP))
-            {
-                thrusterShip = static_cast<CShip*>(wrapper->m_Host->GetObject());
-            }
+            CShip* const thrusterShip =
+                (wrapper->m_Host != nullptr)
+                    ? ObjectCast<CShip>(wrapper->m_Host->GetObject(), CObject::CLASS_SHIP)
+                    : nullptr;
             wrapper->m_CruiseSpeed = thrusterShip->GetSpeed(1.0f, THRUST_EQUIP_THRUSTER);
         }
 

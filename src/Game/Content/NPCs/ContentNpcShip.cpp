@@ -41,9 +41,7 @@ CContentNpcShipParams::CContentNpcShipParams()
     CommCostume.PartIDs[2] = 0;
     CommCostume.PartIDs[3] = 0;
     CommCostume.AccessoryCount = 0;
-    Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                         0.0f, 1.0f, 0.0f,
-                         0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(Orientation);
 }
 
 // Members copied in declaration order.
@@ -188,9 +186,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.Field_0xb4 = 0;
     info.MarkPlayerID = 0;
     info.ReputationRank = 0;
-    info.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                              0.0f, 1.0f, 0.0f,
-                              0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(info.Orientation);
 
     // No null check on the system.
     info.ShipArchID = GetShipArchID();

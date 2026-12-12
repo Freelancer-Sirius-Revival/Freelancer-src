@@ -596,10 +596,8 @@ namespace
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {
     Transform const* const view = camera->GetViewTransform();
-    if (s_MiscUtilMath == nullptr)
-        s_MiscUtilMath = Acquire3DMathEngine();
     Vector inView;
-    s_MiscUtilMath->TransformXform(inView, *view, *center);
+    MathEngineCached(s_MiscUtilMath)->TransformXform(inView, *view, *center);
     Vector local = inView;
     return camera->ClassifySphere(&local, radius) >= SPHERE_STRADDLING;
 }

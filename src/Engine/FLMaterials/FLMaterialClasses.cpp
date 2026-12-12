@@ -382,10 +382,8 @@ namespace
     // Retail: 0x066f9500
     void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out)
     {
-        if (s_NomadMath == nullptr)
-            s_NomadMath = Create3DMathEngine();
         Transform combined;
-        s_NomadMath->MulTransform(combined, *view, *world);
+        MathEngineCached(s_NomadMath)->MulTransform(combined, *view, *world);
         *out = combined;
     }
 

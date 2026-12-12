@@ -40,9 +40,7 @@ namespace
 
     CI3DMathEngine* ScrollControlMath()
     {
-        if (s_ScrollControlMath == nullptr)
-            s_ScrollControlMath = Acquire3DMathEngine();
-        return s_ScrollControlMath;
+        return MathEngineCached(s_ScrollControlMath);
     }
 
     // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every caller inlines.

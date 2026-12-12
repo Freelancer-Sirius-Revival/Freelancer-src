@@ -260,13 +260,8 @@ void WeaponGroups::Activate(int id)
 
             // The watched ship, not tested for null before use; a launcher that is active now
             // and is a gun is aimed at the ship's target.
-            CShip* shipObject = nullptr;
             CObject* const watched = GetShipObject();
-            if (watched != nullptr &&
-                IsObjectClass(watched, CObject::CLASS_SHIP))
-            {
-                shipObject = static_cast<CShip*>(watched);
-            }
+            CShip* const shipObject = ObjectCast<CShip>(watched, CObject::CLASS_SHIP);
             if (equip->IsActive() && CEGun::Cast(equip) != nullptr && m_Ship.Target() != nullptr)
             {
                 IObjRW* const rw = WatchedObject(m_Ship);

@@ -126,9 +126,7 @@ void CSrvMine::Arm()
     parms.ResolveCompoundMindists = 1;
     parms.Name[0] = '\0';
     parms.Position = GetPosition();
-    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                               0.0f, 1.0f, 0.0f,
-                               0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(parms.Orientation);
     parms.Listener = static_cast<PhySys::CObjectCB*>(this);
 
     PhySys::CreatePhantom(parms, radius, m_Phantom);

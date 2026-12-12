@@ -51,9 +51,7 @@ namespace
 
     CI3DMathEngine* StaticMathEngine()
     {
-        if (s_StaticMathEngine == nullptr)
-            s_StaticMathEngine = Acquire3DMathEngine();
-        return s_StaticMathEngine;
+        return MathEngineCached(s_StaticMathEngine);
     }
 
     bool HasInstance(CWinControl const* control)

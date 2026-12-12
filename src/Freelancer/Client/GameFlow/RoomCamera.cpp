@@ -87,18 +87,13 @@ CI3DMathEngine* g_LightsCameraMath = nullptr;
 
 CI3DMathEngine* LightsCameraMath()
 {
-    if (g_LightsCameraMath == nullptr)
-        g_LightsCameraMath = Acquire3DMathEngine();
-    return g_LightsCameraMath;
+    return MathEngineCached(g_LightsCameraMath);
 }
 
 CRoomCamera::CRoomCamera(ViewRect const& viewport)
     : m_RefCount(1)
 {
-    MatrixSetIdentity(m_WorldXform.rotation);
-    m_WorldXform.translation.x = 0.0f;
-    m_WorldXform.translation.y = 0.0f;
-    m_WorldXform.translation.z = 0.0f;
+    TransformSetIdentity(m_WorldXform);
     TransformSetIdentity(m_View);
 
     InitFromViewRect(&viewport.Left);

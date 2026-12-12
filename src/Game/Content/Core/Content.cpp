@@ -51,9 +51,7 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
 CI3DMathEngine* ContentMathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
-    if (engine == nullptr)
-        engine = Create3DMathEngine();
-    return engine;
+    return MathEngineCached(engine);
 }
 
 IDLL::IDLL()

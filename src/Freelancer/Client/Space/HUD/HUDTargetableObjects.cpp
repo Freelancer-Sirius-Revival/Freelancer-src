@@ -543,17 +543,9 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
         return;
 
     // A miss anywhere in the CBase -> CObject -> CShip chain leaves ship null.
-    CShip* ship = nullptr;
     CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-    if (base != nullptr)
-    {
-        CObject* const object = base->Cobject();
-        if (object != nullptr &&
-            IsObjectClass(object, CObject::CLASS_SHIP))
-        {
-            ship = static_cast<CShip*>(object);
-        }
-    }
+    CShip* const ship =
+        (base != nullptr) ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
     // A watched object that is not a ship has no scanner.
     if (ship == nullptr)
         return;
@@ -712,13 +704,9 @@ void CHUDTargetableObjects::RebuildContacts()
 
     // The player (kept for the tail) and its ship.
     IObjRW* const player = GetPlayerObjRW();
-    CShip* playerShip = nullptr;
-    if (player != nullptr)
-    {
-        CObject* const object = CObjectOfObjRW(player);
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
-            playerShip = static_cast<CShip*>(object);
-    }
+    CShip* const playerShip = (player != nullptr)
+                                  ? ObjectCast<CShip>(CObjectOfObjRW(player), CObject::CLASS_SHIP)
+                                  : nullptr;
 
     // The nav waypoint -- the player's first waypoint, when it lies in the current system. A waypoint on an object takes that object's position and radius.
     m_WaypointRecord.OnScreen = 0;
@@ -2042,10 +2030,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     // g_HUDObjectsMath.
     ICamera* const listener = GetClientSoundListenerObject();
     const Transform frame = listener->GetTransform();
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
     Vector local;
-    g_HUDObjectsMath->InverseTransform(local, frame, record->World);
+    MathEngineCached(g_HUDObjectsMath)->InverseTransform(local, frame, record->World);
 
     // The original also builds this rotation product and copies it next to the arrow position;
     // nothing reads either.
@@ -2057,11 +2043,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     spin = {0.0f, 0.0f, 180.0f};
     Matrix const rotation = RotateMatrix(spin);
     Matrix const look = LookMatrix(flat);
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
     Matrix arrowOrientation;
-    g_HUDObjectsMath->MulMatrix(arrowOrientation, look,
-                                rotation);
+    MathEngineCached(g_HUDObjectsMath)->MulMatrix(arrowOrientation, look, rotation);
 
     // The arrow sits where the direction leaves the view, at depth -1.3: through a side edge
     // when |y| * aspect is below |x| (ordered), at x = +-tan(HalfFovXDeg) * 1.3 * 0.945 with y
@@ -2292,9 +2275,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         for (int column = 0; column < 3; ++column)
             reticle.rotation.e[row][column] = (row == column) ? 1.0f : 0.0f;
     }
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
-    g_HUDObjectsMath->Scale(reticle.rotation, reticle.rotation, scale);
+    MathEngineCached(g_HUDObjectsMath)->Scale(reticle.rotation, reticle.rotation, scale);
     reticle.translation = p;
 
     // Violet for a waypoint or the best-path object, else the marker colour; an object the comm
@@ -2456,9 +2437,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     // The ship behind the object and whether a player owns it.
     CObject const* const shipObject = object->Cobject();
-    CShip const* ship = nullptr;
-    if (shipObject != nullptr && IsObjectClass(shipObject, CObject::CLASS_SHIP))
-        ship = static_cast<CShip const*>(shipObject);
+    CShip const* const ship = ObjectCast<CShip>(shipObject, CObject::CLASS_SHIP);
     HUDWideText caption;   // freed at the end
     caption.Text = nullptr;
     caption.Capacity = 0;
@@ -2498,10 +2477,8 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
 {
     // The reticle transform times the Win3D camera's, copied and bound as the model-view;
     // quads, opaque black.
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
     Transform combined;
-    g_HUDObjectsMath->MulTransform(
+    MathEngineCached(g_HUDObjectsMath)->MulTransform(
         combined, reticle, Win3DGetCamera()->WorldXform);
     Transform const modelView = combined;
     Win3DBindModelview(nullptr, &modelView);

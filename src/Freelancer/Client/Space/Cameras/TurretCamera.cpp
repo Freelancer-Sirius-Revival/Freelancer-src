@@ -137,12 +137,7 @@ namespace
     // The identity 3x4 both callers of ComputeView() build first.
     void MakeIdentityView(Transform* view)
     {
-        float* const view12 = &view->rotation.e[0][0];
-        for (int index = 0; index < 12; ++index)
-            view12[index] = 0.0f;
-        view->rotation.e[0][0] = 1.0f;
-        view->rotation.e[1][1] = 1.0f;
-        view->rotation.e[2][2] = 1.0f;
+        TransformSetIdentity(*view);
     }
 
     // {orientation, position} into the camera's world transform.
@@ -336,11 +331,8 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     hud->ApplyShake(&m);
 
     // The tether through the orientation, using the math engine the cockpit cameras share.
-    if (g_FirstPersonMathEngine == nullptr)
-        g_FirstPersonMathEngine = Acquire3DMathEngine();
     Vector offset;
-    g_FirstPersonMathEngine->TransformMatrix(offset, m,
-                                             m_Tether);
+    MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(offset, m, m_Tether);
 
     // The watcher is read again, as in the original.
     IObjRW* const again = GameCameraGetTarget(hud);

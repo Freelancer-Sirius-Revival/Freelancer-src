@@ -110,12 +110,8 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
     , m_CoastTimer(0.0f)
 {
     m_DockObjWatcher.Set(dockObj);   // IObjRW -> its CWatchable base; null stays null
-    m_LaunchPos.x = 0.0f;
-    m_LaunchPos.y = 0.0f;
-    m_LaunchPos.z = 0.0f;
-    m_LaunchDir.x = 0.0f;
-    m_LaunchDir.y = 0.0f;
-    m_LaunchDir.z = 0.0f;
+    m_LaunchPos = {0.0f, 0.0f, 0.0f};
+    m_LaunchDir = {0.0f, 0.0f, 0.0f};
 
     m_LaunchFlags = m_BaseObj->GetType();
     if ((m_LaunchFlags & OBJ_DOCKING_RING) != 0)

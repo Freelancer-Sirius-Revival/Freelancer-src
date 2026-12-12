@@ -95,10 +95,8 @@ namespace
     // Retail: 0x0054c320
     void ComposeDustXform(Transform const* camXform, Transform* out, Transform const* offset)
     {
-        if (s_SpaceDustMath == nullptr)
-            s_SpaceDustMath = Acquire3DMathEngine();
         Transform local;
-        s_SpaceDustMath->MulTransform(local, *camXform, *offset);
+        MathEngineCached(s_SpaceDustMath)->MulTransform(local, *camXform, *offset);
         *out = local;
     }
 

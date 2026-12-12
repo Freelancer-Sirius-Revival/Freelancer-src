@@ -71,10 +71,8 @@ void CRearViewCamera::Update(float deltaSeconds)
 
         // The view position through the shaken orientation, using the math engine the cockpit
         // cameras share.
-        if (g_FirstPersonMathEngine == nullptr)
-            g_FirstPersonMathEngine = Acquire3DMathEngine();
         Vector offset;
-        g_FirstPersonMathEngine->TransformMatrix(
+        MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(
             offset, orientation,
             m_ViewPosition);
 

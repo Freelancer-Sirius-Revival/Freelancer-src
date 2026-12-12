@@ -229,9 +229,7 @@ namespace
 
     CI3DMathEngine* ThornLightMath()
     {
-        if (s_ThornLightMath == nullptr)
-            s_ThornLightMath = Acquire3DMathEngine();
-        return s_ThornLightMath;
+        return MathEngineCached(s_ThornLightMath);
     }
 
     CEngineLight* EngineLightOf(GFLightWrapper* wrapper)

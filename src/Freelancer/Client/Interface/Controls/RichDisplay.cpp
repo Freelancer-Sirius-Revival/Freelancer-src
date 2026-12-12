@@ -45,9 +45,7 @@ namespace
 
     CI3DMathEngine* RichTextMathEngine()
     {
-        if (s_RichTextMathEngine == nullptr)
-            s_RichTextMathEngine = Acquire3DMathEngine();
-        return s_RichTextMathEngine;
+        return MathEngineCached(s_RichTextMathEngine);
     }
 
     // The "ScrollV_%d" serial, starting at 1.

@@ -140,11 +140,7 @@ namespace
 
     CI3DMathEngine* HUDTargetMath()
     {
-        if (s_HUDTargetMath == nullptr)
-        {
-            s_HUDTargetMath = Acquire3DMathEngine();
-        }
-        return s_HUDTargetMath;
+        return MathEngineCached(s_HUDTargetMath);
     }
 
     Transform const* InstanceTransform(InstanceIndex instance)
@@ -391,12 +387,8 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
                           float radius, Vector* outRay, Vector* outSurface,
                           Transform const* xform)
 {
-    if (s_HUDPickMath == nullptr)
-    {
-        s_HUDPickMath = Acquire3DMathEngine();
-    }
     Vector world;
-    s_HUDPickMath->TransformXform(world, *xform, *center);
+    MathEngineCached(s_HUDPickMath)->TransformXform(world, *xform, *center);
 
     Vector toCenter;
     toCenter.x = world.x - origin->x;
@@ -983,11 +975,7 @@ unsigned HUDObjectKindIDs(unsigned typeBits)
 // Retail: 0x004e8d30
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 {
-    CSolar const* ring = nullptr;
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SOLAR))
-    {
-        ring = static_cast<CSolar const*>(object);
-    }
+    CSolar const* const ring = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr || ring == nullptr)
     {
@@ -998,12 +986,8 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     // offset -(n . ring position).
     Matrix const orientation = object->GetOrientation();
     Vector const back = {0.0f, 0.0f, -1.0f};
-    if (g_HUDObjectsMath == nullptr)
-    {
-        g_HUDObjectsMath = Acquire3DMathEngine();
-    }
     Vector axis;
-    g_HUDObjectsMath->TransformMatrix(axis, orientation, back);
+    MathEngineCached(g_HUDObjectsMath)->TransformMatrix(axis, orientation, back);
     // Normalised inline: the reciprocal stays in double. X and Y are rounded to float;
     // Z is too, but the unrounded product feeds the plane offset.
     double const inverse = 1.0 / sqrt((double)axis.x * axis.x +

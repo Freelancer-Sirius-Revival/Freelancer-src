@@ -84,10 +84,7 @@ namespace
         {
             m_Outer = &m_Inner;
             m_Scene.ForwardCsys().translation = {0.0f, 0.0f, 0.0f};
-            std::memset(&m_Scene.ForwardCsys().rotation, 0, sizeof(m_Scene.ForwardCsys().rotation));
-            m_Scene.ForwardCsys().rotation.e[0][0] = 1.0f;
-            m_Scene.ForwardCsys().rotation.e[1][1] = 1.0f;
-            m_Scene.ForwardCsys().rotation.e[2][2] = 1.0f;
+            MatrixSetIdentity(m_Scene.ForwardCsys().rotation);
             // The inverse starts as identity directly.
             TransformSetIdentity(m_SceneCsys);
         }

@@ -27,9 +27,7 @@
 CI3DMathEngine* Server_MathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
-    if (engine == nullptr)
-        engine = Create3DMathEngine();
-    return engine;
+    return MathEngineCached(engine);
 }
 
 // MatrixToQuaternion through the module's engine. No null test on the engine.
