@@ -467,7 +467,7 @@ CDAPacket* RPCConnection::PopClientBound() {
 RPCConnection* g_RPCConnection = nullptr;
 IClient* g_RealClient = nullptr;
 IChatClient* g_RealChatClient = nullptr;
-char g_CallerModulePath[260] = { 0 };
+char g_CallerModulePath[MAX_PATH] = { 0 };
 
 // Return the cached singleton, creating it on the first call (caching null
 // again when operator new fails). It does not start the connection.

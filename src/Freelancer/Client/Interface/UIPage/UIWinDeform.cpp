@@ -66,8 +66,7 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
 // Retail: 0x0059b8f0
 void CUIWinDeform::SetTransform(Transform const* newXform)
 {
-    Transform local;
-    local = *newXform;
+    Transform local = *newXform;
 
     // The widget's centre offset, turned by the incoming rotation.
     Vector halfExtent;

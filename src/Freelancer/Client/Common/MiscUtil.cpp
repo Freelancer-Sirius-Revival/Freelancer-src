@@ -548,7 +548,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
 
     // The file's own material entry, then at most 5 listed extra files.
     Archetype::CliMaterialEntry* fileEntry =
-        Archetype::ResolveMaterialEntryFromFs(filesys, file, true, 0xffffffff);
+        Archetype::ResolveMaterialEntryFromFs(filesys, file, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     Archetype::CliMaterialEntry* extraEntries[5];
     int const extraCount = Archetype::ResolveMaterialEntryList(materialPaths, extraEntries, 5);
 

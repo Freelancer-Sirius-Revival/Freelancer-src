@@ -257,8 +257,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     flat.x = local.x;
     flat.y = local.y;
     flat.z = 0.0f;
-    Vector spin;
-    spin = {0.0f, 0.0f, 180.0f};
+    Vector spin = {0.0f, 0.0f, 180.0f};
     Matrix const rotation = RotateMatrix(spin);
     Matrix const look = LookMatrix(flat);
     Transform arrowXform;

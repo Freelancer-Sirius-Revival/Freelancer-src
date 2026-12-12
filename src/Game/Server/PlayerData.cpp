@@ -125,11 +125,11 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
 
     unsigned char result = LOGIN_NO_CHARACTER;
     if (_access(accountDir, 6) == 0) {
-        char searchPattern[260];
+        char searchPattern[MAX_PATH];
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
         struct _finddata_t findData;
         intptr_t const findHandle = _findfirst(searchPattern, &findData);
-        char restartName[260];
+        char restartName[MAX_PATH];
         sprintf(restartName, "%s.fl", g_RestartFileName);
         bool foundRestart = false;
         if (findHandle != -1) {

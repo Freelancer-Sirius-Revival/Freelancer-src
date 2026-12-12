@@ -120,8 +120,7 @@ void NNSystemShutdown()
     if (g_NNMainButton != nullptr)
     {
         g_NNMainButton->Destroy();
-        if (g_NNMainButton != nullptr)
-            delete g_NNMainButton;
+        delete g_NNMainButton;
     }
     if (g_NNTrade != nullptr)
         g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);

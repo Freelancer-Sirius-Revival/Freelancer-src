@@ -101,17 +101,17 @@ void CMsgWin::Update()
                 continue;
             // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
             unsigned const lost = it->second;
-            unsigned current = 0xffffffff;
+            unsigned current = NO_AFFILIATION;
             int const playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
-            if (lost != 0xffffffff)
+            if (lost != NO_AFFILIATION)
             {
                 wchar_t name[0x80];
                 if (GetIDsStringWWithRawFallback(Reputation::GetName(lost), name, 0x80) == 0)
                     name[0] = 0;
                 ChatPostLostAffiliation(name);
             }
-            if (current == 0xffffffff)
+            if (current == NO_AFFILIATION)
                 continue;
 
             wchar_t name[0x80];

@@ -720,7 +720,7 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
     unsigned long key = handle;
     if (key == 0)
         key = (unsigned long)m_FileHandle;
-    if (key == 0 || key == 0xFFFFFFFF)
+    if (key == 0 || key == NO_FILE_HANDLE)
         return nullptr;
     std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.find(key);
     if (it == m_OpenFiles.end())

@@ -1109,7 +1109,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
         pub::SpaceObj::GetRep(*dockTargetID, targetRep);
         pub::Reputation::GetAttitude(targetRep, *shipRep, attitude);
     }
-    else if (*group != 0xffffffff)
+    else if (*group != NO_AFFILIATION)
     {
         // The target rep starts as the group pointer, the affiliation as the shipID pointer.
         int targetRep = (int)reinterpret_cast<uintptr_t>(group);

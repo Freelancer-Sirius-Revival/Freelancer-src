@@ -184,7 +184,7 @@ struct BaseMissionType
 // One [BaseFaction].
 struct BaseFaction
 {
-    unsigned int Group = 0xffffffff;                // "faction"
+    unsigned int Group = NO_AFFILIATION;            // "faction"
     std::vector<unsigned int> Npcs;                 // "npc", unique CreateID ids
     std::vector<BaseMissionType> MissionTypes;     // "mission_type"
     float Weight = 0.0f;                            // "weight", -1.0 when absent
@@ -215,7 +215,7 @@ struct CContentBase : public CCommReferrable
     unsigned int BaseID;
     int Diff = 10;                                      // [mBase] "diff"
     int LoadCount = 0;                                  // Load reads the section once
-    unsigned int LocalFaction = 0xffffffff;             // [mBase] "local_faction"
+    unsigned int LocalFaction = NO_AFFILIATION;         // [mBase] "local_faction"
     std::vector<BaseFaction> Factions;
     int VendorOffersMin = 0;                            // [MVendor] num_offers[0]
     int VendorOffersMax = 0;                            // [MVendor] num_offers[1]

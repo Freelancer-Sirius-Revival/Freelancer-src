@@ -88,7 +88,7 @@ namespace
                 Fs->AddRef();
             // Mapping is left unwritten: Open stores it before anything reads it, and Close
             // reads it only behind a valid Handle.
-            Handle = 0xffffffff;
+            Handle = NO_FILE_HANDLE;
             Size = 0;
             View = 0;
         }
@@ -114,11 +114,11 @@ namespace
             desc.Init(path, "FileSystem");
             desc.FindHandle = findHandle;
             Handle = (unsigned long)Fs->OpenByDesc(&desc);
-            if (Handle == 0xffffffff)
+            if (Handle == NO_FILE_HANDLE)
                 return -8;
             Size = Fs->GetSize(Handle, 0);
             Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, 2, 0, 0, 0);
-            if (Mapping == 0xffffffff)
+            if (Mapping == NO_FILE_HANDLE)
                 return -6;
             View = (unsigned long)Fs->MapFileView(Mapping, 4, 0, 0, 0);
             if (View != 0)
@@ -129,9 +129,9 @@ namespace
         // Retail: 0x005659b0
         void Close()
         {
-            if (Handle != 0xffffffff)
+            if (Handle != NO_FILE_HANDLE)
             {
-                if (Mapping != 0xffffffff)
+                if (Mapping != NO_FILE_HANDLE)
                 {
                     if (View != 0)
                     {
@@ -141,7 +141,7 @@ namespace
                     Fs->CloseFile(Mapping);
                 }
                 Fs->CloseFile(Handle);
-                Handle = 0xffffffff;
+                Handle = NO_FILE_HANDLE;
             }
             if (Fs != nullptr)
             {
@@ -357,7 +357,7 @@ bool CUIImage::LoadTGA(char const* path)
     bool result = false;
     {
         ImageMappedFile mapped(subFs);
-        if (mapped.Open(path, 0xffffffff) >= 0)
+        if (mapped.Open(path, NO_FILE_HANDLE) >= 0)
         {
             unsigned char const* const header =
                 reinterpret_cast<unsigned char const*>((uintptr_t)mapped.View);

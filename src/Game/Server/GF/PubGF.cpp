@@ -156,9 +156,9 @@ SERVER_API unsigned long __cdecl CharacterBehaviorCreate(const CharacterBehavior
 // -1 is the empty handle.
 // Retail: 0x06d18090
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle) {
-    if (*handle != 0xFFFFFFFF) {
+    if (*handle != NO_BASE_DB_HANDLE) {
         GetBaseDB()->DestroyBehavior(*handle);
-        *handle = 0xFFFFFFFF;
+        *handle = NO_BASE_DB_HANDLE;
     }
 }
 
@@ -296,9 +296,9 @@ SERVER_API unsigned long __cdecl MissionVendorOfferCreate(const MissionVendorOff
 
 // Retail: 0x06d18390
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle) {
-    if (*handle != 0xFFFFFFFF) {
+    if (*handle != NO_BASE_DB_HANDLE) {
         GetBaseDB()->DestroyMissionVendor(*handle);
-        *handle = 0xFFFFFFFF;
+        *handle = NO_BASE_DB_HANDLE;
     }
 }
 
@@ -333,9 +333,9 @@ SERVER_API unsigned long __cdecl NewsBroadcastCreate(const NewsBroadcastDescript
 
 // Retail: 0x06d184b0
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle) {
-    if (*handle != 0xFFFFFFFF) {
+    if (*handle != NO_BASE_DB_HANDLE) {
         GetBaseDB()->DestroyNewsBroadcast(*handle);
-        *handle = 0xFFFFFFFF;
+        *handle = NO_BASE_DB_HANDLE;
     }
 }
 
@@ -351,9 +351,9 @@ SERVER_API unsigned long __cdecl AmbientScriptCreate(const AmbientScriptDescript
 
 // Retail: 0x06d18560
 SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle) {
-    if (*handle != 0xFFFFFFFF) {
+    if (*handle != NO_BASE_DB_HANDLE) {
         GetBaseDB()->DestroyAmbientScript(*handle);
-        *handle = 0xFFFFFFFF;
+        *handle = NO_BASE_DB_HANDLE;
     }
 }
 

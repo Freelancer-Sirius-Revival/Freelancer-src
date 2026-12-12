@@ -265,7 +265,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
         if (victim == nullptr)
             return;
         unsigned int const group = static_cast<CContentShipBase*>(victim)->GetFormationID();
-        if (group == 0xffffffff)
+        if (group == NO_FORMATION_ID)
             return;
         for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
              it != system->GetSpaceObjs().end(); ++it)

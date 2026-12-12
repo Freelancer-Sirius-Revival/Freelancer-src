@@ -334,7 +334,7 @@ namespace
         text->BeginMadLib((unsigned int)bribe->TextIDs);
         text->AppendRepGroup(bribe->Group);
         text->AppendInt((unsigned int)bribe->Price);
-        for (unsigned int index = 0; index < 3 && bribe->IDs[index] != 0xffffffff; ++index)
+        for (unsigned int index = 0; index < 3 && bribe->IDs[index] != NO_AFFILIATION; ++index)
             text->AppendRepGroup(bribe->IDs[index]);
         text->EndMadLib();
     }
@@ -600,7 +600,7 @@ namespace
     {
         (void)unused;
         if (behavior->ScriptCount == 0)
-            return 0xffffffff;
+            return NO_BASE_DB_HANDLE;
         return pub::GF::CharacterBehaviorCreate(*behavior);
     }
 

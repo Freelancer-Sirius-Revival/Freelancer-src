@@ -148,7 +148,7 @@ bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* 
 
 // The template of SnapshotMissionObjects.
 MissionRandEncRespawn::MissionRandEncRespawn()
-    : FormationRef(0xffffffff)
+    : FormationRef(NO_FORMATION_ID)
     , Count(0)
     , Guide(nullptr)
     , Priority(0)
@@ -211,7 +211,7 @@ void CMissionObject::SnapshotMissionObjects()
             if (!(npc->Longevity == -1.0f))
                 continue;
             unsigned int const formationRef = npc->GetFormationID();
-            if (formationRef != 0xffffffff)
+            if (formationRef != NO_FORMATION_ID)
             {
                 // Remembered for the formation pass.
                 formationNpcs.insert(std::make_pair(formationRef, npc));

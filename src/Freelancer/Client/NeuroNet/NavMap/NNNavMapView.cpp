@@ -84,8 +84,7 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
         // m_ZoomedViewMapMesh, placed at m_ZoomedMeshPosition plus the scaled pan,
         // its rotation's [0][0] / [1][1] = m_ZoomScale * 5/43 (the rest of the rotation kept).
         float const scale = (float)(zoom * (double)g_NavMapZoomedMeshScale);
-        Transform xform;
-        xform = *engine->GetInstanceTransform(m_ZoomedViewMapMesh.EngineInstance);
+        Transform xform = *engine->GetInstanceTransform(m_ZoomedViewMapMesh.EngineInstance);
         xform.rotation.e[0][0] = scale;
         xform.rotation.e[1][1] = scale;
         xform.translation.x = (float)((double)m_ZoomedMeshPosition.x + panX);
@@ -104,8 +103,7 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
     // The flat mesh (m_ZoomedMapMesh) at m_MeshPosition plus the scaled pan, scale
     // m_ZoomScale * 1.5.
     float const scale = (float)(zoom * (double)NAV_MAP_FLAT_MESH_SCALE);
-    Transform xform;
-    xform = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
+    Transform xform = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
     xform.rotation.e[0][0] = scale;
     xform.rotation.e[1][1] = scale;
     xform.translation.x = (float)((double)m_MeshPosition.x + panX);
@@ -273,8 +271,7 @@ void CNNNavMap::EnterSystemView()
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();
-        if (item != nullptr)
-            delete item;
+        delete item;
         m_Items.pop_front();
     }
 
@@ -365,8 +362,7 @@ void CNNNavMap::EnterUniverseView()
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();
-        if (item != nullptr)
-            delete item;
+        delete item;
         m_Items.pop_front();
     }
     for (int index = 0; index < 0x63; ++index)

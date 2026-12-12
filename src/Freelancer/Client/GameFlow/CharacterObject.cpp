@@ -183,7 +183,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         if (part == nullptr || part->Mesh.empty())
             continue;
         materials[index] = Archetype::ResolveMaterialEntry(part->Mesh.c_str(), true,
-                                                           0xffffffff);
+                                                           DEFAULT_TEXTURE_SIZE_LIMIT);
     }
     RefreshLoadingProgress();
 
@@ -495,7 +495,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
             CacheString name;
             name.Clear();
             name.Value = StringAlloc(it->c_str(), true);
-            Archetype::PushMaterialPathPair(&paths, name.Value, 0xffffffff);
+            Archetype::PushMaterialPathPair(&paths, name.Value, DEFAULT_TEXTURE_SIZE_LIMIT);
         }
 
         const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_DataFileSystem,
@@ -918,7 +918,7 @@ void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatia
 void CCharacterObject::UpdateHotspotEnabled()
 {
     // No behaviour (BehaviorID -1) and no role -> disabled.
-    if (m_Props.BehaviorID == 0xffffffff && m_Role == CHARACTER_ROLE_NONE)
+    if (m_Props.BehaviorID == NO_BASE_DB_HANDLE && m_Role == CHARACTER_ROLE_NONE)
     {
         m_Hotspot->Enabled = 0;
         return;
@@ -944,7 +944,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
     // With a behaviour the room knows, the cursor by its kind; an unknown kind keeps the role's
     // cursor.
     unsigned const behaviorID = m_Props.BehaviorID;
-    if (behaviorID != 0xffffffff)
+    if (behaviorID != NO_BASE_DB_HANDLE)
     {
         MetaNode<ScriptBehavior>* const node =
             FindBehaviorNode(GetClientLocationRoomScriptBehaviors(Owner->GetRoomID()),
@@ -998,7 +998,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     // The character's faction marked met in the visit map (flags | 0x41, the server
     // told) unless bit 0 is already set.
     unsigned const faction = m_Props.FactionID;
-    if (faction != 0xffffffff)
+    if (faction != NO_AFFILIATION)
     {
         unsigned char flags = 0;
         GetPlayerVisitFlags(faction, &flags, 0, 0);
@@ -1014,7 +1014,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     // With a behaviour, its script (the dealer opened when it stops) and the server told
     // (GFObjSelect).
-    if (m_Props.BehaviorID != 0xffffffff)
+    if (m_Props.BehaviorID != NO_BASE_DB_HANDLE)
     {
         StartCharacterBehaviorScript(this, Owner, m_Placement, m_Props.BehaviorID,
                                      &OnBehaviorScriptStopped, this);

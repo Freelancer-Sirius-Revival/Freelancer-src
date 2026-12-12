@@ -1061,7 +1061,7 @@ namespace
 // Retail: 0x06f9cac0
 RmOfferQuery::RmOfferQuery()
     : OfferGroup(-1)
-    , EnemyGroup(0xffffffff)
+    , EnemyGroup(NO_AFFILIATION)
     , Reward(0)
     , RepReward(0.0f)
     , RepHit(0.0f)
@@ -2808,7 +2808,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
 
     if (query->OfferGroup == -1)
         return false;
-    if (query->EnemyGroup == 0xffffffff)
+    if (query->EnemyGroup == NO_AFFILIATION)
         return false;
     // The costume and the offer texts read both factions' [FactionProps]; a faction without
     // them (a zone faction faction_prop.ini leaves out, or a saved mission whose factions

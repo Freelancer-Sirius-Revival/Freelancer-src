@@ -386,8 +386,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Transform xform;
     TransformSetIdentity(xform);
     Parent->GetHardpointTransform(rowsHP, &xform);
-    Vector rowAt;
-    rowAt = xform.translation;
+    Vector rowAt = xform.translation;
 
     CTradeEquipListLine* line = new CTradeEquipListLine(this);
     line->Init(Parent, &rowAt);

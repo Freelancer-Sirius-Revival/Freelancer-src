@@ -721,8 +721,7 @@ bool CUIFastTable::Relayout()
     // Column edges: (edge, 0, 0) into world space, then the projection's x and w rows.
     for (int index = 0; index < colCount; ++index)
     {
-        Vector local;
-        local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
+        Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
         Vector world;
         UIFastTableMath()->TransformXform(world, xform, local);
         // w = (M12 x + M14 z) + M13 y + M15, rounded to float.

@@ -30,6 +30,7 @@
 #include "Common/Audio/ClientSoundArch.h"
 #include "Render/IRenderPipeline.h"
 #include "Render/Slots.h"
+#include "Resources/StringIDs.h"
 #include "Shading/Shading.h"
 #include "Space/Environment/SolarWorld.h"
 #include "Space/Environment/StarSphere.h"
@@ -325,50 +326,50 @@ namespace
     // against the full original count of 36.
     // ------------------------------------------------------------------
     PerfOption s_Options[] = {
-        { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },
-        { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },
-        { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },
-        { "MipFilterControlCallback", 0,     0, 0.f, -1.f, ApplyMipFilterControlOption },
+        { "mouse_speed",              IDS_MOUSE_SENSITIVITY,      0, 0.f, -1.f, ApplyMouseSpeedOption },
+        { "gamma_ramp",               IDS_GAMMA,                  0, 0.f, -1.f, ApplyGammaRampOption },
+        { "DitherControl",            IDS_16_BIT_DITHER,          0, 0.f, -1.f, ApplyDitherControlOption },
+        { "MipFilterControlCallback", 0,                          0, 0.f, -1.f, ApplyMipFilterControlOption },
         // TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the constructor leaves
         // the IDS name at 0 and passes the IDS to the registration, which stores it when
         // non-zero.
-        { "TurnSensitivity",          0x614, 0, 0.f, -1.f, ApplyTurnSensitivity },
-        { "generic_effect_perf",      0x5cb, 0, 0.f, -1.f, ApplyGenericEffectPerf },
-        { "Nebula",                   0x57d, 0, 0.f, -1.f, NebulaApplyGlobalDetail },
-        { "SunEffect",                0x5ca, 0, 0.f, -1.f, ApplySunEffect },
-        { "Asteroids",                0x57c, 0, 0.f, -1.f, CliAsteroidApplyGlobalDetail },
-        { "space_dust_detail",        0x57a, 0, 0.f, -1.f, ApplySpaceDustDetail },
-        { "star_sphere",              0x57b, 0, 0.f, -1.f, StarSphereApplyDetail },
-        { "AtmosphereMaterialConfig", 0x5c9, 0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },
-        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHUDAnimConfig },
-        { "level_of_detail",          0x5d5, 0, 0.f, -1.f, ApplyLevelOfDetail },
-        { "use_environment_maps",     0x657, 0, 0.f, -1.f, ApplyUseEnvironmentMaps },
-        { "high_detail_textures",     0x658, 0, 0.f, -1.f, ApplyHighDetailTextures },
-        { "sound_max_dist_scale",     0x77a, 0, 0.f, -1.f, ApplySoundMaxDistScale },
-        { "sound_level_of_detail",    0x77b, 0, 0.f, -1.f, ApplySoundLevelOfDetail },
-        { "USE_3D_SOUNDS",            0x77e, 0, 0.f, -1.f, ApplyUse3DSounds },
-        { "audio_music",              0x539, 0, 0.f, -1.f, ApplyAudioMusic },
-        { "audio_ambient",            0x584, 0, 0.f, -1.f, ApplyAudioAmbient },
-        { "audio_sfx",                0x538, 0, 0.f, -1.f, ApplyAudioSfx },
-        { "audio_interface",          0x583, 0, 0.f, -1.f, ApplyAudioInterface },
-        { "audio_voice",              0x581, 0, 0.f, -1.f, ApplyAudioVoice },
+        { "TurnSensitivity",          IDS_TURN_SENSITIVITY,       0, 0.f, -1.f, ApplyTurnSensitivity },
+        { "generic_effect_perf",      IDS_EFFECT_DETAIL,          0, 0.f, -1.f, ApplyGenericEffectPerf },
+        { "Nebula",                   IDS_NEBULA_DETAIL,          0, 0.f, -1.f, NebulaApplyGlobalDetail },
+        { "SunEffect",                IDS_SUN_EFFECTS,            0, 0.f, -1.f, ApplySunEffect },
+        { "Asteroids",                IDS_SPACE_DETAIL,           0, 0.f, -1.f, CliAsteroidApplyGlobalDetail },
+        { "space_dust_detail",        IDS_BACKGROUND_DUST,        0, 0.f, -1.f, ApplySpaceDustDetail },
+        { "star_sphere",              IDS_BACKGROUND_STARS,       0, 0.f, -1.f, StarSphereApplyDetail },
+        { "AtmosphereMaterialConfig", IDS_PLANET_ATMOSPHERES,     0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },
+        { "HUDAnimConfig",            IDS_HUD_ANIMATION,          0, 0.f, -1.f, ApplyHUDAnimConfig },
+        { "level_of_detail",          IDS_OBJECT_DETAIL,          0, 0.f, -1.f, ApplyLevelOfDetail },
+        { "use_environment_maps",     IDS_ENVIRONMENT_MAPS,       0, 0.f, -1.f, ApplyUseEnvironmentMaps },
+        { "high_detail_textures",     IDS_TEXTURE_DETAIL,         0, 0.f, -1.f, ApplyHighDetailTextures },
+        { "sound_max_dist_scale",     IDS_MAXIMUM_SOUND_DISTANCE, 0, 0.f, -1.f, ApplySoundMaxDistScale },
+        { "sound_level_of_detail",    IDS_SOUND_DETAIL_LEVEL,     0, 0.f, -1.f, ApplySoundLevelOfDetail },
+        { "USE_3D_SOUNDS",            IDS_USE_3D_SOUND,           0, 0.f, -1.f, ApplyUse3DSounds },
+        { "audio_music",              IDS_MUSIC_VOLUME,           0, 0.f, -1.f, ApplyAudioMusic },
+        { "audio_ambient",            IDS_AMBIANCE_VOLUME,        0, 0.f, -1.f, ApplyAudioAmbient },
+        { "audio_sfx",                IDS_SOUND_EFFECTS_VOLUME,   0, 0.f, -1.f, ApplyAudioSfx },
+        { "audio_interface",          IDS_INTERFACE_VOLUME,       0, 0.f, -1.f, ApplyAudioInterface },
+        { "audio_voice",              IDS_DIALOGUE_VOLUME,        0, 0.f, -1.f, ApplyAudioVoice },
         // The callback is COMMON.DLL's RtcSlider::SetSlider on the generic option class, whose
         // apply calls it with the value.
-        { "rtc_performance",          0x656, 0, 0.f, -1.f, RtcSlider::SetSlider },
-        { "general_graphics",         0,     0, 0.f, -1.f, ApplyGeneralGraphics },
-        { "advanced_graphics",        0,     0, 0.f, -1.f, ApplyAdvancedGraphics },
-        { "default_graphics",         0,     0, 0.f, -1.f, ApplyDefaultGraphics },
+        { "rtc_performance",          IDS_CUT_SCENE_DETAIL,       0, 0.f, -1.f, RtcSlider::SetSlider },
+        { "general_graphics",         0,                          0, 0.f, -1.f, ApplyGeneralGraphics },
+        { "advanced_graphics",        0,                          0, 0.f, -1.f, ApplyAdvancedGraphics },
+        { "default_graphics",         0,                          0, 0.f, -1.f, ApplyDefaultGraphics },
         // 1.0 = transition scripts enabled (the skip latch is set below 0.5), 1.0 on a first run;
         // cockpit (1.0) and DIFFICULTY_SCALE (step * 0.5, 1.0) get their first-run values from
         // CNNPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of PrefOption::ParseLine.
-        { "skip_transition_scripts",  0x5d7, 0, 0.f, -1.f, GFScriptSequenceSetSkipOption },
-        { "enable_tooltips",          0x578, 0, 0.f, -1.f, ApplyEnableTooltips },
-        { "enable_rollover",          0x579, 0, 0.f, -1.f, ApplyEnableRollover },
-        { "cockpit",                  0x5da, 0, 0.f, -1.f, ApplyCockpit },
-        { "USE_DYNAMIC_COMM_HEAD",    0x631, 0, 0.f, -1.f, ApplyDynamicCommHead },
-        { "DIFFICULTY_SCALE",         0x57f, 0, 0.f, -1.f, ApplyDifficultyScale },
-        { "autohide_maneuver_bar",    0x613, 0, 0.f, -1.f, ApplyAutohideManeuverBar },
-        { "max_submitted_sounds",     0x687, 0, 0.f, -1.f, ApplyMaxSubmittedSounds },
+        { "skip_transition_scripts",  IDS_TRANSITION_SCRIPTS,     0, 0.f, -1.f, GFScriptSequenceSetSkipOption },
+        { "enable_tooltips",          IDS_TOOL_TIPS,              0, 0.f, -1.f, ApplyEnableTooltips },
+        { "enable_rollover",          IDS_ROLLOVER_HELP,          0, 0.f, -1.f, ApplyEnableRollover },
+        { "cockpit",                  IDS_COCKPIT,                0, 0.f, -1.f, ApplyCockpit },
+        { "USE_DYNAMIC_COMM_HEAD",    IDS_DYNAMIC_COMM_WINDOW,    0, 0.f, -1.f, ApplyDynamicCommHead },
+        { "DIFFICULTY_SCALE",         IDS_DIFFICULTY,             0, 0.f, -1.f, ApplyDifficultyScale },
+        { "autohide_maneuver_bar",    IDS_AUTO_HIDE_MANEUVER_BAR, 0, 0.f, -1.f, ApplyAutohideManeuverBar },
+        { "max_submitted_sounds",     IDS_TOTAL_SOUND_ELEMENTS,   0, 0.f, -1.f, ApplyMaxSubmittedSounds },
     };
 
     unsigned const OPTION_COUNT = sizeof(s_Options) / sizeof(s_Options[0]);

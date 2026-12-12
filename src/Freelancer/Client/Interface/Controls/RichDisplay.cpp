@@ -731,8 +731,7 @@ void CBaseRichTextWin::EnsureSurface()
 
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
     // z, y, x, then the constant, as retail.
-    Vector corner0;
-    corner0 = {0.0f, 0.0f, 0.0f};
+    Vector corner0 = {0.0f, 0.0f, 0.0f};
     Vector world0;
     RichTextMathEngine()->TransformXform(world0, xform, corner0);
     float clip0[4];
@@ -751,8 +750,7 @@ void CBaseRichTextWin::EnsureSurface()
     float const ndcY0 = (float)(invW0 * clip0[1]);
 
     // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
-    Vector corner1;
-    corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
+    Vector corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
     Vector world1;
     RichTextMathEngine()->TransformXform(world1, xform, corner1);
     float clip1[4];
@@ -1122,8 +1120,7 @@ CRichTextEditWin::CRichTextEditWin()
 // Retail: 0x0057bbf0
 CRichTextEditWin::~CRichTextEditWin()
 {
-    if (m_IMEBox != nullptr)
-        delete m_IMEBox;
+    delete m_IMEBox;
 }
 
 // Retail: 0x0057c360

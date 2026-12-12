@@ -2250,7 +2250,7 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, Reputation::Relation const* t
     groupName = object.Reputation.Data;
     // -1 ends the call.
     unsigned const group = Reputation::GetID(groupName);
-    if (group == 0xffffffff)
+    if (group == NO_AFFILIATION)
         return;
 
     // The first entry with that group id (signed count) hands

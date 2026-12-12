@@ -22,6 +22,10 @@ enum MemFileDescFlag
     MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees MemBuffer on release
 };
 
+// An IFileSystem handle (an open file, a mapping, a find, a UTF node) that names nothing: what
+// OpenByDesc and CreateMapping answer on failure, and an unset handle.
+static const unsigned int NO_FILE_HANDLE = 0xffffffff;
+
 // Size is 0x30 or 0x34 (0x40 for MEM); InterfaceName is "FileSystem".
 struct FileSystemDesc : ComponentDesc
 {
@@ -53,7 +57,7 @@ struct FileSystemDesc : ComponentDesc
         Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
         Path = newPath;
         Size = 0x34;
-        FindHandle = 0xFFFFFFFF;
+        FindHandle = NO_FILE_HANDLE;
         return this;
     }
 };

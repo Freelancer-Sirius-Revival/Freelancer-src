@@ -296,7 +296,7 @@ struct ShapeDB::LoadState
 {
     ITextureLibrary2* Library;      // DALib::g_TextureLib, read once by Load
     std::vector<int>* LoadedGroups; // Load's static list of the texture groups this call loaded
-    FixedString<260> CurrentFile;   // the archive of the last `file` value
+    FixedString<MAX_PATH> CurrentFile;   // the archive of the last `file` value
     void* CurrentTexture;           // the texture of the last `name` / `texture_name` (or null)
     // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
     // complain when it is already clear.
@@ -375,7 +375,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             state.ExpectTexture = true;
             currentShape = nullptr;
 
-            FixedString<260> value;
+            FixedString<MAX_PATH> value;
             value.Length = 0;
             value.Data[0] = '\0';
             value = reader.GetValueString(0);

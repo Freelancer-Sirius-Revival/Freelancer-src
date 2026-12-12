@@ -22,7 +22,7 @@ struct CSolarNpcDesc : public CCommReferrable, public CContentSpaceObjParams
     int StateGraph = -1;                     // "behavior" (pub::StateGraph::GetStateGraph)
     pub::AI::Personality PilotPersonality;        // "pilot"
     bool HasPersonality = false;            // set when "pilot" resolved
-    unsigned int ReputationGroup = 0xffffffff; // "reputation" (GetReputationGroup)
+    unsigned int ReputationGroup = NO_AFFILIATION; // "reputation" (GetReputationGroup)
 };
 
 // Returns false only when no key matched (the CCommReferrable fallback

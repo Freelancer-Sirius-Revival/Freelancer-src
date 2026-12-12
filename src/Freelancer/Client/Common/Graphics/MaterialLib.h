@@ -11,13 +11,18 @@ struct IFileSystem;
 struct CRoomObject;
 struct CRoomRuntime;
 
+// The texture size argument of ResolveMaterialEntry and its relatives that selects the default:
+// while the high-detail textures option is below 1.0, the textures load with the low-detail size
+// limit of the settings.
+static const unsigned int DEFAULT_TEXTURE_SIZE_LIMIT = 0xffffffff;
+
 namespace Archetype
 {
     // A cache entry; defined in MaterialLib.cpp.
     struct CliMaterialEntry;
 
     // A material file path (a path, not a CreateID hash) and the texture-group argument
-    // ResolveMaterialEntry takes with it (-1 from the archetype loader).
+    // ResolveMaterialEntry takes with it (DEFAULT_TEXTURE_SIZE_LIMIT from the archetype loader).
     struct CliMaterialPathPair
     {
         char const* Path;
@@ -25,7 +30,7 @@ namespace Archetype
     };
 
     // Find-or-load the cache entry for path, ++RefCount. arg is the texture-group override
-    // (-1 from the mesh holder loads).
+    // (DEFAULT_TEXTURE_SIZE_LIMIT from the mesh holder loads).
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg);
 
     // The same cache lookup for a file system the caller already opened (the compound mesh

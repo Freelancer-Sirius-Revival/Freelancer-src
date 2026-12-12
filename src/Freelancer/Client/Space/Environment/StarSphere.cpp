@@ -2523,7 +2523,7 @@ int SunEffectBody::BakeCorona()
 void LoadSolarStarArchINI()
 {
     // The star sphere ShapeDB loaded with 32-bit textures allowed, with no base filesystem.
-    char fullPath[260];
+    char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, "solar\\StarArch.ini", DALib::g_DataFileSystem);
     if (DALib::g_Pipeline == nullptr)
         return;

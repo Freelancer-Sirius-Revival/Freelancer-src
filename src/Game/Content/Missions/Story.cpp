@@ -153,7 +153,7 @@ namespace
     {
         m_ShipBought = true;
         int vibeHandle = -1;
-        unsigned int groupID = 0xffffffff;
+        unsigned int groupID = NO_AFFILIATION;
         pub::Player::GetRep(m_PlayerID, vibeHandle);
         pub::Reputation::GetReputationGroup(groupID, s_ShipPurchaseReputationGroup);
         pub::Reputation::SetReputation(vibeHandle, groupID, s_ShipPurchaseReputation);

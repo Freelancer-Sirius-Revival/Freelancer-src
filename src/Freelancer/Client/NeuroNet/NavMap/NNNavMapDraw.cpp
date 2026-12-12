@@ -230,8 +230,7 @@ void BindMapModelview(CNNNavMap const* map, float depth)
     offset.translation = {0.0f, 0.0f, depth};
     Transform model;
     model.rotation = map->GetMapRotation();
-    Vector zero;
-    zero = {0.0f, 0.0f, 0.0f};
+    Vector zero = {0.0f, 0.0f, 0.0f};
     CI3DMathEngine* const math = NavMapMath();
     math->TransformXform(model.translation, offset, zero);
     Win3DBindModelview(nullptr, &model);
@@ -476,8 +475,7 @@ void CNNNavMap::Draw()
                 {
                     // No number -- drawn at 0.4 of its size, the
                     // transform put back after.
-                    Transform saved;
-                    saved = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
+                    Transform saved = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
                     Transform scaled = saved;
                     NavMapMath()->Scale(scaled.rotation, scaled.rotation,
                                         NAV_MAP_PLAIN_MARKER_SCALE);
@@ -492,8 +490,7 @@ void CNNNavMap::Draw()
                 // The marker, then its number from the digit meshes
                 // at the marker's position -- one digit, or two either side.
                 DrawHolder(&item->Mesh, &m_Camera, 0x308);
-                Vector pos;
-                pos = *engine->GetInstancePosition(item->Mesh.EngineInstance);
+                Vector pos = *engine->GetInstancePosition(item->Mesh.EngineInstance);
                 if (number < 10)
                 {
                     CClientMeshHolder* const digit = &m_DigitMeshes[number];
@@ -531,8 +528,7 @@ void CNNNavMap::Draw()
         // The info-card / legend / base-list modes -- the zoomed map
         // flat at depth -0.71 (identity rotation), its transform put back after.
         IEngine* const engine = DALib::g_Engine;
-        Transform saved;
-        saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
+        Transform saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
         Transform flat;
         MatrixSetIdentity(flat.rotation);
         flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
@@ -549,8 +545,7 @@ void CNNNavMap::Draw()
             {
                 m_LegendMesh.LoadFromPath(NAV_MAP_LEGEND_MESH, 0, false);
                 engine->SetInstancePosition(m_LegendMesh.EngineInstance, &m_MeshPosition);
-                Transform legend;
-                legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
+                Transform legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
                 legend.rotation.e[0][0] = (float)(
                     (double)legend.rotation.e[0][0] * g_NavMapUniverseStretchX);
                 legend.rotation.e[1][1] = (float)(
@@ -719,10 +714,8 @@ void CNNNavMap::DrawJumpLinks()
         NavMapJumpLink* const link = *it;
         // Both ends' instance positions, From copied
         // before To is read.
-        Vector from;
-        from = *link->From->Mesh.GetPosition();
-        Vector to;
-        to = *link->To->Mesh.GetPosition();
+        Vector from = *link->From->Mesh.GetPosition();
+        Vector to = *link->To->Mesh.GetPosition();
         if (link->Kind == NAV_MAP_LINK_PLAIN)
         {
             // A plain link, s_JumpLinkColour fading to s_JumpLinkEdgeColour.
@@ -786,10 +779,8 @@ void CNNNavMap::DrawRouteLines()
             if (to == nullptr || from->Shown == 0 || to->Shown == 0)
                 continue;
         }
-        Vector fromPos;
-        fromPos = *from->Mesh.GetPosition();
-        Vector toPos;
-        toPos = *to->Mesh.GetPosition();
+        Vector fromPos = *from->Mesh.GetPosition();
+        Vector toPos = *to->Mesh.GetPosition();
         memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
         edge[3] = 0;
         NavMapDrawTexturedBand(&fromPos.x, &toPos.x,
@@ -820,10 +811,8 @@ void CNNNavMap::DrawRouteLines()
             if (to == nullptr || from->Shown == 0 || to->Shown == 0)
                 continue;
         }
-        Vector fromPos;
-        fromPos = *from->Mesh.GetPosition();
-        Vector toPos;
-        toPos = *to->Mesh.GetPosition();
+        Vector fromPos = *from->Mesh.GetPosition();
+        Vector toPos = *to->Mesh.GetPosition();
         memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
         edge[3] = 0;
         NavMapDrawTexturedBand(&fromPos.x, &toPos.x,

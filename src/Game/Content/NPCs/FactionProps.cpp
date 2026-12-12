@@ -929,7 +929,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             continue;
 
         CFactionProps* props = nullptr;
-        unsigned int group = 0xFFFFFFFF;
+        unsigned int group = NO_AFFILIATION;
         while (reader->ReadValue())
         {
             if (reader->IsValue("faction"))
@@ -978,7 +978,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
         empathy.EventRates[2] = 0.0f;
         empathy.EventRates[3] = 0.0f;
         empathy.EmpathyRates.reserve((unsigned int)counter.GetCount());
-        unsigned int group = 0xFFFFFFFF;
+        unsigned int group = NO_AFFILIATION;
 
         while (reader.ReadValue())
         {
@@ -1073,7 +1073,7 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned 
     // x87: unordered does not return.
     if (delta == 0.0f)
         return;
-    if (group == 0xFFFFFFFF)
+    if (group == NO_AFFILIATION)
         return;
 
     // The out value is zeroed once; later reads reuse it.
@@ -1119,7 +1119,7 @@ void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsi
         }
         else
         {
-            out[index] = 0xFFFFFFFF;
+            out[index] = NO_AFFILIATION;
         }
     }
 }

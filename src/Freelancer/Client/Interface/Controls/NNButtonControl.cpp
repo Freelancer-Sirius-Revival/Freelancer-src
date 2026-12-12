@@ -558,8 +558,7 @@ void CNNButtonControl::Draw()
 
         // RotateMatrix({0, angle, 0}) onto the instance. As in the original, there is no
         // instance test here.
-        Vector angles;
-        angles = {0.0f, m_SpinAngle, 0.0f};
+        Vector angles = {0.0f, m_SpinAngle, 0.0f};
         Matrix spun = RotateMatrix(angles);
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
@@ -762,8 +761,7 @@ void CNNButtonControl::ShowToolTip()
     info.AuxField = m_CommandID;
     if (HasInstance(this))
     {
-        Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
+        Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
         info.WorldPos[0] = xform.translation.x;
         info.WorldPos[1] = xform.translation.y;
         info.WorldPos[2] = xform.translation.z;
@@ -946,8 +944,8 @@ namespace
         info.Live = 0;
         info.IDs = ids;
         info.IDsAlt = ids;
-        Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().EngineInstance);
+        Transform xform =
+            *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().EngineInstance);
         info.WorldPos[0] = xform.translation.x;
         info.WorldPos[1] = xform.translation.y;
         info.WorldPos[2] = xform.translation.z;
@@ -988,8 +986,7 @@ void CNNToggleButtonControl::PlaceToggleMesh()
         DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
         if (HasInstance(this))
         {
-            Transform xform;
-            xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
+            Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
             DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
         }
@@ -1063,8 +1060,7 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
         return;
     if (!HasInstance(this))
         return;
-    Transform xform;
-    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
+    Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceMatrix(m_ToggleMesh.EngineInstance, &xform);
     DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
 }
@@ -1089,8 +1085,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
         return;
     if (!HasInstance(this))
         return;
-    Transform xform;
-    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
+    Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
     DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
 }
@@ -1198,8 +1193,7 @@ void CNNToggleButtonControl::Draw()
     // update.
     if (m_GlowARGB != 0 && instance != INVALID_INSTANCE_INDEX)
     {
-        Matrix saved;
-        saved = *DALib::g_Engine->GetInstanceOrientation(instance);
+        Matrix saved = *DALib::g_Engine->GetInstanceOrientation(instance);
         float const c = (float)cos(TOGGLE_GLOW_ANGLE);
         float const s = (float)sin(TOGGLE_GLOW_ANGLE);
         Matrix turned;

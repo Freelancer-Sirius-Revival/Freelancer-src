@@ -936,7 +936,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     // The destination: account dir from the wide account name, then fileName with
     // extension "fl" in SP only -- in MP fileName carries its own extension.
-    char accountDirName[260];                                               // no pre-init
+    char accountDirName[MAX_PATH];                                          // no pre-init
     if (IsMPServer()) {
         Server_AccountDirName(accountDirName, AccountName);
     } else {
@@ -945,13 +945,13 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         wcstombs(accountDirName, AccountName, MAX_PATH);
     }
 
-    char accountDir[260];
+    char accountDir[MAX_PATH];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 
-    char savePath[260];
+    char savePath[MAX_PATH];
     _makepath(savePath, nullptr, accountDir, fileName, IsMPServer() ? nullptr : "fl");
 
-    char tempPath[260];
+    char tempPath[MAX_PATH];
     sprintf_s(tempPath, "%s\\temp.fl", Server_GetAccountsRoot());
 
     char const* const writePath = SinglePlayer() ? savePath : tempPath;

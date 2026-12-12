@@ -67,8 +67,8 @@ struct EngineCharacterBodyDesc
     // entry at its new pair and each moved pair at its new path.
     void ShiftPartsUp();
     // Null without parts; else a material-library reference per part
-    // (Archetype::ResolveMaterialEntry(path, true, -1)), IDeformable::CreateAlias with this
-    // desc, an FDUMP on failure, and the references released.
+    // (Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT)),
+    // IDeformable::CreateAlias with this desc, an FDUMP on failure, and the references released.
     void* CreateDeformable();
 
     struct LayoutCheck;

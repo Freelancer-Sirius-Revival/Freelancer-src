@@ -327,8 +327,7 @@ namespace
     // position's x / z scaled by systemScale and its y zeroed.
     Transform ZoneMapTransform(Universe::IZone const* zone, float systemScale)
     {
-        Transform xform;
-        xform = zone->GetTransform();
+        Transform xform = zone->GetTransform();
         xform.translation.x = static_cast<float>((double)xform.translation.x * (double)systemScale);
         xform.translation.z = static_cast<float>((double)xform.translation.z * (double)systemScale);
         xform.translation.y = 0.0f;
@@ -1335,16 +1334,12 @@ void CNNNavMap::DrawZoneOutlines()
             // The original's NavMapDrawBand takes both ends by value: copies of the two points.
             for (int index = 0; index < pointCount - 1; ++index)
             {
-                Vector from;
-                from = points[index];
-                Vector to;
-                to = points[index + 1];
+                Vector from = points[index];
+                Vector to = points[index + 1];
                 NavMapDrawBand(&from.x, &to.x, centre, edge, NAV_MAP_OUTLINE_WIDTH);
             }
-            Vector last;
-            last = points[pointCount - 1];
-            Vector first;
-            first = points[0];
+            Vector last = points[pointCount - 1];
+            Vector first = points[0];
             NavMapDrawBand(&last.x, &first.x, centre, edge, NAV_MAP_OUTLINE_WIDTH);
             batchPoints += pointCount;
         }

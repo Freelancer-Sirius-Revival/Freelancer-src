@@ -365,7 +365,7 @@ namespace
                     continue;
                 if (it->Offer.Accept(state, &*it))
                 {
-                    it->SetBehavior(0xffffffff);
+                    it->SetBehavior(NO_BASE_DB_HANDLE);
                     BarOffer noOffer;
                     it->SetOffer(&noOffer);
                 }

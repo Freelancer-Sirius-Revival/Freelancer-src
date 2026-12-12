@@ -57,7 +57,7 @@ namespace
 {
     // Server_GetAccountsRoot's result buffer: one static buffer, so a caller can pass the
     // result as _makepath's `dir` and reuse its own locals.
-    char s_AccountsRoot[260];
+    char s_AccountsRoot[MAX_PATH];
 
     // s_CheatMessage / LoadCheatMessage -- the last thing PlayerDB::Init does. MP only:
     // <exe dir>\CheatMessage.txt is read as raw UTF-16 (at most 0x50 wchar) over the default
@@ -72,7 +72,7 @@ char g_ServerLastSavePath[MAX_PATH];
 // CharacterFile.cpp).
 // Retail: 0x06d460f0
 char const* Server_GetAccountsRoot() {
-    char userDataPath[260];
+    char userDataPath[MAX_PATH];
     GetUserDataPath(userDataPath);
     _makepath(s_AccountsRoot, nullptr, userDataPath,
               IsMPServer() ? "Accts\\MultiPlayer" : "Accts", nullptr);
@@ -196,13 +196,13 @@ namespace {
             return;
         }
 
-        char modulePath[260];
+        char modulePath[MAX_PATH];
         GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath));
 
-        char drive[4], dir[260];
+        char drive[4], dir[MAX_PATH];
         _splitpath(modulePath, drive, dir, nullptr, nullptr);
 
-        char messagePath[260];
+        char messagePath[MAX_PATH];
         _makepath(messagePath, drive, dir, "CheatMessage", "txt");
 
         FILE* file = fopen(messagePath, "rb");
@@ -338,14 +338,14 @@ void PlayerData::ReportCheat(CheatReason reason) {
     }
 
     // (4) append to cheaters.log.
-    char userDataPath[260] = {0};
+    char userDataPath[MAX_PATH] = {0};
     GetUserDataPath(userDataPath);
 
-    char acctDir[260] = {0};
+    char acctDir[MAX_PATH] = {0};
     _makepath(acctDir, nullptr, userDataPath,
               IsMPServer() ? "Accts\\MultiPlayer" : "Accts", nullptr);
 
-    char logPath[260] = {0};
+    char logPath[MAX_PATH] = {0};
     _makepath(logPath, nullptr, acctDir, "cheaters.log", nullptr);
 
     FILE* log = fopen(logPath, "a+");
@@ -525,7 +525,7 @@ PlayerData::~PlayerData() {
 namespace
 {
     // The accounts root, kept in a global char buffer.
-    char s_AccountRootDir[260] = { 0 };
+    char s_AccountRootDir[MAX_PATH] = { 0 };
 
     // Server-account bootstrap, part of PlayerDB::Init. Builds
     // <UserData>\Accts[\MultiPlayer], then for an MP server opens <root>\accounts.cfg,
@@ -534,7 +534,7 @@ namespace
     // re-derived by sscanf("%x") from the *signature* string (the dword written is
     // discarded); a failing verify unlinks the file and retries.
     void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outServerID) {
-        char userDataPath[260];
+        char userDataPath[MAX_PATH];
         GetUserDataPath(userDataPath);
         const char* subDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
         _makepath_s(s_AccountRootDir, sizeof(s_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
@@ -545,7 +545,7 @@ namespace
 
         BuildDirectory(s_AccountRootDir);
 
-        char cfgPath[260];
+        char cfgPath[MAX_PATH];
         _makepath_s(cfgPath, sizeof(cfgPath), nullptr, s_AccountRootDir, "accounts", "cfg");
 
         // The original loops forever here; this code bounds the retry count.
@@ -612,7 +612,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
     m_PlayerArrayEnd = m_PlayerArray ? (m_PlayerArray + maxPlayers) : nullptr;
     InitServerAccount(m_ServerAccount, m_ServerID);
     if (IsMPServer() && s_AccountRootDir[0] != 0) {
-        char SearchPath[260];
+        char SearchPath[MAX_PATH];
         _makepath_s(SearchPath, sizeof(SearchPath), nullptr, s_AccountRootDir, "*", nullptr);
 
         std::list<std::string> accountDirs;
@@ -630,7 +630,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
 
         std::list<std::string>::const_iterator dirIt = accountDirs.begin();
         for (; dirIt != accountDirs.end(); ++dirIt) {
-            char accountDir[260];
+            char accountDir[MAX_PATH];
             _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
                         dirIt->c_str(), nullptr);
 
@@ -644,7 +644,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
             m_AccountNameMap[account->Name] = account;
 
             // Every "<dir>\*.fl" save file.
-            char fileSearch[260];
+            char fileSearch[MAX_PATH];
             _makepath_s(fileSearch, sizeof(fileSearch), nullptr, accountDir, "*", "fl");
 
             struct _finddata_t fileFind;
@@ -653,13 +653,13 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
                 continue;
             }
             do {
-                char lowerName[260];
+                char lowerName[MAX_PATH];
                 strcpy_s(lowerName, sizeof(lowerName), fileFind.name);
                 _strlwr(lowerName);
 
                 m_CharacterIDMap[CaseInsensitiveString(lowerName)] = account;
 
-                char savePath[260];
+                char savePath[MAX_PATH];
                 _makepath_s(savePath, sizeof(savePath), nullptr, accountDir,
                             fileFind.name, nullptr);
                 CaseInsensitiveWString characterName;
@@ -706,9 +706,9 @@ namespace
     // <UserData>\Accts[\MultiPlayer]\<DirName>: in MP the "%02x-%08x" account-CRC hash of the
     // LOWER-CASED name, in SP wcstombs(name).
     void BuildAccountDir(char* outPath, const wchar_t* accountName) {
-        char baseDir[260];
+        char baseDir[MAX_PATH];
         GetUserDataPath(baseDir);
-        char acctsDir[260];
+        char acctsDir[MAX_PATH];
         if (!SinglePlayer()) {
             std::wstring lowered(accountName);
             for (unsigned int i = 0; i < lowered.size(); ++i) {
@@ -724,8 +724,8 @@ namespace
             _makepath(acctsDir, nullptr, baseDir, "Accts\\MultiPlayer", nullptr);
             _makepath(outPath, nullptr, acctsDir, hashedName, nullptr);
         } else {
-            char narrowName[260];
-            wcstombs(narrowName, accountName, 260);
+            char narrowName[MAX_PATH];
+            wcstombs(narrowName, accountName, MAX_PATH);
             _makepath(acctsDir, nullptr, baseDir, "Accts", nullptr);
             _makepath(outPath, nullptr, acctsDir, narrowName, nullptr);
         }
@@ -755,7 +755,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
                                   CaseInsensitiveWString& password) {
     const wchar_t* namePtr = accountName.c_str();
 
-    char accountDir[260];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir, namePtr);
 
     // Read AND write permission, not mere existence.
@@ -763,7 +763,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
         return false;
     }
 
-    char passwordPath[260];
+    char passwordPath[MAX_PATH];
     _makepath(passwordPath, nullptr, accountDir, "password", nullptr);
 
     FILE* file = fopen(passwordPath, "wb");
@@ -801,10 +801,10 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
 
     // Build account directory and "banned" file path
     const wchar_t* namePtr = accountName.c_str();
-    char accountDir[260];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir, namePtr);
 
-    char bannedPath[260];
+    char bannedPath[MAX_PATH];
     _makepath(bannedPath, nullptr, accountDir, "banned", nullptr);
 
     if (ban) {
@@ -846,10 +846,10 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
         g_ClientInterface->DisconnectClient(account->ClientID);
     }
 
-    char accountDir[260];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir, namePtr);
 
-    char SearchPath[260];
+    char SearchPath[MAX_PATH];
     _makepath(SearchPath, nullptr, accountDir, "*.*", nullptr);
 
     struct _finddata_t findData;
@@ -858,7 +858,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
         do {
             if (findData.name[0] == '.' || (findData.attrib & _A_SUBDIR) != 0)
                 continue;
-            char filePath[260];
+            char filePath[MAX_PATH];
             _makepath(filePath, nullptr, accountDir, findData.name, nullptr);
             _unlink(filePath);
         } while (_findnext(findHandle, &findData) == 0);
@@ -917,7 +917,7 @@ unsigned short AccountNameFileXorKey() {
 bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     const wchar_t* namePtr = accountName.c_str();
 
-    char accountDir[260];
+    char accountDir[MAX_PATH];
     BuildAccountDir(accountDir, namePtr);
 
     if (_access(accountDir, 6) == 0) {
@@ -930,7 +930,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
         return false;
     }
 
-    char namePath[260];
+    char namePath[MAX_PATH];
     _makepath(namePath, nullptr, accountDir, "name", nullptr);
 
     FILE* nameFile = fopen(namePath, "wb");
@@ -977,7 +977,7 @@ namespace
 {
     // <UserDataPath>\Accts or \Accts\MultiPlayer.
     void BuildAccountFolderPath(char* outPath, unsigned int outPathSize) {
-        char userDataPath[260];
+        char userDataPath[MAX_PATH];
         GetUserDataPath(userDataPath);
         const char* subDir = SinglePlayer() ? "Accts" : "Accts\\MultiPlayer";
         _makepath_s(outPath, outPathSize, nullptr, userDataPath, subDir, nullptr);
@@ -986,7 +986,7 @@ namespace
     // The account's directory: the hashed lower-case name in MP, the plain name in SP.
     void BuildAccountFilePath(char* outPath, unsigned int outPathSize,
                               const std::wstring& accountName) {
-        char dirPath[260];
+        char dirPath[MAX_PATH];
         BuildAccountFolderPath(dirPath, sizeof(dirPath));
         if (!SinglePlayer()) {
             std::wstring lower = accountName;
@@ -1001,7 +1001,7 @@ namespace
             sprintf_s(hashBuf, sizeof(hashBuf), "%02x-%08x", charLen, hash);
             _makepath_s(outPath, outPathSize, nullptr, dirPath, hashBuf, nullptr);
         } else {
-            char nameBuf[260];
+            char nameBuf[MAX_PATH];
             wcstombs(nameBuf, accountName.c_str(), sizeof(nameBuf));
             _makepath_s(outPath, outPathSize, nullptr, dirPath, nameBuf, nullptr);
         }
@@ -1021,11 +1021,11 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
     CAccount* account = it->second;
 
     // Build the account file path
-    char accountPath[260];
+    char accountPath[MAX_PATH];
     BuildAccountFilePath(accountPath, sizeof(accountPath), CiToWide(name));
 
     // Build the "admin" file path
-    char adminFilePath[260];
+    char adminFilePath[MAX_PATH];
     _makepath_s(adminFilePath, sizeof(adminFilePath), nullptr, accountPath, "admin", nullptr);
 
     if (admin) {
@@ -1126,7 +1126,7 @@ CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
 // Retail: 0x06d52b60
 CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charName) {
     std::string charID = ComputeHashedCharacterID(charName);
-    char fileName[260];
+    char fileName[MAX_PATH];
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
     _strlwr(fileName);
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
@@ -1173,7 +1173,7 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName) {
 
     std::string charID = ComputeHashedCharacterID(charName);
 
-    char fileName[260];
+    char fileName[MAX_PATH];
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
     _strlwr(fileName);
 
@@ -1274,8 +1274,8 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
 // key and must match the login name. The slot is indexed raw.
 // Retail: 0x06d533a0
 unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID) {
-    char dirName[260];
-    char accountDir[260];
+    char dirName[MAX_PATH];
+    char accountDir[MAX_PATH];
     if (IsMPServer()) {
         Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
@@ -1293,7 +1293,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
     }
 
     if (!SinglePlayer()) {
-        char namePath[260];
+        char namePath[MAX_PATH];
         _makepath(namePath, nullptr, accountDir, "name", nullptr);
         FILE* nameFile = fopen(namePath, "rb");
         if (nameFile == nullptr)
@@ -1390,7 +1390,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         // output.
         char dataPath[MAX_PATH];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
-        extern char g_InitialWorldPath[260];
+        extern char g_InitialWorldPath[MAX_PATH];
         char worldPath[MAX_PATH];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
@@ -1441,8 +1441,8 @@ TemplateFailed:
 // Retail: 0x06d53d50
 int PlayerDB::CreateAccount(const LoginInfo& info) {
     int result = -1;
-    char dirName[260];
-    char accountDir[260];
+    char dirName[MAX_PATH];
+    char accountDir[MAX_PATH];
     if (IsMPServer()) {
         Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
@@ -1476,10 +1476,10 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
 // Retail: 0x06d53fd0
 bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
     std::string hashedID = ComputeHashedCharacterID(std::wstring(info.Name));
-    char fileName[260];
+    char fileName[MAX_PATH];
     _makepath(fileName, nullptr, nullptr, hashedID.c_str(), "fl");
 
-    char lowerFileName[260];
+    char lowerFileName[MAX_PATH];
     strcpy_s(lowerFileName, sizeof(lowerFileName), fileName);
     _strlwr(lowerFileName);
 

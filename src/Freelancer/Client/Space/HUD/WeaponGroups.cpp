@@ -60,10 +60,7 @@ void WeaponGroups::DeleteGroups()
     for (int index = 0; index < count; ++index)
     {
         WeaponGroup* const group = m_Groups[index];
-        if (group != nullptr)
-        {
-            delete group;
-        }
+        delete group;
     }
     m_Groups.erase(m_Groups.begin(), m_Groups.end());
 }
@@ -148,8 +145,7 @@ void WeaponGroups::StoreActive(int id)
                 static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
             if (equip->IsActive())
             {
-                group->Hardpoints.insert(group->Hardpoints.end(), 1,
-                                         std::string(hardpoint, std::strlen(hardpoint)));
+                group->Hardpoints.push_back(std::string(hardpoint, std::strlen(hardpoint)));
             }
             equip = eqObj->GetEquipManager().Traverse(walk);
         }
@@ -437,8 +433,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
         if (WeaponGroupLineFits(id, name.size()))
         {
             char const* const nameText = name.c_str();
-            group->Hardpoints.insert(group->Hardpoints.end(), 1,
-                                     std::string(nameText, std::strlen(nameText)));
+            group->Hardpoints.push_back(std::string(nameText, std::strlen(nameText)));
         }
     }
 }
@@ -479,8 +474,7 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
             return;
         }
     }
-    group->Hardpoints.insert(group->Hardpoints.end(), 1,
-                             std::string(hardpoint, std::strlen(hardpoint)));
+    group->Hardpoints.push_back(std::string(hardpoint, std::strlen(hardpoint)));
     SendToServer();
 }
 

@@ -119,8 +119,7 @@ void CButtonMover::Finish()
     for (int index = 0; index < count; ++index)
     {
         ButtonMoveEntry const& entry = m_Entries[index];
-        Vector position;
-        position = entry.End;
+        Vector position = entry.End;
         if (!OnMoveStep(entry.Control, &position))
         {
             entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);

@@ -201,7 +201,7 @@ int UTFWalker::GetAttributes(const char* path, unsigned long baseValue) const
 // Retail: 0x06b717a0
 bool UTFWalker::IsValidHandle(unsigned long value) const
 {
-    if (value == 0xFFFFFFFF)
+    if (value == NO_FILE_HANDLE)
         return false;
     std::list<UTFHandle>::const_iterator it = m_Handles.begin();
     while (it != m_Handles.end())
@@ -216,7 +216,7 @@ bool UTFWalker::IsValidHandle(unsigned long value) const
 // Retail: 0x06b71790
 UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
 {
-    if (value == 0xFFFFFFFF)
+    if (value == NO_FILE_HANDLE)
         return nullptr;
     return reinterpret_cast<UTFHandle*>(value);
 }
@@ -224,7 +224,7 @@ UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
 UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned long extra)
 {
     const unsigned char* node = nullptr;
-    if (extra != 0xFFFFFFFF)
+    if (extra != NO_FILE_HANDLE)
     {
         const UTFFindSlot* slot = SlotFromID(extra);
         if (slot == nullptr || slot->Next == nullptr)
@@ -258,7 +258,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     const unsigned char* node = nullptr;
     if (baseValue == 0)
         node = m_RootHandle->Node;
-    else if (baseValue != 0xFFFFFFFF)
+    else if (baseValue != NO_FILE_HANDLE)
         node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
 
     const char* lastSeparator = nullptr;
@@ -452,7 +452,7 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
             *write = m_ArchiveTimes[2];
         return true;
     }
-    if (handleValue == 0xFFFFFFFF)
+    if (handleValue == NO_FILE_HANDLE)
         return false;
     const unsigned char* node = (reinterpret_cast<const UTFHandle*>(handleValue))->Node;
     if (node == nullptr)
@@ -483,7 +483,7 @@ const char* UTFWalker::RecordName(const unsigned char* record) const
 const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
 {
     const unsigned char* node = nullptr;
-    if (baseValue != 0 && baseValue != 0xFFFFFFFF)
+    if (baseValue != 0 && baseValue != NO_FILE_HANDLE)
         node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
     if (node == nullptr)
         node = m_RootHandle->Node;

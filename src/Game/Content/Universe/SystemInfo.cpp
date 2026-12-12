@@ -335,7 +335,7 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
             // msg_id_prefix becomes a solar NPC.
             if (desc.Nickname.Length != 0 &&
                 (desc.StateGraph != -1 || desc.Base != nullptr || docked ||
-                 desc.ReputationGroup != 0xffffffff || desc.GetStoredMsgIDPrefix().Length != 0))
+                 desc.ReputationGroup != NO_AFFILIATION || desc.GetStoredMsgIDPrefix().Length != 0))
             {
                 CSolarNpc npc(&desc);
                 m_SolarNpcs.insert(m_SolarNpcs.end(), 1, npc);

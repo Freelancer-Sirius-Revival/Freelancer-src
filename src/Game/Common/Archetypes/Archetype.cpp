@@ -672,10 +672,10 @@ namespace Archetype
                 if (EngineIndex != -1)
                 {
                     char drive[4];
-                    char dir[260];
+                    char dir[MAX_PATH];
                     char name[256];
                     char ext[256];
-                    char surPath[260];
+                    char surPath[MAX_PATH];
                     drive[0] = '\0';
                     dir[0] = '\0';
                     name[0] = '\0';
@@ -707,10 +707,10 @@ namespace Archetype
 
         char const* path = DAArchetype.Value;
         char drive[4] = {0};
-        char dir[260] = {0};
+        char dir[MAX_PATH] = {0};
         char name[256] = {0};
         char ext[256] = {0};
-        char surPath[260] = {0};
+        char surPath[MAX_PATH] = {0};
         _splitpath(path, drive, dir, name, ext);
         // DACOM.DLL stricmp, not the CRT one.
         if (CallDacomStricmp(ext, ".sph") == 0)

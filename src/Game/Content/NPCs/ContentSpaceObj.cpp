@@ -87,7 +87,7 @@ unsigned int CContentSpaceObj::GetAffiliation() const
 {
     if (ReputationHandle != nullptr)
         return ReputationHandle->GetAffiliation();
-    return 0xffffffff;
+    return NO_AFFILIATION;
 }
 
 // Retail: 0x06eb7080

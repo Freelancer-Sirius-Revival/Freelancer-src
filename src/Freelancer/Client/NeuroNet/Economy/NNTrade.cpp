@@ -169,8 +169,8 @@ namespace
         pipe->SetRenderState(D3DRS_ZENABLE, 1);
         pipe->SetRenderState(D3DRS_ZFUNC, 8);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        Transform transform;
-        transform = *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance);
+        Transform transform =
+            *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance);
         Win3DBindModelview(nullptr, &transform);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DEnable(WIN3D_BLEND);

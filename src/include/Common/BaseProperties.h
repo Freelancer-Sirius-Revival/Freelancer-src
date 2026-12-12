@@ -18,6 +18,11 @@
 
 struct CObject;
 
+// A handle of Server's BaseDB (a character behaviour, an ambient script, a news broadcast or a
+// mission vendor offer of pub::GF, and CharacterProperties::BehaviorID) that names nothing: what
+// a failed create answers, and an empty handle.
+static const unsigned int NO_BASE_DB_HANDLE = 0xffffffff;
+
 // ---------------------------------------------------------------------------
 // MissionVendorProperties / NewsBroadcastProperties / CharacterProperties
 // Network-serializable property bags. Use FmtStr (FmtStr.h).

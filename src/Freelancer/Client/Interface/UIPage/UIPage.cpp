@@ -94,8 +94,7 @@ namespace UIPage
         for (std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
              it != m_Widgets.end(); ++it)
         {
-            if (it->second != nullptr)
-                delete it->second;
+            delete it->second;
         }
         m_Widgets.clear();
     }
@@ -200,8 +199,7 @@ namespace UIPage
         for (std::map<std::string, CWin3D*>::iterator it = newPage->m_Widgets.begin();
              it != newPage->m_Widgets.end(); ++it)
         {
-            if (it->second != nullptr)
-                delete it->second;
+            delete it->second;
         }
         newPage->m_Widgets.clear();
 

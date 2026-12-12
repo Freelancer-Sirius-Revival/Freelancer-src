@@ -255,13 +255,13 @@ unsigned int HandlePool::AllocateIndex()
         if (!Test(position))
         {
             if (!searching)
-                return 0xffffffff;
+                return NO_BASE_DB_HANDLE;
             Set(position, true);
             m_Last = position;
             return position;
         }
         if (!searching)
-            return 0xffffffff;
+            return NO_BASE_DB_HANDLE;
         ++position;
         if (position >= 0x1000)
             position = 0;
@@ -313,7 +313,7 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->Props.SessionID = sessionID;
     record->Props.RoomID = RoomID;
     record->Props.NameIDs = 0;
-    record->Props.FactionID = 0xffffffff;
+    record->Props.FactionID = NO_AFFILIATION;
     PlayerData& slot = g_Players[sessionID];
     MallocWstrcpy(&record->Props.NameWide, slot.GetCharacterName());
 
@@ -323,7 +323,7 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->Props.Cost.CopyFrom(&source);
 
     MallocStrcpy(&record->Props.Script, "scripts\\extras\\player_fidget.thn");
-    record->Props.BehaviorID = 0xffffffff;
+    record->Props.BehaviorID = NO_BASE_DB_HANDLE;
     record->Props.VoiceID = CreateID(slot.Voice);
     record->Props.NameAnsi = nullptr;
     record->Props.CharType = SETPOINT_CHAR_PC;
@@ -1017,7 +1017,7 @@ unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int re
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.LocationID);
-        return 0xffffffff;
+        return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = room->CreateBehavior(props, recordFilter);
     m_BehaviorMap.insert(std::map<unsigned int, RoomEntry*>::value_type(handle, room));
@@ -1060,7 +1060,7 @@ unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, u
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
-        return 0xffffffff;
+        return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = base->CreateMissionVendor(props, recordFilter);
     m_MissionVendorMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
@@ -1141,7 +1141,7 @@ unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, u
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
-        return 0xffffffff;
+        return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = base->CreateNewsBroadcast(props, recordFilter);
     m_NewsMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
@@ -1180,11 +1180,11 @@ unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, u
     if (it == m_LocationMap.end())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.RoomID);
-        return 0xffffffff;
+        return NO_BASE_DB_HANDLE;
     }
     RoomEntry* const room = it->second;
     if (room == nullptr)
-        return 0xffffffff;
+        return NO_BASE_DB_HANDLE;
     unsigned int const handle = room->CreateAmbientScript(props, recordFilter);
     m_AmbientScriptMap.insert(std::map<unsigned int, RoomEntry*>::value_type(handle, room));
     return handle;

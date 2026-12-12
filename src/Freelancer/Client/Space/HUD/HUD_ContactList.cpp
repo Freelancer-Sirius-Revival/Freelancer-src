@@ -1313,7 +1313,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                 int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
-                    group == 0xffffffff)
+                    group == NO_AFFILIATION)
                 {
                     continue;
                 }
@@ -2011,7 +2011,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
                 int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
-                    group == 0xffffffff)
+                    group == NO_AFFILIATION)
                 {
                     m_Dirty = 1;
                     return false;

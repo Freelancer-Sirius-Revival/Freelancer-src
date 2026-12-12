@@ -340,8 +340,7 @@ void CTypeSelect::Destroy()
         child = next;
     }
 
-    if (m_Version != nullptr)
-        delete m_Version;
+    delete m_Version;
     m_Version = nullptr;
     CWin3D::Unregister(this);
 }

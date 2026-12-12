@@ -68,7 +68,7 @@ public:
     unsigned int PlayerID = 0;
     unsigned int DestSys = 0;               // "dest_sys = %u"
     int OfferGroup = -1;                    // "offer_group = %d"
-    unsigned int EnemyGroup = 0xffffffff;   // "enemy_group = %u" (saved by CRandomMissionData)
+    unsigned int EnemyGroup = NO_AFFILIATION;   // "enemy_group = %u" (saved by CRandomMissionData)
     unsigned int OfferBase = 0;             // "offer_base = %u"
     int OfferIDs = 0;                       // "offer_ids = %d"
     FmtStr Description;

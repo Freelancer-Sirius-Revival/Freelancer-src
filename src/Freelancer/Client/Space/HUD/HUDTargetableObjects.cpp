@@ -1407,8 +1407,7 @@ namespace
 
     Vector MakeVector(float x, float y, float z)
     {
-        Vector out;
-        out = {x, y, z};
+        Vector out = {x, y, z};
         return out;
     }
 
@@ -1701,8 +1700,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         // listener camera. As in the original the projection's result is not tested (a failed
         // projection writes nothing); the original leaves the vector uninitialised, here it
         // starts at zero.
-        Vector leadScreen;
-        leadScreen = {0.0f, 0.0f, 0.0f};
+        Vector leadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const camera = GetClientSoundListenerObject();
         camera->ProjectVec(&leadScreen, &lead);
         m_LeadMarkers.emplace_back();
@@ -2050,8 +2048,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     flat.x = local.x;
     flat.y = local.y;
     flat.z = 0.0f;
-    Vector spin;
-    spin = {0.0f, 0.0f, 180.0f};
+    Vector spin = {0.0f, 0.0f, 180.0f};
     Matrix const rotation = RotateMatrix(spin);
     Matrix const look = LookMatrix(flat);
     Matrix arrowOrientation;

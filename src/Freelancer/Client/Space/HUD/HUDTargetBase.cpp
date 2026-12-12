@@ -1963,8 +1963,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     nearObject.y = (float)(((double)screenY - uiCamera->ScreenCenterY) *
                                 ((double)uiCamera->ZNear / uiCamera->YScale));
     nearObject.z = -uiCamera->ZNear;
-    Matrix orientation;
-    orientation = uiCamera->WorldXform.rotation;
+    Matrix orientation = uiCamera->WorldXform.rotation;
     Vector direction;
     HUDTargetMath()->TransformMatrix(direction, orientation, nearObject);
     if (!HitTest(&direction))

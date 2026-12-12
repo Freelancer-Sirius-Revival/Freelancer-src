@@ -67,7 +67,7 @@ namespace
         char const* cursor = s_RmExcludedEnemyGroups;
         while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
-            unsigned int excludedID = 0xffffffff;
+            unsigned int excludedID = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(excludedID, name);
             if (excludedID == groupID)
                 return true;
@@ -636,7 +636,7 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
     }
 
     if (groups.empty())
-        return 0xffffffff;
+        return NO_AFFILIATION;
     return PickRandomID(groups);
 }
 
@@ -711,14 +711,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     m_Mission->ObjectiveZone = zone;
     m_Mission->ObjectivePos = pub::Zone::GetPos(zone);
     m_Mission->EnemyGroup = PickEnemyGroup(destSystem, &m_Mission->ObjectivePos, m_Mission->OfferGroup);
-    if (m_Mission->EnemyGroup == 0xffffffff)
+    if (m_Mission->EnemyGroup == NO_AFFILIATION)
     {
         unsigned int baseSystemID = 0;
         pub::GetSystem(baseSystemID, m_Mission->OfferBase);
         CSystemInfo* baseSystem = FindSystemInfo(&baseSystemID);
         if (baseSystem == nullptr)
         {
-            m_Mission->EnemyGroup = 0xffffffff;
+            m_Mission->EnemyGroup = NO_AFFILIATION;
         }
         else
         {
@@ -727,7 +727,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         }
     }
 
-    if (m_Mission->EnemyGroup != 0xffffffff)
+    if (m_Mission->EnemyGroup != NO_AFFILIATION)
     {
         int const result = FinalizeMission(0);
         *outMission = m_Mission;

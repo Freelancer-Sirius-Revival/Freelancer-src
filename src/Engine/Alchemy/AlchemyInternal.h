@@ -305,7 +305,7 @@ namespace AlchemyImpl
         unsigned long m_Handle;
 
     public:
-        ALEChunk() : m_Filesys(nullptr), m_Handle(0xFFFFFFFF) {}
+        ALEChunk() : m_Filesys(nullptr), m_Handle(NO_FILE_HANDLE) {}
         ~ALEChunk() { CloseChunk(); }
 
         int OpenNode(const char* name);
