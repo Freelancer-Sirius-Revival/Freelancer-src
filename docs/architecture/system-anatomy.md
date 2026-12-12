@@ -341,19 +341,19 @@ In single player a ship within 4,000 m in the player's 70 degree view cone keeps
 The server also limits the work it does for the objects that remain. [[CStarSystem::UpdateNearShips]] runs the AI, guns, fuses and timers only of objects within 10,000 m of a player's ship and of the solars with queued dock requests (`[Server] object_update_radius`); a multiplayer server steps the physics of a system only while it has players ([[CStarSystem::Update]]). A loaded system stays loaded on a multiplayer server; a single-player server shuts the system down when the player docks.
 
 :::media media/system-anatomy/ships_track_annotated.png
-caption: A flight of about 100 s from beside Planet Manhattan's docking ring, 10 km west past Newark Station and 15 km back east-south-east across the trade lane, seen from above at its end. The white dots mark where each of the 30 NPC ships created during the flight appeared: along the way, near where the player was heading. At the end only the two Liberty Police ships created last still exist near the player; the others have expired behind him
-alt: A dotted track from a start point west, then diagonally south-east past Newark Station and across the lane rings, white dots around it, two labelled police ships just north of the cyan circle around the end point
+caption: A flight of about 100 s from beside Planet Manhattan's docking ring, 10 km west past Newark Station and 15 km back east-south-east across the trade lane, seen from above one second after its end. The white dots mark where each of the 26 NPC ships created during the flight appeared: along the way, near where the player was heading. At the end seven ships of the last formations, labelled by faction and ship type, are near the player; the others have expired behind him
+alt: A dotted track from a start point west, then diagonally south-east past Newark Station and across the lane rings, white dots around it, labelled ship boxes of two factions inside the cyan circle around the end point
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
 
 :::media media/system-anatomy/ships_player_annotated.png
-caption: 6 km around the player at the same moment, 2 s after a spawn: the 2,500 m spawn sphere (cyan) and the 1,875 m limit of an arrival pass (orange); the two police ships were created just outside the spawn sphere
-alt: Two circles around the player's ship, two labelled ship boxes and white dots just outside the outer circle
+caption: 6 km around the player at the same moment: the 2,500 m spawn sphere (cyan) and the 1,875 m limit of an arrival pass (orange); the two formations near the player were created during the second leg of the flight
+alt: Two circles around the player's ship, labelled boxes of two formations near the circles and white dots just outside the outer circle
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
 
 :::media media/system-anatomy/ships_system_annotated.png
-caption: The whole system at the same moment, for context: the area of the flight picture (dashed) beside Planet Manhattan. NPC ships exist only near the player
+caption: The whole system at the same moment, for context: the area of the flight picture (dashed) beside Planet Manhattan. All seven NPC ships of the system are near the player
 alt: The map of New York with the lane rings and named solars and a dashed circle around Planet Manhattan and Newark Station
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
@@ -393,8 +393,8 @@ loadout = trade_lane_ring_li_01
 Entering a lane is a dock request at the first ring; Content grants it ([[HandleTradelaneRequest]]) and a [[CLaneAction]] carries the ship from ring to ring at 2,500 m/s (`[TradeLane] travel_speed`), so one 7.5 km leg takes 3 s at full speed. The [trade lane trail](#/trail/riding-a-trade-lane) follows that path through the code.
 
 :::media media/system-anatomy/lane_rings_annotated.png
-caption: The lane from Planet Manhattan, looking south through ring 148 to ring 149, 7,500 m away, 60 s after the player stopped 3 km east of ring 149; the boxes beside him are NPC ships coloured by faction
-alt: The four arms of a trade lane ring framing the view, a second ring small in the distance, callouts on both, the player's ship and two police ships at the left
+caption: The lane from Planet Manhattan: ring 148 from 1.8 km north-east of it and the lane beyond it to ring 149, 7,500 m away, 60 s after the player stopped 3 km east of ring 149; the boxes are NPC ships coloured by faction
+alt: A trade lane ring with its four arms at the right, a line labelled 7499 m from it to a second ring far to the left, the player's ship and NPC ship boxes beyond it
 recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 :::
 

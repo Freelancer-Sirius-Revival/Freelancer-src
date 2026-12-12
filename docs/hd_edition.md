@@ -315,9 +315,9 @@ encrypt_saves = false
 explosion_hull_falloff = false
 ```
 
-![Planet Manhattan, Newark Station and trade lane rings seen from 13 km: on the right, with HD Edition's values, further trade lane rings and docking rings appear in the framed places](media/hd_edition/distance_keys_pair.png)
+![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, with HD Edition's values, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
 
-Planet Manhattan and Newark Station from 13 km with the decomp's defaults (left) and with HD Edition's values of `lod_range_scale`, `default_draw_range`, `object_query_range` and `[Effects] distance_scale` (right). The framed trade lane rings and docking rings are more than 10 km from the camera, beyond the default `object_query_range`.
+Planet Manhattan and Newark Station from 13 km with the decomp's defaults (left) and with HD Edition's values of `lod_range_scale`, `default_draw_range`, `object_query_range` and `[Effects] distance_scale` (right). The rows below the two views magnify the framed places: the ships, trade lane rings and docking rings that appear only on the right are more than 10 km from the camera, beyond the default `object_query_range`.
 
 In multiplayer, the client keys of the distance scales, `roll_in_mouse_flight`,
 `diagonal_strafe` and `wheel_zoom` give the player something the stock game does not allow; their

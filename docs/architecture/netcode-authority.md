@@ -278,8 +278,8 @@ Every client sees the other ships where they were a moment ago: at least the tim
 - **Zones and tractor beams** use the server's copy as well, so a ship that has just left a radiation field on its own screen can still take its damage until the next position report reaches the server.
 
 :::media media/netcode-authority/server_copy_lag.png
-caption: The server's copy of the player's ship (red) 61 m from the ship as the player's client flies it (green), while the hostile platform's rounds (orange) fly at the ship. For the picture only one of the client's position reports a second is let through; with every report sent the gap in the same manoeuvre stays under 2 m at loopback latency. The platform aims at and hits the server's copy
-alt: A chase view of a small ship on the right with a green box, a red box 61 m to its left joined by a red line, the weapons platform between them and a bright round flying past
+caption: The server's copy of the player's ship (red) 98 m from the ship as the player's client flies it (green), while the hostile weapons platform above them fires. For the picture only one of the client's position reports a second is let through; with every report sent the gap in the same manoeuvre stays under 2 m at loopback latency. The platform aims at and hits the server's copy
+alt: A chase view of a small ship in the middle with a green box, a red box 98 m to its right joined by a red line, the weapons platform's four turrets above
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
