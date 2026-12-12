@@ -277,7 +277,7 @@ void CNNDealer::CreateControls()
     {
         Vector const titlePosition = {1.0550001f, -0.039f, 0.0f}; // one ulp above 1.055f
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
-                          1.65f, IDS_DEALER, FONT_ALIGN_CENTER, 0, 0);
+                          1.65f, IDS_DEALER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // The price column's x.
@@ -298,16 +298,16 @@ void CNNDealer::CreateControls()
         {
             Vector const buttonPosition = {0.903f, buttonY, 0.0f};
             Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
-            CreateWireButtonControl(name, "ui_item_select", &buttonPosition, &buttonHalfExtents, 0,
-                                    0, 0, 0, 0);
+            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
+                                    &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
 
         sprintf(name, "ItemView0%d", number);
         {
             Vector const viewPosition = {1.084f, buttonY, 0.0f};
             Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
-            CreateWireButtonControl(name, "ui_item_select", &viewPosition, &viewHalfExtents, 0, 0,
-                                    0, 0, 0);
+            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
+                                    &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
 
         // "ItemMesh%d" -- a static mesh placeholder.
@@ -319,9 +319,11 @@ void CNNDealer::CreateControls()
                 0.0f};
             Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
             Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(name, "equipment\\models\\weapons\\li_rad_launcher.cmp",
-                                &meshPosition, nullptr, &meshHalfExtents, 0, 0, 0, 1, 1, 1, 1, 0x50,
-                                0, 0, &meshVector338);
+            CreateStaticControl(
+                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+                name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
+                &meshHalfExtents, &meshVector338, 0x50);
         }
 
         sprintf(name, "ItemName0%d", number);
@@ -330,8 +332,8 @@ void CNNDealer::CreateControls()
                 1.092f,
                 (float)((double)rowY - (double)0.118f),                 
                 0.0f};
-            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, FONT_ALIGN_START, 0,
-                              0);
+            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
+                              FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
 
         // "ItemQuantity0%d". Its y is kept for the "good deal" marker.
@@ -340,8 +342,8 @@ void CNNDealer::CreateControls()
             (float)((double)rowY - (double)0.148f);
         {
             Vector const quantityPosition = {1.01f, quantityY, 0.0f};
-            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0, FONT_ALIGN_START,
-                              IDS_TIP_QUANTITY, 0);
+            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
+                              NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
         }
 
         sprintf(name, "ItemPrice0%d", number);
@@ -350,8 +352,9 @@ void CNNDealer::CreateControls()
                 priceX,
                 (float)((double)rowY - (double)0.152f),                 
                 0.0f};
-            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, FONT_ALIGN_END,
-                              IDS_UNIT_SELL_PRICE, 0);
+            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
+                              IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
+                              TEXT_ANCHOR_CENTER);
         }
 
         // "ItemGoodDeal0%d" -- the commodity dealer (trade mode 1) only.
@@ -362,46 +365,51 @@ void CNNDealer::CreateControls()
         Vector const dealPosition = {1.201f, quantityY, 0.0001f};
         Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
         Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
-        CreateStaticControl(name, "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
-                            &dealPosition, nullptr, &dealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0,
-                            0, &dealVector338);
+        CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
+                            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition,
+                            nullptr, &dealHalfExtents, &dealVector338);
     }
 
     // The info card. "InfoCard_Info" is not kept; the three panes start hidden and inactive.
     // CreateRichTextWin's result is not tested.
     {
         Vector const infoOffset = {0.09f, -0.537f, 0.0f};
-        CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, true);
-        m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset, true);
+        CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
+        m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset,
+                                            RICH_TEXT_AUTO_SCROLLBAR);
         m_InfoCardFacts->HideAndDeactivate();
         Vector const statsOffset = {0.69f, -0.537f, 0.0f};
-        m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset, true);
+        m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset,
+                                            RICH_TEXT_AUTO_SCROLLBAR);
         m_InfoCardStats->HideAndDeactivate();
         Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
-        m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset, true);
+        m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset,
+                                             RICH_TEXT_AUTO_SCROLLBAR);
         m_InfoCardValues->HideAndDeactivate();
     }
 
     // "Inventory_Scroll"; the result is not kept.
     {
         Vector const scrollPosition = {1.2349f, -0.099f, 0.0f};
-        CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, 0);
+        CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
     }
 
     // "Inventory_Close" -> m_CloseButton.
     {
         Vector const closePosition = {1.251f, -0.04f, 0.0f};
         Vector const closeHalfExtents = {0.02f, 0.02f, 0.0f};
-        m_CloseButton = CreateButtonControl("Inventory_Close", "Interface\\NeuroNet\\Inventory\\x.3db",
-                                          nullptr, "ui_select_item", nullptr, &closePosition,
-                                          nullptr, &closeHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+        m_CloseButton = CreateButtonControl(
+            BUTTON_FLAG_ACTION, "Inventory_Close", "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+            "ui_select_item", nullptr, &closePosition, nullptr, &closeHalfExtents, IDS_TIP_CLOSE,
+            NO_TOOL_TIP, NO_COMMAND);
     }
 
     // "WelcomeText", multi-line.
     {
         Vector const welcomePosition = {0.645f, -0.05f, 0.0f};
         m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr,
-                                        0.37f, 0.06f, 1.8f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                          0.37f, 0.06f, 1.8f, NO_TEXT, FONT_ALIGN_CENTER,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         NNDealerMakeMultiLine(m_WelcomeText);
     }
 
@@ -419,10 +427,10 @@ void CNNDealer::CreateControls()
         Vector const linePosition = {0.643f, lineY, 0.0f};
         Vector const lineHalfExtents = {0.0f, 0.0f, 0.0f};
         Vector const lineVector338 = {0.0f, 0.0f, 0.0f};
-        m_WelcomeLine = CreateStaticControl("WelcomeLine",
-                                          "Interface\\NeuroNet\\Inventory\\partitionline.3db",
-                                          &linePosition, nullptr, &lineHalfExtents, 0, 0, 0, 1, 0, 0,
-                                          1, 0, 0, 0, &lineVector338);
+        m_WelcomeLine = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "WelcomeLine",
+            "Interface\\NeuroNet\\Inventory\\partitionline.3db", &linePosition, nullptr,
+            &lineHalfExtents, &lineVector338);
     }
 
     // The dealer's title (64 wchars) and the help ids.
@@ -453,7 +461,8 @@ void CNNDealer::CreateControls()
     {
         Vector const helpPosition = {0.657f, helpY, 0.0f};
         m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f,
-                                        0.06f, 1.4f, helpIDs, FONT_ALIGN_START, 0, 0);
+                                          0.06f, 1.4f, helpIDs, FONT_ALIGN_START, NO_TOOL_TIP,
+                                          TEXT_ANCHOR_CENTER);
         NNDealerMakeMultiLine(m_WelcomeHelp);
     }
 
@@ -488,36 +497,39 @@ void CNNDealer::CreateControls()
     {
         Vector const buyTextPosition = {0.683f, -0.081f, 0.0f};
         m_BuyText = CreateTextControl("BuyText", "ButtonText", &buyTextPosition, nullptr, 0.164f,
-                                    0.06f, 2.0f, IDS_BUY, FONT_ALIGN_CENTER, 0, 0);
+                                      0.06f, 2.0f, IDS_BUY, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                      TEXT_ANCHOR_CENTER);
     }
 
     {
         Vector const arrowPosition = {0.563f, -0.074f, 0.0f};
-        m_BuyArrow = CreateStaticControl("BuyArrow", "Interface\\NeuroNet\\Inventory\\INV_buyarrow.3db",
-                                       &arrowPosition, nullptr, &zeroVector, 0, 0, 0, 1, 0, 0, 1, 0,
-                                       0, 0, &zeroVector);
+        m_BuyArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                         "BuyArrow",
+                                         "Interface\\NeuroNet\\Inventory\\INV_buyarrow.3db",
+                                         &arrowPosition, nullptr, &zeroVector, &zeroVector);
     }
 
     {
         Vector const sellTextPosition = {0.601f, -0.081f, 0.0f};
         m_SellText = CreateTextControl("SellText", "ButtonText", &sellTextPosition, nullptr, 0.164f,
-                                     0.06f, 2.0f, IDS_SELL, FONT_ALIGN_CENTER, 0, 0);
+                                       0.06f, 2.0f, IDS_SELL, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                       TEXT_ANCHOR_CENTER);
     }
 
     {
         Vector const arrowPosition = {0.726f, -0.073f, 0.0f};
-        m_SellArrow = CreateStaticControl("SellArrow",
-                                        "Interface\\NeuroNet\\Inventory\\INV_sellarrow.3db",
-                                        &arrowPosition, nullptr, &zeroVector, 0, 0, 0, 1, 0, 0, 1, 0,
-                                        0, 0, &zeroVector);
+        m_SellArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                          "SellArrow",
+                                          "Interface\\NeuroNet\\Inventory\\INV_sellarrow.3db",
+                                          &arrowPosition, nullptr, &zeroVector, &zeroVector);
     }
 
     {
         Vector const buttonPosition = {0.645f, -0.073f, 0.0f};
         Vector const buttonHalfExtents = {0.134f, 0.026f, 0.0f};
-        m_BuySellTradeButton = CreateWireButtonControl("BuySellTradeButton", "ui_item_select",
-                                                     &buttonPosition, &buttonHalfExtents, 0, 0,
-                                                     IDS_BUY, 0, 0);
+        m_BuySellTradeButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "BuySellTradeButton", "ui_item_select", &buttonPosition,
+            &buttonHalfExtents, IDS_BUY, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
     // The partner inventory's transfer panel, kept on this window;
@@ -525,58 +537,62 @@ void CNNDealer::CreateControls()
     {
         Vector const buttonPosition = {0.502f, -0.171f, 0.0f};
         Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
-        m_TransferItemButton = CreateWireStaticControl("TransferItemButton", &buttonPosition,
-                                                     &buttonHalfExtents, 0, 0, 0, 0);
+        m_TransferItemButton = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemButton",
+                                                       &buttonPosition, &buttonHalfExtents,
+                                                       NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
     }
     {
         Vector const viewPosition = {0.683f, -0.171f, 0.0f};
         Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
-        m_TransferItemView = CreateWireStaticControl("TransferItemView", &viewPosition,
-                                                   &viewHalfExtents, 0, 0, 0, 0);
+        m_TransferItemView = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemView",
+                                                     &viewPosition, &viewHalfExtents, NO_TOOL_TIP,
+                                                     WIRE_EDGE_DEFAULT);
     }
     {
         Vector const meshPosition = {0.502f, -0.171f, 0.0f};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
-        m_TransferItemMesh = CreateStaticControl("TransferItemMesh",
-                                               "equipment\\models\\weapons\\li_rad_launcher.cmp",
-                                               &meshPosition, nullptr, &meshHalfExtents, 0, 0, 0, 1,
-                                               1, 1, 1, 0x50, 0, 0, &zeroVector);
+        m_TransferItemMesh = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_RENDER_TO_WINDOW |
+            STATIC_FLAG_NO_CLEAR_RENDER,
+            "TransferItemMesh", "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition,
+            nullptr, &meshHalfExtents, &zeroVector, 0x50);
     }
     {
         Vector const namePosition = {0.691f, -0.15799999f, 0.0f}; // one ulp above -0.158f
-        m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition, nullptr,
-                                             0.27f, 0.04f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
+        m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition,
+                                               nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
+                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
         Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
-        m_TransferItemQuantity = CreateTextControl("TransferItemQuantity", "ItemName",
-                                                 &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                                                 FONT_ALIGN_START, IDS_TIP_QUANTITY, 0);
+        m_TransferItemQuantity = CreateTextControl(
+            "TransferItemQuantity", "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
+            NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
     }
     {
         // A horizontal cargo bar with an empty mesh path and the green palette colour for both
         // states, then WIN_PROP_RENDER_FLAGS with RENDER_ARG_NO_WIRE_RENDER.
         Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
-        m_TransferItemDamage = CreateCargoBarControl("TransferItemDamage", "", &damagePosition,
-                                                   nullptr, &damageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
-                                                   g_NNPaletteGreen,
-                                                   g_NNPaletteGreen);
+        m_TransferItemDamage = CreateCargoBarControl(
+            "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
+            IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
         m_TransferItemDamage->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
     }
     {
         // x = the price column + 0.728.
         Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
-        m_TransferItemPrice = CreateTextControl("TransferItemPrice", "ItemName", &pricePosition,
-                                              nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, 0);
+        m_TransferItemPrice = CreateTextControl(
+            "TransferItemPrice", "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
+            IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, TEXT_ANCHOR_CENTER);
     }
     {
         Vector const dealPosition = {0.8f, -0.188f, 0.001f};
         Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
         m_TransferItemGoodDeal = CreateStaticControl(
-            "TransferItemGoodDeal", "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
-            &dealPosition, nullptr, &dealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-            &zeroVector);
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TransferItemGoodDeal",
+            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition, nullptr,
+            &dealHalfExtents, &zeroVector);
         m_TransferItemGoodDeal->HitPriority = 100; // no null test
     }
 
@@ -598,14 +614,15 @@ void CNNDealer::CreateControls()
     {
         Vector const promptPosition = {0.648f, promptY, 0.0f};
         m_QuantityPrompt = CreateTextControl("QuantityPrompt", "Normal", &promptPosition, nullptr,
-                                           0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY, FONT_ALIGN_CENTER, 0, 0);
+                                             0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY,
+                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // "QuantitySlider" (no null test before the two calls).
     {
         Vector const sliderPosition = {0.494f, sliderY, 0.0f};
-        m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5, 1,
-                                        1);
+        m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5,
+                                          1, WIN_HORIZONTAL);
         m_QuantitySlider->SetStepMode(true);
         m_QuantitySlider->SetPageField(1.0f);
     }
@@ -614,23 +631,28 @@ void CNNDealer::CreateControls()
     {
         Vector const textPosition = {0.706f, textY, 0.0f};
         m_QuantityText = CreateTextControl("QuantityText", "Normal", &textPosition, nullptr, 0.384f,
-                                         0.06f, 1.6f, IDS_QUANTITY, FONT_ALIGN_START, 0, 0);
+                                           0.06f, 1.6f, IDS_QUANTITY, FONT_ALIGN_START, NO_TOOL_TIP,
+                                           TEXT_ANCHOR_CENTER);
         Vector const pricePosition = {0.706f, priceY, 0.0f};
         m_QuantityPrice = CreateTextControl("QuantityPrice", "Normal", &pricePosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, IDS_PRICE, FONT_ALIGN_START, 0, 0);
+                                            0.384f, 0.06f, 1.6f, IDS_PRICE, FONT_ALIGN_START,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const totalPosition = {0.706f, totalY, 0.0f};
         m_QuantityTotal = CreateTextControl("QuantityTotal", "Normal", &totalPosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, IDS_TOTAL, FONT_ALIGN_START, 0, 0);
+                                            0.384f, 0.06f, 1.6f, IDS_TOTAL, FONT_ALIGN_START,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // "TransferPriceText" and "QuantityTotalText".
     {
         Vector const pricePosition = {0.864f, priceY, 0.0f};
         m_TransferPriceText = CreateTextControl("TransferPriceText", "Normal", &pricePosition,
-                                              nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 0);
+                                                nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
+                                                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const totalPosition = {0.864f, totalY, 0.0f};
         m_QuantityTotalText = CreateTextControl("QuantityTotalText", "Normal", &totalPosition,
-                                              nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 0);
+                                                nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
+                                                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // "ErrorHelp", multi-line, then WIN_PROP_COLOUR with opaque white.
@@ -638,7 +660,8 @@ void CNNDealer::CreateControls()
     {
         Vector const errorPosition = {0.645f, -0.072f, 0.0f};
         m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f,
-                                      0.06f, 1.4f, 0, FONT_ALIGN_START, 0, 0);
+                                        0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
         NNDealerMakeMultiLine(m_ErrorHelp);
         m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
     }
@@ -646,14 +669,15 @@ void CNNDealer::CreateControls()
     {
         Vector const plusMinusPosition = {0.677f, totalY, 0.0f};
         m_PlusMinus = CreateTextControl("PlusMinus", "Normal", &plusMinusPosition, nullptr, 0.05f,
-                                      0.06f, 1.8f, IDS_PLUS_SIGN, FONT_ALIGN_START, 0, 0);
+                                        0.06f, 1.8f, IDS_PLUS_SIGN, FONT_ALIGN_START, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
     }
 
     // "QuantityEdit", then EDIT_PROP_EDITABLE (1, 8) and EDIT_PROP_DIGITS_ONLY (1, 0).
     {
         Vector const editPosition = {0.864f, textY, 0.0f};
         m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
-                                         0.06f, 1.6f, 0, FONT_ALIGN_START, 0);
+                                           0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP);
         m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
         m_QuantityEdit->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
@@ -670,12 +694,13 @@ void CNNDealer::CreateControls()
     {
         Vector const buttonPosition = {0.645f, -0.473f, 0.0f};
         Vector const buttonHalfExtents = {0.134f, 0.026f, 0.0f};
-        m_ContinueButton = CreateWireButtonControl("ContinueButton", "ui_item_select",
-                                                 &buttonPosition, &buttonHalfExtents, 0, 0, IDS_TIP_PROCEED_EQUIPMENT_TRANSFER, 0,
-                                                 0);
+        m_ContinueButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "ContinueButton", "ui_item_select", &buttonPosition,
+            &buttonHalfExtents, IDS_TIP_PROCEED_EQUIPMENT_TRANSFER, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const textPosition = {0.643f, -0.4816f, 0.0f};
         m_ContinueText = CreateTextControl("ContinueText", "ButtonText", &textPosition, nullptr,
-                                         0.265f, 0.06f, 1.8f, IDS_DEALER_CONTINUE, FONT_ALIGN_CENTER, 0, 0);
+                                           0.265f, 0.06f, 1.8f, IDS_DEALER_CONTINUE,
+                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // The rest only when the player owns a ship.
@@ -687,22 +712,25 @@ void CNNDealer::CreateControls()
         Vector const backPosition = {1.21f, -0.04f, 0.0f};
         Vector const backHalfExtents = {0.02f, 0.02f, 0.0f};
         m_BackToShipDealer = CreateButtonControl(
-            "BackToShipDealer", "Interface\\neuronet\\inventory\\INV_goback.3db", nullptr,
-            "ui_select_item", nullptr, &backPosition, nullptr, &backHalfExtents, 0, 1, 0, 0, IDS_TIP_GO_BACK_SELECT_SHIP_SCREEN, 0,
-            0);
+            BUTTON_FLAG_ACTION, "BackToShipDealer",
+            "Interface\\neuronet\\inventory\\INV_goback.3db", nullptr, "ui_select_item", nullptr,
+            &backPosition, nullptr, &backHalfExtents, IDS_TIP_GO_BACK_SELECT_SHIP_SCREEN,
+            NO_TOOL_TIP, NO_COMMAND);
     }
 
     {
         Vector const pricePosition = {1.051f, -0.072f, 0.0f};
-        m_ShipDealerShipPrice = CreateTextControl("ShipDealerShipPrice", "SubHeader", &pricePosition,
-                                                nullptr, 0.403f, 0.03f, 1.4f, IDS_SHIP_PRICE, FONT_ALIGN_CENTER, 0, 0);
+        m_ShipDealerShipPrice = CreateTextControl(
+            "ShipDealerShipPrice", "SubHeader", &pricePosition, nullptr, 0.403f, 0.03f, 1.4f,
+            IDS_SHIP_PRICE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // "ShipBuyProblem", multi-line, WIN_PROP_COLOUR with the same white.
     {
         Vector const problemPosition = {0.474f, -0.431f, 0.0f};
-        m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition, nullptr,
-                                           0.36f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 1);
+        m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition,
+                                             nullptr, 0.36f, 0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START,
+                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         NNDealerMakeMultiLine(m_ShipBuyProblem);
         m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
     }

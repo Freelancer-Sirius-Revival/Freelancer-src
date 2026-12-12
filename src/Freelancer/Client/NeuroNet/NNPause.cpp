@@ -87,21 +87,20 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    // Flags: NoZEnable 0, ZClear 0, NoMeshRender 0, NoWireRender 1, NoColoring 1,
-    // RenderToWindow 0, NoClearRender 1.
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, 0,
-                        0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
 
     Vector const framePosition = {0.0f, 0.009000003f, -1.0f};
-    CreateStaticControl("PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     // {-2^-26, 0.22, -1}, 0.35 x 0.03, 2.7.
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
-    m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
-                              0.35f, 0.03f,
-                              2.7f, 0, FONT_ALIGN_CENTER, 0, 0);
+    m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
+                                2.7f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The button actions; the first is always PAUSE_ACTION_RESUME. CanSkipAll is asked whether
     // docked or not.
@@ -156,8 +155,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         sprintf(name, "PauseButtonBox%d", index);
         Vector const boxPosition = {0.0f, rowY, -1.0f};
         Vector const boxExtents = {0.175f, 0.028f, 0.0f};
-        m_ButtonBox[index] = CreateWireButtonControl(name, nullptr, &boxPosition, &boxExtents, 0, 0, 0,
-                                                   0, 0);
+        m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
+                                                     &boxExtents, NO_TOOL_TIP, NO_COMMAND,
+                                                     WIRE_EDGE_DEFAULT);
         // The last box flushes the line batchers after its Draw (no null test).
         if (index == count - 1)
         {
@@ -170,9 +170,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         float const textY = (float)((double)rowY +
                                                (double)0.005f);
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
-        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr,
-                                              0.27f, 0.03f,
-                                              1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
+        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
+                                                0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     for (int index = count; index < 5; ++index)

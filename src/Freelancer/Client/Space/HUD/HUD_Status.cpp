@@ -325,23 +325,24 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const backgroundPos = {0.3387f, -0.243f, -0.91f};
-    m_ViewPanel = CreateStaticControl("StatusBackground", "Interface\\hud\\HUD_shipinfo.cmp",
-                                    &backgroundPos, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                    &zero);
+    m_ViewPanel = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                      "StatusBackground", "Interface\\hud\\HUD_shipinfo.cmp",
+                                      &backgroundPos, nullptr, &zero, &zero);
 
     Vector const minimizedPos = {0.4101f, -0.37f, -1.0f};
-    m_MinimizedFrame = CreateStaticControl("StatusMinimizedFrame",
-                                         "Interface\\hud\\HUD_shipinfo_min.cmp", &minimizedPos,
-                                         nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_MinimizedFrame = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "StatusMinimizedFrame",
+        "Interface\\hud\\HUD_shipinfo_min.cmp", &minimizedPos, nullptr, &zero, &zero);
 
     HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
 
     // The open button sits at m_HomePosition.
     Vector const openHalf = {0.02f, 0.02f, 0.0f};
-    m_ToggleButton = CreateButtonControl("HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db",
-                                       nullptr, "ui_window_open", nullptr, &m_HomePosition,
-                                       nullptr, &openHalf, 0, 1, 0, 0, IDS_TIP_HUD_PLAYER_STATUS, 0, 0);
+    m_ToggleButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db", nullptr,
+        "ui_window_open", nullptr, &m_HomePosition, nullptr, &openHalf, IDS_TIP_HUD_PLAYER_STATUS,
+        NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
     // Ten rows. step = float(index * 0.018f). The number column is -0.199f - step; the name
@@ -355,22 +356,24 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         sprintf(controlName, "WeaponNumberText%d", index);
         float const step = (float)index * 0.018f;
         Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
-        m_WeaponNumberText[index] = CreateTextControl(controlName, "HudSmall", &numberPos, nullptr,
-                                                    0.02f, 0.016999999f, 1.0f,
-                                                    (unsigned)(0x515 + index), FONT_ALIGN_CENTER, 0, 1);
+        m_WeaponNumberText[index] = CreateTextControl(
+            controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f, 1.0f,
+            (unsigned)(0x515 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_WeaponNumberText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(controlName, "WeaponText%d", index);
         float const rowY = (float)(-0.199 - (double)step);
         Vector const textPos = {0.288f, rowY, 0.0f};
         m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
-                                              0.016999999f, 1.0f, 0, FONT_ALIGN_START, 0, 1);
+                                                0.016999999f, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_WeaponText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(controlName, "AmmoText%d", index);
         Vector const ammoPos = {0.458f, rowY, 0.0f};
-        m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f, 0.017f,
-                                            1.0f, IDS_ZERO, FONT_ALIGN_START, 0, 1);
+        m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
+                                              0.017f, 1.0f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
+                                              TEXT_ANCHOR_TOP_LEFT);
         m_AmmoText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         m_WeaponNumberText[index]->Hide();
@@ -384,55 +387,65 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     Vector const batteryHalf = {s_BatteryButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
 
     Vector const closePos = {0.383f, -0.307f, -0.5f};
-    m_CloseButton = CreateButtonControl("StatusCloseButton", "interface\\NeuroNet\\Inventory\\x.3db",
-                                      nullptr, "ui_select_item", nullptr, &closePos, nullptr,
-                                      &smallHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+    m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "StatusCloseButton",
+                                        "interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+                                        "ui_select_item", nullptr, &closePos, nullptr, &smallHalf,
+                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const repairPos = {0.341f, -0.371f, 0.0f};
     // An empty mesh path gives a button with no icon.
-    m_RepairButton = CreateButtonControl("HudRepairButton",
-                                       s_ShowNanobotIcon ? "interface\\hud\\HUD_repairactivate.3db" : "",
-                                       nullptr, "ui_item_select", nullptr, &repairPos, nullptr,
-                                       &repairHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
+    m_RepairButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "HudRepairButton",
+        s_ShowNanobotIcon ? "interface\\hud\\HUD_repairactivate.3db" : "", nullptr,
+        "ui_item_select", nullptr, &repairPos, nullptr, &repairHalf, IDS_TIP_START_NANOBOTS,
+        NO_TOOL_TIP, USER_REPAIR_HEALTH);
     Vector const repairCountPos = {0.347f, -0.359f, 0.0f};
     // A count text of no width shows nothing.
-    m_RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &repairCountPos, nullptr,
-                                        s_ShowNanobotCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, 1);
+    m_RepairCountText = CreateTextControl(
+        "RepairCountText", "HudSmall", &repairCountPos, nullptr, s_ShowNanobotCount ? 0.034f : 0.0f,
+        0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
     m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
                                  0x10);
 
     Vector const batteryPos = {0.397f, -0.371f, 0.0f};
-    m_UseBatteryButton = CreateButtonControl("UseBatteryButton",
-                                           s_ShowBatteryIcon ? "interface\\hud\\HUD_shieldgaugeicon.3db" : "",
-                                           nullptr, "ui_item_select", nullptr, &batteryPos, nullptr,
-                                           &batteryHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
+    m_UseBatteryButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "UseBatteryButton",
+        s_ShowBatteryIcon ? "interface\\hud\\HUD_shieldgaugeicon.3db" : "", nullptr,
+        "ui_item_select", nullptr, &batteryPos, nullptr, &batteryHalf, IDS_TIP_USE_SHIELD_BATTERY,
+        NO_TOOL_TIP, USER_REPAIR_SHIELD);
     Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
-    m_BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
-                                         s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, 0, FONT_ALIGN_CENTER, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
+    m_BatteryCountText = CreateTextControl(
+        "BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
+        s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER,
+        IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
     m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_COUNT_PLACEHOLDER),
                                   0x10);
 
     // The scroll bar, then the expanded controls hidden.
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
-    m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, 10, 0);
+    m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, 10,
+                                        WIN_VERTICAL);
     HideExpandedControls(true);
 
     // The special-mode captions, both hidden.
     Vector const specialPos = {-0.513f, -0.29f, 0.0f};
     m_SpecialModeText = CreateTextControl("SpecialModeText", "PageHeader", &specialPos, nullptr,
-                                        1.022f, 0.03f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 1);
+                                          1.022f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     Vector const cancelPos = {-0.513f, -0.321f, 0.0f};
-    m_SpecialModeTextCancel = CreateTextControl("SpecialModeTextCancel", "Normal", &cancelPos,
-                                              nullptr, 1.028f, 0.03f, 1.3f, 0, FONT_ALIGN_CENTER, 0, 1);
+    m_SpecialModeTextCancel = CreateTextControl(
+        "SpecialModeTextCancel", "Normal", &cancelPos, nullptr, 1.028f, 0.03f, 1.3f, NO_TEXT,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     m_SpecialModeText->HideAndDeactivate();
     m_SpecialModeTextCancel->HideAndDeactivate();
 
     RebuildWeaponList();
 
     Vector const lootPos = {0.21f, -0.37f, 0.0f};
-    m_LootButton = CreateButtonControl("LootButton", "interface\\HUD\\HUD_loot_bw.3db", nullptr,
-                                     "ui_select_item", nullptr, &lootPos, nullptr, &smallHalf, 0, 1,
-                                     0, 0, IDS_TIP_COLLECT_LOOT, 0, USER_COLLECT_LOOT);
+    m_LootButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LootButton",
+                                       "interface\\HUD\\HUD_loot_bw.3db", nullptr, "ui_select_item",
+                                       nullptr, &lootPos, nullptr, &smallHalf, IDS_TIP_COLLECT_LOOT,
+                                       NO_TOOL_TIP, USER_COLLECT_LOOT);
     m_LootButton->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);

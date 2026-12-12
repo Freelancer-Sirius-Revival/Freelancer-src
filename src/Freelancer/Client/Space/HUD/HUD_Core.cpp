@@ -235,34 +235,39 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const backgroundPos = {0.005f, -0.365f, -1.0f};
-    m_Background2 = CreateStaticControl("Background2", "Interface\\hud\\HUD_numberboxes.cmp",
-                                      &backgroundPos, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                      &zero);
+    m_Background2 = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                        "Background2", "Interface\\hud\\HUD_numberboxes.cmp",
+                                        &backgroundPos, nullptr, &zero, &zero);
 
     Vector const barHalf = {0.085f, 0.0055f, 0.0f};
 
     Vector const healthPos = {0.005f, -0.376f, -1.0f};
-    m_HealthBar = CreateStaticControl("HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
-                                    nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_HealthBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                      "HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
+                                      nullptr, &barHalf, &zero);
     m_HealthBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIP_HULL_HEALTH, 0);
 
     Vector const shieldPos = {0.005f, -0.366f, -1.0f};
-    m_ShieldBar = CreateStaticControl("ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db", &shieldPos,
-                                    nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_ShieldBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                      "ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db",
+                                      &shieldPos, nullptr, &barHalf, &zero);
     m_ShieldBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIELD_STATUS, 0);
 
     Vector const powerPos = {0.005f, -0.355f, -1.0f};
-    m_PowerBar = CreateStaticControl("PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
-                                   nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_PowerBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                     "PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
+                                     nullptr, &barHalf, &zero);
     m_PowerBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_AVAILABLE_POWER, 0);
 
     Vector const velocityPos = {0.108f, 0.008f, 0.0f};
-    m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f, 0.03f,
-                                     1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
+    m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f,
+                                       0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                       TEXT_ANCHOR_TOP_LEFT);
 
     Vector const thrustPos = {-0.16f, 0.008f, 0.0f};
-    m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f, 1.0f,
-                                   0, FONT_ALIGN_CENTER, 0, 1);
+    m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f,
+                                     1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_TOP_LEFT);
 
     HalfExtents = {0.1f, 0.02f, 0.0f};
     m_HitOffset = {0.005f, 0.0f, 0.0f};

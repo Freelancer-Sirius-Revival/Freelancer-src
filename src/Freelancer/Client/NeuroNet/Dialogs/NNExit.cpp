@@ -66,17 +66,19 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textFramePosition = {0.0f, 0.029999986f, -1.0f};
-    CreateStaticControl("ExitTextFrame", EXIT_TEXT_FRAME_MESH, &textFramePosition, nullptr, &zero,
-                        0, 0, 1, 0, 1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "ExitTextFrame", EXIT_TEXT_FRAME_MESH, &textFramePosition, nullptr, &zero, &zero);
 
     Vector textPosition = {0.0f, 0.033999994f, -1.0f};
-    m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr,
-                                 0.36f, 0.03f,
-                                 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
+    m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr, 0.36f, 0.03f,
+                                   1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_CENTER);
 
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
@@ -92,14 +94,15 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
         sprintf(name, "ExitButtonBox%d", index);
         Vector boxPosition = {row + BOX_OFFSET, -0.075f, -1.0f};
         Vector boxExtents = {0.089f, 0.021f, 0.0f};
-        m_ButtonBox[index] = CreateWireButtonControl(name, "ui_select_item", &boxPosition,
-                                                   &boxExtents, 0, 0, 0, 0, 0);
+        m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                     &boxPosition, &boxExtents, NO_TOOL_TIP,
+                                                     NO_COMMAND, WIRE_EDGE_DEFAULT);
 
         sprintf(name, "ExitButtonText%d", index);
         Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
-                                              0.27f, 0.03f,
-                                              1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                                0.27f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // No null test on the three captions.

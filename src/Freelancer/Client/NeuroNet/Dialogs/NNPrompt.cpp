@@ -74,12 +74,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     // (0, 0, -1.7), NN_Error's frame mesh and argument list.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl("PromptFrame", PROMPT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1,
-                        1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "PromptFrame", PROMPT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textOffset = {-0.35f, 0.12f, -1.0f};
-    m_PromptText = CreateRichTextWin("PromptText", 0.7f,
-                                   0.15f, &textOffset, true);
+    m_PromptText = CreateRichTextWin("PromptText", 0.7f, 0.15f, &textOffset,
+                                     RICH_TEXT_AUTO_SCROLLBAR);
 
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
         m_PromptEdit = static_cast<CRichTextEditWin*>(
@@ -132,30 +133,30 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
     {
         Vector okPosition = {0.0f, -0.065f, -1.0f};
-        m_PromptYes = CreateRichTextWireButtonControl(
-            "PromptOk", "ui_select_item", &okPosition, &buttonExtents, 0, 0, yesToolTip, IDS_OK, 0,
-            0);
+        m_PromptYes = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "PromptOk", "ui_select_item",
+                                                      &okPosition, &buttonExtents, yesToolTip,
+                                                      IDS_OK, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     else if (m_Mode == PROMPT_MODE_YES_NO || m_Mode == PROMPT_MODE_CHOICE)
     {
         Vector yesPosition = {-0.07f, -0.065f, -1.0f};
         unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : 0u;
         m_PromptYes = CreateRichTextWireButtonControl(
-            "PromptYes", "ui_select_item", &yesPosition, &buttonExtents, 0, 0, yesToolTip,
-            yesCaption, 0, 0);
+            WIRE_FLAGS_NONE, "PromptYes", "ui_select_item", &yesPosition, &buttonExtents,
+            yesToolTip, yesCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
         Vector noPosition = {0.07f, -0.065f, -1.0f};
         unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : 0u;
-        m_PromptNo = CreateRichTextWireButtonControl(
-            "PromptNo", "ui_select_item", &noPosition, &buttonExtents, 0, 0, noToolTip, noCaption,
-            0, 0);
+        m_PromptNo = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "PromptNo", "ui_select_item",
+                                                     &noPosition, &buttonExtents, noToolTip,
+                                                     noCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
     Vector exitPosition = {0.345f, 0.105f, -1.0f};
     Vector exitExtents = {0.02f, 0.02f, 0.0f};
-    m_PromptExit = CreateButtonControl("PromptExit", PROMPT_EXIT_MESH, nullptr, "ui_select_item",
-                                     nullptr, &exitPosition, nullptr, &exitExtents, 0, 0, 0, 0, 0,
-                                     0, 0);
+    m_PromptExit = CreateButtonControl(BUTTON_FLAGS_NONE, "PromptExit", PROMPT_EXIT_MESH, nullptr,
+                                       "ui_select_item", nullptr, &exitPosition, nullptr,
+                                       &exitExtents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
 
     DrawLayer = 0x6e;
     DrawSubLayer = 6;

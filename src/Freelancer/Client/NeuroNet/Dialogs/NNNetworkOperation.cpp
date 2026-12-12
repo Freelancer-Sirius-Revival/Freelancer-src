@@ -49,13 +49,14 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textPosition = {0.0f, 0.059f, -1.0f};
-    m_ExitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr,
-                                 0.36f, 0.03f,
-                                 1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, 0, 0);
+    m_ExitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr, 0.36f, 0.03f,
+                                   1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_CENTER);
 
     // The text's FontString goes multi-line (re-laid out). No null test on the text.
     FontString* const font = m_ExitText->GetFontString();

@@ -291,8 +291,9 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const framePos = {0.0f, 0.176f, -0.5f};
-    m_Frame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp", &framePos,
-                                nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_Frame = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                  "ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp",
+                                  &framePos, nullptr, &zero, &zero);
     m_FrameButtonCount = 9;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
@@ -305,25 +306,26 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         Vector const pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
                             BUTTON_HOME_OFFSETS[i][2]};
         HUDManeuver const& maneuver = m_Maneuvers.data()[i];
-        CWinControl* const button =
-            CreateButtonControl(buttonName, maneuver.Mesh.Data, nullptr, "ui_select_item", nullptr,
-                                &pos, nullptr, &buttonHalf, 0, 1, 0, 0, maneuver.ToolTipIDs, 0,
-                                maneuver.CommandID);
+        CWinControl* const button = CreateButtonControl(
+            BUTTON_FLAG_ACTION, buttonName, maneuver.Mesh.Data, nullptr, "ui_select_item", nullptr,
+            &pos, nullptr, &buttonHalf, maneuver.ToolTipIDs, NO_TOOL_TIP, maneuver.CommandID);
         m_Buttons[i] = button;
         button->SetHomeOffset(pos);
         button->Hide();
     }
 
     Vector const tabPos = {0.0f, 0.292f, -1.0f};
-    m_Tab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp", &tabPos,
-                              nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_Tab = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                "ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp",
+                                &tabPos, nullptr, &zero, &zero);
     m_Tab->Hide();
     WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
 
     Vector const cruisePos = {0.0f, 0.297f, 0.0f};
-    m_CruiseButton = CreateButtonControl("ManeuverCruiseButton", "interface\\HUD\\hud_mnvrwarp.3db",
-                                       nullptr, "ui_select_item", nullptr, &cruisePos, nullptr,
-                                       &buttonHalf, 0, 1, 0, 0, IDS_TIP_CRUISE, 0, USER_CRUISE);
+    m_CruiseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "ManeuverCruiseButton",
+                                         "interface\\HUD\\hud_mnvrwarp.3db", nullptr,
+                                         "ui_select_item", nullptr, &cruisePos, nullptr,
+                                         &buttonHalf, IDS_TIP_CRUISE, NO_TOOL_TIP, USER_CRUISE);
     m_CruiseButton->Hide();
 
     // Registered in this order.

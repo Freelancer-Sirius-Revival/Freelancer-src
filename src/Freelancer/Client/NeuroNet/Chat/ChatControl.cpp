@@ -303,9 +303,10 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.44f, 0.23f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_BtnCCClose = CreateButtonControl("BtnCCClose", "Interface\\NeuroNet\\Inventory\\X.3db",
-                                         nullptr, "ui_select_item", nullptr, &position, nullptr,
-                                         &half, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
+        m_BtnCCClose = CreateButtonControl(BUTTON_FLAGS_NONE, "BtnCCClose",
+                                           "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
+                                           "ui_select_item", nullptr, &position, nullptr, &half,
+                                           IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     }
 
     {
@@ -381,19 +382,22 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     // The three titles sit 0.03 above their panels.
     {
         Vector const attachOffset = {s_ChatBroadcastX, 0.03f + 0.215f, 0.0f};
-        m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, 0.03f, &attachOffset, false);
+        m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, 0.03f, &attachOffset,
+                                             RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_BroadcastTitleText);
         m_BroadcastTitle->AppendNode(ref);
     }
     {
         Vector const attachOffset = {-0.05f, 0.03f + s_ChatHistoryY, 0.0f};
-        m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, 0.03f, &attachOffset, false);
+        m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, 0.03f, &attachOffset,
+                                           RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_HistoryTitleText);
         m_HistoryTitle->AppendNode(ref);
     }
     {
         Vector const attachOffset = {s_ChatPrivateX, 0.03f + s_ChatPrivateY, 0.0f};
-        m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, 0.03f, &attachOffset, false);
+        m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, 0.03f, &attachOffset,
+                                           RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_PrivateTitleText);
         m_PrivateTitle->AppendNode(ref);
     }

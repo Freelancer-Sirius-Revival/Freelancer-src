@@ -161,22 +161,24 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.0f, -0.204f, 0.0f};
         Vector const half = {0.133f, 0.026f, 0.0f};
-        m_OkButton = CreateWireButtonControl("RepairOkButton", "ui_execute_transaction", &position,
-                                           &half, 0, 0, IDS_TIP_REPAIR_THE_SELECTED_ITEMS, 0, 0);
+        m_OkButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "RepairOkButton", "ui_execute_transaction", &position, &half,
+            IDS_TIP_REPAIR_THE_SELECTED_ITEMS, NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_OkButton->Hide();
     }
     {
         Vector const position = {0.0f, -0.216f, 0.0f};
-        m_RepairText = CreateTextControl("RepairText", "ButtonText", &position, nullptr, 0.265f, 0.06f,
-                                       1.5f, IDS_REPAIR, FONT_ALIGN_CENTER, 0, 0);
+        m_RepairText = CreateTextControl("RepairText", "ButtonText", &position, nullptr, 0.265f,
+                                         0.06f, 1.5f, IDS_REPAIR, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_CENTER);
         m_RepairText->Hide();
     }
     {
         Vector const position = {0.22f, 0.231f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CancelButton = CreateButtonControl("RepairCancelButton", CLOSE_MESH, nullptr, SELECT_SOUND,
-                                           nullptr, &position, nullptr, &half, 0, 0, 0, 0, IDS_DIALOG_CANCEL, 0,
-                                           0);
+        m_CancelButton = CreateButtonControl(BUTTON_FLAGS_NONE, "RepairCancelButton", CLOSE_MESH,
+                                             nullptr, SELECT_SOUND, nullptr, &position, nullptr,
+                                             &half, IDS_DIALOG_CANCEL, NO_TOOL_TIP, NO_COMMAND);
     }
 
     // Nine rows, 0.0282 apart, all in float (the item-name row's 0.141 is a double holding
@@ -193,28 +195,33 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         sprintf(name, "RepairCheckBox%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxes[index] = CreateToggleButtonControl(name, CHECK_MESH, BLACK_BOX_MESH,
-                                                          SELECT_SOUND, nullptr, &position, nullptr,
-                                                          &smallObject, 0, 0, 1, 0, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR, 0);
+            m_CheckBoxes[index] = CreateToggleButtonControl(
+                BUTTON_FLAG_NO_COLOR_CHANGE, name, CHECK_MESH, BLACK_BOX_MESH, SELECT_SOUND,
+                nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
+                NO_TOOL_TIP);
         }
         sprintf(name, "RepairCheckBoxFrame%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxFrames[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &smallObject, 0, 0,
-                                                            0, 0, 0);
+            m_CheckBoxFrames[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                              &position, &smallObject, NO_TOOL_TIP,
+                                                              NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairIconFrames%d", index);
         {
             Vector const position = {-0.176f, rowY, 0.0f};
-            m_IconFrames[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &smallObject, 0, 0, 0,
-                                                        0, 0);
+            m_IconFrames[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                          &position, &smallObject, NO_TOOL_TIP,
+                                                          NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairSmallIcons%d", index);
         {
             Vector const position = {-0.176f, rowY, -1.1f};
             Vector const zero = {0.0f, 0.0f, 0.0f};
-            m_SmallIcons[index] = CreateStaticControl(name, BLACK_BOX_MESH, &position, nullptr, &smallObject, 0,
-                                                    0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &zero);
+            m_SmallIcons[index] = CreateStaticControl(
+                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
+                STATIC_FLAG_NO_CLEAR_RENDER,
+                name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
             // Not pickable.
             m_SmallIcons[index]->Flags &= ~WIN3D_PICKABLE;
         }
@@ -222,67 +229,74 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {0.02f, rowY, 0.0f};
             Vector const half = {0.171f, 0.014f, 0.0f};
-            m_TextAreas[index] = CreateWireButtonControl(name, SELECT_SOUND, &position, &half, 0, 0, 0, 0,
-                                                       0);
+            m_TextAreas[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                         &position, &half, NO_TOOL_TIP, NO_COMMAND,
+                                                         WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairItemName%d", index);
         {
             Vector const position = {-0.01f, rowY, 0.0f};
-            m_ItemNames[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f, 0.03f,
-                                                 1.2f, IDS_NEURAL_NET, FONT_ALIGN_START, 0, 0);
+            m_ItemNames[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
+                                                   0.03f, 1.2f, IDS_NEURAL_NET, FONT_ALIGN_START,
+                                                   NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemPrice%d", index);
         {
             Vector const position = {0.136f, rowY, 0.0f};
-            m_ItemPrices[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f, 0.03f,
-                                                  1.2f, IDS_CHANGE_VIEW, FONT_ALIGN_END, 0, 0);
+            m_ItemPrices[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
+                                                    0.03f, 1.2f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
+                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemDamage%d", index);
         {
             Vector const position = {-0.176f, damageY, 0.001f};
             Vector const half = {0.014f, 0.002f, 0.0f};
-            m_ItemDamages[index] = CreateCargoBarControl(name, "", &position, nullptr, &half, 1, IDS_TIP_ITEM_HEALTH,
-                                                       g_NNPaletteGreen,
-                                                       g_NNPaletteGreen);
+            m_ItemDamages[index] = CreateCargoBarControl(name, "", &position, nullptr, &half,
+                                                         WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
+                                                         g_NNPaletteGreen, g_NNPaletteGreen);
             m_ItemDamages[index]->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
         }
     }
 
     {
         Vector const position = {0.19f, 0.14f, -1.0f};
-        m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, 9, 0);
+        m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, 9, WIN_VERTICAL);
     }
     {
         Vector const position = {0.01f, 0.233f, 0.0f};
-        CreateTextControl("RepairList", "PageHeader", &position, nullptr, 0.483f, 0.03f, 1.7f, IDS_DAMAGED_ITEMS,
-                          FONT_ALIGN_CENTER, 0, 0);
+        CreateTextControl("RepairList", "PageHeader", &position, nullptr, 0.483f, 0.03f, 1.7f,
+                          IDS_DAMAGED_ITEMS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {-0.215f, -0.13f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_ToggleChecks = CreateButtonControl("RepairToggleChecks", CHECK_TOGGLE_MESH, nullptr,
-                                           SELECT_SOUND, nullptr, &position, nullptr, &half, 0, 0, 0,
-                                           0, IDS_TIP_TOGGLE_ALL_REPAIR_SELECTIONS, 0, 0);
+        m_ToggleChecks = CreateButtonControl(
+            BUTTON_FLAGS_NONE, "RepairToggleChecks", CHECK_TOGGLE_MESH, nullptr, SELECT_SOUND,
+            nullptr, &position, nullptr, &half, IDS_TIP_TOGGLE_ALL_REPAIR_SELECTIONS, NO_TOOL_TIP,
+            NO_COMMAND);
     }
     {
         Vector const position = {0.005f, 0.192f, 0.0f};
-        m_PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &position, nullptr, 0.488f, 0.03f,
-                                       1.4f, 0, FONT_ALIGN_CENTER, 0, 0);
+        m_PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &position, nullptr, 0.488f,
+                                         0.03f, 1.4f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {-0.067f, -0.13f, 0.0f};
         CreateTextControl("RepairTotalCostText", "Normal", &position, nullptr, 0.15f, 0.03f, 1.2f,
-                          IDS_TOTAL_COST, FONT_ALIGN_START, 0, 0);
+                          IDS_TOTAL_COST, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {0.12f, -0.13f, 0.0f};
-        m_TotalCost = CreateTextControl("RepairTotalCost", "Normal", &position, nullptr, 0.15f, 0.03f,
-                                      1.2f, 0, FONT_ALIGN_END, 0, 0);
+        m_TotalCost = CreateTextControl("RepairTotalCost", "Normal", &position, nullptr, 0.15f,
+                                        0.03f, 1.2f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {0.005f, -0.195f, 0.0f};
-        m_NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &position, nullptr, 0.488f,
-                                          0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR, FONT_ALIGN_CENTER, 0, 0);
+        m_NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &position, nullptr,
+                                            0.488f, 0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR,
+                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_NotEnoughCash->Hide();
     }
 

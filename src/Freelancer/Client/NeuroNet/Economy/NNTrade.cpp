@@ -375,36 +375,43 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     FormatTradeWidgetName("TitleFrame");
-    m_TitleFrame = CreateStaticControl(g_TradeWidgetName, TITLE_BOX_MESH, &zero, "hp_title_frame", &zero,
-                                     1, 1, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
+    m_TitleFrame = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, TITLE_BOX_MESH, &zero, "hp_title_frame", &zero, &zero);
     m_TitleFrame->Hide();
 
     FormatTradeWidgetName("TitleArrow");
-    m_TitleArrow = CreateStaticControl(g_TradeWidgetName, TITLE_ARROW_MESH, &zero, "hp_title_arrow",
-                                     &zero, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_TitleArrow = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, TITLE_ARROW_MESH, &zero, "hp_title_arrow", &zero, &zero);
 
     FormatTradeWidgetName("TitleText");
     m_TitleText = CreateTextControl(g_TradeWidgetName, "PageHeader", &zero, "hp_title_text", 0.172f,
-                                  0.051f, 2.0f, IDS_TRADE, FONT_ALIGN_CENTER, 0, 0);
+                                    0.051f, 2.0f, IDS_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                    TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("PlayerName");
     m_PlayerName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_player_name",
-                                   0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                     0.415f, 0.039f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
     FormatTradeWidgetName("TargetName");
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
-                                   0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                     0.415f, 0.039f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
     m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0);
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(TARGET_NAME_PLACEHOLDER), 0);
 
     // The two "accepted" texts start as red "not accepted" (ids 0x75a).
     FormatTradeWidgetName("PlayerAcceptedText");
     m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
-                                           "hp_player_accepted", 0.415f, 0.029f, 1.5f, 0,
-                                           FONT_ALIGN_CENTER, 0, 0);
+                                             "hp_player_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
+                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     FormatTradeWidgetName("TargetAcceptedText");
     m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
-                                           "hp_target_accepted", 0.415f, 0.029f, 1.5f, 0,
-                                           FONT_ALIGN_CENTER, 0, 0);
+                                             "hp_target_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
+                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
     m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
@@ -412,44 +419,50 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     // The player's full cargo bar, its half extents from the mesh.
     FormatTradeWidgetName("PlayerCargoBarFull");
-    m_PlayerCargoFull = CreateStaticControl(g_TradeWidgetName, CARGO_FULL_MESH, &zero,
-                                          "hp_player_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
-                                          0, 0, 0, &zero);
+    m_PlayerCargoFull = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, CARGO_FULL_MESH, &zero, "hp_player_cargo_capacity", &zero, &zero);
     m_PlayerCargoFull->HalfExtentsFromMesh();
     SetCargoBarColours(m_PlayerCargoFull);
 
     // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
-    m_PlayerCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
-                                        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
+    m_PlayerCargoText = CreateTextControl(
+        g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
+        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f, 0x755,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
-    m_PlayerCargoEmpty = CreateStaticControl(g_TradeWidgetName, CARGO_EMPTY_MESH, &zero,
-                                           "hp_player_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
-                                           0, 0, 0, &zero);
+    m_PlayerCargoEmpty = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_player_cargo_capacity", &zero, &zero);
     m_PlayerCargoFull->Hide();
 
     // The other player's full bar with the same colours, hidden.
     FormatTradeWidgetName("TargetCargoBarFull");
-    m_TargetCargoFull = CreateStaticControl(g_TradeWidgetName, CARGO_FULL_MESH, &zero,
-                                          "hp_target_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
-                                          0, 0, 0, &zero);
+    m_TargetCargoFull = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, CARGO_FULL_MESH, &zero, "hp_target_cargo_capacity", &zero, &zero);
     m_TargetCargoFull->HalfExtentsFromMesh();
     SetCargoBarColours(m_TargetCargoFull);
     m_TargetCargoFull->Hide();
 
     // Its caption (the hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
-    m_TargetCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
-                                        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
+    m_TargetCargoText = CreateTextControl(
+        g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
+        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f, 1.25f, 0x755,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
-    m_TargetCargoEmpty = CreateStaticControl(g_TradeWidgetName, CARGO_EMPTY_MESH, &zero,
-                                           "hp_target_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
-                                           0, 0, 0, &zero);
+    m_TargetCargoEmpty = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_target_cargo_capacity", &zero, &zero);
 
     // The quantity panel's item row, 0.015 right and 0.032 down of the centre list's hardpoint.
     Transform centre;
@@ -464,12 +477,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     FormatTradeWidgetName("QuantTitTxt");
     m_QuantityTitle = CreateTextControl(g_TradeWidgetName, "ItemName", &zero, "hp_quantity_title",
-                                      0.415f, 0.051f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                        0.415f, 0.051f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("QuantFrame");
-    m_QuantityFrame = CreateStaticControl(g_TradeWidgetName, QUANTITY_BOX_MESH, &zero,
-                                        "hp_quantity_number_frame", &zero, 1, 1, 1, 0, 0, 0, 1, 0,
-                                        0, 0, &zero);
+    m_QuantityFrame = CreateStaticControl(
+        STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER |
+        STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, QUANTITY_BOX_MESH, &zero, "hp_quantity_number_frame", &zero, &zero);
     m_QuantityFrame->HalfExtentsFromMesh();
 
     // The number, 0.01 up, as wide as the box and as high as its half height.
@@ -477,18 +492,20 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("QuantText");
     m_QuantityText = CreateTextControl(
         g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
-        m_QuantityFrame->HalfExtents.x + m_QuantityFrame->HalfExtents.x, m_QuantityFrame->HalfExtents.y,
-        1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
+        m_QuantityFrame->HalfExtents.x + m_QuantityFrame->HalfExtents.x,
+        m_QuantityFrame->HalfExtents.y, 1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+        TEXT_ANCHOR_CENTER);
     SetQuantity(0);
 
     FormatTradeWidgetName("QuantAccept");
-    m_QuantityAccept = CreateButtonControl(g_TradeWidgetName, EXECUTE_MESH, EXECUTE_MESH, nullptr,
-                                         nullptr, &zero, "hp_center_add_accept", &zero, 0, 0, 0, 1,
-                                         0, 0, 0);
+    m_QuantityAccept = CreateButtonControl(
+        BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, EXECUTE_MESH, EXECUTE_MESH, nullptr, nullptr,
+        &zero, "hp_center_add_accept", &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_QuantityAccept->HalfExtentsFromMesh();
     FormatTradeWidgetName("QuantReject");
-    m_QuantityReject = CreateButtonControl(g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr, nullptr,
-                                         &zero, "hp_center_add_cancel", &zero, 0, 0, 0, 1, 0, 0, 0);
+    m_QuantityReject = CreateButtonControl(
+        BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr, nullptr, &zero,
+        "hp_center_add_cancel", &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_QuantityReject->HalfExtentsFromMesh();
 
     // The quantity bar [0, 100], page 1.
@@ -503,29 +520,32 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     // The "accept trade" box and its caption filling it.
     FormatTradeWidgetName("AcceptTradeFrame");
-    m_AcceptTradeFrame = CreateButtonControl(g_TradeWidgetName, ACCEPT_TRADE_MESH, ACCEPT_TRADE_MESH,
-                                           nullptr, nullptr, &zero, "hp_center_trade_accept", &zero,
-                                           1, 0, 0, 1, 0, 0, 0);
+    m_AcceptTradeFrame = CreateButtonControl(
+        BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, ACCEPT_TRADE_MESH,
+        ACCEPT_TRADE_MESH, nullptr, nullptr, &zero, "hp_center_trade_accept", &zero, NO_TOOL_TIP,
+        NO_TOOL_TIP, NO_COMMAND);
     m_AcceptTradeFrame->HalfExtentsFromMesh();
     FormatTradeWidgetName("AcceptTradeText");
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
         m_AcceptTradeFrame->HalfExtents.x + m_AcceptTradeFrame->HalfExtents.x,
-        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
+        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (view flag 0x80
     // cleared), the item's name and a RichTextWin for the info text.
     Vector const cardFrameAt = {0.002f, -0.007f, 0.0f};
     FormatTradeWidgetName("PICFrame");
-    m_PlayerCardFrame = CreateStaticControl(g_TradeWidgetName, INFO_FRAME_MESH, &cardFrameAt,
-                                          "hp_player_infocard_center", &zero, 0, 1, 1, 0, 0, 0, 1,
-                                          0, 0, 0, &zero);
+    m_PlayerCardFrame = CreateStaticControl(
+        STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, INFO_FRAME_MESH, &cardFrameAt, "hp_player_infocard_center", &zero,
+        &zero);
     m_PlayerCardFrame->Hide();
 
     FormatTradeWidgetName("PICClose");
-    m_PlayerCardClose = CreateButtonControl(g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr,
-                                          nullptr, &zero, "hp_player_infocard_close", &zero, 0, 0, 0,
-                                          1, 0, 0, 0);
+    m_PlayerCardClose = CreateButtonControl(
+        BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr, nullptr, &zero,
+        "hp_player_infocard_close", &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_PlayerCardClose->HalfExtentsFromMesh();
     m_PlayerCardClose->Hide();
 
@@ -542,9 +562,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     Vector const playerTitleAt = {0.095f, 0.0125f, 0.0f};
     FormatTradeWidgetName("PICTitle");
-    m_PlayerCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &playerTitleAt,
-                                        "hp_player_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, FONT_ALIGN_START,
-                                        0, 0);
+    m_PlayerCardTitle = CreateTextControl(
+        g_TradeWidgetName, "SubHeader", &playerTitleAt, "hp_player_infocard_itemname", 0.255f,
+        0.01f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_PlayerCardTitle->Hide();
     m_PlayerCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
 
@@ -559,16 +579,17 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     // The other player's info card, the same, a little further right.
     Vector const targetFrameAt = {0.01f, -0.007f, 0.0f};
     FormatTradeWidgetName("TICFrame");
-    m_TargetCardFrame = CreateStaticControl(g_TradeWidgetName, INFO_FRAME_MESH, &targetFrameAt,
-                                          "hp_target_infocard_center", &zero, 0, 1, 1, 0, 0, 0, 1,
-                                          0, 0, 0, &zero);
+    m_TargetCardFrame = CreateStaticControl(
+        STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, INFO_FRAME_MESH, &targetFrameAt, "hp_target_infocard_center", &zero,
+        &zero);
     m_TargetCardFrame->Hide();
 
     Vector const targetCloseAt = {0.01f, 0.0f, 0.0f};
     FormatTradeWidgetName("TICClose");
-    m_TargetCardClose = CreateButtonControl(g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr,
-                                          nullptr, &targetCloseAt, "hp_target_infocard_close", &zero,
-                                          0, 0, 0, 1, 0, 0, 0);
+    m_TargetCardClose = CreateButtonControl(
+        BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr, nullptr,
+        &targetCloseAt, "hp_target_infocard_close", &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_TargetCardClose->HalfExtentsFromMesh();
     m_TargetCardClose->Hide();
 
@@ -582,9 +603,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     Vector const targetTitleAt = {0.105f, 0.0125f, 0.0f};
     FormatTradeWidgetName("TICTitle");
-    m_TargetCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &targetTitleAt,
-                                        "hp_target_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, FONT_ALIGN_START,
-                                        0, 0);
+    m_TargetCardTitle = CreateTextControl(
+        g_TradeWidgetName, "SubHeader", &targetTitleAt, "hp_target_infocard_itemname", 0.255f,
+        0.01f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_TargetCardTitle->Hide();
     m_TargetCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
 
@@ -597,8 +618,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetCardInfo->HideAndDeactivate();
 
     FormatTradeWidgetName("TradeClose");
-    m_TradeClose = CreateButtonControl(g_TradeWidgetName, CLOSE_MESH, CLOSE_MESH, nullptr, nullptr,
-                                     &zero, "hp_tradecancel", &zero, 0, 0, 0, 1, 0, 0, 0);
+    m_TradeClose = CreateButtonControl(BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, CLOSE_MESH,
+                                       CLOSE_MESH, nullptr, nullptr, &zero, "hp_tradecancel", &zero,
+                                       NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_TradeClose->HalfExtentsFromMesh();
 
     // The three lists; the player's is filled at once.

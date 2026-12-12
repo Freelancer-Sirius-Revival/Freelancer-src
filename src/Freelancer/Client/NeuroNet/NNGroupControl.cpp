@@ -230,7 +230,8 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         Vector const position = {-0.11f, -0.03f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
         m_BtnAccept = CreateRichTextWireButtonControl(
-            "BtnAccept", "ui_select_item", &position, &half, 0, 0, IDS_TIP_GROUP_OFFER_ACCEPT, 0, 0, 0);
+            WIRE_FLAGS_NONE, "BtnAccept", "ui_select_item", &position, &half,
+            IDS_TIP_GROUP_OFFER_ACCEPT, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_ACCEPT]);
         (*m_BtnAccept->GetTextWinRef())->AppendNode(ref);
     }
@@ -239,7 +240,8 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         Vector const position = {0.12f, -0.03f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
         m_BtnDecline = CreateRichTextWireButtonControl(
-            "BtnDecline", "ui_select_item", &position, &half, 0, 0, IDS_TIP_GROUP_OFFER_DECLINE, 0, 0, 0);
+            WIRE_FLAGS_NONE, "BtnDecline", "ui_select_item", &position, &half,
+            IDS_TIP_GROUP_OFFER_DECLINE, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
         (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
     }
@@ -247,9 +249,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {s_GroupBtnLeaveX, -0.1f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
-        CRichTextWireButtonControl* const leave =
-            CreateRichTextWireButtonControl(
-                "BtnLeave", "ui_select_item", &position, &half, 0, 0, IDS_TIP_LEAVE_YOUR_CURRENT_GROUP, 0, 0, 0);
+        CRichTextWireButtonControl* const leave = CreateRichTextWireButtonControl(
+            WIRE_FLAGS_NONE, "BtnLeave", "ui_select_item", &position, &half,
+            IDS_TIP_LEAVE_YOUR_CURRENT_GROUP, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_BtnLeave = leave;
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_LEAVE_GROUP]);
         (*leave->GetTextWinRef())->AppendNode(ref);
@@ -257,14 +259,16 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.23f, 0.23f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_BtnClose = CreateButtonControl("BtnClose", "Interface\\NeuroNet\\Inventory\\X.3db",
-                                       nullptr, "ui_select_item", nullptr, &position, nullptr,
-                                       &half, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
+        m_BtnClose = CreateButtonControl(BUTTON_FLAGS_NONE, "BtnClose",
+                                         "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
+                                         "ui_select_item", nullptr, &position, nullptr, &half,
+                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     }
     // m_AttentionTitle, 0.46 x 0.035 at {-0.23, 0.035 + 0.2, 0}.
     {
         Vector const attachOffset = {-0.23f, 0.035f + 0.2f, 0.0f};
-        m_AttentionTitle = CreateRichTextWin("AttentionTitle", 0.46f, 0.035f, &attachOffset, false);
+        m_AttentionTitle = CreateRichTextWin("AttentionTitle", 0.46f, 0.035f, &attachOffset,
+                                             RICH_TEXT_NO_AUTO_SCROLLBAR);
         CStyleNode style1(TEXT_STYLE_BODY);
         m_AttentionTitle->AppendNode(style1);
         CStyleNode style2(TEXT_STYLE_SCREEN_TITLE);

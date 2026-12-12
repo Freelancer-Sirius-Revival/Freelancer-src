@@ -178,8 +178,8 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
         zero = {0.0f, 0.0f, 0.0f};
         FormatTradeWidgetName("InfoCard");
         InfoCard = parent->CreateButtonControl(
-            g_TradeWidgetName, QUESTION_MESH, QUESTION_MESH, nullptr, nullptr, &at, nullptr, &zero,
-            0, 0, 0, 1, 0, 0, 0);
+            BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, QUESTION_MESH, QUESTION_MESH, nullptr,
+            nullptr, &at, nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
         InfoCard->SetOwnerData(this);
         InfoCard->HalfExtentsFromMesh();
         InfoCard->HitPriority = 1000;
@@ -192,9 +192,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
 
     zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("InfoFrame");
-    InfoFrame = parent->CreateButtonControl(
-        g_TradeWidgetName, ITEM_INFO_MESH, ITEM_INFO_MESH, nullptr, nullptr, &base, nullptr, &zero, 1,
-        0, 0, 1, 0, 0, 0);
+    InfoFrame = parent->CreateButtonControl(BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE,
+                                            g_TradeWidgetName, ITEM_INFO_MESH, ITEM_INFO_MESH,
+                                            nullptr, nullptr, &base, nullptr, &zero, NO_TOOL_TIP,
+                                            NO_TOOL_TIP, NO_COMMAND);
     InfoFrame->SetOwnerData(this);
     InfoFrame->HalfExtentsFromMesh();
 
@@ -204,9 +205,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     at.z = base.z;
     zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconFrame");
-    IconFrame = parent->CreateButtonControl(
-        g_TradeWidgetName, ITEM_VIEW_MESH, ITEM_VIEW_MESH, nullptr, nullptr, &at, nullptr, &zero, 1,
-        0, 0, 1, 0, 0, 0);
+    IconFrame = parent->CreateButtonControl(BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE,
+                                            g_TradeWidgetName, ITEM_VIEW_MESH, ITEM_VIEW_MESH,
+                                            nullptr, nullptr, &at, nullptr, &zero, NO_TOOL_TIP,
+                                            NO_TOOL_TIP, NO_COMMAND);
     IconFrame->SetOwnerData(this);
     IconFrame->SetGlow(1);
     IconFrame->HalfExtentsFromMesh();
@@ -219,8 +221,9 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     zero = {0.0f, 0.0f, 0.0f};
     at = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconMesh");
-    IconMesh = parent->CreateStaticControl(g_TradeWidgetName, ITEM_VIEW_MESH, &iconAt, nullptr, &at, 0,
-                                           0, 0, 1, 0, 1, 1, 100, 0, 0, &zero);
+    IconMesh = parent->CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+        g_TradeWidgetName, ITEM_VIEW_MESH, &iconAt, nullptr, &at, &zero, 100);
     IconMesh->SetUserData(PointerField(IconMesh));
     IconMesh->SetOwnerData(this);
     IconMesh->HalfExtentsFromMesh();
@@ -231,14 +234,16 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemName");
     ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
-                                         0.066f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
+                                         0.066f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_CENTER);
 
     iconAt.x = base.x + 0.03f;
     iconAt.y = base.y - 0.01f;
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemCount");
     ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
-                                          0.025f, 1.5f, 0, FONT_ALIGN_END, 0, 0);
+                                          0.025f, 1.5f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                          TEXT_ANCHOR_CENTER);
 
     // The health bar straight from the factory (no Init, no null test).
     FormatTradeWidgetName("CargoBar");

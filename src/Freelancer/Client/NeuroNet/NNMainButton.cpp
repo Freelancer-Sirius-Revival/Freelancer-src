@@ -131,16 +131,17 @@ namespace
         Vector const halfExtents = {0.018f, 0.018f, 0.0f};
 
         CWinControl* const button =
-            bar->CreateButtonControl(name, meshPath, nullptr, "ui_select_item", nullptr, &position,
-                                     nullptr, &halfExtents, 0, 0, 0, 0, 0, 0, 0);
+            bar->CreateButtonControl(BUTTON_FLAGS_NONE, name, meshPath, nullptr, "ui_select_item",
+                                     nullptr, &position, nullptr, &halfExtents, NO_TOOL_TIP,
+                                     NO_TOOL_TIP, NO_COMMAND);
         *outButton = button;
         button->SetHomeOffset(position);
         button->HideAndDeactivate();
 
         CWinControl* const root =
-            bar->CreateButtonControl(rootName, meshPath, nullptr, "ui_select_item", nullptr,
-                                     &position, nullptr, &halfExtents, 0, 0, 0, 0, toolTipIDs, 0,
-                                     commandID);
+            bar->CreateButtonControl(BUTTON_FLAGS_NONE, rootName, meshPath, nullptr,
+                                     "ui_select_item", nullptr, &position, nullptr, &halfExtents,
+                                     toolTipIDs, NO_TOOL_TIP, commandID);
         *outRoot = root;
         root->SetProperty(BUTTON_PROP_SPIN, 1, 0);
     }
@@ -189,17 +190,17 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.403f, 0.366f,
                                  -1.0f};
-        m_Background = CreateStaticControl("NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
-                                         &position, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                         &zero338);
+        m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                           "NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
+                                           &position, nullptr, &zero, &zero338);
     }
     else
     {
         Vector const position = {0.362f, 0.366f,
                                  -1.0f};
-        m_Background = CreateStaticControl("NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
-                                         &position, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                         &zero338);
+        m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                           "NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
+                                           &position, nullptr, &zero, &zero338);
     }
 
     // The five common pairs: y 0.459, z -1.25, half size 0.018.
@@ -754,14 +755,16 @@ void CNNMainButton::MakeScaledBackground(float scale)
     {
         Vector const position = {0.0f, -0.086f, -1.288f};
         m_ScaledBackground = CreateStaticControl(
-            "ScaledBackground", "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp",
-            &position, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
+            "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp", &position, nullptr,
+            &halfExtents, &zero338);
     }
     else
     {
-        m_ScaledBackground = CreateStaticControl("ScaledBackground", SCALED_BACKGROUND_MESHES[slot],
-                                               &m_BackgroundPosition[slot], nullptr, &halfExtents, 0,
-                                               0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
+        m_ScaledBackground = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
+            SCALED_BACKGROUND_MESHES[slot], &m_BackgroundPosition[slot], nullptr, &halfExtents,
+            &zero338);
     }
 
     // The rotation becomes identity scaled by scale, the translation is kept. No null or -1

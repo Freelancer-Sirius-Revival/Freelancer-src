@@ -60,8 +60,9 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
-    m_Frame = CreateStaticControl("Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr,
-                                &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+    m_Frame = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     float const ROW_OFFSET_Y = 0.05f;
     float const TEXT_OFFSET_X = 0.025f;
@@ -69,9 +70,9 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     float const NO_OFFSET_X = 0.13f;
 
     Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
-    m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr,
-                             0.4f, 0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0,
-                             0);
+    m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr, 0.4f,
+                               0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                               TEXT_ANCHOR_CENTER);
 
     // The text's FontString goes multi-line (re-laid out) unless it already is. No null test
     // on the text.
@@ -81,20 +82,20 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
     Vector const buttonExtents = {0.09f, 0.021f, 0.0f};
     Vector const yesPosition = {base[0] - YES_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
-    m_YesBox = CreateWireButtonControl("Confirm_delBtnYes", nullptr, &yesPosition, &buttonExtents, 0,
-                                     0, 0, 0, 0);
+    m_YesBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnYes", nullptr, &yesPosition,
+                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     Vector const noPosition = {base[0] + NO_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
-    m_NoBox = CreateWireButtonControl("Confirm_delBtnNo", nullptr, &noPosition, &buttonExtents, 0, 0,
-                                    0, 0, 0);
+    m_NoBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnNo", nullptr, &noPosition,
+                                      &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     // The captions on the boxes' positions.
     m_YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
-                                0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER,
-                                0, 0);
-    m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr,
-                               0.27f, 0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, 0,
-                               0);
+                                  0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                  TEXT_ANCHOR_CENTER);
+    m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr, 0.27f,
+                                 0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                 TEXT_ANCHOR_CENTER);
 
     DrawLayer = 0x6e;
     DrawSubLayer = 7;

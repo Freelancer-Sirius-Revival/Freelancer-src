@@ -66,52 +66,57 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     (void)newParent;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    CreateStaticControl("OfferDialogBackground", OFFER_DIALOG_BACKGROUND_MESH, &zero, nullptr,
-                        &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                        "OfferDialogBackground", OFFER_DIALOG_BACKGROUND_MESH, &zero, nullptr,
+                        &zero, &zero);
 
     Vector const titlePosition = {-0.418f, 0.253f, 0.0f};
-    m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr,
-                              0.839f, 0.06f,
-                              1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, 0, 1);
+    m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr, 0.839f,
+                                0.06f, 1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER,
+                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const textOffset = {-0.4f, 0.181f, 0.0f};
-    m_OfferText = CreateRichTextWin("OfferDialogOfferText", 0.785f,
-                                  0.34f, &textOffset, true);
+    m_OfferText = CreateRichTextWin("OfferDialogOfferText", 0.785f, 0.34f, &textOffset,
+                                    RICH_TEXT_AUTO_SCROLLBAR);
 
     Vector const buttonExtents = {0.09f, 0.026f, 0.0f};
     Vector const acceptPosition = {-0.142f, -0.21f, 0.0f};
-    m_AcceptButton = CreateWireButtonControl("OfferDialogAcceptButton", OFFER_DIALOG_SELECT_SOUND,
-                                           &acceptPosition, &buttonExtents, 0, 0, IDS_TIP_OFFER_ACCEPT, 0, 0);
+    m_AcceptButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "OfferDialogAcceptButton", OFFER_DIALOG_SELECT_SOUND, &acceptPosition,
+        &buttonExtents, IDS_TIP_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     Vector const closePosition = {0.397f, 0.231f, 0.0f};
     Vector const closeExtents = {0.018f, 0.018f, 0.0f};
-    m_CloseButton = CreateButtonControl("OfferDialogCloseButton", OFFER_DIALOG_CLOSE_MESH, nullptr,
-                                      OFFER_DIALOG_SELECT_SOUND, nullptr, &closePosition, nullptr,
-                                      &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
+    m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "OfferDialogCloseButton",
+                                        OFFER_DIALOG_CLOSE_MESH, nullptr, OFFER_DIALOG_SELECT_SOUND,
+                                        nullptr, &closePosition, nullptr, &closeExtents,
+                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const declinePosition = {0.13f, -0.21f, 0.0f};
-    m_DeclineButton = CreateWireButtonControl("OfferDialogDeclineButton", OFFER_DIALOG_SELECT_SOUND,
-                                            &declinePosition, &buttonExtents, 0, 0, IDS_TIP_OFFER_DECLINE, 0, 0);
+    m_DeclineButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "OfferDialogDeclineButton", OFFER_DIALOG_SELECT_SOUND, &declinePosition,
+        &buttonExtents, IDS_TIP_OFFER_DECLINE, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     Vector const acceptTextPosition = {-0.23f, -0.188f, 0.0f};
     m_AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &acceptTextPosition,
-                                   nullptr, 0.172f, 0.06f,
-                                   1.5f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0, 1);
+                                     nullptr, 0.172f, 0.06f, 1.5f, IDS_ACCEPT, FONT_ALIGN_CENTER,
+                                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const declineTextPosition = {0.041f, -0.188f,
                                         0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
-                                    nullptr, 0.177f, 0.06f,
-                                    1.5f, IDS_DECLINE, FONT_ALIGN_CENTER, 0, 1);
+                                      nullptr, 0.177f, 0.06f, 1.5f, IDS_DECLINE, FONT_ALIGN_CENTER,
+                                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const close2Position = {0.0f, -0.21f, 0.0f};
-    m_Close2Button = CreateWireButtonControl("OfferDialogClose2Button", OFFER_DIALOG_SELECT_SOUND,
-                                           &close2Position, &buttonExtents, 0, 0, IDS_TIP_CLOSE_THE_WINDOW, 0, 0);
+    m_Close2Button = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "OfferDialogClose2Button", OFFER_DIALOG_SELECT_SOUND, &close2Position,
+        &buttonExtents, IDS_TIP_CLOSE_THE_WINDOW, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
     m_CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &closeTextPosition,
-                                  nullptr, 0.179f, 0.06f,
-                                  1.5f, IDS_CLOSE, FONT_ALIGN_CENTER, 0, 1);
+                                    nullptr, 0.179f, 0.06f, 1.5f, IDS_CLOSE, FONT_ALIGN_CENTER,
+                                    NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const windowPosition = {0.0f, 0.0f, -1.288f};
     SetPosition(&windowPosition);

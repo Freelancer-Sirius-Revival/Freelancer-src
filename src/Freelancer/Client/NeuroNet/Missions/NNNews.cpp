@@ -186,44 +186,51 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     // A zero offset is added here, as in the original.
     {
         Vector const position = {x + 0.0f, y + 0.0f, z + 0.0f};
-        m_Background = CreateStaticControl("NewsBackground",
-                                         "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
-                                         &position, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+        m_Background = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "NewsBackground", "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp", &position,
+            nullptr, &zero, &zero);
     }
     {
         Vector const position = {x + -0.215f, y + 0.217f, z + 0.0f};
-        CreateStaticControl("NewsHeadlinesFrame",
-                            "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db", &position,
-                            nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "NewsHeadlinesFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db",
+            &position, nullptr, &zero, &zero);
     }
     {
         Vector const position = {x - 0.006f, y - 0.149f, z};
-        CreateStaticControl("NewsStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db",
-                            &position, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "NewsStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db", &position,
+            nullptr, &zero, &zero);
     }
     {
         Vector const position = {x + 0.364f, y + 0.24f, z};
-        CreateStaticControl("NewsVideoFrame",
-                            "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db", &position,
-                            nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "NewsVideoFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db", &position,
+            nullptr, &zero, &zero);
     }
     {
         Vector const position = {x - 0.003f, y + 0.471f, z};
-        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f, IDS_NEWS, FONT_ALIGN_CENTER,
-                          0, 0);
+        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f,
+                          IDS_NEWS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
     {
         Vector const position = {x + 0.364f, y + 0.24f, z};
-        CreateStaticControl("NewsVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, 0, 0, 0, 1,
-                            1, 0, 1, 0, 0, 0, &zero);
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "NewsVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, &zero);
     }
     {
         Vector const position = {x + 0.591f, y + 0.461f, z};
         Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CloseButton = CreateButtonControl("NewsCloseButton", "Interface\\NeuroNet\\Inventory\\x.3db",
-                                          nullptr, "ui_select_item", nullptr, &position, nullptr,
-                                          &half, 0, 0, 0, 0, IDS_TIP_CLOSE_THE_NEWS_WINDOW, 0, 0);
+        m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "NewsCloseButton",
+                                            "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+                                            "ui_select_item", nullptr, &position, nullptr, &half,
+                                            IDS_TIP_CLOSE_THE_NEWS_WINDOW, NO_TOOL_TIP, NO_COMMAND);
     }
 
     float const top[3] = {x - 0.39f, y + 0.36f, z};
@@ -237,30 +244,34 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         sprintf(name, "NewsHeadlineIcon%d", row);
         {
             Vector const position = {top[0] - 0.125f, rowY, top[2]};
-            m_HeadlineIcons[row] = CreateStaticControl(name, HEADLINE_ICON_MESH, &position, nullptr, &zero,
-                                                     0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+            m_HeadlineIcons[row] = CreateStaticControl(
+                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
+                &position, nullptr, &zero, &zero);
         }
         sprintf(name, "NewsHeadlineIconFrame%d", row);
         {
             Vector const position = {top[0] - 0.125f, rowY, top[2]};
             Vector const half = {0.03f, 0.03f, 0.0f};
-            m_IconFrames[row] = CreateWireButtonControl(name, "ui_select_item", &position, &half, 0, 0,
-                                                      IDS_TIP_SELECT_NEWS_STORY, 0, 0);
+            m_IconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                        &position, &half, IDS_TIP_SELECT_NEWS_STORY,
+                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "NewsHeadlineBox%d", row);
         {
             Vector const position = {top[0] + 0.19f, rowY, top[2]};
             Vector const half = {0.245f, 0.031f, 0.0f};
-            m_HeadlineBoxes[row] = CreateWireButtonControl(name, nullptr, &position, &half, 0, 0, IDS_TIP_SELECT_NEWS_STORY, 0,
-                                                         0);
+            m_HeadlineBoxes[row] = CreateWireButtonControl(
+                WIRE_FLAGS_NONE, name, nullptr, &position, &half, IDS_TIP_SELECT_NEWS_STORY,
+                NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "NewsHeadlineHeadline%d", row);
         {
             m_HeadlinePositions[row].x = top[0] - 0.045f;
             m_HeadlinePositions[row].y = rowY + 0.036f;
             m_HeadlinePositions[row].z = top[2];
-            m_Headlines[row] = CreateTextControl(name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f,
-                                               0.03f, 1.5f, 0, FONT_ALIGN_START, 0, 1);
+            m_Headlines[row] = CreateTextControl(
+                name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
+                NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
         // The headline goes multi-line (the factory's result is not tested).
         {
@@ -271,30 +282,35 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 
     {
         Vector const position = {x + 0.09f, y + 0.397f, z};
-        m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, 5, 0);
+        m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, 5,
+                                  WIN_VERTICAL);
     }
     {
         Vector const position = {x + 0.105f, y - 0.342f, z};
-        m_Ticker = CreateTextControl("NewsTicker", s_NewsTickerStyle, &position, nullptr, 1.35f, 0.03f,
-                                   2.7f, 0, FONT_ALIGN_START, 0, 0);
+        m_Ticker = CreateTextControl("NewsTicker", s_NewsTickerStyle, &position, nullptr, 1.35f,
+                                     0.03f, 2.7f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
     }
     // Fixed x / y, the base's z.
     {
         Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
         Vector const half = {0.03f, 0.03f, 0.0f};
-        m_StoryIcon = CreateStaticControl("NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr, &half, 0,
-                                        0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+        m_StoryIcon = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                          "NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr,
+                                          &half, &zero);
     }
     // The name goes through the buffer first, as in the original.
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
-        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f, 1.8f, 0, FONT_ALIGN_CENTER,
-                                          0, 0);
+        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f, 1.8f,
+                                            NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                            TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {x - 0.556f, y - 0.051f, z};
-        m_StoryText = CreateRichTextWin("NewsStoryText", 1.08f, 0.27f, &position, true);
+        m_StoryText = CreateRichTextWin("NewsStoryText", 1.08f, 0.27f, &position,
+                                        RICH_TEXT_AUTO_SCROLLBAR);
     }
 
     DrawLayer = 0x64;
