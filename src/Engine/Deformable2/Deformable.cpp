@@ -113,7 +113,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             if (BoneCount >= MAX_BONE_COUNT)
                 break;
             FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, g_FileSystemName);
+            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
             childDesc.FindHandle = (unsigned long)finder;
             IFileSystem* child = nullptr;
             if (fs->CreateInstance(&childDesc,
@@ -125,7 +125,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 Transform buffer;
                 TransformSetIdentity(buffer);
                 FileSystemDesc boneDesc;
-                boneDesc.Init("Bone to root", g_FileSystemName);
+                boneDesc.Init("Bone to root", FILE_SYSTEM_NAME);
                 bool read = false;
                 const int handle = child->OpenByDesc(&boneDesc);
                 if (handle != -1)
@@ -142,7 +142,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 const Genresult result = read ? 0 : (Genresult)0x80004005;
                 // As in the original, the ".." goes to the parent file system, not to the child.
                 if (skeletonNode != 0)
-                    fs->OpenNode(g_ParentNode);
+                    fs->OpenNode(PARENT_NODE);
                 if (result >= 0)
                 {
                     NameKey boneName;
@@ -470,7 +470,7 @@ namespace
 } // namespace
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IRenderPipeline* g_Pipeline = nullptr;
-// EngBase's IAnimation2, acquired by QI (Iids::g_Animation2).
+// EngBase's IAnimation2, acquired by QI (IID_IAnimation2).
 IAnimation2* g_Animation = nullptr;
 // EngBase's IChannel, a facet of the IAnimation2 object.
 IChannel* g_Channel = nullptr;
@@ -709,7 +709,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
     s_System->AddRef();
     ICOManager* dacom = DACOM_Acquire();
     IProfileParser* first = nullptr;
-    if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) >= 0)
+    if (dacom->QueryInterface(IID_IProfileParser, (void**)(&first)) >= 0)
     {
         IProfileParser* parser = nullptr;
         if (first != nullptr)
@@ -720,7 +720,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         unsigned long rate = 0;
         bool parse = true;
         if (parser == nullptr &&
-            dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) != 0)
+            dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) != 0)
         {
             // The original takes the failed query's out pointer as the rate here; here the rate
             // stays 0 (no rate).
@@ -728,10 +728,10 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         }
         if (parse)
         {
-            void* const section = parser->OpenSection(g_DeformableSection, IProfileParser::OPEN_SECTION_FLAGS);
+            void* const section = parser->OpenSection(DEFORMABLE_SECTION, IProfileParser::OPEN_SECTION_FLAGS);
             if (section != nullptr)
             {
-                if (parser->GetString(section, g_DeformRateKey, s_DeformRateValue, 0x400) != 0)
+                if (parser->GetString(section, DEFORM_RATE_KEY, s_DeformRateValue, 0x400) != 0)
                     rate = ParseDeformRateValue(s_DeformRateValue);
                 parser->CloseSection(section);
             }
@@ -744,7 +744,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         ApplyParsedRate(rate);
     }
 
-    if (QueryInterface(Iids::g_Engine, (void**)(&g_Engine)) < 0)
+    if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
     {
         LogDeformError(0xB5, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
         ReleaseInterface(s_System);
@@ -784,30 +784,30 @@ int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
-    if (!QueryRequired(s_System, Iids::g_RenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
+    if (!QueryRequired(s_System, IID_IRenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
                        "Deform: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary),
+    if (!QueryRequired(s_System, IID_IMaterialLibrary, (void**)(&g_MaterialLibrary),
                        0xD2,
                        "Deform: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, Iids::g_RPVertexBuffer, (void**)(&g_VertexBuffer),
+    if (!QueryRequired(s_System, IID_IRPVertexBuffer, (void**)(&g_VertexBuffer),
                        0xD8,
                        "Deform: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, Iids::g_RPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
+    if (!QueryRequired(s_System, IID_IRPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
                        "Deform: Initialize: Unable to acquire IID_IIndexBufferManager, unable to continue."))
         return GR_GENERIC;
 
-    if (!QueryRequired(g_Engine, Iids::g_Animation2, (void**)(&g_Animation), 0xE6,
+    if (!QueryRequired(g_Engine, IID_IAnimation2, (void**)(&g_Animation), 0xE6,
                        "Deform: Initialize: Unable to acquire IID_IAnimation2, unable to continue"))
         return GR_GENERIC;
     g_Animation->Release();
-    if (!QueryRequired(g_Engine, Iids::g_Channel, (void**)(&g_Channel), 0xED,
+    if (!QueryRequired(g_Engine, IID_IChannel, (void**)(&g_Channel), 0xED,
                        "Deform: Initialize: Unable to acquire IID_IChannel, unable to continue"))
         return GR_GENERIC;
     g_Channel->Release();
-    if (!QueryRequired(g_Engine, Iids::g_Renderer, (void**)(&g_Renderer), 0xF4,
+    if (!QueryRequired(g_Engine, IID_IRenderer, (void**)(&g_Renderer), 0xF4,
                        "Deform: Initialize: Unable to acquire IID_IRenderer, unable to continue"))
         return GR_GENERIC;
     g_Renderer->Release();
@@ -1255,8 +1255,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     DisableThreadLibraryCalls(instance);
     ICOManager* dacom = DACOM_Acquire();
 
-    CDeformableComponentFactory* factory = new CDeformableComponentFactory(g_DeformableComponentName);
-    dacom->RegisterComponent(factory, g_DeformableComponentName,
+    CDeformableComponentFactory* factory = new CDeformableComponentFactory(DEFORMABLE_COMPONENT_NAME);
+    dacom->RegisterComponent(factory, DEFORMABLE_COMPONENT_NAME,
                              (void*)0x80000000);
     factory->Release();
     dacom->Release();
@@ -1371,11 +1371,11 @@ namespace
 {
     // Interface offsets from the owner; none is indirect.
     const InterfaceEntry INNER_IID_TABLE[] = {
-        {g_IIDDeformableShort, 0},
-        {g_IIDEngineComponentShort, 4},
-        {Iids::g_Deformable, 0},
-        {Iids::g_EngineComponent, 4},
-        {Iids::g_AggregateComponent, 4},
+        {IID_DEFORMABLE_SHORT, 0},
+        {IID_ENGINE_COMPONENT_SHORT, 4},
+        {IID_IDeformable, 0},
+        {IID_IEngineComponent, 4},
+        {IID_IAggregateComponent, 4},
         {nullptr, 0},
     };
 } // namespace

@@ -83,11 +83,11 @@ namespace AlchemyImpl
 
     extern const unsigned int ALCHEMY_VB_FVF; // D3DFVF_XYZ|DIFFUSE|TEX1
     extern const unsigned long BATCH_LIST_COUNT;
-    extern const char g_DrawContextCpp[];
-    extern const char g_MsgEndBeforeBegin[];
-    extern const char g_MsgMoreVerts[];
-    extern const char g_MsgMoreIndices[];
-    extern const char g_MsgEndBeforeDraw[];
+    extern const char DRAW_CONTEXT_CPP[];
+    extern const char MSG_END_BEFORE_BEGIN[];
+    extern const char MSG_MORE_VERTS[];
+    extern const char MSG_MORE_INDICES[];
+    extern const char MSG_END_BEFORE_DRAW[];
     extern unsigned long g_MaxVertices;
     extern unsigned long g_MaxIndices;
 

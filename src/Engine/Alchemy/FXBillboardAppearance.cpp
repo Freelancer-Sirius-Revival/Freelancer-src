@@ -392,7 +392,7 @@ namespace AlchemyImpl
         BEAM_PROPERTY_ROWS};
 
     // The name every texture key and the TexName getter hand out.
-    const char g_TexNameUnknown[] = "???";
+    const char TEX_NAME_UNKNOWN[] = "???";
 
     // ---- CFXBillboardPropertySet ----
 
@@ -461,7 +461,7 @@ namespace AlchemyImpl
     {
         if (hash == BILLBOARD_TEX_NAME_HASH)
         {
-            *out = g_TexNameUnknown;
+            *out = TEX_NAME_UNKNOWN;
             return GR_OK;
         }
         return CFXNodePropertySet::GetPropName(hash, out);

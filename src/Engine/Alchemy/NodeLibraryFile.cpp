@@ -140,7 +140,7 @@ namespace AlchemyImpl
         if (target->SetLoopType(loopType) == GR_OK || loopType == 0)
             return result;
 
-        g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt,
+        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT,
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
               0x150, "Failed to set non-zero loop type for animated single on load.\n");
         return -1;

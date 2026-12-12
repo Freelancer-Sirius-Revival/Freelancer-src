@@ -174,13 +174,13 @@ void ImmedBatcher::Create()
     m_VertCount = 0;
     m_IndexCount = 0;
     if (m_VB == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
+        DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                         reinterpret_cast<void**>(&m_VB));
     if (m_IB == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
+        DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
                                         reinterpret_cast<void**>(&m_IB));
     if (m_Draw == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&m_Draw));
+        DALib::g_Pipeline->QueryInterface(IID_IRPDraw, reinterpret_cast<void**>(&m_Draw));
 }
 
 // Retail: 0x005a2e80

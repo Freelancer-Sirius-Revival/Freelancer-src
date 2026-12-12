@@ -22,16 +22,16 @@
 #include "Shading/Shading.h"
 #include <cstddef>
 
-// Unversioned aliases: the component accepts both the "1.11_"-stamped ids (Iids::g_Deformable,
-// Iids::g_EngineComponent) and these bare names.
-static const char* const g_IIDDeformableShort = "IDeformable";
-static const char* const g_IIDEngineComponentShort = "IEngineComponent";
-static const char* const g_DeformableComponentName = "Deformable";
-static const char* const g_DeformableSection = "Deformable";
-static const char* const g_DeformRateKey = "DeformRate";
-static const char* const g_EyeMaterialName = "EyeMaterial";
-static const char* const g_EyeMaterialPattern = "^eye*";
-static const char* const g_FileSystemName = "FileSystem";
+// Unversioned aliases: the component accepts both the "1.11_"-stamped ids (IID_IDeformable,
+// IID_IEngineComponent) and these bare names.
+static const char* const IID_DEFORMABLE_SHORT = "IDeformable";
+static const char* const IID_ENGINE_COMPONENT_SHORT = "IEngineComponent";
+static const char* const DEFORMABLE_COMPONENT_NAME = "Deformable";
+static const char* const DEFORMABLE_SECTION = "Deformable";
+static const char* const DEFORM_RATE_KEY = "DeformRate";
+static const char* const EYE_MATERIAL_NAME = "EyeMaterial";
+static const char* const EYE_MATERIAL_PATTERN = "^eye*";
+static const char* const FILE_SYSTEM_NAME = "FileSystem";
 
 static const int MAX_BONE_COUNT = 150;
 
@@ -790,7 +790,7 @@ extern IRPIndexBuffer* g_IndexBuffer;
 extern float g_DeformRate;
 
 // DeformablePartArchetype.cpp
-extern const char* const g_ParentNode;
+extern const char* const PARENT_NODE;
 
 // VmeshWrapper.cpp
 int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData);

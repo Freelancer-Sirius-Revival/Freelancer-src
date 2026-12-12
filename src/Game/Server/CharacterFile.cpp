@@ -345,7 +345,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         return false;
     char magic[4] = { 0, 0, 0, 0 };
     fread(magic, 1, 4, buffer.File);
-    if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
+    if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0) {
         // Encrypted: reopen binary, read from offset 4, decode in place.
         fclose(buffer.File);
         buffer.File = fopen(path, "rb");
@@ -1610,7 +1610,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     if (buffer.File != nullptr) {
         char magic[4] = { 0, 0, 0, 0 };
         fread(magic, 1, 4, buffer.File);
-        if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
+        if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0) {
             fclose(buffer.File);
             buffer.File = fopen(path, "rb");
             if (buffer.File != nullptr) {
@@ -1737,7 +1737,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
             if (templateObject.File != nullptr) {
                 char magic[4] = { 0, 0, 0, 0 };
                 fread(magic, 1, 4, templateObject.File);
-                if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
+                if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0) {
                     fclose(templateObject.File);
                     templateObject.File = fopen(templatePath, "rb");
                     if (templateObject.File != nullptr) {

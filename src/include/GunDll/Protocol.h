@@ -215,7 +215,7 @@ struct GunMessageName
 // The table in the original's order: the lookup compares the root element's name with each
 // entry in turn (case-insensitive) and takes the first match. "ConInfo" is listed twice
 // (entries 1 and 3).
-inline constexpr GunMessageName g_GunMessageNames[184] = {
+inline constexpr GunMessageName GUN_MESSAGE_NAMES[184] = {
     {GUN_TYPE_CONNECT, "Connect"},
     {GUN_TYPE_CON_INFO, "ConInfo"},
     {GUN_TYPE_CONNECT_RES, "ConnectRes"},
@@ -404,42 +404,42 @@ inline constexpr GunMessageName g_GunMessageNames[184] = {
 
 // Attribute and child-element names of the messages on Freelancer's paths (protocol part 6.1).
 // The parser compares names case-insensitively.
-inline constexpr char g_GunAttr_Cx[] = "Cx";               // every request and response, "0x%x"
-inline constexpr char g_GunAttr_HR[] = "HR";               // every response, "0x%x"
-inline constexpr char g_GunAttr_ProtoVer[] = "ProtoVer";   // Connect; the library sends "3.3"
-inline constexpr char g_GunAttr_Random[] = "Random";       // ConnectRes (number); ConInfo (child)
-inline constexpr char g_GunAttr_RSAKey[] = "RSAKey";       // ConnectRes child: the server's key
-inline constexpr char g_GunAttr_Locale[] = "Locale";       // ConInfo; also a host property
-inline constexpr char g_GunAttr_AppGUID[] = "AppGuid";     // ConInfo, "{...}"
-inline constexpr char g_GunAttr_CDKey[] = "CdKey";         // ConInfo child: the encrypted key name
-inline constexpr char g_GunAttr_Val[] = "Val";             // the attribute of a binary child
-inline constexpr char g_GunAttr_Time[] = "Time";           // ConInfoRes
-inline constexpr char g_GunAttr_HostData[] = "HostData";   // HostData child holding the lists
-inline constexpr char g_GunAttr_New[] = "New";
-inline constexpr char g_GunAttr_Mod[] = "Mod";
-inline constexpr char g_GunAttr_Del[] = "Del";
-inline constexpr char g_GunAttr_Item[] = "Item";
-inline constexpr char g_GunAttr_ItemID[] = "ItemId";       // New / Mod items
-inline constexpr char g_GunAttr_Num[] = "Num";             // Del items; Page
-inline constexpr char g_GunAttr_Vid[] = "Vid";             // Page, PageRes
-inline constexpr char g_GunAttr_PageNo[] = "PageNo";       // Page
-inline constexpr char g_GunAttr_Str[] = "Str";             // Page
-inline constexpr char g_GunAttr_Cnt[] = "Cnt";             // PageRes, written, not read
-inline constexpr char g_GunAttr_VIdx[] = "VIdx";           // PageRes
-inline constexpr char g_GunAttr_VTotal[] = "VTotal";       // PageRes
-inline constexpr char g_GunAttr_Row[] = "Row";             // PageRes child, one per row
-inline constexpr char g_GunAttr_RowColumn[] = "A";         // the name the writer gives every column
+inline constexpr char GUN_ATTR_CX[] = "Cx";                // every request and response, "0x%x"
+inline constexpr char GUN_ATTR_HR[] = "HR";                // every response, "0x%x"
+inline constexpr char GUN_ATTR_PROTO_VER[] = "ProtoVer";   // Connect; the library sends "3.3"
+inline constexpr char GUN_ATTR_RANDOM[] = "Random";        // ConnectRes (number); ConInfo (child)
+inline constexpr char GUN_ATTR_RSA_KEY[] = "RSAKey";       // ConnectRes child: the server's key
+inline constexpr char GUN_ATTR_LOCALE[] = "Locale";        // ConInfo; also a host property
+inline constexpr char GUN_ATTR_APP_GUID[] = "AppGuid";     // ConInfo, "{...}"
+inline constexpr char GUN_ATTR_CD_KEY[] = "CdKey";         // ConInfo child: the encrypted key name
+inline constexpr char GUN_ATTR_VAL[] = "Val";              // the attribute of a binary child
+inline constexpr char GUN_ATTR_TIME[] = "Time";            // ConInfoRes
+inline constexpr char GUN_ATTR_HOST_DATA[] = "HostData";   // HostData child holding the lists
+inline constexpr char GUN_ATTR_NEW[] = "New";
+inline constexpr char GUN_ATTR_MOD[] = "Mod";
+inline constexpr char GUN_ATTR_DEL[] = "Del";
+inline constexpr char GUN_ATTR_ITEM[] = "Item";
+inline constexpr char GUN_ATTR_ITEM_ID[] = "ItemId";       // New / Mod items
+inline constexpr char GUN_ATTR_NUM[] = "Num";              // Del items; Page
+inline constexpr char GUN_ATTR_VID[] = "Vid";              // Page, PageRes
+inline constexpr char GUN_ATTR_PAGE_NO[] = "PageNo";       // Page
+inline constexpr char GUN_ATTR_STR[] = "Str";              // Page
+inline constexpr char GUN_ATTR_CNT[] = "Cnt";              // PageRes, written, not read
+inline constexpr char GUN_ATTR_V_IDX[] = "VIdx";           // PageRes
+inline constexpr char GUN_ATTR_V_TOTAL[] = "VTotal";       // PageRes
+inline constexpr char GUN_ATTR_ROW[] = "Row";              // PageRes child, one per row
+inline constexpr char GUN_ATTR_ROW_COLUMN[] = "A";         // the name the writer gives every column
 
 // Host properties (item 0 is the session, items 1..n players).
-inline constexpr char g_GunProp_GName[] = "GName";         // the session name (CreateSession)
-inline constexpr char g_GunProp_GameV[] = "GameV";         // IGunConnection::Initialize argument 2
-inline constexpr char g_GunProp_Locale[] = "Locale";       // IGunConnection::Initialize argument 3
-inline constexpr char g_GunProp_NumP[] = "NumP";           // number of players, added when sent
-inline constexpr char g_GunProp_User[] = "User";           // a player's name (AddPlayer)
+inline constexpr char GUN_PROP_G_NAME[] = "GName";         // the session name (CreateSession)
+inline constexpr char GUN_PROP_GAME_V[] = "GameV";         // IGunConnection::Initialize argument 2
+inline constexpr char GUN_PROP_LOCALE[] = "Locale";        // IGunConnection::Initialize argument 3
+inline constexpr char GUN_PROP_NUM_P[] = "NumP";           // number of players, added when sent
+inline constexpr char GUN_PROP_USER[] = "User";            // a player's name (AddPlayer)
 
 // The 64-character alphabet of binary values: the bytes as one little-endian number, six bits
 // per character from the least significant end, no padding.
-inline constexpr char g_GunTextAlphabet[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
+inline constexpr char GUN_TEXT_ALPHABET[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
 
 // The library's HRESULTs (facility 0x112), with the texts of its message table resource.
 #define GUN_RESULT(Value) static_cast<HRESULT>(Value)

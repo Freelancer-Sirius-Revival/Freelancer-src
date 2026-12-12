@@ -130,11 +130,11 @@ namespace
         Genresult NonDelegatingQueryInterface(const char* iid, void** out)
         {
             void* interfaceObject;
-            if (std::strcmp(iid, Iids::g_ScriptEngine) == 0)
+            if (std::strcmp(iid, IID_IScriptEngine) == 0)
                 interfaceObject = static_cast<IScriptEngine*>(this);
-            else if (std::strcmp(iid, Iids::g_GeoTransformControl) == 0)
+            else if (std::strcmp(iid, IID_IGeoTransformControl) == 0)
                 interfaceObject = static_cast<IGeoTransformControl*>(this);
-            else if (std::strcmp(iid, Iids::g_ScriptControl) == 0)
+            else if (std::strcmp(iid, IID_IScriptControl) == 0)
                 interfaceObject = static_cast<IScriptControl*>(this);
             else
             {

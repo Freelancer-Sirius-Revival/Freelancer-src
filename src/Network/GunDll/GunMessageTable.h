@@ -42,7 +42,7 @@ struct GunMessageClass
     const char* Fields;
 };
 
-inline constexpr GunMessageClass g_GunMessageClasses[179] = {
+inline constexpr GunMessageClass GUN_MESSAGE_CLASSES[179] = {
     {0x1100, "Connect", GUN_DIR_REQUEST, GUN_BASE_CX, 0x24, 0x10049638, "ProtoVer:str@20"},
     {0x1103, "ConInfo", GUN_DIR_REQUEST, GUN_BASE_CX, 0x30, 0x10049650, "Locale:int@20 <CdKey>:blob!@24 AppGuid:str@28 <Random>:blob!@2c"},
     {0x1200, "ConnectRes", GUN_DIR_RESPONSE, GUN_BASE_CX_HR, 0x2c, 0x10049644, "Random:int@24 <RSAKey>:blob!@28"},
@@ -227,7 +227,7 @@ inline constexpr GunMessageClass g_GunMessageClasses[179] = {
 // The row of Type, null when the original has no class for it.
 inline const GunMessageClass* GunFindMessageClass(unsigned long type)
 {
-    for (const GunMessageClass& gunMessageClass : g_GunMessageClasses)
+    for (const GunMessageClass& gunMessageClass : GUN_MESSAGE_CLASSES)
     {
         if (gunMessageClass.Type == type)
             return &gunMessageClass;

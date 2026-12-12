@@ -408,7 +408,7 @@ namespace AlchemyImpl
     {
         typedef IRampSingleRamp CInterface;
         typedef IRampSingle CChild;
-        static const char* IID() { return Iids::g_RampSingleRamp; }
+        static const char* IID() { return IID_IRampSingleRamp; }
         static const char* KeyFactoryName() { return "FxRampSingle"; }
         static double EvalChild(IRampSingle* child, float time) { return child->Eval(time); }
         static void CopyChild(IRampSingle* dst, IRampSingle* src) { dst->CopyFrom(src); }
@@ -418,7 +418,7 @@ namespace AlchemyImpl
     {
         typedef IAnimatedSingleRamp CInterface;
         typedef IFxAnimatedSingle CChild;
-        static const char* IID() { return Iids::g_AnimatedSingleRamp; }
+        static const char* IID() { return IID_IAnimatedSingleRamp; }
         static const char* KeyFactoryName() { return "FxAnimatedSingle"; }
         static double EvalChild(IFxAnimatedSingle* child, float time) { return child->Eval(time); }
         static void CopyChild(IFxAnimatedSingle* dst, IFxAnimatedSingle* src) { dst->CopyFrom(src); }

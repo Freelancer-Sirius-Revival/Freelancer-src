@@ -34,7 +34,7 @@ static const unsigned long TSS_ADDRESS_U = D3DTSS_ADDRESSU;
 static const unsigned long TSS_ADDRESS_V = D3DTSS_ADDRESSV;
 
 // Indexed by a D3DRS_CULLMODE value: NONE stays, CW and CCW swap.
-static const unsigned long g_CullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+static const unsigned long CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 
 // ShadingPropertyValue and ShadingPropertyRecord live in Shading/Shading.h because
 // freelancer.exe's SwappedMaterial reads them.

@@ -213,8 +213,8 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             static const InterfaceEntry table[] = {
-                {Iids::g_BigImage2, 0},
-                {Iids::g_BigImage, 0},
+                {IID_IBigImage2, 0},
+                {IID_IBigImage, 0},
                 {nullptr, 0},
             };
 
@@ -514,7 +514,7 @@ namespace
             m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_HEIGHT, &m_AbilityMaxHeight);
 
             ReleaseInterface(&m_TextureLibrary);
-            if (m_Pipeline->QueryInterface(Iids::g_TextureLibraryA,
+            if (m_Pipeline->QueryInterface(IID_ITextureLibraryA,
                                           reinterpret_cast<void**>(&m_TextureLibrary)) < 0)
                 return result;
 
@@ -847,7 +847,7 @@ namespace
     class CBigImageFactory : public CDacomComponentFactory
     {
     public:
-        CBigImageFactory() : CDacomComponentFactory(Render::Factory::g_BigImage) {}
+        CBigImageFactory() : CDacomComponentFactory(Render::Factory::BIG_IMAGE) {}
 
         // Retail: 0x06f823f0
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override
@@ -885,7 +885,7 @@ namespace
     {
         ICOManager* manager = DACOM_Acquire();
         CBigImageFactory* factory = new (std::nothrow) CBigImageFactory();
-        manager->RegisterComponent(factory, Render::Factory::g_BigImage, REGISTER_PRIORITY);
+        manager->RegisterComponent(factory, Render::Factory::BIG_IMAGE, REGISTER_PRIORITY);
         factory->Release();
     }
 } // namespace

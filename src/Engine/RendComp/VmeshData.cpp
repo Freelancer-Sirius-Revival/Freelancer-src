@@ -64,7 +64,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     }
     if (read == 0)
     {
-        FdumpAt(FDUMP_ERROR, g_FileVMeshData, 0x2A,
+        FdumpAt(FDUMP_ERROR, FILE_VMESH_DATA, 0x2A,
                 "couldnt load vmesh persistant data; bad version?");
         return nullptr;
     }
@@ -75,7 +75,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
-        FdumpAt(FDUMP_WARNING, g_FileVMeshData, 0x3A, message);
+        FdumpAt(FDUMP_WARNING, FILE_VMESH_DATA, 0x3A, message);
         data->Destruct();
         delete data;
         return nullptr;

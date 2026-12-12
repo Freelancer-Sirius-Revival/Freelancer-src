@@ -34,7 +34,7 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         *out = nullptr;
-        if (std::strncmp(iid, Iids::g_ComponentFactory, sizeof(Iids::g_ComponentFactory)) != 0)
+        if (std::strncmp(iid, IID_IComponentFactory, sizeof(IID_IComponentFactory)) != 0)
             return GR_INTERFACE_UNSUPPORTED;
         *out = static_cast<IComponentFactory*>(this);
         AddRef();
@@ -60,4 +60,4 @@ public:
     const char* Name;       // the registered component name
 };
 
-static_assert(sizeof(Iids::g_ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");
+static_assert(sizeof(IID_IComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");

@@ -106,7 +106,7 @@ namespace
         // Retail: 0x066ff700
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(iid, Iids::g_Camera) != 0)
+            if (std::strcmp(iid, IID_ICamera) != 0)
             {
                 *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -573,10 +573,10 @@ namespace
     Genresult DACOM_API CFLAppearanceBase::CInner::QueryInterface(const char* iid, void** out)
     {
         IDAComponent* face;
-        if (std::strcmp(iid, Iids::g_FLAppearance) == 0)
+        if (std::strcmp(iid, IID_IFLAppearance) == 0)
             face = static_cast<IFLAppearance*>(m_Owner);
-        else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0 ||
-                 std::strcmp(iid, Iids::g_EngineComponent) == 0)
+        else if (std::strcmp(iid, IID_IAggregateComponent) == 0 ||
+                 std::strcmp(iid, IID_IEngineComponent) == 0)
             face = static_cast<IEngineComponent*>(&m_Owner->m_EngineFace);
         else
         {
@@ -622,7 +622,7 @@ namespace
         }
 
         const Genresult engineQi =
-            QueryInterface(Iids::g_Engine, (void**)(&m_Engine));
+            QueryInterface(IID_IEngine, (void**)(&m_Engine));
         if (engineQi < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 0xCA, "ERROR",
@@ -662,7 +662,7 @@ namespace
             }
         } reference;
         Genresult result =
-            m_System->QueryInterface(Iids::g_MaterialLibrary, (void**)(&reference.Library));
+            m_System->QueryInterface(IID_IMaterialLibrary, (void**)(&reference.Library));
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 0x118, "ERROR",
@@ -670,7 +670,7 @@ namespace
             return GR_GENERIC;
         }
 
-        result = m_System->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline));
+        result = m_System->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 0x11E, "ERROR",
@@ -681,7 +681,7 @@ namespace
         m_Pipeline->Release();
 
         result =
-            m_System->QueryInterface(Iids::g_VertexBufferManager, (void**)&m_VertexBuffers);
+            m_System->QueryInterface(IID_IVertexBufferManager, (void**)&m_VertexBuffers);
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 0x125, "ERROR",
@@ -691,7 +691,7 @@ namespace
         m_VertexBuffers->Release();
 
         result =
-            m_System->QueryInterface(Iids::g_TextureLibraryA, (void**)(&m_TextureLibrary));
+            m_System->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 300, "ERROR",
@@ -700,7 +700,7 @@ namespace
         }
         m_TextureLibrary->Release();
 
-        result = m_Engine->QueryInterface(Iids::g_Renderer, (void**)&m_Renderer);
+        result = m_Engine->QueryInterface(IID_IRenderer, (void**)&m_Renderer);
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, FLM_FILE, 0x133, "ERROR",

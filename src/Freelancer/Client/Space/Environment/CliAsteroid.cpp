@@ -57,8 +57,8 @@ struct CliAsteroidExclusionInline
 
 };
 
-unsigned const g_RsAsteroidOpaque[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 0, 0};
-unsigned const g_RsAsteroidBlend[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
+unsigned const RS_ASTEROID_OPAQUE[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 0, 0};
+unsigned const RS_ASTEROID_BLEND[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
                                        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
 // Helpers local to this file.
@@ -1336,7 +1336,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
             IRenderableMesh* rMesh = nullptr;
 
             int const engineIndex = (int)arch->EngineIndex;
-            if (DALib::g_Engine->QueryEngineComponent(engineIndex, Iids::g_Mesh,
+            if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMesh,
                                                     reinterpret_cast<void**>(&mesh)) < 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
@@ -1365,7 +1365,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                     (intptr_t)engineIndex, lod);
 
                 if (DALib::g_Engine->QueryEngineComponent(
-                        engineIndex, Iids::g_RenderableMesh,
+                        engineIndex, IID_IRenderableMesh,
                         reinterpret_cast<void**>(&rMesh)) < 0)
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -1580,12 +1580,12 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
     BillboardApplyRenderStates(pipe, RS_ASTEROID_CULL);
     if (m_MaxAlpha < 1.0f)
     {
-        BillboardApplyRenderStates(pipe, g_RsAsteroidBlend);
+        BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
         pipe->SetRenderState(D3DRS_ALPHAREF, 5);
     }
     else
     {
-        BillboardApplyRenderStates(pipe, g_RsAsteroidOpaque);
+        BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
         pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
     }
     return true;
@@ -1629,14 +1629,14 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendSta
         {
             if (*blendState == 0)
             {
-                BillboardApplyRenderStates(pipe, g_RsAsteroidBlend);
+                BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
                 pipe->SetRenderState(D3DRS_ALPHAREF, 5);
                 *blendState = 1;
             }
         }
         else
         {
-            BillboardApplyRenderStates(pipe, g_RsAsteroidOpaque);
+            BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
             pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
             *blendState = 0;
         }

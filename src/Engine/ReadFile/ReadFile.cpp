@@ -24,7 +24,7 @@ ICOManager* g_Dacom = nullptr;
 Genresult DACOM_API CNamedFactory::QueryInterface(const char* iid, void** out)
 {
     *out = nullptr;
-    if (std::strcmp(Iids::g_ComponentFactory, iid) != 0)
+    if (std::strcmp(IID_IComponentFactory, iid) != 0)
         return GR_INTERFACE_UNSUPPORTED;
     IComponentFactory* face = this;
     *out = face;

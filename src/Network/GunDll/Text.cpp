@@ -308,7 +308,7 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
             // passes.
             if (digits[digit] >= 0x40)
                 return E_INVALIDARG;
-            *out++ = g_GunTextAlphabet[digits[digit]];
+            *out++ = GUN_TEXT_ALPHABET[digits[digit]];
         }
     }
     *out = '\0';

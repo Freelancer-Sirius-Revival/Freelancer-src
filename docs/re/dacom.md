@@ -14,7 +14,7 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 ## Conventions
 
 - The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. There are 15 exports in total (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists all of them.
-- IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are `Iids::` names from `src/include/DACOM/IIDs.h`.
+- IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are the `IID_` constants of `src/include/DACOM/IIDs.h` (`IID_ICOManager`).
 - `AddRef` and `Release` of `COManager` always return 1. It is a singleton that lives as long as the process.
 
 ## Who answers `IProfileParser`

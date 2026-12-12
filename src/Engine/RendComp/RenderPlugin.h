@@ -73,7 +73,7 @@ public:
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (std::strcmp(iid, Iids::g_RenderComponent) != 0)
+        if (std::strcmp(iid, IID_IRenderComponent) != 0)
         {
             *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;

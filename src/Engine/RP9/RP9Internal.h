@@ -2,7 +2,7 @@
 // Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
-// "DirectX9" (g_Rp9ComponentName). Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
+// "DirectX9" (RP9_COMPONENT_NAME). Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
 // the 10-dword mode blob, D3DLIGHT8 / D3DMATERIAL8, D3D8 render-state and stage numbering).
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
@@ -31,7 +31,7 @@ static const unsigned int RP9_ABILITY_COUNT = 20;
 // are known.
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 // RP8's default INI section, shared.
-static const char* const g_Rp9DefaultSection = g_Rp8DefaultSection;
+static const char* const RP9_DEFAULT_SECTION = RP8_DEFAULT_SECTION;
 
 // Profile property metadata and the value read at startup.
 struct Rp9Property
@@ -636,7 +636,7 @@ private:
 // Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,
 // Buffers.cpp) that more than one of them uses.
 
-extern const char g_SrcRpDx8[];
+extern const char SRC_RP_DX8[];
 
 // ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----
 //
@@ -663,12 +663,12 @@ HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3
 
 // Retail calls FDUMP unconditionally (no null test).
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
-              const char* file = g_SrcRpDx8);
+              const char* file = SRC_RP_DX8);
 
 // Every failed D3D call: format ("<name>: %s") filled with the HRESULT's name into a
 // 0x2000-byte buffer, then FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>,
 // buffer).
-void FdumpHr(const char* format, HRESULT hr, int line, const char* file = g_SrcRpDx8);
+void FdumpHr(const char* format, HRESULT hr, int line, const char* file = SRC_RP_DX8);
 
 // dx8_index_buffer.h line 49 (two sites).
 void FdumpIBCreate(HRESULT hr, unsigned int bytes);

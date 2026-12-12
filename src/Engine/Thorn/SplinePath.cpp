@@ -452,11 +452,11 @@ namespace
         Genresult NonDelegatingQueryInterface(const char* iid, void** out)
         {
             void* selectedInterface;
-            if (std::strcmp(iid, Iids::g_CRSpline) == 0)
+            if (std::strcmp(iid, IID_ICRSpline) == 0)
                 selectedInterface = static_cast<ICRSpline*>(this);
-            else if (std::strcmp(iid, Iids::g_MotionPath) == 0)
+            else if (std::strcmp(iid, IID_IMotionPath) == 0)
                 selectedInterface = static_cast<IMotionPath*>(this);
-            else if (std::strcmp(iid, Iids::g_PersistString) == 0)
+            else if (std::strcmp(iid, IID_IPersistString) == 0)
                 selectedInterface = static_cast<IPersistString*>(this);
             else
             {

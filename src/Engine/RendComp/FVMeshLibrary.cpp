@@ -291,9 +291,9 @@ public:
 Genresult DACOM_API CFVMeshLibrary::CInner::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* face = nullptr;
-    if (std::strcmp(Iids::g_VMeshLibrary, iid) == 0)
+    if (std::strcmp(IID_IVMeshLibrary, iid) == 0)
         face = static_cast<IVMeshLibrary*>(m_Owner);
-    else if (std::strcmp(Iids::g_AggregateComponent, iid) == 0)
+    else if (std::strcmp(IID_IAggregateComponent, iid) == 0)
         face = static_cast<IAggregateComponent*>(m_Owner);
     if (face == nullptr)
     {
@@ -367,7 +367,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                 {
                     char message[0x2000];
                     std::sprintf(message, "couldnt load %s", findData.cFileName);
-                    FdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0x8B, message);
+                    FdumpAt(FDUMP_WARNING, FILE_VMESH_LIBRARY, 0x8B, message);
                     goto NextEntry;
                 }
                 if (list == nullptr)
@@ -389,7 +389,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                         char message[0x2000];
                         std::sprintf(message, "couldnt add vmesh to vmeshlibrary? %s",
                                      findData.cFileName);
-                        FdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0xA5, message);
+                        FdumpAt(FDUMP_WARNING, FILE_VMESH_LIBRARY, 0xA5, message);
                     }
                 }
                 data->Release();

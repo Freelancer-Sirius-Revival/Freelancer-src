@@ -31,7 +31,7 @@ namespace
             return (Genresult)(-1);
         ScopedComponentReference meshReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->Inst, Iids::g_Mesh, &meshReference.Object) < 0)
+        if (engine->QueryInstance(submit->Inst, IID_IMesh, &meshReference.Object) < 0)
             return (Genresult)(-1);
         IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
@@ -78,7 +78,7 @@ Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CWire2Material::ClassName() { return g_NameWireMaterial2; }
+const char* __thiscall CWire2Material::ClassName() { return NAME_WIRE_MATERIAL2; }
 
 // The colour starts white.
 // Retail: 0x066fbe60

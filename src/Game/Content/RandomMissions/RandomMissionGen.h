@@ -125,7 +125,7 @@ struct RmOfferTextEntry
 {
     int StrID;
     int Form;                                   // RmOfferTextForm
-    std::vector<int> Params;                    // g_RmTextParamNames values
+    std::vector<int> Params;                    // RM_TEXT_PARAM_NAMES values
 
     RmOfferTextEntry();
 };
@@ -163,7 +163,7 @@ struct CRmObjectiveText
 // One line of a comm sequence.
 struct RmCommLine
 {
-    int Speaker;                                // g_RmCommTargetNames value, default 1
+    int Speaker;                                // RM_COMM_TARGET_NAMES value, default 1
     unsigned int Length;
     char Text[0x40];                            // at most 0x3f characters
 
@@ -173,8 +173,8 @@ struct RmCommLine
 // "comm_sequence" value.
 struct RmCommSequence
 {
-    int Trigger;                                // g_RmCommTriggerNames value
-    int Target;                                 // g_RmCommTargetNames value, default 1
+    int Trigger;                                // RM_COMM_TRIGGER_NAMES value
+    int Target;                                 // RM_COMM_TARGET_NAMES value, default 1
     // The original has a float here that Parse sets to comm_sequence value 2 (1.0 on every
     // VignetteParams.ini line); nothing reads it.
     // Values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
@@ -400,7 +400,7 @@ struct CRmCavalryFilter : CRmDestroySolarsFilter
 };
 
 // Indices of CRmAssassinateFilter::Flags, named after the path node that sets each one
-// (g_RmAssassinateNodeNames, the same order).
+// (RM_ASSASSINATE_NODE_NAMES, the same order).
 enum RmAssassinateNode
 {
     RM_ASN_ASSASSINATE_SHIP = 0,               // "assassinate_ship"
@@ -434,7 +434,7 @@ enum RmAssassinateNode
 };
 
 // Assassinate filter (built by CRmPathFilter::Specialize with the base flags copied and its
-// own flags cleared). m_Flags[i] is set by the path node named g_RmAssassinateNodeNames[i];
+// own flags cleared). m_Flags[i] is set by the path node named RM_ASSASSINATE_NODE_NAMES[i];
 // i is an RmAssassinateNode.
 struct CRmAssassinateFilter : CRmPathFilter
 {
@@ -470,7 +470,7 @@ public:
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
-extern char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT];
+extern char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT];
 
 // Destroy-ships filter and loot-item filter: both built by CRmPathFilter::Specialize with
 // every flag cleared. HasMissionType and ApplyNode are always false; the rest are the base

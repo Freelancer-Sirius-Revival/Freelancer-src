@@ -271,7 +271,7 @@ void Encode64(const unsigned char* data, size_t length, std::string* out)
             count = 3;
         }
         for (size_t digit = 0; digit <= count; ++digit)
-            *out += g_GunTextAlphabet[(bits >> (6 * digit)) & 0x3f];
+            *out += GUN_TEXT_ALPHABET[(bits >> (6 * digit)) & 0x3f];
     }
 }
 

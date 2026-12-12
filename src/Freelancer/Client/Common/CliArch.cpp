@@ -94,7 +94,7 @@ namespace Archetype
                 void* matHook = nullptr;
                 Genresult const qi = DALib::g_Engine->QueryEngineComponent(
                     (int)handle,
-                    Iids::g_MatHookUp, &matHook);
+                    IID_IMatHookUp, &matHook);
                 if (qi >= 0)
                 {
                     IMatHookUp* const hook = static_cast<IMatHookUp*>(matHook);
@@ -3262,7 +3262,7 @@ namespace Archetype
             {
                 DALib::g_Renderer->SetInstanceLOD(instance, count - index - 1);
                 void* hook = nullptr;
-                if (DALib::g_Engine->QueryInstance(instance, Iids::g_MatHookUp, &hook) >= 0)
+                if (DALib::g_Engine->QueryInstance(instance, IID_IMatHookUp, &hook) >= 0)
                 {
                     IMatHookUp* const matHook = static_cast<IMatHookUp*>(hook);
                     matHook->HookUpMaterials();

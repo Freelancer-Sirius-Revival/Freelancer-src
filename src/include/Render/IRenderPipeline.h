@@ -21,14 +21,14 @@ struct IFileSystem;
 struct _D3DXIMAGE_INFO;
 
 
-// RP8-only names. IIDs are Iids::* (IIDs.h); IAggregateComponent is in DACOM.h.
+// RP8-only names. IIDs are the IID_ constants of IIDs.h; IAggregateComponent is in DACOM.h.
 
-static const char g_Rp8DefaultSection[] = "RenderPipeline";
+static const char RP8_DEFAULT_SECTION[] = "RenderPipeline";
 // RP9.dll: the Direct3D 9 mirror of RP8 (same IIDs, same default section). See docs/re/rp9.md.
-static const char g_Rp9ComponentName[] = "DirectX9";
+static const char RP9_COMPONENT_NAME[] = "DirectX9";
 
 
-// Its IID string is "1.11_IRenderPipeline8B" (Iids::g_RenderPipeline8B); "8B" is the IID's
+// Its IID string is "1.11_IRenderPipeline8B" (IID_IRenderPipeline8B); "8B" is the IID's
 // version suffix, not part of the type name. DALib exports the pipeline as DALib::Pipeline.
 struct IRenderPipeline : IDAComponent
 {

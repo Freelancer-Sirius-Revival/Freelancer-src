@@ -179,7 +179,7 @@ void CRoomCamera::RebuildPlaneY()
 Genresult DACOM_API CRoomCamera::QueryInterface(char const* iid, void** out)
 {
     // ICamera is the only interface.
-    if (strcmp(Iids::g_Camera, iid) == 0)
+    if (strcmp(IID_ICamera, iid) == 0)
     {
         AddRef();
         *out = this;

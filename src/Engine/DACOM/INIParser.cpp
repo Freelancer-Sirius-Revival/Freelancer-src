@@ -802,8 +802,8 @@ namespace
     };
 
     const ParserQueryRecord PARSER_QUERY_TABLE[] = {
-        {Iids::g_ProfileParser, ParserFace::PROFILE_PARSER},
-        {Iids::g_ProfileParser2, ParserFace::PROFILE_PARSER2},
+        {IID_IProfileParser, ParserFace::PROFILE_PARSER},
+        {IID_IProfileParser2, ParserFace::PROFILE_PARSER2},
         {nullptr, ParserFace::PROFILE_PARSER},
     };
 

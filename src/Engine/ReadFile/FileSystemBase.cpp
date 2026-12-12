@@ -162,7 +162,7 @@ void CFileSystemBase::CopyNestedLastError()
 
 Genresult DACOM_API CFileSystemBase::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_FileSystem, iid) != 0)
+    if (std::strcmp(IID_IFileSystem, iid) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

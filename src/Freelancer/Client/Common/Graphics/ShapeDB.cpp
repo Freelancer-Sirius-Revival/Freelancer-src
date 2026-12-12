@@ -26,9 +26,9 @@
 #include <string.h>
 #include <vector>
 
-char const g_ShapeDBHeaderFull[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.h";
-char const g_ShapeDBHeaderLower[] = "cmn\\shapedb.h";
-char const g_ShapeDBHeader[] = "cmn\\ShapeDB.h";
+char const SHAPE_DB_HEADER_FULL[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.h";
+char const SHAPE_DB_HEADER_LOWER[] = "cmn\\shapedb.h";
+char const SHAPE_DB_HEADER[] = "cmn\\ShapeDB.h";
 
 // Helpers local to this file.
 namespace

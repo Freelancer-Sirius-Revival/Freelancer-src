@@ -123,7 +123,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
         return 1;
 
     // "code_beam" from the effect ShapeDB; a miss is FDUMPed by Find.
-    TexShape const* shape = g_EffectShapeDB.Find("code_beam", g_ShapeDBHeaderLower);
+    TexShape const* shape = g_EffectShapeDB.Find("code_beam", SHAPE_DB_HEADER_LOWER);
     g_BeamEffectTexture = shape != nullptr ? static_cast<void*>(const_cast<TexShape*>(shape))
                                            : nullptr;
 

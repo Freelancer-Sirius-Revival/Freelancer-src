@@ -30,11 +30,11 @@ namespace
     };
 
     ThornFacetEntry const THORN_FACET_TABLE[] = {
-        {Iids::g_CompoundControl, 0x00},     {Iids::g_SoundControl, 0x04},
-        {Iids::g_IKControl, 0x08},           {Iids::g_GeoTransformControl, 0x0c},
-        {Iids::g_CameraControl, 0x10},       {Iids::g_D3DLightControl, 0x14},
-        {Iids::g_PSysControl, 0x18},         {Iids::g_FogControl, 0x1c},
-        {Iids::g_ReverbControl, 0x20},       {nullptr, 0},
+        {IID_ICompoundControl, 0x00},     {IID_ISoundControl, 0x04},
+        {IID_IIKControl, 0x08},           {IID_IGeoTransformControl, 0x0c},
+        {IID_ICameraControl, 0x10},       {IID_ID3DLightControl, 0x14},
+        {IID_IPSysControl, 0x18},         {IID_IFogControl, 0x1c},
+        {IID_IReverbControl, 0x20},       {nullptr, 0},
     };
 
 } // namespace

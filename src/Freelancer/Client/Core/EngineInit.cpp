@@ -373,7 +373,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (DALib::g_MaterialBatcher == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", MAIN_CPP_PATH, 0x31b,
-              Iids::g_MaterialBatcher2);
+              IID_IMaterialBatcher2);
         return false;
     }
     if (!PumpInitMessages())

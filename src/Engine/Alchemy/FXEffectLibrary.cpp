@@ -29,7 +29,7 @@ namespace AlchemyImpl
     // Retail: 0x062229f0
     Genresult DACOM_API CFXEffectLibrary::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IFxEffectLibrary) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxEffectLibrary*>(this);
@@ -211,7 +211,7 @@ namespace AlchemyImpl
             }
             entry = entry->Next;
         }
-        chunk.OpenNode(g_ALELeaveNode);
+        chunk.OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return GR_OK;
     }
@@ -289,7 +289,7 @@ namespace AlchemyImpl
             archetype->Release();
         }
 
-        filesys->OpenNode(g_ALELeaveNode);
+        filesys->OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return GR_OK;
     }

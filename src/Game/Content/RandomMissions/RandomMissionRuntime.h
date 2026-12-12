@@ -24,9 +24,9 @@ class INIReader;
 
 // 15 rows: the RmTextParam names. Read by CRmParamText::Parse and the generator's offer
 // texts.
-extern RmNamedValue const g_RmTextParamNames[15];
+extern RmNamedValue const RM_TEXT_PARAM_NAMES[15];
 
-// The text parameters (names as in g_RmTextParamNames) the offers' GetTextParam fills into a
+// The text parameters (names as in RM_TEXT_PARAM_NAMES) the offers' GetTextParam fills into a
 // FmtStr.
 enum RmTextParam
 {
@@ -48,12 +48,12 @@ enum RmTextParam
 };
 
 // 17 rows: comm_sequence trigger names, read by the generator.
-extern RmNamedValue const g_RmCommTriggerNames[17];
+extern RmNamedValue const RM_COMM_TRIGGER_NAMES[17];
 
 // 12 rows: comm_sequence speaker/target names, read by the generator.
-extern RmNamedValue const g_RmCommTargetNames[12];
+extern RmNamedValue const RM_COMM_TARGET_NAMES[12];
 
-// The comm sequence triggers (g_RmCommTriggerNames, VignetteParams.ini) the vignette machine
+// The comm sequence triggers (RM_COMM_TRIGGER_NAMES, VignetteParams.ini) the vignette machine
 // passes to CRmOfferComponent::SendConversations. Names are the VignetteParams.ini strings.
 enum RmCommTrigger
 {
@@ -75,7 +75,7 @@ enum RmCommTrigger
     RM_COMM_GLOBAL_FAIL_OTHER = 16,                     // GLOBAL_FAIL_OTHER
 };
 
-// The comm sequence speakers / targets (g_RmCommTargetNames): RM_TARGET_BASE..
+// The comm sequence speakers / targets (RM_COMM_TARGET_NAMES): RM_TARGET_BASE..
 // RM_TARGET_FRIENDLY_SHIP speak, RM_TARGET_PLAYER..RM_TARGET_PLAYERS_OUT_OF_SYSTEM listen
 // (CRmRuntimeMachine::ResolveLine). Names are the VignetteParams.ini strings.
 enum RmCommTarget
@@ -287,7 +287,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------------------
-// Text with parameters: a mad lib string id and the parameters (g_RmTextParamNames values)
+// Text with parameters: a mad lib string id and the parameters (RM_TEXT_PARAM_NAMES values)
 // filled into it. The objective classes below derive from it.
 // ---------------------------------------------------------------------------------------
 class IRmTextParamSource;           // RandomMissionOffer.h
@@ -299,7 +299,7 @@ protected:
 public:
     int StrID;
 protected:
-    std::vector<int> m_Params;        // g_RmTextParamNames values
+    std::vector<int> m_Params;        // RM_TEXT_PARAM_NAMES values
 
 public:
     CRmParamText();

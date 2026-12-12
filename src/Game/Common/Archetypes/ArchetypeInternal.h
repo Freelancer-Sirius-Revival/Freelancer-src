@@ -1,7 +1,7 @@
 // Helpers shared by the Archetype translation units; internal to Common.dll, none of it exported.
 //
 // Defined in Archetype.cpp and used by ArchetypeShips.cpp, ArchetypeEquipment.cpp,
-// ArchetypeWeapons.cpp, ArchetypeMisc.cpp and (g_ArchetypeSource only) ArchetypeLoader.cpp. They are
+// ArchetypeWeapons.cpp, ArchetypeMisc.cpp and (ARCHETYPE_SOURCE only) ArchetypeLoader.cpp. They are
 // the hp-type name table lookup, the loot appearance key reader and the hp-type array copies.
 //
 // Retail: Common.dll, Common\Archetype.cpp (one translation unit there).
@@ -23,7 +23,7 @@ namespace Archetype
         typedef NameKey EngineArchetypeName;
 
         // Retail __FILE__ of Archetype.cpp, the first argument of every FDUMP here.
-        const char g_ArchetypeSource[] = "E:\\FL\\Scratch\\Source\\Common\\Archetype.cpp";
+        const char ARCHETYPE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Archetype.cpp";
 
         // GetEquipmentByName(CreateID(Name)).
         CEquipmentArchetype* LookupLootAppearance(char const* name);

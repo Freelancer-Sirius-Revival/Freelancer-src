@@ -134,7 +134,7 @@ public:
             file->CloseFile((unsigned long)handle);
         }
         if (!read)
-            FdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x5F,
+            FdumpAt(FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x5F,
                     "SphereMeshArchetype: load: no radius! invalid sphere file?");
 
         desc.Init("Sides", "FileSystem");
@@ -153,7 +153,7 @@ public:
         }
         if (!read)
         {
-            FdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x63,
+            FdumpAt(FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x63,
                     "SphereMeshArchetype: load: no sides! invalid sphere file?");
             Sides = 0;
         }
@@ -188,7 +188,7 @@ public:
                 if (!read)
                 {
                     FdumpAt(
-                        FDUMP_WARNING, g_FileSphereMeshArchetype, 0x78,
+                        FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x78,
                         "SphereMeshArchetype: load: material name not found! invalid sphere file?");
                     MaterialNames[index] = nullptr;
                 }
@@ -256,7 +256,7 @@ public:
     // Retail: 0x06c2b020
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (Iids::Equal(iid, Iids::g_MatHookUp))
+        if (Iids::Equal(iid, IID_IMatHookUp))
         {
             *out = static_cast<IMatHookUp*>(this);
             return GR_OK;
@@ -1166,12 +1166,12 @@ public:
     // Retail: 0x06c2c230
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (Iids::Equal(iid, Iids::g_SphereMesh))
+        if (Iids::Equal(iid, IID_ISphereMesh))
         {
             *out = static_cast<ISphereMesh*>(this);
             return GR_OK;
         }
-        if (Iids::Equal(iid, Iids::g_MatHookUp))
+        if (Iids::Equal(iid, IID_IMatHookUp))
         {
             *out = static_cast<IMatHookUp*>(&m_Hook);
             return GR_OK;

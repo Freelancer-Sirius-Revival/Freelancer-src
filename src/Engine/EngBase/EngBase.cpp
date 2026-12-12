@@ -64,13 +64,13 @@ namespace
 
 void RegisterEngBaseComponents()
 {
-    RegisterFactory(new (std::nothrow) CAnimationFactory(g_NameAnimation), g_NameAnimation,
+    RegisterFactory(new (std::nothrow) CAnimationFactory(NAME_ANIMATION), NAME_ANIMATION,
                     PRIORITY_ANIMATION);
-    RegisterFactory(new (std::nothrow) CChannelArchetypeFactory(g_NameChannelArchetype),
-                    g_NameChannelArchetype, PRIORITY_CHANNEL_ARCHETYPE);
-    RegisterFactory(new (std::nothrow) CHardpointFactory(g_NameHardpoint), g_NameHardpoint,
+    RegisterFactory(new (std::nothrow) CChannelArchetypeFactory(NAME_CHANNEL_ARCHETYPE),
+                    NAME_CHANNEL_ARCHETYPE, PRIORITY_CHANNEL_ARCHETYPE);
+    RegisterFactory(new (std::nothrow) CHardpointFactory(NAME_HARDPOINT), NAME_HARDPOINT,
                     PRIORITY_HARDPOINT);
-    RegisterFactory(new (std::nothrow) CEngineFactory(g_NameEngine), g_NameEngine, PRIORITY_ENGINE);
+    RegisterFactory(new (std::nothrow) CEngineFactory(NAME_ENGINE), NAME_ENGINE, PRIORITY_ENGINE);
 }
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID Reserved)

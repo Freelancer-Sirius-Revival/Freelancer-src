@@ -171,7 +171,7 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CFXEffectObject::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffect) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IFxEffect) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxEffect*>(this);
@@ -695,7 +695,7 @@ namespace AlchemyImpl
             {
                 ComponentDesc desc = {};
                 desc.Size = 8;
-                desc.InterfaceName = g_FXNodeFactory;
+                desc.InterfaceName = FX_NODE_FACTORY;
                 if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -828,7 +828,7 @@ namespace AlchemyImpl
             }
             FXTemporaryInterface emitter;
             FXTemporaryInterface appearance;
-            if (nodeA->QueryInterface(Iids::g_FXEmitter,
+            if (nodeA->QueryInterface(IID_IFxEmitter,
                                      reinterpret_cast<void**>(&emitter.Value)) >= 0)
             {
                 appearance.Reset();
@@ -840,7 +840,7 @@ namespace AlchemyImpl
                 }
                 // An emitter paired with a node of another kind keeps no appearance. Two nodes
                 // of one name share their id, so the lookup can find either of them.
-                if (nodeB->QueryInterface(Iids::g_FXAppearance,
+                if (nodeB->QueryInterface(IID_IFxAppearance,
                                           reinterpret_cast<void**>(&appearance.Value)) < 0)
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no appearance; two nodes may share one name");
@@ -848,7 +848,7 @@ namespace AlchemyImpl
                 continue;
             }
             appearance.Reset();
-            if (nodeA->QueryInterface(Iids::g_FXAppearance,
+            if (nodeA->QueryInterface(IID_IFxAppearance,
                                      reinterpret_cast<void**>(&appearance.Value)) >= 0)
             {
                 FXTemporaryInterface field;
@@ -861,7 +861,7 @@ namespace AlchemyImpl
                 // Every field an appearance holds is run on each update, so a node of another
                 // kind is not stored. Two nodes of one name share their id, so the lookup can
                 // find either of them.
-                if (nodeB->QueryInterface(Iids::g_FXField, reinterpret_cast<void**>(&field.Value)) < 0)
+                if (nodeB->QueryInterface(IID_IFxField, reinterpret_cast<void**>(&field.Value)) < 0)
                 {
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no field; two nodes may share one name");

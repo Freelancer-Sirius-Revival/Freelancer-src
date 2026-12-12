@@ -766,48 +766,48 @@ int CThornEntity::InnerBindControls(void* engineObj)
     int result = -1;
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
     {
-        BindQi(engineObj, Iids::g_CompoundControl, m_CompoundControl, result);
-        BindQi(engineObj, Iids::g_IKControl, m_IkControl, result);
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+        BindQi(engineObj, IID_ICompoundControl, m_CompoundControl, result);
+        BindQi(engineObj, IID_IIKControl, m_IkControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_ISubtitleControl, m_SubtitleControl, result);
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
         // Geo, Camera, UserEvent, Subtitle, in this order.
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_CameraControl, m_CameraControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_ICameraControl, m_CameraControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_ISubtitleControl, m_SubtitleControl, result);
     }
     else if (type == THORN_ENTITY_LIGHT)
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
-        BindQi(engineObj, Iids::g_D3DLightControl, m_D3DLightControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_ILightControl, m_LightControl, result);
+        BindQi(engineObj, IID_ID3DLightControl, m_D3DLightControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
     }
     else if (type == THORN_ENTITY_SOUND)
     {
-        BindQi(engineObj, Iids::g_SoundControl, m_SoundControl, result);
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+        BindQi(engineObj, IID_ISoundControl, m_SoundControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_ISubtitleControl, m_SubtitleControl, result);
     }
     else if (type == THORN_ENTITY_MARKER || type == THORN_ENTITY_HARDPOINT)
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
     }
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_ScriptControl, m_ScriptControl, result);
-        BindQi(engineObj, Iids::g_FogControl, m_FogControl, result);
-        BindQi(engineObj, Iids::g_ReverbControl, m_ReverbControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_ILightControl, m_LightControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IScriptControl, m_ScriptControl, result);
+        BindQi(engineObj, IID_IFogControl, m_FogControl, result);
+        BindQi(engineObj, IID_IReverbControl, m_ReverbControl, result);
+        BindQi(engineObj, IID_ISubtitleControl, m_SubtitleControl, result);
         // An unset axis is replaced in descriptor and live blob alike.
         if (m_Snap.SceneBlob[6] == THORN_AXIS_UNSET)
         {
@@ -822,20 +822,20 @@ int CThornEntity::InnerBindControls(void* engineObj)
     }
     else if (type == THORN_ENTITY_MOTION_PATH)
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_MotionPath, m_MotionPath, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IMotionPath, m_MotionPath, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
     }
     else if (type == THORN_ENTITY_PSYS)
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_PSysControl, m_PsysControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IPSysControl, m_PsysControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
     }
     else
     {
-        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, IID_IGeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, IID_IUserEventControl, m_UserEventControl, result);
     }
 
     m_Bound = (result == 0) ? 1 : 0;
@@ -1019,7 +1019,7 @@ void CThornEntity::BindMotionPathFromDescObject()
         return;
     m_MotionPathBoundObject->AddRef();
     ReleaseControl(m_MotionPath);
-    m_MotionPathBoundObject->QueryInterface(Iids::g_MotionPath,
+    m_MotionPathBoundObject->QueryInterface(IID_IMotionPath,
                                           reinterpret_cast<void**>(&m_MotionPath));
 }
 

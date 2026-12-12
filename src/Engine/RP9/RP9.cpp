@@ -46,7 +46,7 @@ namespace
 
 // __FILE__ strings of the original FDUMP sites: this one and the g_Src* constants of the RP9
 // sources.
-const char g_SrcRpDx8[] =
+const char SRC_RP_DX8[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
 
 // Types and helpers local to this file.
@@ -291,7 +291,7 @@ namespace
             held->AddRef();
             return true;
         }
-        return dacom->QueryInterface(Iids::g_ProfileParser, (void**)(out)) == GR_OK;
+        return dacom->QueryInterface(IID_IProfileParser, (void**)(out)) == GR_OK;
     }
 
     void ReleaseStartupParser(IProfileParser** parser)
@@ -700,14 +700,14 @@ unsigned long DACOM_API CRp9Inner::Release()
 }
 
 // Registers as "DirectX9"; the original registers "DirectX8".
-CRp9Factory::CRp9Factory() : m_RefCount(1), m_Name(g_Rp9ComponentName) {}
+CRp9Factory::CRp9Factory() : m_RefCount(1), m_Name(RP9_COMPONENT_NAME) {}
 
 Genresult DACOM_API CRp9Factory::QueryInterface(const char* iid, void** out)
 {
     if (out == nullptr)
         return GR_GENERIC;
     *out = nullptr;
-    if (!Iids::Equal(iid, Iids::g_ComponentFactory))
+    if (!Iids::Equal(iid, IID_IComponentFactory))
         return GR_INTERFACE_UNSUPPORTED;
     *out = static_cast<IComponentFactory*>(this);
     AddRef();
@@ -837,21 +837,21 @@ Genresult CDirectX9::QueryLocal(const char* iid, void** out)
         return GR_GENERIC;
     *out = nullptr;
     IDAComponent* face = nullptr;
-    if (Iids::Equal(iid, Iids::g_RenderPipeline8B))
+    if (Iids::Equal(iid, IID_IRenderPipeline8B))
         face = static_cast<IRenderPipeline*>(this);
-    else if (Iids::Equal(iid, Iids::g_VertexBufferManager))
+    else if (Iids::Equal(iid, IID_IVertexBufferManager))
         face = static_cast<IVertexBufferManager*>(this);
-    else if (Iids::Equal(iid, Iids::g_RPDraw))
+    else if (Iids::Equal(iid, IID_IRPDraw))
         face = static_cast<IRPDraw*>(this);
-    else if (Iids::Equal(iid, Iids::g_RPIndexBuffer))
+    else if (Iids::Equal(iid, IID_IRPIndexBuffer))
         face = static_cast<IRPIndexBuffer*>(this);
-    else if (Iids::Equal(iid, Iids::g_RPVertexBuffer))
+    else if (Iids::Equal(iid, IID_IRPVertexBuffer))
         face = static_cast<IRPVertexBuffer*>(this);
-    else if (Iids::Equal(iid, Iids::g_GammaControl))
+    else if (Iids::Equal(iid, IID_IGammaControl))
         face = static_cast<IGammaControl*>(this);
-    else if (Iids::Equal(iid, Iids::g_RPTexture))
+    else if (Iids::Equal(iid, IID_IRPTexture))
         face = static_cast<IRPTexture*>(this);
-    else if (Iids::Equal(iid, Iids::g_AggregateComponent))
+    else if (Iids::Equal(iid, IID_IAggregateComponent))
         face = static_cast<IAggregateComponent*>(this);
     if (face == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
@@ -887,7 +887,7 @@ Genresult CDirectX9::ApplySectionName(const AggregatedComponentDesc* desc)
     if (desc->Value != nullptr && desc->Value[0] != '\0')
         strcpy(m_SectionName, desc->Value);
     else
-        strcpy(m_SectionName, g_Rp9DefaultSection);
+        strcpy(m_SectionName, RP9_DEFAULT_SECTION);
     Rp9Fdump(FDUMP_NOTICE, 0x2fb, "NOTICE", m_SectionName);
     return GR_OK;
 }
@@ -1498,7 +1498,7 @@ void CDirectX9::PopulateFormatCatalog()
     AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
 
     IProfileParser* parser = nullptr;
-    if (DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) >= 0)
+    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) >= 0)
     {
         void* section = parser->OpenSection("TextureFormatClasses", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
@@ -1987,7 +1987,7 @@ Genresult DACOM_API CDirectX9::Initialize()
 {
     // The QI result is not checked.
     if (m_Parser == nullptr)
-        DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&m_Parser));
+        DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&m_Parser));
     // Creates the math engine once.
     Rp9MathEngine();
     FillPropertyMap(&m_PropertyMap, PIPELINE_PROPERTIES,
@@ -3928,7 +3928,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     s_Factory = new (std::nothrow) CRp9Factory();
     if (s_Factory == nullptr)
         return TRUE;
-    dacom->RegisterComponent(s_Factory, g_Rp9ComponentName, (void*)(RP9_REGISTER_PRIORITY));
+    dacom->RegisterComponent(s_Factory, RP9_COMPONENT_NAME, (void*)(RP9_REGISTER_PRIORITY));
     s_Factory->Release();
     return TRUE;
 }

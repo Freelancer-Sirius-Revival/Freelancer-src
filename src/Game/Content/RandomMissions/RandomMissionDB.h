@@ -84,7 +84,7 @@ private:
     T* m_Object = nullptr;
 };
 
-// {name, value} row of the 4-entry name tables (g_RmSolarTypes and the solar formation
+// {name, value} row of the 4-entry name tables (RM_SOLAR_TYPES and the solar formation
 // types).
 struct RmNamedValue
 {
@@ -92,7 +92,7 @@ struct RmNamedValue
     int Value;
 };
 
-// The solar types of g_RmSolarTypes (the retail names of the "solar" keys): RmSolarSpawn /
+// The solar types of RM_SOLAR_TYPES (the retail names of the "solar" keys): RmSolarSpawn /
 // CRmSolarRecord / RmKillableSolar SolarType.
 enum RmSolarType
 {
@@ -103,7 +103,7 @@ enum RmSolarType
 };
 
 // The RmSolarType names, shared by the solar formation and killable solar loaders.
-extern RmNamedValue const g_RmSolarTypes[4];
+extern RmNamedValue const RM_SOLAR_TYPES[4];
 
 // The highest random mission difficulty ([RandomMission] max_difficulty of decomp_extended.ini):
 // the difficulties of rank_diff lines, of mbases.ini misn lines and of a picked job are
@@ -115,7 +115,7 @@ extern float g_RmMaxDifficulty;
 // ---------------------------------------------------------------------------------------
 struct RmRankDifficulty
 {
-    int Stage;          // story stage number (g_ContentStageNames value)
+    int Stage;          // story stage number (CONTENT_STAGE_NAMES value)
     float Difficulty;   // clamped to [0, g_RmMaxDifficulty]
 };
 

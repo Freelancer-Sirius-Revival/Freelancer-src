@@ -674,7 +674,7 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
     }
 
     IFLAppearance* appearance = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) == 0)
     {
         // Draw order: basic stars, complex stars, nebulae.

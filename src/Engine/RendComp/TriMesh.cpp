@@ -49,7 +49,7 @@ namespace
             return GR_INVALID_PARMS;
         ICOManager* dacom = DACOM_Acquire();
         IProfileParser* first = nullptr;
-        if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) < 0)
+        if (dacom->QueryInterface(IID_IProfileParser, (void**)(&first)) < 0)
         {
             if (first != nullptr)
                 first->Release();
@@ -62,10 +62,10 @@ namespace
             parser->AddRef();
         }
         if (parser != nullptr ||
-            dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) == 0)
+            dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) == 0)
         {
             *flag = 1;
-            void* section = parser->OpenSection(g_NameTriMesh, 3);
+            void* section = parser->OpenSection(NAME_TRI_MESH, 3);
             if (section != nullptr)
             {
                 if (parser->GetString(section, "Tristrips", s_TriMeshProfileValue,
@@ -366,22 +366,22 @@ public:
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (Iids::Equal(iid, Iids::g_Mesh))
+        if (Iids::Equal(iid, IID_IMesh))
         {
             *out = static_cast<IMesh*>(this);
             return GR_OK;
         }
-        if (Iids::Equal(iid, Iids::g_MatHookUp))
+        if (Iids::Equal(iid, IID_IMatHookUp))
         {
             *out = static_cast<IMatHookUp*>(&m_HookFacet);
             return GR_OK;
         }
-        if (Iids::Equal(iid, Iids::g_DAComponent))
+        if (Iids::Equal(iid, IID_IDAComponent))
         {
             *out = static_cast<IMesh*>(this);
             return GR_OK;
         }
-        if (Iids::Equal(iid, Iids::g_TriMeshAnim))
+        if (Iids::Equal(iid, IID_ITriMeshAnim))
         {
             *out = static_cast<ITriMeshAnim*>(&m_AnimFacet);
             return GR_OK;
@@ -652,7 +652,7 @@ public:
             char line[0x2000];
             _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n",
                       (int)walk->first);
-            FdumpAt(FDUMP_NOTICE, g_FileTriMesh, 0x86, line);
+            FdumpAt(FDUMP_NOTICE, FILE_TRI_MESH, 0x86, line);
         }
     }
 

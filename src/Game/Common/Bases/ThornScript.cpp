@@ -97,7 +97,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 
     void* queried = nullptr;
     IDAComponent* const component = static_cast<IDAComponent*>(instance);
-    component->QueryInterface(Iids::g_ScriptEngine, &queried);
+    component->QueryInterface(IID_IScriptEngine, &queried);
     component->Release();
     IScriptEngine* engine = static_cast<IScriptEngine*>(queried);
 

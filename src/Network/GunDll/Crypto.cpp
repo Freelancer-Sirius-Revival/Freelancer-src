@@ -10,9 +10,9 @@
 
 #include <new>
 
-const char g_GunCryptProviderBase[] = "Microsoft Base Cryptographic Provider v1.0";
-const char g_GunCryptProviderStrong[] = "Microsoft Strong Cryptographic Provider";
-const char* const g_GunCryptContainerName = "Gun2Key";
+const char GUN_CRYPT_PROVIDER_BASE[] = "Microsoft Base Cryptographic Provider v1.0";
+const char GUN_CRYPT_PROVIDER_STRONG[] = "Microsoft Strong Cryptographic Provider";
+const char* const GUN_CRYPT_CONTAINER_NAME = "Gun2Key";
 
 // ---------------------------------------------------------------------------------------------
 // CryptContext
@@ -59,7 +59,7 @@ HRESULT __stdcall CryptContext::Acquire(bool create)
         return GUN_E_NOTINITIALIZED;
     if (m_Provider != 0)
         return S_OK;
-    const char* const providerName = m_BaseProvider ? g_GunCryptProviderBase : g_GunCryptProviderStrong;
+    const char* const providerName = m_BaseProvider ? GUN_CRYPT_PROVIDER_BASE : GUN_CRYPT_PROVIDER_STRONG;
     HCRYPTPROV newProvider = 0;
     if (!CryptAcquireContextA(&newProvider, m_ContainerName, providerName, PROV_RSA_FULL, 0))
     {

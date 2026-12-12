@@ -644,7 +644,7 @@ CRmOfferText::CRmOfferText()
 }
 
 // From value 1 on: a numeric token is the entry's StrID, followed by parameter names; the
-// first name not in g_RmTextParamNames closes the entry and is read again as the first token
+// first name not in RM_TEXT_PARAM_NAMES closes the entry and is read again as the first token
 // of the next one. A non-numeric token ("singular" / "plural" / anything else) leaves the
 // entry open.
 // Retail: 0x06f99010
@@ -679,13 +679,13 @@ void CRmOfferText::Parse(INIReader* reader)
                 int row = 0;
                 for (; row < 15; ++row)
                 {
-                    if (g_RmTextParamNames[row].Name != nullptr &&
-                        _stricmp(name, g_RmTextParamNames[row].Name) == 0)
+                    if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
+                        _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
                         break;
                 }
                 if (row == 15)
                     break;
-                entry->Params.insert(entry->Params.end(), g_RmTextParamNames[row].Value);
+                entry->Params.insert(entry->Params.end(), RM_TEXT_PARAM_NAMES[row].Value);
                 ++index;
             }
             newEntry = true;
@@ -827,20 +827,20 @@ void RmCommSequence::Parse(INIReader* reader)
     char const* triggerName = reader->GetValueString(0);
     for (int row = 0; row < 17; ++row)
     {
-        if (g_RmCommTriggerNames[row].Name != nullptr &&
-            _stricmp(triggerName, g_RmCommTriggerNames[row].Name) == 0)
+        if (RM_COMM_TRIGGER_NAMES[row].Name != nullptr &&
+            _stricmp(triggerName, RM_COMM_TRIGGER_NAMES[row].Name) == 0)
         {
-            Trigger = g_RmCommTriggerNames[row].Value;
+            Trigger = RM_COMM_TRIGGER_NAMES[row].Value;
             break;
         }
     }
     char const* targetName = reader->GetValueString(1);
     for (int row = 0; row < 12; ++row)
     {
-        if (g_RmCommTargetNames[row].Name != nullptr &&
-            _stricmp(targetName, g_RmCommTargetNames[row].Name) == 0)
+        if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
+            _stricmp(targetName, RM_COMM_TARGET_NAMES[row].Name) == 0)
         {
-            Target = g_RmCommTargetNames[row].Value;
+            Target = RM_COMM_TARGET_NAMES[row].Value;
             break;
         }
     }
@@ -867,10 +867,10 @@ void RmCommSequence::Parse(INIReader* reader)
         ++index;
         for (int row = 0; row < 12; ++row)
         {
-            if (g_RmCommTargetNames[row].Name != nullptr &&
-                _stricmp(speakerName, g_RmCommTargetNames[row].Name) == 0)
+            if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
+                _stricmp(speakerName, RM_COMM_TARGET_NAMES[row].Name) == 0)
             {
-                line.Speaker = g_RmCommTargetNames[row].Value;
+                line.Speaker = RM_COMM_TARGET_NAMES[row].Value;
                 break;
             }
         }
@@ -1349,7 +1349,7 @@ bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 }
 
 // Node names of CRmAssassinateFilter::ApplyNode in flag order.
-char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT] = {
+char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT] = {
     "assassinate_ship", "assassinate_solar", "target_drops_critical_loot", "bring_back_loot",
     "tractor_in_loot", "destroy_loot", "target_spawns_with_wave", "pre_battle",
     "target_spawns_at_pre_battle", "pre_battle_non_target_wave", "pre_battle_wave_runs",
@@ -1389,7 +1389,7 @@ bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
     IDString const& nickname = node->Nickname;
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
     {
-        if (nickname.ID == CreateID(g_RmAssassinateNodeNames[index]))
+        if (nickname.ID == CreateID(RM_ASSASSINATE_NODE_NAMES[index]))
         {
             m_Flags[index] = true;
             return true;

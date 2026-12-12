@@ -217,7 +217,7 @@ void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch
         unsigned long materialFlags = 0;
         material->GetRenderFlags(&materialFlags);
         IBatchedMaterial* batched = nullptr;
-        if (material->QueryInterface(Iids::g_BatchedMaterial,
+        if (material->QueryInterface(IID_IBatchedMaterial,
                                      (void**)&batched) < 0)
             continue;
 
@@ -245,11 +245,11 @@ CMaterialBatcherController::CMaterialBatcherController(CMaterialBatcher* inOwner
 Genresult DACOM_API CMaterialBatcherController::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* face;
-    if (std::strcmp(iid, Iids::g_MaterialBatcher) == 0 || std::strcmp(iid, Iids::g_MaterialBatcher2) == 0)
+    if (std::strcmp(iid, IID_IMaterialBatcher) == 0 || std::strcmp(iid, IID_IMaterialBatcher2) == 0)
         face = m_Owner;
-    else if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
+    else if (std::strcmp(iid, IID_IMaterialLibrary) == 0)
         face = &m_Owner->m_Library;
-    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
         face = &m_Owner->m_Library.GetAggregate();
     else
     {
@@ -372,7 +372,7 @@ namespace
         else
         {
             parser = nullptr;
-            const Genresult result = manager->QueryInterface(Iids::g_ProfileParser, (void**)&parser);
+            const Genresult result = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
             // The fallback tests exact zero, unlike the initial startup QI.
             if (result != 0)
             {
@@ -422,7 +422,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
 {
     IProfileParser* parser = nullptr;
     ICOManager* manager = DACOM_Acquire();
-    const Genresult parserResult = manager->QueryInterface(Iids::g_ProfileParser, (void**)&parser);
+    const Genresult parserResult = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
     if (parserResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -435,7 +435,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
 
     // Success includes nonzero HRESULT. Each acquired dependency is borrowed:
     // the aggregate/pipeline owns it after this immediately balances the QI ref.
-    const Genresult pipelineResult = m_Outer->QueryInterface(Iids::g_RenderPipeline8B,
+    const Genresult pipelineResult = m_Outer->QueryInterface(IID_IRenderPipeline8B,
                                                           (void**)&m_Pipeline);
     if (pipelineResult < 0)
     {
@@ -447,7 +447,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
         return GR_GENERIC;
     }
     m_Pipeline->Release();
-    const Genresult vertexResult = m_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
+    const Genresult vertexResult = m_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                                             (void**)&m_RpVertexBuffer);
     if (vertexResult < 0)
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -455,7 +455,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
               0x1B5, "Unable to acquire IID_IRPVertexBuffer........");
     else
         m_RpVertexBuffer->Release();
-    const Genresult indexResult = m_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
+    const Genresult indexResult = m_Pipeline->QueryInterface(IID_IRPIndexBuffer,
                                                            (void**)&m_RpIndexBuffer);
     if (indexResult < 0)
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -504,7 +504,7 @@ void CMaterialBatcher::ParseBatchedMaterials()
 {
     IProfileParser* parser = nullptr;
     ICOManager* manager = DACOM_Acquire();
-    const Genresult result = manager->QueryInterface(Iids::g_ProfileParser, (void**)&parser);
+    const Genresult result = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
     if (result >= 0)
     {
         void* section = parser->OpenSection("BatchedMaterials", 3);
@@ -838,7 +838,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     if (m_SelectedBin->OrderKey < 0)
     {
         IBatchedMaterial* batched = nullptr;
-        if (material->QueryInterface(Iids::g_BatchedMaterial,
+        if (material->QueryInterface(IID_IBatchedMaterial,
                                      (void**)&batched) >= 0)
         {
             batched->Bind(context);

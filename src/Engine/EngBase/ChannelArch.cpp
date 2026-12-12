@@ -159,8 +159,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         return GR_INVALID_PARMS;
 
     FileSystemDesc desc;
-    desc.Init(g_NameHeader, g_NameFileSystem);
-    desc.Implementation = g_NameDos;
+    desc.Init(NAME_HEADER, NAME_FILE_SYSTEM);
+    desc.Implementation = NAME_DOS;
     const int headerHandle = fileSystem->OpenByDesc(&desc);
     if (headerHandle == -1)
         return (Genresult)0xFFFFFFFA;
@@ -177,7 +177,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     m_Flags = header[2];
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    desc.Path = g_NameFrames;
+    desc.Path = NAME_FRAMES;
     const int framesHandle = fileSystem->OpenByDesc(&desc);
     if (framesHandle == -1)
         return (Genresult)0xFFFFFFFA;
@@ -652,7 +652,7 @@ Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc
 // Retail: 0x0661e8e0
 Genresult DACOM_API CChannelArchetypeObject::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_ChannelArchetype, iid) != 0)
+    if (std::strcmp(IID_ChannelArchetype, iid) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

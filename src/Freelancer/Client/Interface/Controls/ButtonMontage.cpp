@@ -57,11 +57,11 @@ void LoadButtonMontage()
 
     g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem);
 
-    s_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", g_ShapeDBHeaderLower);
-    s_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", g_ShapeDBHeaderLower);
+    s_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", SHAPE_DB_HEADER_LOWER);
+    s_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", SHAPE_DB_HEADER_LOWER);
     s_ButtonShapeTargetingElement =
-        g_ButtonShapeDB.Find("HUD_targetingelement", g_ShapeDBHeaderLower);
-    s_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", g_ShapeDBHeaderLower);
+        g_ButtonShapeDB.Find("HUD_targetingelement", SHAPE_DB_HEADER_LOWER);
+    s_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", SHAPE_DB_HEADER_LOWER);
 
     char path[0x100];
     GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_DataFileSystem);

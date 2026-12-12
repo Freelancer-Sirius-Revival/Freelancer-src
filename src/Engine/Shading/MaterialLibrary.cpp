@@ -23,9 +23,9 @@ CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* inOwner
 Genresult DACOM_API CMaterialLibraryController::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* face;
-    if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
+    if (std::strcmp(iid, IID_IMaterialLibrary) == 0)
         face = m_Owner;
-    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
         face = &m_Owner->m_Aggregate;
     else
     {
@@ -98,7 +98,7 @@ Genresult CMaterialLibrary::InitializeBase(IDAComponent* inOuter)
     m_Outer = inOuter;
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
-        Iids::g_ProfileParser, (void**)&parser);
+        IID_IProfileParser, (void**)&parser);
     if (result < 0)
     {
         if (parser != nullptr)
@@ -1000,7 +1000,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
             0x14F, message);
         return nullptr;
     }
-    if (created->QueryInterface(Iids::g_Material, (void**)&material) >= 0)
+    if (created->QueryInterface(IID_IMaterial, (void**)&material) >= 0)
     {
         if (material->Initialize(m_Outer) >= 0)
         {
@@ -1070,9 +1070,9 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
                                       (void**)&created) < 0)
         return record;
 
-    if (created->QueryInterface(Iids::g_Material, (void**)&material) >= 0)
+    if (created->QueryInterface(IID_IMaterial, (void**)&material) >= 0)
     {
-        if (created->QueryInterface(Iids::g_BatchedMaterial,
+        if (created->QueryInterface(IID_IBatchedMaterial,
                                     (void**)&batched) >= 0)
         {
             if (batched->CreateInnerMaterial(selectedType) >= 0)
@@ -1111,7 +1111,7 @@ Genresult CMaterialLibrary::ParseMaterialMap()
     // Acquires its own profile parser.
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
-        Iids::g_ProfileParser, (void**)&parser);
+        IID_IProfileParser, (void**)&parser);
     if (result >= 0)
     {
         void* section = parser->OpenSection("MaterialMap", 3);

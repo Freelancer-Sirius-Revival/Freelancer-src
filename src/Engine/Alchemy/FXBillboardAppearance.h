@@ -137,7 +137,7 @@ namespace AlchemyImpl
     extern const BillboardPropertyClass DUST_CLASS;
     extern const BillboardPropertyClass BEAM_CLASS;
     // The name every texture key and the TexName getter hand out.
-    extern const char g_TexNameUnknown[];
+    extern const char TEX_NAME_UNKNOWN[];
     void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor);
     void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor);
     void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor);

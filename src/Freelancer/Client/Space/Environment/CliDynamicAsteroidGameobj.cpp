@@ -66,8 +66,8 @@ namespace
     // writes).
     constexpr float FADE_FACTOR = 0.35f;
 
-    // The render-state table loop CliDynamicAsteroid::Draw runs over g_RsAsteroidOpaque /
-    // g_RsAsteroidBlend (CliAsteroid.h): do-while, so the first state is applied without a zero
+    // The render-state table loop CliDynamicAsteroid::Draw runs over RS_ASTEROID_OPAQUE /
+    // RS_ASTEROID_BLEND (CliAsteroid.h): do-while, so the first state is applied without a zero
     // test.
     void ApplyRsTable(IRenderPipeline* pipe, unsigned const* table)
     {
@@ -462,7 +462,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         IMesh* mesh = nullptr;
         IRenderableMesh* rMesh = nullptr;
         int const engineIndex = (int)m_Arch->EngineIndex;
-        if (DALib::g_Engine->QueryEngineComponent(engineIndex, Iids::g_Mesh,
+        if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMesh,
                                                 reinterpret_cast<void**>(&mesh)) < 0)
         {
             // No mesh block and no vertex source descriptor.
@@ -481,7 +481,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         DALib::g_Renderer->SetArchetypeLOD((intptr_t)engineIndex, 0);
         // The result is not tested, as in the original.
         DALib::g_Engine->QueryEngineComponent(engineIndex,
-                                            Iids::g_RenderableMesh,
+                                            IID_IRenderableMesh,
                                             reinterpret_cast<void**>(&rMesh));
         CliDynamicAsteroidMesh* const block =
             static_cast<CliDynamicAsteroidMesh*>(::operator new(sizeof(CliDynamicAsteroidMesh)));
@@ -765,7 +765,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         m_Material->Bind(nullptr);
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    ApplyRsTable(pipe, g_RsAsteroidOpaque);
+    ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
     int savedAlphaBlend = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaBlend);
     pipe->SetRenderState(D3DRS_ALPHAREF, 5);
@@ -831,13 +831,13 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         material.Diffuse.a = m_SlotPtrs[index]->m_Alpha;
         if (!(material.Diffuse.a < 1.0f))
         {
-            ApplyRsTable(pipe, g_RsAsteroidOpaque);
+            ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
             pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
             blending = 0;
         }
         else if (blending == 0)
         {
-            ApplyRsTable(pipe, g_RsAsteroidBlend);
+            ApplyRsTable(pipe, RS_ASTEROID_BLEND);
             pipe->SetRenderState(D3DRS_ALPHAREF, 5);
             blending = 1;
         }
@@ -859,7 +859,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaBlend);
-    ApplyRsTable(pipe, g_RsAsteroidOpaque);
+    ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
 }
 
 // Called from CliAsteroid::LoadFieldINI: a new manager's tints from the field's -- diffuse =

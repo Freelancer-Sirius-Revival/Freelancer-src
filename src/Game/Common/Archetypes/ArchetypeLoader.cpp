@@ -131,7 +131,7 @@ namespace
     void LogSectionWithoutNickname(INIReader& reader, char const* sectionName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
-              Archetype::g_ArchetypeSource, __LINE__, reader.GetFileName(), sectionName);
+              Archetype::ARCHETYPE_SOURCE, __LINE__, reader.GetFileName(), sectionName);
     }
 
     // Duplicate tail: the live record with the same nickname is redefined from the new one. A
@@ -193,7 +193,7 @@ namespace
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Simple] nickname = %s value is not unique. Aborted second version.",
-                  Archetype::g_ArchetypeSource, 0x364, record->Nickname.GetString());
+                  Archetype::ARCHETYPE_SOURCE, 0x364, record->Nickname.GetString());
         }
         delete record;
         return result;
@@ -217,7 +217,7 @@ namespace
             } while (record->EngineIndex != -1);
 
             if (dangling != 0)
-                g_Fdump(FDUMP_WARNING, format, Archetype::g_ArchetypeSource, line, record->Nickname.GetString(), dangling);
+                g_Fdump(FDUMP_WARNING, format, Archetype::ARCHETYPE_SOURCE, line, record->Nickname.GetString(), dangling);
         }
         delete record;
     }
@@ -311,7 +311,7 @@ namespace
             if (donor == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::g_ArchetypeSource, 0x649, donorID.GetString());
+                      Archetype::ARCHETYPE_SOURCE, 0x649, donorID.GetString());
                 continue;
             }
 
@@ -417,7 +417,7 @@ namespace
             if (donor == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::g_ArchetypeSource, 0x125b, donorID.GetString());
+                      Archetype::ARCHETYPE_SOURCE, 0x125b, donorID.GetString());
                 continue;
             }
 
@@ -553,7 +553,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             // No SUBOBJ_ID_NONE test on the group id here, unlike Ships.
             if (current == nullptr)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", Archetype::g_ArchetypeSource, 0x780,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", Archetype::ARCHETYPE_SOURCE, 0x780,
                       "Attempt to load a solar group into a solar that wasn't loaded.\n");
             }
             else
@@ -611,7 +611,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
                 else
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s value is not unique. Aborted second version.",
-                          Archetype::g_ArchetypeSource, 0x66b, record->Nickname.GetString());
+                          Archetype::ARCHETYPE_SOURCE, 0x66b, record->Nickname.GetString());
                 delete record;
                 current = nullptr;
             }
@@ -627,7 +627,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s: Exceeds maximum collision group",
-                          Archetype::g_ArchetypeSource, 0x67d, current->Nickname.GetString());
+                          Archetype::ARCHETYPE_SOURCE, 0x67d, current->Nickname.GetString());
                 }
                 else
                     ReadCollisionGroup(reader, current, groupID);

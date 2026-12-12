@@ -1076,7 +1076,7 @@ namespace
 // ===========================================================================
 // The channel-3 table. Ordered by opcode, not by the retail registrator's order.
 // ===========================================================================
-const RPCServerBoundCodec g_ClientPacketCodecs[] = {
+const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_LOGIN), "FLPACKET_CLIENT_LOGIN",                      0x404,
       RPCMarshalAs<MarshalLogin>,                  RPCDeliverToServerAs<DeliverLogin> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION), "FLPACKET_CLIENT_MUNCOLLISION",               0x1c,
@@ -1225,15 +1225,15 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
 };
 
 const unsigned int CLIENT_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(g_ClientPacketCodecs) / sizeof(g_ClientPacketCodecs[0]));
+    (unsigned int)(sizeof(CLIENT_PACKET_CODECS) / sizeof(CLIENT_PACKET_CODECS[0]));
 
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode) {
     if (channel != PACKET_CHANNEL_CLIENT) {
         return nullptr;
     }
     for (unsigned int i = 0; i < CLIENT_PACKET_CODEC_COUNT; ++i) {
-        if (g_ClientPacketCodecs[i].Opcode == (unsigned short)opcode) {
-            return &g_ClientPacketCodecs[i];
+        if (CLIENT_PACKET_CODECS[i].Opcode == (unsigned short)opcode) {
+            return &CLIENT_PACKET_CODECS[i];
         }
     }
     return nullptr;

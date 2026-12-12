@@ -75,7 +75,7 @@ namespace
         IProfileParser* parser = suppliedParser;
         if (parser != nullptr)
             parser->AddRef();
-        else if (manager->QueryInterface(Iids::g_ProfileParser,
+        else if (manager->QueryInterface(IID_IProfileParser,
                                         (void**)&parser) != GR_OK)
         {
             const unsigned long result = *value;
@@ -210,7 +210,7 @@ namespace
         FormatMapLoadDefaults();
         ICOManager* manager = DACOM_Acquire();
         IProfileParser* parser = nullptr;
-        if (manager->QueryInterface(Iids::g_ProfileParser,
+        if (manager->QueryInterface(IID_IProfileParser,
                                     (void**)&parser) >= 0)
             FormatMapLoadFromParser(parser);
         if (parser != nullptr)
@@ -588,10 +588,10 @@ Genresult DACOM_API CTextureLibraryController::QueryInterface(const char* iid, v
 {
     // Exact IID match; the face is AddRef'd before *out is written.
     IDAComponent* face = nullptr;
-    if (std::strcmp(iid, Iids::g_TextureLibraryA) == 0 ||
-        std::strcmp(iid, Iids::g_TextureLibrary2) == 0)
+    if (std::strcmp(iid, IID_ITextureLibraryA) == 0 ||
+        std::strcmp(iid, IID_ITextureLibrary2) == 0)
         face = m_Owner;
-    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
         face = &m_Owner->m_Aggregate;
     else
     {
@@ -631,7 +631,7 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
     m_Owner->m_MaxTextureWidth = 0;
     m_Owner->m_MaxTextureHeight = 0;
     const Genresult pipelineResult = m_Owner->m_AggregateOwner->QueryInterface(
-        Iids::g_RenderPipeline8B, (void**)&m_Owner->m_Pipeline);
+        IID_IRenderPipeline8B, (void**)&m_Owner->m_Pipeline);
     if (pipelineResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -645,7 +645,7 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
 
     ICOManager* manager = DACOM_Acquire();
     IProfileParser* parser = nullptr;
-    if (manager->QueryInterface(Iids::g_ProfileParser,
+    if (manager->QueryInterface(IID_IProfileParser,
                                 (void**)&parser) >= 0)
     {
         IProfileParser* localParser = parser;
@@ -653,7 +653,7 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
         if (localParser != nullptr)
             localParser->AddRef();
         else
-            localResult = manager->QueryInterface(Iids::g_ProfileParser,
+            localResult = manager->QueryInterface(IID_IProfileParser,
                                                    (void**)&localParser);
         // As in the original, value is not set when the second parser query fails, and the
         // LOD-load slot gets whatever the stack holds.
@@ -1061,7 +1061,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         TextureReference() : Pointer(nullptr) {}
         ~TextureReference() { if (Pointer != nullptr) Pointer->Release(); }
     } texture;
-    if (m_Pipeline->QueryInterface(Iids::g_RPTexture, (void**)&texture.Pointer) != GR_OK)
+    if (m_Pipeline->QueryInterface(IID_IRPTexture, (void**)&texture.Pointer) != GR_OK)
     {
         TextureDDSWarning(0x20d, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
         return GR_GENERIC;
@@ -1367,7 +1367,7 @@ Genresult CTextureLibrary::ProbeTextureCubemap(IFileSystem* fileSystem, void** o
     // Only the unsupported-format result -7 of LoadCubemap becomes the loader's -8.
     IRPTexture* texture = nullptr;
     Genresult result = GR_GENERIC;
-    if (m_Pipeline->QueryInterface(Iids::g_RPTexture, (void**)&texture) == GR_OK)
+    if (m_Pipeline->QueryInterface(IID_IRPTexture, (void**)&texture) == GR_OK)
     {
         result = texture->LoadCubemap(fileSystem, "CUBE", outHandle);
         if (result == -7)

@@ -58,7 +58,7 @@ namespace
     void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
     {
         FileSystemDesc desc;
-        desc.Init(nodeName, g_FileSystemName);
+        desc.Init(nodeName, FILE_SYSTEM_NAME);
         node->Handle = node->Fs->OpenByDesc(&desc);
         if (node->Handle == -1)
             return;
@@ -75,7 +75,7 @@ namespace
 } // namespace
 
 // Return to the parent UTF node after loading a child.
-const char* const g_ParentNode = "..";
+const char* const PARENT_NODE = "..";
 
 // Retail: 0x065f7760
 bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
@@ -85,7 +85,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 
     int count = 0;
     FileSystemDesc countDesc;
-    countDesc.Init("Count", g_FileSystemName);
+    countDesc.Init("Count", FILE_SYSTEM_NAME);
     const int countHandle = fs->OpenByDesc(&countDesc);
     if (countHandle != -1)
     {
@@ -116,7 +116,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             IFileSystem* child = nullptr;
             DropFileSystem(&child);
             FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, g_FileSystemName);
+            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
             childDesc.FindHandle = (unsigned long)finder;
             if (fs->CreateInstance(&childDesc,
                                    (void**)(&child)) < 0)
@@ -181,7 +181,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                         else
                         {
                             FileSystemDesc faceDesc;
-                            faceDesc.Init("Face_indices", g_FileSystemName);
+                            faceDesc.Init("Face_indices", FILE_SYSTEM_NAME);
                             const int faceHandle = child->OpenByDesc(&faceDesc);
                             if (faceHandle != -1)
                             {
@@ -220,7 +220,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
         }
         FsFindClose(fs, finder);
     }
-    fs->OpenNode(g_ParentNode);
+    fs->OpenNode(PARENT_NODE);
     return true;
 }
 
@@ -332,7 +332,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         return false;
 
     FileSystemDesc desc;
-    desc.Init("Point_indices", g_FileSystemName);
+    desc.Init("Point_indices", FILE_SYSTEM_NAME);
     const int indexHandle = fs->OpenByDesc(&desc);
     if (indexHandle != -1)
     {
@@ -388,7 +388,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     pointNode.Close();
     DropFileSystem(&pointNode.Fs);
 
-    desc.Init("UV0_indices", g_FileSystemName);
+    desc.Init("UV0_indices", FILE_SYSTEM_NAME);
     const int uvIndexHandle = fs->OpenByDesc(&desc);
     if (uvIndexHandle != -1)
     {
@@ -404,7 +404,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         fs->CloseFile((unsigned long)uvIndexHandle);
     }
 
-    desc.Init("UV0", g_FileSystemName);
+    desc.Init("UV0", FILE_SYSTEM_NAME);
     const int uvHandle = fs->OpenByDesc(&desc);
     if (uvHandle != -1)
     {
@@ -460,7 +460,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     weightNode.Close();
     idNode.Close();
     countNode.Close();
-    fs->OpenNode(g_ParentNode);
+    fs->OpenNode(PARENT_NODE);
     return true;
 }
 
@@ -478,7 +478,7 @@ void MappedFileNode::Init(IFileSystem* fileSystem)
 int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
 {
     FileSystemDesc desc;
-    desc.Init(nodeName, g_FileSystemName);
+    desc.Init(nodeName, FILE_SYSTEM_NAME);
     desc.FindHandle = findHandle;
     Handle = Fs->OpenByDesc(&desc);
     if (Handle == -1)
@@ -598,7 +598,7 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     planeNode.Close();
     vertexCountNode.Close();
     boneIDNode.Close();
-    fs->OpenNode(g_ParentNode);
+    fs->OpenNode(PARENT_NODE);
     return true;
 }
 

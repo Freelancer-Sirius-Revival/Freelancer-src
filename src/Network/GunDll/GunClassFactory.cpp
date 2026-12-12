@@ -8,7 +8,7 @@
 #include "GunMemory.h"
 #include "GunDll/GunDll.h"
 
-const GunClassEntry g_GunClasses[1] = {
+const GunClassEntry GUN_CLASSES[1] = {
     {&CLSID_GunConnection, &CGunConnection::CreateInstance, "GUN 2.0 API Object", "Both"},
 };
 
@@ -52,7 +52,7 @@ HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, 
     IUnknown* instance = nullptr;
     if (outer != nullptr)
         return CLASS_E_NOAGGREGATION;
-    HRESULT result = g_GunClasses[m_ClassIndex].Create(&instance);
+    HRESULT result = GUN_CLASSES[m_ClassIndex].Create(&instance);
     if (result < 0)
         return result;
     result = instance->QueryInterface(iid, object);

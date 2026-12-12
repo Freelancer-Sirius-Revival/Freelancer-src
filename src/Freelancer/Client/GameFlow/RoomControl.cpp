@@ -1818,7 +1818,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
         float color[3] = {data->GlareLightColor.x, data->GlareLightColor.y,
                           data->GlareLightColor.z};
         IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) >= 0)
             appearance->SetDirectionalLight(&direction.x, color);
         // Release and clear.
@@ -1828,7 +1828,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     else
     {
         IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) >= 0)
             appearance->SetDirectionalLightEnabled(0);
         if (appearance != nullptr)
@@ -1845,7 +1845,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
         {
             IFLAppearance* appearance = nullptr;
             bool haveEnv = false;
-            if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+            if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                               reinterpret_cast<void**>(&appearance)) >= 0)
             {
                 haveEnv = appearance->GetOverrideMaterial(4, &envValue) >= 0;
@@ -1854,7 +1854,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
                 if (haveEnv)
                 {
                     const InstanceIndex envInstance = object->GetEngineInstance();
-                    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+                    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                                       reinterpret_cast<void**>(&appearance)) >= 0)
                     {
                         appearance->SetInstanceValue((int)envInstance,
@@ -1871,7 +1871,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     {
         // The QI result is tested for exactly 0 here.
         IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) == 0)
             appearance->DrawStarsphere(m_Camera, instance);
         if (appearance != nullptr)
@@ -1880,7 +1880,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     else if (mode == ROOM_RENDER_BACKDROP)
     {
         IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) == 0)
             appearance->DrawBackdrop(m_Camera, instance);
         if (appearance != nullptr)
@@ -1894,7 +1894,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 
     // SetDirectionalLightEnabled(0) again.
     IFLAppearance* appearance = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) >= 0)
         appearance->SetDirectionalLightEnabled(0);
     if (appearance != nullptr)
@@ -1912,7 +1912,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
     if (!m_Room->ShadowLight)
         return;
     IFLAppearance* appearance = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) >= 0)
     {
         // DrawFixedShadows with flag set, else DrawFadingShadows.

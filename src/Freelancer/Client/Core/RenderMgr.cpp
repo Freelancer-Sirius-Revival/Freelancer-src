@@ -385,7 +385,7 @@ bool RenderMgrApplyGamma()
 
     // A failed QueryInterface skips straight to the release test.
     IGammaControl* gamma = nullptr;
-    if (pipe->QueryInterface(Iids::g_GammaControl, reinterpret_cast<void**>(&gamma)) == 0)
+    if (pipe->QueryInterface(IID_IGammaControl, reinterpret_cast<void**>(&gamma)) == 0)
     {
         // Result unread.
         gamma->SetGammaEnable((unsigned char)g_Display.Fullscreen);

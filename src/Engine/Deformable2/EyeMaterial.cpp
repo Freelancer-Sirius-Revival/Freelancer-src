@@ -47,7 +47,7 @@ namespace
 
     void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
     {
-        desc->Init(key, g_FileSystemName);
+        desc->Init(key, FILE_SYSTEM_NAME);
         desc->Implementation = "UTF";
         desc->Access = 0xC0000000;
         desc->Creation = 2;
@@ -58,7 +58,7 @@ namespace
     Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned long* out)
     {
         FileSystemDesc desc;
-        desc.Init(key, g_FileSystemName);
+        desc.Init(key, FILE_SYSTEM_NAME);
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
@@ -80,7 +80,7 @@ namespace
     Genresult MaterialFsReadFloat(IFileSystem* fs, const char* key, float* out)
     {
         FileSystemDesc desc;
-        desc.Init(key, g_FileSystemName);
+        desc.Init(key, FILE_SYSTEM_NAME);
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
@@ -104,7 +104,7 @@ namespace
                                    float* out, unsigned long* outCount)
     {
         FileSystemDesc desc;
-        desc.Init(key, g_FileSystemName);
+        desc.Init(key, FILE_SYSTEM_NAME);
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
@@ -128,7 +128,7 @@ namespace
                                   char** out)
     {
         FileSystemDesc desc;
-        desc.Init(key, g_FileSystemName);
+        desc.Init(key, FILE_SYSTEM_NAME);
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
@@ -480,16 +480,16 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 {
     if (outer == nullptr)
         return GR_GENERIC;
-    if (outer->QueryInterface(Iids::g_TextureLibraryA, (void**)(&m_TextureLib)) < 0)
+    if (outer->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLib)) < 0)
         return GR_GENERIC;
     m_TextureLib->Release();
-    if (outer->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline)) < 0)
+    if (outer->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline)) < 0)
         return GR_GENERIC;
     m_Pipeline->Release();
-    if (outer->QueryInterface(Iids::g_RPDraw, (void**)(&m_Draw)) < 0)
+    if (outer->QueryInterface(IID_IRPDraw, (void**)(&m_Draw)) < 0)
         return GR_GENERIC;
     m_Draw->Release();
-    if (outer->QueryInterface(Iids::g_VertexBufferManager,
+    if (outer->QueryInterface(IID_IVertexBufferManager,
                               (void**)(&m_VertexBufferMgr)) < 0)
         return GR_GENERIC;
     m_VertexBufferMgr->Release();
@@ -1176,7 +1176,7 @@ namespace
 {
     // No entry is indirect.
     const InterfaceEntry EYE_MATERIAL_INTERFACES[] = {
-        {Iids::g_Material, 0},
+        {IID_IMaterial, 0},
         {nullptr, 0}};
 } // namespace
 
@@ -1384,7 +1384,7 @@ Genresult DACOM_API CEyeMaterial::GetRenderFlags(unsigned long* out)
 // Retail: 0x065fff10
 const char* __thiscall CEyeMaterial::ClassName()
 {
-    return g_EyeMaterialName;
+    return EYE_MATERIAL_NAME;
 }
 
 // Retail: 0x065ff750
@@ -1510,18 +1510,18 @@ Genresult DACOM_API CEyeMaterialFactory::CreateInstance(ComponentDesc* desc, voi
 void BindEyeMaterials(IMaterialLibrary* materialLib)
 {
     RegisterEyeMaterialFactory();
-    materialLib->AddMapRule(MAP_RULE_NAME, g_EyeMaterialPattern,
-                                                       g_EyeMaterialName);
+    materialLib->AddMapRule(MAP_RULE_NAME, EYE_MATERIAL_PATTERN,
+                                                       EYE_MATERIAL_NAME);
 }
 
 // Retail: 0x065fdfd0
 bool RegisterEyeMaterialFactory()
 {
-    CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory(g_EyeMaterialName);
+    CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory(EYE_MATERIAL_NAME);
     if (factory == nullptr)
         return false;
     ICOManager* const dacom = DACOM_Acquire();
-    dacom->RegisterComponent(factory, g_EyeMaterialName,
+    dacom->RegisterComponent(factory, EYE_MATERIAL_NAME,
                              (void*)(0x80000000));
     factory->Release();
     return true;

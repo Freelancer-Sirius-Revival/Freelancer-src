@@ -199,8 +199,8 @@ namespace AlchemyImpl
     {
         // Resolve against the owner, then AddRef the selected
         // delegating interface before publishing it.
-        if (Iids::EqualNoNullTest(iid, Iids::g_Alchemy) || Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) ||
-            Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IAlchemy) || Iids::EqualNoNullTest(iid, IID_IFxNodeLibrary) ||
+            Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             IAlchemy* const interfaceObject = this;
             interfaceObject->AddRef();
@@ -414,7 +414,7 @@ namespace AlchemyImpl
     {
         // Creates a CFXNode and names it. As in the original, the node keeps its creation
         // reference, the second argument is ignored and nothing is handed back.
-        CFXNode* const node = new (std::nothrow) CFXNode(Iids::g_FXNode, g_FXNodeFactory);
+        CFXNode* const node = new (std::nothrow) CFXNode(IID_IFxNode, FX_NODE_FACTORY);
         node->InitializeFromFactory(nullptr);
         node->SetInstanceName(name);
         return GR_OK;
@@ -674,7 +674,7 @@ namespace AlchemyImpl
         g_PipelineOuter = static_cast<AggregatedComponentDesc*>(desc)->Outer;
         g_InitializedAlchemy = this;
         Genresult result = g_PipelineOuter->QueryInterface(
-            Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
+            IID_IRenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
         if (result < 0)
         {
             FdumpAlchemyError(0x75, MSG_ACQUIRE_PIPELINE);
@@ -683,7 +683,7 @@ namespace AlchemyImpl
         g_RenderPipeline->Release();
 
         result = g_PipelineOuter->QueryInterface(
-            Iids::g_TextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
+            IID_ITextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
         if (result < 0)
         {
             FdumpAlchemyError(0x7C, MSG_ACQUIRE_TEX_LIB);
@@ -692,7 +692,7 @@ namespace AlchemyImpl
         g_TextureLibrary->Release();
 
         result = g_PipelineOuter->QueryInterface(
-            Iids::g_RPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
+            IID_IRPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
         if (result < 0)
         {
             FdumpAlchemyError(0x8D, MSG_ACQUIRE_VB);
@@ -701,7 +701,7 @@ namespace AlchemyImpl
         g_RpVertexBuffer->Release();
 
         result = g_PipelineOuter->QueryInterface(
-            Iids::g_RPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
+            IID_IRPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
         if (result < 0)
         {
             FdumpAlchemyError(0x94, MSG_ACQUIRE_IB);
@@ -710,7 +710,7 @@ namespace AlchemyImpl
         g_RpIndexBuffer->Release();
 
         result = g_PipelineOuter->QueryInterface(
-            Iids::g_RPDraw, reinterpret_cast<void**>(&g_RpDraw));
+            IID_IRPDraw, reinterpret_cast<void**>(&g_RpDraw));
         if (result < 0)
         {
             FdumpAlchemyError(0x9B, MSG_ACQUIRE_DRAW);
@@ -729,7 +729,7 @@ namespace AlchemyImpl
         }
         ComponentDesc desc;
         desc.Size = 8;
-        desc.InterfaceName = g_FXNodeFactory;
+        desc.InterfaceName = FX_NODE_FACTORY;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
         // FLT_MAX.
         AsFXNode(m_InitNode)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));

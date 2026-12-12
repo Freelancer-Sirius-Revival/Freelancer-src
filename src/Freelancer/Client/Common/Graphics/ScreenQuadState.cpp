@@ -28,7 +28,7 @@
 
 // The default texture frame {no texture, u0 0, v0 0, u1 1, v1 1}, never written; see the
 // header.
-unsigned long const g_ScreenQuadDefaultFrame[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
+unsigned long const SCREEN_QUAD_DEFAULT_FRAME[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
 
 // Types and helpers local to this file.
 namespace
@@ -255,7 +255,7 @@ namespace
 
     // The value of one s_BatchMap node. The original inserts a copy of a temporary;
     // constructing the entry in place gives the same value. The original leaves the key words
-    // of that temporary unset; every insert path overwrites them from g_ScreenQuadDefaultFrame
+    // of that temporary unset; every insert path overwrites them from SCREEN_QUAD_DEFAULT_FRAME
     // before they are read.
     struct ScreenQuadBatchEntry
     {
@@ -354,7 +354,7 @@ namespace
 
         // A new entry takes the default frame as its key.
         for (int index = 0; index < 5; ++index)
-            c->MatKey[index] = (unsigned)g_ScreenQuadDefaultFrame[index];
+            c->MatKey[index] = (unsigned)SCREEN_QUAD_DEFAULT_FRAME[index];
         void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey[0]);
 
         // BeginBatch's search inlined (a new entry has no nodes).
@@ -905,7 +905,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
                 inserted = s_BatchMap.try_emplace(s_MaterialListKey);
             s_ActiveContainer = &inserted.first->second.Container;
             if (inserted.second)
-                s_ActiveContainer->BeginBatch(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, true);
+                s_ActiveContainer->BeginBatch(SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, true);
         }
         FlushContainer(s_ActiveContainer);
     }

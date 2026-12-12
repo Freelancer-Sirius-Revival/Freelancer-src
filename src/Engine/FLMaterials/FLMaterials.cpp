@@ -136,34 +136,34 @@ namespace
     void RegisterAll()
     {
         ICOManager* appearanceManager = DACOM_Acquire();
-        RegisterMaterial<CNomadMaterial>(g_NameNomadMaterial);
-        RegisterMaterial<CNomadMaterial>(g_NameNomadNoBendy);
-        RegisterMaterial<CHUDIconMaterial>(g_NameHUDIconMaterial);
-        RegisterMaterial<CHUDAnimMaterial>(g_NameHUDAnimMaterial);
-        RegisterMaterial<CColorizeMaterial>(g_NameColorizeMaterial);
-        RegisterMaterial<CCloakMaterial>(g_NameCloakMaterial);
-        RegisterMaterial<CWireMaterial>(g_NameWireMaterial);
-        RegisterMaterial<CWire2Material>(g_NameWireMaterial2);
-        RegisterMaterial<CExclusionZoneMaterial>(g_NameExclusionZoneMaterial);
-        RegisterMaterial<CGlassMaterial>(g_NameGlassMaterial);
-        RegisterMaterial<CGlassMaterial>(g_NameHighGlassMaterial);
-        RegisterMaterial<CGlassMaterial>(g_NameGFGlassMaterial);
-        RegisterMaterial<CEnvMapMaterial>(g_NameEnvMapMaterial);
-        RegisterMaterial<CBackdropMaterial>(g_NameBackdropMaterial);
-        RegisterMaterial<CBackdropMaterial>(g_NameStarsphereMaterial);
-        RegisterMaterial<CShadowMaterial>(g_NameShadowMaterial);
-        RegisterMaterial<CEngineGlowMaterial>(g_NameEngineGlowMaterial);
-        RegisterMaterial<CVisibleCounterMaterial>(g_NameVisibleCounterMaterial);
-        RegisterMaterial<CPlanetWaterMaterial>(g_NamePlanetWaterMaterial);
+        RegisterMaterial<CNomadMaterial>(NAME_NOMAD_MATERIAL);
+        RegisterMaterial<CNomadMaterial>(NAME_NOMAD_NO_BENDY);
+        RegisterMaterial<CHUDIconMaterial>(NAME_HUD_ICON_MATERIAL);
+        RegisterMaterial<CHUDAnimMaterial>(NAME_HUD_ANIM_MATERIAL);
+        RegisterMaterial<CColorizeMaterial>(NAME_COLORIZE_MATERIAL);
+        RegisterMaterial<CCloakMaterial>(NAME_CLOAK_MATERIAL);
+        RegisterMaterial<CWireMaterial>(NAME_WIRE_MATERIAL);
+        RegisterMaterial<CWire2Material>(NAME_WIRE_MATERIAL2);
+        RegisterMaterial<CExclusionZoneMaterial>(NAME_EXCLUSION_ZONE_MATERIAL);
+        RegisterMaterial<CGlassMaterial>(NAME_GLASS_MATERIAL);
+        RegisterMaterial<CGlassMaterial>(NAME_HIGH_GLASS_MATERIAL);
+        RegisterMaterial<CGlassMaterial>(NAME_GF_GLASS_MATERIAL);
+        RegisterMaterial<CEnvMapMaterial>(NAME_ENV_MAP_MATERIAL);
+        RegisterMaterial<CBackdropMaterial>(NAME_BACKDROP_MATERIAL);
+        RegisterMaterial<CBackdropMaterial>(NAME_STARSPHERE_MATERIAL);
+        RegisterMaterial<CShadowMaterial>(NAME_SHADOW_MATERIAL);
+        RegisterMaterial<CEngineGlowMaterial>(NAME_ENGINE_GLOW_MATERIAL);
+        RegisterMaterial<CVisibleCounterMaterial>(NAME_VISIBLE_COUNTER_MATERIAL);
+        RegisterMaterial<CPlanetWaterMaterial>(NAME_PLANET_WATER_MATERIAL);
 
         if (appearanceManager == nullptr)
             return;
 
-        CAppearanceFactory* appearance = new (std::nothrow) CAppearanceFactory(g_NameFLAppearance);
+        CAppearanceFactory* appearance = new (std::nothrow) CAppearanceFactory(NAME_FL_APPEARANCE);
         if (appearance != nullptr)
         {
             // Opaque priority token: keep const removal explicit.
-            appearanceManager->RegisterComponent(appearance, g_NameFLAppearance,
+            appearanceManager->RegisterComponent(appearance, NAME_FL_APPEARANCE,
                                                  const_cast<void*>(g_RegisterPriority));
             appearance->Release();
         }

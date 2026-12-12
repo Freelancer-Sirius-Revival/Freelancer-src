@@ -860,7 +860,7 @@ void CBaseRichTextWin::EnsureSurface()
                 m_Image = nullptr;
             }
             if (instance->QueryInterface(
-                    Iids::g_BigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
+                    IID_IBigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x3c7,
                       "Failed to query IBigImage2 interface.\n");
         }

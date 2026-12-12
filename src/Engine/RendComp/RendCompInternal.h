@@ -22,24 +22,24 @@
 
 // Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
 // The g_TriMesh plugin destructor.
-static const char* const g_FileTriMesh =
+static const char* const FILE_TRI_MESH =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMesh.cpp";
 // The g_TriMesh loader.
-static const char* const g_FileTriMeshArchetype =
+static const char* const FILE_TRI_MESH_ARCHETYPE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMeshArchetype.cpp";
 // Every g_RenderManager FDUMP.
-static const char* const g_FileRenderMgr =
+static const char* const FILE_RENDER_MGR =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\RenderMgr.cpp";
-static const char* const g_FileVMeshData =
+static const char* const FILE_VMESH_DATA =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshData.cpp";
-static const char* const g_FileVMeshLibrary =
+static const char* const FILE_VMESH_LIBRARY =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshLibrary.cpp";
-static const char* const g_FileVMeshWire =
+static const char* const FILE_VMESH_WIRE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshWire.cpp";
-static const char* const g_FileVMPartArch =
+static const char* const FILE_VM_PART_ARCH =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMPartArch.cpp";
 // The sphere archetype load.
-static const char* const g_FileSphereMeshArchetype =
+static const char* const FILE_SPHERE_MESH_ARCHETYPE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\SphereMesh\\SphereMeshArchetype.cpp";
 
 static const unsigned long REGISTER_PRIORITY = 0x80000000;

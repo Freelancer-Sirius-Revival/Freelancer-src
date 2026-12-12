@@ -146,7 +146,7 @@ namespace
     Genresult DACOM_API CFLFXMeshComponent::QueryInterface(const char* iid, void** out)
     {
         // One interface: IFxMesh.
-        if (strcmp(Iids::g_FXMesh, iid) == 0)
+        if (strcmp(IID_IFxMesh, iid) == 0)
         {
             AddRef();
             *out = static_cast<IFxMesh*>(this);
@@ -257,7 +257,7 @@ namespace
     Genresult DACOM_API CFLFXMeshFactoryComponent::QueryInterface(const char* iid, void** out)
     {
         // One interface: IFxMeshFactory.
-        if (strcmp(Iids::g_FXMeshFactory, iid) == 0)
+        if (strcmp(IID_IFxMeshFactory, iid) == 0)
         {
             AddRef();
             *out = static_cast<IFxMeshFactory*>(this);

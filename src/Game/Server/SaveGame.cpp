@@ -11,7 +11,7 @@
 
 // Passed to fprintf as the bare format string: four literal characters, no trailing
 // newline.
-char const g_Server_FLS1Magic[5] = "FLS1";
+char const SERVER_FLS1_MAGIC[5] = "FLS1";
 
 // Constants local to this file.
 namespace
@@ -157,7 +157,7 @@ void CSaveGameWriter::RewriteEncoded() {
     if (!s_EncryptSaves)
         return;
     File = fopen(m_Path.c_str(), "wb");
-    fprintf(File, g_Server_FLS1Magic);                      // magic as the format
+    fprintf(File, SERVER_FLS1_MAGIC);                      // magic as the format
     fwrite(Contents.data(), 1, Contents.size(), File);
     fclose(File);
     File = nullptr;

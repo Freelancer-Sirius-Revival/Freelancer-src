@@ -31,7 +31,7 @@ public:
     // Retail: 0x06c304f0
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (std::strcmp(Iids::g_VMeshWire, iid) != 0)
+        if (std::strcmp(IID_IVMeshWire, iid) != 0)
         {
             *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
@@ -239,8 +239,8 @@ public:
 // Retail: 0x06c305f0
 Genresult DACOM_API CFVMeshWire::CInner::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_EngineComponent, iid) != 0 &&
-        std::strcmp(Iids::g_AggregateComponent, iid) != 0)
+    if (std::strcmp(IID_IEngineComponent, iid) != 0 &&
+        std::strcmp(IID_IAggregateComponent, iid) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -302,7 +302,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     }
     if (read == 0)
     {
-        FdumpAt(FDUMP_ERROR, g_FileVMeshWire, 0x87,
+        FdumpAt(FDUMP_ERROR, FILE_VMESH_WIRE, 0x87,
                 "couldnt load vmeshwire persistant wire_data; bad version?");
         return 0;
     }
@@ -371,7 +371,7 @@ int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 // Retail: 0x06c2fac0
 int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* name, void** out)
 {
-    if (std::strcmp(name, Iids::g_VMeshWire) != 0)
+    if (std::strcmp(name, IID_IVMeshWire) != 0)
         return -1;
     std::map<int, CVmeshWireInstance*>::iterator found =
         m_Archetypes.find((int)((intptr_t)archetype));

@@ -209,22 +209,22 @@ int CTriMeshArch::Reset()
 // Retail: 0x06c26530
 Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(iid, Iids::g_Mesh) == 0)
+    if (std::strcmp(iid, IID_IMesh) == 0)
     {
         *out = static_cast<IMesh*>(this);
         return GR_OK;
     }
-    if (std::strcmp(iid, Iids::g_MatHookUp) == 0)
+    if (std::strcmp(iid, IID_IMatHookUp) == 0)
     {
         *out = static_cast<IMatHookUp*>(&m_HookFacet);
         return GR_OK;
     }
-    if (std::strcmp(iid, Iids::g_RenderableMesh) == 0)
+    if (std::strcmp(iid, IID_IRenderableMesh) == 0)
     {
         *out = static_cast<IRenderableMesh*>(&m_RenderableFacet);
         return GR_OK;
     }
-    if (std::strcmp(iid, Iids::g_DAComponent) == 0)
+    if (std::strcmp(iid, IID_IDAComponent) == 0)
     {
         *out = static_cast<IMesh*>(this);
         return GR_OK;
@@ -1251,7 +1251,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                 TriMeshGroup* group = TriMeshGroupNew();
                 char materialName[0x40];
                 if (TriMeshReadString(file, "Material_name", 0x40, materialName) < 0)
-                    FdumpAt(FDUMP_WARNING, g_FileTriMeshArchetype, 0x61A, "No Material_name found");
+                    FdumpAt(FDUMP_WARNING, FILE_TRI_MESH_ARCHETYPE, 0x61A, "No Material_name found");
                 else
                 {
                     _strlwr(materialName);

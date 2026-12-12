@@ -21,13 +21,13 @@
 static const unsigned long AGG_DESC_SIZE = 0x14;
 static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
-static const char g_ComponentName[] = "SoundStreamer";
+static const char COMPONENT_NAME[] = "SoundStreamer";
 
 // __FILE__ of the StreamingSound handle code.
-static const char g_SourcePath[] =
+static const char SOURCE_PATH[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\NewStream.cpp";
 // __FILE__ of the streamer object code (device start-up, CreateStream).
-static const char g_StreamerSource[] =
+static const char STREAMER_SOURCE[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\SoundStreamer.cpp";
 
 static const GUID CLSID_DIRECT_SOUND = {

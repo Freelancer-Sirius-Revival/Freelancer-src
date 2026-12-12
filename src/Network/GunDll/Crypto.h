@@ -18,9 +18,9 @@ struct GunBlob;
 class CryptKey;
 
 // Provider names and the handshake's container ("Gun2Key").
-extern const char g_GunCryptProviderBase[];     // "Microsoft Base Cryptographic Provider v1.0"
-extern const char g_GunCryptProviderStrong[];   // "Microsoft Strong Cryptographic Provider"
-extern const char* const g_GunCryptContainerName;
+extern const char GUN_CRYPT_PROVIDER_BASE[];    // "Microsoft Base Cryptographic Provider v1.0"
+extern const char GUN_CRYPT_PROVIDER_STRONG[];  // "Microsoft Strong Cryptographic Provider"
+extern const char* const GUN_CRYPT_CONTAINER_NAME;
 
 // Flags of the session key: 40-bit key length in the upper word, exportable.
 constexpr DWORD GUN_SESSION_KEY_FLAGS = (40 << 16) | CRYPT_EXPORTABLE;

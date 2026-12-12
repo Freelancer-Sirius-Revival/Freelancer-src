@@ -328,7 +328,7 @@ struct PayloadServerRemoteObjectCargoUpdate {
 };
 
 // The three channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
-extern const RPCPayloadCodec g_CommonPacketCodecs[];
+extern const RPCPayloadCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 
 // ===========================================================================
@@ -1206,7 +1206,7 @@ struct PayloadServerSendComm {
 // The channel-2 codecs live in PayloadChannel2.cpp. The payloads of 0x03 CHARACTERINFO,
 // 0x04 CREATESHIP and 0x42 CREATESOLAR are declared in Containers.h, next to the
 // container mirrors they are built from.
-extern const RPCPayloadCodec g_ServerPacketCodecs[];
+extern const RPCPayloadCodec SERVER_PACKET_CODECS[];
 extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 
 // ===========================================================================
@@ -1630,7 +1630,7 @@ struct RPCServerBoundCodec {
 };
 
 // The channel-3 codecs live in src/Network/RPCLocal/PayloadChannel3.cpp.
-extern const RPCServerBoundCodec g_ClientPacketCodecs[];
+extern const RPCServerBoundCodec CLIENT_PACKET_CODECS[];
 extern const unsigned int CLIENT_PACKET_CODEC_COUNT;
 
 // nullptr for a channel/opcode with no channel-3 codec (only 0x0a GFREQUESTSHIPINFO).

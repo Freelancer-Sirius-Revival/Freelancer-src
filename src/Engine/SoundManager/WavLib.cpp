@@ -29,7 +29,7 @@ namespace
     // FDUMP sites inside the statically linked WavLib report wavlib.cpp.
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, g_WavLibSource, line, message);
+        FdumpAt((int)flags, WAV_LIB_SOURCE, line, message);
     }
 
     // ---- WavLib (statically linked into SoundManager.dll) ----

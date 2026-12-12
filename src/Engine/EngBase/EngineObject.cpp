@@ -675,7 +675,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
     ICOManager* dacom = DACOM_Acquire();
     IProfileParser* parser = nullptr;
-    if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) < 0)
+    if (dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
         FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, 0x1AF,
                 "Engine: load_engine_components: unable to acquire IID_IProfileParser");
@@ -684,7 +684,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         return GR_GENERIC;
     }
 
-    void* section = parser->OpenSection(g_NameEngine, IProfileParser::OPEN_SECTION_FLAGS);
+    void* section = parser->OpenSection(NAME_ENGINE, IProfileParser::OPEN_SECTION_FLAGS);
     if (section == nullptr)
     {
         m_Initialized = 1;
@@ -740,7 +740,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
             aggregate->Release();
             aggregate = nullptr;
         }
-        if (node->Object->QueryInterface(Iids::g_AggregateComponent,
+        if (node->Object->QueryInterface(IID_IAggregateComponent,
                                          (void**)(&aggregate)) >= 0 &&
             aggregate->Initialize() >= 0)
         {
@@ -772,7 +772,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     for (node = sentinel->Next; node != sentinel; node = node->Next)
     {
         IDAComponent* engineComponent = nullptr;
-        if (node->Object->QueryInterface(Iids::g_EngineComponent,
+        if (node->Object->QueryInterface(IID_IEngineComponent,
                                          (void**)(&engineComponent)) < 0)
             continue;
         engineComponent->Release();
@@ -816,7 +816,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     {
         ComponentDesc desc;
         desc.Size = AGG_DESC_SIZE_SEARCH_PATH;
-        desc.InterfaceName = g_NameSearchPath;
+        desc.InterfaceName = NAME_SEARCH_PATH;
         if (DACOM_Acquire()->CreateInstance(&desc,
                                             (void**)(&created)) >= 0)
         {
@@ -864,7 +864,7 @@ Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long max
 {
     ISearchPath* searchPathIface = nullptr;
     if (m_SearchPath != nullptr &&
-        m_SearchPath->QueryInterface(Iids::g_SearchPath,
+        m_SearchPath->QueryInterface(IID_ISearchPath,
                                          (void**)(&searchPathIface)) >= 0)
     {
         const Genresult result = searchPathIface->GetPath(dest, maxChars);
@@ -909,7 +909,7 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
         return GR_INVALID_PARMS;
 
     FileSystemDesc desc;
-    desc.Init(path, g_NameFileSystem);
+    desc.Init(path, NAME_FILE_SYSTEM);
 
     // Every candidate is called through CreateInstance: a component factory, the COManager, or
     // whatever m_SearchPath holds.
@@ -982,7 +982,7 @@ namespace
     bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
     {
         FileSystemDesc desc;
-        desc.Init(field, g_NameFileSystem);
+        desc.Init(field, NAME_FILE_SYSTEM);
         const int handle = fs->OpenByDesc(&desc);
         if (handle == -1)
             return false;
@@ -1009,7 +1009,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
                                              ArchetypeChild* child)
 {
     FileSystemDesc partDesc;
-    partDesc.Init(name, g_NameFileSystem);
+    partDesc.Init(name, NAME_FILE_SYSTEM);
     partDesc.FindHandle = findHandle;
     IFileSystem* fileFs = nullptr;
     IFileSystem* partFs = nullptr;
@@ -1019,8 +1019,8 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     if (cmpndFs->CreateInstance(&partDesc, (void**)&partFs) == 0)
     {
         IFileSystem* fs = partFs;
-        objectResult = ReadPartNameField(fs, g_NameObjectName, child->Name) ? GR_OK : GR_E_FAIL;
-        fileResult = ReadPartNameField(fs, g_NameFileName, fileName) ? GR_OK : GR_E_FAIL;
+        objectResult = ReadPartNameField(fs, NAME_OBJECT_NAME, child->Name) ? GR_OK : GR_E_FAIL;
+        fileResult = ReadPartNameField(fs, NAME_FILE_NAME, fileName) ? GR_OK : GR_E_FAIL;
     }
     if (partFs != nullptr)
     {
@@ -1162,19 +1162,19 @@ namespace
     {
         if (name == nullptr)
             return 0xFFFFFFFF;
-        if (DACOM_CRC::CompareStringsI(name, g_NameFix) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_FIX) == 0)
             return JOINT_TYPE_FIX;
-        if (DACOM_CRC::CompareStringsI(name, g_NamePris) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_PRIS) == 0)
             return JOINT_TYPE_PRIS;
-        if (DACOM_CRC::CompareStringsI(name, g_NameRev) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_REV) == 0)
             return JOINT_TYPE_REV;
-        if (DACOM_CRC::CompareStringsI(name, g_NameCyl) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_CYL) == 0)
             return JOINT_TYPE_CYL;
-        if (DACOM_CRC::CompareStringsI(name, g_NameSphere) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_SPHERE) == 0)
             return JOINT_TYPE_SPHERE;
-        if (DACOM_CRC::CompareStringsI(name, g_NameTrans) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_TRANS) == 0)
             return JOINT_TYPE_TRANS;
-        if (DACOM_CRC::CompareStringsI(name, g_NameLoose) == 0)
+        if (DACOM_CRC::CompareStringsI(name, NAME_LOOSE) == 0)
             return JOINT_TYPE_LOOSE;
         return 0xFFFFFFFF;
     }
@@ -1182,10 +1182,10 @@ namespace
     // The Cons pass of ParseCmpndChildren.
     void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
     {
-        if (fs->OpenNode(g_NameCons) == 0)
+        if (fs->OpenNode(NAME_CONS) == 0)
             return;
         WIN32_FIND_DATAA findData;
-        const int findHandle = fs->FindFirst(g_NameStar,
+        const int findHandle = fs->FindFirst(NAME_STAR,
                                           &findData);
         if (findHandle != -1)
         {
@@ -1194,7 +1194,7 @@ namespace
                 if (findData.cFileName[0] == '.')
                     continue;
                 FileSystemDesc desc;
-                desc.Init(findData.cFileName, g_NameFileSystem);
+                desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
                 desc.FindHandle = (unsigned long)findHandle;
                 const int file = fs->OpenByDesc(&desc);
                 if (file == -1)
@@ -1217,7 +1217,7 @@ namespace
                                 &findData) != 0);
             fs->FindClose((unsigned long)findHandle);
         }
-        fs->OpenNode(g_NameParentDot);
+        fs->OpenNode(NAME_PARENT_DOT);
     }
 
     // The text both part failures of ParseCmpndChildren report.
@@ -1234,14 +1234,14 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
 
     std::size_t count = handle->Children.size();
     ArchetypeChild* child = AppendArchetypeChild(handle);
-    if (LinkCmpndPartHandle(g_NameRoot, cmpndFs, 0xFFFFFFFF, parentFs, child) < 0)
+    if (LinkCmpndPartHandle(NAME_ROOT, cmpndFs, 0xFFFFFFFF, parentFs, child) < 0)
     {
         FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x331, CMPND_PART_FAIL_TEXT);
         ShrinkArchetypeChildren(handle, count);
     }
 
     WIN32_FIND_DATAA findData;
-    const int findHandle = cmpndFs->FindFirst(g_NamePartStar,
+    const int findHandle = cmpndFs->FindFirst(NAME_PART_STAR,
                                       &findData);
     if (findHandle != -1)
     {
@@ -1277,7 +1277,7 @@ void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* 
 ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem)
 {
     FileSystemDesc desc;
-    desc.Init(g_NameCmpnd, g_NameFileSystem);
+    desc.Init(NAME_CMPND, NAME_FILE_SYSTEM);
     IFileSystem* cmpndFs = nullptr;
     if (name->CRC == 0)
         return (ArchetypeIndex)INVALID_ARCHETYPE;
@@ -1771,7 +1771,7 @@ unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex inInstance
 // Retail: 0x06621ca0
 Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_Engine, iid) == 0 || std::strcmp(Iids::g_Engine2, iid) == 0)
+    if (std::strcmp(IID_IEngine, iid) == 0 || std::strcmp(IID_IEngine2, iid) == 0)
     {
         AddRef();
         *out = this;

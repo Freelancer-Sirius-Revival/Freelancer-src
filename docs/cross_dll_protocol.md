@@ -16,11 +16,11 @@ To find out which module an original address belongs to, see the table in [dll_i
 - **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling, so some exported names differ from the original's (see [dll_inventory.md](dll_inventory.md), "Plugins and mods built for the original").
 - **A virtual type that other modules use** is declared in `src/include/`, once. A type declared only inside `src/<Module>/` is private to that module.
 
-## 2. IID strings: only `Iids::`
+## 2. IID strings: only the `IID_` constants
 
-Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/DACOM/IIDs.h` (namespace `Iids`, visible everywhere through `DACOM.h`).
+Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/DACOM/IIDs.h` (visible everywhere through `DACOM.h`).
 
-The constant name is the IID without `1.11_` and without the leading `I`: `Object->QueryInterface(Iids::FileSystem, &Out)`.
+The constant name is `IID_` and the IID without `1.11_`: `Object->QueryInterface(IID_IFileSystem, &Out)`.
 
 Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). The build does not catch a refused `QueryInterface` at run time.
 
@@ -45,4 +45,4 @@ These rules tell how a call of the original is read correctly.
 
 | File | What is in it |
 |------|-----------|
-| `src/include/DACOM/IIDs.h` | all IID strings in namespace `Iids` |
+| `src/include/DACOM/IIDs.h` | all IID strings, as `IID_` constants |

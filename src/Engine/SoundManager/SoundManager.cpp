@@ -102,7 +102,7 @@ namespace
     // default handler at load.
     void Fdump(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, g_SourcePath, line, message);
+        FdumpAt((int)flags, SOURCE_PATH, line, message);
     }
 
     void FdumpCouldntCreateArchetype(int line, int archID)
@@ -251,7 +251,7 @@ namespace
         *local = nullptr;
         if (AssignComPtr(local, cached) != nullptr)
             return true;
-        return dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(local)) == GR_OK;
+        return dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(local)) == GR_OK;
     }
 
     // out may be null (then a local holds the value). Parser acquisition as above; when no parser
@@ -273,7 +273,7 @@ namespace
             local = cached;
             cached->AddRef();
         }
-        else if (dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(&local)) != GR_OK)
+        else if (dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&local)) != GR_OK)
             return *out;
         IProfileParser* parser = static_cast<IProfileParser*>(local);
         *out = defaultValue;
@@ -753,7 +753,7 @@ CSoundArchetype::~CSoundArchetype()
 Genresult DACOM_API CSoundArchetype::QueryInterface(const char* iid, void** out)
 {
     // A one-entry interface table; no null checks on iid or out.
-    if (!Iids::EqualNoNullTest(iid, Iids::g_SoundArchetype))
+    if (!Iids::EqualNoNullTest(iid, IID_ISoundArchetype))
     {
         *out = nullptr; // only after the table walk
         return GR_INTERFACE_UNSUPPORTED;
@@ -966,14 +966,14 @@ Genresult DACOM_API CSoundInner::QueryInterface(const char* iid, void** out)
 {
     // Two entries, "1.11_ISoundManager" and "1.11_ISoundManagerStatus"; no null checks. The hit
     // is AddRef'd through its own interface, which goes to the controlling unknown.
-    if (Iids::EqualNoNullTest(iid, Iids::g_SoundManager))
+    if (Iids::EqualNoNullTest(iid, IID_ISoundManager))
     {
         ISoundManager* found = m_Self;
         found->AddRef();
         *out = found;
         return GR_OK;
     }
-    if (Iids::EqualNoNullTest(iid, Iids::g_SoundManagerStatus))
+    if (Iids::EqualNoNullTest(iid, IID_ISoundManagerStatus))
     {
         ISoundManagerStatus* found = m_Self;
         found->AddRef();
@@ -1011,7 +1011,7 @@ unsigned long DACOM_API CSoundInner::Release()
     return 0;
 }
 
-CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(g_ComponentName) {}
+CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
 // Retail: 0x06ee8310
 Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, void** instance)
@@ -2414,7 +2414,7 @@ Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
         *out = nullptr;
         return GR_GENERIC;
     }
-    const Genresult result = archetype->QueryInterface(Iids::g_SoundArchetype, out);
+    const Genresult result = archetype->QueryInterface(IID_ISoundArchetype, out);
     if (result != GR_OK)
     {
         Fdump(FDUMP_WARNING, 0x627, "Failed to query the IID_ISoundArchetype.\n");
@@ -2548,7 +2548,7 @@ Genresult DACOM_API CSoundManager::BindParser()
     }
     // DACOM_Acquire() unchecked; the QI result is ignored.
     ICOManager* dacom = DACOM_Acquire();
-    dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(&m_Parser));
+    dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&m_Parser));
     m_ParserBound = 1;
     return GR_OK;
 }
@@ -3567,7 +3567,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
         return TRUE;
     }
     const Genresult result =
-        DACOM_Acquire()->RegisterComponent(factory, g_ComponentName,
+        DACOM_Acquire()->RegisterComponent(factory, COMPONENT_NAME,
                                            reinterpret_cast<void*>(REGISTER_PRIORITY));
     if (result != GR_OK)
         Fdump(FDUMP_WARNING, 0x10BA, "SoundManager: DllMain: unable to register component!\n");

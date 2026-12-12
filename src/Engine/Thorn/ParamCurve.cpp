@@ -582,7 +582,7 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // The table compares bytes exactly, including case.
-            if (std::strcmp(iid, Iids::g_ParamCurve) != 0)
+            if (std::strcmp(iid, IID_IParamCurve) != 0)
             {
                 *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;

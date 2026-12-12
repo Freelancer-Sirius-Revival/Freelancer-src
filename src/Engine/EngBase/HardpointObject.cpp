@@ -68,7 +68,7 @@ void CHardpointObject::Destroy()
 // Retail: 0x06625e00
 int DACOM_API CHardpointObject::Initialize()
 {
-    if (QueryInterface(Iids::g_Engine, (void**)(&m_Engine)) < 0)
+    if (QueryInterface(IID_IEngine, (void**)(&m_Engine)) < 0)
     {
         FdumpAt(FDUMP_ERROR, FDUMP_FILE_HARD_POINT, 0xDC,
                 "HardPoint: Initialize: unable to acquire IID_IEngine, cannot continue");
@@ -86,7 +86,7 @@ namespace
     void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
     {
         FileSystemDesc desc;
-        desc.Init(name, g_NameFileSystem);
+        desc.Init(name, NAME_FILE_SYSTEM);
         const int fileHandle = fs->OpenByDesc(&desc);
         if (fileHandle == -1)
             return;
@@ -112,11 +112,11 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetype);
     HardpointMap::iterator entry = m_Archetypes.end();
 
-    if (fileSystem->OpenNode(g_NameHardpointsFolder) == 0)
+    if (fileSystem->OpenNode(NAME_HARDPOINTS_FOLDER) == 0)
         return 0;
 
     WIN32_FIND_DATAA outer;
-    const int outerFind = fileSystem->FindFirst(g_NameStar,
+    const int outerFind = fileSystem->FindFirst(NAME_STAR,
                                      &outer);
     if (outerFind == -1)
         return 0;
@@ -172,24 +172,24 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                 {
                     if (type != 0)
                     {
-                        ReadHardpointField(fileSystem, g_NameAxis, &data->Axis, 0xC);
-                        ReadHardpointField(fileSystem, g_NameMin, &data->Minimum, 4);
-                        ReadHardpointField(fileSystem, g_NameMax, &data->Maximum, 4);
+                        ReadHardpointField(fileSystem, NAME_AXIS, &data->Axis, 0xC);
+                        ReadHardpointField(fileSystem, NAME_MIN, &data->Minimum, 4);
+                        ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, 4);
                     }
-                    ReadHardpointField(fileSystem, g_NamePosition, &data->Position, 0xC);
-                    ReadHardpointOrientation(fileSystem, g_NameOrientation,
+                    ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, 0xC);
+                    ReadHardpointOrientation(fileSystem, NAME_ORIENTATION,
                                              &data->Orient.e[0][0]);
                 }
-                fileSystem->OpenNode(g_NameParentDot);
+                fileSystem->OpenNode(NAME_PARENT_DOT);
             } while (fileSystem->FindNext((unsigned long)innerFind,
                                 &inner) != 0);
             fileSystem->FindClose((unsigned long)innerFind);
         }
-        fileSystem->OpenNode(g_NameParentDot);
+        fileSystem->OpenNode(NAME_PARENT_DOT);
     } while (fileSystem->FindNext((unsigned long)outerFind,
                         &outer) != 0);
     fileSystem->FindClose((unsigned long)outerFind);
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return entry != m_Archetypes.end() ? 1 : 0;
 }
 
@@ -494,11 +494,11 @@ namespace
     // Retail: 0x06626d00
     long ParseHardpointJointType(const char* name)
     {
-        if (std::strcmp(name, g_NameFixed) == 0)
+        if (std::strcmp(name, NAME_FIXED) == 0)
             return 0;
-        if (std::strcmp(name, g_NameRevolute) == 0)
+        if (std::strcmp(name, NAME_REVOLUTE) == 0)
             return 2;
-        if (std::strcmp(name, g_NamePrismatic) == 0)
+        if (std::strcmp(name, NAME_PRISMATIC) == 0)
             return 1;
         FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0x25F,
                 "HardPoint: unknown joint type, returning JT_FIXED");
@@ -510,7 +510,7 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
     {
         FileSystemDesc desc;
-        desc.Init(name, g_NameFileSystem);
+        desc.Init(name, NAME_FILE_SYSTEM);
         const int fileHandle = fs->OpenByDesc(&desc);
         bool read = false;
         if (fileHandle != -1)
@@ -581,9 +581,9 @@ namespace
     // Inner QI table: IHardpoint answers with the object, IEngineComponent and
     // IAggregateComponent with the IEngineComponent facet; a null iid ends it.
     const InterfaceEntry HARDPOINT_INNER_IIDS[] = {
-        {Iids::g_Hardpoint, 0},
-        {Iids::g_EngineComponent, 0x04},
-        {Iids::g_AggregateComponent, 0x04},
+        {IID_IHardpoint, 0},
+        {IID_IEngineComponent, 0x04},
+        {IID_IAggregateComponent, 0x04},
         {nullptr, 0},
     };
 } // namespace

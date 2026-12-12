@@ -274,7 +274,7 @@ void __cdecl ReleaseRmDestSystems()
 // =======================================================================================
 
 // Read by LoadSolarFormations (through LookupNamedValue) and directly by LoadKillableSolars.
-RmNamedValue const g_RmSolarTypes[4] = {
+RmNamedValue const RM_SOLAR_TYPES[4] = {
     { "big_solar", RM_SOLAR_BIG },
     { "defensive_solar", RM_SOLAR_DEFENSIVE },
     { "killable_neutral", RM_SOLAR_KILLABLE_NEUTRAL },
@@ -514,7 +514,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 else if (_stricmp(reader->GetValueString(0), "optional") == 0)
                     mandatory = 0;
 
-                LookupNamedValue(g_RmSolarTypes, reader->GetValueString(1), &solarType, 4);
+                LookupNamedValue(RM_SOLAR_TYPES, reader->GetValueString(1), &solarType, 4);
 
                 float const x = reader->GetValueFloat(2);
                 float const y = reader->GetValueFloat(3);

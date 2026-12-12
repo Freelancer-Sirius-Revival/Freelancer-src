@@ -25,7 +25,7 @@ namespace
     // The element name of Type: its first entry in Protocol.h's name table.
     constexpr const char* ElementName(GunMessageType type)
     {
-        for (const GunMessageName& entry : g_GunMessageNames)
+        for (const GunMessageName& entry : GUN_MESSAGE_NAMES)
         {
             if (entry.Type == type)
                 return entry.Element;
@@ -226,7 +226,7 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
 // <Connect Cx ProtoVer/>: ConnectRes with the Cx, a Random and the public key.
 void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
+    const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx))
     {
@@ -234,8 +234,8 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
         ++m_Malformed;
         return;
     }
-    const std::string text = Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%ld\" ><%s %s=\"", ELEMENT_CONNECT_RES, g_GunAttr_Cx, cx,
-                                    g_GunAttr_HR, g_GunAttr_Random, m_Keys->GetRandom(), g_GunAttr_RSAKey, g_GunAttr_Val) +
+    const std::string text = Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%ld\" ><%s %s=\"", ELEMENT_CONNECT_RES, GUN_ATTR_CX, cx,
+                                    GUN_ATTR_HR, GUN_ATTR_RANDOM, m_Keys->GetRandom(), GUN_ATTR_RSA_KEY, GUN_ATTR_VAL) +
                              m_Keys->GetPublicKeyText() + "\"/></" + ELEMENT_CONNECT_RES + ">";
     m_Transport->Send(connection.Player, text);
     connection.State = CONNECTION_KEY_EXCHANGE;
@@ -246,9 +246,9 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
 // ConInfoRes. A failed check leaves the connection unanswered until its handshake deadline.
 void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
-    const std::string* const cdKeyText = FirstAttributeOfChild(document, 0, g_GunAttr_CDKey);
-    const std::string* const wrappedText = FirstAttributeOfChild(document, 0, g_GunAttr_Random);
+    const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
+    const std::string* const cdKeyText = FirstAttributeOfChild(document, 0, GUN_ATTR_CD_KEY);
+    const std::string* const wrappedText = FirstAttributeOfChild(document, 0, GUN_ATTR_RANDOM);
     unsigned long cx = 0;
     std::vector<unsigned char> cdKey;
     std::vector<unsigned char> wrappedKey;
@@ -266,8 +266,8 @@ void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& d
         LogEvent("connection %lu: key exchange failed (%s); not served", connection.Number, why);
         return;
     }
-    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"0\" />", ELEMENT_CON_INFO_RES, g_GunAttr_Cx, cx,
-                                                g_GunAttr_HR, g_GunAttr_Time));
+    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"0\" />", ELEMENT_CON_INFO_RES, GUN_ATTR_CX, cx,
+                                                GUN_ATTR_HR, GUN_ATTR_TIME));
     connection.State = CONNECTION_READY;
     connection.LastActivity = GetTickCount();
 }
@@ -284,9 +284,9 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
     for (size_t index = 0; index < document.Elements.size(); ++index)
     {
         const XMLElement& item = document.Elements[index];
-        if (item.Parent != list || !NameEquals(item.Name, g_GunAttr_Item))
+        if (item.Parent != list || !NameEquals(item.Name, GUN_ATTR_ITEM))
             continue;
-        const std::string* const idText = FindAttribute(document, (int)index, g_GunAttr_ItemID);
+        const std::string* const idText = FindAttribute(document, (int)index, GUN_ATTR_ITEM_ID);
         long id = 0;
         if (idText == nullptr || !ParseInt(*idText, &id))
         {
@@ -303,7 +303,7 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
         *found = true;
         for (const XMLAttribute& attribute : item.Attributes)
         {
-            if (NameEquals(attribute.Name, g_GunAttr_ItemID))
+            if (NameEquals(attribute.Name, GUN_ATTR_ITEM_ID))
                 continue;
             if (FindProperty(*properties, attribute.Name.c_str()) != nullptr)
             {
@@ -326,8 +326,8 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
 // client does not read the HR of HostDataRes.
 void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
-    const int data = FindChild(document, 0, g_GunAttr_HostData);
+    const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
+    const int data = FindChild(document, 0, GUN_ATTR_HOST_DATA);
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || data < 0)
     {
@@ -344,16 +344,16 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     bool deleted = false;
     std::vector<HostProperty> newProperties;
     std::vector<HostProperty> modProperties;
-    if (ReadSessionItem(document, FindChild(document, data, g_GunAttr_New), &newFound, &newProperties, &why) &&
-        ReadSessionItem(document, FindChild(document, data, g_GunAttr_Mod), &modFound, &modProperties, &why))
+    if (ReadSessionItem(document, FindChild(document, data, GUN_ATTR_NEW), &newFound, &newProperties, &why) &&
+        ReadSessionItem(document, FindChild(document, data, GUN_ATTR_MOD), &modFound, &modProperties, &why))
     {
-        const int del = FindChild(document, data, g_GunAttr_Del);
+        const int del = FindChild(document, data, GUN_ATTR_DEL);
         for (size_t index = 0; del >= 0 && index < document.Elements.size() && why == nullptr; ++index)
         {
             const XMLElement& item = document.Elements[index];
-            if (item.Parent != del || !NameEquals(item.Name, g_GunAttr_Item))
+            if (item.Parent != del || !NameEquals(item.Name, GUN_ATTR_ITEM))
                 continue;
-            const std::string* const numText = FindAttribute(document, (int)index, g_GunAttr_Num);
+            const std::string* const numText = FindAttribute(document, (int)index, GUN_ATTR_NUM);
             long id = 0;
             if (numText == nullptr || !ParseInt(*numText, &id))
                 why = "a deleted item without Num";
@@ -456,7 +456,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         }
         else
         {
-            const std::string* const name = FindProperty(result, g_GunProp_GName);
+            const std::string* const name = FindProperty(result, GUN_PROP_G_NAME);
             const std::string* const gameOpts = FindProperty(result, "GameOpts");
             HostEntry& entry = m_Entries[m_NextSerial];
             entry.Serial = m_NextSerial++;
@@ -481,26 +481,26 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     {
         hr = S_OK;
     }
-    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, g_GunAttr_Cx, cx,
-                                                g_GunAttr_HR, (unsigned long)hr));
+    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, GUN_ATTR_CX, cx,
+                                                GUN_ATTR_HR, (unsigned long)hr));
 }
 
 // <Row A=serial A=GName A=GameDesc A=GameV A=gameOpts A=address />: the client reads columns 1 to
 // 5; every row has all six.
 void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 {
-    static const char* const COLUMNS[] = {g_GunProp_GName, "GameDesc", g_GunProp_GameV, "GameOpts"};
-    *out += Format("<%s %s=\"%llu\" ", g_GunAttr_Row, g_GunAttr_RowColumn, entry.Serial);
+    static const char* const COLUMNS[] = {GUN_PROP_G_NAME, "GameDesc", GUN_PROP_GAME_V, "GameOpts"};
+    *out += Format("<%s %s=\"%llu\" ", GUN_ATTR_ROW, GUN_ATTR_ROW_COLUMN, entry.Serial);
     for (const char* column : COLUMNS)
     {
         const std::string* const value = FindProperty(entry.Properties, column);
-        *out += g_GunAttr_RowColumn;
+        *out += GUN_ATTR_ROW_COLUMN;
         *out += "=\"";
         if (value != nullptr)
             AppendEscaped(out, *value);
         *out += "\" ";
     }
-    *out += g_GunAttr_RowColumn;
+    *out += GUN_ATTR_ROW_COLUMN;
     *out += "=\"" + entry.Address + "\" />";
 }
 
@@ -510,9 +510,9 @@ void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 // (their server identity is held by another address) are passed over.
 void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
-    const std::string* const pageText = FindAttribute(document, 0, g_GunAttr_PageNo);
-    const std::string* const vidText = FindAttribute(document, 0, g_GunAttr_Vid);
+    const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
+    const std::string* const pageText = FindAttribute(document, 0, GUN_ATTR_PAGE_NO);
+    const std::string* const vidText = FindAttribute(document, 0, GUN_ATTR_VID);
     unsigned long cx = 0;
     long pageNo = 0;
     long vid = 0;
@@ -575,8 +575,8 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
         return;
     }
     m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%lu\" %s=\"%ld\" %s=\"%lu\" %s=\"%lu\" >",
-                                                ELEMENT_PAGE_RES, g_GunAttr_Cx, cx, g_GunAttr_HR, g_GunAttr_Cnt, count,
-                                                g_GunAttr_Vid, vid, g_GunAttr_VIdx, index, g_GunAttr_VTotal,
+                                                ELEMENT_PAGE_RES, GUN_ATTR_CX, cx, GUN_ATTR_HR, GUN_ATTR_CNT, count,
+                                                GUN_ATTR_VID, vid, GUN_ATTR_V_IDX, index, GUN_ATTR_V_TOTAL,
                                                 (unsigned long)(m_Entries.size() - m_Identities.GetWithheldCount())) +
                                              rows + "</" + ELEMENT_PAGE_RES + ">");
 }

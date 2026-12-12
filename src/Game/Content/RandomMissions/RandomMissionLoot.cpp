@@ -267,15 +267,15 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("solar_type"))
             {
-                // Walk of g_RmSolarTypes (4 rows), null names skipped, case-insensitive; a
+                // Walk of RM_SOLAR_TYPES (4 rows), null names skipped, case-insensitive; a
                 // miss leaves SolarType.
                 char const* value = reader->GetValueString();
                 for (unsigned int index = 0; index < 4; ++index)
                 {
-                    if (g_RmSolarTypes[index].Name != nullptr &&
-                        _stricmp(value, g_RmSolarTypes[index].Name) == 0)
+                    if (RM_SOLAR_TYPES[index].Name != nullptr &&
+                        _stricmp(value, RM_SOLAR_TYPES[index].Name) == 0)
                     {
-                        entry.SolarType = g_RmSolarTypes[index].Value;
+                        entry.SolarType = RM_SOLAR_TYPES[index].Value;
                         break;
                     }
                 }

@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-ContentStageName const g_ContentStageNames[43] = {
+ContentStageName const CONTENT_STAGE_NAMES[43] = {
     { "base_0_rank", 0x00 },
     { "mission_01a_loaded", 0x01 },
     { "mission_01a_accepted", 0x02 },
@@ -58,10 +58,10 @@ int FindContentStageValue(char const* name, int defaultValue)
 {
     for (int index = 0; index < 43; ++index)
     {
-        if (g_ContentStageNames[index].Name != nullptr &&
-            _stricmp(name, g_ContentStageNames[index].Name) == 0)
+        if (CONTENT_STAGE_NAMES[index].Name != nullptr &&
+            _stricmp(name, CONTENT_STAGE_NAMES[index].Name) == 0)
         {
-            return g_ContentStageNames[index].Value;
+            return CONTENT_STAGE_NAMES[index].Value;
         }
     }
     return defaultValue;

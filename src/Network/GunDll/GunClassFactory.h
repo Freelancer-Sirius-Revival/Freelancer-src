@@ -18,9 +18,9 @@ struct GunClassEntry
 };
 
 // The table: one class, CLSID_GunConnection.
-extern const GunClassEntry g_GunClasses[1];
+extern const GunClassEntry GUN_CLASSES[1];
 
-// The class factory of one entry of g_GunClasses.
+// The class factory of one entry of GUN_CLASSES.
 class CGunClassFactory : public IClassFactory
 {
 public:
@@ -41,5 +41,5 @@ public:
 
 private:
     volatile long m_RefCount;
-    unsigned long m_ClassIndex;    // entry of g_GunClasses
+    unsigned long m_ClassIndex;    // entry of GUN_CLASSES
 };

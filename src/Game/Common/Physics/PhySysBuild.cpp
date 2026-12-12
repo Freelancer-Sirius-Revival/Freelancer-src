@@ -161,7 +161,7 @@ namespace
     {
         if (part->Surface == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PhySysSource, 0x215,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PHY_SYS_SOURCE, 0x215,
                   "BuildPartIVP_Real(): No surface input for part_arch");
             return;
         }
@@ -195,7 +195,7 @@ namespace
         std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
         if (systemIt == g_PhysicalSystems.end())
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PhySysSource, 0x211,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PHY_SYS_SOURCE, 0x211,
                   "Tried to create physics before Ipion was initialized.");
             return;
         }
@@ -279,7 +279,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     {
         char const* const partName = TextOrEmpty(name.Name);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
-              g_PhySysSource, 0x27a, partName, object->GetArchetype()->DAArchetype.Value);
+              PHY_SYS_SOURCE, 0x27a, partName, object->GetArchetype()->DAArchetype.Value);
         return;
     }
 

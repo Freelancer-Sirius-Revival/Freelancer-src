@@ -1,7 +1,7 @@
 // The Thorn entity control interfaces: the small DACOM facets that thorn.dll queries off the
 // object a script is attached to (transform, camera, script, compound, IK, light).
 //
-// thorn.dll queries them by IID (Iids::g_GeoTransformControl and friends, in IIDs.h) and calls
+// thorn.dll queries them by IID (IID_IGeoTransformControl and friends, in IIDs.h) and calls
 // methods on them. freelancer.exe implements them, as several facets of one attach object
 // (Client/Gf/ScriptBase.cpp in the original; here CThornComponent and its per-entity-type
 // subclasses).

@@ -32,7 +32,7 @@ class CRmRuntimeMachine;            // RandomMissionMachine.h
 
 // ---------------------------------------------------------------------------------------
 // Source of the values of a parametrised text: CRmParamText::Build and CRmOfferText's Build
-// call GetTextParam once per parameter id (g_RmTextParamNames values).
+// call GetTextParam once per parameter id (RM_TEXT_PARAM_NAMES values).
 // ---------------------------------------------------------------------------------------
 class IRmTextParamSource
 {
@@ -341,7 +341,7 @@ struct RmSolarSpawn : public MissionSolar
     // Attitude.
     float Attitude = -2.0f;
     RmKillableSolar const* Arch = nullptr;     // KillableSolars entry
-    int SolarType = -1;                         // g_RmSolarTypes value
+    int SolarType = -1;                         // RM_SOLAR_TYPES value
     unsigned int DestSys = 0;                   // the mission system
     // RmRecordFlags, the record's Flags. The generator sets RM_RECORD_FLAG_TARGET for a solar
     // the player must kill ("pk_" flags), 0 otherwise.

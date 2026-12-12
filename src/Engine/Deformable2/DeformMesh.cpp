@@ -61,7 +61,7 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
         IVMeshPart* library = nullptr;
         // This query ABI accepts the const IID as an opaque mutable token.
         if (g_Engine->QueryEngineComponent((int)((intptr_t)handle),
-                                           Iids::g_VMeshLibrary,
+                                           IID_IVMeshLibrary,
                                            (void**)(&library)) < 0)
         {
             g_Engine->ReleaseHandle(handle);

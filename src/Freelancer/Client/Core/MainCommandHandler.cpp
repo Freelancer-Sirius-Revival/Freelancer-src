@@ -212,7 +212,7 @@ int TakeClientScreenShot()
     // Released whenever the out pointer is non-null, whatever QueryInterface answered.
     IRPTexture* texture = nullptr;
     IRenderPipeline* pipe = DALib::g_Pipeline;
-    if (pipe->QueryInterface(Iids::g_RPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
+    if (pipe->QueryInterface(IID_IRPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
         texture->PrintScreen(nullptr, fullPath);
     int const counter = s_ScreenShotCounter;
     if (texture != nullptr)

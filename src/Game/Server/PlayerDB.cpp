@@ -1198,7 +1198,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     if (buffer.File != nullptr) {
         char magic[4] = { 0, 0, 0, 0 };
         fread(magic, 1, 4, buffer.File);
-        if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
+        if (memcmp(magic, SERVER_FLS1_MAGIC, 4) == 0) {
             fclose(buffer.File);
             buffer.File = fopen(filePath, "rb");
             if (buffer.File != nullptr) {

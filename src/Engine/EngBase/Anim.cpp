@@ -55,7 +55,7 @@ namespace
     {
         IFileSystem* fs = fileSystem;
         FileSystemDesc desc;
-        desc.Init(name, g_NameFileSystem);
+        desc.Init(name, NAME_FILE_SYSTEM);
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
         {
@@ -73,7 +73,7 @@ namespace
 // Retail: 0x06611350
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
-    if (fileSystem->OpenNode(g_NameChannel) == 0)
+    if (fileSystem->OpenNode(NAME_CHANNEL) == 0)
         return;
     if (Channel != nullptr)
     {
@@ -82,12 +82,12 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
     }
     ComponentDesc desc;
     desc.Size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
-    desc.InterfaceName = g_NameChannelArchetype;
+    desc.InterfaceName = NAME_CHANNEL_ARCHETYPE;
     ICOManager* dacom = DACOM_Acquire();
     if (dacom->CreateInstance(&desc,
                               (void**)(&Channel)) == 0)
         Channel->Load(fileSystem);
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
 }
 
 // Retail: 0x066113c0
@@ -116,7 +116,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
 {
     this->Name = _strdup(scriptName);
     WIN32_FIND_DATAA findData;
-    const int findHandle = fileSystem->FindFirst(g_NameStar,
+    const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
     if (findHandle == -1)
         return;
@@ -125,10 +125,10 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
     {
         if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
         {
-            if (std::strcmp(findData.cFileName, g_NameRootHeight) != 0)
+            if (std::strcmp(findData.cFileName, NAME_ROOT_HEIGHT) != 0)
                 continue;
             FileSystemDesc desc;
-            desc.Init(findData.cFileName, g_NameFileSystem);
+            desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
             desc.FindHandle = (unsigned long)findHandle;
             const int handle = fileSystem->OpenByDesc(&desc);
             if (handle == -1)
@@ -142,28 +142,28 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         if (findData.cFileName[0] == '.')
             continue;
         FileSystemDesc desc;
-        desc.Init(findData.cFileName, g_NameFileSystem);
+        desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(&desc, (void**)&mapFs);
-        if (std::strncmp(findData.cFileName, g_NameEventMap, s_EventMapLength) != 0)
+        if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, s_EventMapLength) != 0)
         {
             Tracks.resize(Tracks.size() + 1, AnimTrack());
             AnimTrack* track = &Tracks.back();
-            if (std::strncmp(findData.cFileName, g_NameJointMap, s_JointMapLength) == 0)
+            if (std::strncmp(findData.cFileName, NAME_JOINT_MAP, s_JointMapLength) == 0)
             {
-                track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
-                track->ChildCRC = ReadUTFNameCRC(mapFs, g_NameChildName, &track->ChildName);
+                track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
+                track->ChildCRC = ReadUTFNameCRC(mapFs, NAME_CHILD_NAME, &track->ChildName);
                 track->LoadChannelNode(mapFs);
             }
-            else if (std::strncmp(findData.cFileName, g_NameObjectMap, s_ObjectMapLength) == 0)
+            else if (std::strncmp(findData.cFileName, NAME_OBJECT_MAP, s_ObjectMapLength) == 0)
             {
-                track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
+                track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
                 track->LoadChannelNode(mapFs);
             }
             // Unreachable under the outer "Event map" test, so event maps are never loaded, as in
             // the original.
-            else if (std::strncmp(findData.cFileName, g_NameEventMap, s_EventMapLength) == 0)
+            else if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, s_EventMapLength) == 0)
             {
                 track->LoadChannelNode(mapFs);
             }
@@ -202,19 +202,19 @@ namespace
 
     void StoreAnimMapNameLengths()
     {
-        s_JointMapLength = (unsigned long)(std::strlen(g_NameJointMap));
-        s_ObjectMapLength = (unsigned long)(std::strlen(g_NameObjectMap));
-        s_EventMapLength = (unsigned long)(std::strlen(g_NameEventMap));
+        s_JointMapLength = (unsigned long)(std::strlen(NAME_JOINT_MAP));
+        s_ObjectMapLength = (unsigned long)(std::strlen(NAME_OBJECT_MAP));
+        s_EventMapLength = (unsigned long)(std::strlen(NAME_EVENT_MAP));
     }
 } // namespace
 
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 {
-    if (fileSystem->OpenNode(g_NameScript) == 0)
+    if (fileSystem->OpenNode(NAME_SCRIPT) == 0)
         return 0;
     StoreAnimMapNameLengths();
     WIN32_FIND_DATAA findData;
-    const int findHandle = fileSystem->FindFirst(g_NameStar,
+    const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
     if (findHandle != -1)
     {
@@ -223,7 +223,7 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
             if (findData.cFileName[0] == '.')
                 continue;
             FileSystemDesc desc;
-            desc.Init(findData.cFileName, g_NameFileSystem);
+            desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
             desc.FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
             fileSystem->CreateInstance(&desc, (void**)&nestedFs);
@@ -240,13 +240,13 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
         fileSystem->GetFileSystemError();
         fileSystem->FindClose((unsigned long)findHandle);
     }
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return 0;
 }
 
 // The source path the FDUMP warnings of LoadAnimScriptsByNameList, RemoveScriptNames and
 // BindTracks report.
-const char* const g_FdumpFileAnim =
+const char* const FDUMP_FILE_ANIM =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\Anim.cpp";
 
 // Helpers local to this file.
@@ -266,7 +266,7 @@ namespace
                   "time",
                   name);
         message[sizeof(message) - 1] = '\0';
-        FdumpAt(FDUMP_ERROR, g_FdumpFileAnim, __LINE__, message);
+        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ANIM, __LINE__, message);
     }
 } // namespace
 
@@ -281,7 +281,7 @@ AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc)
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,
                                        const char** names, int count)
 {
-    if (fileSystem->OpenNode(g_NameScript) == 0)
+    if (fileSystem->OpenNode(NAME_SCRIPT) == 0)
         return 0;
     StoreAnimMapNameLengths();
     for (int index = 0; index < count; ++index)
@@ -289,7 +289,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         const char* name = names[index];
         if (name == nullptr)
         {
-            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x176,
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x176,
                     "Null name in animation sub set. Aborting subset load.\n");
             break;
         }
@@ -297,13 +297,13 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         if ((fileSystem->GetPathAttributes(name) & 0x10) == 0)
         {
             FormatFdumpText(message,"Unknown or old style animation \"%s\". Skipping.\n", name);
-            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x193, message);
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x193, message);
             continue;
         }
         if (FindAnimName(script, DACOM_CRC::GetCRC32(name)) != nullptr)
             continue;
         FileSystemDesc desc;
-        desc.Init(name, g_NameFileSystem);
+        desc.Init(name, NAME_FILE_SYSTEM);
         IFileSystem* nestedFs = nullptr;
         if (fileSystem->CreateInstance(&desc, (void**)&nestedFs) == 0)
         {
@@ -313,12 +313,12 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         else
         {
             FormatFdumpText(message,"Failed to open animation \"%s\". Skipping.\n", name);
-            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x189, message);
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x189, message);
         }
         if (nestedFs != nullptr)
             nestedFs->Release();
     }
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return 0;
 }
 
@@ -516,7 +516,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
                               Name->Name, parent, child);
                     message[sizeof(message) - 1] = '\0';
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2F5, message);
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x2F5, message);
                 }
                 else if (track->ParentCRC != 0)
                 {
@@ -525,7 +525,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
                               Name->Name, parent);
                     message[sizeof(message) - 1] = '\0';
-                    FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2FA, message);
+                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x2FA, message);
                 }
             }
             CTypedChannel* typed = *cursor;

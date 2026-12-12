@@ -157,8 +157,8 @@ static_assert(offsetof(ShadingPropertyRecord, Minimum) == 0x24, "property minimu
 static_assert(offsetof(ShadingPropertyRecord, Maximum) == 0x38, "property maximum +0x38");
 static_assert(sizeof(ShadingPropertyRecord) == 0x4C, "retail property record stride");
 
-static const char g_IIDImaData[] = "IMAData";
-static const char g_IIDImaInstance[] = "IMAInstance";
+static const char IID_IMA_DATA[] = "IMAData";
+static const char IID_IMA_INSTANCE[] = "IMAInstance";
 
 // TextureFormatIndex is declared in Render/PixelFormat.h.
 

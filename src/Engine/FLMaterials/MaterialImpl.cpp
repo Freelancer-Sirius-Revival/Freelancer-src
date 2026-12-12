@@ -667,7 +667,7 @@ void CMaterialImpl::ReleaseMaterialResources()
 // Retail: 0x066f5830
 Genresult DACOM_API CMaterialImpl::CInner::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(iid, Iids::g_Material) == 0)
+    if (std::strcmp(iid, IID_IMaterial) == 0)
     {
         IMaterial* face = m_Owner;
         face->AddRef(); // AddRef precedes publishing the output, and may call the outer.
@@ -705,7 +705,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     if (outer == nullptr)
         return GR_GENERIC;
 
-    Genresult result = outer->QueryInterface(Iids::g_TextureLibraryA, (void**)(&m_TextureLibrary));
+    Genresult result = outer->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
     if (result < 0)
     {
         FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xAD, "TRACE_1",
@@ -714,7 +714,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     m_TextureLibrary->Release();
 
-    result = outer->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline));
+    result = outer->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
     if (result < 0)
     {
         FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xB3, "TRACE_1",
@@ -723,7 +723,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     m_Pipeline->Release();
 
-    result = outer->QueryInterface(Iids::g_RPDraw, (void**)(&m_RpDraw));
+    result = outer->QueryInterface(IID_IRPDraw, (void**)(&m_RpDraw));
     if (result < 0)
     {
         FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xB9, "TRACE_1",
@@ -732,7 +732,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     m_RpDraw->Release();
 
-    result = outer->QueryInterface(Iids::g_VertexBufferManager,
+    result = outer->QueryInterface(IID_IVertexBufferManager,
                                    (void**)(&m_VertexBufferManager));
     if (result < 0)
     {
@@ -1261,7 +1261,7 @@ void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* conte
     if (submit->ReplacedMaterial == nullptr)
         return;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
     else
         submit->ReplacedMaterial->Teardown(context);
@@ -1276,7 +1276,7 @@ Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context,
     // The caller tests context and the replaced material and adds the material's flags.
     MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, primType, start,
             count, ibStart, indexSpan, flags);
     return submit->ReplacedMaterial->Submit(context, primType, start,

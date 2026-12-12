@@ -190,7 +190,7 @@ HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsign
 // Retail: 0x1001c6a0
 HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
-    const int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, name);
+    const int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, name);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = written;
@@ -262,7 +262,7 @@ HRESULT __stdcall CGunMessageCx::Parse()
     const HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex(g_RootNode, g_GunAttr_Cx,reinterpret_cast<int*>(&m_Cx));
+    return GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX,reinterpret_cast<int*>(&m_Cx));
 }
 
 // Retail: 0x1001c760
@@ -279,7 +279,7 @@ HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* nam
     const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
     if (result < 0)
         return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX, g_GunAttr_Cx, m_Cx);
+    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX, GUN_ATTR_CX, m_Cx);
     if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = written + header;
@@ -313,10 +313,10 @@ HRESULT __stdcall CGunMessageCxHr::Parse()
     HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
+    result = GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, reinterpret_cast<int*>(&m_Cx));
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex2(g_RootNode, g_GunAttr_HR, reinterpret_cast<int*>(&m_HR));
+    return GetDocument()->GetAttrHex2(ROOT_NODE, GUN_ATTR_HR, reinterpret_cast<int*>(&m_HR));
 }
 
 // Retail: 0x1001c8b0
@@ -334,7 +334,7 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
     const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
     if (result < 0)
         return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX_HR, g_GunAttr_Cx, m_Cx, g_GunAttr_HR, m_HR);
+    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX_HR, GUN_ATTR_CX, m_Cx, GUN_ATTR_HR, m_HR);
     if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = written + header;
@@ -365,7 +365,7 @@ HRESULT __stdcall CGunGenericEventMsg::Serialize(wchar_t* buffer, int maxChars, 
     if (result < 0)
         return result;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result >= 0)
         *length = written + tail;
     return result;
@@ -391,7 +391,7 @@ HRESULT __stdcall CGunGenericCxMsg::Serialize(wchar_t* buffer, int maxChars, int
     if (result < 0)
         return result;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result >= 0)
         *length = written + tail;
     return result;
@@ -417,7 +417,7 @@ HRESULT __stdcall CGunGenericCxHrMsg::Serialize(wchar_t* buffer, int maxChars, i
     if (result < 0)
         return result;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result >= 0)
         *length = written + tail;
     return result;

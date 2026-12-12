@@ -221,7 +221,7 @@ namespace Archetype
             {
                 if (!DamageObjUnmatched((*list)[index]))
                     continue;
-                g_Fdump(FDUMP_WARNING, fmt, g_ArchetypeSource, line, group->ObjName.Value);
+                g_Fdump(FDUMP_WARNING, fmt, ARCHETYPE_SOURCE, line, group->ObjName.Value);
                 list->clear();
                 return;
             }

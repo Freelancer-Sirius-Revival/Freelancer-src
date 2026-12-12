@@ -21,11 +21,11 @@
 // Shared.h.
 namespace AlchemyImpl
 {
-    const char g_FXNodeFactory[] = "FxNode";
+    const char FX_NODE_FACTORY[] = "FxNode";
     // The misspelt field class name of old effect files and its correction (FixColideFieldAlias).
     static const char COLIDE_TYPO[] = "FxColideField";
     static const char COLLIDE_FIXED[] = "FxCollideField";
-    const char g_ALELeaveNode[] = "..";
+    const char ALE_LEAVE_NODE[] = "..";
     // The name CRC table, the same 256 entries as dacom.dll's (not the IEEE 0xEDB88320
     // table). The hash is case-preserving, unlike DACOM_CRC::GetCRC32, which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
@@ -138,30 +138,30 @@ namespace AlchemyImpl
     }
 
     // The Alchemy.cpp source path the FDUMP messages name.
-    const char g_AlchemyCppPath[] =
+    const char ALCHEMY_CPP_PATH[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\Alchemy.cpp";
-    const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
-    const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
+    const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
+    const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
 
     // The original calls through DACOM's FDUMP pointer with no null test; here it is
     // statically initialised to DefaultFdump (DACOM.cpp), so it is called unconditionally
     // too.
     void FdumpAlchemyError(int line, const char* message)
     {
-        g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_AlchemyCppPath, line, message);
+        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, ALCHEMY_CPP_PATH, line, message);
     }
 
     void FdumpAlchemyWarning(int line, const char* message)
     {
-        g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, g_AlchemyCppPath, line, message);
+        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, ALCHEMY_CPP_PATH, line, message);
     }
 
     void FdumpDrawContextError(int line, const char* message)
     {
-        g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_DrawContextCpp, line, message);
+        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, DRAW_CONTEXT_CPP, line, message);
     }
 
-    // Callers pass g_Specs[] names and string literals only, so there is no null case.
+    // Callers pass COMPONENT_SPECS[] names and string literals only, so there is no null case.
     bool NameEqual(const char* left, const char* right)
     {
         return std::strcmp(left, right) == 0;

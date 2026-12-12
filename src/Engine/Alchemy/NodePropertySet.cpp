@@ -149,7 +149,7 @@ namespace AlchemyImpl
     // this.
     Genresult DACOM_API CFXNodePropertySet::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, PrimaryIID()) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, PrimaryIID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxNodePropertySet*>(this);
@@ -161,13 +161,13 @@ namespace AlchemyImpl
 
     const char* CFXNodePropertySet::PrimaryIID() const
     {
-        return Iids::g_FXNodePropertySet;
+        return IID_IFxNodePropertySet;
     }
 
     // FxNode's own set answers to "1.11_IFxNode" and "1.11_IDAComponent".
     const char* CFXNodeOwnPropertySet::PrimaryIID() const
     {
-        return Iids::g_FXNode;
+        return IID_IFxNode;
     }
 
     // Retail: 0x0623f8d0
@@ -354,7 +354,7 @@ namespace AlchemyImpl
         }
         if (hash == NODE_CLASS_NAME_HASH)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_ImpFXNodeCppPath, 0x65,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", IMP_FX_NODE_CPP_PATH, 0x65,
                   "You can't set class name!!\n");
             return GR_GENERIC;
         }

@@ -728,7 +728,7 @@ namespace
             return (Genresult)(-1);
         ScopedComponentReference wireReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->Inst, Iids::g_VMeshWire, &wireReference.Object) >= 0)
+        if (engine->QueryInstance(submit->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
         {
             if (startArg == 0)
             {
@@ -739,7 +739,7 @@ namespace
             return GR_OK;
         }
         ScopedComponentReference meshReference;
-        if (engine->QueryInstance(submit->Inst, Iids::g_Mesh, &meshReference.Object) < 0)
+        if (engine->QueryInstance(submit->Inst, IID_IMesh, &meshReference.Object) < 0)
             return (Genresult)(-1);
         IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
@@ -1047,14 +1047,14 @@ Genresult DACOM_API CBackdropMaterial::Submit(MaterialSubmitContext* context, un
 // The Glass and Nomad classes answer one name for all of their factory names.
 const char* __thiscall CBackdropMaterial::ClassName()
 {
-    return (m_Backdrop != 0) ? g_NameBackdropMaterial : g_NameStarsphereMaterial;
+    return (m_Backdrop != 0) ? NAME_BACKDROP_MATERIAL : NAME_STARSPHERE_MATERIAL;
 }
 
 // Retail: 0x066f2cf0
 Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
     const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
-    m_Backdrop = std::strcmp(agg->InterfaceName, g_NameBackdropMaterial) == 0 ? 1 : 0;
+    m_Backdrop = std::strcmp(agg->InterfaceName, NAME_BACKDROP_MATERIAL) == 0 ? 1 : 0;
     m_BackdropNameMatchCopy = m_Backdrop; // Stored twice, as in the original.
     return GR_OK;
 }
@@ -1068,7 +1068,7 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
     if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
     else
         submit->ReplacedMaterial->Bind(context);
@@ -1080,7 +1080,7 @@ Genresult CBackdropMaterial::TeardownBackdrop(MaterialSubmitContext* context)
     // No null test of context or the replaced material.
     MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
     return submit->ReplacedMaterial->Teardown(context);
 }
@@ -1108,7 +1108,7 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     Genresult result;
     {
         ScopedComponentReference batched;
-        if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
             result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
         else
@@ -1157,7 +1157,7 @@ Genresult DACOM_API CCloakMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CCloakMaterial::ClassName() { return g_NameCloakMaterial; }
+const char* __thiscall CCloakMaterial::ClassName() { return NAME_CLOAK_MATERIAL; }
 
 unsigned long __thiscall CCloakMaterial::GetParameterTable(void** outBase)
 {
@@ -1183,7 +1183,7 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
     {
         // Bind the candidate through its batched face when available.
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        if (candidate->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         {
             // Both branches pass context.
             (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
@@ -1252,7 +1252,7 @@ Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CColorizeMaterial::ClassName() { return g_NameColorizeMaterial; }
+const char* __thiscall CColorizeMaterial::ClassName() { return NAME_COLORIZE_MATERIAL; }
 
 // Ambient and the options word have their own storage.
 // Retail: 0x066f4ad0
@@ -1379,7 +1379,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
 
         ScopedComponentReference batched;
         if (submit->ReplacedMaterial->QueryInterface(
-                Iids::g_BatchedMaterial, &batched.Object) >= 0)
+                IID_IBatchedMaterial, &batched.Object) >= 0)
             (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
         else
             submit->ReplacedMaterial->Bind(context);
@@ -1448,7 +1448,7 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CEngineGlowMaterial::ClassName() { return g_NameEngineGlowMaterial; }
+const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
 
 // Retail: 0x066f6a40
 Genresult __thiscall CEngineGlowMaterial::InitializeFromDescriptor(void* /*Arg*/)
@@ -1527,7 +1527,7 @@ Genresult DACOM_API CEnvMapMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CEnvMapMaterial::ClassName() { return g_NameEnvMapMaterial; }
+const char* __thiscall CEnvMapMaterial::ClassName() { return NAME_ENV_MAP_MATERIAL; }
 
 // Only the results of QueryInterface and GetTextureFrame are tested.
 // Retail: 0x066f5af0
@@ -1541,7 +1541,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     if (candidate != nullptr)
     {
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        if (candidate->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         {
             (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
         }
@@ -1645,7 +1645,7 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CExclusionZoneMaterial::ClassName() { return g_NameExclusionZoneMaterial; }
+const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
 
 // Retail: 0x066f6a40
 Genresult __thiscall CExclusionZoneMaterial::InitializeFromDescriptor(void* /*Arg*/)
@@ -1682,7 +1682,7 @@ Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsig
     return SubmitGlassGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-const char* __thiscall CGlassMaterial::ClassName() { return g_NameGlassMaterial; }
+const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL; }
 
 // Retail: 0x066f7190
 unsigned long __thiscall CGlassMaterial::GetParameterTable(void** outBase)
@@ -1719,7 +1719,7 @@ Genresult DACOM_API CHUDIconMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CHUDIconMaterial::ClassName() { return g_NameHUDIconMaterial; }
+const char* __thiscall CHUDIconMaterial::ClassName() { return NAME_HUD_ICON_MATERIAL; }
 
 // Retail: 0x066f7c10
 unsigned long __thiscall CHUDIconMaterial::GetParameterTable(void** outBase)
@@ -1824,7 +1824,7 @@ Genresult DACOM_API CNomadMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CNomadMaterial::ClassName() { return g_NameNomadMaterial; }
+const char* __thiscall CNomadMaterial::ClassName() { return NAME_NOMAD_MATERIAL; }
 
 // Retail: 0x066f8840
 Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
@@ -1833,7 +1833,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
     m_NomadElapsed = 0.0f;
     m_NomadBendElapsed = 0.0f;
     const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
-    m_NomadRegular = std::strcmp(agg->InterfaceName, g_NameNomadNoBendy) == 0 ? 0 : 1;
+    m_NomadRegular = std::strcmp(agg->InterfaceName, NAME_NOMAD_NO_BENDY) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;
 }
@@ -1922,7 +1922,7 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, float /
             }
         }
     } animLib;
-    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animLib.Object) >= 0)
+    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animLib.Object) >= 0)
     {
         NameKey query = {m_InstanceName, DACOM_CRC::GetCRC32(m_InstanceName)};
         if (m_MatAnim != nullptr)
@@ -1955,7 +1955,7 @@ Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context,
     return SubmitPlanetWaterGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-const char* __thiscall CPlanetWaterMaterial::ClassName() { return g_NamePlanetWaterMaterial; }
+const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WATER_MATERIAL; }
 
 // Retail: 0x066f9890
 unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
@@ -2029,7 +2029,7 @@ Genresult DACOM_API CShadowMaterial::Submit(MaterialSubmitContext* context, unsi
     return DrawShadow(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-const char* __thiscall CShadowMaterial::ClassName() { return g_NameShadowMaterial; }
+const char* __thiscall CShadowMaterial::ClassName() { return NAME_SHADOW_MATERIAL; }
 
 // Looks the texture up on the first bind only; a failed lookup is not retried.
 // Retail: 0x066fa3f0
@@ -2068,7 +2068,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     if ((unsigned long)layerCount != m_ShadowLayerCount)
         m_ShadowLayerCount = (unsigned long)layerCount;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
     else
         submit->ReplacedMaterial->Bind(context);
@@ -2100,7 +2100,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     if (submit != nullptr && submit->ReplacedMaterial != nullptr)
     {
         ScopedComponentReference batched;
-        if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
             result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
         else
@@ -2166,7 +2166,7 @@ Genresult CShadowMaterial::ShadowCandidateDispatch(MaterialSubmitContext* contex
     if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
     return submit->ReplacedMaterial->Teardown(context);
 }
@@ -2195,7 +2195,7 @@ Genresult DACOM_API CVisibleCounterMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CVisibleCounterMaterial::ClassName() { return g_NameVisibleCounterMaterial; }
+const char* __thiscall CVisibleCounterMaterial::ClassName() { return NAME_VISIBLE_COUNTER_MATERIAL; }
 
 // Retail: 0x066fadb0
 Genresult DACOM_API CVisibleCounterMaterial::Bind(MaterialSubmitContext* /*Context*/)
@@ -2226,7 +2226,7 @@ Genresult DACOM_API CWireMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CWireMaterial::ClassName() { return g_NameWireMaterial; }
+const char* __thiscall CWireMaterial::ClassName() { return NAME_WIRE_MATERIAL; }
 
 // The colour starts white.
 // Retail: 0x066fb1b0
@@ -2372,7 +2372,7 @@ Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
     const Genresult result = CMaterialImpl::Initialize(outer);
     if (result < 0)
         return result;
-    outer->QueryInterface(Iids::g_MaterialLibrary, (void**)(&m_MaterialLibrary));
+    outer->QueryInterface(IID_IMaterialLibrary, (void**)(&m_MaterialLibrary));
     m_MaterialLibrary->Release(); // The outer container owns the object.
     return result;
 }
@@ -2401,7 +2401,7 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 
     // m_Pipeline is queried with no null test.
     ScopedComponentReference animLib;
-    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, &animLib.Object) < 0)
+    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, &animLib.Object) < 0)
         return GR_OK;
 
     if (m_HUDAnimFlag != 0)
@@ -2460,7 +2460,7 @@ Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-const char* __thiscall CHUDAnimMaterial::ClassName() { return g_NameHUDAnimMaterial; }
+const char* __thiscall CHUDAnimMaterial::ClassName() { return NAME_HUD_ANIM_MATERIAL; }
 
 // Retail: 0x066ffb70
 unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(void** outBase)

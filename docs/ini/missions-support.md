@@ -124,7 +124,7 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the s
 
 ## Story stage names
 
-Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `g_ContentStageNames` ([ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
+Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

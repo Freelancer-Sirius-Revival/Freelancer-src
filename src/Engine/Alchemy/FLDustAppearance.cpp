@@ -99,7 +99,7 @@ namespace AlchemyImpl
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
 
         NameKey key;
-        key.Name = g_TexNameUnknown;
+        key.Name = TEX_NAME_UNKNOWN;
         key.CRC = m_Descriptor->TextureCRC;
         m_Texture.SetTexture(&key);
         if (m_Texture.GetHandle() == -1)

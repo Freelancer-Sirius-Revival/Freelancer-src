@@ -118,7 +118,7 @@ Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
 {
     // The original walks a {name, offset} table with exactly one live row (the geo IID at
     // offset zero). Neither `iid` nor `out` is null-checked.
-    if (strcmp(iid, Iids::g_GeoTransformControl) == 0)
+    if (strcmp(iid, IID_IGeoTransformControl) == 0)
     {
         AddRef();
         *out = static_cast<IGeoTransformControl*>(this);
@@ -384,7 +384,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
         return false;
 
     IDAComponent* const component = reinterpret_cast<IDAComponent*>(instance);
-    component->QueryInterface(Iids::g_ScriptEngine, reinterpret_cast<void**>(&m_Script));
+    component->QueryInterface(IID_IScriptEngine, reinterpret_cast<void**>(&m_Script));
 
     // Only the queried interface is kept.
     component->Release();

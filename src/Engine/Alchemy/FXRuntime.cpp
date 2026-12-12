@@ -21,14 +21,14 @@ namespace AlchemyImpl
     Genresult CFXRuntime::NonDelegatingQueryInterface(const char* iid, void** out)
     {
         // Only IFxRuntime and IAggregateComponent are listed.
-        if (Iids::EqualNoNullTest(iid, Iids::g_FXRuntime))
+        if (Iids::EqualNoNullTest(iid, IID_IFxRuntime))
         {
             IFxRuntime* const interfaceObject = this;
             interfaceObject->AddRef();
             *out = interfaceObject;
             return GR_OK;
         }
-        if (Iids::EqualNoNullTest(iid, Iids::g_AggregateComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IAggregateComponent))
         {
             IAggregateComponent* const interfaceObject = &m_Aggregate;
             interfaceObject->AddRef();

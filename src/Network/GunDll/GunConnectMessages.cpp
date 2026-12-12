@@ -81,7 +81,7 @@ HRESULT __stdcall CGunConnectMsg::Parse()
     HRESULT result = CGunMessageCx::Parse();
     if (result >= 0)
     {
-        result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_ProtoVer, &value);
+        result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_PROTO_VER, &value);
         if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
             m_ProtoVer = value;
@@ -112,7 +112,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
         result = GunXMLEscape(m_ProtoVer, &escaped);
         if (result >= 0)
         {
-            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_STR_EMPTY, g_GunAttr_ProtoVer, escaped);
+            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_STR_EMPTY, GUN_ATTR_PROTO_VER, escaped);
             if (result >= 0)
                 *length = total + written;
         }
@@ -211,16 +211,16 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Locale, &localeValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_LOCALE, &localeValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_CDKey, &keyValue);
+    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_CD_KEY, &keyValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_AppGUID, &guidValue);
+    result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_APP_GUID, &guidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_Random, &randomValue);
+    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RANDOM, &randomValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -255,26 +255,26 @@ HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* 
         result = GunXMLEscape(m_AppGUID, &escaped);
         if (result < 0)
             goto Done;
-        result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_STR_OPEN, g_GunAttr_Locale, m_Locale,
-                              g_GunAttr_AppGUID, escaped);
+        result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_STR_OPEN, GUN_ATTR_LOCALE, m_Locale,
+                              GUN_ATTR_APP_GUID, escaped);
         if (result < 0)
             goto Done;
         buffer += written;
         maxChars -= written;
         total += written;
-        result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_CDKey, m_CDKey);
+        result = GunWriteBlob(buffer, maxChars, &written, GUN_ATTR_CD_KEY, m_CDKey);
         if (result < 0)
             goto Done;
         buffer += written;
         maxChars -= written;
         total += written;
-        result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_Random, m_Random);
+        result = GunWriteBlob(buffer, maxChars, &written, GUN_ATTR_RANDOM, m_Random);
         if (result < 0)
             goto Done;
         buffer += written;
         maxChars -= written;
         total += written;
-        result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_CON_INFO);
+        result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_CON_INFO);
         if (result < 0)
             goto Done;
         *length = total + written;
@@ -344,10 +344,10 @@ HRESULT __stdcall CGunConnectResMsg::Parse()
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Random, &randomValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_RANDOM, &randomValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_RSAKey, &keyValue);
+    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RSA_KEY, &keyValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -374,19 +374,19 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, in
     int total = written;
     maxChars -= written;
     buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_OPEN, g_GunAttr_Random, m_Random);
+    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_INT_OPEN, GUN_ATTR_RANDOM, m_Random);
     if (result < 0)
         return result;
     buffer += written;
     maxChars -= written;
     total += written;
-    result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_RSAKey, m_RsaKey);
+    result = GunWriteBlob(buffer, maxChars, &written, GUN_ATTR_RSA_KEY, m_RsaKey);
     if (result < 0)
         return result;
     maxChars -= written;
     buffer += written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_CONNECT_RES);
+    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_CONNECT_RES);
     if (result < 0)
         return result;
     *length = total + written;
@@ -439,7 +439,7 @@ HRESULT __stdcall CGunConInfoResMsg::Parse()
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
         m_Time = value;
@@ -459,7 +459,7 @@ HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, in
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, g_GunAttr_Time, m_Time);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, GUN_ATTR_TIME, m_Time);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -512,7 +512,7 @@ HRESULT __stdcall CGunConnectEvMsg::Parse()
     HRESULT result = CGunMessageEvent::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
         m_Time = value;
@@ -532,7 +532,7 @@ HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, g_GunAttr_Time, m_Time);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, FORMAT_INT_EMPTY, GUN_ATTR_TIME, m_Time);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -584,7 +584,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* buffer, int maxChars, 
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -636,7 +636,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* buffer, int maxChar
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result < 0)
         return result;
     *length = total + tail;

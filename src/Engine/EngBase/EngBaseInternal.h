@@ -25,48 +25,48 @@
 
 static const Genresult GR_E_FAIL = (Genresult)0x80004005;
 
-static const char* const g_NameEngine = "Engine";
-static const char* const g_NameAnimation = "Animation";
-static const char* const g_NameHardpoint = "Hardpoint";
-static const char* const g_NameChannelArchetype = "ChannelArchetype";
-static const char* const g_NameSearchPath = "SearchPath";
-static const char* const g_NameFileSystem = "FileSystem";
-static const char* const g_NameHardpointsFolder = "Hardpoints";
-static const char* const g_NameCmpnd = "Cmpnd";
-static const char* const g_NameRoot = "Root";
-static const char* const g_NamePartStar = "Part*";
-static const char* const g_NameCons = "Cons";
-static const char* const g_NameStar = "*";
-static const char* const g_NameFix = "Fix";
-static const char* const g_NamePris = "Pris";
-static const char* const g_NameRev = "Rev";
-static const char* const g_NameCyl = "Cyl";
-static const char* const g_NameSphere = "Sphere";
-static const char* const g_NameTrans = "Trans";
-static const char* const g_NameLoose = "Loose";
-static const char* const g_NamePosition = "Position";
-static const char* const g_NameOrientation = "Orientation";
-static const char* const g_NameAxis = "Axis";
-static const char* const g_NameMin = "Min";
-static const char* const g_NameMax = "Max";
-static const char* const g_NameFixed = "Fixed";
-static const char* const g_NameRevolute = "Revolute";
-static const char* const g_NamePrismatic = "Prismatic";
-static const char* const g_NameObjectName = "Object name";
-static const char* const g_NameFileName = "File name";
-static const char* const g_NameScript = "Script";
-static const char* const g_NameParentDot = "..";
-static const char* const g_NameFrames = "Frames";
-static const char* const g_NameChannel = "Channel";
-static const char* const g_NameHeader = "Header";
+static const char* const NAME_ENGINE = "Engine";
+static const char* const NAME_ANIMATION = "Animation";
+static const char* const NAME_HARDPOINT = "Hardpoint";
+static const char* const NAME_CHANNEL_ARCHETYPE = "ChannelArchetype";
+static const char* const NAME_SEARCH_PATH = "SearchPath";
+static const char* const NAME_FILE_SYSTEM = "FileSystem";
+static const char* const NAME_HARDPOINTS_FOLDER = "Hardpoints";
+static const char* const NAME_CMPND = "Cmpnd";
+static const char* const NAME_ROOT = "Root";
+static const char* const NAME_PART_STAR = "Part*";
+static const char* const NAME_CONS = "Cons";
+static const char* const NAME_STAR = "*";
+static const char* const NAME_FIX = "Fix";
+static const char* const NAME_PRIS = "Pris";
+static const char* const NAME_REV = "Rev";
+static const char* const NAME_CYL = "Cyl";
+static const char* const NAME_SPHERE = "Sphere";
+static const char* const NAME_TRANS = "Trans";
+static const char* const NAME_LOOSE = "Loose";
+static const char* const NAME_POSITION = "Position";
+static const char* const NAME_ORIENTATION = "Orientation";
+static const char* const NAME_AXIS = "Axis";
+static const char* const NAME_MIN = "Min";
+static const char* const NAME_MAX = "Max";
+static const char* const NAME_FIXED = "Fixed";
+static const char* const NAME_REVOLUTE = "Revolute";
+static const char* const NAME_PRISMATIC = "Prismatic";
+static const char* const NAME_OBJECT_NAME = "Object name";
+static const char* const NAME_FILE_NAME = "File name";
+static const char* const NAME_SCRIPT = "Script";
+static const char* const NAME_PARENT_DOT = "..";
+static const char* const NAME_FRAMES = "Frames";
+static const char* const NAME_CHANNEL = "Channel";
+static const char* const NAME_HEADER = "Header";
 // The implementation name CChannelArchetypeObject::Load puts in its FileSystem open descriptor.
-static const char* const g_NameDos = "DOS";
-static const char* const g_NameJointMap = "Joint map";
-static const char* const g_NameObjectMap = "Object map";
-static const char* const g_NameEventMap = "Event map";
-static const char* const g_NameParentName = "Parent name";
-static const char* const g_NameChildName = "Child name";
-static const char* const g_NameRootHeight = "Root height";
+static const char* const NAME_DOS = "DOS";
+static const char* const NAME_JOINT_MAP = "Joint map";
+static const char* const NAME_OBJECT_MAP = "Object map";
+static const char* const NAME_EVENT_MAP = "Event map";
+static const char* const NAME_PARENT_NAME = "Parent name";
+static const char* const NAME_CHILD_NAME = "Child name";
+static const char* const NAME_ROOT_HEIGHT = "Root height";
 
 // Channel archetype Header flags; they decide the frame stride.
 static const unsigned long CHANNEL_FLAG_SCALAR = 0x1;
@@ -253,7 +253,7 @@ CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner
 CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype);
 
 // Anim.cpp
-extern const char* const g_FdumpFileAnim;
+extern const char* const FDUMP_FILE_ANIM;
 extern AnimHandleNode* g_AnimHandleHead;
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem);
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,

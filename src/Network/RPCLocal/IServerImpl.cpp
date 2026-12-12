@@ -52,7 +52,7 @@ namespace
     // ============================================================================
     // The IServer-direction marshallers.
     //
-    // Channel 3 is client -> server only, so its codec table (g_ClientPacketCodecs) is used as-is.
+    // Channel 3 is client -> server only, so its codec table (CLIENT_PACKET_CODECS) is used as-is.
     // Channel 1 is bidirectional and its codecs come from the IClient senders; the types whose
     // IServerImpl senders write a different payload get a marshaller here. The rest share the
     // codec (e.g. ACTIVATEEQUIP, GOTRADELANE, SETTARGET).
@@ -1021,8 +1021,8 @@ void IServerImpl::HandlePacket(CDAPacket* packet) {
 bool RPCHandleIncomingPacket(CDAPacket* packet) {
     // No packet test.
     //
-    // Every non-default slot of both jump tables has exactly one deliver in g_CommonPacketCodecs /
-    // g_ServerPacketCodecs, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
+    // Every non-default slot of both jump tables has exactly one deliver in COMMON_PACKET_CODECS /
+    // SERVER_PACKET_CODECS, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
     // ch2 defaults 9,c,12,18,1b,1c,36,3a,3b,50; 21 + 81 = 102 codecs). A missing codec
     // therefore IS the default branch. Each case calls through the real client untested,
     // so no null test here either.

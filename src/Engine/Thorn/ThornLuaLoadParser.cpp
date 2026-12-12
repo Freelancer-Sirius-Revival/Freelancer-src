@@ -193,7 +193,7 @@ namespace
         if (manager->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&component.Object)) == GR_OK)
         {
-            if (component.Object->QueryInterface(Iids::g_ParamCurve,
+            if (component.Object->QueryInterface(IID_IParamCurve,
                     reinterpret_cast<void**>(output)) == GR_OK)
             {
                 unsigned int point = 1;
@@ -432,7 +432,7 @@ namespace
         if (created != GR_OK && !explicitType)
             return;
         if (created == GR_OK)
-            component.Object->QueryInterface(Iids::g_PersistString, reinterpret_cast<void**>(&persist.Object));
+            component.Object->QueryInterface(IID_IPersistString, reinterpret_cast<void**>(&persist.Object));
         descriptor->MotionPath.MotionPath = persist.Object;
         if (explicitType)
         {
@@ -502,7 +502,7 @@ namespace
                 }
             }
         } spline;
-        component.Object->QueryInterface(Iids::g_CRSpline, reinterpret_cast<void**>(&spline.Spline));
+        component.Object->QueryInterface(IID_ICRSpline, reinterpret_cast<void**>(&spline.Spline));
         if (spline.Spline != nullptr)
             spline.Spline->LoadPoints(packed, count);
         // `packed` is freed only on the normal path; on unwind the spline and then the

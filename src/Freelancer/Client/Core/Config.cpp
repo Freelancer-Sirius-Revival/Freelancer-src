@@ -42,7 +42,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     // Scatter the descriptor defaults into Options. No bound check: every Index in the constant
     // table is in range.
     for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
-        Options[g_GameOptionDescs[row].Index] = g_GameOptionDescs[row].DefaultValue;
+        Options[GAME_OPTION_DESCS[row].Index] = GAME_OPTION_DESCS[row].DefaultValue;
 
     INIPath.Length = CopyBoundedString(INIPath.Text, MAX_PATH, "Freelancer.ini");
     DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, "..\\Data");

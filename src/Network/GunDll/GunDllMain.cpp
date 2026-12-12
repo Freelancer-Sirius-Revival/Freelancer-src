@@ -71,10 +71,10 @@ namespace
 // Retail: 0x10001030
 STDAPI DllUnregisterServer()
 {
-    for (unsigned long index = 0; index < sizeof(g_GunClasses) / sizeof(g_GunClasses[0]); ++index)
+    for (unsigned long index = 0; index < sizeof(GUN_CLASSES) / sizeof(GUN_CLASSES[0]); ++index)
     {
         char* classText = nullptr;
-        GunGUIDToAnsiAlloc(g_GunClasses[index].ClassID, &classText);
+        GunGUIDToAnsiAlloc(GUN_CLASSES[index].ClassID, &classText);
         if (classText == nullptr)
             return E_OUTOFMEMORY;
         const HRESULT result = GunUnregisterInprocServer(classText);
@@ -103,10 +103,10 @@ STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)
     if (interfaceID != IID_IClassFactory && interfaceID != IID_IUnknown)
         return E_NOINTERFACE;
     unsigned long index = 0;
-    while (classID != *g_GunClasses[index].ClassID)
+    while (classID != *GUN_CLASSES[index].ClassID)
     {
         ++index;
-        if (index >= sizeof(g_GunClasses) / sizeof(g_GunClasses[0]))
+        if (index >= sizeof(GUN_CLASSES) / sizeof(GUN_CLASSES[0]))
             return CLASS_E_CLASSNOTAVAILABLE;
     }
     CGunClassFactory* const factory = new (std::nothrow) CGunClassFactory(index);

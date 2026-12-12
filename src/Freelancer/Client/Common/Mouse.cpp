@@ -822,7 +822,7 @@ namespace
         if (m_Shape == nullptr)
         {
             // The ShapeDB find, warning with ShapeDB.h's full path.
-            TexShape* const found = shapeDB->Find(m_ShapeName.Data, g_ShapeDBHeaderFull);
+            TexShape* const found = shapeDB->Find(m_ShapeName.Data, SHAPE_DB_HEADER_FULL);
             m_Shape = found;
             if (found == nullptr)
             {

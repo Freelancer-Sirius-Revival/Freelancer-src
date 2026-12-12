@@ -36,7 +36,7 @@ struct GunComInit;
 struct GunTransportEvent;
 
 // The ProtoVer of Connect.
-extern const wchar_t g_GunProtocolVersion[];
+extern const wchar_t GUN_PROTOCOL_VERSION[];
 
 // The bases are in the original's order; the internal sink is not handed out.
 class CGunConnection : public IGunConnection,

@@ -142,7 +142,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     // Neither GetOverrideMaterial's result nor the material is tested, as in the original.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
     {
         void* outMat = nullptr;
         ifl->GetOverrideMaterial((unsigned long)materialSelector, &outMat);
@@ -216,7 +216,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     // As in the original, the material is not tested before use.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
     {
         void* outMat = nullptr;
         ifl->GetOverrideMaterial(0, &outMat);

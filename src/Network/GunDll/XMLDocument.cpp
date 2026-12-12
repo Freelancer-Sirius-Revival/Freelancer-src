@@ -20,8 +20,8 @@ namespace
 {
     // The format and length table of the tree writer: each entry a format and
     // the characters it adds besides its strings. The formats of the first four entries are
-    // XMLWriter.h's g_XMLFormatOpen, g_XMLFormatStringAttr, g_XMLFormatEmptyEnd and
-    // g_XMLFormatTagEnd.
+    // XMLWriter.h's XML_FORMAT_OPEN, XML_FORMAT_STRING_ATTR, XML_FORMAT_EMPTY_END and
+    // XML_FORMAT_TAG_END.
     const wchar_t XML_TREE_END[] = L"</%hs>";
     const int XML_TREE_OPEN_LENGTH = 2;
     const int XML_TREE_ATTR_LENGTH = 4;
@@ -346,7 +346,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     wchar_t* escaped = nullptr;
     if (maxChars <= 0)
         return GUN_E_BUFFERTOOSMALL;
-    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, node->Name);
+    int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, node->Name);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     int left = maxChars - written;
@@ -356,7 +356,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
         result = GunXMLEscapeTree(document, node->Values[index], &escaped, nullptr);
         if (result < 0)
             return result;
-        written = _snwprintf(out, left, g_XMLFormatStringAttr, node->Names[index], escaped);
+        written = _snwprintf(out, left, XML_FORMAT_STRING_ATTR, node->Names[index], escaped);
         if (node->Values[index] != escaped)
             GunFree(escaped);
         escaped = nullptr;
@@ -367,13 +367,13 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     }
     if (node->FirstChild == nullptr)
     {
-        written = _snwprintf(out, left, g_XMLFormatEmptyEnd);
+        written = _snwprintf(out, left, XML_FORMAT_EMPTY_END);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }
     else
     {
-        written = _snwprintf(out, left, g_XMLFormatTagEnd);
+        written = _snwprintf(out, left, XML_FORMAT_TAG_END);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
         out += written;

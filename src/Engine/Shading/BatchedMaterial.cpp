@@ -61,7 +61,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
     const Genresult result = DACOM_Acquire()->CreateInstance(&desc, &created);
     if (result >= 0)
     {
-        if (owner->m_InnerController->QueryInterface(Iids::g_Material,
+        if (owner->m_InnerController->QueryInterface(IID_IMaterial,
                                                    (void**)(&owner->m_Inner)) >= 0)
         {
             // Public QI added a reference to this wrapper; retain only inner controller.
@@ -152,9 +152,9 @@ Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** o
 {
     CBatchedMaterial* owner = m_Owner;
     IDAComponent* face;
-    if (std::strcmp(iid, Iids::g_Material) == 0)
+    if (std::strcmp(iid, IID_IMaterial) == 0)
         face = static_cast<IMaterial*>(owner);
-    else if (std::strcmp(iid, Iids::g_BatchedMaterial) == 0)
+    else if (std::strcmp(iid, IID_IBatchedMaterial) == 0)
         face = static_cast<IBatchedMaterial*>(&owner->m_Batched);
     else
     {
@@ -237,7 +237,7 @@ unsigned long DACOM_API CBatchedMaterial::InnerRelease()
 Genresult DACOM_API CBatchedMaterial::Initialize(IDAComponent* component)
 {
     // m_Batcher keeps whatever QueryInterface wrote, also when the query fails.
-    if (component->QueryInterface(Iids::g_MaterialBatcher, (void**)&m_Batcher) < 0)
+    if (component->QueryInterface(IID_IMaterialBatcher, (void**)&m_Batcher) < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x77,

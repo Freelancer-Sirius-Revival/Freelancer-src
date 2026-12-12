@@ -67,6 +67,6 @@ The table from opcode to `IClient` or `IServer` slot is not stored separately. I
 
 ## Gaps
 
-- The payload layout of every packet type is in `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp` (the tables `g_CommonPacketCodecs`, `g_ServerPacketCodecs` and `g_ClientPacketCodecs`). The only channel 3 type that has no sender and no handler in the original itself is `GFREQUESTSHIPINFO` (0x0A).
+- The payload layout of every packet type is in `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp` (the tables `COMMON_PACKET_CODECS`, `SERVER_PACKET_CODECS` and `CLIENT_PACKET_CODECS`). The only channel 3 type that has no sender and no handler in the original itself is `GFREQUESTSHIPINFO` (0x0A).
 - The original calls the unpackers `HandleCharacterInfo` and `HandleDamageObject` (channel 2, opcodes `0x03` and `0x05`) without going through `HandlePacket`.
 - The numeric output of `CServerLaunchPacket::Dump` and `CServerCharSelectVerifiedPacket::Dump` (`PacketDump.cpp`) differs from MSVCP60 in the `float` and `double` format (see [crt_compat.md](../crt_compat.md)). Binary serialization is not affected.

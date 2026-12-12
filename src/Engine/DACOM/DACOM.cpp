@@ -37,7 +37,7 @@ namespace
 {
     // DACOM's own CRC-32 table, which is not the IEEE one. The mesh and material CRCs in the
     // data files are hashes over this table; an IEEE CRC-32 matches none of them.
-    static const unsigned int g_CRC32Table[256] = {
+    static const unsigned int CRC32_TABLE[256] = {
         0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
         0xFEDB8832, 0xF7DCB8A4, 0xECD5E91E, 0xE5D2D988, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
         0xFDB71064, 0xF4B020F2, 0xEFB97148, 0xE6BE41DE, 0x02DAD47Du, 0x0BDDE4EBu, 0x10D4B551u, 0x19D385C7u,
@@ -79,7 +79,7 @@ namespace
         if (index < 0)
         {
             const unsigned int offset = 0x400 + (unsigned int)index;
-            return (g_CRC32Table[offset >> 2] >> ((offset & 3) * 8u)) & 0xFF;
+            return (CRC32_TABLE[offset >> 2] >> ((offset & 3) * 8u)) & 0xFF;
         }
         if (index >= 'A' && index <= 'Z')
             return (unsigned int)(index + ('a' - 'A'));
@@ -90,7 +90,7 @@ namespace
     unsigned int StepCRC(unsigned int crc, char ch)
     {
         const unsigned int index = FoldCRCChar(ch) ^ (crc & 0xFF);
-        return g_CRC32Table[index] ^ (crc >> 8);
+        return CRC32_TABLE[index] ^ (crc >> 8);
     }
 
     // The fold table of the exported stricmp (unsigned index, ASCII only).
@@ -218,7 +218,7 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             *out = nullptr;
-            if (std::strcmp(iid, Iids::g_COManager) == 0)
+            if (std::strcmp(iid, IID_ICOManager) == 0)
             {
                 AddRef();
                 *out = static_cast<ICOManager*>(this);
@@ -560,7 +560,7 @@ namespace
         if ((flags & 2) != 0)
         {
             IProfileParser2* parser2 = nullptr;
-            if (m_Parser->QueryInterface(Iids::g_ProfileParser2, reinterpret_cast<void**>(&parser2)) < 0)
+            if (m_Parser->QueryInterface(IID_IProfileParser2, reinterpret_cast<void**>(&parser2)) < 0)
             {
                 parsed = false;
             }

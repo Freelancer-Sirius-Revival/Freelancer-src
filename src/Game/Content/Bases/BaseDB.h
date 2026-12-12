@@ -74,8 +74,8 @@ struct BaseNpcKnow
 // zeroes the whole record before Parse.
 struct BaseNpcRumor
 {
-    int FromStage;              // value 0, g_ContentStageNames lookup
-    int ToStage;                // value 1, g_ContentStageNames lookup
+    int FromStage;              // value 0, CONTENT_STAGE_NAMES lookup
+    int ToStage;                // value 1, CONTENT_STAGE_NAMES lookup
     int RepLevel;               // value 2, index into g_BaseNpcRepThresholds
     int IDs[8];                 // values 3.. until the first empty value
 

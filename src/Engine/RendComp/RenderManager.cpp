@@ -230,7 +230,7 @@ CRenderManager::~CRenderManager()
         _snprintf(line, sizeof(line), "RenderMgr: dtor: Archetype %d has dangling render data\n",
                   it->first);
         line[sizeof(line) - 1] = '\0';
-        FdumpAt(FDUMP_NOTICE, g_FileRenderMgr, 0xBF, line);
+        FdumpAt(FDUMP_NOTICE, FILE_RENDER_MGR, 0xBF, line);
     }
     ReleaseIf(m_Parent);
     m_Parent = nullptr;
@@ -280,10 +280,10 @@ struct RenderManagerIIDEntry
 namespace
 {
     const RenderManagerIIDEntry RENDER_MANAGER_IID_MAP[] = {
-        {Iids::g_Renderer2, 1},
-        {Iids::g_Renderer, 1},
-        {Iids::g_EngineComponent, 0},
-        {Iids::g_AggregateComponent, 0},
+        {IID_IRenderer2, 1},
+        {IID_IRenderer, 1},
+        {IID_IEngineComponent, 0},
+        {IID_IAggregateComponent, 0},
         {nullptr, 0},
     };
 } // namespace
@@ -360,19 +360,19 @@ int CRenderManager::LoadPlugins()
     if (m_PluginsLoaded != 0)
         UnloadPlugins();
     IProfileParser* parser = nullptr;
-    if (DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) < 0)
+    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
         // The retail message ends in "\n" (unlike the section-not-found one below).
-        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x563,
+        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x563,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
         ReleaseIf(parser);
         return -1;
     }
 
-    void* section = parser->OpenSection(g_NameRenderManager, 3);
+    void* section = parser->OpenSection(NAME_RENDER_MANAGER, 3);
     if (section == nullptr)
     {
-        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x568,
+        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x568,
                 "RenderMgr: load_engine_components: [RenderManager] section not found!");
         ReleaseIf(parser);
         return -1;
@@ -419,24 +419,24 @@ int DACOM_API CRenderManager::Initialize()
 {
     if (m_Parent == nullptr)
         return -1;
-    if (m_Parent->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&g_Pipeline)) < 0)
-        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xEA, "RenderMgr: Failed to get IID_IRenderPipeline");
+    if (m_Parent->QueryInterface(IID_IRenderPipeline8B, (void**)(&g_Pipeline)) < 0)
+        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0xEA, "RenderMgr: Failed to get IID_IRenderPipeline");
     if (g_Pipeline != nullptr)
     {
-        if (m_Parent->QueryInterface(Iids::g_VertexBufferManager, (void**)(&g_VBManager)) < 0)
+        if (m_Parent->QueryInterface(IID_IVertexBufferManager, (void**)(&g_VBManager)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer, (void**)(&g_VertexBuffer)) < 0)
+        if (g_Pipeline->QueryInterface(IID_IRPVertexBuffer, (void**)(&g_VertexBuffer)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer, (void**)(&g_IndexBuffer)) < 0)
+        if (g_Pipeline->QueryInterface(IID_IRPIndexBuffer, (void**)(&g_IndexBuffer)) < 0)
             return -1;
-        if (g_Pipeline->QueryInterface(Iids::g_RPDraw, (void**)(&g_Draw)) < 0)
+        if (g_Pipeline->QueryInterface(IID_IRPDraw, (void**)(&g_Draw)) < 0)
             return -1;
     }
-    if (m_Parent->QueryInterface(Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary)) < 0)
-        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xFE, "RenderMgr: Failed to get IID_IMaterialLibrary");
-    if (QueryInterface(Iids::g_Engine, (void**)(&g_Engine)) < 0)
+    if (m_Parent->QueryInterface(IID_IMaterialLibrary, (void**)(&g_MaterialLibrary)) < 0)
+        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0xFE, "RenderMgr: Failed to get IID_IMaterialLibrary");
+    if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
     {
-        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x103, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
+        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x103, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
         return -1;
     }
     g_Engine->Release();

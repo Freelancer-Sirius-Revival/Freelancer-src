@@ -271,11 +271,11 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         GunAttributeTable* const connection = GunAttributeTable::Create(0);
         if (connection != nullptr)
         {
-            result = connection->SetAttribute(g_GunProp_GameV, m_GameVersion);
+            result = connection->SetAttribute(GUN_PROP_GAME_V, m_GameVersion);
             if (result >= 0)
-                result = connection->SetAttributeInt(g_GunProp_Locale, (int)m_Locale);
+                result = connection->SetAttributeInt(GUN_PROP_LOCALE, (int)m_Locale);
             if (result >= 0)
-                result = session->SetAttribute(g_GunProp_GName, sessionName);
+                result = session->SetAttribute(GUN_PROP_G_NAME, sessionName);
             if (result >= 0)
             {
                 if (items->Insert(session))
@@ -406,9 +406,9 @@ long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* 
         return E_INVALIDARG;
     if (itemID == 0 && m_ConnectionAttributes->HasAttribute(key) >= 0)
         return GUN_E_READONLYATTRIBUTE;
-    if (itemID == 0 && GunStrICmp(key, g_GunProp_GName) == 0)
+    if (itemID == 0 && GunStrICmp(key, GUN_PROP_G_NAME) == 0)
         return GUN_E_CANNOTDELETE;
-    if (itemID != 0 && GunStrICmp(key, g_GunProp_User) == 0)
+    if (itemID != 0 && GunStrICmp(key, GUN_PROP_USER) == 0)
         return GUN_E_CANNOTDELETE;
     if (m_SessionItems->Find(itemID) == nullptr)
         return GUN_E_NOPLAYER;
@@ -530,7 +530,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
         {
             result = m_ConnectionAttributes->ForEach(GunAttributeTable::CopyAttribute, session) ? S_OK : E_FAIL;
             if (result >= 0)
-                result = session->SetAttributeInt(g_GunProp_NumP, items->GetCount() - 1);
+                result = session->SetAttributeInt(GUN_PROP_NUM_P, items->GetCount() - 1);
             if (result >= 0)
             {
                 *copy = items;

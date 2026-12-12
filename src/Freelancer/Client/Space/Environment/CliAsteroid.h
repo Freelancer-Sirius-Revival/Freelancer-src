@@ -546,12 +546,12 @@ void CliAsteroidApplyGlobalDetail(float detail);
 // The number of registered fields.
 unsigned CliAsteroidRegistryCount();
 
-// g_RsAsteroidOpaque: LIGHTING on, SPECULARENABLE off, ALPHABLENDENABLE off (the opaque
-// asteroid draw state). g_RsAsteroidBlend: the same with ALPHABLENDENABLE on, SRCBLEND
+// RS_ASTEROID_OPAQUE: LIGHTING on, SPECULARENABLE off, ALPHABLENDENABLE off (the opaque
+// asteroid draw state). RS_ASTEROID_BLEND: the same with ALPHABLENDENABLE on, SRCBLEND
 // SRCALPHA, DESTBLEND INVSRCALPHA. {state, value} pairs ending in 0, read by the field's near
 // draw and the dynamic asteroid draw.
-extern unsigned const g_RsAsteroidOpaque[7];
-extern unsigned const g_RsAsteroidBlend[11];
+extern unsigned const RS_ASTEROID_OPAQUE[7];
+extern unsigned const RS_ASTEROID_BLEND[11];
 
 typedef void (*CliAsteroidVisitFn)(CliAsteroid* field, void* ctx);
 // Walk of the field registry.

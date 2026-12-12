@@ -236,21 +236,21 @@ namespace Archetype
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Loaded '%s' has no nickname .. not adding to database.\n",
-              g_ArchetypeSource, 0x84, kindName);
+              ARCHETYPE_SOURCE, 0x84, kindName);
     }
 
     // ArchDB::Get(unsigned)'s miss dump.
     void ArchDBDumpMiss(unsigned nicknameID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%u) failed",
-              g_ArchetypeSource, 0x3c, nicknameID);
+              ARCHETYPE_SOURCE, 0x3c, nicknameID);
     }
 
     // ArchDB::Get(IDString const&)'s miss dump.
     void ArchDBDumpMiss(IDString const& name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
-              g_ArchetypeSource, 0x49, name.GetString(), name.ID);
+              ARCHETYPE_SOURCE, 0x49, name.GetString(), name.ID);
     }
 
     void ClearAllArchDBs()
@@ -373,7 +373,7 @@ unsigned __cdecl DecodeType(char const* name)
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown OBJECT_TYPE = '%s'\n",
-          Archetype::g_ArchetypeSource, 0xe1, name);
+          Archetype::ARCHETYPE_SOURCE, 0xe1, name);
     return 0;
 }
 
@@ -642,7 +642,7 @@ namespace Archetype
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: failed to open archetype (%s) file system\n",
-                  g_ArchetypeSource, 0x1c3, path);
+                  ARCHETYPE_SOURCE, 0x1c3, path);
             return false;
         }
 
@@ -665,7 +665,7 @@ namespace Archetype
                 if (!loaded)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing Archetype file %s\n",
-                          g_ArchetypeSource, 0x2b0, path);
+                          ARCHETYPE_SOURCE, 0x2b0, path);
                     LoadCount += 1;
                     return false;
                 }
@@ -762,12 +762,12 @@ namespace Archetype
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) has no file assigned. NOT IGNORABLE!\n",
-                  g_ArchetypeSource, 0x218, Nickname.GetString());
+                  ARCHETYPE_SOURCE, 0x218, Nickname.GetString());
             return -1;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) file isn't loaded/valid: %s.  NOT IGNORABLE!\n",
-              g_ArchetypeSource, 0x21e, Nickname.GetString(), path);
+              ARCHETYPE_SOURCE, 0x21e, Nickname.GetString(), path);
         return -1;
     }
 

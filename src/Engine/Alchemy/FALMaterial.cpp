@@ -76,13 +76,13 @@ namespace AlchemyImpl
     {
         // A two-entry IID table walk: "1.11_IBatchedMaterial" gives the facet,
         // "1.11_IMaterial" the object itself.
-        if (Iids::EqualNoNullTest(iid, Iids::g_BatchedMaterial))
+        if (Iids::EqualNoNullTest(iid, IID_IBatchedMaterial))
         {
             m_Facet.AddRef();
             *out = static_cast<IALBatchedMaterial*>(&m_Facet);
             return GR_OK;
         }
-        if (Iids::EqualNoNullTest(iid, Iids::g_Material))
+        if (Iids::EqualNoNullTest(iid, IID_IMaterial))
         {
             AddRef();
             *out = static_cast<IALMaterial*>(this);

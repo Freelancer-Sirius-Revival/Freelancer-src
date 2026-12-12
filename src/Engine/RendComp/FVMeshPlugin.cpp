@@ -46,7 +46,7 @@ public:
     // Retail: 0x06c2dc30
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (std::strcmp(Iids::g_RenderComponent, iid) != 0)
+        if (std::strcmp(IID_IRenderComponent, iid) != 0)
         {
             *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
@@ -101,7 +101,7 @@ public:
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
         void* clone = nullptr;
-        FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x211,
+        FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x211,
                 "VMPartArch clone: not implemented");
         const int result = (int)0xFFFFFFF9;
         if (result < 0 || clone == nullptr)

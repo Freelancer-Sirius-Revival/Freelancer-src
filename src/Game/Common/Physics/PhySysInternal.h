@@ -144,8 +144,8 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 namespace CmnPhySys
 {
     // The source-file names the original passes to FDUMP.
-    const char g_PhySysSource[] = "E:\\FL\\Scratch\\Source\\Common\\physys.cpp";
-    const char g_PhyObjSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyObj.cpp";
+    const char PHY_SYS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\physys.cpp";
+    const char PHY_OBJ_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\PhyObj.cpp";
 
     // The game's single IVP material (PhySys.cpp).
     extern IVP_Material* g_PhySysMaterial;

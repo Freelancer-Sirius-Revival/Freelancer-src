@@ -44,7 +44,7 @@ namespace
     // Retail: 0x00595730
     TexShape const* ScrollShapeFind(char const* name)
     {
-        return g_UIShapeDB.Find(name, g_ShapeDBHeaderLower);
+        return g_UIShapeDB.Find(name, SHAPE_DB_HEADER_LOWER);
     }
 
     // The thumb placement Relayout shares between both orientations. x87: track is a float,

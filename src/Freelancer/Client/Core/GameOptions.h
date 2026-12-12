@@ -125,7 +125,7 @@ struct GameOptionDesc
 };
 
 // The 71 descriptors, in retail's row order.
-extern const GameOptionDesc g_GameOptionDescs[];
+extern const GameOptionDesc GAME_OPTION_DESCS[];
 extern const int GAME_OPTION_DESC_COUNT;
 
 // The scatter of the descriptor defaults into the value array is the first loop of

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`RP9.dll` exists only in the decomp. It does the work of `rp8.dll`, the Direct3D 8 render pipeline of the original, on Direct3D 9, and it is the only render pipeline in `src/`. It answers the same IIDs as `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`g_Rp9ComponentName`, priority `0x40000000`). The users (exe, Shading, flmaterials, alchemy, Deformable2, RendComp, ximage) look up interfaces by IID and do not know which Direct3D version is behind them.
+`RP9.dll` exists only in the decomp. It does the work of `rp8.dll`, the Direct3D 8 render pipeline of the original, on Direct3D 9, and it is the only render pipeline in `src/`. It answers the same IIDs as `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The users (exe, Shading, flmaterials, alchemy, Deformable2, RendComp, ximage) look up interfaces by IID and do not know which Direct3D version is behind them.
 
 Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. The client has no code specific to Direct3D 9 and draws through the interfaces of the original pipeline.
 

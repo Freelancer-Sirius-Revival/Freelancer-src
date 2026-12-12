@@ -15,6 +15,6 @@ namespace Render
 namespace Factory
 {
     // ximage
-    static const char g_BigImage[] = "BigImage";
+    static const char BIG_IMAGE[] = "BigImage";
 }
 }

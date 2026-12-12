@@ -78,7 +78,7 @@ namespace AlchemyImpl
         if (TexInfoLibrary()->FindTextureByCRC(&key, &record) < 0)
         {
             char message[0x2000];
-            g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, TEX_INFO_CPP_PATH, 0x63,
+            g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, TEX_INFO_CPP_PATH, 0x63,
                   FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
             return;
         }

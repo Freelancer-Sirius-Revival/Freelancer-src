@@ -18,7 +18,7 @@
 namespace AlchemyImpl
 {
     // The source path the FDUMP messages of ImpFxNode.cpp name; declared in Shared.h.
-    const char g_ImpFXNodeCppPath[] =
+    const char IMP_FX_NODE_CPP_PATH[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxNode.cpp";
 
     // Types and helpers local to this file.
@@ -93,9 +93,9 @@ namespace AlchemyImpl
         // the field tag in each of the seven field constructors. Here there is no
         // appearance or field base class, so the tag follows the primary interface;
         // CFXEmitterBase sets m_IsEmitterNode.
-        if (Iids::EqualNoNullTest(m_PrimaryIID, Iids::g_FXAppearance))
+        if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxAppearance))
             m_IsAppearanceNode = 1;
-        if (Iids::EqualNoNullTest(m_PrimaryIID, Iids::g_FXField))
+        if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxField))
             m_IsFieldNode = 1;
     }
 
@@ -192,7 +192,7 @@ namespace AlchemyImpl
         CreatePropertySet();
         if (desc == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_ImpFXNodeCppPath, 0xb3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", IMP_FX_NODE_CPP_PATH, 0xb3,
                   "you should set DACOMDESC for create FxNode\n");
         }
         else
@@ -208,8 +208,8 @@ namespace AlchemyImpl
     // is not tested for null.
     Genresult DACOM_API CGenericFXObjectBase::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, m_PrimaryIID) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent) ||
-            Iids::EqualNoNullTest(iid, Iids::g_FXNode))
+        if (Iids::EqualNoNullTest(iid, m_PrimaryIID) || Iids::EqualNoNullTest(iid, IID_IDAComponent) ||
+            Iids::EqualNoNullTest(iid, IID_IFxNode))
         {
             AddRef();
             *out = static_cast<IGenericFx*>(this);

@@ -2726,7 +2726,7 @@ namespace
 // No payload here stores a caller-owned pointer, so all these types queue and are drained by
 // IServerImpl::Update, as in retail.
 // ===========================================================================
-const RPCPayloadCodec g_ServerPacketCodecs[] = {
+const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), "FLPACKET_SERVER_CONNECTRESPONSE",              0x04,
       RPCMarshalAs<MarshalConnectResponse>,          RPCDeliverAs<DeliverConnectResponse> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE), "FLPACKET_SERVER_LOGINRESPONSE",                0x04,
@@ -2919,4 +2919,4 @@ const RPCPayloadCodec g_ServerPacketCodecs[] = {
 };
 
 const unsigned int SERVER_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(g_ServerPacketCodecs) / sizeof(g_ServerPacketCodecs[0]));
+    (unsigned int)(sizeof(SERVER_PACKET_CODECS) / sizeof(SERVER_PACKET_CODECS[0]));

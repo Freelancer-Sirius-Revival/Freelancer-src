@@ -28,7 +28,7 @@
 
 namespace AlchemyImpl
 {
-    const char g_AlchemySection[] = "Alchemy";
+    const char ALCHEMY_SECTION[] = "Alchemy";
     const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the step of AlDrawContext::SubmitVertex
     // The defaults when the key or the parser is missing.
     const unsigned long DEFAULT_POOL_SIZE = 1000;
@@ -44,8 +44,8 @@ namespace AlchemyImpl
     const unsigned long STRIDE_DUST = 0x3C;
     const unsigned long STRIDE_BEAM = 0x34;
 
-    const char g_CharsetValue[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-    const char g_CharsetDigits[] = "0123456789+-";
+    const char CHARSET_VALUE[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
+    const char CHARSET_DIGITS[] = "0123456789+-";
 
     AlchemyDefaults g_Defaults = {DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
@@ -474,7 +474,7 @@ namespace AlchemyImpl
     // "true"/"yes"/"false"/"no", else strtoul (hex) or atoi.
     unsigned long ParseAlchemyINIValue(char* buffer, unsigned long /*Default*/)
     {
-        const size_t span = strspn(buffer, g_CharsetValue);
+        const size_t span = strspn(buffer, CHARSET_VALUE);
         if (span != 0)
             buffer[span] = '\0';
 
@@ -486,7 +486,7 @@ namespace AlchemyImpl
         if (strchr(buffer, 'x') != nullptr || strchr(buffer, 'X') != nullptr)
             return strtoul(buffer, nullptr, 16);
 
-        strspn(buffer, g_CharsetDigits);
+        strspn(buffer, CHARSET_DIGITS);
         return (unsigned long)MsvcrtAtoi(buffer);
     }
 
@@ -520,7 +520,7 @@ namespace AlchemyImpl
         if (owned.Parser != nullptr)
             owned.Parser->AddRef();
         if (owned.Parser == nullptr &&
-            manager->QueryInterface(Iids::g_ProfileParser,
+            manager->QueryInterface(IID_IProfileParser,
                                     reinterpret_cast<void**>(&owned.Parser)) != GR_OK)
             return *out;
 
@@ -546,26 +546,26 @@ namespace AlchemyImpl
         // QI; a QI failure leaves these stack words untouched, with no fallback.
         unsigned long basicPoolSize;
         unsigned long particlePoolSize;
-        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxBasicAppearance.poolSize",
+        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "FxBasicAppearance.poolSize",
                             DEFAULT_POOL_SIZE, &basicPoolSize);
-        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxParticleAppearance.poolSize",
+        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "FxParticleAppearance.poolSize",
                             DEFAULT_POOL_SIZE, &particlePoolSize);
         g_Defaults.BasicPoolSize = basicPoolSize;
         g_Defaults.ParticlePoolSize = particlePoolSize;
         g_Defaults.RectPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.PerpPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.MeshPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.OrientedPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.DustPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, g_AlchemySection, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+            manager, nullptr, ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         // As in the original, this key is read and its value discarded.
-        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "Alchemy.useMaterialBatcher",
+        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "Alchemy.useMaterialBatcher",
                             DEFAULT_USE_MATERIAL_BATCHER, nullptr);
 
         AllocateAppearancePool(&g_PoolBasic, g_Defaults.BasicPoolSize, STRIDE_BASIC);

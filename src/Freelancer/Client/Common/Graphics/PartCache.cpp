@@ -580,7 +580,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     {
         // Release-and-clear holders; mesh is destroyed first.
         PartComHolder wire;
-        if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_VMeshWire,
+        if (engine->QueryInstance(entries[0].m_InstanceID, IID_IVMeshWire,
                                   reinterpret_cast<void**>(&wire.Ptr)) >= 0)
         {
             entries[0].BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
@@ -588,7 +588,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         else
         {
             PartComHolder mesh;
-            if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_Mesh,
+            if (engine->QueryInstance(entries[0].m_InstanceID, IID_IMesh,
                                       reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
                 entries[0].BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
                                               &worldXform);
@@ -612,7 +612,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
         {
             PartComHolder wire;
-            if (engine->QueryInstance(entry->m_InstanceID, Iids::g_VMeshWire,
+            if (engine->QueryInstance(entry->m_InstanceID, IID_IVMeshWire,
                                       reinterpret_cast<void**>(&wire.Ptr)) >= 0)
             {
                 entry->BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
@@ -620,7 +620,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
             else
             {
                 PartComHolder mesh;
-                if (engine->QueryInstance(entry->m_InstanceID, Iids::g_Mesh,
+                if (engine->QueryInstance(entry->m_InstanceID, IID_IMesh,
                                           reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
                     entry->BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
                                               &worldXform);

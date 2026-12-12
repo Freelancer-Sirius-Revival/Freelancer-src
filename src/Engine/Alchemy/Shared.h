@@ -26,8 +26,8 @@ namespace AlchemyImpl
     // Pad42, GetKeyFactoryName on a flat ramp); nothing is written.
     constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
-    extern const char g_FXNodeFactory[];
-    extern const char g_ALELeaveNode[];
+    extern const char FX_NODE_FACTORY[];
+    extern const char ALE_LEAVE_NODE[];
     // Used as an array bound (char name[ALE_NAME_MAX]) across translation
     // units, so it must be a real constant expression, not an extern const.
     constexpr unsigned long ALE_NAME_MAX = 0x100;
@@ -38,11 +38,11 @@ namespace AlchemyImpl
     constexpr unsigned long NODE_NAME_HASH = 0xEFA8CE01;
 
     // The Alchemy.cpp source path the FDUMP messages name.
-    extern const char g_AlchemyCppPath[];
+    extern const char ALCHEMY_CPP_PATH[];
     // ImpFxNode.cpp's __FILE__ (GenericFXObjectBase.cpp, NodePropertySet.cpp).
-    extern const char g_ImpFXNodeCppPath[];
-    extern const char g_FdumpErrorFmt[];
-    extern const char g_FdumpWarningFmt[];
+    extern const char IMP_FX_NODE_CPP_PATH[];
+    extern const char FDUMP_ERROR_FMT[];
+    extern const char FDUMP_WARNING_FMT[];
 
 
     // ---- Shared globals -------------------------------------------------

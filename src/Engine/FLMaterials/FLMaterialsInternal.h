@@ -20,26 +20,26 @@ struct IEngine;
 // Registration uses this opaque token; callers remove const explicitly.
 static const void* g_RegisterPriority = (void*)0x80000000;
 
-static const char* const g_NameGlassMaterial = "GlassMaterial";
-static const char* const g_NameHighGlassMaterial = "HighGlassMaterial";
-static const char* const g_NameGFGlassMaterial = "GFGlassMaterial";
-static const char* const g_NameNomadMaterial = "NomadMaterial";
-static const char* const g_NameNomadNoBendy = "NomadMaterialNoBendy";
-static const char* const g_NameBackdropMaterial = "BackdropMaterial";
-static const char* const g_NameStarsphereMaterial = "StarsphereMaterial";
-static const char* const g_NameHUDIconMaterial = "HUDIconMaterial";
-static const char* const g_NameHUDAnimMaterial = "HUDAnimMaterial";
-static const char* const g_NameColorizeMaterial = "ColorizeMaterial";
-static const char* const g_NameCloakMaterial = "CloakMaterial";
-static const char* const g_NameWireMaterial = "WireMaterial";
-static const char* const g_NameWireMaterial2 = "WireMaterial2";
-static const char* const g_NameExclusionZoneMaterial = "ExclusionZoneMaterial";
-static const char* const g_NameEnvMapMaterial = "EnvMapMaterial";
-static const char* const g_NameShadowMaterial = "ShadowMaterial";
-static const char* const g_NameEngineGlowMaterial = "EngineGlowMaterial";
-static const char* const g_NameVisibleCounterMaterial = "VisibleCounterMaterial";
-static const char* const g_NamePlanetWaterMaterial = "PlanetWaterMaterial";
-static const char* const g_NameFLAppearance = "FLAppearance";
+static const char* const NAME_GLASS_MATERIAL = "GlassMaterial";
+static const char* const NAME_HIGH_GLASS_MATERIAL = "HighGlassMaterial";
+static const char* const NAME_GF_GLASS_MATERIAL = "GFGlassMaterial";
+static const char* const NAME_NOMAD_MATERIAL = "NomadMaterial";
+static const char* const NAME_NOMAD_NO_BENDY = "NomadMaterialNoBendy";
+static const char* const NAME_BACKDROP_MATERIAL = "BackdropMaterial";
+static const char* const NAME_STARSPHERE_MATERIAL = "StarsphereMaterial";
+static const char* const NAME_HUD_ICON_MATERIAL = "HUDIconMaterial";
+static const char* const NAME_HUD_ANIM_MATERIAL = "HUDAnimMaterial";
+static const char* const NAME_COLORIZE_MATERIAL = "ColorizeMaterial";
+static const char* const NAME_CLOAK_MATERIAL = "CloakMaterial";
+static const char* const NAME_WIRE_MATERIAL = "WireMaterial";
+static const char* const NAME_WIRE_MATERIAL2 = "WireMaterial2";
+static const char* const NAME_EXCLUSION_ZONE_MATERIAL = "ExclusionZoneMaterial";
+static const char* const NAME_ENV_MAP_MATERIAL = "EnvMapMaterial";
+static const char* const NAME_SHADOW_MATERIAL = "ShadowMaterial";
+static const char* const NAME_ENGINE_GLOW_MATERIAL = "EngineGlowMaterial";
+static const char* const NAME_VISIBLE_COUNTER_MATERIAL = "VisibleCounterMaterial";
+static const char* const NAME_PLANET_WATER_MATERIAL = "PlanetWaterMaterial";
+static const char* const NAME_FL_APPEARANCE = "FLAppearance";
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message);
 

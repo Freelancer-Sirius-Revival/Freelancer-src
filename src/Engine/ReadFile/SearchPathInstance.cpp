@@ -97,7 +97,7 @@ CSearchPathInstance::~CSearchPathInstance()
 
 Genresult DACOM_API CSearchPathInstance::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_SearchPath, iid) != 0 && std::strcmp(Iids::g_ComponentFactory, iid) != 0)
+    if (std::strcmp(IID_ISearchPath, iid) != 0 && std::strcmp(IID_IComponentFactory, iid) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

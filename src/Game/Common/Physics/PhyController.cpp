@@ -92,7 +92,7 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: An object of archetype 0x%08x (%s) has no physics body; its "
               "controller is not attached\n",
-              g_PhySysSource, __LINE__, arch->GetID(), TextOrEmpty(arch->DAArchetype.Value));
+              PHY_SYS_SOURCE, __LINE__, arch->GetID(), TextOrEmpty(arch->DAArchetype.Value));
         return;
     }
 

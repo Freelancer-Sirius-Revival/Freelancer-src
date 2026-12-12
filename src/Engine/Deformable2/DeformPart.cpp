@@ -604,7 +604,7 @@ void CMeshArchetype::BindUVBoneIDsToFaceGroups()
         const char* name = group->Material->ClassName();
         // The 12th byte of "EyeMaterial" is its terminator, so comparing 12 bytes compares the
         // whole name.
-        if (std::strncmp(name, g_EyeMaterialName, 12) == 0)
+        if (std::strncmp(name, EYE_MATERIAL_NAME, 12) == 0)
             group->UVBoneIndex = 0;
     }
 }

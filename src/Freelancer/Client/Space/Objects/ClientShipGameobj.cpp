@@ -877,7 +877,7 @@ namespace
     bool GetAppearanceInstanceValue(int id, void** out)
     {
         IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
         {
             if (ifl != nullptr)
                 ifl->Release();
@@ -894,7 +894,7 @@ namespace
     void SetAppearanceDirectionalLight(float const* first, float const* second)
     {
         IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
             ifl->SetDirectionalLight(first, second);
         if (ifl != nullptr)
             ifl->Release();
@@ -905,7 +905,7 @@ namespace
     void SetAppearanceDirectionalLightEnabled(unsigned char flag)
     {
         IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
             ifl->SetDirectionalLightEnabled(flag);
         if (ifl != nullptr)
             ifl->Release();

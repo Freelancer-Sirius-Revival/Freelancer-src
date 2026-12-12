@@ -40,14 +40,14 @@ CMemFileSystem::~CMemFileSystem()
 
 Genresult DACOM_API CMemFileSystem::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iids::g_FileSystem, iid) == 0)
+    if (std::strcmp(IID_IFileSystem, iid) == 0)
     {
         IFileSystem* face = this;
         face->AddRef();
         *out = face;
         return GR_OK;
     }
-    if (std::strcmp(Iids::g_DataBuffer, iid) == 0)
+    if (std::strcmp(IID_IDataBuffer, iid) == 0)
     {
         IDataBuffer* face = &m_Inner;
         face->AddRef();

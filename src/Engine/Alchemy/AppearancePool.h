@@ -123,7 +123,7 @@ namespace AlchemyImpl
     static_assert(offsetof(PooledBeamParticle, Component) == 0x30, "beam record +0x30");
     static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
-    extern const char g_AlchemySection[];
+    extern const char ALCHEMY_SECTION[];
     extern const unsigned long ALCHEMY_VERTEX_STRIDE; // the step of AlDrawContext::SubmitVertex
     // The defaults when the key or the parser is missing.
     extern const unsigned long DEFAULT_POOL_SIZE;
@@ -139,8 +139,8 @@ namespace AlchemyImpl
     extern const unsigned long STRIDE_DUST;
     extern const unsigned long STRIDE_BEAM;
 
-    extern const char g_CharsetValue[];
-    extern const char g_CharsetDigits[];
+    extern const char CHARSET_VALUE[];
+    extern const char CHARSET_DIGITS[];
 
     extern AlchemyDefaults g_Defaults;
     extern AppearancePool g_PoolBasic;

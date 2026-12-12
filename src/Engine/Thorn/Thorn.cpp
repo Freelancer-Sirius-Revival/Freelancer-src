@@ -260,11 +260,11 @@ namespace
         }
 
         CThornFactory* scriptFactory =
-            new (std::nothrow) CThornFactory(g_NameScriptEngine, KIND_SCRIPT_ENGINE, false);
+            new (std::nothrow) CThornFactory(NAME_SCRIPT_ENGINE, KIND_SCRIPT_ENGINE, false);
         if (scriptFactory != nullptr)
         {
             manager = DACOM_Acquire();
-            manager->RegisterComponent(scriptFactory, g_NameScriptEngine,
+            manager->RegisterComponent(scriptFactory, NAME_SCRIPT_ENGINE,
                                        reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
             scriptFactory->Release();
             ThornLuaOpen();

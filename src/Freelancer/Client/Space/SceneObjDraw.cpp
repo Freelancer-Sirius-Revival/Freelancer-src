@@ -420,7 +420,7 @@ namespace
     bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath)
     {
         IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
         {
             if (ifl != nullptr)
                 ifl->Release();
@@ -437,7 +437,7 @@ namespace
     bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
     {
         IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
         {
             if (ifl != nullptr)
                 ifl->Release();

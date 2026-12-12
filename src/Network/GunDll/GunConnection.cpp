@@ -23,7 +23,7 @@
 #include <string.h>
 #include <wchar.h>
 
-const wchar_t g_GunProtocolVersion[] = L"3.3";
+const wchar_t GUN_PROTOCOL_VERSION[] = L"3.3";
 
 // Retail: 0x10008070
 GunComInit::GunComInit()
@@ -522,7 +522,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     {
     case GUN_TRANSPORT_CONNECTED:
     {
-        HRESULT result = request.Init((unsigned long)reinterpret_cast<uintptr_t>(this), g_GunProtocolVersion);
+        HRESULT result = request.Init((unsigned long)reinterpret_cast<uintptr_t>(this), GUN_PROTOCOL_VERSION);
         if (result < 0)
             return result;
         result = SendGunMessage(&request);
@@ -628,7 +628,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
                 result = E_OUTOFMEMORY;
                 goto failed;
             }
-            result = m_CryptContext->SetContainer(g_GunCryptContainerName, true);
+            result = m_CryptContext->SetContainer(GUN_CRYPT_CONTAINER_NAME, true);
             if (result < 0)
                 goto failed;
         }

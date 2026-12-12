@@ -171,7 +171,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
         IFileSystem* parentFs = static_cast<IFileSystem*>(fsDesc->Parent);
         bool buildPath = true;
         if (atRoot &&
-            parentFs->QueryInterface(Iids::g_DataBuffer,
+            parentFs->QueryInterface(IID_IDataBuffer,
                                      reinterpret_cast<void**>(&dataBuffer)) == GR_OK)
             buildPath = false;
         if (buildPath)

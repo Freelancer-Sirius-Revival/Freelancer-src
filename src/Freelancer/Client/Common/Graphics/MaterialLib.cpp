@@ -407,7 +407,7 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // One interface: IMaterialBatcherEvents.
-            if (strcmp(iid, Iids::g_MaterialBatcherEvents) == 0)
+            if (strcmp(iid, IID_IMaterialBatcherEvents) == 0)
             {
                 AddRef();
                 *out = static_cast<IMaterialBatcherEvents*>(this);

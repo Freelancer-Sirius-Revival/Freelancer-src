@@ -164,7 +164,7 @@ Outside the convention:
   to a library template (`compare` of `CaseInsensitiveCharTraits`) and an override of a virtual
   function of an outside class (`element_added` of `PhySys::CPhantom`);
 - namespaces (`pub`, `Archetype`);
-- COM identifiers, which follow COM's scheme (`IID_IGunAccount`, `CLSID_GunConnection`);
+- COM and DACOM ids in COM's scheme (`IID_IGunAccount`, `CLSID_GunConnection`, `IID_IEngine`);
 - names looked up as text at run time: a function found with `GetProcAddress`, a name bound to a
   script, an ini key, a registry value;
 - placeholder names made from an offset (`Field_0x10`).

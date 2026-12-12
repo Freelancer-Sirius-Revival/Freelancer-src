@@ -150,11 +150,11 @@ void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
         m_Head = node;
     m_Tail = node;
 
-    if (node->Inner->QueryInterface(Iids::g_SystemComponent,
+    if (node->Inner->QueryInterface(IID_ISystemComponent,
                                     reinterpret_cast<void**>(&node->SystemComponent)) == GR_OK)
         node->SystemComponent->Release();
 
-    if (node->Inner->QueryInterface(Iids::g_AggregateComponent,
+    if (node->Inner->QueryInterface(IID_IAggregateComponent,
                                     reinterpret_cast<void**>(&node->Aggregate)) == GR_OK)
         node->Aggregate->Release();
 }
@@ -162,10 +162,10 @@ void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
     static const InterfaceEntry table[] = {
-        {Iids::g_SystemContainer, 0},
-        {Iids::g_AggregateComponent, 0},
-        {Iids::g_SystemComponent, 0},
-        {Iids::g_DAConnectionPointContainer, 4},
+        {IID_ISystemContainer, 0},
+        {IID_IAggregateComponent, 0},
+        {IID_ISystemComponent, 0},
+        {IID_IDAConnectionPointContainer, 4},
         {nullptr, 0},
     };
 
@@ -286,7 +286,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
         return GR_OK;
 
     IProfileParser* parser = nullptr;
-    if (g_Dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(&parser)) == GR_OK)
+    if (g_Dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&parser)) == GR_OK)
     {
         void* section = parser->OpenSection(SYSTEM_SECTION, 3);
         if (section != nullptr)
@@ -434,7 +434,7 @@ Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void*
             cached->Release();
             cached = nullptr;
         }
-        if (node->Inner->QueryInterface(Iids::g_DAConnectionPointContainer,
+        if (node->Inner->QueryInterface(IID_IDAConnectionPointContainer,
                                         reinterpret_cast<void**>(&cached)) == GR_OK)
         {
             result = cached->FindConnectionPoint(iid, out);
@@ -462,7 +462,7 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
             cached->Release();
             cached = nullptr;
         }
-        if (node->Inner->QueryInterface(Iids::g_DAConnectionPointContainer,
+        if (node->Inner->QueryInterface(IID_IDAConnectionPointContainer,
                                         reinterpret_cast<void**>(&cached)) == GR_OK)
         {
             result = cached->EnumConnectionPoints(arg0, arg1);

@@ -11,12 +11,12 @@
 #include "Render/IMaterial.h"
 
 
-static const char* const g_NameRenderManager = "RenderManager";
-static const char* const g_NameVMesh = "VMesh";
-static const char* const g_NameTriMesh = "TriMesh";
-static const char* const g_NameSphereMesh = "SphereMesh";
-static const char* const g_NameVMeshLibrary = "VMeshLibrary";
-static const char* const g_NameVMeshWire = "VMeshWire";
+static const char* const NAME_RENDER_MANAGER = "RenderManager";
+static const char* const NAME_VMESH = "VMesh";
+static const char* const NAME_TRI_MESH = "TriMesh";
+static const char* const NAME_SPHERE_MESH = "SphereMesh";
+static const char* const NAME_VMESH_LIBRARY = "VMeshLibrary";
+static const char* const NAME_VMESH_WIRE = "VMeshWire";
 
 // IEngineComponent is declared in src/include/EngBase/EngBase.h.
 
@@ -113,7 +113,7 @@ struct IRenderableMesh : IDAComponent
 struct VmeshRef;
 struct VmeshDataHeader;
 
-// VMesh archetype facet queried as Iids::g_VMeshLibrary.
+// VMesh archetype facet queried as IID_IVMeshLibrary.
 // The library component exposes a different facet for the same IID.
 struct IVMeshPart : IDAComponent
 {

@@ -3204,7 +3204,7 @@ bool RemoveAppearanceInstanceValue(int key)
 {
     // "1.11_IFLAppearance" from DALib::g_Engine.
     IFLAppearance* ifl = nullptr;
-    if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
+    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
     {
         // Released if anything came back.
         if (ifl != nullptr)

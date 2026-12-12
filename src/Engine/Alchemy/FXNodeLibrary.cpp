@@ -61,7 +61,7 @@ namespace AlchemyImpl
             WriteNodeLibProperties(&chunk, node);
             node = AsFXNode(node)->GetNextSibling();
         }
-        chunk.OpenNode(g_ALELeaveNode);
+        chunk.OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return GR_OK;
     }
@@ -320,7 +320,7 @@ namespace AlchemyImpl
             }
 
             result = created.Value->QueryInterface(
-                Iids::g_FXNode, reinterpret_cast<void**>(&fx.Value));
+                IID_IFxNode, reinterpret_cast<void**>(&fx.Value));
             if (result < 0)
             {
                 const std::string message = std::string("DACOM class \"") + name +
@@ -357,7 +357,7 @@ namespace AlchemyImpl
             }
             result = library->InsertNode(currentName, fx.Value, nullptr);
         }
-        filesys->OpenNode(g_ALELeaveNode);
+        filesys->OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return result;
     }
@@ -369,7 +369,7 @@ namespace AlchemyImpl
     {
         // A 2-entry IID table of "1.11_IFxNodeLibrary" and "1.11_IDAComponent", both at
         // offset 0.
-        if (Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IFxNodeLibrary) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxNodeLibrary*>(this);

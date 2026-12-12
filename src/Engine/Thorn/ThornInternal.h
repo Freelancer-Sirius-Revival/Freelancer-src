@@ -14,7 +14,7 @@
 #include "Thorn/Thorn.h"
 #include "X86Math/X86Math.h"
 
-static const char* const g_NameScriptEngine = "IScriptEngine";
+static const char* const NAME_SCRIPT_ENGINE = "IScriptEngine";
 
 static const unsigned long THORN_REGISTER_PRIORITY = 0x40000000;
 static const unsigned long AGG_DESC_SIZE_THORN = 0x14;

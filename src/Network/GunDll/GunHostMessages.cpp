@@ -80,7 +80,7 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
     HRESULT result = CGunMessageCx::Parse();
     if (result >= 0)
     {
-        result = GunReadHostData(GetDocument(), g_RootNode, g_GunAttr_HostData, &value);
+        result = GunReadHostData(GetDocument(), ROOT_NODE, GUN_ATTR_HOST_DATA, &value);
         if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
             m_HostData = value;
@@ -107,19 +107,19 @@ HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int*
     int total = written;
     maxChars -= written;
     buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatTagEnd);
+    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_TAG_END);
     if (result < 0)
         return result;
     buffer += written;
     maxChars -= written;
     total += written;
-    result = GunWriteHostData(buffer, maxChars, &written, g_GunAttr_HostData, m_HostData);
+    result = GunWriteHostData(buffer, maxChars, &written, GUN_ATTR_HOST_DATA, m_HostData);
     if (result < 0)
         return result;
     maxChars -= written;
     buffer += written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_HOST_DATA);
+    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_HOST_DATA);
     if (result < 0)
         return result;
     *length = total + written;
@@ -171,7 +171,7 @@ HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, i
         return result;
     const int total = written;
     int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_XMLFormatEmptyEnd);
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
     if (result < 0)
         return result;
     *length = total + tail;
@@ -240,16 +240,16 @@ HRESULT __stdcall CGunPageMsg::Parse()
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_VID, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_PageNo, &pageValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_PAGE_NO, &pageValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Num, &numValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_NUM, &numValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_Str, &strValue);
+    result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_STR, &strValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -280,8 +280,8 @@ HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* len
         result = GunXMLEscape(m_Str, &escaped);
         if (result >= 0)
         {
-            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE, g_GunAttr_Vid, m_Vid, g_GunAttr_PageNo, m_PageNo,
-                                  g_GunAttr_Num, m_Num, g_GunAttr_Str, escaped);
+            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE, GUN_ATTR_VID, m_Vid, GUN_ATTR_PAGE_NO, m_PageNo,
+                                  GUN_ATTR_NUM, m_Num, GUN_ATTR_STR, escaped);
             if (result >= 0)
                 *length = total + written;
         }
@@ -361,16 +361,16 @@ HRESULT __stdcall CGunPageResMsg::Parse()
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         goto Failed;
-    result = GunReadRowList(GetDocument(), g_RootNode, g_GunAttr_Row, &rowsValue, &countValue);
+    result = GunReadRowList(GetDocument(), ROOT_NODE, GUN_ATTR_ROW, &rowsValue, &countValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_VID, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_VIdx, &vIdxValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_V_IDX, &vIdxValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_VTotal, &vTotalValue);
+    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_V_TOTAL, &vTotalValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -398,20 +398,20 @@ HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* 
     int total = written;
     maxChars -= written;
     buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE_RES, g_GunAttr_Cnt, m_RowCount, g_GunAttr_Vid, m_Vid,
-                          g_GunAttr_VIdx, m_VIdx, g_GunAttr_VTotal, m_VTotal);
+    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE_RES, GUN_ATTR_CNT, m_RowCount, GUN_ATTR_VID, m_Vid,
+                          GUN_ATTR_V_IDX, m_VIdx, GUN_ATTR_V_TOTAL, m_VTotal);
     if (result < 0)
         return result;
     buffer += written;
     maxChars -= written;
     total += written;
-    result = GunWriteRowList(buffer, maxChars, &written, g_GunAttr_Row, m_Rows, m_RowCount);
+    result = GunWriteRowList(buffer, maxChars, &written, GUN_ATTR_ROW, m_Rows, m_RowCount);
     if (result < 0)
         return result;
     buffer += written;
     maxChars -= written;
     total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, g_XMLFormatClose, ELEMENT_PAGE_RES);
+    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_PAGE_RES);
     if (result < 0)
         return result;
     *length = total + written;

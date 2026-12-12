@@ -18,7 +18,7 @@ The pipeline built from `src/` is `RP9.dll`, which does the work of the original
 | `ximage.dll` | `src/Engine/XImage/` | `BigImage`: cuts a raster into texture tiles and hands them to the client callback |
 | `flmaterials.dll` | `src/Engine/FLMaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
 
-All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (`Iids::*` from `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
+All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
 
 ## How the stack is assembled at startup
 
@@ -46,7 +46,7 @@ On demand (not in [System]/[Engine]):
 
 On the client, `[System]` has no separate `MaterialLibrary` entry. The material library lives inside `MaterialBatcher` (QI `IMaterialLibrary` returns the nested object). The server INI lists `MaterialLibrary` separately.
 
-The next table shows which component requests which interfaces in `Initialize`. The interface names are the `Iids::` names of `src/include/DACOM/IIDs.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
+The next table shows which component requests which interfaces in `Initialize`. The interface names are those of the `IID_` constants in `src/include/DACOM/IIDs.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
 
 | Component | Takes |
 |-----------|-------|

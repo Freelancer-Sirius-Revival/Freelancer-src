@@ -552,13 +552,13 @@ CNNNavMap::CNNNavMap()
 
     // The pipeline interfaces, once per process.
     if (g_NavMapVertexBuffer == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
+        DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                         reinterpret_cast<void**>(&g_NavMapVertexBuffer));
     if (g_NavMapIndexBuffer == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
+        DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
                                         reinterpret_cast<void**>(&g_NavMapIndexBuffer));
     if (g_NavMapDraw == nullptr)
-        DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&g_NavMapDraw));
+        DALib::g_Pipeline->QueryInterface(IID_IRPDraw, reinterpret_cast<void**>(&g_NavMapDraw));
 
     // The systems the nav map never shows a name for.
     m_SkipSystemIDs[0] = Universe::GetSystemID("St02");
@@ -1358,13 +1358,13 @@ void CNNNavMap::LoadMapResources()
     // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
     for (int index = 0; index < 9; ++index)
-        m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index], g_ShapeDBHeaderLower);
-    m_WaypathShape = m_Shapes.Find("nav_waypathtexture", g_ShapeDBHeaderLower);
+        m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index], SHAPE_DB_HEADER_LOWER);
+    m_WaypathShape = m_Shapes.Find("nav_waypathtexture", SHAPE_DB_HEADER_LOWER);
     char name[0x20];
     for (int index = 1; index < 0x11; ++index)
     {
         sprintf(name, "TLRanimated_%.2d", index);
-        m_TradeLaneShapes[index - 1] = m_Shapes.Find(name, g_ShapeDBHeaderLower);
+        m_TradeLaneShapes[index - 1] = m_Shapes.Find(name, SHAPE_DB_HEADER_LOWER);
     }
 }
 

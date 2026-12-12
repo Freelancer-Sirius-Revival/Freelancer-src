@@ -61,7 +61,7 @@ enum RmZoneTypeBits : unsigned int
 struct RmKillableSolar
 {
     IDString Nickname;             // CreateID("nickname")
-    int SolarType;                  // g_RmSolarTypes value, -1 when absent/unknown
+    int SolarType;                  // RM_SOLAR_TYPES value, -1 when absent/unknown
     int StringID;                   // "string_id"
     unsigned char AnyFaction;      // "faction = all"
     std::vector<unsigned int> Factions; // reputation groups

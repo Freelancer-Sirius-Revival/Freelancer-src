@@ -30,7 +30,7 @@ namespace
     // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, g_StreamerSource, line, message);
+        FdumpAt((int)flags, STREAMER_SOURCE, line, message);
     }
 
     // As in the original, the file and line go into the message and again into the FDUMP.
@@ -38,7 +38,7 @@ namespace
     {
         char inner[0x2000];
         FdumpStreamer(FDUMP_ERROR, line,
-                      FormatFdumpText(inner, "%s(%d) : DSound error #%08X", g_StreamerSource,
+                      FormatFdumpText(inner, "%s(%d) : DSound error #%08X", STREAMER_SOURCE,
                                             line, (unsigned int)hr));
     }
 
@@ -115,10 +115,10 @@ namespace
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
 // FDUMP is DACOM's statically initialised handler; the original calls through the import with
-// no null test. Reports the StreamingSound source (g_SourcePath).
+// no null test. Reports the StreamingSound source (SOURCE_PATH).
 void Fdump(unsigned int flags, int line, const char* message)
 {
-    FdumpAt((int)flags, g_SourcePath, line, message);
+    FdumpAt((int)flags, SOURCE_PATH, line, message);
 }
 
 CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
@@ -128,14 +128,14 @@ Genresult DACOM_API CStreamerInner::QueryInterface(const char* iid, void** out)
 {
     // IStreamer and IStreamer2 answer with the streamer, IAggregateComponent with its aggregate
     // facet; no null checks. The hit is AddRef'd through its own interface.
-    if (Iids::EqualNoNullTest(iid, Iids::g_Streamer) || Iids::EqualNoNullTest(iid, Iids::g_Streamer2))
+    if (Iids::EqualNoNullTest(iid, IID_IStreamer) || Iids::EqualNoNullTest(iid, IID_IStreamer2))
     {
         IStreamer2* facet = m_Self;
         facet->AddRef();
         *out = facet;
         return GR_OK;
     }
-    if (Iids::EqualNoNullTest(iid, Iids::g_AggregateComponent))
+    if (Iids::EqualNoNullTest(iid, IID_IAggregateComponent))
     {
         IAggregateComponent* facet = m_Self;
         facet->AddRef();
@@ -168,7 +168,7 @@ unsigned long DACOM_API CStreamerInner::Release()
     return 0;
 }
 
-CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(g_ComponentName) {}
+CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
 // Retail: 0x06ef3bf0
 Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, void** instance)
@@ -744,7 +744,7 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
         if (factory == nullptr)
             return TRUE;
         ICOManager* dacom = DACOM_Acquire();
-        dacom->RegisterComponent(factory, g_ComponentName, reinterpret_cast<void*>(REGISTER_PRIORITY));
+        dacom->RegisterComponent(factory, COMPONENT_NAME, reinterpret_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
     }
     else if (reason == DLL_PROCESS_DETACH)

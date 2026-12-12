@@ -26,12 +26,12 @@ namespace AlchemyImpl
 {
     const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned long BATCH_LIST_COUNT = 4;
-    const char g_DrawContextCpp[] =
+    const char DRAW_CONTEXT_CPP[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxDrawContext.cpp";
-    const char g_MsgEndBeforeBegin[] = "End() called before Begin()\n";
-    const char g_MsgMoreVerts[] =
+    const char MSG_END_BEFORE_BEGIN[] = "End() called before Begin()\n";
+    const char MSG_MORE_VERTS[] =
         "MORE vertices submitted to vertex buffer, than requested at lock";
-    const char g_MsgMoreIndices[] =
+    const char MSG_MORE_INDICES[] =
         "MORE indices submitted to vertex buffer, than requested at lock";
     // The dynamic VB and IB capacity checks of AlDrawContext::Begin. As in the original,
     // the text names both overflow cases "vertices".
@@ -39,7 +39,7 @@ namespace AlchemyImpl
         "Max Vertices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
     const char MSG_MAX_INDICES_EXCEEDED[] =
         "Max Indices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
-    const char g_MsgEndBeforeDraw[] =
+    const char MSG_END_BEFORE_DRAW[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
     unsigned long g_MaxVertices = 4096;
     unsigned long g_MaxIndices = 8192;
@@ -408,19 +408,19 @@ namespace AlchemyImpl
     {
         if (m_InBegin == 0)
         {
-            FdumpDrawContextError(0x9E, g_MsgEndBeforeBegin);
+            FdumpDrawContextError(0x9E, MSG_END_BEFORE_BEGIN);
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
         if ((long)m_RequestedVerts < (long)VertCount)
         {
-            FdumpDrawContextError(0xA9, g_MsgMoreVerts);
+            FdumpDrawContextError(0xA9, MSG_MORE_VERTS);
             m_IndexCount = 0;
         }
         if ((long)m_RequestedIndices < (long)m_IndexCount)
         {
-            FdumpDrawContextError(0xB1, g_MsgMoreIndices);
+            FdumpDrawContextError(0xB1, MSG_MORE_INDICES);
             m_IndexCount = 0;
         }
         m_InBegin = 0;
@@ -435,7 +435,7 @@ namespace AlchemyImpl
     {
         if (m_InBegin != 0)
         {
-            FdumpDrawContextError(0xC2, g_MsgEndBeforeDraw);
+            FdumpDrawContextError(0xC2, MSG_END_BEFORE_DRAW);
             return GR_GENERIC;
         }
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)

@@ -12,7 +12,7 @@
 class CGunMessage;
 class CXmlDocument;
 
-// The type code of the first entry of g_GunMessageNames whose element name equals name
+// The type code of the first entry of GUN_MESSAGE_NAMES whose element name equals name
 // case-insensitively; 0 when there is none.
 unsigned long __stdcall GunMessageCodeFromName(const char* name);
 

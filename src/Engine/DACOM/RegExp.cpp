@@ -844,7 +844,7 @@ namespace
         // Retail: 0x065b5d60
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(Iids::g_RegExp, iid) == 0 || std::strcmp(Iids::g_DAComponent, iid) == 0)
+            if (std::strcmp(IID_IRegExp, iid) == 0 || std::strcmp(IID_IDAComponent, iid) == 0)
             {
                 IDAComponent* face = static_cast<IRegExp*>(this);
                 face->AddRef();
@@ -977,7 +977,7 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             *out = nullptr;
-            if (std::strcmp(iid, Iids::g_ComponentFactory) != 0)
+            if (std::strcmp(iid, IID_IComponentFactory) != 0)
                 return GR_INTERFACE_UNSUPPORTED;
             *out = static_cast<IComponentFactory*>(this);
             AddRef();

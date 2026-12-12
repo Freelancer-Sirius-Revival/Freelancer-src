@@ -1,5 +1,5 @@
 // CComponentFactory, the one IComponentFactory shared by every component name that the effects
-// module registers, the g_Specs[] table of those names, and InitializeAlchemyModule, which
+// module registers, the COMPONENT_SPECS[] table of those names, and InitializeAlchemyModule, which
 // DllMain calls.
 //
 // Retail: alchemy.dll.
@@ -60,7 +60,7 @@ namespace AlchemyImpl
         ComponentSpec m_Spec;
     };
 
-    extern const ComponentSpec g_Specs[];
+    extern const ComponentSpec COMPONENT_SPECS[];
 
     void InitializeAlchemyModule();
 

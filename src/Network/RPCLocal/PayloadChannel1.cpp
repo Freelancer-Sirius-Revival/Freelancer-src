@@ -700,7 +700,7 @@ namespace
 // ===========================================================================
 // The table. Order follows the opcode, not the order of the original registrator.
 // ===========================================================================
-const RPCPayloadCodec g_CommonPacketCodecs[] = {
+const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
     { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), "FLPACKET_COMMON_UPDATEOBJECT",             0x2c,
       RPCMarshalAs<MarshalUpdateObject>,          RPCDeliverAs<DeliverUpdateObject> },
     { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), "FLPACKET_COMMON_FIREWEAPON",               0x20,
@@ -746,22 +746,22 @@ const RPCPayloadCodec g_CommonPacketCodecs[] = {
 };
 
 const unsigned int COMMON_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(g_CommonPacketCodecs) / sizeof(g_CommonPacketCodecs[0]));
+    (unsigned int)(sizeof(COMMON_PACKET_CODECS) / sizeof(COMMON_PACKET_CODECS[0]));
 
 extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode) {
     if (channel == PACKET_CHANNEL_COMMON) {
         for (unsigned int i = 0; i < COMMON_PACKET_CODEC_COUNT; ++i) {
-            if (g_CommonPacketCodecs[i].Opcode == (unsigned short)opcode) {
-                return &g_CommonPacketCodecs[i];
+            if (COMMON_PACKET_CODECS[i].Opcode == (unsigned short)opcode) {
+                return &COMMON_PACKET_CODECS[i];
             }
         }
         return nullptr;
     }
     if (channel == PACKET_CHANNEL_SERVER) {
-        // g_ServerPacketCodecs lives in src/Network/RPCLocal/PayloadChannel2.cpp.
+        // SERVER_PACKET_CODECS lives in src/Network/RPCLocal/PayloadChannel2.cpp.
         for (unsigned int i = 0; i < SERVER_PACKET_CODEC_COUNT; ++i) {
-            if (g_ServerPacketCodecs[i].Opcode == (unsigned short)opcode) {
-                return &g_ServerPacketCodecs[i];
+            if (SERVER_PACKET_CODECS[i].Opcode == (unsigned short)opcode) {
+                return &SERVER_PACKET_CODECS[i];
             }
         }
         return nullptr;

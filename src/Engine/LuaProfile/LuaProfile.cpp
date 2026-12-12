@@ -209,11 +209,11 @@ namespace
 Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
 {
     IDAComponent* facet = nullptr;
-    if (ExactMatch(g_InnerILua, iid))
+    if (ExactMatch(INNER_ILUA, iid))
         facet = static_cast<ILua*>(this);
-    else if (ExactMatch(g_InnerProfileParser, iid))
+    else if (ExactMatch(INNER_PROFILE_PARSER, iid))
         facet = static_cast<IProfileParser*>(this);
-    else if (ExactMatch(g_InnerAggregate, iid))
+    else if (ExactMatch(INNER_AGGREGATE, iid))
         facet = static_cast<IAggregateComponent*>(this);
     else
     {
@@ -577,7 +577,7 @@ Genresult DACOM_API CFLuaObject::Initialize()
     return GR_OK;
 }
 
-CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
+CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
 Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
@@ -615,7 +615,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
     // RegisterComponent and the factory's Release run with no null test of the factory or of
     // DACOM_Acquire's result.
     ICOManager* dacom = DACOM_Acquire();
-    dacom->RegisterComponent(factory, g_ComponentName,
+    dacom->RegisterComponent(factory, COMPONENT_NAME,
                              reinterpret_cast<void*>(REGISTER_PRIORITY));
     factory->Release();
     return TRUE;

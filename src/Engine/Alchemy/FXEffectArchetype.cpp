@@ -14,7 +14,7 @@ namespace AlchemyImpl
     // Retail: 0x06222840
     Genresult DACOM_API CFXEffectArchetype::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectArchetype) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IFxEffectArchetype) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxEffectArchetype*>(this);

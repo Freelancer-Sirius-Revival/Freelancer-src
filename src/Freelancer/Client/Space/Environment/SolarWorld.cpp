@@ -135,7 +135,7 @@ void SolarSpheresApplyDetail(float detail)
         ISphereMesh* sphere = nullptr;
         Genresult const result = DALib::g_Engine->QueryInstance(
             simple->GetIndex(),
-            Iids::g_SphereMesh, reinterpret_cast<void**>(&sphere));
+            IID_ISphereMesh, reinterpret_cast<void**>(&sphere));
         if (result < 0)
         {
             // A failed query still releases whatever came back.

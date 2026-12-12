@@ -21,14 +21,14 @@
 static const unsigned long AGG_DESC_SIZE = 0x14;
 static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
-static const char g_ComponentName[] = "SoundManager";
+static const char COMPONENT_NAME[] = "SoundManager";
 
 
 // The original's source path, which the FDUMP messages report.
-static const char g_SourcePath[] =
+static const char SOURCE_PATH[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundManager\\SoundMan.cpp";
 // The source path of the statically linked WavLib.
-static const char g_WavLibSource[] =
+static const char WAV_LIB_SOURCE[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\WavLib\\wavlib.cpp";
 
 // The original's values: the IIDs end in E5 60 where the DirectSound SDK has A7 70.

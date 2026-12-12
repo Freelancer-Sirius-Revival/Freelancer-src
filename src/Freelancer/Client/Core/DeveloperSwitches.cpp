@@ -31,9 +31,9 @@ namespace
         bool found = false;
         for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
         {
-            if (_stricmp(g_GameOptionDescs[row].Name, name) == 0)
+            if (_stricmp(GAME_OPTION_DESCS[row].Name, name) == 0)
             {
-                g_Display.Options[g_GameOptionDescs[row].Index] = value;
+                g_Display.Options[GAME_OPTION_DESCS[row].Index] = value;
                 found = true;
             }
         }

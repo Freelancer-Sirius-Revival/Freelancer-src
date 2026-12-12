@@ -44,7 +44,7 @@ namespace
             context->Buffer = nullptr;
             return false;
         }
-        const int written = _snwprintf(context->Buffer, context->MaxChars, g_XMLFormatStringAttr, attribute->Name, escaped);
+        const int written = _snwprintf(context->Buffer, context->MaxChars, XML_FORMAT_STRING_ATTR, attribute->Name, escaped);
         if (attribute->Value != escaped)
             GunFree(escaped);
         if (written < 0)
@@ -64,7 +64,7 @@ namespace
     {
         (void)node;
         WriteContext* const context = static_cast<WriteContext*>(contextIn);
-        int written = _snwprintf(context->Buffer, context->MaxChars, FORMAT_ITEM_OPEN, g_GunAttr_Item, g_GunAttr_ItemID,
+        int written = _snwprintf(context->Buffer, context->MaxChars, FORMAT_ITEM_OPEN, GUN_ATTR_ITEM, GUN_ATTR_ITEM_ID,
                                  item->ID);
         if (written < 0)
         {
@@ -80,7 +80,7 @@ namespace
             context->Buffer = nullptr;
             return false;
         }
-        written = _snwprintf(context->Buffer, context->MaxChars, g_XMLFormatEmptyEnd);
+        written = _snwprintf(context->Buffer, context->MaxChars, XML_FORMAT_EMPTY_END);
         if (written < 0)
         {
             context->Buffer = nullptr;
@@ -113,7 +113,7 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
             return result;
         coded = text;
     }
-    *length = _snwprintf(buffer, maxChars, FORMAT_BLOB, childName, g_GunAttr_Val, coded);
+    *length = _snwprintf(buffer, maxChars, FORMAT_BLOB, childName, GUN_ATTR_VAL, coded);
     return result;
 }
 
@@ -413,7 +413,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         *length = 0;
         return result;
     }
-    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, childName);
+    int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;
@@ -425,7 +425,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         result = GunXMLEscape(row->Columns[index], &escaped);
         if (result < 0)
             return result;
-        written = _snwprintf(buffer, maxChars, g_XMLFormatStringAttr, g_GunAttr_RowColumn, escaped);
+        written = _snwprintf(buffer, maxChars, XML_FORMAT_STRING_ATTR, GUN_ATTR_ROW_COLUMN, escaped);
         if (row->Columns[index] != escaped)
             GunFree(escaped);
         if (written < 0)
@@ -434,7 +434,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         maxChars -= written;
         buffer += written;
     }
-    written = _snwprintf(buffer, maxChars, g_XMLFormatEmptyEnd);
+    written = _snwprintf(buffer, maxChars, XML_FORMAT_EMPTY_END);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = total + written;
@@ -472,7 +472,7 @@ HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, co
     int total = 0;
     for (unsigned long index = 0; index < count; ++index)
     {
-        const int written = _snwprintf(buffer, maxChars, FORMAT_NUM, childName, g_GunAttr_Num, numbers[index]);
+        const int written = _snwprintf(buffer, maxChars, FORMAT_NUM, childName, GUN_ATTR_NUM, numbers[index]);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
         total += written;
@@ -516,7 +516,7 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const
         {
             int number = 0;
             wchar_t* text;
-            result = document->GetAttrStr(child, g_GunAttr_Num, &text);
+            result = document->GetAttrStr(child, GUN_ATTR_NUM, &text);
             if (result < 0)
                 goto Failed;
             result = GunParseDecimalW(text, &number);
@@ -609,7 +609,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
         if (context.Buffer == nullptr)
             return GUN_E_BUFFERTOOSMALL;
     }
-    const int closing = _snwprintf(context.Buffer, context.MaxChars, g_XMLFormatClose, childName);
+    const int closing = _snwprintf(context.Buffer, context.MaxChars, XML_FORMAT_CLOSE, childName);
     if (closing < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = context.Written + closing;
@@ -626,37 +626,37 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     wchar_t* out = buffer + written;
     maxChars -= written;
     int total = written;
-    HRESULT result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_New, hostData->NewItems);
+    HRESULT result = GunWriteHostItemTable(out, maxChars, &written, GUN_ATTR_NEW, hostData->NewItems);
     if (result < 0)
         return result;
     maxChars -= written;
     out += written;
     total += written;
-    result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_Mod, hostData->Mod);
+    result = GunWriteHostItemTable(out, maxChars, &written, GUN_ATTR_MOD, hostData->Mod);
     if (result < 0)
         return result;
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, FORMAT_LIST_OPEN, g_GunAttr_Del);
+    written = _snwprintf(out, maxChars, FORMAT_LIST_OPEN, GUN_ATTR_DEL);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;
     out += written;
     total += written;
-    result = GunWriteNumList(out, maxChars, &written, g_GunAttr_Item, hostData->Del, hostData->DelCount);
+    result = GunWriteNumList(out, maxChars, &written, GUN_ATTR_ITEM, hostData->Del, hostData->DelCount);
     if (result < 0)
         return result;
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, g_XMLFormatClose, g_GunAttr_Del);
+    written = _snwprintf(out, maxChars, XML_FORMAT_CLOSE, GUN_ATTR_DEL);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, g_XMLFormatClose, childName);
+    written = _snwprintf(out, maxChars, XML_FORMAT_CLOSE, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = total + written;
@@ -686,10 +686,10 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
         result = document->GetName(child, &name);
         if (result < 0)
             goto m_FreeList;
-        if (GunStrICmp(g_GunAttr_Item, name) != 0)
+        if (GunStrICmp(GUN_ATTR_ITEM, name) != 0)
             continue;
         int itemID;
-        result = document->GetAttrInt(child, g_GunAttr_ItemID, &itemID);
+        result = document->GetAttrInt(child, GUN_ATTR_ITEM_ID, &itemID);
         if (result < 0)
             goto m_FreeList;
         item = GunAttributeTable::Create((unsigned long)itemID);
@@ -709,7 +709,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
             result = document->GetAttrAt(child, attr, &attrName, &attrValue);
             if (result < 0)
                 goto FreeItem;
-            if (GunStrICmp(g_GunAttr_ItemID, attrName) == 0)
+            if (GunStrICmp(GUN_ATTR_ITEM_ID, attrName) == 0)
                 continue;
             result = item->SetAttribute(attrName, attrValue);
             if (result < 0)
@@ -751,22 +751,22 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
     if (result < 0)
         return result;
     FXMLNode* list;
-    result = document->GetChildByName(data, g_GunAttr_New, &list);
+    result = document->GetChildByName(data, GUN_ATTR_NEW, &list);
     if (result < 0)
         return result;
     result = GunReadHostItemTable(document, list, &newObject);
     if (result < 0)
         goto Failed;
-    result = document->GetChildByName(data, g_GunAttr_Mod, &list);
+    result = document->GetChildByName(data, GUN_ATTR_MOD, &list);
     if (result < 0)
         goto Failed;
     result = GunReadHostItemTable(document, list, &mod);
     if (result < 0)
         goto Failed;
-    result = document->GetChildByName(data, g_GunAttr_Del, &list);
+    result = document->GetChildByName(data, GUN_ATTR_DEL, &list);
     if (result < 0)
         goto Failed;
-    result = GunReadNumList(document, list, g_GunAttr_Item, &del, &delCount);
+    result = GunReadNumList(document, list, GUN_ATTR_ITEM, &del, &delCount);
     if (result < 0)
         goto Failed;
     if (delCount == 0)

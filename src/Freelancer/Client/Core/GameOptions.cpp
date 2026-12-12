@@ -22,7 +22,7 @@
 
 // The descriptor table, row for row. Rows are in menu order, not index order; the quirks noted
 // below are the original's and are kept on purpose.
-const GameOptionDesc g_GameOptionDescs[] =
+const GameOptionDesc GAME_OPTION_DESCS[] =
 {
     {0x00, "[OUTLINES]",                        0, 0},
     {0x01, "PHYS WIRES",                        0, 1},
@@ -116,10 +116,10 @@ const GameOptionDesc g_GameOptionDescs[] =
     {0x45, "COPY_TO_DYN_VB",                    1, 1},
 };
 
-const int GAME_OPTION_DESC_COUNT = (int)(sizeof(g_GameOptionDescs) / sizeof(g_GameOptionDescs[0]));
+const int GAME_OPTION_DESC_COUNT = (int)(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]));
 
 // Retail's loop bound is a byte count: 0x470 over 0x10-byte records, so exactly 71 rows.
-static_assert(sizeof(g_GameOptionDescs) / sizeof(g_GameOptionDescs[0]) == 0x470 / 0x10,
+static_assert(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]) == 0x470 / 0x10,
               "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
 
 // Signed compare, see the header.

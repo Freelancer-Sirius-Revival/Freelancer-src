@@ -39,13 +39,13 @@ namespace
 void* DACOM_API CAnimationObject::OpenScript(IFileSystem* fileSystem)
 {
     CAnimScript* script = AllocAnimScript();
-    if (fileSystem->OpenNode(g_NameAnimation) == 0)
+    if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
     {
         script->Release();
         return INVALID_ANIM_SCRIPT;
     }
     LoadAnimScriptNames(script, fileSystem);
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return script;
 }
 
@@ -70,10 +70,10 @@ unsigned long DACOM_API CAnimationObject::AddScriptNames(void* inScript, IFileSy
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
-    if (fileSystem->OpenNode(g_NameAnimation) == 0)
+    if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
         return 0xFFFFFFFF;
     const unsigned long result = LoadAnimScriptsByNameList(script, fileSystem, names, count);
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return result;
 }
 
@@ -100,7 +100,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, cons
         {
             char message[0x2000];
             FormatFdumpText(message,"Failed to remove animation \"%s\".\n", name);
-            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x1D8, message);
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x1D8, message);
         }
     }
     return 0;
@@ -774,17 +774,17 @@ Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, unsigne
 unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, IFileSystem* fileSystem, void* context)
 {
 
-    if (fileSystem->OpenNode(g_NameAnimation) == 0)
+    if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
         return 0xFFFFFFFF;
 
-    if (fileSystem->OpenNode(g_NameScript) == 0)
+    if (fileSystem->OpenNode(NAME_SCRIPT) == 0)
     {
-        fileSystem->OpenNode(g_NameParentDot);
+        fileSystem->OpenNode(NAME_PARENT_DOT);
         return 0xFFFFFFFF;
     }
 
     WIN32_FIND_DATAA findData = {};
-    const int findHandle = fileSystem->FindFirst(g_NameStar, &findData);
+    const int findHandle = fileSystem->FindFirst(NAME_STAR, &findData);
     if (findHandle != -1)
     {
         AnimNameProc enumObject = callback;
@@ -801,8 +801,8 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
         fileSystem->GetFileSystemError();
         fileSystem->FindClose((unsigned long)findHandle);
     }
-    fileSystem->OpenNode(g_NameParentDot);
-    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
+    fileSystem->OpenNode(NAME_PARENT_DOT);
     return 0;
 }
 
@@ -842,11 +842,11 @@ namespace
 // Retail: 0x06616d40
 Genresult DACOM_API CAnimationObject::Initialize()
 {
-    Genresult result = QueryInterface(Iids::g_Engine, (void**)(&g_AnimEngine));
+    Genresult result = QueryInterface(IID_IEngine, (void**)(&g_AnimEngine));
     if (result != 0)
         return result;
     g_AnimEngine->Release();
-    result = QueryInterface(Iids::g_Engine2, (void**)(&s_AnimEngine2));
+    result = QueryInterface(IID_IEngine2, (void**)(&s_AnimEngine2));
     if (result != 0)
         return result;
     s_AnimEngine2->Release();
@@ -964,11 +964,11 @@ namespace
     // The inner unknown's interface table: each interface with its facet's offset in the
     // object, then a null iid.
     const InterfaceEntry ANIMATION_INNER_IIDS[] = {
-        {Iids::g_Animation2, 0},
-        {Iids::g_Animation, 0},
-        {Iids::g_Channel, 0x08},
-        {Iids::g_RootData, 0x0C},
-        {Iids::g_AggregateComponent, 0x04},
+        {IID_IAnimation2, 0},
+        {IID_IAnimation, 0},
+        {IID_IChannel, 0x08},
+        {IID_IRootData, 0x0C},
+        {IID_IAggregateComponent, 0x04},
         {nullptr, 0},
     };
 } // namespace

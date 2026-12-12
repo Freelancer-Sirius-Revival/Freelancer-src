@@ -143,13 +143,13 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
             GR_OK)
         {
             IAggregateComponent* aggregate = nullptr;
-            if (system->QueryInterface(Iids::g_AggregateComponent, (void**)(&aggregate)) ==
+            if (system->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) ==
                 GR_OK)
             {
                 const Genresult initResult = aggregate->Initialize();
                 aggregate->Release();
                 if (initResult == GR_OK &&
-                    system->QueryInterface(Iids::g_SystemContainer, (void**)(&container)) ==
+                    system->QueryInterface(IID_ISystemContainer, (void**)(&container)) ==
                         GR_OK)
                 {
                     system->Release();
@@ -161,23 +161,23 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     if (container != nullptr)
     {
         container->LoadSystemComponents();
-        container->QueryInterface(Iids::g_SoundManager, (void**)(&g_Sound));
-        container->QueryInterface(Iids::g_Streamer2, (void**)(&g_Streamer));
-        container->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&g_Pipeline));
+        container->QueryInterface(IID_ISoundManager, (void**)(&g_Sound));
+        container->QueryInterface(IID_IStreamer2, (void**)(&g_Streamer));
+        container->QueryInterface(IID_IRenderPipeline8B, (void**)(&g_Pipeline));
         if (g_Pipeline != nullptr)
         {
-            g_Pipeline->QueryInterface(Iids::g_RPDraw, (void**)(&g_RPDraw));
-            g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer, (void**)(&g_RPIndexBuffer));
-            g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer, (void**)(&g_RPVertexBuffer));
+            g_Pipeline->QueryInterface(IID_IRPDraw, (void**)(&g_RPDraw));
+            g_Pipeline->QueryInterface(IID_IRPIndexBuffer, (void**)(&g_RPIndexBuffer));
+            g_Pipeline->QueryInterface(IID_IRPVertexBuffer, (void**)(&g_RPVertexBuffer));
         }
-        container->QueryInterface(Iids::g_TextureLibrary2, (void**)(&g_TextureLib));
-        container->QueryInterface(Iids::g_MaterialLibrary, (void**)(&g_MaterialLib));
-        container->QueryInterface(Iids::g_MaterialBatcher2, (void**)(&g_MaterialBatcher));
-        container->QueryInterface(Iids::g_VertexBufferManager, (void**)(&g_VertexBuffer));
-        container->QueryInterface(Iids::g_Alchemy, (void**)(&g_Alchemy));
-        container->QueryInterface(Iids::g_FXRuntime, (void**)(&g_FxRuntime));
-        container->QueryInterface(Iids::g_MatAnimLibrary, (void**)(&g_MatAnimLibrary));
-        container->QueryInterface(Iids::g_VMeshLibrary, (void**)(&g_VMeshLibrary));
+        container->QueryInterface(IID_ITextureLibrary2, (void**)(&g_TextureLib));
+        container->QueryInterface(IID_IMaterialLibrary, (void**)(&g_MaterialLib));
+        container->QueryInterface(IID_IMaterialBatcher2, (void**)(&g_MaterialBatcher));
+        container->QueryInterface(IID_IVertexBufferManager, (void**)(&g_VertexBuffer));
+        container->QueryInterface(IID_IAlchemy, (void**)(&g_Alchemy));
+        container->QueryInterface(IID_IFxRuntime, (void**)(&g_FxRuntime));
+        container->QueryInterface(IID_IMatAnimLibrary, (void**)(&g_MatAnimLibrary));
+        container->QueryInterface(IID_IVMeshLibrary, (void**)(&g_VMeshLibrary));
 
         // A sound device that fails to start is shut down and dropped.
         bool audioFailed = false;
@@ -220,12 +220,12 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
             GR_OK)
         {
             g_Engine->LoadEngineComponents(container);
-            g_Engine->QueryInterface(Iids::g_Animation2, (void**)(&g_Anim));
-            g_Engine->QueryInterface(Iids::g_Renderer2, (void**)(&g_Renderer));
-            g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&g_Hardpoint));
-            g_Engine->QueryInterface(Iids::g_Deformable, (void**)(&g_Deform));
-            g_Engine->QueryInterface(Iids::g_Channel, (void**)(&g_Channel));
-            g_Engine->QueryInterface(Iids::g_Engine2, (void**)(&g_Engine2));
+            g_Engine->QueryInterface(IID_IAnimation2, (void**)(&g_Anim));
+            g_Engine->QueryInterface(IID_IRenderer2, (void**)(&g_Renderer));
+            g_Engine->QueryInterface(IID_IHardpoint, (void**)(&g_Hardpoint));
+            g_Engine->QueryInterface(IID_IDeformable, (void**)(&g_Deform));
+            g_Engine->QueryInterface(IID_IChannel, (void**)(&g_Channel));
+            g_Engine->QueryInterface(IID_IEngine2, (void**)(&g_Engine2));
         }
     }
 

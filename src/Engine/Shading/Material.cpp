@@ -1131,7 +1131,7 @@ CMaterialInner::CMaterialInner(CMaterial* inOwner) : m_RefCount(1), m_Owner(inOw
 // Retail: 0x06ebe3a0
 Genresult DACOM_API CMaterialInner::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(iid, Iids::g_Material) == 0)
+    if (std::strcmp(iid, IID_IMaterial) == 0)
     {
         m_Owner->AddRef();
         *out = static_cast<IMaterial*>(m_Owner);
@@ -1281,16 +1281,16 @@ Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
     // The interfaces are borrowed: each is released right after its query.
     if (component == nullptr)
         return GR_GENERIC;
-    if (component->QueryInterface(Iids::g_TextureLibraryA, (void**)&m_TexLib) < 0)
+    if (component->QueryInterface(IID_ITextureLibraryA, (void**)&m_TexLib) < 0)
         return GR_GENERIC;
     m_TexLib->Release();
-    if (component->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline)) < 0)
+    if (component->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline)) < 0)
         return GR_GENERIC;
     m_Pipeline->Release();
-    if (component->QueryInterface(Iids::g_RPDraw, (void**)&m_RPDraw) < 0)
+    if (component->QueryInterface(IID_IRPDraw, (void**)&m_RPDraw) < 0)
         return GR_GENERIC;
     m_RPDraw->Release();
-    if (component->QueryInterface(Iids::g_VertexBufferManager, (void**)&m_VBMgr) < 0)
+    if (component->QueryInterface(IID_IVertexBufferManager, (void**)&m_VBMgr) < 0)
         return GR_GENERIC;
     m_VBMgr->Release();
 
@@ -1617,7 +1617,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, float /*
 {
     // The animation library stays held across the whole verification.
     IMatAnimLibrary* animationLibrary = nullptr;
-    const Genresult queryResult = m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animationLibrary);
+    const Genresult queryResult = m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animationLibrary);
     if (queryResult >= 0)
     {
         NameKey query;
@@ -2220,8 +2220,8 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     manager->UnlockVertexMemory(&lock);
     int savedCull;
     m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
-    // g_CullFlip swaps the clockwise and counter-clockwise cull modes.
-    m_Pipeline->SetRenderState(D3DRS_CULLMODE, g_CullFlip[savedCull]);
+    // CULL_FLIP swaps the clockwise and counter-clockwise cull modes.
+    m_Pipeline->SetRenderState(D3DRS_CULLMODE, CULL_FLIP[savedCull]);
     const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
         (unsigned short*)((uintptr_t)submitContext->Indices + ibStart * 2),

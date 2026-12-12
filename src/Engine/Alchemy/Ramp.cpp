@@ -329,7 +329,7 @@ namespace AlchemyImpl
     // Retail: 0x0620a950
     Genresult DACOM_API CRampSingle::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_RampSingle) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IRampSingle) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IRampSingle*>(this);
@@ -555,7 +555,7 @@ namespace AlchemyImpl
     // Retail: 0x0620aa50
     Genresult DACOM_API CRampColor::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_RampColor) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IRampColor) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IRampColor*>(this);
@@ -838,7 +838,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<typename TraitsType::CInterface*>(this);
@@ -1138,7 +1138,7 @@ namespace AlchemyImpl
     // Retail: 0x0620ae40
     Genresult DACOM_API CRampColorRamp::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_RampColorRamp) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IRampColorRamp) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IRampColorRamp*>(this);
@@ -1598,7 +1598,7 @@ namespace AlchemyImpl
     // Retail: 0x0620ab50
     Genresult DACOM_API CFXAnimatedSingle::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedSingle) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IAnimatedSingle) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IFxAnimatedSingle*>(this);
@@ -2131,7 +2131,7 @@ namespace AlchemyImpl
     // Retail: 0x0620b910
     Genresult DACOM_API CFXAnimatedTransform::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedTransform) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
+        if (Iids::EqualNoNullTest(iid, IID_IAnimatedTransform) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
             *out = static_cast<IAnimatedTransform*>(this);

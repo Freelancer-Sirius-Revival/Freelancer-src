@@ -153,7 +153,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
             path = entry->LODs[0].Name;
         }
         FileSystemDesc rootDesc;
-        rootDesc.Init(path, g_FileSystemName);
+        rootDesc.Init(path, FILE_SYSTEM_NAME);
         IFileSystem* rootFs = nullptr;
         Genresult created = 0;
         if (factory != nullptr)
@@ -210,7 +210,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                 {
                     unsigned int wanted = 8;
                     FileSystemDesc fractionDesc;
-                    fractionDesc.Init("Fractions", g_FileSystemName);
+                    fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
                     const int handle = rootFs->OpenByDesc(&fractionDesc);
                     if (handle != -1)
                     {
@@ -258,7 +258,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                             if (!skip)
                             {
                                 FileSystemDesc meshDesc;
-                                meshDesc.Init(findData.cFileName, g_FileSystemName);
+                                meshDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
                                 meshDesc.FindHandle = (unsigned long)finder;
                                 IFileSystem* meshFs = nullptr;
                                 bool full = false;
@@ -311,7 +311,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 
     HardpointConnectContext context;
     context.Hardpoint = nullptr;
-    if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&context.Hardpoint)) < 0)
+    if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&context.Hardpoint)) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x2B,
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");
@@ -501,7 +501,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     if (argCFloat > 0.0f)
     {
         IRootData* root = nullptr;
-        if (g_Animation->QueryInterface(Iids::g_RootData, (void**)&root) == 0)
+        if (g_Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
         {
             const unsigned char touched = root->Eval(
                 (unsigned long)handle, &vec,
@@ -1156,7 +1156,7 @@ namespace
 unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 {
     IHardpoint* hardpoint = nullptr;
-    if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&hardpoint)) < 0)
+    if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&hardpoint)) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_OBJECT, 0x4EF,
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");

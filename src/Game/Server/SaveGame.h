@@ -94,7 +94,7 @@ private:
 //
 // The magic is passed to fprintf as the whole format string, with no arguments.
 // ---------------------------------------------------------------------------
-extern char const g_Server_FLS1Magic[5];   // "FLS1"
+extern char const SERVER_FLS1_MAGIC[5];   // "FLS1"
 
 // The stand-alone reading pair that the character-file readers keep on their stack
 // (PlayerData::LoadSaveRecord, PlayerDB::ReadCharacterName, PlayerData::SelectCharacter,

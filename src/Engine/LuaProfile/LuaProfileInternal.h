@@ -13,15 +13,15 @@
 static const unsigned long AGG_DESC_SIZE = 0x14;
 static const unsigned int REGISTER_PRIORITY = 0x40000000;
 
-static const char g_ComponentName[] = "ILua";
+static const char COMPONENT_NAME[] = "ILua";
 static const unsigned int IID_COMPONENT_FACTORY_BYTES = 23;
 
-static const char g_InnerILua[] = "ILua";
-static const char g_InnerProfileParser[] = "IProfileParser";
-static const char g_InnerAggregate[] = "IAggregateComponent";
+static const char INNER_ILUA[] = "ILua";
+static const char INNER_PROFILE_PARSER[] = "IProfileParser";
+static const char INNER_AGGREGATE[] = "IAggregateComponent";
 
-static_assert(sizeof(Iids::g_ComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
-static_assert(sizeof(g_ComponentName) == 5, "ILua + NUL");
+static_assert(sizeof(IID_IComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
+static_assert(sizeof(COMPONENT_NAME) == 5, "ILua + NUL");
 
 struct SectionHandle
 {

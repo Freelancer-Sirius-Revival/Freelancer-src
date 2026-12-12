@@ -133,7 +133,7 @@ CImaData::CImaData() : NameCRC(0), m_RefCount(1)
 
 Genresult DACOM_API CImaData::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(iid, g_IIDImaData) != 0)
+    if (std::strcmp(iid, IID_IMA_DATA) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -190,7 +190,7 @@ CImaInstance::~CImaInstance()
 
 Genresult DACOM_API CImaInstance::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(iid, g_IIDImaInstance) != 0)
+    if (std::strcmp(iid, IID_IMA_INSTANCE) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -332,9 +332,9 @@ CMaterialAnimationController::CMaterialAnimationController(CMaterialAnimation* i
 Genresult DACOM_API CMaterialAnimationController::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* face;
-    if (std::strcmp(iid, Iids::g_MatAnimLibrary) == 0)
+    if (std::strcmp(iid, IID_IMatAnimLibrary) == 0)
         face = static_cast<IMatAnimLibrary*>(m_Owner);
-    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
         face = static_cast<IAggregateComponent*>(&m_Owner->m_Aggregate);
     else
     {

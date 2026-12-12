@@ -135,20 +135,20 @@ namespace
     // Retail: 0x06c2ecf0
     void RegisterVMeshLibrary()
     {
-        RegisterFactoryUnchecked<CVMeshLibraryFactory>(g_NameVMeshLibrary, Iids::g_VMeshLibrary);
+        RegisterFactoryUnchecked<CVMeshLibraryFactory>(NAME_VMESH_LIBRARY, IID_IVMeshLibrary);
     }
 
     // Retail: 0x06c2f490
     void RegisterVMeshWire()
     {
-        RegisterFactoryUnchecked<CVMeshWireFactory>(g_NameVMeshWire, nullptr);
+        RegisterFactoryUnchecked<CVMeshWireFactory>(NAME_VMESH_WIRE, nullptr);
     }
 
     // Retail: 0x06c21a90
     void RegisterTriMesh()
     {
         CTriMeshFactory* factory =
-            RegisterFactoryChecked<CTriMeshFactory>(g_NameTriMesh, Iids::g_RenderComponent);
+            RegisterFactoryChecked<CTriMeshFactory>(NAME_TRI_MESH, IID_IRenderComponent);
         factory->Release();
     }
 
@@ -156,7 +156,7 @@ namespace
     void RegisterSphereMesh()
     {
         CSphereMeshFactory* factory =
-            RegisterFactoryChecked<CSphereMeshFactory>(g_NameSphereMesh, Iids::g_RenderComponent);
+            RegisterFactoryChecked<CSphereMeshFactory>(NAME_SPHERE_MESH, IID_IRenderComponent);
         factory->Release();
     }
 
@@ -166,7 +166,7 @@ namespace
     void RegisterVMesh()
     {
         CVMeshPluginFactory* factory =
-            RegisterFactoryChecked<CVMeshPluginFactory>(g_NameVMesh, Iids::g_RenderComponent);
+            RegisterFactoryChecked<CVMeshPluginFactory>(NAME_VMESH, IID_IRenderComponent);
         RegisterVMeshLibrary();
         RegisterVMeshWire();
         factory->Release();
@@ -180,7 +180,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
         return TRUE;
 
     DisableThreadLibraryCalls(module);
-    RegisterFactoryUnchecked<CRenderManagerFactory>(g_NameRenderManager, Iids::g_Renderer2);
+    RegisterFactoryUnchecked<CRenderManagerFactory>(NAME_RENDER_MANAGER, IID_IRenderer2);
     RegisterTriMesh();
     RegisterSphereMesh();
     RegisterVMesh();

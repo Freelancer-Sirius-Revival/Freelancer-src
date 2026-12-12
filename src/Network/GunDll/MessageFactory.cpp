@@ -2,7 +2,7 @@
 //
 // The original's factory is one switch over 174 type codes, each case allocating its class and
 // calling the class's constructor with the document. The decomp builds its eight classes the same
-// way and every other code of that switch as a generic message from g_GunMessageClasses, so the
+// way and every other code of that switch as a generic message from GUN_MESSAGE_CLASSES, so the
 // reader receives an object of the right type code for every element the original accepts.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
@@ -23,7 +23,7 @@
 // Retail: 0x1001b110
 unsigned long __stdcall GunMessageCodeFromName(const char* name)
 {
-    for (const GunMessageName& entry : g_GunMessageNames)
+    for (const GunMessageName& entry : GUN_MESSAGE_NAMES)
     {
         if (GunStrICmp(name, entry.Element) == 0)
             return entry.Type;
