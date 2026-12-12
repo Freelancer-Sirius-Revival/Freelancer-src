@@ -1,10 +1,10 @@
-# How INI files are read
+# INI parsing
 
 Freelancer reads configuration through two separate INI parsers: `INI_Reader` in Common (used for all game data, `freelancer.ini`, save games), and the DACOM `IProfileParser` built into `dacom.dll` (used only for `DACOM.INI` / `dacomsrv.ini`). This page describes both parsers, how file paths are resolved, and the conventions the other pages in this folder use to describe keys.
 
 The project never calls the Win32 profile API (`GetPrivateProfileString` and friends); there are exactly two parser implementations. `luaprofile.dll` implements the same `IProfileParser` COM interface on top of Lua globals, but it is not an INI reader.
 
-## Which parser reads what
+## Parsers by file type
 
 | Parser | Used for | Implemented in |
 |---|---|---|
@@ -127,7 +127,7 @@ Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [D
 
 If loading fails, start-up stops with "ERROR: creating DACOM with INI file". After parsing, the DACOM manager reads `[DACOM]` (`DllPath`, `IgnoreDACOMEnv`) and loads every line of `[Libraries]`. A `DllPath` that is not absolute is resolved against the **executable's** directory (leading `.\` and `..\` are handled). Unless `IgnoreDACOMEnv` is true (`true` or any non-zero number; `false` or `0` keeps the environment variable active), the environment variable `DACOM` replaces `DllPath` if it is set. The full key list is in [engine-dacom.md](engine-dacom.md).
 
-## How file paths are found
+## File path resolution
 
 | Mechanism | What it does |
 |---|---|

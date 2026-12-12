@@ -1,5 +1,5 @@
 ---
-title: The server object tree
+title: Server object classes
 summary: CSrvGameObject and the wrappers of Server.dll around the shared game objects: ships, solars, loot, projectiles and the live asteroids and mines of asteroid fields, with their damage, fuses and invincibility.
 icon: server
 root: CSrvGameObject

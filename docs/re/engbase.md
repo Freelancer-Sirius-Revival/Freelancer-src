@@ -2,7 +2,7 @@
 
 `EngBase.dll` is the animation and scene core: archetypes and instance trees, their transforms, animation channels and attachment points (hardpoints). It underlies `IEngine`, `IAnimation2`, `IChannel`, `IHardpoint` and `IEngineComponent`.
 
-This page describes the architecture and the shared formats. Addresses and details of single functions and slots are in the comments at the functions in `src/Engine/EngBase/`.
+Addresses and details of single functions and slots are in the comments at the functions in `src/Engine/EngBase/`.
 
 The decomp is `src/Engine/EngBase/`:
 

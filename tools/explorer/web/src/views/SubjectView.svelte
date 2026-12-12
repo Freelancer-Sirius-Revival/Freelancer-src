@@ -51,7 +51,7 @@
 
   <div class="subject-grid">
     <section class="card start-card">
-      <div class="card-header"><h2>Start here</h2></div>
+      <div class="card-header"><h2>Entry points</h2></div>
       <ol class="start-list">
         {#each subject.startHere as ref, i}
           <li>
@@ -72,7 +72,7 @@
     <div class="side-col">
       {#if subject.places.length > 0}
         <section class="card">
-          <div class="card-header"><h2>Where it lives</h2></div>
+          <div class="card-header"><h2>Modules</h2></div>
           <ul class="place-list">
             {#each subject.places as place}
               <li>

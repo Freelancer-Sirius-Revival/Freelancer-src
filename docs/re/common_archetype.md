@@ -73,7 +73,7 @@ Common keys of `CRootArchetype::Read`: `nickname`, `DA_archetype` and `attachmen
 
 `[Explosion]` (`Explosion`): `nickname`, `radius`, `impulse`, `hull_damage`, `energy_damage`, `process` (`shatter`, `disappear` or `none`), `lifetime`, `effect` (id [, strength]), `num_child_pieces`, `debris_impulse`, `innards_debris_*` and `debris_type`.
 
-## The `ICliObjFactory` and `ICliObj` interfaces
+## `ICliObjFactory` and `ICliObj` interfaces
 
 The client factory is the single `ICliObjFactory` object (in the exe, `src/Freelancer/Client/Common/CliArch.*`). It has one slot, `Create(int typeID, ICliObj** out)`. Server passes `nullptr`. In that case `CRootArchetype::Companion == nullptr` and all companion branches are skipped.
 
@@ -113,4 +113,4 @@ The companion is copied or inherited together with the record. `CRootArchetype::
 
 - The `operator=` of the leaf classes copies the donor on `inherit =`. These are `EqObj`, `Ship`, `Solar` and the `Equipment` family (`AttachedFXEquip`, `Launcher`, `Munition`, and others). The common `CRootArchetype::operator=` does not do it.
 - The stores for `fuse`, `docking_sphere`, `shield_link`, `CollisionGroup` and the map of physical parts are modern containers, often by pointer in the slot of an old VC6 list. They are not VC6 structures.
-- Addresses in the original and quirks of single functions are in the comments in `src/Game/Common/Archetypes`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- Addresses in the original and quirks of single functions are in the comments in `src/Game/Common/Archetypes`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

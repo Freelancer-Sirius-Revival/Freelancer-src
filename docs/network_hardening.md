@@ -30,7 +30,7 @@ Retail addresses: RS = remoteserver.dll, RC = remoteclient.dll, DALib = dalib.dl
 common.dll, GUN = gundll.dll. Error 0x17 is the decoders' overrun error, 0x16 the encoders'
 overflow error.
 
-## The stream primitive
+## Stream primitive
 
 | Packet or function | Module, source file | Original with bad input | Decomp checks | A packet that fails | Effect on a stock client or server |
 |---|---|---|---|---|---|
@@ -63,7 +63,7 @@ overflow error.
 | PLAYERLIST receiver | remoteserver.dll, `ServerPacketReceivers.cpp` | Passes the entry's name even when the wire carried none (null), and the game runs `wcslen` on it. | An entry without a name is skipped. | The IClient call is skipped. | None: stock entries always carry a name. |
 | Host enumeration answer, data messages: `CDPClient::HandleClientMsg` | DALib.dll, `src/Engine/DALib/DPClient.cpp` | Runs `wcslen` on the answer's session name with no null test (DALib `065c1cd9`); copies exactly the response bytes (DALib `065c1c41`), which `CLoginMgr::OnAddHost` parses with `strchr` and as a wide string; reads the first byte of an empty message as the link quality (DALib `065c1ab4`). | An answer without a descriptor or session name is not queued; three zero bytes follow the response copy (its size is unchanged); an empty message keeps the previous link quality. | The host is not listed; otherwise no change. | None: a stock host always has a session name, its response ends in a wide NUL, a ping reply is one byte. If DirectPlay hands an empty session name over as null, that host is not listed. |
 
-## The server's receive path, DALib's client proxy
+## Server's receive path, DALib's client proxy
 
 In the server process a packet that fails a check below disconnects the client: the module calls
 `CDPClientProxy::Disconnect`, DirectPlay ends the client's session, and the module decodes nothing
@@ -202,7 +202,7 @@ under `src/Freelancer/Client/`.
 | ADDTRADEEQUIP: `CNNTrade::AddTargetItem` | freelancer.exe, `NeuroNet/Economy/NNTrade.cpp` | Adds the item to the other player's offer and at once sums the list's cargo volume, which reads the item's equipment archetype without a test (FL `004c229b`, Common `0630a91a`): an archetype the client lacks faults. | The item's archetype is in the client's data (or the item is credits). | The item is not shown, and the trade ends as with the window's close button (IServer TerminateTrade, FL `004c2e4a`..`004c2e70`): both trade windows close and nothing is exchanged. Without the end the player could accept a trade that hands over an item the window does not show. | None: the stock server relays the other player's offer, which is cargo of the shared data. A server whose players run data the client lacks: the original faults when such an item is offered, the decomp ends that trade. |
 | The shield state of a lane ring (DAMAGEOBJECT): `TradeLaneSolarLaneSwitch` | freelancer.exe, `Space/Effects/TradeLaneRingRuntime.cpp` | When a lane ring's shield goes offline or back online (the solar's notify, FL `00547979`), steps the count of ships using its lane through the wrapper of the ring's TradeLane equipment; a ring without that equipment has no wrapper and the count is read through null (FL `00516952`). | The ring has the wrapper. | The lane's count and effects stay as they are, and the ring keeps its flag for a lane no ship uses. | None: every stock lane ring carries `basic_trade_lane_eq`. A server with ring archetypes or loadouts the client lacks (a ring with a shield on its shield hardpoint and no TradeLane equipment, then damage that takes the shield down): the original faults, the decomp changes nothing. |
 
-## The list server library and the server list
+## List server library and server list
 
 What a list server sends reaches the game through `gundll.dll` and, on the client, through
 `CLoginMgr::Read`. A message the library refuses is dropped without a trace: nothing reaches the

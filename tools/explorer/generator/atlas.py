@@ -5,10 +5,10 @@ symbol, file, line range, guide, icon and INI section the content names against 
 code model; a name that no longer resolves is reported with the content file and its line.
 
 Layout of docs/atlas/:
-  subjects/<slug>.md   one subject of the game: intro, "Start here", "Where it lives", "Data files"
+  subjects/<slug>.md   one subject of the game: intro, "Entry points", "Modules", "Data files"
   trails/<slug>.md     a walk along a run-time path: one "##" heading per step, one excerpt each
   trees/<slug>.md      a class family tree: root class in the front matter, one note per class
-  modules/<Module>.md  the "start here" text of a module page: intro and "Entry points"
+  modules/<Module>.md  the "entry points" text of a module page: intro and "Entry points"
 """
 
 from __future__ import annotations
@@ -200,11 +200,12 @@ def parse_subject(ctx: AtlasContext, path: Path) -> dict | None:
     data_files: list[dict] = []
     seen: set[str] = set()
     for title, line_no, lines in sections:
-        key = title.lower()
+        # Accept the original subject headings in local guides.
+        key = {"start here": "entry points", "where it lives": "modules"}.get(title.lower(), title.lower())
         seen.add(key)
-        if key == "start here":
+        if key == "entry points":
             start_here = _ref_list(ctx, rel, lines, "start-here", linked)
-        elif key == "where it lives":
+        elif key == "modules":
             for ln, raw in lines:
                 text = raw.strip()
                 if not text:
@@ -237,11 +238,11 @@ def parse_subject(ctx: AtlasContext, path: Path) -> dict | None:
                     {"path": m.group(1), "sections": sections_out, "text": _link_inline(ctx, rel, ln, m.group(3), linked)}
                 )
         else:
-            ctx.error(rel, line_no, "section", f"unknown section '{title}' (allowed: Start here, Where it lives, Data files)")
-    if "start here" not in seen or not start_here:
-        ctx.error(rel, body_start, "start-here", "a subject needs a 'Start here' list")
+            ctx.error(rel, line_no, "section", f"unknown section '{title}' (allowed: Entry points, Modules, Data files)")
+    if "entry points" not in seen or not start_here:
+        ctx.error(rel, body_start, "start-here", "a subject needs an 'Entry points' list")
     elif not 5 <= len(start_here) <= 10:
-        ctx.error(rel, body_start, "start-here", f"'Start here' lists {len(start_here)} entries; 5 to 10 are expected")
+        ctx.error(rel, body_start, "start-here", f"'Entry points' lists {len(start_here)} entries; 5 to 10 are expected")
 
     guides = []
     for g in meta.get("guides", []) or []:

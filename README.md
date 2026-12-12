@@ -10,7 +10,7 @@ game data of an installed Freelancer: the repository contains no game data.
 
 Documentation: [docs/README.md](docs/README.md).
 
-## What you need
+## Prerequisites
 
 - An installed copy of Freelancer, for its `DATA` folder (a modded `DATA` folder works as well)
   and the eight resource DLLs of its `EXE` folder, which hold the game's texts.
@@ -72,7 +72,7 @@ library to `EXE\`.
 and from which clients fetch the server list ([docs/listserver.md](docs/listserver.md)). The game
 does not need it.
 
-## What differs from the original
+## Differences from the original
 
 The gameplay is the original's: the numbers, the economy, the AI and the physics are unchanged,
 and so are the bytes of network packets and save files. The differences a player, server owner
@@ -100,7 +100,7 @@ or modder meets:
 - **Current Windows.** Direct3D 9 in place of Direct3D 8, and the other changes the program
   needs to run on Windows 10 and 11 ([docs/deviations.md](docs/deviations.md)).
 
-## The settings file
+## Settings file
 
 `decomp_extended.ini` holds the decomp's own settings: values the original keeps in its code
 (distances, speeds, times, limits), the fixes of `[Fixes]`, and the display and interface

@@ -1,13 +1,13 @@
 ---
 title: Flight, cruise, trade lanes and docking
-summary: Steering a ship, the cruise engine, riding a trade lane, docking at stations and gates and launching again.
+summary: Steering, cruise, trade lanes, docking and launch.
 icon: cruise
 order: 5
 guides: [system-anatomy]
 ---
 Flying is input on the client turned into throttle and steering of the player's [[CShip]], which the engine and steering controllers apply. The maneuvers of the HUD give the player's ship the same behaviors NPCs fly: docking and lane entry are dock behaviors that ask the server for a port; Content answers from its dock queues, and lane rides and launches are actions of Common.dll that take over the physics.
 
-## Start here
+## Entry points
 - [[CHUD_Maneuvers]]: the maneuver bar: goto, dock, formation and cruise as directives of the player's ship.
 - [[CDockBehavior]]: the dock behavior: approach, request, dock points and lane entry.
 - [[HandleDockRequest]]: Content's answer to a dock request and its queue of waiting ships.
@@ -17,7 +17,7 @@ Flying is input on the client turned into throttle and steering of the player's 
 - [[CEEngine]]: the engine with its cruise charge and speed.
 - [[CHUDCamera::Update]]: the in-flight camera that reads steering and fire input each frame.
 
-## Where it lives
+## Modules
 - Common: the dock behavior, the lane and launch actions and the engine.
 - Content: dock queues, lane requests and the radio lines of stations in `src/Game/Content/SpaceSupport`.
 - Server: [[CSrvShip::RequestEvent]] and the system's dock queue.

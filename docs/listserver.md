@@ -92,13 +92,13 @@ max_page_bytes = 16000
 
 `max_connections_per_address` must be above the number of game programs that share one public address and use the list at the same time (players behind one router).
 
-## The session
+## Session
 
 The server hosts a DirectPlay 8 client/server session with Freelancer's application GUID, no password, no DPNSVR registration (`DPNSESSION_NODPNSVR`) and no NAT traversal. It does not answer DirectPlay's enumeration queries (`DPNSESSION_NOENUMS`): the library never enumerates the list server, and each answer would be larger than the query, sent to whatever source address the query names.
 
 With `signed_session = 1` the session is fast-signed (`DPNSESSION_FAST_SIGNED`): DirectPlay answers a connect frame once, with a signed answer, and keeps no state for the sender until the sender returns that signature; every frame of an established link carries a value of that link, so frames with a forged source address are not taken. A peer needs DirectPlay of DirectX 9 or later for this. The DirectPlay of current Windows is such a version, and both the original and the rebuilt `gundll.dll` connect with it. An operator whose clients cannot connect sets `signed_session = 0`: the session is then unsigned, DirectPlay repeats its answer to a connect frame twice at most and keeps state for each source of such a frame until it gives up, and a link can be completed by a sender that never receives the answers.
 
-## The limits and what happens at each
+## Limits and overflow behaviour
 
 The server never answers a step of the handshake with a failing result: the game would connect again at once, without a pause. A connection it does not want is left unanswered and closed at its deadline, or closed at once when it breaks a rate or size limit. After a close the game connects again; the deadlines therefore set the rate at which a misbehaving client comes back.
 
@@ -124,7 +124,7 @@ The client does not read the HR of `HostDataRes`; a refused `HostData` has no vi
 
 The reader of received messages accepts the subset of XML the library writes: one root element at the first byte, double-quoted values with the four entities `&quot;` `&amp;` `&lt;` `&gt;`, empty-element tags, end tags that repeat the start tag's name exactly, whitespace between attributes, around `=`, between child elements and after the root. It refuses everything else, among it comments, declarations, numeric character references, single quotes, a raw `<` in a value, text inside an element, more than four levels of elements, more than 64 elements and more than 63 attributes on one element. It does not recurse.
 
-## What it logs
+## List server logging
 
 One line per event, with the local time. Event lines (connections, entries, refusals) have a budget of 20 lines a second; the lines over it are counted and reported in one line a second (`N event lines left out`). An event line is cut at 400 bytes. Start-up, shutdown and error lines have no budget. When the log file reaches `max_log_megabytes` it is renamed to `<log>.old`, replacing an earlier one, and a new file is started, so the log takes at most two files of that size.
 
@@ -163,7 +163,7 @@ An identity held while no entry of its holder exists is kept only while that add
 
 What the rule does not prevent: whoever registers an identity first after a start of the list server, or after its holder has been gone for longer than `identity_hold_seconds`, holds it, and keeps it for as long as an entry of that address with it exists. What it costs: a server whose address changes is not listed until `identity_hold_seconds` have passed after its old link ended (the end of a link is noticed only after DirectPlay's time-out when the server vanished without closing it); where servers on changing addresses are common, a lower value shortens that time. The protocol has no means to tell the real server from a copy.
 
-## What it does not do
+## List server limitations
 
 - The other message types of the library (accounts, friends, chat rooms, news, `ViewList`, `HdrRow`, `RowPg`) are counted and not answered. The game sends none of them.
 - No authentication of dedicated servers: anyone can register any name, description and server signature.

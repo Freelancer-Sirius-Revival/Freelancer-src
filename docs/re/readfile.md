@@ -7,7 +7,7 @@
 
 Almost all reading of `DATA` goes through it, starting with `DALib::OpenData`.
 
-This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The decomp is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
+The decomp is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
 
 ## Registration
 

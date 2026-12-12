@@ -1,5 +1,5 @@
 ---
-title: The mission object tree
+title: Mission object classes
 summary: CMissionObject and the mission controllers of Content.dll: the script mission with its triggers, the story chapters built on it, and the random mission controller.
 icon: mission
 root: CMissionObject

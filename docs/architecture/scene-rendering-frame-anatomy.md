@@ -1,6 +1,6 @@
 ---
-title: Scene rendering, three frames from start to present
-summary: How a frame reaches the screen, draw by draw, in three captured scenes - a dogfight inside the Badlands nebula, Planet Manhattan with the sun and a dreadnought, and the Manhattan bar with the job board open - from the client state's Update through the draw buckets, RendComp, Shading, FLMaterials, Deformable and Alchemy down to RP9.
+title: Scene rendering and draw calls
+summary: Three frame captures map draw calls to scene objects, effects and interface elements.
 audience:
   - contributors
   - modders
@@ -21,11 +21,11 @@ depends_on:
 pipeline_test: false
 ---
 
-## Purpose
+## Capture overview
 
-This guide follows three frames of the game, each recorded draw by draw at 1600x900 by the harness's frame dissection: the main frame, a fight inside the Badlands nebula of New York (Li01) with 305 draw calls in 11 stages; the quiet frame, Planet Manhattan with the sun beyond it, a Liberty Navy dreadnought and a comm call (335 draws, 13 stages); and a base frame, the bar of Planet Manhattan with the job board open (189 draws, 5 stages). For each stage the guide names the code that submits the draws, the render state that gives them their look, and the reason for their place in the order.
+The harness recorded three 1600x900 frames in New York (Li01). Badlands combat took 305 draws in 11 stages, the Manhattan space scene 335 in 13, and the Manhattan bar with the job board open 189 in 5.
 
-Six parts take part in a 3D draw. `freelancer.exe` decides what is visible and in which order ([[CGameCamera]], the draw buckets in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], [[CClientGameobj]], the base rooms, effects, HUD and interface). `EngBase.dll` holds the instance tree ([[EngBase::CEngineObject]]). `RendComp.dll` culls instances, picks a level of detail and hands mesh parts to their materials ([[CRenderManager]]). `Deformable2.dll` draws skinned characters ([[CDeformInstance::DrawParts]]). `Shading.dll` and `flmaterials.dll` set render state and issue the draw ([[CMaterial]], [[CMaterialBatcher]], [[CEnvMapMaterial]]). `alchemy.dll` builds particle geometry ([[AlchemyImpl::CAlchemy]]). All of them draw through [[IRenderPipeline]] and [[IRPDraw]], which `RP9.dll` implements on Direct3D 9; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) describes that layer, and this guide stops at its entry points.
+Six modules handle 3D rendering. `freelancer.exe` decides what is visible and in which order ([[CGameCamera]], the draw buckets in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], [[CClientGameobj]], the base rooms, effects, HUD and interface). `EngBase.dll` holds the instance tree ([[EngBase::CEngineObject]]). `RendComp.dll` culls instances, picks a level of detail and hands mesh parts to their materials ([[CRenderManager]]). `Deformable2.dll` draws skinned characters ([[CDeformInstance::DrawParts]]). `Shading.dll` and `flmaterials.dll` set render state and issue the draw ([[CMaterial]], [[CMaterialBatcher]], [[CEnvMapMaterial]]). `alchemy.dll` builds particle geometry ([[AlchemyImpl::CAlchemy]]). All of them draw through [[IRenderPipeline]] and [[IRPDraw]], which `RP9.dll` implements on Direct3D 9; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) describes that layer, and this guide stops at its entry points.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
 caption: The main frame: a fight inside the Badlands nebula of New York, 305 draw calls in 11 stages
@@ -114,7 +114,7 @@ to: DrawCloudsPanels\(cam\);
 caption: The path of DrainMeshAndAsteroids for a camera inside a nebula
 :::
 
-## The main frame: a fight inside the Badlands
+## Badlands combat frame
 
 The player's ship sits in the asteroid field of the Badlands nebula, at (-20000, 0, 65000). Eight Liberty Rogue fighters attack it and three Liberty Navy elites; Rogues that come within 300 m of the player explode. The harness picked this frame by what is on the screen: it waited for a frame with at least six bolts, one shield hit and one ship explosion with their centres in view, waited 0.4 s for the explosion to grow, checked again, and dissected the next frame.
 
@@ -149,7 +149,7 @@ flowchart LR
   %% anchor Hud -> Win3DDrawAll
 ```
 
-### No star sphere, a clear in the fog colour
+### Fog colour clear without a star sphere
 
 With the camera fully inside the nebula, [[CGameCamera::DrawScene]] skips [[StarSphereDraw]] and the far helpers, and the clear colour is the nebula's fog colour. The far bucket is empty. The first draws come from the star list in [[DrainMeshAndAsteroids]]: [[CStarSphere::DrawBillboard]] draws the sun's glow with the nebula's `[NebulaLight]` values (`sun_burnthrough_intensity = 0.5` times the controller's inside fade, and `sun_burnthrough_scaler = 1.75`), two blended draws with the depth test off.
 
@@ -195,7 +195,7 @@ caption: Stage s09: the target's wireframe, one draw into the target panel's own
 alt: The main frame darkened except the wireframe in the target panel
 :::
 
-## The quiet frame: Manhattan, the sun and a dreadnought
+## Manhattan space frame
 
 The player's ship idles 9.5 km from Planet Manhattan, turned so that the planet and the sun are both in view. A Liberty Navy dreadnought and two wings of three fighters fly towards the planet, and King, the leader of the first wing, is speaking: the comm window at the top left shows his face. This frame takes the path outside any nebula.
 
@@ -269,7 +269,7 @@ alt: The quiet frame darkened except the sun's spikes and corona
 
 A comm call adds a face to the HUD. [[CHUD_Receiver::Draw]] draws the comm window, and [[CommChannel::DrawPortrait]] draws the speaker's head into a 98x98 viewport at the window's place (the viewport event after draw 273). The head is a skinned character mesh: seven of the stage's eleven draws come from [[CDeformable::Draw]] and [[CDeformInstance::DrawParts]], the path of the characters in a base. [[CommDrawStatic]] lays the window's static over the face (draw 285).
 
-## The bar frame: a base room with the job board
+## Base bar and job board frame
 
 Docked at a base, the client state is the base's game flow, and its frame is drawn by [[UpdateGameflowBaseFrame]]. It has no star sphere, no buckets and no effects pass; the room draws itself, and the interface panes cover it.
 
@@ -315,7 +315,7 @@ Of the 122 draws, 48 are the room's meshes and props ([[CRoomRuntime::DrawObject
 
 The depth clear after draw 122 separates the room from the interface. [[Win3DDrawAll]] draws the navigation bar and the job board ([[CNNMissionVendor::Draw]]): its frames and rows are meshes through [[CClientMeshHolder::SubmitWin3DEngineInstance]] like the HUD in space, the picture next to the offer list is one screen quad of a 1024x256 `A1R5G5B5` image ([[CBaseRichTextWin::Draw]], s03), and the offer list, the description and the reward are text ([[UIOverlayPrepPipeline]], s05).
 
-## From engine object to DrawIndexedPrimitive
+## Draw submission to DrawIndexedPrimitive
 
 Most opaque draws of a space frame follow this path; child parts of compound objects add nested `RenderInstance` calls.
 
@@ -394,7 +394,7 @@ Every path ends in one of five entry points, each of which calls [[CDirectX9::Fl
 | `DrawPrimitive` | 4 | 12 | 3 |
 | `DrawIndexedPrimitiveUp` | 5 | 8 | 5 |
 
-## Data files and modding hooks
+## Rendering configuration
 
 - System INI `[Background]`: `basic_stars`, `complex_stars` and `nebulae` name the star sphere layer models ([[src/Freelancer/Client/Space/Environment/StarSys.cpp]]); the detail setting chooses which load ([[StarSphereApplyDetail]]).
 - Nebula files (`DATA/SOLAR/NEBULA`): `[Fog]` gives the fog colour and range and, fully inside, the clear colour; `[NebulaLight]` `sun_burnthrough_intensity` and `sun_burnthrough_scaler` give the sun's glow through the fog; `[Clouds]` gives the cloud puffs (`puff_count`, `puff_radius`, `puff_shape`); `[Exterior]` gives the fog shell pieces seen from outside.
@@ -405,7 +405,7 @@ Every path ends in one of five entry points, each of which calls [[CDirectX9::Fl
 - `bin/DACOM.INI` `[RenderPipeline]`: the initial alpha-test and depth-function states.
 - `bin/DACOM.INI` `[Alchemy]`: appearance pool sizes. `Alchemy.useMaterialBatcher` is read and its value discarded.
 
-## How the captures were made
+## Frame capture procedure
 
 The `fl_probe` harness (`tools/harnesses/README.md`) ran one scenario per frame, each with the frame dissection, the annotated final picture and the stage overlays:
 

@@ -1,13 +1,13 @@
 ---
 title: Equipment and weapons
-summary: Guns, launchers, engines, shields and the rest of the equipment a ship mounts, from archetype to the firing code on both sides.
+summary: Equipment archetypes, mounting, engines, shields and launcher behaviour.
 icon: gun
 order: 2
 guides: [ship-anatomy]
 ---
 Everything a ship carries is equipment: a [[CEquip]] created from an equipment archetype and held by the object's [[EquipManager]]. External equipment sits on a hardpoint (guns, shields, thrusters); internal equipment lives inside the hull (engine, power plant, cargo). The server gives each piece a listener such as [[CSrvGun]], the client an effect wrapper such as [[CCliGunFX]].
 
-## Start here
+## Entry points
 - [[CEquip]]: the base of all equipment: id, owner, hit points, active state.
 - [[EquipManager]]: the list of an object's equipment: creation, lookup by id and traversal by type.
 - [[CELauncher]]: the launcher that guns and droppers share: refire delay, power and ammunition checks.
@@ -18,7 +18,7 @@ Everything a ship carries is equipment: a [[CEquip]] created from an equipment a
 - [[CCliGunFX]]: the client's gun: muzzle effects and the rounds the client draws.
 - [[Loadout::Get]]: the loadouts that give ships and solars their starting equipment.
 
-## Where it lives
+## Modules
 - Common: the equipment classes in `src/Game/Common/Equipment` and their archetypes in `src/Game/Common/Archetypes`.
 - Server: the server equipment listeners in [[src/Game/Server/Space/ServerEquip.cpp]].
 - Freelancer: the effect wrappers in [[src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp]] and [[src/Freelancer/Client/Space/Effects/CliLauncher.cpp]].

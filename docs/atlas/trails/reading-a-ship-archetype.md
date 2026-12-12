@@ -1,12 +1,12 @@
 ---
-title: An ini file becomes a ship archetype
-summary: freelancer.ini names shiparch.ini, DataConfig hands it to the ship loader, INIReader walks text or binary sections, the Read chain fills the archetype and its client companion, and the ship database serves it by nickname.
+title: Ship archetype loading
+summary: The ship loader reads shiparch.ini and indexes archetypes by nickname ID.
 icon: data
 subjects: [data-files-and-archetypes, ships]
 ---
-Every kind of object in the game has archetypes: one record per `[Ship]`, `[Solar]` or equipment section of the data files, shared by every object of that kind. The steps follow one `[Ship]` section of `DATA/SHIPS/shiparch.ini` from the start of the game to a ship that uses it.
+Each `[Ship]` section in `DATA/SHIPS/shiparch.ini` defines a shared archetype for all ships of that type.
 
-## The data list comes from freelancer.ini
+## Data files in freelancer.ini
 
 At start-up the client's [[InitializeEngine]] calls [[DataConfig::Startup]] with the path of `freelancer.ini` and the client's companion factory; the server calls it without a factory. Startup walks the `[Data]` section, and each key names a loader.
 
@@ -15,7 +15,7 @@ from: INIReader reader;
 to: \} while
 :::
 
-## The ships key goes to the ship loader
+## Ship loader dispatch
 
 The `ships` key of `[Data]` resolves the file below the data folder and calls [[Archetype::LoadShips]]; a file that adds nothing is reported in the log.
 
@@ -24,7 +24,7 @@ from: else if \(reader.IsValue\("ships"\)\)
 to: \}\s*$
 :::
 
-## INIReader opens text or binary
+## Text and binary INI input
 
 [[INIReader::Open]] maps the file. A file that starts with the BINI magic is read as binary ini; any other file is read as text. Both forms answer the same calls, so no loader knows which one it reads.
 
@@ -33,7 +33,7 @@ from: FileMap temp;
 to: return true;
 :::
 
-## The loader walks the sections
+## Section iteration
 
 [[Archetype::LoadShips]] reads one header after the other. A `[Ship]` section gets a new [[Archetype::CShipArchetype]] and, on the client, a companion from the factory; `[CollisionGroup]`, `[LOD]`, `[Simple]` and `[Explosion]` sections that follow belong to the last ship.
 
@@ -42,7 +42,7 @@ from: if \(reader.IsHeader\("Ship"\)\)
 to: delete record;
 :::
 
-## Values are read until the next header
+## Section values
 
 `ReadShipValues` reads key after key. `inherit` copies the values of a ship read earlier; every other key goes to the archetype's `Read`.
 
@@ -51,7 +51,7 @@ from: while \(reader.ReadValue\(\)\)
 to: continue;\s*$
 :::
 
-## Each class of the archetype takes its keys
+## Class-specific keys
 
 [[Archetype::CShipArchetype::Read]] asks its base classes first and then tests its own keys: bay door animation, hard points of the bay and tractor, exhaust nozzles and hold size, then drag, steering torque, nudge and strafe force. [[INIReader::IsValue]] compares the key name without case.
 
@@ -60,7 +60,7 @@ from: if \(CEqObjArchetype::Read\(reader\)\)
 to: HoldSize = reader.GetValueFloat
 :::
 
-## The root archetype reads the common keys
+## Shared archetype keys
 
 [[Archetype::CRootArchetype::Read]] reads the keys every archetype has: the nickname, turned into an id by [[CreateID]], the model file, the type, and the ids of its name and infocard in the resource DLLs; hit points, mass and the rest follow. A key no class takes goes to the client companion.
 
@@ -69,7 +69,7 @@ from: if \(reader.IsValue\("nickname"\)\)
 to: IDsInfo = reader.GetValueInt
 :::
 
-## The client companion holds the rendering keys
+## Client rendering keys
 
 On the client the factory's [[Archetype::CCliObjFactoryArchetype::Create]] makes a [[Archetype::CCliShipArchetype]] for a ship. It reads the keys only the client needs, such as sounds and the cockpit file.
 
@@ -78,7 +78,7 @@ from: if \(CCliObjArchetype::Read\(reader\)\)
 to: CockpitINI.Value
 :::
 
-## The record goes into the ship database
+## Ship database registration
 
 `g_ShipDB.Insert` files the record under its nickname id; [[Archetype::ArchDB::Insert]] refuses a section without a nickname and a duplicate, which only a reload may redefine. The companion is bound to the record that was kept.
 
@@ -87,14 +87,14 @@ from: ReadShipValues\(reader, record, companion\);
 to: current = record;
 :::
 
-## A ship asks for its archetype by id
+## Archetype lookup by ID
 
 Code that creates a ship looks the archetype up with [[Archetype::GetShip]] and the nickname id, as `CStarSystem::CreateShip` and the client's create handler do.
 
 :::excerpt Archetype::GetShip
 :::
 
-## The model loads on first use
+## Lazy model loading
 
 `Load` before `Create` loads the model named by `DA_archetype` and, for a model that is not a sphere, the collision surfaces from the `.sur` file of the same name. A counter keeps the model while objects use it.
 

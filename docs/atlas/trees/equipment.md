@@ -1,5 +1,5 @@
 ---
-title: The equipment tree
+title: Equipment classes
 summary: CEquip and the equipment classes of Common.dll: what sits on a hardpoint, what lives inside the hull, launchers, shields and the controllers among them.
 icon: gun
 root: CEquip

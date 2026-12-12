@@ -1,5 +1,5 @@
 ---
-title: The actions of the mission script
+title: Mission script actions
 summary: CAct and the Act_ actions of a mission ini's [Trigger] sections: one class per key, from spawning ships and arming triggers to comms, objectives, reputation, cameras and nags.
 icon: mission
 root: CAct

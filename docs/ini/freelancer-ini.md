@@ -4,7 +4,7 @@
 
 **File location / how it is found.** The client opens `Freelancer.ini` in its current working directory (the name is compiled in; no command-line switch changes it). The dedicated server (`FLServer.exe`) opens `freelancer.ini` in the directory of its executable and, additionally, a file called `SrvLocal-freelancer.ini` beside it, which goes through the same reader. In single-player the server runs inside the client process and is handed the client's path, so one file serves both. The file is text and is read with `INI_Reader` (see [parsers.md](parsers.md): case-insensitive names, `;` comments, repeated keys delivered in order). The copy used by this repository is `bin\freelancer.ini`; the Debug and ASan builds copy it into their own output folder.
 
-## Which code reads which section
+## Section readers
 
 | Section | Read by | Notes |
 |---|---|---|

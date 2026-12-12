@@ -1,6 +1,6 @@
 ---
-title: Two programs, one codebase
-summary: How freelancer.exe and FLServer.exe are put together at run time, the DLLs each loads, the DACOM component system, the start-up order of both programs, how single player and multiplayer run the same server behind IServer and IClient, the frame and the server tick, and shutdown.
+title: Client and server startup
+summary: DACOM loads the engine modules. Single player calls Server.dll locally through rpclocal.dll, while multiplayer routes the same calls through DirectPlay.
 audience:
   - contributors
   - modders
@@ -29,11 +29,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## In brief
+## Runtime architecture
 
-Freelancer consists of two programs. `freelancer.exe` is the game: menus, bases, flight, sound and drawing. `FLServer.exe` is the dedicated multiplayer server: a window with a log and a load display, and a thread behind it that runs the world 30 times a second. The engine is a set of DLLs that the component manager DACOM loads from a list in an ini file; the runtime that both sides share is `Common.dll`; the world is `Server.dll`; the missions, the traffic in space and the people in the bases are `Content.dll`, which `Server.dll` loads as a plug-in.
+`freelancer.exe` runs the game client. `FLServer.exe` provides the dedicated server console and runs the simulation at 30 ticks per second. DACOM loads engine DLLs from an INI file. Both programs use `Common.dll`. `Server.dll` runs the world and loads `Content.dll` as a plug-in for missions, traffic and base characters.
 
-The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`. The code of the world is the same in both modes. Only the DLL between the two interfaces changes.
+The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`.
 
 :::media media/startup-and-module-wiring/two_programs.png
 caption: A multiplayer game on one machine: the game in space near Planet Manhattan (left) and the dedicated server's window in its console view (right), about 11 s after the launch. The game reaches the server through RemoteServer.dll and DirectPlay at 127.0.0.1; the server's console ends with the start-up lines and the player's login
@@ -42,7 +42,7 @@ symbols: [IServer, IClient, CRemoteServerImpl]
 recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
 :::
 
-## The two programs and their modules
+## Executables and DLLs
 
 Each program finds its modules in three ways: through its import table when it starts, by name from a settings file, and as DACOM components from the engine's library list. The table lists every module of the two programs and how each one comes into the process.
 
@@ -143,7 +143,7 @@ flowchart LR
   %% anchor Cnt -> Server_LoadInitialDlls
 ```
 
-## The getters that connect the halves
+## Client and server interface getters
 
 Four DLLs and the game connect through two C functions with fixed names. A module that offers the server exports `GetServerInterface`; a module that offers the client exports `GetClientInterface`. The caller loads the DLL by name, looks the getter up with `GetProcAddress` and keeps the pointer it returns.
 
@@ -188,7 +188,7 @@ The manager creates a component by asking every factory under its name:
 :::excerpt CFCOManager::CreateInstance
 from: ComponentRegistry::iterator bucket
 to: return result;
-caption: The component manager asks every factory registered under a name until one answers
+caption: Factory lookup by component name
 :::
 
 `DALib::Startup` creates two composite components and keeps the interfaces it needs in globals such as `DALib::g_Pipeline` and `DALib::g_TextureLib`, which the rest of the code uses. The `SystemContainer` of `system.dll` creates one child per line of `[System]` ([[CSystemContainer::LoadSystemComponents]]) and answers a `QueryInterface` by asking each child in turn ([[CSystemContainer::NonDelegatingQueryInterface]]). The `Engine` component of `EngBase.dll` does the same for `[Engine]` ([[EngBase::CEngineObject::LoadEngineComponents]]).
@@ -218,7 +218,7 @@ sequenceDiagram
 
 Two consequences for a modder. The ini files decide which DLL answers a name: a library later in `[Libraries]` that registers a factory under the same name at the same priority comes first. And a component that no line asks for is never created, even when its library is loaded. The engine parts of the server are the same DLLs as the game's; `dacomsrv.ini` lists fewer of them and asks only for `DirectX9`, `MaterialLibrary` and `TextureLibrary` in `[System]` and `Animation`, `Hardpoint` and `RenderManager` in `[Engine]`. The server calls neither `Startup` nor `CreateBuffers` of the render pipeline, so it opens no window and no Direct3D device ([the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9)). [re/dacom.md](../re/dacom.md) and [re/system.md](../re/system.md) describe the records and the rules in full; [cross_dll_protocol.md](../cross_dll_protocol.md) says how code in one module declares and calls an interface of another.
 
-## Start-up of the game
+## Client startup
 
 [[WinMain]] and [[InitializeEngine]] run the start-up in one fixed order. Each step needs what the steps before it set up.
 
@@ -252,7 +252,7 @@ caption: The game chooses its server module once per connection
 
 `Server.dll` then runs its own start-up inside the game's process: the client module, [[DataConfig::Startup]] (counted: the data the game loaded stays and the call only raises the count), the world settings of `[Freelancer] initial_world`, the controllers of `[Initial SP DLLs]`, the bases and the players. The game's start-up order is also listed in [re/winmain.md](../re/winmain.md).
 
-## Start-up of the server
+## Dedicated server startup
 
 [[CFLServerApp::InitInstance]] runs on the program's main thread; the long part, the start of the world, runs on a thread of its own so that the window stays responsive.
 
@@ -321,7 +321,7 @@ symbols: [CFLServerApp::InitInstance, ServerThreadProc, ServerLogf]
 recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
 :::
 
-## One server, two transports
+## Local and network transports
 
 Two interfaces connect the game and the world. The game calls [[IServer]] (92 methods: `Startup`, `Update`, `ElapseTime`, `Shutdown` and one per request, such as `FireWeapon`, `GFGoodBuy` or `Login`); the server calls [[IClient]] (126 methods, one per kind of message, such as `SendCommonFireWeapon` or `SendServerCreateShip`). Each side holds one pointer to the other side's interface and does not know what is behind it.
 
@@ -394,7 +394,7 @@ caption: RemoteServer's Update dispatches the messages DirectPlay has received s
 
 `Server.dll` asks in a handful of places which mode it runs in ([[SinglePlayer]]): in single player it loads the controllers of `[Initial SP DLLs]` and no saved world state, its star systems skip their own physics step, and its guns create no rounds; in multiplayer it runs the physics of every system with players and steps a system in parts of at most 0.2 s. The game builds its objects in space around the server's own objects in single player, because both live in the same `Common.dll` ([the ship updates guide](#/guide/netcode-ship-updates#single-player)). Which side decides what in multiplayer is the subject of [the authority guide](#/guide/netcode-authority).
 
-## What Common, Server and Content hold
+## Common.dll, Server.dll and Content.dll responsibilities
 
 The split of the game rules over the three game DLLs follows from who loads them.
 
@@ -419,7 +419,7 @@ DLL = Content.dll, BasePop, LOWEST
 
 `[Initial MP DLLs]` has the same lines without `StoryLauncher`, so the story missions exist only in single player. `Content.dll` knows 23 controller names ([[CreateInstance]]); `AISandbox` and `TestAutomation` are not among them, so these two lines create nothing. The [spawning trail](#/trail/spawning-a-ship) follows `SpacePop`'s path from an encounter to a ship in the client's picture.
 
-## The frame and the tick
+## Client frame and server tick
 
 Both programs are driven by a loop. The game's loop runs on its main thread, as fast as the frame cap allows; the server's loop runs on the server thread, 30 times a second.
 
@@ -490,7 +490,7 @@ The game ends when no client state follows the current one: [[TickClientFrame]] 
 
 The server ends when its window closes. [[CMainFrame::OnClose]] waits for a running start-up and calls [[CFLServerApp::BeginShutdown]]: the server thread finishes its tick and stops (the window waits up to 600 × 100 ms, then ends the thread), the list server thread stops, and a shutdown thread runs `Shutdown` of `Server.dll` behind a wait dialog. `Server.dll` logs every player out (a multiplayer logout saves the character), destroys the controllers, frees the data and shuts `RemoteClient.dll` down. [[CFLServerApp::ExitInstance]] finally closes the file system and shuts the engine down.
 
-## What you can change
+## Startup configuration
 
 | File and key | Read by | Effect |
 |---|---|---|
@@ -508,7 +508,7 @@ The server ends when its window closes. [[CMainFrame::OnClose]] waits for a runn
 
 The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are fixed in the code.
 
-## Where the decomp differs from the original
+## Differences from the original
 
 - **The render pipeline.** `RP9.dll` (Direct3D 9) takes the place of `rp8.dll` under the same component name `DirectX9`; see [the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9).
 - **The settings file.** `decomp_extended.ini` is read at the start of both programs, before the logs, the window and the engine in the game, and its values are handed to the engine DLLs once they are loaded ([[SendEngineSettings]]). The original has no such file.
@@ -520,7 +520,7 @@ The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of
 
 The order of the start-up steps, of the frame and of the teardown is the original's; the packets both transports carry are byte for byte the original's, and a decomp game plays on an original server.
 
-## Where it lives
+## Startup source files
 
 - [[src/Freelancer/Client/Core/Main.cpp]]: [[WinMain]], the settings and logs, the frame loop, the teardown.
 - [[src/Freelancer/Client/Core/EngineInit.cpp]]: [[InitializeEngine]].

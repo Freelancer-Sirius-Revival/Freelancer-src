@@ -1,5 +1,5 @@
 ---
-title: The random mission machine
+title: Random mission state machines
 summary: CMessageHandler and the state machines a random mission runs as: the mission's machine group, one runtime machine per offer, the sub-machines that track spawned ships, solars and loot, the triggers and the offer components.
 icon: fleet
 root: CMessageHandler

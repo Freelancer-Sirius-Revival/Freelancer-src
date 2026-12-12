@@ -1,13 +1,13 @@
 ---
 title: Projectiles, damage and shields
-summary: Rounds, missiles, mines and countermeasures in flight, the hit report, the damage list, shields and the fuses that run when parts are destroyed.
+summary: Projectile simulation, countermeasures, hit reports, shields and destruction effects.
 icon: missile
 order: 3
 guides: [netcode-authority]
 ---
 A shot becomes a projectile object: a [[CMunition]] round or beam, a [[CGuided]] missile, a mine or a countermeasure, built from its munition archetype. Clients detect the hits of their own rounds and report them; the server turns each hit into a [[DamageList]] of hit points per sub-object, routes it to hull, parts, equipment, shield and power, and lights the fuses of what is destroyed.
 
-## Start here
+## Entry points
 - [[CProjectile]]: the base of every projectile: owner, lifetime and the projectile archetype.
 - [[Archetype::CMunitionArchetype]]: a `[Munition]` section: hull and energy damage, seeker, lifetime and the weapon type that shields resist.
 - [[CStarSystem::MunitionCollision]]: the server's entry for a reported hit: the impact record and the damage list.
@@ -18,7 +18,7 @@ A shot becomes a projectile object: a [[CMunition]] round or beam, a [[CGuided]]
 - [[CSrvGuided]]: the server's missile: arming, seeking and exploding.
 - [[CClientBeamGameobj::ReportCollisionToServer]]: where a client reports a hit of its own round.
 
-## Where it lives
+## Modules
 - Common: the projectile objects in [[src/Game/Common/Objects/Projectile.cpp]], [[DamageList]] and the shield equipment.
 - Server: hits, damage and destruction in [[src/Game/Server/Space/SrvEqObjDamage.cpp]], missiles and rounds in [[src/Game/Server/Space/Guided.cpp]], the fuse database in [[src/Game/Server/ServerFuse.cpp]].
 - Freelancer: the client projectiles in [[src/Freelancer/Client/Space/Objects/Munition.cpp]], hit effects and the client fuses.

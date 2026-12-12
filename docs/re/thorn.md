@@ -2,9 +2,9 @@
 
 `Thorn.dll` is a DACOM component. It loads scene scripts (`.thn`: menu intros, rooms, cutscenes), stores the entities and events that they describe, and plays them back frame by frame. The embedded Lua 3.2 reads the script, and a native C++ scene holds the result. Thorn also provides parametric curves and spline paths.
 
-This page is meant for anyone who works on rooms, intros, `IScriptEngine` or the `.thn` format. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
+The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|

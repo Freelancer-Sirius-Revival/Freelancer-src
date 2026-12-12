@@ -1,12 +1,12 @@
 ---
 title: Sound and voice
-summary: Sound effects and 3D sources, streamed music and dialogue, the client's sound archetypes, and the radio chatter Content composes from voice lines.
+summary: 3D audio, streaming, dialogue and radio chatter.
 icon: sound
 order: 13
 ---
 Sound has three layers. SoundManager.dll mixes short sounds and 3D sources on DirectSound ([[CSoundManager]]) and SoundStreamer.dll streams music and long dialogue ([[CSoundStreamer]]). The client keeps the `[Sound]` archetypes and plays them by nickname ([[PlayClientSoundArch]]). NPC radio chatter is composed on the server by Content's GCS conversations, which pick voice lines of the speaker's voice and send them to the players as comms.
 
-## Start here
+## Entry points
 - [[CSoundManager]]: the sound-effect component: mixing, the listener, 3D sources and reverb.
 - [[CSoundStreamer]]: the streaming component for music and voice-over.
 - [[StreamingSound]]: one stream: opening, decoding and refilling its buffer.
@@ -16,7 +16,7 @@ Sound has three layers. SoundManager.dll mixes short sounds and 3D sources on Di
 - [[PickVoiceLine]]: picks a numbered voice line of a voice.
 - [[LoadVoiceLines]]: reads the durations of the voice lines.
 
-## Where it lives
+## Modules
 - SoundManager: sound effects and 3D sources.
 - SoundStreamer: music and streamed dialogue.
 - Freelancer: sound archetypes, voices and the comm window in `src/Freelancer/Client/Common/Audio` and [[src/Freelancer/Client/Space/HUD/HUDComm.cpp]].

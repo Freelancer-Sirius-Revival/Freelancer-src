@@ -1,5 +1,5 @@
 ---
-title: The fuse actions
+title: Fuse actions
 summary: CFuseAction and the timed actions of a fuse: the client's explosions, effects and impulses, and the server's damage, destruction, invincibility, tumble and cargo dump.
 icon: effect
 root: CFuseAction

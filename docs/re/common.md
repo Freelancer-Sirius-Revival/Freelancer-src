@@ -2,7 +2,7 @@
 
 `Common.dll` is the shared runtime of the client and the server. It contains identifiers, INI reading, loading of all game tables (archetypes, goods, universe, reputation, costumes, rooms), the object model of ships and equipment, a wrapper over the physics, and the AI interface shared with Server and Content.
 
-This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
@@ -221,4 +221,4 @@ Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Ser
 ## Physics and differences from the original
 
 - Physics: the Ipion physics library (IVP), which the original links statically into `Common.dll`, is rebuilt from the original's code in `src/ThirdParty/IVP` (see [common_physys.md](common_physys.md)).
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

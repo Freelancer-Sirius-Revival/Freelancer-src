@@ -1,5 +1,5 @@
 ---
-title: The conditions of the mission script
+title: Mission script conditions
 summary: CCnd and the Cnd_ conditions of a mission ini's [Trigger] sections: one class per key, each listening for controller messages and matching when its test holds.
 icon: mission
 root: CCnd

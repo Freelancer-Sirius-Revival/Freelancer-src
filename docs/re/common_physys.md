@@ -4,7 +4,7 @@ In the original, Ipion Virtual Physics (IVP), statically linked into `Common.dll
 
 In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`, and the world is in `PhysicalSystem.cpp` in the same directory. IVP itself is a separate tree, `src/ThirdParty/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
 
-## The world (`PhysicalSystem`)
+## Physics world (`PhysicalSystem`)
 
 - `PhySys::Startup(systemId)` creates (or finds) a `PhysicalSystem` in `std::map<unsigned, PhysicalSystem>` and increments the reference counter. `Shutdown` decrements it, and at zero it deletes the IVP environment (the material too, when no world is left).
 - The class is `PhysicalSystem : IVP_Listener_Object, IVP_Listener_Collision, IVP_Collision_Filter_Coll_Group_Ident` (confirmed by RTTI). Its fields are the system id, `IVP_Environment*`, a vector of `PhySys::CollisionEvent` (filled by `event_pre_collision`, cleared every tick, read by `GetCollisions`), a `set<CObject*>` of moving objects (`MovingObjectCount`) and a reference counter.
@@ -35,4 +35,4 @@ These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Fr
 
 - There is no home-made solver beside IVP. Only IVP moves objects.
 - The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `EquipManager` stores its lists by pointer.
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

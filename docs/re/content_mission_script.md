@@ -35,7 +35,7 @@ The sections of `m0N.ini` are processed in this order:
 
 Loading a save (message 5) also reads `[MissionState]` (`rtc`, `ambi_scene`), `[TriggerSave]`, `[NNObjective]` and `[BStoryMissionDone]`.
 
-### The `[Trigger]` section
+### `[Trigger]` section
 
 ```
 [Trigger]

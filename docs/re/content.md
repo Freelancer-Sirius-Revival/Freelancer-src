@@ -2,11 +2,11 @@
 
 `Content.dll` contains the game logic on top of `Server.dll`: story missions and scripts, random missions, space and base population, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. It is not a DACOM component. It is a set of Server "controllers".
 
-This page is meant for anyone who edits `src/Game/Content`. Facts about single functions, and their addresses in the original, are in the comments at the functions in `src/Game/Content` (module `Content.dll`, image base `0x06ea0000`).
+Facts about single functions, and their addresses in the original, are in the comments at the functions in `src/Game/Content` (module `Content.dll`, image base `0x06ea0000`).
 
 Mission script formats: [content_mission_script.md](content_mission_script.md) (state machine, `[Trigger]`) and [missions-conditions.md](../ini/missions-conditions.md) / [missions-actions.md](../ini/missions-actions.md) (arguments of `Cnd_*` and `Act_*`).
 
-## How the module is loaded
+## Module loading
 
 - The module has no `RegisterComponent`, no `"1.11_…"` IID strings and no `FDUMP`. It imports only `stricmp` and `DACOM_Acquire` (creation of `"3DMathEngine"`) from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
 - **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", …)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.

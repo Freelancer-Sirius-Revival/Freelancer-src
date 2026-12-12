@@ -1,5 +1,5 @@
 ---
-title: The controls of the interface
+title: User interface controls
 summary: CWinControl and the NeuroNet, HUD and page controls of freelancer.exe: buttons, text, rich text, scroll bars, the dealer and trade screens, dialogs and the HUD panels.
 icon: ui
 root: CWinControl

@@ -1,14 +1,14 @@
 ---
 title: Ships
-summary: The ship object shared by client and server, its archetype and loadout, and the wrappers each side puts around it.
+summary: Ship archetypes, loadouts and client and server representations.
 icon: ship
 order: 1
 guides: [ship-anatomy, scene-rendering-frame-anatomy]
 ---
 A ship is a [[CShip]] of Common.dll: an object that carries equipment ([[CEqObj]]) with a physics body, steering, thrust power, targets and trade-lane state. Both sides build it from the same [[Archetype::CShipArchetype]] and loadout; the server wraps it in a [[CSrvShip]], the client in a [[CClientShipGameobj]] that adds models, effects and sounds.
 
-## Start here
-- [[CShip]]: the ship itself; its header lists what a ship has beyond an equipped object.
+## Entry points
+- [[CShip]]: flight controls, targets and trade lane state.
 - [[CShip::Init]]: builds a ship from its create parameters, the same code on client and server.
 - [[Archetype::CShipArchetype]]: the values of one `[Ship]` section of `shiparch.ini`: handling, hold size, bay and nozzles.
 - [[CEqObj]]: the base of ships and solars: equipment manager, collision groups, docking and fuses.
@@ -18,7 +18,7 @@ A ship is a [[CShip]] of Common.dll: an object that carries equipment ([[CEqObj]
 - [[IClientImpl::SendServerCreateShip]]: the client side of a ship appearing.
 - [[CShip::Update]]: the per-frame update of a ship in Common.
 
-## Where it lives
+## Modules
 - Common: [[CShip]], [[CEqObj]] and the archetypes in `src/Game/Common/Objects` and `src/Game/Common/Archetypes`.
 - Server: [[CSrvShip]] and the star system that creates, updates and removes ships.
 - Freelancer: [[CClientShipGameobj]], the HUD that controls the player's ship and the cockpit.

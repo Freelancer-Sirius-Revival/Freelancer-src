@@ -122,13 +122,13 @@ stage: s03
 
 ## Article template
 
-Every guide follows this five-section structure:
+Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Omit introductions that repeat the summary.
 
-1. **Purpose** — What the mechanism is for and which processes or modules participate.
-2. **How it works** — Control flow and data flow with one Mermaid flow or sequence diagram whose code nodes carry symbol anchors.
-3. **Where it lives** — Key classes, interfaces, and files, illustrated with `:::excerpt` blocks for the concrete code paths.
-4. **Data files and modding hooks** — Which INI sections, keys, or resource files influence the mechanism, with conditions and effects.
-5. **Differences from the original** — Where the decomp behaves differently from the original game (if it does), with the `decomp_extended.ini` key that switches the difference where there is one, linking to `docs/deviations.md` or `docs/retail_bugs_fixed.md`. Omit or state explicitly when behaviour matches the original.
+- Identify the participating modules and processes.
+- Show control and data flow with a Mermaid diagram linked to symbols.
+- Link key classes and files and use `:::excerpt` for relevant code paths.
+- List configuration files, keys, conditions and effects.
+- Document differences from the original, including applicable `decomp_extended.ini` switches and links to `docs/deviations.md` or `docs/retail_bugs_fixed.md`.
 
 ### Prose rules
 

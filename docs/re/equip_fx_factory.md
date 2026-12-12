@@ -2,8 +2,6 @@
 
 For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`CClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `CClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
 
-This page describes the structure. Facts about single functions are in the comments at the functions.
-
 Decomp files, under `src/Freelancer/Client/Space/`:
 
 - `Effects/ClientEquipFX.{h,cpp}`: factory, cleanup, rebuild.
@@ -69,4 +67,4 @@ The client entry of firing is `CClientEquippedObj::HandleEquipMsg` (operations `
 ## Known gaps
 
 - The ammo of the launchers of the player is taken out of the inventory item after each shot (`CCliLauncherFX::TryFire`, through `RemovePlayerEquip` in `Core/Player.cpp`).
-- Where the decomp still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- Where the decomp still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

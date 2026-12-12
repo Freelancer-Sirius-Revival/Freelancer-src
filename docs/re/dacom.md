@@ -17,7 +17,7 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 - IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are the `IID_` constants of `src/include/DACOM/IIDs.h` (`IID_ICOManager`).
 - `AddRef` and `Release` of `COManager` always return 1. It is a singleton that lives as long as the process.
 
-## Who answers `IProfileParser`
+## `IProfileParser` implementations
 
 The built-in parser of dacom answers `IProfileParser`. `luaprofile.dll` does not.
 
@@ -50,7 +50,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 
 Common.dll (`ErrorHandler::Activate`) then replaces `FDUMP` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
 
-## The `RegExp` component
+## `RegExp` component
 
 `DllMain` registers it, so `COManager` is already constructed when dacom.dll attaches. `CreateInstance` requires an 8-byte AGGDESC `{8, "RegExp"}`. The interfaces are `IRegExp` and `IDAComponent`.
 

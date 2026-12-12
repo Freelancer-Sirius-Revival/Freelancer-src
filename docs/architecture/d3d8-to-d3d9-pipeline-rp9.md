@@ -1,6 +1,6 @@
 ---
-title: The Direct3D 8 to Direct3D 9 translation layer (RP9.dll)
-summary: How RP9.dll implements Freelancer's Direct3D 8-shaped IRenderPipeline contract on top of Direct3D 9 and Windows Imaging Component without the DirectX 8 SDK.
+title: Direct3D 8 to Direct3D 9 translation (RP9.dll)
+summary: RP9.dll translates Direct3D 8 interfaces into Direct3D 9 device operations.
 audience:
   - contributors
   - modders
@@ -17,7 +17,7 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Purpose
+## Pipeline overview
 
 `RP9.dll` implements the render pipeline behind `IRenderPipeline` and its sibling interfaces on top of Direct3D 9 and Windows Imaging Component (`WIC`), built exclusively against the Windows SDK with `RP_DIRECT3D9` defined (`d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib`, `version.lib`). At DLL load, `DllMain` registers [[CRp9Factory]] under the component name `"DirectX9"` at DACOM priority `0x40000000`.
 
@@ -42,7 +42,7 @@ symbols: [CDirectX9, IRenderPipeline, CDirectX9::LockBuffer, CDirectX9::SwapBuff
 recipe: tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
 :::
 
-## How it works
+## Device and draw call lifecycle
 
 ### Startup, adapter probing, and buffer creation
 
@@ -121,7 +121,7 @@ flowchart TD
   %% anchor Swap -> CDirectX9::SwapBuffers
 ```
 
-## Where it lives
+## Rendering interfaces and source files
 
 - [[src/include/Render/IRenderPipeline.h]] and [[src/include/SDK/D3D8Min.h]]: public Direct3D 8-shaped interfaces ([[IRenderPipeline]], [[IVertexBufferManager]], [[IRPDraw]], [[IRPIndexBuffer]], [[IRPVertexBuffer]], [[IGammaControl]], [[IRPTexture]]), `D3D8` render-state/texture-stage constants (`D3DRS_ZBIAS`, `D3DTSS_*`), and identical-layout structures ([[D3DLIGHT8]], [[D3DMATERIAL8]], [[_D3DXIMAGE_INFO]]).
 - [[src/include/Render/RenderMode.h]] and [[src/include/Render/Slots.h]]: [[RenderMode]] mode-negotiation record plus [[Render::PipelineState]] and [[Render::DeviceAbility]] enums.
@@ -157,7 +157,7 @@ to: outDwords\[1\]
 caption: System-memory offscreen staging and read-only lock in CDirectX9::LockBuffer
 :::
 
-## Data files and modding hooks
+## Pipeline configuration
 
 `bin/DACOM.INI` configures `RP9.dll` for `freelancer.exe`, and `bin/dacomsrv.ini` registers it for `FLServer.exe`. Both files list `RP9.dll` under `[Libraries]` and `DirectX9` under `[System]`. When `CDirectX9::Startup` runs with a null section name, it reads the section passed via the component descriptor or defaults to `[RenderPipeline]`.
 

@@ -34,9 +34,6 @@
       <div>
         <span class="eyebrow amber">Guides</span>
         <h1 class="page-title">Architecture guides</h1>
-        <p class="lead">
-          Technical guides explaining how Freelancer's subsystems work, backed by build-validated symbol links, live source excerpts, anchored Mermaid diagrams, and media captures.
-        </p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 8px;">
         {#each [['all', 'All audiences'], ['contributors', 'Contributors'], ['modders', 'Modders']] as [id, lbl]}
@@ -87,12 +84,6 @@
   .page-title {
     margin: 0.35rem 0 0.5rem;
     font-size: var(--fs-title);
-  }
-  .lead {
-    margin: 0;
-    max-width: 680px;
-    color: var(--text-lead);
-    font-size: var(--fs-lead);
   }
   .guide-grid {
     display: grid;

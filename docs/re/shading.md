@@ -1,6 +1,6 @@
 # Shading: textures, materials, FLAppearance
 
-This page covers the two DLLs that together provide materials to the client: `Shading.dll` (texture and material libraries, the batcher, material animation, base material types) and `flmaterials.dll` (the Freelancer game materials and the `FLAppearance` component). It explains where a material comes from, what the `IMaterial` interface looks like, and where the data is. For the layout of the whole stack and the pipeline, see [render.md](render.md).
+This page covers the two DLLs that together provide materials to the client: `Shading.dll` (texture and material libraries, the batcher, material animation, base material types) and `flmaterials.dll` (the Freelancer game materials and the `FLAppearance` component). For the layout of the whole stack and the pipeline, see [render.md](render.md).
 
 Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Engine/Shading` and `src/Engine/FLMaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
@@ -14,7 +14,7 @@ The material type takes the place of a "technique". It is the name of a register
 
 The original never expands the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse color and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
 
-## Where a material comes from
+## Material creation
 
 1. A mesh or room refers to a material by name. The CRC of the name is the key in `IMaterialLibrary`.
 2. `IMaterialLibrary` loads the UTF node `Material library` (`Material count`, then child directory nodes; each has a `Type` field) through `IFileSystem`. It creates the object through `CreateInstance` with the type name.
@@ -37,7 +37,7 @@ Several names map to one class: Backdrop and Starsphere, Glass, HighGlass and GF
 
 All material factories require an `AGGDESC` of size `0x14` with the type name at `+4`. `FLAppearance` requires `0x18`.
 
-## The `IMaterial` interface
+## `IMaterial` interface
 
 The interface is declared once (`Render/IMaterial.h`) and has 32 slots. Shading, flmaterials and Deformable2 implement it. RendComp, Alchemy and the client call it. The slot order follows the vtables of the original. The slot names describe what the slots do, because the original does not publish names. The names and signatures are in `src/include/Render/IMaterial.h`.
 

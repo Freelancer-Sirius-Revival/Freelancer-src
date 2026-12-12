@@ -25,7 +25,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 - `src/Engine/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
 - The error text for an HRESULT comes from `Rp9HrToString` (`Image.cpp`).
 
-## The object and the data it hands out
+## Render pipeline object and data
 
 - The object layout differs from the original. There are no `0x230C` static_asserts. The raw offsets of RP8 became named fields (`m_ScratchIB` is node +0x14C, `PipelineStates_[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `Ability_[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
 - Everything goes out in the D3D8 form: the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).

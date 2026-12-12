@@ -1,6 +1,6 @@
 ---
-title: Ship updates on the wire
-summary: How a ship's position, orientation and throttle travel between the clients and the server in multiplayer, when an update is sent, and how a client moves a ship between two updates.
+title: Ship position synchronization
+summary: UPDATEOBJECT packets carry ship movement. Clients estimate remote positions between updates.
 audience:
   - contributors
   - modders
@@ -21,9 +21,9 @@ depends_on: []
 pipeline_test: false
 ---
 
-## In brief
+## Synchronization overview
 
-- Each client flies its own ship with its own physics and tells the server where the ship is. The server flies every ship that no player owns (the NPCs) and tells each client about the objects near that client's ship.
+- Clients simulate their own ships. The server simulates NPCs and sends nearby object updates to each client.
 - Both directions use one packet, `UPDATEOBJECT`, 28 bytes: the object id, the position, the orientation, the throttle, a behavior byte and a timestamp.
 - There is no fixed update rate. The sender runs the same prediction the receivers run and sends an update when the prediction is more than 2 m or about 29 degrees off, or when it has sent nothing for 5 s (then 10 s, 20 s and so on while nothing else asks for an update). For objects far from the player who receives them the server lets the prediction drift further, up to 20 m from 5 km on.
 - A receiving client moves the ship between updates by dead reckoning: a curve through the last three samples, onto which the drawn ship is blended each time a sample arrives.
@@ -37,7 +37,7 @@ alt: Three small ships flying right below a planet, each with a green box on the
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
-## Who flies which ship
+## Player and NPC simulation ownership
 
 | Ship | On its owner's client | On the server | On every other client |
 |---|---|---|---|
@@ -67,7 +67,7 @@ sequenceDiagram
   %% anchor B -> IClientImpl::SendCommonUpdateObject
 ```
 
-## The update a client sends
+## Client update packet
 
 The client fills an [[SPObjUpdateInfo]] for its ship and hands it to `IServer::SPObjUpdate`; RemoteServer.dll turns it into the packet ([[CUpdateObjectPacket::Encode]]):
 
@@ -83,7 +83,7 @@ The client fills an [[SPObjUpdateInfo]] for its ship and hands it to `IServer::S
 
 An orientation component therefore arrives in steps of 1/127. The server's updates to the clients use the same packet with the same layout ([[CommonUpdateObjectInfo]]). The timestamp of a client's update counts from the moment the client created its ship; the timestamp of a server update counts from the moment the server added the receiving player to the system. A receiver compares timestamps only between samples of the same object.
 
-### When the client sends one
+### Update timing
 
 [[ClientObjDB_UpdateRemotePhysics]] runs once per rendered frame in multiplayer, called from [[CSpaceApp::Update]]. It keeps a [[CRemotePhysicsSimulation]] for the player's ship and feeds it every update the client sends, so it holds the same prediction the server and the other clients make from those updates. Each frame it advances that prediction by the frame time and asks [[CRemotePhysicsSimulation::CheckForSync]] whether the real ship has left it:
 
@@ -151,7 +151,7 @@ The turn threshold in degrees is `15 × √(top turn rate) / √(radius)`, at mo
 
 Without pacing, two updates can be a frame apart, and the curve every receiver fits through its last three samples follows each small difference between samples taken milliseconds apart. Pacing keeps the samples at least 40 ms apart and adds the 2 s heartbeat. The key changes only when the client sends; the packet is the same, so a paced client plays on any server.
 
-## What the server does with an update
+## Server processing of ship updates
 
 The dedicated server runs at 30 ticks a second (`s_ServerFramePeriod`, 1/30 s, in [[ServerThreadProc]]). Each tick first handles the packets that arrived since the last one, then steps the systems. An update is therefore handled at the server's next tick after it arrives.
 
@@ -167,12 +167,12 @@ The dedicated server runs at 30 ticks a second (`s_ServerFramePeriod`, 1/30 s, i
 :::excerpt CStarSystem::SPObjUpdate
 from: PhySys::RCSet
 to: view.SendObjectUpdate
-caption: The server's copy takes the sample, and every other player's observer gets the update
+caption: Server position update and observer notification
 :::
 
 [[CObserver::SendObjectUpdate]] sends the update only to a player whose client has the ship (it is within that player's view distance); either way it feeds the sample to that player's record of the ship. The timestamp and the throttle travel on unchanged. The server never changes the position: it passes on what the owner sent.
 
-## What the server sends to each client
+## Per-client replication
 
 Each player in a system has a [[CObserver]], which holds one record per object of the system with a [[CRemotePhysicsSimulation]]: the prediction that player's client makes of the object. After the systems are stepped, [[CObserver::Update]] runs for every player:
 
@@ -217,7 +217,7 @@ alt: A top-down view with a yellow circle of 2,500 m and a cyan circle of 5,000 
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
-### Near and far
+### Distance-based synchronization tolerances
 
 The server passes the observing player's ship and the object to the sync test, so the tolerances grow with the distance between them: the scale is 1 up to 500 m and the distance times 0.002 beyond, at most 10.
 
@@ -231,11 +231,11 @@ The server passes the observing player's ship and the object to the sync test, s
 
 Two unit vectors are at most 2.0 apart, so from 2000 m on an NPC's turns alone never trigger an update; its position does. The time test with its 5 s backoff applies at every distance. An NPC gets at most one update per tick from the observer, 30 a second.
 
-### The bandwidth gate
+### Bandwidth throttling
 
 Before every create, destroy and update, the observer asks RemoteClient.dll how full the player's link is and stops for this tick once the answer reaches 0.9. The answer is the average of the bytes waiting in DirectPlay's send queue for that player over its last three samples, taken at most once a second, times 0.0005 ([[CDPClientProxy::UpdateQueueHistory]]): 0.9 means 1800 bytes on average. The queue of updates is sorted by the time since each object's last update, so after a full tick the objects that have waited longest go first. The single-player transport always answers 0.
 
-## How a client moves a ship between updates
+## Client dead reckoning
 
 The receiving client looks the object up and hands the sample to its controller; a ship also takes the throttle (engine effects follow it) and the behavior byte:
 
@@ -289,7 +289,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 | Death | Gets `DESTROYOBJECT` and switches to the death camera. | `DESTROYOBJECT` with the kind of destruction goes to the owner and to the players that had the ship ([[CObserver::OnObjectDestroyed]]). | Take the object over from the server and play its destruction ([[IClientImpl::SendServerDestroyObject]]). |
 | Out of view | - | `DESTROYOBJECT` with the kind "vanish"; a new create packet when it comes back. | Remove the ship, create it again later. |
 
-### The launch hand-over
+### Control transfer at launch
 
 When a player leaves a base, the server creates the ship at the launch point ([[Server::IServerImpl::PlayerLaunch]]): the hardpoint of the docking sphere that [[CEqObj::LaunchPos]] gives for the base's first dockable solar, less the ship's `HpMount` offset. It sends that point to the client in `LAUNCH`. The client then flies the launch itself ([[CLaunchAction::Start]]), and where the ship starts depends on the object it launches from:
 
@@ -328,7 +328,7 @@ Single player runs the same server and client code through rpclocal.dll, the in-
 - The client builds its game object around the server's own [[CObject]]: `CREATESHIP` finds the object by its id ([[CClientShipGameobj::Find]]) and connects to it. One object, one physics simulation, nothing to send.
 - Every record of the observer counts as created from the start ([[CObserver::AddTrackedObject]]), and every object is in view.
 
-## What you can change
+## Visibility and update settings
 
 | Key or file | Read by | Default | Effect |
 |---|---|---|---|
@@ -352,7 +352,7 @@ A larger view distance sends more creates and updates to every client; the bandw
 
 The packet is byte for byte the original's in both directions, and a decomp client plays on an original server.
 
-## Where it lives
+## Ship synchronization source files
 
 - [[src/Freelancer/Client/Space/Objects/ClientObjDB.cpp]]: the client's sync test, the paced updates and the update it sends.
 - [[src/Game/Common/Physics/RemotePhysics.cpp]] and [[src/Game/Common/Physics/DeadReckonedVector.cpp]]: the prediction, the sync test and the controller that moves a copy (Common.dll, used by the client and the server).

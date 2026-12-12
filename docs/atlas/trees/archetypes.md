@@ -1,5 +1,5 @@
 ---
-title: The archetype tree
+title: Archetype classes
 summary: CRootArchetype and the archetype classes of Common.dll: one class per kind of ini section, from ships and solars to every kind of equipment and projectile.
 icon: data
 root: Archetype::CRootArchetype

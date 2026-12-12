@@ -510,7 +510,7 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>Where it is used ({sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'})</h2>
+      <h2>Referencing files ({sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'})</h2>
     </div>
     {#if sym.usedBy.length === 0}
       <p class="muted" style="padding: 1rem 1.5rem;">No referencing files recorded in parsed translation units.</p>

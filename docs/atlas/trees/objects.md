@@ -1,5 +1,5 @@
 ---
-title: The object tree
+title: Shared game object classes
 summary: CObject and the game objects of Common.dll that client and server share: simple objects, equipped objects, ships, solars, loot, asteroids and projectiles.
 icon: class
 root: CObject

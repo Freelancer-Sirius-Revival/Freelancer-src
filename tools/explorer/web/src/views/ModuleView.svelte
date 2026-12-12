@@ -75,7 +75,7 @@
   {#if intro}
     <section class="card start-card">
       <div class="card-header">
-        <h2>Start here</h2>
+        <h2>Entry points</h2>
         {#if intro.subjects.length > 0}
           <div class="start-subjects">
             {#each intro.subjects as sub}

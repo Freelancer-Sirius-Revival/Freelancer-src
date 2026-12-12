@@ -1,5 +1,5 @@
 ---
-title: The client object tree
+title: Client object classes
 summary: CClientGameobj and the game objects of freelancer.exe that hold a CObject on the client and add its models, effects, sounds and calls to the server.
 icon: render
 root: CClientGameobj

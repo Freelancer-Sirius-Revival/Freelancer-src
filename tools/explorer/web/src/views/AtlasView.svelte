@@ -23,12 +23,7 @@
 <section class="card hud head">
   <div class="card-body">
     <span class="eyebrow amber">Atlas</span>
-    <h1 class="page-title">The game by subject</h1>
-    <p class="lead">
-      Each subject names the classes and functions to read first, the modules that hold its parts and the
-      data files that feed it. Trails follow one action through the code step by step; family trees show the
-      large class hierarchies.
-    </p>
+    <h1 class="page-title">Game systems</h1>
   </div>
 </section>
 
@@ -50,8 +45,7 @@
     {/each}
   </div>
 
-  <h2 class="group-title" id="trails">Trails</h2>
-  <p class="group-lead muted">Walks along a run-time path, one step per place in the code.</p>
+  <h2 class="group-title" id="trails">Execution trails</h2>
   <div class="list-grid">
     {#each index.trails as t}
       <a class="card row-card" href={trailHref(t.slug)}>
@@ -70,8 +64,7 @@
     {/each}
   </div>
 
-  <h2 class="group-title" id="trees">Family trees</h2>
-  <p class="group-lead muted">Class hierarchies drawn from the extracted inheritance data, with what each class adds.</p>
+  <h2 class="group-title" id="trees">Class hierarchies</h2>
   <div class="list-grid">
     {#each index.trees as t}
       <a class="card row-card" href={treeHref(t.slug)}>
@@ -97,12 +90,6 @@
     margin: 0.35rem 0 0.5rem;
     font-size: var(--fs-title);
   }
-  .lead {
-    margin: 0;
-    max-width: 760px;
-    color: var(--text-lead);
-    font-size: var(--fs-lead);
-  }
   .crumb-icon {
     display: inline-flex;
     align-items: center;
@@ -115,10 +102,6 @@
   }
   .group-title:first-of-type {
     margin-top: 0;
-  }
-  .group-lead {
-    margin: 0 0 1rem;
-    font-size: var(--fs-body);
   }
   .tile-grid {
     display: grid;

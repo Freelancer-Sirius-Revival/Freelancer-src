@@ -1,13 +1,13 @@
 ---
 title: Missions and the story script
-summary: The story's chapters, the scripted missions of Content.dll with their triggers, conditions and actions, objectives and mission saves.
+summary: Story chapters, mission triggers, conditions, actions, objectives and saves.
 icon: mission
 order: 7
 guides: [dormant-features]
 ---
 The story is a chain of mission controllers in Content.dll. Each story mission is a [[CMissionScript]] that reads its mission ini: ships, solars, objective lists, dialogs and triggers. A trigger waits for controller messages from the server, tests its condition and runs its actions; one action ends the mission and the story starts the next chapter.
 
-## Start here
+## Entry points
 - [[CMissionScript]]: a script mission: its triggers, timers, mission state and the messages it handles.
 - [[Trigger::Load]]: how one `[Trigger]` section becomes a condition and a list of actions.
 - [[CMissionScript::DispatchTriggerEvent]]: the loop that tests the active triggers against a message.
@@ -17,7 +17,7 @@ The story is a chain of mission controllers in Content.dll. Each story mission i
 - [[CActSpawnShip]]: one of the actions, spawning a mission ship.
 - [[CCndBaseEnter]]: one of the conditions, matching a base being entered.
 
-## Where it lives
+## Modules
 - Content: the mission and story code in `src/Game/Content/Missions`.
 - Server: the controller messages ([[Server::IServerImpl::BaseEnter]] is one source) and the `pub::` exports the actions call.
 - Freelancer: the mission briefing, objectives in the NeuroNet and the story star.

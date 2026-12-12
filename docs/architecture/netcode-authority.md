@@ -1,6 +1,6 @@
 ---
-title: Who decides what, client or server
-summary: Which side of a multiplayer game decides each thing that happens (flight, hits, collisions, damage, loot, mining, docking, trade, missions, chat), why the original split it that way, where the split causes trouble, and what the decomp's server checks.
+title: Multiplayer client and server authority
+summary: Event ownership, replication and server validation for movement, combat, trading and other multiplayer actions.
 audience:
   - contributors
   - modders
@@ -20,9 +20,9 @@ depends_on: []
 pipeline_test: false
 ---
 
-## In brief
+## Authority model
 
-In a multiplayer game of Freelancer each player's game (the *client*) flies its own ship with its own physics and decides what happens to that ship and to the rounds its guns fire. The server (`FLServer.exe` with `Server.dll` and `Content.dll`) runs everything else: the NPCs and their weapons, damage, destruction, loot, docking, the economy, missions, chat and groups. A client tells the server what it decided in short reports (a position, a hit, a collision, a mined asteroid); the server applies them and tells the other players.
+Each client simulates its own ship and gun rounds and reports positions, hits, collisions and mining events. The server (`FLServer.exe`, `Server.dll` and `Content.dll`) applies the reports, updates other clients and manages NPCs, damage, loot, docking, trade, missions, chat and groups.
 
 The split makes the player's own flying and shooting take effect at once on his screen, and it spares the server the rounds of every player's guns. Its costs are lag effects (the shooter's picture decides a hit, NPCs shoot at where the server last heard a ship was) and trust: the original server acts on whatever a client reports. The decomp's server tests each report against its own data, ignores reports that a stock client cannot send, and logs reports whose rates, ranges or speeds exceed what the server computes. It keeps the original's cheat detector, which runs when a player leaves a base.
 
@@ -32,11 +32,11 @@ alt: A chase view of the player's ship firing; green circles mark its rounds fly
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 :::
 
-## The split at a glance
+## Authority by event
 
-The table holds every kind of event; the sections below explain them. "Told to" names who learns of the decision. "Decomp's server" summarises the checks of [security.md](../security.md), which gives each one in full: *ignored* means the server drops the report and logs it, *logged* means it keeps the report and writes a line.
+The [server checks](../security.md) mark dropped reports as *ignored* and accepted reports as *logged*. Both generate log entries.
 
-| What happens | Decided by | Told to | Decomp's server |
+| Event | Authority | Recipients | Server checks |
 |---|---|---|---|
 | A player's ship flies | That player's client (its own physics) | Server (position reports), which passes them to the players who see the ship | Ignored: a report for a ship not the sender's, a position, time or orientation that is not a valid number. Logged: speed over 2 s and steps between reports above cruise speed. The ship is destroyed beyond `[Server] max_distance_from_origin`. |
 | An NPC flies | Server (AI and physics) | The clients that see it | - |
@@ -99,16 +99,14 @@ flowchart LR
   %% anchor Cash -> AntiCheat::CashChange
 ```
 
-## What the split gives the player
+## Latency and server workload
 
 - **No wait for the player's own actions.** The ship turns, accelerates and collides on the player's machine in the same frame as the input. The fire key launches the rounds at once ([Firing a gun](#/trail/firing-a-gun) follows one shot), and a round that touches a target on the screen counts as a hit. Nothing a player does himself in space waits for a round trip to the server.
 - **Little work and traffic per player for the server.** The server runs no rounds for players' guns (below); it learns of a hit through one short report. A player's ship needs no physics of its own on the server: its server copy follows the position reports. What the server sends to each player is limited by that player's link: the observer that decides what a client is told ([[CObserver::Update]]) stops adding records when the link is 90% saturated (`BANDWIDTH_CEILING`). [The guide on ship updates](#/guide/netcode-ship-updates) describes the position reports and the updates in detail.
 
-The price is that the server takes the client's word for the events the client decides. The original server acts on each report without a test; the decomp's tests are described under [What the decomp's server checks](#what-the-decomps-server-checks).
+The price is that the server takes the client's word for the events the client decides. The original server acts on each report without a test; the decomp's tests are described under [server validation](#server-validation-in-the-decomp).
 
-## A player's shot and an NPC's shot
-
-The owner of the gun decides who simulates its rounds. The two diagrams below have the same three columns; the difference is where the round that counts flies.
+## Player and NPC hit detection
 
 A player's gun round exists on the clients only. The shooter's client fires, draws the rounds and finds the hit; the server applies it:
 
@@ -139,7 +137,7 @@ sequenceDiagram
   S->>S: NPC fires: launcher rules, server rounds created
   S->>C: FIREWEAPON
   S->>O: FIREWEAPON
-  C->>C: rounds drawn; a touch plays a hit effect, no report
+  C->>C: Draw rounds and play hit effects without reporting hits
   S->>S: collision pass: a server round touches a ship
   S->>S: damage list applied
   S->>C: DAMAGEOBJECT
@@ -201,7 +199,7 @@ A player's client sends the position, orientation, throttle and a time stamp of 
 :::excerpt CStarSystem::SPObjUpdate
 from: PhySys::RCSet
 to: view.SendObjectUpdate
-caption: A position report moves the server's copy and goes on to the other players
+caption: Position report processing and replication
 :::
 
 The server never corrects a player's position. NPCs, loot, missiles and every other object of the server are simulated on the server and sent to the clients, which move them between updates.
@@ -267,9 +265,9 @@ Missions run on the server, in `Content.dll` ([A mission trigger fires](#/trail/
 
 Chat passes through the server ([[Server_SubmitChat]]), which puts the sender's character name in front of the text and routes it to the private, local, system, universe or group recipients. The sender is the connection the packet came on, so a player cannot speak under another name. Groups are kept on the server; `[Group] max_members` (8) and `[Group] block_invites_on_mission` (true) set their limits.
 
-## Where the split causes problems
+## Client authority limitations
 
-### Lag decides some hits
+### Latency and hit detection
 
 Every client sees the other ships where they were a moment ago: at least the time a position report takes to reach the server and come back out, plus the time between reports. Each side decides with the picture it has.
 
@@ -283,11 +281,11 @@ alt: A chase view of a small ship in the middle with a green box, a red box 98 m
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
-### The client's word
+### Trust in client reports
 
 The server cannot see what a client does not tell it. A collision, a Badlands asteroid or a missile's direct hit that the ship's own client never reports never happens on the server. A report the client does send says what the client decided: a hit at the range and rate the client claims, a position at the speed the client claims, a drop the client says it rolled. The original server acts on each of these as it arrives, and on reports a stock client never sends, such as damage to another player's object. The decomp's server narrows what a report can do to what a stock client sends; it measures the rest, logs it and leaves the judgement to the server's owner.
 
-## What the decomp's server checks
+## Server validation in the decomp
 
 The tests sit at the start of each handler, in [[src/Game/Server/AntiCheat.cpp]] ([[AntiCheat::AcceptMunitionCollision]], [[AntiCheat::AcceptObjCollision]], [[AntiCheat::AcceptMineAsteroid]], [[AntiCheat::AcceptObjUpdate]], [[AntiCheat::QueuedDockBase]], [[AntiCheat::CashChange]]). Each finding is one of three kinds:
 
@@ -307,15 +305,15 @@ caption: The ownership test of a hit report
 
 No finding disconnects a player. Every check leaves a stock client's game as the original plays it, and the checks run only on a multiplayer server. [security.md](../security.md) describes every check, the log lines and their limits; [network_hardening.md](../network_hardening.md) gives each report with the original's behaviour and the decomp's test.
 
-## The original cheat detector
+## Original cheat detector
 
-The original server has one test of its own: when it saves a character while the player is on a base, it compares what the player holds with what the base sells and with what he had at base entry ([[PlayerData::CheckForCheats]]). That save happens at every launch from a base, at a disconnect while docked and at a server shutdown while docked. It finds equipment better than the ship's hardpoints take, ships or items this base does not sell, a worth above the worth at base entry plus the cash the server paid since, and more cargo than the hold takes. On a finding it writes `Possible cheating detected` to the log and to `cheaters.log`, tells every player and disconnects the player. The decomp keeps it and adds one line that names the worth surplus and the added items; [security.md](../security.md#the-original-cheat-detector) has the details.
+The original server has one test of its own: when it saves a character while the player is on a base, it compares what the player holds with what the base sells and with what he had at base entry ([[PlayerData::CheckForCheats]]). That save happens at every launch from a base, at a disconnect while docked and at a server shutdown while docked. It finds equipment better than the ship's hardpoints take, ships or items this base does not sell, a worth above the worth at base entry plus the cash the server paid since, and more cargo than the hold takes. On a finding it writes `Possible cheating detected` to the log and to `cheaters.log`, tells every player and disconnects the player. The decomp keeps it and adds one line that names the worth surplus and the added items; [security.md](../security.md#original-cheat-detector) has the details.
 
 ## Single player
 
 Single player runs the same server inside the game's process, connected through `rpclocal.dll`. The split differs in two places. The server creates no rounds for any gun ([[CSrvGun::Fire]] launches bullets only in multiplayer), and the client reports every round's hit, an NPC's as well, so all gun hits are decided by the client. The report tests of `AntiCheat.cpp` and the server's cash computation do not run.
 
-## What you can change
+## Multiplayer settings
 
 | Setting | Where | Effect |
 |---|---|---|

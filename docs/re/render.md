@@ -1,6 +1,6 @@
 # Render stack: RP9, RendComp, ximage
 
-This page describes how the graphics stack of the Freelancer client is organised in the decomp: the Direct3D 9 pipeline (`RP9.dll`), the mesh and renderer layer (`RendComp.dll`), the large-image tiler (`ximage.dll`), and how they connect to materials. It is meant for anyone who changes rendering, or who needs to find which DLL is responsible for a stage of the frame.
+`RP9.dll` implements the Direct3D 9 pipeline, `RendComp.dll` handles meshes and rendering, and `ximage.dll` tiles large images.
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
@@ -20,7 +20,7 @@ The pipeline built from `src/` is `RP9.dll`, which does the work of the original
 
 All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
 
-## How the stack is assembled at startup
+## Stack initialization
 
 `bin/DACOM.INI` loads `[Libraries]` in this order: `ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials` (all from `bin\`). Then `DALib::Startup` creates two aggregates, which read their INI sections:
 
@@ -129,6 +129,6 @@ The creation descriptor is `BigImageDesc` (0x2C bytes). It is not the common 0x1
 
 ## Known limits
 
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 - The repository has no pixel comparison with the original.
 - `jflp.dll` and `HudShift.dll` must not be added to `bin/DACOM.INI`. They patch fixed addresses (including inside RendComp) and crash an exe that is not the original.

@@ -1,6 +1,6 @@
 ---
-title: Anatomy of a ship, the Liberty Defender taken apart
-summary: One stock ship taken apart into its archetype, model parts and levels of detail, hardpoints, mounted equipment, collision hull and collision groups, physics body and controllers, hit points and power, and what server and client each hold of it.
+title: Liberty Defender ship data and simulation
+summary: The li_elite archetype and its Navy loadout define the Defender's equipment, handling and damage model.
 audience:
   - modders
   - contributors
@@ -19,11 +19,13 @@ depends_on: []
 pipeline_test: false
 ---
 
-## In brief
+## Ship and loadout
 
-A ship in Freelancer is assembled from five sources: one `[Ship]` section of `DATA/SHIPS/shiparch.ini` (the archetype), a compound model (`.cmp`) that holds the visible parts, their levels of detail and the hardpoints, a collision file (`.sur`) of the same name that holds the collision hull of each part, a loadout or save that lists the equipment and the hardpoint each item sits on, and a few `[CollisionGroup]` sections that name the parts which can be shot off. Common.dll turns these into one [[CShip]]: an object with a physics body pushed by controllers (engine, steering, thrusters), equipment held by an [[EquipManager]], collision groups held as [[ArchGroup]] records, and a power pool. Server and client both build that object with the same code; the server wraps it in a [[CSrvShip]] that decides damage, the client in a [[CClientShipGameobj]] that draws it and adds effects, lights and sounds.
+The `[Ship]` section in `DATA/SHIPS/shiparch.ini` defines the archetype. The `.cmp` model supplies parts, levels of detail and hardpoints. The matching `.sur` file supplies collision hulls. A loadout or save assigns equipment to hardpoints, and `[CollisionGroup]` sections identify detachable parts.
 
-This guide takes one ship apart: the Liberty Defender, archetype `li_elite`, as the Liberty Navy flies it with the loadout `li_n_li_elite_loadout01`. Where the player's ship package `le_package` of the ship dealer differs, the guide says so.
+Common.dll builds the same [[CShip]] on both sides, with physics controllers, an [[EquipManager]], [[ArchGroup]] records and a power pool. [[CSrvShip]] handles damage on the server. [[CClientShipGameobj]] handles rendering, effects, lights and sounds on the client.
+
+The Liberty Navy Defender uses archetype `li_elite` and loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`.
 
 :::media media/ship-anatomy/ship_title.png
 caption: The Liberty Navy Defender at rest near Planet Manhattan, from the front left
@@ -31,7 +33,7 @@ alt: A dark blue fighter with swept wings, seen from the front left and slightly
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-## The archetype: one section, three readers
+## Ship archetype readers
 
 The `[Ship]` section of `li_elite` holds 68 lines of keys. [[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for it and hands each key down a chain of `Read` functions: [[Archetype::CShipArchetype::Read]] passes it to [[Archetype::CEqObjArchetype::Read]] first, which passes it to [[Archetype::CRootArchetype::Read]] first; a key no class takes goes to the client companion, an [[Archetype::CCliShipArchetype]] that only the client creates. The [archetype trail](#/trail/reading-a-ship-archetype) follows this path step by step. The server loads the same file without a companion factory, so the client-only keys are read and dropped there.
 
@@ -86,7 +88,7 @@ flowchart LR
   %% anchor Equip -> CEqObj::AddEquippedItem
 ```
 
-## The model: nine parts and three levels of detail
+## Model parts and levels of detail
 
 `li_elite.cmp` is a compound model: a root part and eight parts fixed or hinged to it, each a `.3db` mesh of its own. [[Archetype::CRootArchetype::Load]] loads it on first use through the engine and, because its extension is not `.sph`, loads `li_elite.sur` from the same folder with [[PhyArch::LoadSurfaces]]. The server loads the model as well: it needs the part tree and the hardpoints for collisions, gun positions and launches, and creates no Direct3D device.
 
@@ -103,7 +105,7 @@ flowchart LR
 
 The meshes of all parts sit in three mesh libraries, one per level of detail: 1307 triangles at level 0, 783 at level 1 and 264 at level 2 (the bay doors have two levels). The model's own switch distances (100 m and 1000 m) are replaced on the client by the archetype's `LODranges = 0, 75, 150, 1300`. [[Archetype::ReadLODValue]] multiplies each distance by `[Graphics] lod_range_scale` of `decomp_extended.ini` (default 1) as it reads the key, and `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] hands the ranges to the renderer multiplied by 0.700208. The renderer compares these ranges with the distance times the tangent of the camera's horizontal half-angle, 35 degrees at 4:3 (tan 35 degrees = 0.700208), so the factor cancels and the ranges act as metres at the standard field of view: the Defender is not drawn beyond 1300 m. With `lod_range_scale = 0.06` the measured cut-off lies between 70 and 80 m (1300 x 0.06 = 78 m). A narrower field of view keeps the ship and its detailed levels out to a greater distance. With the level-of-detail option below 0.75 the levels below `MinSpecLOD` (1 when `LODranges` has three or more values) get an empty range: on low detail the Defender starts at level 1. A `[LOD]` section with `obj = <part>` gives one part its own ranges; `li_elite` has none, so all parts share one list.
 
-## Hardpoints: where everything attaches
+## Hardpoints
 
 A hardpoint is a named frame (a position and an orientation) inside one part of the model. A fixed hardpoint is rigid; a revolute hardpoint also has an axis and a minimum and maximum angle. Names starting with `Hp` are places for equipment and effects; names starting with `Dp` are the places where a damage cap is attached when a part breaks off. Positions below are in the ship's frame in metres (x right, y up, z backwards: the ship flies towards -z), computed from the part positions in the `.cmp`.
 
@@ -140,7 +142,7 @@ alt: The Defender from above and behind with the names of its light, contrail, c
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-## Equipment: internal and external
+## Internal and external equipment
 
 Every line of the loadout becomes an [[EquipDesc]]; [[CEqObj::AddEquippedItem]] creates the equipment through [[CShip::AllocEquip]] (engine, thruster, tractor) or [[CEqObj::AllocEquip]] (all other classes), sets its hit points to the archetype's times the item's health, and connects external equipment to its hardpoint. Internal equipment has no hardpoint and no model; it lives in the hull. Internal equipment on a loadout line that names a hardpoint is mounted inside the hull all the same, and the hardpoint only gives a log line (`[Log] warn_internal_on_hardpoint`).
 
@@ -178,7 +180,7 @@ alt: The Defender with callouts naming each mounted gun, the turret, shield gene
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-## The collision hull
+## Collision hull
 
 `li_elite.sur` holds one record per part that collides, keyed by the CRC of the part's name. Each record is a list of chunks:
 
@@ -213,7 +215,7 @@ alt: The collision hull from above, nose up, a blue twelve-sided outline around 
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-## Collision groups: parts that break off
+## Detachable collision groups
 
 Three `[CollisionGroup]` sections follow the `li_elite` section. Each names a part (`obj`), gives it hit points and says what happens when they run out:
 
@@ -278,7 +280,7 @@ alt: The Defender from the port side without its port wing, a callout on the cap
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 :::
 
-## The physics body and its controllers
+## Physics body and controllers
 
 [[CShip::InitPhysics]] builds the body with the archetype's mass (150) and, when `rotation_inertia` is given, an explicit inertia (8400 on each axis). Outside single player the body's centre of mass is pinned to the model origin. Nothing pushes the body by itself; controllers do, once per physics step:
 
@@ -355,7 +357,7 @@ alt: The Defender from the side with a yellow box at its nose, a cyan box above 
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-## What the server holds and what the client holds
+## Server and client ship state
 
 ```mermaid
 flowchart TB
@@ -413,7 +415,7 @@ The plain arrows inside a box go from a class to the class derived from it. The 
 
 In single player both sides run in one process and share Common.dll's object database: the server creates the [[CShip]] and the client's [[CClientShipGameobj]] wraps the same object. In multiplayer each side has its own [[CShip]], built by the same [[CShip::Init]]. The [spawn trail](#/trail/spawning-a-ship) follows a ship from the server to a client.
 
-## What you can change
+## Ship configuration keys
 
 - **Handling** in `shiparch.ini`: `linear_drag`, `angular_drag`, `steering_torque`, `rotation_inertia`, `mass`, `strafe_force`, `nudge_force`. The top speed depends on the engine's `max_force` and `linear_drag` in `engine_equip.ini` as much as on the ship. These values must be the same on server and clients, since both run the physics.
 - **Hardpoints and classes**: `hp_type` lines decide what the dealer offers and what the server's check allows; the hardpoints themselves come from the model. A hardpoint added to the `.cmp` needs its CRC in the `hpid` list of the part's `.sur` record for the equipment on it to share the hull's collision pieces.

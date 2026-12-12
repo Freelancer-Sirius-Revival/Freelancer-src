@@ -1,13 +1,13 @@
 ---
 title: Random missions and population
-summary: The traffic and fights that fill each system: zone encounters, space population, the NPC ships Content creates, and the random missions of the mission boards.
+summary: Zone encounters, NPC traffic and mission board offers.
 icon: fleet
 order: 8
 guides: [system-anatomy]
 ---
 Content.dll keeps a [[CSystemInfo]] for every system with its zones, paths, lanes and space objects. Zones with encounters spawn formations of NPC ships through [[EncounterParameters::Spawn]]; space population keeps traffic near the players. The mission boards of the bases offer random missions that [[CRandomMissionGenerator]] builds from a tree of vignette nodes and that run as destroy missions.
 
-## Start here
+## Entry points
 - [[CSystemInfo]]: the runtime information of one system: zones, patrol paths, lanes, solars, players and space objects.
 - [[EncounterParameters::Spawn]]: spawns one encounter's formation in a zone, in space or out of a dock.
 - [[CSystemInfo::CreateNpcShip]]: Content's creation of one NPC ship.
@@ -17,7 +17,7 @@ Content.dll keeps a [[CSystemInfo]] for every system with its zones, paths, lane
 - [[CRmVignetteNode]]: one node of the vignette tree in `vignetteparams.ini`.
 - [[CDestroyMission]]: the controller a random mission runs as.
 
-## Where it lives
+## Modules
 - Content: encounters in `src/Game/Content/Encounters`, population and dock launches in `src/Game/Content/SpaceSupport`, random missions in `src/Game/Content/RandomMissions`, NPCs in `src/Game/Content/NPCs`.
 - Server: `pub::SpaceObj::Create` and the star system that creates the ships.
 - Common: the zones of the universe ([[src/Game/Common/Universe/Zone.cpp]]).

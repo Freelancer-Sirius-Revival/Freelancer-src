@@ -81,7 +81,7 @@ These are known uses of a function whose behaviour differs. Defects of the origi
 
 It is not known whether each difference can be reached with the shipped data and scripts.
 
-## How the differences were measured
+## Comparison method
 
 The measurements compare two runtimes on one machine: the system 32-bit `C:\Windows\SysWOW64\msvcrt.dll` (7.0.19041.x), `msvcp60.dll` and `crtdll.dll`, against MSVC 19.44 / UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The system MSVCRT is updated together with Windows, so it is not identical to the one of 2003.
 

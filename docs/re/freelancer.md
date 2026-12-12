@@ -2,7 +2,7 @@
 
 `src/Freelancer/` builds into `freelancer.exe`. It contains the entry point, the window and message loop, the client state machine, the menu game flow (Gf\Script, Thorn scenes), the interface widgets (NeuroNet `NN_*`, `WinControl`), the HUD, space (cameras, rendering, client objects), sound, effects, and the connection to the server.
 
-This page describes the architecture and how the subsystems work together. It is meant for anyone who edits the client. Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 Rendering, materials, scenes and physics are in other modules (RP8, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
 
@@ -105,7 +105,7 @@ The comments in the decomp refer to some ranges of `.text` of the original that 
 | `0x005b089a..0x005b09af` | `g_FatalErrorFn` handler |
 | `0x005b8220..0x005b82cf` | not code: 11 `DIOBJECTDATAFORMAT` records from `dinput8.lib` |
 
-## Where problems on the frame come from
+## Frame troubleshooting
 
 | Symptom on the frame | Where the cause is |
 |---|---|

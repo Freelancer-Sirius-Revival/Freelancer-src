@@ -1,6 +1,6 @@
 ---
-title: Dormant features of the original game
-summary: Features the shipped game contains and nothing switches on - nav map teleport and zone outlines, menu layout frames, missions that cannot fail, server traffic panes, the developer option table, the trade lane tube effect, the hidden difficulty row - and how the decomp lets a reader reach each of them.
+title: Dormant features and developer settings
+summary: Developer switches, missing data entries and unreachable features in the original game.
 audience:
   - modders
   - contributors
@@ -19,19 +19,17 @@ depends_on: []
 pipeline_test: false
 ---
 
-## In brief
+## Feature availability
 
-The shipped Freelancer contains complete features that no menu, key or data file of the stock game reaches: a debug teleport on the nav map, red outlines of every zone, red frames round the elements of the menu screens, a story mission mode that cannot fail, traffic figures in the server window, a table of 70 developer options whose editing menu was removed, and an effect that shows an energy tube in the trade lane rings. Some of them wait for a flag that only the constructor writes, some for data that no stock file provides, some for code the shipped game does not have.
+The original game includes 70 developer options but omits their editing menu. Other dormant features require configuration, additional data or missing code.
 
-This guide sorts them into three groups and shows, for each, the code that holds it, why nothing reaches it in the shipped game, and how the decomp reaches it:
-
-| Group | What it takes | Examples |
+| Feature group | Requirements | Examples |
 |---|---|---|
 | Reachable with a switch | One line in `[Developer]` of `freelancer.ini` | nav map teleport, zone outlines, menu layout frames, missions that cannot fail, server traffic panes, the developer options |
 | Reachable with added data | A data file, a command line flag, or a `[Fixes]` key with data | the trade lane tube, God Mode, keys without a binding, the quick start, `turret_sound` |
 | Present but not reachable | Code that the shipped game also lacks | nebula lightning bolts, mission debug texts, the main menu's asteroid ring |
 
-A switch changes nothing until it is set: without the `[Developer]` section the decomp behaves as the original. The section is the decomp's own; the original does not read it.
+Only the decomp reads `[Developer]`. Omitting the section preserves the original defaults.
 
 :::media media/dormant-features/title_nav_map.png
 caption: The nav map of the New York system with [Developer] nav_map_zone_outlines and nav_map_teleport: every zone of the system as a red outline, and the amber TELEPORT TO? above the system name
@@ -40,7 +38,7 @@ symbols: [CNNNavMap::DrawZoneOutlines, CNNNavMap::MouseEvent]
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
 :::
 
-## How a switch reaches the code
+## Developer switch parsing
 
 Each dormant feature in the first group waits on a value that the original sets once to zero and never changes: a member that only the constructor writes, a byte in the data segment with readers and no writer, or a table of defaults. The decomp replaces each such zero with the value of a key. Three readers take the keys: the client reads its keys once at start-up, Content.dll reads `missions_cannot_fail` when it creates the first mission script, and FLServer.exe reads `server_traffic_panes` when it creates its window.
 
@@ -89,7 +87,7 @@ server_traffic_panes = true
 option = INVERSE MOUSE, 1
 ```
 
-## Reachable with a switch
+## Features enabled by configuration
 
 ### Nav map teleport: `nav_map_teleport`
 
@@ -133,7 +131,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
 
 A second flag of the same kind, `m_OutlineObjectOrNebulaZonesOnly`, limits the outlines to object zones and nebulae. The original also only zeroes it, and the decomp has no key for it.
 
-### Red frames on the menu pages: `menu_layout_frames`
+### Menu layout frames: `menu_layout_frames`
 
 The menu screens made of `PAGE_*` page files (server list, character selection and creation, account selection, credits) are built from five element classes. The `Draw` function of each draws a red frame round its element while one byte is set, through [[UIPageDrawLayoutFrame]]: texture, culling, depth test and blending off, colour (255, 0, 0), a line loop at the element's corners. In the original the byte has five readers and no writer. The decomp names it `g_UIPageLayoutFrames` and sets it from the key; [[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] test it.
 
@@ -146,7 +144,7 @@ symbols: [UIPageDrawLayoutFrame, CUITextMsgButton::Draw]
 recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
 :::
 
-### Story missions that cannot fail: `missions_cannot_fail`
+### Mission failure prevention: `missions_cannot_fail`
 
 Every request of a story mission to change its state goes through [[CMissionScript::SetDesiredMissionState]]. The function drops a request to fail while `m_IgnoreFail` is 1:
 
@@ -156,7 +154,7 @@ caption: A request to fail is dropped while m_IgnoreFail is 1
 
 In the original the only write of `m_IgnoreFail` is the constructor's 0. The decomp's constructor takes the value from [[ContentMissionsCannotFail]], which reads the key from the `freelancer.ini` beside the program that runs the missions: in single player the game's file, in multiplayer the server's. With the key on, `Act_ChangeState` with `FAIL`, the countdown warnings ("you strayed too far") and the friendly-fire failure all leave the mission running; requests to succeed pass. A mission whose only way on is its failure stays where it is, and a save made in that state keeps it. Random missions are not affected.
 
-### A game that keeps running in a background window: `run_when_inactive`
+### Background execution: `run_when_inactive`
 
 The original has a flag that keeps a windowed single-player game's simulation running while its window is inactive; the only write of the flag is the start-up's 0. The decomp sets it from the key and also draws the frames while the window is inactive, which the original's frame function does not. `[Display] draw_when_inactive` of `decomp_extended.ini` does the same and covers multiplayer as well.
 
@@ -171,7 +169,7 @@ symbols: [CMainFrame::OnCreate]
 recipe: tools/harnesses/fl_probe/scenarios/scene_traffic_panes.ini
 :::
 
-### The developer option table: `option = <name>, <value>`
+### Developer options: `option = <name>, <value>`
 
 The client keeps a table of 71 rows of developer options: a name, a default, and whether the row is a group header such as `[EFFECTS]`. The table belongs to an in-game debug menu that is not in the shipped game, so every option keeps its default for the whole session. [[GetGameOption]] reads the values; the code calls it in about 180 places, for example "draw particles when `[EFFECTS]` and `PARTICLES` are on". An `option` line sets the value of every row of that name right after the defaults are set, before any reader runs. The entries a player notices most:
 
@@ -185,7 +183,7 @@ The client keeps a table of 71 rows of developer options: a name, a default, and
 | `DISABLE_COLLIDE` | 0 | Not 0: the player's ship has no collisions in this client. |
 | `STARS`, `SHIPS`, `PLANETS`, `NEBULA`, `TRADE_LANES`, ... | 1 | 0: that layer of the scene is not drawn. |
 
-The table of every entry with a reader, and the list of entries that nothing reads, are in [developer_switches.md](../developer_switches.md#the-developer-option-table). `DISABLE_COLLIDE` needs more than a changed default: the original's reader acts only on a change after its first call, so the decomp's reader applies the value whenever the ship's collisions come on again.
+The table of every entry with a reader, and the list of entries that nothing reads, are in [developer_switches.md](../developer_switches.md#developer-option-table). `DISABLE_COLLIDE` needs more than a changed default: the original's reader acts only on a change after its first call, so the decomp's reader applies the value whenever the ship's collisions come on again.
 
 :::media media/dormant-features/option_ambient_pair.png
 caption: option = AMBIENT, 100: 100 added to each channel of New York's ambient light. Planet Manhattan's night side from 17 km, the sun behind the planet; with the option the surface and the debris in front of it show
@@ -201,9 +199,9 @@ symbols: [GetGameOption]
 recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 :::
 
-## Reachable with added data
+## Features requiring additional data
 
-### The trade lane tube effect `gf_TLR_tube`
+### Trade lane tube effect `gf_TLR_tube`
 
 `DATA\FX\MISC\gf_tlr_tube.ale` holds one effect: a single permanent particle (lifespan 1e8 s, speed 0) with a mesh appearance whose mesh name is `TLRtube`. `DATA\FX\MISC\tlrtube.3db` is that mesh: an animated energy tube with the material `tlr_energy` (texture `torus2b.tga`), 310 m across and 1257 m long along its z axis. `misc_ale.ini` lists the effect as the `[VisEffect]` `gf_TLR_tube`; no `[Effect]` of the stock data uses it, so no object of the game carries it.
 
@@ -269,7 +267,7 @@ The effect file `intro_volcanoplanet.ale` also has mesh appearances; they are de
 The Options screen has a difficulty selector (option `DIFFICULTY_SCALE`, row id 0x57f) with four steps: God Mode (0.0), Easy (0.5), Average (1.0) and Hard (1.5). The stock `DATA\INTERFACE\optlist.ini` lists it as row 18 of `[video]`, and a page shows only rows 0 to 13 of its section, so the row is never on screen. In single player the client sends the value to the server after login; [[Server::IServerImpl::ReqDifficultyScale]] clamps it to 0 to 2 and the damage the player's own ship takes is multiplied by it. Multiplayer sends nothing.
 
 :::excerpt Server::IServerImpl::ReqDifficultyScale
-caption: The server takes the scale in single player only, clamped to 0 to 2
+caption: Single-player server scale clamped to 0 to 2
 :::
 
 Three ways reach it:
@@ -285,7 +283,7 @@ symbols: [Server::IServerImpl::ReqDifficultyScale]
 recipe: tools/harnesses/fl_probe/scenarios/scene_difficulty_row.ini
 :::
 
-### Key commands without a key
+### Unbound commands
 
 The key map knows commands that have a handler but no binding in the stock `DATA\INTERFACE\keymap.ini`. [[CHUD_Maneuvers::OnEvent]] handles strafing up and down (`USER_MANEUVER_SLIDE_EVADE_UP`, `_DOWN`), trailing 20 m closer or farther (`USER_MANEUVER_TRAIL_CLOSER`, `_FARTHER`, kept between 20 m and 2000 m) and the evade manoeuvre (`USER_MANEUVER_CORKSCREW_EVADE`). The stock file binds only strafing left and right (`A`, `D` and the arrow keys) and lists them in the `[KeyMap]` group `IDR_SPACE`. A binding is added the same way:
 
@@ -301,7 +299,7 @@ key = USER_MANEUVER_SLIDE_EVADE_UP
 
 The Controls screen lists only the commands of `keylist.ini`; a command added there as a `[key]` entry can be rebound in the game. `[Controls] diagonal_strafe` of `decomp_extended.ini` combines a held left or right strafe with a held up or down strafe.
 
-### Quick start into the autosave
+### Autosave quick start
 
 [[CLoginMgr::LoadConfig]] reads a `[Login]` section of `freelancer.ini` that no stock file has. With `char = AutoSave`, single player skips the main menu: [[ComputeInitialEnvironment]] connects, logs in under the default name `SinglePlayer` and [[CLoginMgr::SelectAutoCharacter]] picks the autosave, so the game starts docked at the autosave's base or in space. Another `char` value names a saved character. When the character is not found, the game writes "ComputeInitialEnvironment() failed - exiting Freelancer" to `FLSpew.txt` and exits.
 
@@ -310,7 +308,7 @@ The Controls screen lists only the commands of `keylist.ini`; a command added th
 char = AutoSave
 ```
 
-### Smaller hooks that no stock data uses
+### Unused data hooks
 
 | Feature | Code | How to reach it |
 |---|---|---|
@@ -318,9 +316,9 @@ char = AutoSave
 | Eleven mission triggers | `Act_PilotParams`, `Act_PlayerForm`, `Act_PlayNN`, `Act_RelocateForm`, `Act_RepChangeRequest`, `Act_SetFlee`, `Act_SpawnShipRel`, `Cnd_CmpToPlane`, `Cnd_JumpgateAct`, `Cnd_NPCSystemExit`, `Cnd_RumorHeard` in the trigger table of [[src/Game/Content/Missions/MissionScript.cpp]] | A mission script line; none of the 1252 stock ini files uses them. The [mission script reference](../ini/missions-actions.md) describes them. |
 | Administrator accounts | [[CAccount::InitFromFolder]] sets `Admin` when the account folder holds a file named `admin` | An empty file `admin` in the account's folder on the server. Only an administrator may send universe chat (`/u`). FLServer.exe has no command that writes the file. |
 
-## Present but not reachable
+## Unreachable features
 
-### Complete code without a switch
+### Features without an activation switch
 
 These parts are complete in the original and in the decomp, and the decomp has no key for them:
 
@@ -359,7 +357,7 @@ alt: The main menu with its five buttons on the left and a dark volcanic planet 
 recipe: tools/harnesses/fl_probe/scenarios/scene_intro_volcano.ini
 :::
 
-## What you can change
+## Feature settings and data files
 
 | Where | Key or data | Effect |
 |---|---|---|

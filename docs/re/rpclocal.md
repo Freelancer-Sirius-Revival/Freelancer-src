@@ -2,7 +2,7 @@
 
 `rpclocal.dll` is the local RPC proxy between `freelancer.exe` (the client half) and `Server.dll` (the game logic) in single player. It also defines the packet model that the network DLLs `RemoteServer.dll` and `RemoteClient.dll` follow.
 
-This page is meant for anyone who adds or edits a packet, a dispatcher or an `IClient` or `IServer` slot. For the overall picture of the modules and the connection sequence, see [server.md](server.md).
+For the overall picture of the modules and the connection sequence, see [server.md](server.md).
 
 Where things are:
 
@@ -12,9 +12,9 @@ Where things are:
 - Containers: `Containers.{h,cpp}`.
 - Slots: the headers and the comments in the code.
 
-The quirks of the wire format of the original that the decomp keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+The quirks of the wire format of the original that the decomp keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
-## What it does
+## Local RPC responsibilities
 
 The `rpclocal.dll` of the original is a two-way proxy, not a thin wrapper around `Server.dll`.
 
@@ -25,7 +25,7 @@ The `rpclocal.dll` of the original is a two-way proxy, not a thin wrapper around
 - Some functions are stubs in the original itself: `GetServerID` (always 0), `GetServerSig` (empty string), `GetServerStats`, `OnConnect` and `SetActiveConnection` (do nothing), and `SwapConnections` (always `true`).
 - `rpclocal.dll` exports `GetClientInterface`, `GetChatClientInterface` (the second base class of the same object, one slot), `GetServerInterface` and `GetChatServerInterface`.
 
-## The `CDAPacket` packet
+## `CDAPacket` packet
 
 The packet base class is exactly `0x20` bytes (`CDAPacket`, `src/include/RPC/Packet.h`). The fields of the concrete type follow it.
 

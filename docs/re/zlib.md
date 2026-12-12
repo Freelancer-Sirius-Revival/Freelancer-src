@@ -2,9 +2,9 @@
 
 `zlib.dll` is a third-party compression library (zlib and MiniZip). It is not a DACOM component. In the original, only `DALib.dll` uses it, to compress DirectPlay network packets.
 
-This page explains why the decomp uses zlib 1.3.1 with a special ABI, and what must not be changed in `src/ThirdParty/zlib/`. The decomp is `src/ThirdParty/zlib/` and builds `bin\zlib.dll`. The zlib and MiniZip sources are in `src/ThirdParty/zlib/vendor/`.
+The decomp builds zlib 1.3.1 with a custom ABI from `src/ThirdParty/zlib/` into `bin\zlib.dll`. The zlib and MiniZip sources are in `src/ThirdParty/zlib/vendor/`.
 
-## The DLL of the original
+## Original DLL
 
 It is standard zlib 1.1.4 (the Windows build by Gilles Vollant and Alessandro Iacopetti, 2002) plus MiniZip (`unz*`, `zip*`), without Digital Anvil wrappers. It imports the CRT and KERNEL32. `DllMain` is the ordinary CRT one and does no game initialization. `zlibVersion()` returns `"1.1.4"`. `deflateInit2_` and `inflateInit_` accept only a version that starts with `'1'` and `stream_size == 0x38` (56 bytes).
 
@@ -20,7 +20,7 @@ The names and ordinals of `bin\zlib.dll` must be identical to those of the zlib.
 
 The user in the original is the network codec class (`FUN_065c1000`). It has two consecutive `z_stream`s (deflate at level 6, and inflate). It makes one-shot calls with `Z_FINISH`, each followed by `Reset`. Compression rejects input shorter than `0x20` bytes.
 
-## How the decomp is built
+## Build process
 
 The decomp does not rewrite inflate and deflate. It uses a compatible C implementation:
 

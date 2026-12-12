@@ -2,7 +2,7 @@
 
 When the player selects an item in the buy or sell window (equipment, ship), the window updates the description panel: name, IDS text and a block of statistics.
 
-`CNNInventory::ShowInfoCard(ArchID, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+`CNNInventory::ShowInfoCard(ArchID, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 ## Panel layout
 

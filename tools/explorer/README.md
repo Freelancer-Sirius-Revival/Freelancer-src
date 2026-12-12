@@ -36,6 +36,7 @@ Optional `serve` flags:
 
 - **Back, Forward and reload** return to the place on the page where it was left; a link followed opens its page at the top (or at the line or section it names).
 - **Guides** show their contents list beside the text from 1200 px window width (1560 px for a guide with a frame dissection); narrower windows show it folded under the summary. The current section is marked while reading.
+- **Diagrams** fit the available space by default. Use **+** and **?** to zoom, **Actual size** for 100%, and **Fit** to restore automatic sizing. Drag with the middle mouse button to pan.
 - **Pictures** open enlarged on a click: fitted to the window, at actual size with a click on the picture or `Z` (drag to pan), `←` and `→` to the previous and next picture of the guide, `Esc` to close.
 - **Clips** load when they come near the screen and play while they are in view; a clip the reader paused stays paused.
 - **Search** lists a result whose full name is the query first (the class `CShip` before its constructor), then exact short names, then prefixes; the matched part of each name is marked. `/` focuses the search field.
@@ -55,10 +56,10 @@ python -m tools.explorer.generator validate-guides
 
 The Atlas section of the explorer browses the code by subject. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
 
-- `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Start here` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Where it lives` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
+- `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Entry points` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Modules` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
 - `trails/<slug>.md`: a walk along a run-time path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
 - `trees/<slug>.md`: a class family tree (front matter `title`, `summary`, `icon`, `root`, `subjects`, optional `max_depth` and `exclude`). The tree is built from the extracted inheritance below `root`; `## Classes` holds one line per class, `- [[Class]] (icon): what it adds over its parent`. A note for a class outside the tree is an error; a class without a note is a warning.
-- `modules/<Module>.md`: the "start here" text of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
+- `modules/<Module>.md`: the entry points of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
 
 Inline `[[...]]` references work as in the guides. Icons are the SVG files in `web/src/icons/` (24x24, strokes in `currentColor`, the accent detail in a group of class `a`); a name that is not a file there is an error. Every symbol, file, line range, guide slug, subject slug, module and INI section the content names is resolved; an error names the content file and line. `extract` runs the check and fails on an error; the fast check against the extracted data is:
 

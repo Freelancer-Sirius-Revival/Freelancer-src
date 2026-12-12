@@ -6,7 +6,7 @@ the eight resource DLLs of the original game as they are; the solution does not 
 texts that the decomp adds are in a ninth DLL of its own, `DecompResources.dll`, which the
 solution builds.
 
-## The original's resource DLLs
+## Original resource DLLs
 
 | DLL | Loaded by | Index | Holds |
 |---|---|---|---|
@@ -27,7 +27,7 @@ infocard as a resource of type 23 (`RT_HTML`) with the same id. The server keeps
 the same order (`AddResourceDll`, `src/FLServer/ResourceStrings.cpp`) and installs
 `serverresources.dll` as the resource handle of its MFC window.
 
-### Where they come from
+### Resource origins
 
 The eight DLLs are files of the game installation's `EXE` folder. A game installation that
 carries other versions of them, such as those of Jason's Freelancer Patch or Freelancer: HD
@@ -72,7 +72,7 @@ as Freelancer: HD Edition give their own resource DLL. The programs load `Decomp
 folder of their own exe file at start (`DecompStrings::LoadAtStart`, called by `WinMain` and by
 the server's `InitInstance`, which shows one of its texts when a resource DLL is missing).
 
-### The lookup
+### Lookup
 
 Each text is a constant in `src/include/Decomp/DecompStrings.h`: its id in the DLL and its
 English text. The code shows a text through one function, `DecompStrings::Get`

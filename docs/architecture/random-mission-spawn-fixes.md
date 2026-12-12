@@ -1,6 +1,6 @@
 ---
-title: Random missions, population spheres and vignette zones
-summary: Two defects of the original's random missions and their fixes - an exclusion sphere that stops random NPC traffic at its coordinates in every system, and the exclusion zones of vignettes offered as lawful mission zones - with the system maps that show them.
+title: Random mission spawn fixes
+summary: Population exclusion spheres and vignette exclusion zones affect NPC traffic and mission availability.
 audience:
   - contributors
   - modders
@@ -15,15 +15,15 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Purpose
+## Spawn defects
 
-Random population fills space around the players with NPC traffic: Content.dll's [[CSpacePop]] spawns ships from the population of the zones around each player's ship. A random mission (a vignette, the job board's combat missions) needs the space around its fight free of that traffic, so it records a population exclusion sphere there while a player is near. Random mission offers pick an objective zone for their fight from the zones of a system that are marked as mission zones.
+In Content.dll, [[CSpacePop]] spawns NPC traffic from nearby zones. Random missions select a marked objective zone and exclude ambient traffic around the battle while a player is nearby.
 
 The original game has a defect in each: an exclusion sphere records no system, so it suppresses traffic at the same coordinates in every system; and every zone whose nickname contains `vignette` counts as a lawful mission zone, the holes that vignettes cut into asteroid fields included. The decomp fixes both behind two `[Fixes]` keys of `decomp_extended.ini`, `population_sphere_per_system` and `mission_zones_skip_exclusions`, both on by default ([retail_bugs_fixed.md](../retail_bugs_fixed.md), GA-054 and GA-055). The Atlas subject [Random missions and population](#/atlas/random-missions-and-population) lists the code around them.
 
 ## Exclusion spheres
 
-### How a sphere comes and goes
+### Sphere creation and removal
 
 When a player comes within 10 km of a vignette's target ships, [[CRmVignetteMachine::HandlePreBattle]] adds a sphere of 10 km around them; [[CRmVignetteMachine::HandleApproachMain]] does the same around the main battle. [[CRmVignetteMachine::Shutdown]] removes both when the mission ends. Story missions keep traffic out with `Act_RandomPopSphere` ([[CActRandomPopSphere::Execute]]), whose spheres apply in every system.
 
@@ -39,7 +39,7 @@ The spheres live in one list, `g_SpacePopExclusionSpheres`. Each record holds a 
 caption: The spheres that apply in a system
 :::
 
-### Where the spheres stop traffic
+### Traffic exclusion rules
 
 [[CSpacePop::HandleMessage]] populates on the controller's heartbeat ([[CSpacePop::PopulatePlayers]], every player not in a trade lane) and when a player enters a system or launches ([[CSpacePop::PopulateAround]]) or enters a trade lane (around the lane's far end, [[CSpacePop::PopulateAtLaneEnd]]). Every path tests the player's position against the spheres of the player's system first and spawns nothing inside one ([[SpacePopPositionIsExcluded]], [[CSpacePop::PopulateZones]], [[CSpacePop::PopulateArrival]]); the spheres also go into each spawn request, where the placement of a new ship avoids them.
 
@@ -66,7 +66,7 @@ flowchart LR
   %% anchor Around -> SpacePopPositionIsExcluded
 ```
 
-### What the defect does
+### Cross-system traffic suppression
 
 Without the system, a sphere of a mission running in New York (Li01) also suppresses traffic around a player at the same coordinates in California (Li02), or in any other system. In single player the effect is short: a player who leaves the mission's system fails the mission, and its spheres go. In multiplayer every player of every system near those coordinates gets no random traffic while the mission runs.
 
@@ -80,7 +80,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_spawn_pair.ini
 
 ## Vignette exclusion zones as mission zones
 
-### How a zone becomes a mission zone
+### Mission zone selection
 
 When Content.dll loads a system, [[SystemZone::Parse]] reads each zone. A `mission_type` line sets the zone's lawful and unlawful flags; a nickname that contains `vignette` sets the lawful flag. [[CRandomMissionLoader::PickObjectiveZone]] collects the mission zones near the offering base ([[CollectMissionZones]]), keeps the lawful ones for a lawful offer faction, and picks one at random as the objective zone of the offer.
 
@@ -100,7 +100,7 @@ to: return ContainsNoCase\(nickname, "exclusion"\);
 caption: The test for an exclusion zone
 :::
 
-### The offers of New London
+### New London mission offers
 
 Planet New London (Br01) builds its job board's offers when the player docks. The map shows every zone picked for an offer, with the number of picks; a vignette's exclusion zone is drawn in red and named. Before the fix one pick of the run lands in `ZONE_Br01_vignette18_exclusion`; with the fix none does.
 
@@ -116,7 +116,7 @@ alt: A debris field with a red circle around a clear area at its centre
 recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 :::
 
-## Data files and modding hooks
+## Mission spawn configuration
 
 - System INI `[zone]`: `mission_type = lawful, unlawful` makes a zone a mission zone for those factions; `vignette_type` gives the kind of vignette placed there; a nickname with `vignette` makes the zone a lawful mission zone unless it is an exclusion zone (with the fix).
 - Asteroid field and nebula files: `[Exclusion Zones]` `exclusion = <zone>` cuts the zone out of the field; such a zone carries `property_flags = 131072` in the stock data.
@@ -131,7 +131,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 
 Both keys belong to the server side. Neither changes packets or saves.
 
-## How the pictures were made
+## Image generation
 
 The `fl_probe` harness (`tools/harnesses/README.md`) ran each scenario twice, once with the key false (`--setting '[Fixes] <key> = false'`) and once with the scenario's own value, and a pair step put the two pictures side by side.
 

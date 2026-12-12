@@ -16,7 +16,7 @@ Not on this page:
 
 An entry says what the original does (with the address in the original program file), what the decomp does (with the file in `src/`), what a run shows, and why.
 
-## What every player sees
+## Player-visible changes
 
 ### Client: the game starts in a borderless window that covers the monitor
 

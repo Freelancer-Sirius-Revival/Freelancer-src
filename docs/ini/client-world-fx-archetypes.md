@@ -4,7 +4,7 @@ Archetype files (ships, solars, asteroids, equipment, explosions) are read by Co
 
 **File location / how it is found.** The same files and `[Data]` keys as the archetype records (`equipment`, `solar`, `ships`, `asteroids`, `explosions`; see [freelancer-ini.md](freelancer-ini.md)), read through `INI_Reader` ([parsers.md](parsers.md)). Nothing is read by the client from a separate file. Notation (`str`, `id`, `float`, ...) is explained in [client-world-fx.md](client-world-fx.md#notation); `id` values here are nicknames of effects (`[Effect]`), sounds or meshes, hashed with `CreateID`, and **their existence is not checked when the key is read**.
 
-## How the companion is reached
+## Client companion lookup
 
 * While a record's section is being read, Common offers every key to the record class first (`CRootArchetype::Read` and the leaf classes, [Archetype.cpp:453](../../src/Game/Common/Archetypes/Archetype.cpp#L453)). Only a key that the record class does **not** consume falls through to `Companion->Read(reader)` ([Archetype.cpp:527](../../src/Game/Common/Archetypes/Archetype.cpp#L527)). A key that Common already handles (for example `ids_info`) therefore never reaches the companion even if the companion code also tests it.
 * Each companion class first calls its base class, so the generic keys of section 2 are accepted by every record kind. A key nobody consumes is ignored without a message by the client (what the loader does with the `false` result is described in [archetypes-and-equipment.md](archetypes-and-equipment.md)).

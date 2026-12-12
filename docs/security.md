@@ -126,7 +126,7 @@ price, which the client computes; a server that forbids it needs a check of its 
 fractions of [`[Economy]`](ini/decomp_extended.md#economy) are read by both sides and must match;
 the server prices with its own values.
 
-## The original cheat detector
+## Original cheat detector
 
 The original server runs a cheat detector inside the save of a character, for a player who is on a
 base at that moment. A multiplayer server saves a character when the player leaves a base (a launch,
@@ -204,7 +204,7 @@ limit of 0 is off.
   table compares the resulting text only. Hosts that reach the server by link-local IPv6 addresses
   on one LAN share `fe80::/64`.
 
-### What players experience
+### Gameplay effects
 
 - A stock client sends its login once the connect response has arrived and the server list page has
   closed (`CLoginMgr::Login`, after the page's leave animation), well within 15 s, and is logged in
@@ -269,7 +269,7 @@ full descriptions.
 
 The impossible findings, the cash computation and the docking rule have no key.
 
-## What is logged, and where
+## Log contents and locations
 
 The server writes its log to the `FLServer.exe` console and, when started with `-l<file>`, to that
 file. The original server also appends every line of the error and fatal levels to
@@ -295,7 +295,7 @@ write each control character and line separator of a name, and each character th
 to one byte turns into a control character, as `?` (`Server_LogName`, `PlayerDB.cpp`). A player
 cannot break or forge a log line through a name.
 
-## What the decomp does not do
+## Security limitations
 
 - It does not kick or ban on its own. No finding disconnects a player; only the original detector
   does. The administration tools are those of the original `FLServer.exe`: its accounts dialog

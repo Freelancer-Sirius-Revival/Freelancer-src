@@ -1,5 +1,5 @@
 ---
-title: The behavior tree of the AI
+title: AI behaviour classes
 summary: CBehavior and the behaviors IBehaviorManager switches between: flying to points, docking, formation, the combat runs and the evasions.
 icon: ai
 root: CBehavior

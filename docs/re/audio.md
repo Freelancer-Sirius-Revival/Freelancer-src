@@ -2,7 +2,7 @@
 
 Sound in Freelancer is two DACOM plugins on top of DirectSound and MSACM32. `SoundManager.dll` plays short sounds (effects, spatial sources, EAX). `SoundStreamer.dll` streams music and voice-over (WAV and MP3 through ACM).
 
-This page is meant for anyone who changes the audio code or connects the sound subsystems of the client. The sources are in `src/Engine/SoundManager/` and `src/Engine/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
+The sources are in `src/Engine/SoundManager/` and `src/Engine/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
 
 The original uses neither Miles nor `mss32`, and it has no separate wrapper over `dsound.dll`. Both DLLs create `CLSID_DirectSound` through `CoCreateInstance`. The video intro (`movie.dll`, DirectShow) is not part of this stack.
 

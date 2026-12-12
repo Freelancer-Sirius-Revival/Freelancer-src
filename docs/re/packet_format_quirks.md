@@ -2,7 +2,7 @@
 
 The decomp stays compatible with retail servers and clients. Both ends of a connection must agree on the bytes, so every asymmetry of the retail wire format is reproduced. Do not fix them. A fix on one side alone puts bytes on the wire, or reads bytes from it, that the other end does not expect. What a receiver does with a malformed packet is a separate matter. It can be made safer without changing the format.
 
-This page lists the quirks that the decomp reproduces. It is not a list of deviations, because the decomp does exactly what retail does. The packet model is in [rpclocal.md](rpclocal.md). The end of the page explains how a source comment refers to a quirk.
+The decomp preserves these packet quirks for retail compatibility. The packet model is in [rpclocal.md](rpclocal.md).
 
 Conventions:
 
@@ -141,6 +141,6 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 - **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
 - **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`).
 
-## How source comments refer to this page
+## Source comment references
 
 A comment next to code that reproduces one of these quirks states what retail does at the address and that the decomp matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Each quirk is listed in the section of its channel and packet type.

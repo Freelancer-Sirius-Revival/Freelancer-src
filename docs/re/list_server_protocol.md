@@ -1,4 +1,4 @@
-# The list server protocol
+# List server protocol
 
 This page specifies what the list server library `gundll.dll` puts on the wire and what it accepts, so that a list server can be written from it. The library is described in [gundll.md](gundll.md). The original library and the rebuilt one behave the same on the wire; everything below holds for both.
 
@@ -56,7 +56,7 @@ The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailed
 
 The game never sends the other browsing requests `ViewList` (`0x7102`), `HdrRow` (`0x7103`) or `RowPg` (`0x7105`), nor any account, friends or chat request.
 
-## The handshake
+## Handshake
 
 After DirectPlay reports the connect complete, the client and the server exchange four messages. The status the game sees is 1 (connecting) until the client has received ConInfoRes.
 
@@ -152,7 +152,7 @@ The dedicated server, once it is connected, calls `CreateSession(server name)` a
 - **Answer.** `<HostDataRes Cx="0x0" HR="0x0" />`. The client drops it without looking at it; a missing answer has no effect. Answer every HostData (inferred: the original server did).
 - **Lifetime.** The library sends nothing when the connection ends. A list server removes the entry when the registering server's DirectPlay connection ends (inferred). The dedicated server reconnects, and registers again, after every loss of the connection and every 13 hours.
 
-## The server list (Page and PageRes)
+## Server list (Page and PageRes)
 
 The client sends, when it is connected and the player asks for the Internet server list:
 
@@ -191,7 +191,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 - The client acts on `HR` only in ConnectRes and ConInfoRes: below 0 it sets status 4 with that value as the last error and sends nothing more on the connection.
 - The library's own results (`0xC112xxxx`, facility `0x112`) are listed with the original's texts in `src/include/GunDll/Protocol.h`. Those that follow from what a server sends: `0xC1121C00` to `0xC1121C06` (XML syntax, too many attributes, tag mismatch, missing child, nesting, bad entity), `0xC1120007` (a required attribute is missing), `0xC112000C` (a number or binary value that cannot be converted), `0xC112000E` (unknown element), `0xC1120401` (connect failed), `0xC112040C` to `0xC112040F` (the session ended, by reason). A message that fails to parse is dropped; the connection stays.
 
-## What a list server must do so that original and rebuilt clients work with it
+## List server compatibility requirements
 
 1. Host a DirectPlay 8 client/server session over TCP/IP with the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, on the port the clients' `freelancer.ini` names, without a password. Send no connect reply data. The session flags `DPNSESSION_NOENUMS` (no answers to enumeration queries; the library never enumerates) and `DPNSESSION_FAST_SIGNED` work with the original and the rebuilt library on the DirectPlay of current Windows; a signed session needs DirectPlay of DirectX 9 or later on the client.
 2. Send each message as one guaranteed DirectPlay message: one UTF-8 XML element, NUL-terminated, at least two bytes, well under 64 KB. Never send transport records.
@@ -206,7 +206,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 11. Answer requests the game does not send (other browsing requests, account, friends, chat) with their response element and an `HR` below 0, so that another client is not left waiting (inferred).
 12. Do not serialise a received message back to text with the library's own writer when the list server links the library's code: the writer recurses once per sibling element.
 
-## What is inferred
+## Protocol assumptions
 
 These are not read from the client's code; they follow from what the client accepts, or describe the original list server's behaviour as far as it can be concluded.
 

@@ -5,7 +5,7 @@ The decomp is the source code of the **Freelancer** game client, dedicated serve
 What it is for and what it keeps unchanged: [MISSION.md](MISSION.md). How to build, install and
 run it: the [README](../README.md) in the repository root.
 
-## Where to start
+## Documentation by task
 
 | You want to | Read |
 |---|---|

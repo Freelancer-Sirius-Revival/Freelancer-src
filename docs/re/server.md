@@ -7,9 +7,9 @@ In Freelancer the client and the game logic talk through two abstract interfaces
 
 Single player runs the server in the same process. The network game plays the same calls over DirectPlay 8.
 
-This page describes the five modules that make this work and how they are connected. The packet protocol is in [rpclocal.md](rpclocal.md). The page is meant for anyone who works on the single-player campaign, the network mode or the dedicated server.
+The packet protocol is in [rpclocal.md](rpclocal.md).
 
-Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 | Module | Sources | Role |
 |--------|---------|------|
@@ -126,7 +126,7 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 - **Code that the original builds but never calls** is not rebuilt, or is rebuilt as a class only. This covers the "Server Settings" dialog (130), the second `motd.dat` loader and two `CFLServerApp` functions. `CCreateAccountDlg` and `CServerInfoDlg` exist as classes with no constructors in the call graph.
 - **Header split.** `IServer.h` (`IServer`, `IChatServer`, chat hooks) and `IServerImpl.h` (the `IServerImpl` of Server.dll) are separate, so that MFC code does not pull in Freelancer's `CObject` and the DX8 headers. `Pub.h` must not include `IServerImpl.h`, because rpclocal declares its own `IServerImpl`.
 
-## The character save file (`FUN_06d4ccd0`)
+## Character save file (`FUN_06d4ccd0`)
 
 `PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; decomp `src/Game/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
 
@@ -138,6 +138,6 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 ## Known limits
 
 - `IServer` has exactly 92 slots (`+0x000..+0x16c`). The 93rd slot, `PushToServer` (`+0x170`), belongs to each `IServerImpl` and not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in `Pub.h`, `IServerTypes.h` and `IServer.h`.
-- Where a `pub::SpaceObj` or `pub::Player` function differs from the original on purpose, the difference is described in [deviations.md](../deviations.md). Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- Where a `pub::SpaceObj` or `pub::Player` function differs from the original on purpose, the difference is described in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 - All 162 packet types have their payload layout in `src/Network/RPCLocal/PayloadChannel*.cpp` (see [rpclocal.md](rpclocal.md)).
 - The game logic of `IServer` stays in `Server.dll`. Loading `RemoteServer.dll` or the local single-player transport does not replace it.
