@@ -1118,7 +1118,7 @@ def assemble_model(
                     "file": rf,
                     "module": smod,
                     "count": cnt,
-                    "lines": sorted(lset)[:25],
+                    "lines": sorted(lset),
                 }
             )
             if smod != dst_mod and not file_is_tp(rf):

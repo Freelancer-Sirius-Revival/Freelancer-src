@@ -34,13 +34,14 @@ Optional `serve` flags:
 
 ## Reading in the explorer
 
-- **Back, Forward and reload** return to the place on the page where it was left; a link followed opens its page at the top (or at the line or section it names).
-- **Guides** show their contents list beside the text from 1200 px window width (1560 px for a guide with a frame dissection); narrower windows show it folded under the summary. The current section is marked while reading.
-- **Diagrams** fit the available space by default. Use **+** and **?** to zoom, **Actual size** for 100%, and **Fit** to restore automatic sizing. Drag with the middle mouse button to pan.
-- **Pictures** open enlarged on a click: fitted to the window, at actual size with a click on the picture or `Z` (drag to pan), `←` and `→` to the previous and next picture of the guide, `Esc` to close.
-- **Clips** load when they come near the screen and play while they are in view; a clip the reader paused stays paused.
-- **Search** lists a result whose full name is the query first (the class `CShip` before its constructor), then exact short names, then prefixes; the matched part of each name is marked. `/` focuses the search field.
-- The generator records the pixel size of every guide picture and clip (PNG, JPEG, GIF, WebP, MP4 headers, `generator/media_size.py`), so pages keep their layout while media loads.
+- **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
+- **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
+- **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
+- **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.
+- **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
+- **Search** opens with `/`. Results prioritize exact full names, then short names and prefixes.
+- **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
+- **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 
 ## Validating architecture guides (fast check)
 

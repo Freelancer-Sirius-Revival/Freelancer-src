@@ -1234,7 +1234,7 @@ struct CEEngine
                 "directIncludes": [],
                 "decls": [cls, _method_decl(usr, f"{hdr}:9:10", False, f"{hdr}:5:7")],
                 "usrsig": [["c:@S@IServerImpl", [f"{hdr}:5:7"]], [usr, [f"{hdr}:9:10"]]],
-                "refs": [[usr, [f"{hdr}:9:10"], [f"{caller_cpp}:30:5"]]],
+                "refs": [[usr, [f"{hdr}:9:10"], [f"{caller_cpp}:{n}:5" for n in range(30, 60)]]],
                 "usrinfo": [],
                 "bases": [],
             }
@@ -1253,6 +1253,7 @@ struct CEEngine
                 ["RemoteServer::IServerImpl::FireWeapon", "rpclocal::IServerImpl::FireWeapon"],
             )
             self.assertEqual([u["file"] for u in remote["usedBy"]], [caller_cpp])
+            self.assertEqual(remote["usedBy"][0]["lines"], list(range(30, 60)))
             self.assertEqual(local["usedBy"], [])
 
     def test_static_include_resolution_for_guarded_headers(self):
