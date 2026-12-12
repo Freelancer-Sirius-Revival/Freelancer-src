@@ -694,6 +694,70 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     return true;
 }
 
+// m_WaypointRecord: the nav waypoint -- the player's first waypoint, when it lies in the current
+// system. A waypoint on an object takes that object's position and radius.
+void CHUDTargetableObjects::UpdateNavWaypointRecord()
+{
+    m_WaypointRecord.OnScreen = 0;
+    m_WaypointRecord.Valid = 0;
+    m_WaypointRecord.ObjectID = 0;
+    if (GetPlayerWaypointCount() <= 0)
+        return;
+    PlayerWaypointRecord const* const waypoint = GetPlayerWaypoint(0);
+    if (waypoint == nullptr || waypoint->SystemID != GetPlayerStarSystemID())
+        return;
+
+    Vector pos = waypoint->Pos;
+    float radius = 40.0f;
+    if (waypoint->ObjectID != 0)
+    {
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(waypoint->ObjectID, 0);
+        if (gameobj != nullptr)
+        {
+            m_WaypointRecord.ObjectID = waypoint->ObjectID;
+            CObject const* const object = CObjectOfGameobj(gameobj);
+            radius = object->GetRadius();
+            pos = object->GetPosition();
+        }
+    }
+    m_WaypointRecord.World = pos;
+    m_WaypointRecord.Valid = 1;
+    m_WaypointRecord.OnScreen =
+        ProjectContact(&pos, radius, &m_WaypointRecord.Screen, &m_WaypointRecord.ScreenRadius,
+                       &m_WaypointRecord.Distance) ? 1 : 0;
+    // Only an ordered < 30.0f is raised; NaN stays.
+    if (m_WaypointRecord.ScreenRadius < 30.0f)
+        m_WaypointRecord.ScreenRadius = 30.0f;
+}
+
+// m_BestPathRecord: the best-path waypoint -- the first waypoint of the first route, when it
+// resolves to a position in the current system.
+void CHUDTargetableObjects::UpdateBestPathRecord()
+{
+    m_BestPathRecord.OnScreen = 0;
+    m_BestPathRecord.Valid = 0;
+    m_BestPathRecord.ObjectID = 0;
+    if (BestPathGetWaypointCount() <= 0)
+        return;
+    BestPathWaypoint* const waypoint = BestPathGetWaypoint(0);
+    if (waypoint == nullptr)
+        return;
+
+    Vector pos;
+    unsigned system = 0;
+    if (!waypoint->ResolvePosition(&pos, &system) || system != GetPlayerStarSystemID())
+        return;
+    m_BestPathRecord.World = pos;
+    m_BestPathRecord.Valid = 1;
+    IObjRW* const object = waypoint->ResolveObject();
+    m_BestPathRecord.ObjectID = (object != nullptr) ? object->GetID() : 0;
+    m_BestPathRecord.OnScreen =
+        ProjectContact(&pos, 40.0f, &m_BestPathRecord.Screen, &m_BestPathRecord.ScreenRadius,
+                       &m_BestPathRecord.Distance) ? 1 : 0;
+    if (m_BestPathRecord.ScreenRadius < 30.0f)
+        m_BestPathRecord.ScreenRadius = 30.0f;
+}
+
 // Retail: 0x004ed180
 void CHUDTargetableObjects::RebuildContacts()
 {
@@ -708,66 +772,8 @@ void CHUDTargetableObjects::RebuildContacts()
                                   ? ObjectCast<CShip>(CObjectOfObjRW(player), CObject::CLASS_SHIP)
                                   : nullptr;
 
-    // The nav waypoint -- the player's first waypoint, when it lies in the current system. A waypoint on an object takes that object's position and radius.
-    m_WaypointRecord.OnScreen = 0;
-    m_WaypointRecord.Valid = 0;
-    m_WaypointRecord.ObjectID = 0;
-    if (GetPlayerWaypointCount() > 0)
-    {
-        PlayerWaypointRecord const* const waypoint = GetPlayerWaypoint(0);
-        if (waypoint != nullptr && waypoint->SystemID == GetPlayerStarSystemID())
-        {
-            Vector pos = waypoint->Pos;
-            float radius = 40.0f;
-            if (waypoint->ObjectID != 0)
-            {
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(waypoint->ObjectID, 0);
-                if (gameobj != nullptr)
-                {
-                    m_WaypointRecord.ObjectID = waypoint->ObjectID;
-                    CObject const* const object = CObjectOfGameobj(gameobj);
-                    radius = object->GetRadius();
-                    pos = object->GetPosition();
-                }
-            }
-            m_WaypointRecord.World = pos;
-            m_WaypointRecord.Valid = 1;
-            m_WaypointRecord.OnScreen =
-                ProjectContact(&pos, radius, &m_WaypointRecord.Screen, &m_WaypointRecord.ScreenRadius,
-                               &m_WaypointRecord.Distance) ? 1 : 0;
-            // Only an ordered < 30.0f is raised; NaN stays.
-            if (m_WaypointRecord.ScreenRadius < 30.0f)
-                m_WaypointRecord.ScreenRadius = 30.0f;
-        }
-    }
-
-    // The best-path waypoint -- the first waypoint of the first route,
-    // when it resolves to a position in the current system.
-    m_BestPathRecord.OnScreen = 0;
-    m_BestPathRecord.Valid = 0;
-    m_BestPathRecord.ObjectID = 0;
-    if (BestPathGetWaypointCount() > 0)
-    {
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(0);
-        if (waypoint != nullptr)
-        {
-            Vector pos;
-            unsigned system = 0;
-            if (waypoint->ResolvePosition(&pos, &system) &&
-                system == GetPlayerStarSystemID())
-            {
-                m_BestPathRecord.World = pos;
-                m_BestPathRecord.Valid = 1;
-                IObjRW* const object = waypoint->ResolveObject();
-                m_BestPathRecord.ObjectID = (object != nullptr) ? object->GetID() : 0;
-                m_BestPathRecord.OnScreen =
-                    ProjectContact(&pos, 40.0f, &m_BestPathRecord.Screen,
-                                   &m_BestPathRecord.ScreenRadius, &m_BestPathRecord.Distance) ? 1 : 0;
-                if (m_BestPathRecord.ScreenRadius < 30.0f)
-                    m_BestPathRecord.ScreenRadius = 30.0f;
-            }
-        }
-    }
+    UpdateNavWaypointRecord();
+    UpdateBestPathRecord();
 
     IObjRW* hotObject = nullptr;
     float hotDistance = 0.0f;
@@ -1775,6 +1781,52 @@ void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
     DrawBracketLine(left, top, lineColor, edgeColor);
 }
 
+// The name label of player ship ship at point, from a cache keyed by the ship's id. A new
+// entry gets "<faction short name> <pilot name>" in the PlayerName font at 0.171.
+void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const& point)
+{
+    unsigned const key = ship->GetID();
+    std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);
+    if (it == m_NameLabels.end())
+    {
+        // The node's FontString is constructed in place, then the key is looked up again.
+        m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
+                           std::forward_as_tuple());
+        it = m_NameLabels.find(key);
+        FontString* const label = &it->second.Text;
+
+        // The faction short name of the ship's vibe, unless the affiliation query fails or
+        // the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2; a lone space is dropped, anything else is
+        // followed by " - ".
+        unsigned shortNameIDs = 0;
+        int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
+        unsigned affiliation = 0;
+        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
+            shortNameIDs = Reputation::GetShortName(affiliation);
+        wchar_t text[0x100];
+        text[0] = 0;
+        if (shortNameIDs != 0 && shortNameIDs != 0xffffffff && shortNameIDs != IDS_SHORT_NAME_BLANK &&
+            shortNameIDs != IDS_SHORT_NAME_BLANK_2)
+        {
+            wchar_t faction[0x80];
+            if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
+                faction[0] = 0;
+            if (wcslen(faction) > 1 || faction[0] != L' ')
+            {
+                wcscat(text, faction);
+                wcscat(text, L" - ");
+            }
+        }
+        wcscat(text, ship->GetPilotName());
+
+        label->SetFont(m_PlayerNameFont);
+        label->SetScale(0.171f, -1.0f);
+        label->SetText(text);
+    }
+
+    DrawReticleLabel(m_ReticleRangeText, &it->second.Text, point);
+}
+
 // Retail: 0x004ee260
 void CHUDTargetableObjects::DrawTargetReticle()
 {
@@ -1911,48 +1963,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         CShip const* const ship = static_cast<CShip const*>(object);
 
-        // The label cache, keyed by the ship's id. A new entry gets "<faction short name> <pilot
-        // name>" in the PlayerName font at 0.171.
-        unsigned const key = ship->GetID();
-        std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);
-        if (it == m_NameLabels.end())
-        {
-            // The node's FontString is constructed in place, then the key is looked up again.
-            m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
-                               std::forward_as_tuple());
-            it = m_NameLabels.find(key);
-            FontString* const label = &it->second.Text;
-
-            // The faction short name of the ship's vibe, unless the affiliation query fails or
-            // the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2; a lone space is dropped, anything else is
-            // followed by " - ".
-            unsigned shortNameIDs = 0;
-            int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
-            unsigned affiliation = 0;
-            if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
-                shortNameIDs = Reputation::GetShortName(affiliation);
-            wchar_t text[0x100];
-            text[0] = 0;
-            if (shortNameIDs != 0 && shortNameIDs != 0xffffffff && shortNameIDs != IDS_SHORT_NAME_BLANK &&
-                shortNameIDs != IDS_SHORT_NAME_BLANK_2)
-            {
-                wchar_t faction[0x80];
-                if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
-                    faction[0] = 0;
-                if (wcslen(faction) > 1 || faction[0] != L' ')
-                {
-                    wcscat(text, faction);
-                    wcscat(text, L" - ");
-                }
-            }
-            wcscat(text, ship->GetPilotName());
-
-            label->SetFont(m_PlayerNameFont);
-            label->SetScale(0.171f, -1.0f);
-            label->SetText(text);
-        }
-
-        DrawReticleLabel(m_ReticleRangeText, &it->second.Text, point);
+        DrawPlayerNameLabel(ship, point);
     }
 
     // The target is drawn here unless the scan already drew it (seen and not a waypoint).
@@ -2198,6 +2209,27 @@ void CHUDTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float radius
     m_ReticleRangeText->Draw();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Whether a target shows a health bar: a CSimple unless it is a solar with a
+    // non-destructible archetype, a moon or a planet.
+    bool ShowsHealthBar(CObject const* barObject)
+    {
+        if (barObject == nullptr || !IsObjectClass(barObject, CObject::CLASS_SIMPLE))
+            return false;
+        unsigned const classValue = (unsigned)barObject->ObjectClass;
+        bool indestructible = false;
+        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
+            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
+        {
+            indestructible = true;
+        }
+        return !indestructible &&
+               (static_cast<CSimple const*>(barObject)->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0;
+    }
+} // namespace
+
 // Retail: 0x004ef030
 void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record)
 {
@@ -2348,22 +2380,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, colorRGBA, 0.04f, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
     }
 
-    // The health bar for a CSimple unless it is a solar with a non-destructible archetype, a
-    // moon or a planet.
-    CObject const* const barObject = object->Cobject();
-    bool healthBar = false;
-    if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
-    {
-        unsigned const classValue = (unsigned)barObject->ObjectClass;
-        bool indestructible = false;
-        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
-            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
-        {
-            indestructible = true;
-        }
-        if (!indestructible && (static_cast<CSimple const*>(barObject)->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0)
-            healthBar = true;
-    }
+    bool const healthBar = ShowsHealthBar(object->Cobject());
 
     // Relative health, and for a CEqObj the shield (HUDSampleShieldHitPoints) with its fraction only above a
     // positive maximum (ordered).

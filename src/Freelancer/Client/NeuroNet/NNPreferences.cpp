@@ -332,8 +332,7 @@ void CNNPreferences::Update()
             double angle = m_FlipAngle;
             if (m_FlipHalf != 0)
                 angle += 180.0;
-            Vector angles;
-            angles = {(float)angle, 0.0f, 0.0f};
+            Vector angles = {(float)angle, 0.0f, 0.0f};
             Matrix rotation = RotateMatrix(angles);
             DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance,
                                                   &rotation);
@@ -1996,42 +1995,30 @@ CWinControl* CNNPreferences::ToggleTextSlot(int row)
     return m_OptToggle[14 + row];
 }
 
+// Every row of options with a default (DefaultValue != -1) gets it: sliders through
+// SetSliderOption, toggles through SetToggleOption, both with row -1. The size is re-read every
+// pass.
+void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options)
+{
+    for (unsigned index = 0; index < options.size(); ++index)
+    {
+        PrefOption const entry = options[index];
+        if (entry.DefaultValue == -1)
+            continue;
+        if (entry.Slider != 0)
+            SetSliderOption(entry.ID, entry.DefaultValue, -1);
+        else
+            SetToggleOption(entry.ID, entry.DefaultValue, -1);
+    }
+}
+
 // Retail: 0x004b0370
 void CNNPreferences::ApplyPercent(int percent)
 {
-    // Every row with a default (DefaultValue != -1) of the three sections, in the order
-    // interface, audio, video, gets it -- sliders through SetSliderOption, toggles through
-    // SetToggleOption, both with row -1. The size is re-read every pass.
-    for (unsigned index = 0; index < m_InterfaceOptions.size(); ++index)
-    {
-        PrefOption const entry = m_InterfaceOptions[index];
-        if (entry.DefaultValue == -1)
-            continue;
-        if (entry.Slider != 0)
-            SetSliderOption(entry.ID, entry.DefaultValue, -1);
-        else
-            SetToggleOption(entry.ID, entry.DefaultValue, -1);
-    }
-    for (unsigned index = 0; index < m_AudioOptions.size(); ++index)
-    {
-        PrefOption const entry = m_AudioOptions[index];
-        if (entry.DefaultValue == -1)
-            continue;
-        if (entry.Slider != 0)
-            SetSliderOption(entry.ID, entry.DefaultValue, -1);
-        else
-            SetToggleOption(entry.ID, entry.DefaultValue, -1);
-    }
-    for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
-    {
-        PrefOption const entry = m_VideoOptions[index];
-        if (entry.DefaultValue == -1)
-            continue;
-        if (entry.Slider != 0)
-            SetSliderOption(entry.ID, entry.DefaultValue, -1);
-        else
-            SetToggleOption(entry.ID, entry.DefaultValue, -1);
-    }
+    // The defaults of the three sections, in the order interface, audio, video.
+    ApplyDefaults(m_InterfaceOptions);
+    ApplyDefaults(m_AudioOptions);
+    ApplyDefaults(m_VideoOptions);
 
     // No null tests on the two perf options below.
     if (percent == -1)
@@ -2596,6 +2583,134 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     m_OptScroll[index]->SetActiveField(!greyed);
 }
 
+// The video mode cycle, its boxes and its text moved to row index and set to the current
+// display mode.
+void CNNPreferences::MoveVideoModeCycleToRow(int index)
+{
+    float const y = (float)((double)(-index) * (double)0.035f);
+    SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
+    float const y2 = y + y;
+    SetPosition3(m_VideoBox, 0.0f, y2, 0.0f);
+    SetPosition3(m_VideoBox2, 0.0f, y2, 0.0f);
+    SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
+    m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
+
+    // The current display mode's entry (the last match wins). The original matches the
+    // width and the colour depth; the decomp matches the height too.
+    wchar_t modeText[0x40];
+    bool found = false;
+    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
+    {
+        if (m_ModeAvail[mode] == 0)
+            continue;
+        if (g_Display.Width != m_Modes[mode].Width || g_Display.Height != m_Modes[mode].Height ||
+            g_Display.ColorBpp != m_Modes[mode].Bpp)
+            continue;
+        m_CurWidth = m_Modes[mode].Width;
+        m_CurHeight = m_Modes[mode].Height;
+        m_SelWidth = m_Modes[mode].Width;
+        m_SelHeight = m_Modes[mode].Height;
+        m_SelColor32 = (unsigned char)(m_Modes[mode].Bpp == 32);
+        swprintf(modeText, 0x40, L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height);
+        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
+        found = true;
+    }
+    if (!found)
+    {
+        // None: the display's own size, cycle at 0.
+        m_CurWidth = g_Display.Width;
+        m_CurHeight = g_Display.Height;
+        m_SelWidth = g_Display.Width;
+        m_SelHeight = g_Display.Height;
+        m_SelColor32 = (unsigned char)(g_Display.ColorBpp == 32);
+        swprintf(modeText, 0x40, L"%d x %d", g_Display.Width, g_Display.Height);
+        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
+    }
+    if (m_BigVram != 0)
+    {
+        // The original formats the buffer into itself; here it is copied first.
+        wchar_t size[0x40];
+        wcscpy(size, modeText);
+        swprintf(modeText, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
+    }
+    m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
+    m_VideoModeCycle->ShowAndActivate();
+    m_VideoBox->ShowAndActivate();
+    m_VideoBox2->ShowAndActivate();
+    m_VideoModeText->ShowAndActivate();
+}
+
+// The "apply" button of row index, live while a different mode is selected.
+void CNNPreferences::ShowApplyResolutionButton(int index)
+{
+    wchar_t text[0x40];
+    m_SmallButton[index]->ShowAndActivate();
+    m_SmallButtonText[index]->ShowAndActivate();
+    GetIDsStringWWithRawFallback(IDS_APPLY, text, 0x40);
+    m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
+    {
+        m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
+        m_SmallButton[index]->SetUseColour(1);
+        m_SmallButton[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
+    }
+    else
+    {
+        m_SmallButtonText[index]->SetTextColour(g_NNPaletteCyan);
+        m_SmallButton[index]->SetUseColour(0);
+        m_SmallButton[index]->SetButtonState(WIRE_BUTTON_ENABLED);
+    }
+}
+
+// Difficulty 0..3 from DIFFICULTY_SCALE * 2 in row index (the option is not null-tested
+// here).
+void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
+{
+    float const applied = option->Applied;
+    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 3);
+    int const level = (int)((double)applied + (double)applied);
+    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
+    m_OptScroll[index]->ShowAndActivate();
+    // The four names from IDS_DIFFICULTY_GOD_MODE. The original leaves the buffer as it
+    // was for any other level; here it is blanked.
+    wchar_t levelText[0x40];
+    levelText[0] = 0;
+    if ((unsigned)level <= 3)
+        GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)level, levelText, 0x40);
+    m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(levelText), 0);
+    m_SmallText[index]->ShowAndActivate();
+}
+
+// Row index as the voice count slider: max_submitted_sounds, sound_elements_min to
+// sound_elements_max.
+void CNNPreferences::ShowSoundElementsRow(int index)
+{
+    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,
+                                    (uintptr_t)s_SoundElementsMax);
+    float const count = (float)GetMaxSubmittedSounds();
+    m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(int)count, 0);
+    m_OptScroll[index]->ShowAndActivate();
+    wchar_t countText[0x40];
+    swprintf(countText, 0x40, L"%1.0f", (double)count);
+    m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
+    m_SmallText[index]->ShowAndActivate();
+}
+
+// Row index as the graphics preset row, with a longer slider and a larger caption.
+void CNNPreferences::ShowDetailPresetRow(int index)
+{
+    m_OptScroll[index]->SetSize(0.353f, 0.018f);
+    SetPosition3(m_OptScroll[index], -0.11f, 0.0f, 0.0f);
+    if (m_ApplyingPreset == 0)
+    {
+        PerfOption* const general = FindPerfOption("general_graphics");
+        m_OptScroll[index]->SetProperty(0x38, (uintptr_t)(int)((double)general->Applied * 100.0), 0);
+    }
+    m_OptScroll[index]->ShowAndActivate();
+    m_OptText[index]->SetWidth(0.185f);
+    m_OptText[index]->SetFontByName("PageHeader");
+}
+
 // Retail: 0x004b0920
 void CNNPreferences::RefreshRows(int id)
 {
@@ -2719,133 +2834,22 @@ void CNNPreferences::RefreshRows(int id)
             break;
         }
         case IDS_RESOLUTION:
-        {
-            // The video mode cycle moves to this row.
-            float const y = (float)((double)(-index) * (double)0.035f);
-            SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
-            float const y2 = y + y;
-            SetPosition3(m_VideoBox, 0.0f, y2, 0.0f);
-            SetPosition3(m_VideoBox2, 0.0f, y2, 0.0f);
-            SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
-            m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_ModeCount - 1));
-
-            // The current display mode's entry (the last match wins). The original matches the
-            // width and the colour depth; the decomp matches the height too.
-            wchar_t modeText[0x40];
-            bool found = false;
-            for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
-            {
-                if (m_ModeAvail[mode] == 0)
-                    continue;
-                if (g_Display.Width != m_Modes[mode].Width || g_Display.Height != m_Modes[mode].Height ||
-                    g_Display.ColorBpp != m_Modes[mode].Bpp)
-                    continue;
-                m_CurWidth = m_Modes[mode].Width;
-                m_CurHeight = m_Modes[mode].Height;
-                m_SelWidth = m_Modes[mode].Width;
-                m_SelHeight = m_Modes[mode].Height;
-                m_SelColor32 = (unsigned char)(m_Modes[mode].Bpp == 32);
-                swprintf(modeText, 0x40, L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height);
-                m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
-                found = true;
-            }
-            if (!found)
-            {
-                // None: the display's own size, cycle at 0.
-                m_CurWidth = g_Display.Width;
-                m_CurHeight = g_Display.Height;
-                m_SelWidth = g_Display.Width;
-                m_SelHeight = g_Display.Height;
-                m_SelColor32 = (unsigned char)(g_Display.ColorBpp == 32);
-                swprintf(modeText, 0x40, L"%d x %d", g_Display.Width, g_Display.Height);
-                m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
-            }
-            if (m_BigVram != 0)
-            {
-                // The original formats the buffer into itself; here it is copied first.
-                wchar_t size[0x40];
-                wcscpy(size, modeText);
-                swprintf(modeText, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
-            }
-            m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
-            m_VideoModeCycle->ShowAndActivate();
-            m_VideoBox->ShowAndActivate();
-            m_VideoBox2->ShowAndActivate();
-            m_VideoModeText->ShowAndActivate();
+            MoveVideoModeCycleToRow(index);
             break;
-        }
         case IDS_APPLY_RESOLUTION_CHANGE:
-        {
-            // The "apply" button, live while a different mode is selected.
-            m_SmallButton[index]->ShowAndActivate();
-            m_SmallButtonText[index]->ShowAndActivate();
-            GetIDsStringWWithRawFallback(IDS_APPLY, text, 0x40);
-            m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-            if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
-            {
-                m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
-                m_SmallButton[index]->SetUseColour(1);
-                m_SmallButton[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
-            }
-            else
-            {
-                m_SmallButtonText[index]->SetTextColour(g_NNPaletteCyan);
-                m_SmallButton[index]->SetUseColour(0);
-                m_SmallButton[index]->SetButtonState(WIRE_BUTTON_ENABLED);
-            }
+            ShowApplyResolutionButton(index);
             break;
-        }
         case IDS_DIFFICULTY:
-        {
-            // Difficulty 0..3 from DIFFICULTY_SCALE * 2 (the option is not null-tested here).
-            float const applied = option->Applied;
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 3);
-            int const level = (int)((double)applied + (double)applied);
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
-            m_OptScroll[index]->ShowAndActivate();
-            // The four names from IDS_DIFFICULTY_GOD_MODE. The original leaves the buffer as it
-            // was for any other level; here it is blanked.
-            wchar_t levelText[0x40];
-            levelText[0] = 0;
-            if ((unsigned)level <= 3)
-                GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)level, levelText,
-                                             0x40);
-            m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(levelText), 0);
-            m_SmallText[index]->ShowAndActivate();
+            ShowDifficultyRow(index, option);
             break;
-        }
         case IDS_TOTAL_SOUND_ELEMENTS:
-        {
-            // max_submitted_sounds, sound_elements_min to sound_elements_max.
             if (option == nullptr)
                 break;
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, (uintptr_t)s_SoundElementsMin,
-                                            (uintptr_t)s_SoundElementsMax);
-            float const count = (float)GetMaxSubmittedSounds();
-            m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(int)count, 0);
-            m_OptScroll[index]->ShowAndActivate();
-            wchar_t countText[0x40];
-            swprintf(countText, 0x40, L"%1.0f", (double)count);
-            m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
-            m_SmallText[index]->ShowAndActivate();
+            ShowSoundElementsRow(index);
             break;
-        }
         case IDS_DETAIL:
-        {
-            // The graphics preset row gets a longer slider and a larger caption.
-            m_OptScroll[index]->SetSize(0.353f, 0.018f);
-            SetPosition3(m_OptScroll[index], -0.11f, 0.0f, 0.0f);
-            if (m_ApplyingPreset == 0)
-            {
-                PerfOption* const general = FindPerfOption("general_graphics");
-                m_OptScroll[index]->SetProperty(
-                    0x38, (uintptr_t)(int)((double)general->Applied * 100.0), 0);
-            }
-            m_OptScroll[index]->ShowAndActivate();
-            m_OptText[index]->SetWidth(0.185f);
-            m_OptText[index]->SetFontByName("PageHeader");
+            ShowDetailPresetRow(index);
             break;
-        }
         default:
         {
             // A row without a perf option shows its caption only.

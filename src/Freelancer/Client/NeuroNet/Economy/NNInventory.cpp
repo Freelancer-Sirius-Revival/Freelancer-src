@@ -1029,6 +1029,209 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
     return price;
 }
 
+// One of the five item rows at base: row counts from 0, the control names from 1. priceX is
+// the price column's x.
+void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
+{
+    char name[0x100];
+    int const number = row + 1;
+
+    // The product is exact in double; x87 subtracts the double 0.131 from it before the
+    // float stores.
+    sprintf(name, "ItemButton%d", number);
+    double const rowOffset = (double)row * (double)(-0.068f);
+    float const rowY = (float)rowOffset;
+    float const buttonY = (float)(rowOffset - 0.131);
+    {
+        Vector const buttonPosition = {base[0] + 0.067f, base[1] + buttonY,
+                                       base[2] + 0.0f};
+        Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
+        CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
+                                &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    sprintf(name, "ItemView0%d", number);
+    {
+        Vector const viewPosition = {base[0] + 0.248f, base[1] + buttonY,
+                                     base[2] + 0.0f};
+        Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
+        CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
+                                &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    // A static mesh placeholder.
+    sprintf(name, "ItemMesh%d", number);
+    double const meshOffset = (double)rowY - (double)0.131f;
+    float const meshRowY = (float)meshOffset;
+    {
+        Vector const meshPosition = {base[0] + 0.066999994f,                
+                                     (float)((double)base[1] +
+                                                          meshOffset),
+                                     base[2]};
+        Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
+        Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+            STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+            name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
+            &meshHalfExtents, &meshVector338, 0x50);
+    }
+
+    sprintf(name, "ItemName0%d", number);
+    {
+        Vector const namePosition = {
+            base[0] + 0.256f,                
+            (float)((double)rowY - (double)0.118f +
+                               (double)base[1]),                
+            base[2]};
+        CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
+                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+
+    // The row y computed here is reused for the "good deal" marker.
+    sprintf(name, "ItemQuantity0%d", number);
+    double const quantityOffset = (double)rowY - (double)0.148f;
+    float const quantityRowY = (float)quantityOffset;
+    {
+        Vector const quantityPosition = {
+            base[0] + 0.171f,                
+            (float)(quantityOffset + (double)base[1]), base[2]};
+        CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
+                          NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
+    }
+
+    // Mount / unmount toggle.
+    sprintf(name, "EquipToggle%d", number);
+    {
+        Vector const togglePosition = {
+            base[0] + 0.047000002f,                
+            (float)((double)rowY - (double)0.11f +
+                               (double)base[1]),                
+            base[2] + 0.001f};
+        Vector const toggleHalfExtents = {0.012f, 0.012f, 0.0f};
+        CreateToggleButtonControl(
+            BUTTON_FLAGS_NONE, name, "Interface\\neuronet\\inventory\\unmount.3db",
+            "Interface\\neuronet\\inventory\\mount.3db", nullptr, nullptr, &togglePosition,
+            nullptr, &toggleHalfExtents, IDS_TIP_ITEM_IS_UNMOUNTED, IDS_TIP_ITEM_IS_MOUNTED);
+    }
+
+    // A horizontal cargo bar with an empty mesh path and the same colour for both states.
+    sprintf(name, "ItemDamage%d", number);
+    {
+        Vector const damagePosition = {
+            base[0] + 0.066999994f,                
+            (float)((double)rowY - (double)0.158f +
+                               (double)base[1]),                
+            base[2] + 0.001f};
+        Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
+        CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents,
+                              WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen,
+                              g_NNPaletteGreen);
+    }
+
+    sprintf(name, "ItemPrice0%d", number);
+    {
+        Vector const pricePosition = {
+            priceX + base[0],
+            (float)((double)rowY - (double)0.152f +
+                               (double)base[1]),                
+            base[2]};
+        CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
+                          IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
+                          TEXT_ANCHOR_CENTER);
+    }
+
+    if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY)
+    {
+        sprintf(name, "ItemGoodDeal0%d", number);
+        Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
+                                     base[2] + 0.001f};
+        Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
+        Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
+        CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
+                            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
+                            &dealPosition, nullptr, &dealHalfExtents, &dealVector338);
+    }
+
+    sprintf(name, "CargoMissionText%d", number);
+    {
+        Vector const missionPosition = {base[0] + 0.183f,                
+                                        meshRowY + base[1], base[2]};
+        m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
+                                                    0.17f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_END,
+                                                    NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+}
+
+// The jettison button and the jettison quantity panel (m_QuantityControl), hidden.
+void CNNInventory::CreateJettisonControls(float const base[3])
+{
+    // The result is not kept here.
+    {
+        Vector const jettisonPosition = {base[0] + 0.42f, base[1] - 0.076f, base[2]};
+        Vector const jettisonHalfExtents = {0.014f, 0.014f, 0.0f};
+        CreateButtonControl(BUTTON_FLAG_ACTION, "JettisonButton",
+                            "Interface\\NeuroNet\\Inventory\\INV_dump.3db", nullptr,
+                            "ui_item_select", nullptr, &jettisonPosition, nullptr,
+                            &jettisonHalfExtents, IDS_TIP_JETTISON_CARGO, NO_TOOL_TIP, NO_COMMAND);
+    }
+
+    // The jettison quantity panel, m_QuantityControl.
+    {
+        Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
+        m_QuantityControl[0] = CreateTextControl(
+            "Inv_Jettison_Title", "SubHeader", &titlePosition, nullptr, 0.26f, 0.016f, 1.4f,
+            IDS_JETTISON_HOW_MANY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+    {
+        Vector const sliderPosition = {base[0] + 0.494f, base[1] - 0.182f, base[2]};
+        CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
+                                                 0.019f, 0, 5, 1, WIN_HORIZONTAL);
+        m_QuantityControl[1] = slider;
+        slider->SetStepMode(true);   // no null test
+        slider->SetPageField(1.0f);
+    }
+    {
+        Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
+        m_QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &textPosition,
+                                                 nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY,
+                                                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+    {
+        Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
+        m_QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &editPosition,
+                                                 nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
+                                                 FONT_ALIGN_START, NO_TOOL_TIP);
+        m_QuantityControl[3]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+        m_QuantityControl[3]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
+    }
+    Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
+    {
+        Vector const cancelPosition = {base[0] + 0.621f, base[1] - 0.319f, base[2]};
+        m_QuantityControl[4] = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "JettisonCancelButton", "ui_item_select", &cancelPosition,
+            &jettisonButtonHalfExtents, IDS_TIP_DONT_JETTISON_THIS_ITEM, NO_COMMAND,
+            WIRE_EDGE_DEFAULT);
+        Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
+        m_QuantityControl[5] = CreateTextControl(
+            "JettisonCancelText", "ButtonText", &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
+            IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
+        m_QuantityControl[6] = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "JettisonAcceptButton", "ui_item_select", &acceptPosition,
+            &jettisonButtonHalfExtents, IDS_TIP_JETTISON_THIS_ITEM, NO_COMMAND, WIRE_EDGE_DEFAULT);
+        Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
+        m_QuantityControl[7] = CreateTextControl(
+            "JettisonAcceptText", "ButtonText", &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
+            IDS_JETTISON, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    m_JettisonQuantity = 1;
+    m_JettisonMaxQuantity = 100;
+    ShowQuantityControls(false);
+}
+
 // Retail: 0x00478100
 void CNNInventory::CreateControls()
 {
@@ -1112,138 +1315,9 @@ void CNNInventory::CreateControls()
 
     float const priceX = priceColumn + 0.293f;
 
-    // The five item rows. Names count from 1, the row offset from 0.
-    char name[0x100];
+    // The five item rows.
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-    {
-        int const number = row + 1;
-
-        // The product is exact in double; x87 subtracts the double 0.131 from it before the
-        // float stores.
-        sprintf(name, "ItemButton%d", number);
-        double const rowOffset = (double)row * (double)(-0.068f);
-        float const rowY = (float)rowOffset;
-        float const buttonY = (float)(rowOffset - 0.131);
-        {
-            Vector const buttonPosition = {base[0] + 0.067f, base[1] + buttonY,
-                                           base[2] + 0.0f};
-            Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
-            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
-                                    &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        sprintf(name, "ItemView0%d", number);
-        {
-            Vector const viewPosition = {base[0] + 0.248f, base[1] + buttonY,
-                                         base[2] + 0.0f};
-            Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
-            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
-                                    &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        // A static mesh placeholder.
-        sprintf(name, "ItemMesh%d", number);
-        double const meshOffset = (double)rowY - (double)0.131f;
-        float const meshRowY = (float)meshOffset;
-        {
-            Vector const meshPosition = {base[0] + 0.066999994f,                
-                                         (float)((double)base[1] +
-                                                              meshOffset),
-                                         base[2]};
-            Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
-            Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(
-                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
-                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-                name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
-                &meshHalfExtents, &meshVector338, 0x50);
-        }
-
-        sprintf(name, "ItemName0%d", number);
-        {
-            Vector const namePosition = {
-                base[0] + 0.256f,                
-                (float)((double)rowY - (double)0.118f +
-                                   (double)base[1]),                
-                base[2]};
-            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
-                              FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-
-        // The row y computed here is reused for the "good deal" marker.
-        sprintf(name, "ItemQuantity0%d", number);
-        double const quantityOffset = (double)rowY - (double)0.148f;
-        float const quantityRowY = (float)quantityOffset;
-        {
-            Vector const quantityPosition = {
-                base[0] + 0.171f,                
-                (float)(quantityOffset + (double)base[1]), base[2]};
-            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
-                              NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
-        }
-
-        // Mount / unmount toggle.
-        sprintf(name, "EquipToggle%d", number);
-        {
-            Vector const togglePosition = {
-                base[0] + 0.047000002f,                
-                (float)((double)rowY - (double)0.11f +
-                                   (double)base[1]),                
-                base[2] + 0.001f};
-            Vector const toggleHalfExtents = {0.012f, 0.012f, 0.0f};
-            CreateToggleButtonControl(
-                BUTTON_FLAGS_NONE, name, "Interface\\neuronet\\inventory\\unmount.3db",
-                "Interface\\neuronet\\inventory\\mount.3db", nullptr, nullptr, &togglePosition,
-                nullptr, &toggleHalfExtents, IDS_TIP_ITEM_IS_UNMOUNTED, IDS_TIP_ITEM_IS_MOUNTED);
-        }
-
-        // A horizontal cargo bar with an empty mesh path and the same colour for both states.
-        sprintf(name, "ItemDamage%d", number);
-        {
-            Vector const damagePosition = {
-                base[0] + 0.066999994f,                
-                (float)((double)rowY - (double)0.158f +
-                                   (double)base[1]),                
-                base[2] + 0.001f};
-            Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
-            CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents,
-                                  WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen,
-                                  g_NNPaletteGreen);
-        }
-
-        sprintf(name, "ItemPrice0%d", number);
-        {
-            Vector const pricePosition = {
-                priceX + base[0],
-                (float)((double)rowY - (double)0.152f +
-                                   (double)base[1]),                
-                base[2]};
-            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
-                              IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
-                              TEXT_ANCHOR_CENTER);
-        }
-
-        if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY)
-        {
-            sprintf(name, "ItemGoodDeal0%d", number);
-            Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
-                                         base[2] + 0.001f};
-            Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
-            Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
-                                "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
-                                &dealPosition, nullptr, &dealHalfExtents, &dealVector338);
-        }
-
-        sprintf(name, "CargoMissionText%d", number);
-        {
-            Vector const missionPosition = {base[0] + 0.183f,                
-                                            meshRowY + base[1], base[2]};
-            m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
-                                                        0.17f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_END,
-                                                        NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        }
-    }
+        CreateItemRow(row, base, priceX);
 
     if (ownWindow != 0)
     {
@@ -1372,70 +1446,7 @@ void CNNInventory::CreateControls()
     if (GetClientLocationCurrentBase() != 0)
         return;
 
-    // The result is not kept here.
-    {
-        Vector const jettisonPosition = {base[0] + 0.42f, base[1] - 0.076f, base[2]};
-        Vector const jettisonHalfExtents = {0.014f, 0.014f, 0.0f};
-        CreateButtonControl(BUTTON_FLAG_ACTION, "JettisonButton",
-                            "Interface\\NeuroNet\\Inventory\\INV_dump.3db", nullptr,
-                            "ui_item_select", nullptr, &jettisonPosition, nullptr,
-                            &jettisonHalfExtents, IDS_TIP_JETTISON_CARGO, NO_TOOL_TIP, NO_COMMAND);
-    }
-
-    // The jettison quantity panel, m_QuantityControl.
-    {
-        Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
-        m_QuantityControl[0] = CreateTextControl(
-            "Inv_Jettison_Title", "SubHeader", &titlePosition, nullptr, 0.26f, 0.016f, 1.4f,
-            IDS_JETTISON_HOW_MANY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const sliderPosition = {base[0] + 0.494f, base[1] - 0.182f, base[2]};
-        CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
-                                                 0.019f, 0, 5, 1, WIN_HORIZONTAL);
-        m_QuantityControl[1] = slider;
-        slider->SetStepMode(true);   // no null test
-        slider->SetPageField(1.0f);
-    }
-    {
-        Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
-        m_QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &textPosition,
-                                                 nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY,
-                                                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
-        m_QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &editPosition,
-                                                 nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
-                                                 FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityControl[3]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
-        m_QuantityControl[3]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
-    }
-    Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
-    {
-        Vector const cancelPosition = {base[0] + 0.621f, base[1] - 0.319f, base[2]};
-        m_QuantityControl[4] = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "JettisonCancelButton", "ui_item_select", &cancelPosition,
-            &jettisonButtonHalfExtents, IDS_TIP_DONT_JETTISON_THIS_ITEM, NO_COMMAND,
-            WIRE_EDGE_DEFAULT);
-        Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
-        m_QuantityControl[5] = CreateTextControl(
-            "JettisonCancelText", "ButtonText", &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-            IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
-        m_QuantityControl[6] = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "JettisonAcceptButton", "ui_item_select", &acceptPosition,
-            &jettisonButtonHalfExtents, IDS_TIP_JETTISON_THIS_ITEM, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
-        m_QuantityControl[7] = CreateTextControl(
-            "JettisonAcceptText", "ButtonText", &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-            IDS_JETTISON, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    m_JettisonQuantity = 1;
-    m_JettisonMaxQuantity = 100;
-    ShowQuantityControls(false);
+    CreateJettisonControls(base);
 }
 
 // Helpers local to this file.
@@ -1633,6 +1644,134 @@ namespace
     }
 } // namespace
 
+// The selected item dropped on hardpoint name of the ship view: the partner dealer's
+// selected item is mounted straight from the dealer, otherwise this window's selected item
+// moves to the hardpoint. Only weapons and equipment, and only on a hardpoint of their
+// group.
+void CNNInventory::DropOnHardpoint(char const* name)
+{
+    CacheString hardpoint;
+    hardpoint.Value = StringAlloc(name, false);
+    if (Dealer != nullptr && Dealer->GetSelectedItem() != nullptr)
+    {
+        // The dealer's selected item, mounted straight from the dealer.
+        EquipDesc* const item = Dealer->GetSelectedItem();
+        if (item == nullptr)
+            return;
+        m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
+        int const filter = NNItemFilterMode(item->ArchID);
+        int group = 0;
+        if (filter == NN_FILTER_WEAPONS)
+            group = 0;
+        else if (filter == NN_FILTER_EQUIPMENT)
+            group = 1;
+        else
+            return;
+        if (!m_Ship.ShipView->HasHPTypeGroup(group))
+            return;
+        if (m_Ship.MountItem(item, &hardpoint, 0, true))
+            Dealer->m_Ship.RemoveItem(item, 0);
+        ClearSelection();
+        Dealer->ClearSelection();
+        return;
+    }
+
+    // This window's selected item moves to the hardpoint.
+    if (GetSelectedItem() == nullptr)
+        return;
+    EquipDesc* const item = GetSelectedItem();
+    if (item == nullptr)
+        return;
+    m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
+    int const filter = NNItemFilterMode(item->ArchID);
+    int group = 0;
+    if (filter == NN_FILTER_WEAPONS)
+        group = 0;
+    else if (filter == NN_FILTER_EQUIPMENT)
+        group = 1;
+    else
+        return;
+    if (!m_Ship.ShipView->HasHPTypeGroup(group))
+        return;
+    m_Ship.SetItemHardpoint(item, hardpoint.Value);
+    if ((Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP) && IsPlayerDocked())
+    {
+        ReqPlayerEquipment(&m_Ship.Loadout);
+        CObjectShip* const gfShip = GFObjectShip();
+        if (gfShip != nullptr)
+        {
+            gfShip->SetEquipment(&m_Ship.Loadout);
+            gfShip->RebuildModel();
+        }
+    }
+    ClearSelection();
+}
+
+// Open the window with the result callback resultFn and its argument resultArg: the partner
+// dealer shown, the filter of its trade mode, the player's loadout saved and loaded, the rows
+// built.
+void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
+{
+    int const tradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
+    if (Dealer != nullptr)
+    {
+        Dealer->TradeMode = tradeMode;
+        Dealer->ProcessMessage(WIN_MSG_SHOW, 0, 0);
+    }
+    m_NoTransaction = 1;
+    m_ResultArg = resultArg;
+    m_ResultFn = resultFn;
+    if (tradeMode == TRADE_MODE_COMMODITY)
+        SetMode(NN_FILTER_COMMODITY, true);
+    else if (tradeMode == TRADE_MODE_SHIP || tradeMode == TRADE_MODE_EQUIPMENT)
+        SetMode(NN_FILTER_WEAPONS, true);
+
+    m_SavedLoadout.Clear();
+    EquipDescList& playerList = GetPlayerEquipDescList();
+    if (&m_SavedLoadout != &playerList)
+        m_SavedLoadout = playerList;
+
+    m_Ship.ShipArchID = GetPlayerShipArchetypeID();
+    m_Ship.LoadShip(&GetPlayerEquipDescList(), 1);
+
+    // The dealer's transfer panel controls.
+    if (Dealer != nullptr)
+    {
+        m_TransferItemButton = Dealer->m_TransferItemButton;
+        m_TransferItemView = Dealer->m_TransferItemView;
+        m_TransferItemMesh = Dealer->m_TransferItemMesh;
+        m_TransferItemName = Dealer->m_TransferItemName;
+        m_TransferItemDamage = Dealer->m_TransferItemDamage;
+        m_TransferItemPrice = Dealer->m_TransferItemPrice;
+        m_TransferItemGoodDeal = Dealer->m_TransferItemGoodDeal;
+    }
+    RefreshItemList(&m_Ship.Loadout, 0, 1);
+    if (GetParent() != nullptr)
+        HUDPostCommand(USER_INVENTORY, 0);
+}
+
+// The quantity panel's accept: the panel hidden, then the chosen quantity of the selected item
+// jettisoned. The selected row has no item when it is an empty hardpoint row or the list
+// changed under it; nothing is jettisoned then.
+void CNNInventory::JettisonChosenQuantity()
+{
+    ShowQuantityControls(false);
+    if (m_SelectedIndex == -1)
+        return;
+
+    EquipDesc* const item = GetSelectedItem();
+    if (item == nullptr || item->Equipped)
+        return;
+
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
+        return;
+    static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
+                                                    (int)GetPlayerConnectionID());
+    m_JettisonCooldown = 1.0f;
+    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
+}
+
 // Retail: 0x00479d10
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -1763,67 +1902,10 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
-    {
         // An item dropped on hardpoint A (docked only).
-        if (!IsPlayerDocked())
-            break;
-        CacheString hardpoint;
-        hardpoint.Value = StringAlloc(reinterpret_cast<char const*>(a), false);
-        if (Dealer != nullptr && Dealer->GetSelectedItem() != nullptr)
-        {
-            // The dealer's selected item, mounted straight from the dealer.
-            EquipDesc* const item = Dealer->GetSelectedItem();
-            if (item == nullptr)
-                break;
-            m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
-            int const filter = NNItemFilterMode(item->ArchID);
-            int group = 0;
-            if (filter == NN_FILTER_WEAPONS)
-                group = 0;
-            else if (filter == NN_FILTER_EQUIPMENT)
-                group = 1;
-            else
-                break;
-            if (!m_Ship.ShipView->HasHPTypeGroup(group))
-                break;
-            if (m_Ship.MountItem(item, &hardpoint, 0, true))
-                Dealer->m_Ship.RemoveItem(item, 0);
-            ClearSelection();
-            Dealer->ClearSelection();
-            break;
-        }
-
-        // This window's selected item moves to the hardpoint.
-        if (GetSelectedItem() == nullptr)
-            break;
-        EquipDesc* const item = GetSelectedItem();
-        if (item == nullptr)
-            break;
-        m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
-        int const filter = NNItemFilterMode(item->ArchID);
-        int group = 0;
-        if (filter == NN_FILTER_WEAPONS)
-            group = 0;
-        else if (filter == NN_FILTER_EQUIPMENT)
-            group = 1;
-        else
-            break;
-        if (!m_Ship.ShipView->HasHPTypeGroup(group))
-            break;
-        m_Ship.SetItemHardpoint(item, hardpoint.Value);
-        if ((Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP) && IsPlayerDocked())
-        {
-            ReqPlayerEquipment(&m_Ship.Loadout);
-            CObjectShip* const gfShip = GFObjectShip();
-            if (gfShip != nullptr)
-            {
-                gfShip->SetEquipment(&m_Ship.Loadout);
-                gfShip->RebuildModel();
-            }
-        }
-        ClearSelection();
+        if (IsPlayerDocked())
+            DropOnHardpoint(reinterpret_cast<char const*>(a));
         break;
-    }
 
     case INV_PROP_SHOW_SHIP_PACKAGE:
         if (Dealer != nullptr)
@@ -1838,46 +1920,9 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         break;
 
     case INV_PROP_OPEN:
-    {
         // Open the window: A / B are the result callback's argument and function.
-        int const tradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
-        if (Dealer != nullptr)
-        {
-            Dealer->TradeMode = tradeMode;
-            Dealer->ProcessMessage(WIN_MSG_SHOW, 0, 0);
-        }
-        m_NoTransaction = 1;
-        m_ResultArg = reinterpret_cast<void*>(a);
-        m_ResultFn = reinterpret_cast<NNInventoryResultFn>(b);
-        if (tradeMode == TRADE_MODE_COMMODITY)
-            SetMode(NN_FILTER_COMMODITY, true);
-        else if (tradeMode == TRADE_MODE_SHIP || tradeMode == TRADE_MODE_EQUIPMENT)
-            SetMode(NN_FILTER_WEAPONS, true);
-
-        m_SavedLoadout.Clear();
-        EquipDescList& playerList = GetPlayerEquipDescList();
-        if (&m_SavedLoadout != &playerList)
-            m_SavedLoadout = playerList;
-
-        m_Ship.ShipArchID = GetPlayerShipArchetypeID();
-        m_Ship.LoadShip(&GetPlayerEquipDescList(), 1);
-
-        // The dealer's transfer panel controls.
-        if (Dealer != nullptr)
-        {
-            m_TransferItemButton = Dealer->m_TransferItemButton;
-            m_TransferItemView = Dealer->m_TransferItemView;
-            m_TransferItemMesh = Dealer->m_TransferItemMesh;
-            m_TransferItemName = Dealer->m_TransferItemName;
-            m_TransferItemDamage = Dealer->m_TransferItemDamage;
-            m_TransferItemPrice = Dealer->m_TransferItemPrice;
-            m_TransferItemGoodDeal = Dealer->m_TransferItemGoodDeal;
-        }
-        RefreshItemList(&m_Ship.Loadout, 0, 1);
-        if (GetParent() != nullptr)
-            HUDPostCommand(USER_INVENTORY, 0);
+        Open(reinterpret_cast<void*>(a), reinterpret_cast<NNInventoryResultFn>(b));
         break;
-    }
 
     case WIN_NOTIFY_EDIT_CHANGED:
     {
@@ -1955,24 +2000,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (control == m_QuantityControl[6])
         {
-            // Jettison the chosen quantity. The selected row has no item when it is an empty
-            // hardpoint row or the list changed under it; nothing is jettisoned then.
-            ShowQuantityControls(false);
-            if (m_SelectedIndex == -1)
-                return 1;
-
-            EquipDesc* const item = GetSelectedItem();
-            if (item == nullptr || item->Equipped)
-                return 1;
-
-            IObjRW* const player = GetPlayerObjRW();
-            if (player != nullptr)
-            {
-                static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
-                                                          (int)GetPlayerConnectionID());
-                m_JettisonCooldown = 1.0f;
-                NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
-            }
+            JettisonChosenQuantity();
             return 1;
         }
 
@@ -3322,6 +3350,82 @@ namespace
     }
 } // namespace
 
+// The resync with the player's loadout: a new equipment revision reloads the ship view and
+// the rows' model, a new collision revision reloads the hull. dealerTradeMode is the partner
+// dealer's TradeMode (TRADE_MODE_NONE without one).
+void CNNInventory::ResyncWithPlayerLoadout(int dealerTradeMode)
+{
+    if (m_LastEquipRevision != (int)GetPlayerEquipRevision())
+    {
+        m_TradePending = 0;
+        m_LastEquipRevision = (int)GetPlayerEquipRevision();
+        if (m_Ship.ShipView != nullptr)
+            m_Ship.ShipView->LoadEquipment(&GetPlayerEquipDescList());
+        m_Ship.SortFrom(&GetPlayerEquipDescList());
+        m_SelectedItem = nullptr;
+
+        // Next to an equipment dealer, the partner's m_PendingMountHardpoint names the
+        // hardpoint the dealer's selected good would go on (weapons / equipment filters).
+        CNNDealer* const partner = Dealer;
+        if (partner != nullptr && partner->TradeMode == TRADE_MODE_EQUIPMENT && partner->Inventory != nullptr)
+        {
+            partner->Inventory->m_PendingMountHardpoint.Clear();
+            unsigned const goodID = partner->GetSelectedMarketGood();
+            if (goodID != 0 && (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
+            {
+                char const* const hardpoint =
+                    partner->Inventory->m_Ship.ShipView->FindHardpointForGood(goodID, false);
+                if (hardpoint != nullptr)
+                    partner->Inventory->m_PendingMountHardpoint.Value = StringAlloc(hardpoint, false);
+            }
+        }
+
+        // A pending good (m_PendingBuyGoodID) that no longer fits drops the partner dealer's selection.
+        // The ship view is not null-tested here.
+        if (m_CheckHardpointAfterBuy != 0)
+        {
+            unsigned const pendingGood = m_PendingBuyGoodID;
+            m_CheckHardpointAfterBuy = 0;
+            if (m_Ship.ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
+                Dealer != nullptr)
+                Dealer->ClearSelection();
+        }
+
+        if (m_CheckStockAfterBuy != 0)
+        {
+            m_CheckStockAfterBuy = 0;
+            m_DeselectBoughtGoodIfEmpty = 1;
+        }
+    }
+
+    // The collision groups changed: reload the hull.
+    if (m_LastCollisionRevision != (int)GetPlayerCollisionRevision())
+    {
+        m_LastCollisionRevision = (int)GetPlayerCollisionRevision();
+        Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
+        if (shipArch != nullptr && m_Ship.ShipView != nullptr)
+        {
+            m_Ship.ShipView->LoadEquipment(nullptr);
+            m_Ship.ShipView->SetInstance(-1, true);
+            m_Ship.ShipView->LoadShip(&shipArch->Nickname, true, true);
+        }
+
+        if (m_Ship.ShipView != nullptr)
+            m_Ship.ShipView->LoadEquipment(&GetPlayerEquipDescList());
+        m_Ship.SortFrom(&GetPlayerEquipDescList());
+
+        if (dealerTradeMode == TRADE_MODE_EQUIPMENT)
+        {
+            CObjectShip* const gfShip = GFObjectShip();
+            if (gfShip != nullptr)
+            {
+                gfShip->SetEquipment(&m_Ship.Loadout);
+                gfShip->RebuildModel();
+            }
+        }
+    }
+}
+
 // Retail: 0x0047d2f0
 void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync)
 {
@@ -3330,77 +3434,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
     // Resync with the player's loadout.
     if (resync != 0 && GetPlayerShipArchetypeID() != 0)
-    {
-        if (m_LastEquipRevision != (int)GetPlayerEquipRevision())
-        {
-            m_TradePending = 0;
-            m_LastEquipRevision = (int)GetPlayerEquipRevision();
-            if (m_Ship.ShipView != nullptr)
-                m_Ship.ShipView->LoadEquipment(&GetPlayerEquipDescList());
-            m_Ship.SortFrom(&GetPlayerEquipDescList());
-            m_SelectedItem = nullptr;
-
-            // Next to an equipment dealer, the partner's m_PendingMountHardpoint names the
-            // hardpoint the dealer's selected good would go on (weapons / equipment filters).
-            CNNDealer* const partner = Dealer;
-            if (partner != nullptr && partner->TradeMode == TRADE_MODE_EQUIPMENT && partner->Inventory != nullptr)
-            {
-                partner->Inventory->m_PendingMountHardpoint.Clear();
-                unsigned const goodID = partner->GetSelectedMarketGood();
-                if (goodID != 0 && (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
-                {
-                    char const* const hardpoint =
-                        partner->Inventory->m_Ship.ShipView->FindHardpointForGood(goodID, false);
-                    if (hardpoint != nullptr)
-                        partner->Inventory->m_PendingMountHardpoint.Value = StringAlloc(hardpoint, false);
-                }
-            }
-
-            // A pending good (m_PendingBuyGoodID) that no longer fits drops the partner dealer's selection.
-            // The ship view is not null-tested here.
-            if (m_CheckHardpointAfterBuy != 0)
-            {
-                unsigned const pendingGood = m_PendingBuyGoodID;
-                m_CheckHardpointAfterBuy = 0;
-                if (m_Ship.ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
-                    Dealer != nullptr)
-                    Dealer->ClearSelection();
-            }
-
-            if (m_CheckStockAfterBuy != 0)
-            {
-                m_CheckStockAfterBuy = 0;
-                m_DeselectBoughtGoodIfEmpty = 1;
-            }
-        }
-
-        // The collision groups changed: reload the hull.
-        if (m_LastCollisionRevision != (int)GetPlayerCollisionRevision())
-        {
-            m_LastCollisionRevision = (int)GetPlayerCollisionRevision();
-            Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
-            if (shipArch != nullptr && m_Ship.ShipView != nullptr)
-            {
-                m_Ship.ShipView->LoadEquipment(nullptr);
-                m_Ship.ShipView->SetInstance(-1, true);
-                m_Ship.ShipView->LoadShip(&shipArch->Nickname, true, true);
-            }
-
-            if (m_Ship.ShipView != nullptr)
-                m_Ship.ShipView->LoadEquipment(&GetPlayerEquipDescList());
-            m_Ship.SortFrom(&GetPlayerEquipDescList());
-
-            if (dealerTradeMode == TRADE_MODE_EQUIPMENT)
-            {
-                CObjectShip* const gfShip = GFObjectShip();
-                if (gfShip != nullptr)
-                {
-                    gfShip->SetEquipment(&m_Ship.Loadout);
-                    gfShip->RebuildModel();
-                }
-            }
-        }
-    }
+        ResyncWithPlayerLoadout(dealerTradeMode);
 
     if (m_PlayerCash != nullptr)
     {

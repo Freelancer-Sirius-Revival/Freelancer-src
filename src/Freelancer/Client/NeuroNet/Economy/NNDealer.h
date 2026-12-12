@@ -251,6 +251,15 @@ private:
     int m_SoldOutCardRefreshes = 0;
     int m_MarketRefreshDepth = 0;
 
+    // The steps of CreateControls, Update and GetMaxBuyCount.
+    void CreateItemRow(int row, float priceX);
+    void ShowWelcomeText(wchar_t const* title);
+    void CreateTransferPanel(float priceColumn, Vector const& zeroVector);
+    int CapToPartnerShip(int maxCount, int* outReason);
+    void ShowBuyRefusal(int reason, float rankRequired, float feelingRequired);
+    void UpdateShipDealerPrice();
+    void RefreshPartnerMountHardpoint();
+
     CNNDealer(CNNDealer const&) = delete;
     CNNDealer& operator=(CNNDealer const&) = delete;
 };

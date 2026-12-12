@@ -2995,17 +2995,16 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull)
     s_SoundListenerObject = cameraOrNull;
 }
 
-// Retail: 0x00428040
-void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
+// Helpers local to this file.
+namespace
 {
-    // The ranked count is reset first.
-    s_MixerRankedCount = 0;
-
-    // (1) The global ducking fade. A timer below zero means none (NaN runs). The timer drops by
+    // The global ducking fade. A timer below zero means none (NaN runs). The timer drops by
     // deltaSeconds (stored as a float, the x87 value tested); NaN takes the blend, whose
     // remaining time is re-read from the stored float.
-    if (!(s_DuckTimer < 0.f))
+    void UpdateDuckingFade(float deltaSeconds)
     {
+        if (s_DuckTimer < 0.f)
+            return;
         double const newTimer = (double)s_DuckTimer - (double)deltaSeconds;
         s_DuckTimer = (float)newTimer;
         if (!(newTimer > 0.0))
@@ -3015,59 +3014,67 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
         }
         else
         {
-            s_DuckCurrentDB = (float)DBBlend(s_DuckCurrentDB, s_DuckTargetDB,
-                                                         deltaSeconds,
-                                                         (double)s_DuckTimer);
+            s_DuckCurrentDB = (float)DBBlend(s_DuckCurrentDB, s_DuckTargetDB, deltaSeconds,
+                                             (double)s_DuckTimer);
         }
     }
 
-    // (2) The listener. s_MixerListener is a function-local static in the original, zero until
+    // The listener. s_MixerListener is a function-local static in the original, zero until
     // first written. The velocity comes from s_SoundListenerObject, not the camera. With no
     // camera the manager's own listener position is read back.
-    ISoundManager* const sound = DALib::g_Sound;
-    if (camera != nullptr)
+    void UpdateMixerListener(ICamera* camera)
     {
-        ICamera* const cam = camera;
-        const Vector* const pos = cam->GetPosition();
-        s_MixerListener = *pos;
-        if (sound != nullptr)
+        ISoundManager* const sound = DALib::g_Sound;
+        if (camera != nullptr)
         {
-            sound->SetOrientationFromMatrix(cam->GetOrientation());
-            sound->SetListenerPosition(&s_MixerListener);
-            ICamera* const velSrc = s_SoundListenerObject;
-            if (velSrc != nullptr)
+            ICamera* const cam = camera;
+            const Vector* const pos = cam->GetPosition();
+            s_MixerListener = *pos;
+            if (sound != nullptr)
             {
-                Vector vel = {};
-                velSrc->GetVelocity(&vel);
-                sound->SetListenerVelocity(&vel);
+                sound->SetOrientationFromMatrix(cam->GetOrientation());
+                sound->SetListenerPosition(&s_MixerListener);
+                ICamera* const velSrc = s_SoundListenerObject;
+                if (velSrc != nullptr)
+                {
+                    Vector vel = {};
+                    velSrc->GetVelocity(&vel);
+                    sound->SetListenerVelocity(&vel);
+                }
             }
         }
-    }
-    else if (sound != nullptr)
-    {
-        sound->GetListenerPosition(&s_MixerListener);
+        else if (sound != nullptr)
+        {
+            sound->GetListenerPosition(&s_MixerListener);
+        }
     }
 
-    // (3) The voice budget: MIXER_MAX_ENTRIES, or `max_submitted_sounds` when [AUDIO] is set --
+    // The voice budget: MIXER_MAX_ENTRIES, or `max_submitted_sounds` when [AUDIO] is set --
     // the upper bound compared unsigned, the lower signed.
-    unsigned maxVoices = MIXER_MAX_ENTRIES;
-    if (GetGameOption(GAME_OPT_AUDIO_GROUP) != 0)
+    unsigned MixerVoiceBudget()
     {
-        unsigned const submitted = (unsigned)GetMaxSubmittedSounds();
-        if (submitted >= MIXER_MAX_ENTRIES)
-            maxVoices = MIXER_MAX_ENTRIES;
-        else if ((int)submitted < 8)
-            maxVoices = 8;
-        else
-            maxVoices = submitted;
+        unsigned maxVoices = MIXER_MAX_ENTRIES;
+        if (GetGameOption(GAME_OPT_AUDIO_GROUP) != 0)
+        {
+            unsigned const submitted = (unsigned)GetMaxSubmittedSounds();
+            if (submitted >= MIXER_MAX_ENTRIES)
+                maxVoices = MIXER_MAX_ENTRIES;
+            else if ((int)submitted < 8)
+                maxVoices = 8;
+            else
+                maxVoices = submitted;
+        }
+        return maxVoices;
     }
 
-    // (4) The audible sources: s_PlayingSources walked from the LAST node back to the first. A
+    // The audible sources: s_PlayingSources walked from the LAST node back to the first. A
     // score equal to MIXER_NO_SCORE (a NaN is ranked) or a full table takes the start latch
     // instead of a place in s_MixerRanked.
-    PlayingSourceList::Iterator walk = s_PlayingSources.end();
-    if (s_PlayingSources.begin() != walk)
+    void RankAudibleSources(float deltaSeconds)
     {
+        PlayingSourceList::Iterator walk = s_PlayingSources.end();
+        if (!(s_PlayingSources.begin() != walk))
+            return;
         do
         {
             --walk;
@@ -3091,10 +3098,12 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
         } while (walk != s_PlayingSources.begin());
     }
 
-    // (5) With a g_SoundManager: VC6 std::sort by score, the count cut to the voice budget, the
+    // With a g_SoundManager: VC6 std::sort by score, the count cut to the voice budget, the
     // start latch for every ranked source, then the table to ISoundManager::ReplaceAttachedList.
-    if (DALib::g_Sound != nullptr)
+    void SubmitRankedSources(unsigned maxVoices)
     {
+        if (DALib::g_Sound == nullptr)
+            return;
         Vc6Sort::Sort(s_MixerRanked, s_MixerRanked + s_MixerRankedCount, MixerRanksBefore());
         if (s_MixerRankedCount > maxVoices)
             s_MixerRankedCount = maxVoices;
@@ -3105,18 +3114,36 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
                 source->MarkStarted();
         }
         DALib::g_Sound->ReplaceAttachedList(reinterpret_cast<void**>(s_MixerRanked),
-                                          s_MixerRankedCount);
+                                            s_MixerRankedCount);
         DALib::g_Sound->MixerTick(nullptr);
     }
 
-    // (6) The retirement: finished, unpaused sources are stopped.
-    for (PlayingSourceList::Iterator it = s_PlayingSources.begin(); it != s_PlayingSources.end();)
+    // The retirement: finished, unpaused sources are stopped.
+    void StopFinishedSources()
     {
-        CSoundSource* const source = *it;
-        ++it;
-        if (source->IsPaused() == 0 && source->IsFinished() != 0)
-            source->Stop();
+        for (PlayingSourceList::Iterator it = s_PlayingSources.begin();
+             it != s_PlayingSources.end();)
+        {
+            CSoundSource* const source = *it;
+            ++it;
+            if (source->IsPaused() == 0 && source->IsFinished() != 0)
+                source->Stop();
+        }
     }
+} // namespace
+
+// Retail: 0x00428040
+void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
+{
+    // The ranked count is reset first.
+    s_MixerRankedCount = 0;
+
+    UpdateDuckingFade(deltaSeconds);
+    UpdateMixerListener(camera);
+    unsigned const maxVoices = MixerVoiceBudget();
+    RankAudibleSources(deltaSeconds);
+    SubmitRankedSources(maxVoices);
+    StopFinishedSources();
 }
 
 // Retail: 0x0042b5e0

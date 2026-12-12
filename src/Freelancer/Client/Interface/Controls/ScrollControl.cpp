@@ -151,6 +151,15 @@ namespace
         return out;
     }
 
+    // A working transform: the hardpoint transform with offset added to its translation.
+    void PlaceAtHardpoint(Transform& xform, Transform const& hardpoint, Vector const& offset)
+    {
+        xform = hardpoint;
+        xform.translation.x += offset.x;
+        xform.translation.y += offset.y;
+        xform.translation.z += offset.z;
+    }
+
     // Through the Win3D camera; only the low byte of the result is tested.
     bool ProjectToScreen(Vector const& world, Vector* outScreen)
     {
@@ -304,35 +313,12 @@ void CScrollControl::UpdateLayout()
         Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
         Vector const controlOffset = {Offset.x, Offset.y, Offset.z};
 
-        m_Back.Xform = m_Back.HP;
-        Vector moved = Add(Add(m_Back.Offset, position), controlOffset);
-        m_Back.Xform.translation.x += moved.x;
-        m_Back.Xform.translation.y += moved.y;
-        m_Back.Xform.translation.z += moved.z;
-
-        m_Next.Xform = m_Next.HP;
-        moved = Add(Add(m_Next.Offset, position), controlOffset);
-        m_Next.Xform.translation.x += moved.x;
-        m_Next.Xform.translation.y += moved.y;
-        m_Next.Xform.translation.z += moved.z;
-
-        m_Prev.Xform = m_Prev.HP;
-        moved = Add(Add(m_Prev.Offset, position), controlOffset);
-        m_Prev.Xform.translation.x += moved.x;
-        m_Prev.Xform.translation.y += moved.y;
-        m_Prev.Xform.translation.z += moved.z;
-
-        m_ThumbStart = m_ThumbHP0;
-        moved = Add(Add(position, m_ThumbOffset0), controlOffset);
-        m_ThumbStart.translation.x += moved.x;
-        m_ThumbStart.translation.y += moved.y;
-        m_ThumbStart.translation.z += moved.z;
-
-        m_ThumbEnd = m_ThumbHP1;
-        moved = Add(Add(m_ThumbOffset1, position), controlOffset);
-        m_ThumbEnd.translation.x += moved.x;
-        m_ThumbEnd.translation.y += moved.y;
-        m_ThumbEnd.translation.z += moved.z;
+        PlaceAtHardpoint(m_Back.Xform, m_Back.HP, Add(Add(m_Back.Offset, position), controlOffset));
+        PlaceAtHardpoint(m_Next.Xform, m_Next.HP, Add(Add(m_Next.Offset, position), controlOffset));
+        PlaceAtHardpoint(m_Prev.Xform, m_Prev.HP, Add(Add(m_Prev.Offset, position), controlOffset));
+        PlaceAtHardpoint(m_ThumbStart, m_ThumbHP0,
+                         Add(Add(position, m_ThumbOffset0), controlOffset));
+        PlaceAtHardpoint(m_ThumbEnd, m_ThumbHP1, Add(Add(m_ThumbOffset1, position), controlOffset));
     }
 
     PushInstanceMatrix(&m_Back.Holder, &m_Back.Xform);
@@ -1091,8 +1077,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                  cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation;
+    Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     ScrollControlMath()->TransformMatrix(world, camOrientation, local);
     double const inv = 1.0 / sqrt(((double)world.x * world.x +
