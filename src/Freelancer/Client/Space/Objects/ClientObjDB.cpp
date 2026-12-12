@@ -181,8 +181,8 @@ namespace
                 iter->List = nullptr;
                 return nullptr;
             }
-            CObject* const obj = const_cast<CObject*>(go->Cobject());
-            CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
+            CObject const* const obj = go->Cobject();
+            CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
             if ((simple->GetType() & mask) == 0)
                 continue;
             iter->Node = cursorScratch;
@@ -661,9 +661,7 @@ void ClientObjDB_MoveBeams(float dt)
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
-        CBeam* beam = nullptr;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_BEAM))
-            beam = static_cast<CBeam*>(obj);
+        CBeam* const beam = ObjectCast<CBeam>(obj, CObject::CLASS_BEAM);
         beam->Move(dt);
     }
 }
@@ -742,9 +740,7 @@ void ClientObjDB_ProcessCollisions()
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
-        CBeam* beam = nullptr;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_BEAM))
-            beam = static_cast<CBeam*>(obj);
+        CBeam* const beam = ObjectCast<CBeam>(obj, CObject::CLASS_BEAM);
         if (!(beam->GetLifetime() >= 0.0f))
             continue;
         if (go->IsDead())
@@ -890,10 +886,9 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         block->Simulation.Doit((double)dt);
 
         // No null test on the ship anywhere below.
-        if (s_RemotePhysMathEngine == nullptr)
-            s_RemotePhysMathEngine = Acquire3DMathEngine();
         Quaternion orientation;
-        s_RemotePhysMathEngine->MatrixToQuaternion(orientation, ship->GetOrientation());
+        MathEngineCached(s_RemotePhysMathEngine)->MatrixToQuaternion(orientation,
+                                                                      ship->GetOrientation());
 
         // The position is passed twice.
         bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),
@@ -950,9 +945,7 @@ namespace
         for (; go != nullptr; go = go->GetListNext())
         {
             CObject const* const obj = go->Cobject();
-            CEqObj const* eqObj = nullptr;
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-                eqObj = static_cast<CEqObj const*>(obj);
+            CEqObj const* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
             if (eqObj->GetVibe() == vibeID)
                 return go;
         }

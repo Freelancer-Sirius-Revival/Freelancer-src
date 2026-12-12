@@ -273,10 +273,7 @@ namespace
     // Retail: 0x0632f480
     void SpatialPlane::ComputeInitialSplit(SpatialEntry const* entries, int count)
     {
-        Vector centroid;
-        centroid.x = 0.0f;
-        centroid.y = 0.0f;
-        centroid.z = 0.0f;
+        Vector centroid = {0.0f, 0.0f, 0.0f};
         for (int index = 0; index < count; ++index)
         {
             Accumulate(centroid, entries[index].Position);
@@ -292,10 +289,7 @@ namespace
         }
         else
         {
-            Vector sum;
-            sum.x = 0.0f;
-            sum.y = 0.0f;
-            sum.z = 0.0f;
+            Vector sum = {0.0f, 0.0f, 0.0f};
             for (int index = 0; index < count; ++index)
             {
                 Vector const delta = Subtract(entries[index].Position, centroid);
@@ -1177,10 +1171,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
                                          std::vector<SpatialEntry>& beyond, std::vector<SpatialEntry>& behind)
 {
     int const count = (int)entries.size();
-    Vector sum;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    sum.z = 0.0f;
+    Vector sum = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < count; ++index)
     {
         Accumulate(sum, entries[index].Position);
@@ -1315,10 +1306,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     std::vector<SpatialEntry> behind;
 
     int const count = (int)entries.size();
-    Vector sum;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    sum.z = 0.0f;
+    Vector sum = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < count; ++index)
     {
         Accumulate(sum, entries[index].Position);

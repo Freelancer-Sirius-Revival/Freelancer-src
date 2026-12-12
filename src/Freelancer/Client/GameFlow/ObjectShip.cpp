@@ -52,16 +52,12 @@ namespace
 
     CI3DMathEngine* ObjectShipMath()
     {
-        if (s_ObjectShipMath == nullptr)
-            s_ObjectShipMath = Acquire3DMathEngine();
-        return s_ObjectShipMath;
+        return MathEngineCached(s_ObjectShipMath);
     }
 
     CI3DMathEngine* ObjectShipMountMath()
     {
-        if (s_ObjectShipMountMath == nullptr)
-            s_ObjectShipMountMath = Acquire3DMathEngine();
-        return s_ObjectShipMountMath;
+        return MathEngineCached(s_ObjectShipMountMath);
     }
 
     // The inverse frame the ObjectShip functions build inline: R^T P negated as the

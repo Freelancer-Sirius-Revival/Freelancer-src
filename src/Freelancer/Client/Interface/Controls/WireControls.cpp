@@ -44,9 +44,7 @@ namespace
 
     CI3DMathEngine* WireMathEngine()
     {
-        if (s_WireMathEngine == nullptr)
-            s_WireMathEngine = Acquire3DMathEngine();
-        return s_WireMathEngine;
+        return MathEngineCached(s_WireMathEngine);
     }
 
     float const ONE = 1.0f;

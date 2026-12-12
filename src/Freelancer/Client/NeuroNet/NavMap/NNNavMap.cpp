@@ -122,9 +122,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
     IEngine* const engine = DALib::g_Engine;
     Transform xform;
     xform = *engine->GetInstanceTransform(holder->EngineInstance);
-    if (g_NavMapMath == nullptr)
-        g_NavMapMath = Acquire3DMathEngine();
-    g_NavMapMath->Scale(xform.rotation, xform.rotation, factor);
+    MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, factor);
     engine->SetInstanceMatrix(holder->EngineInstance, &xform);
 }
 
@@ -669,7 +667,8 @@ bool CNNNavMap::HitTest(Vector const* ray)
     if (m_SidePanelsOpen == 0)
         return false;
 
-    Transform xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
+    Transform xform;
+    TransformSetIdentity(xform);
     if (m_MeshHolder.HasInstance())
         xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
 

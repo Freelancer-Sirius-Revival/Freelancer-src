@@ -136,9 +136,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
             0.0f, 300.0f, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
     }
 
-    m_BlendStart.x = 0.0f;
-    m_BlendStart.y = 1.0f;
-    m_BlendStart.z = 0.0f;
+    m_BlendStart = {0.0f, 1.0f, 0.0f};
 }
 
 // Sole caller is IBehaviorManager::ConnectObjectDB.
@@ -200,10 +198,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
 
     if (bit0 != 0 && (m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
-        Vector zero;
-        zero.x = 0.0f;
-        zero.y = 0.0f;
-        zero.z = 0.0f;
+        Vector zero = {0.0f, 0.0f, 0.0f};
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
@@ -211,12 +206,8 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     // field that is the following (the temporary's watcher branches are never taken).
     m_AvoidRecordKind = AVOID_RECORD_NONE;
     m_AvoidObstacleWatcher.Set(nullptr);
-    m_AvoidNudgeDirection.x = 0.0f;
-    m_AvoidNudgeDirection.y = 0.0f;
-    m_AvoidNudgeDirection.z = 0.0f;
-    m_AvoidTargetPoint.x = 0.0f;
-    m_AvoidTargetPoint.y = 0.0f;
-    m_AvoidTargetPoint.z = 0.0f;
+    m_AvoidNudgeDirection = {0.0f, 0.0f, 0.0f};
+    m_AvoidTargetPoint = {0.0f, 0.0f, 0.0f};
     m_AvoidPointContact = false;
     m_AvoidPointScale = 1.0f;
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
@@ -293,10 +284,7 @@ void PathfindManager::Update(float dt)
     }
     else if ((previousRecord & AVOID_RECORD_NUDGE) != 0)
     {
-        Vector zero;
-        zero.x = 0.0f;
-        zero.y = 0.0f;
-        zero.z = 0.0f;
+        Vector zero = {0.0f, 0.0f, 0.0f};
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
@@ -697,10 +685,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     // The gate value stays in double until the final compare.
     double gateValue = 0.0f;
-    Vector dir;
-    dir.x = 0.0f;
-    dir.y = 0.0f;
-    dir.z = 0.0f;
+    Vector dir = {0.0f, 0.0f, 0.0f};
 
     if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {

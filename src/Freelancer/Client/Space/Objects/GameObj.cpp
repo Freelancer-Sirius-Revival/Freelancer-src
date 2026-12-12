@@ -717,8 +717,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
     {
         voice = CreateClientSoundSource3D();
         Transform pose;
-        pose.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        pose.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(pose);
         int const attach = (int)GetIndex();
         voice->SetPose(attach, &pose);
 

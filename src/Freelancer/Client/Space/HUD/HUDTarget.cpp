@@ -504,9 +504,7 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
 {
     g_HUDTargetPanel = this;
 
-    m_HomePosition.x = -0.296f;
-    m_HomePosition.y = -0.367f;
-    m_HomePosition.z = 0.0f;
+    m_HomePosition = {-0.296f, -0.367f, 0.0f};
     // m_CloseButton is left alone (Create below sets it). Decomp-only: the original leaves
     // m_HardpointCount, m_HardpointCursor, the sweep block, the trail count and
     // m_MinimizedFrame..m_FormationButton unset in the constructor; here the init list zeroes
@@ -517,9 +515,7 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");
 
-    m_HitCenter.x = -0.387f;
-    m_HitCenter.y = -0.29f;
-    m_HitCenter.z = -1.0f;
+    m_HitCenter = {-0.387f, -0.29f, -1.0f};
     ClassName = "HUD_Target";
     m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
@@ -575,12 +571,8 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         "Interface\\hud\\HUD_target_min.cmp", &minimizedPos, nullptr, &zero, &zero);
 
     // The collapsed hit box.
-    HalfExtents.x = 0.109f;
-    HalfExtents.y = 0.02f;
-    HalfExtents.z = 0.0f;
-    m_HitOffset.x = -0.402f;
-    m_HitOffset.y = -0.371f;
-    m_HitOffset.z = 0.0f;
+    HalfExtents = {0.109f, 0.02f, 0.0f};
+    m_HitOffset = {-0.402f, -0.371f, 0.0f};
 
     Vector const toggleHalf = {0.02f, 0.02f, 0.0f};
     m_ToggleButton = CreateButtonControl(
@@ -913,7 +905,7 @@ void CHUDTarget::UpdateLabels()
     }
 
     // A player's ship.
-    CShip* const ship = IsObjectClass(object, CObject::CLASS_SHIP) ? static_cast<CShip*>(object) : nullptr;
+    CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
     bool const playerShip = ship != nullptr && ship->IsPlayer();
 
     // The font and the rest position: the home offset copied to the offset, a player ship's y
@@ -1569,12 +1561,8 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
         m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
-        HalfExtents.x = 0.131f;
-        HalfExtents.y = 0.117f;
-        HalfExtents.z = 0.0f;
-        m_HitOffset.x = -0.379f;
-        m_HitOffset.y = -0.266f;
-        m_HitOffset.z = 0.0f;
+        HalfExtents = {0.131f, 0.117f, 0.0f};
+        m_HitOffset = {-0.379f, -0.266f, 0.0f};
         return;
     }
 
@@ -1933,9 +1921,7 @@ void CHUDTarget::UpdateButtons(bool full)
     }
 
     CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    CShip* const viewShip =
-        (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP)) ? static_cast<CShip*>(viewCObject)
-                                                                : nullptr;
+    CShip* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
 
     // The sub-target arrows: a view with live sub-targets, and a ship only with OBJ_CAPITAL
     // (s_SubTargetButtonsCapitalOnly).
@@ -2065,9 +2051,7 @@ RankDone:
 void CHUDTarget::UpdateTradeButton()
 {
     CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    CSimple* const viewShip = (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP))
-                                  ? static_cast<CSimple*>(viewCObject)
-                                  : nullptr;
+    CSimple* const viewShip = ObjectCast<CSimple>(viewCObject, CObject::CLASS_SHIP);
     float distance = SCAN_DEFAULT_DISTANCE;
     IObjRW* const player = GetPlayerObjRW();
     bool withdraw = true;

@@ -575,9 +575,7 @@ namespace
 
     CI3DMathEngine* RoomCameraMath()
     {
-        if (s_RoomCameraMath == nullptr)
-            s_RoomCameraMath = Acquire3DMathEngine();
-        return s_RoomCameraMath;
+        return MathEngineCached(s_RoomCameraMath);
     }
 
 } // namespace

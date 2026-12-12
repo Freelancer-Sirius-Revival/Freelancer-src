@@ -251,10 +251,7 @@ float CSolar::GetMass() const
 // Retail: 0x063623d0
 Vector CSolar::GetVelocity() const
 {
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    Vector zero = {0.0f, 0.0f, 0.0f};
     return zero;
 }
 
@@ -390,17 +387,13 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     {
         phy.PhysicalUnmoveable = 1;
         phy.LinearDamping = 1.0e6f;
-        phy.AngularDamping.x = 1.0e6f;
-        phy.AngularDamping.y = 1.0e6f;
-        phy.AngularDamping.z = 1.0e6f;
+        phy.AngularDamping = {1.0e6f, 1.0e6f, 1.0e6f};
     }
     else
     {
         phy.PhysicalUnmoveable = 0;
         phy.LinearDamping = 1.0e12f;
-        phy.AngularDamping.x = 0.0f;
-        phy.AngularDamping.y = 0.0f;
-        phy.AngularDamping.z = 0.0f;
+        phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     }
 
     // No null test on the archetype.

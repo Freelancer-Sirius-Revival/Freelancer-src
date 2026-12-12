@@ -54,9 +54,7 @@ namespace
 
     CI3DMathEngine* EffectMath()
     {
-        if (g_EffectMathEngine == nullptr)
-            g_EffectMathEngine = Acquire3DMathEngine();
-        return g_EffectMathEngine;
+        return MathEngineCached(g_EffectMathEngine);
     }
 
     void SetVec(Vector* out, float x, float y, float z)

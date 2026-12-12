@@ -1119,9 +1119,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     m_FrameHalfExtents.x = m_FrameHalfExtents.x * 1.1f;
     HalfExtents.y = 0.036f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.002f;
-    m_HitOffset.y = 0.351f;
-    m_HitOffset.z = 0.0f;
+    m_HitOffset = {0.002f, 0.351f, 0.0f};
 }
 
 // Retail: 0x004d9750

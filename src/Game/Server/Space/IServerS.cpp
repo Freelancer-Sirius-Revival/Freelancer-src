@@ -145,9 +145,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
               ISERVER_S_SOURCE, __LINE__, gateSolar->GetNickname().GetString(),
               destGate.GetString(), destSystemID);
         pos = {0.0f, 0.0f, 0.0f};
-        orient = Matrix(1.0f, 0.0f, 0.0f,
-                        0.0f, 1.0f, 0.0f,
-                        0.0f, 0.0f, 1.0f);
+        MatrixSetIdentity(orient);
     }
 
     // ArriveShip is handed the possibly-null arrival object.
@@ -1203,20 +1201,13 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
         partnerObj = nullptr;
     AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
-    CShip* ownShip = nullptr;
     CBase* const ownBase = ownObj;
-    if (ownBase != nullptr) {
-        CObject* const cobj = ownBase->Cobject();
-        if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
-            ownShip = static_cast<CShip*>(cobj);
-    }
-    CShip* partnerShip = nullptr;
+    CShip* const ownShip =
+        (ownBase != nullptr) ? ObjectCast<CShip>(ownBase->Cobject(), CObject::CLASS_SHIP) : nullptr;
     CBase* const partnerBase = partnerObj;
-    if (partnerBase != nullptr) {
-        CObject* const cobj = partnerBase->Cobject();
-        if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
-            partnerShip = static_cast<CShip*>(cobj);
-    }
+    CShip* const partnerShip = (partnerBase != nullptr)
+                                   ? ObjectCast<CShip>(partnerBase->Cobject(), CObject::CLASS_SHIP)
+                                   : nullptr;
 
     std::list<EquipDesc> const& ownItems = offer->GetList().GetItems();
     std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();

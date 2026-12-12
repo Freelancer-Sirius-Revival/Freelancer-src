@@ -101,9 +101,7 @@ namespace
 
     CI3DMathEngine* AcquireSoftLightMath()
     {
-        if (s_SoftLightMath == nullptr)
-            s_SoftLightMath = Acquire3DMathEngine();
-        return s_SoftLightMath;
+        return MathEngineCached(s_SoftLightMath);
     }
 } // namespace
 

@@ -295,6 +295,14 @@ protected:
     CWinControl* m_TradeRouteButton;     // "TradeRouteButton" (CreateControls stores it)
 
 private:
+    // The steps of CreateControls, RefreshItemList and SetProperty.
+    void CreateItemRow(int row, float const base[3], float priceX);
+    void CreateJettisonControls(float const base[3]);
+    void ResyncWithPlayerLoadout(int dealerTradeMode);
+    void DropOnHardpoint(char const* name);
+    void Open(void* resultArg, NNInventoryResultFn resultFn);
+    void JettisonChosenQuantity();
+
     CNNInventory(CNNInventory const&) = delete;
     CNNInventory& operator=(CNNInventory const&) = delete;
 };

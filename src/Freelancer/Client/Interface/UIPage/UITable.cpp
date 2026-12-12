@@ -24,9 +24,7 @@ namespace
 
     CI3DMathEngine* UITableMath()
     {
-        if (s_UITableMath == nullptr)
-            s_UITableMath = Acquire3DMathEngine();
-        return s_UITableMath;
+        return MathEngineCached(s_UITableMath);
     }
 
     // The default frame, selected-row and hovered-row colours, read only by the constructor and

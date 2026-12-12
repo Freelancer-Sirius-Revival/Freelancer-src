@@ -149,9 +149,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_DefaultBehaviorIndex = isPlayer ? BEHAVIOR_FREE_FLIGHT : BEHAVIOR_IDLE;
 
     m_LevelCameraFlag = (!isPlayer || PlayerStart::g_LevelCamera) ? 1 : 0;
-    m_LastCommandedDirection.x = 0.0f;
-    m_LastCommandedDirection.y = 0.0f;
-    m_LastCommandedDirection.z = 0.0f;
+    m_LastCommandedDirection = {0.0f, 0.0f, 0.0f};
     m_ShipUpDirFlag = 0;
     m_ShipUpDirection.x = 0.0f;
     m_ShipUpDirection.y = 1.0f;
@@ -402,9 +400,7 @@ void IBehaviorManager::ResetCurrentBehaviorDirection()
         Vector zeroDir = {0.0f, 0.0f, 0.0f};
         behaviorObj->SetDirection(zeroDir);
     }
-    m_LastCommandedDirection.x = 0.0f;
-    m_LastCommandedDirection.y = 0.0f;
-    m_LastCommandedDirection.z = 0.0f;
+    m_LastCommandedDirection = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x062da4d0
@@ -1653,14 +1649,9 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
             thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
             thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
             // The original re-zeroes the same scratch vector before each of the next two calls.
-            Vector zero;
-            zero.x = 0.0f;
-            zero.y = 0.0f;
-            zero.z = 0.0f;
+            Vector zero = {0.0f, 0.0f, 0.0f};
             thrust->SetAxisThrottle(zero);
-            zero.x = 0.0f;
-            zero.y = 0.0f;
-            zero.z = 0.0f;
+            zero = {0.0f, 0.0f, 0.0f};
             thrust->SetNudgeDirection(zero);
             thrust->SetStrafeDir(STRAFE_NONE);
             thrust->SetThrustersActive(false);

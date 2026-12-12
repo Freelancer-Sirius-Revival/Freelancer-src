@@ -2313,17 +2313,13 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     Transform temporary;
     const Transform& world = *submitContext->World;
     const Transform& view = *submitContext->View;
-    if (s_MathEngine == nullptr)
-        s_MathEngine = Create3DMathEngine();
-    s_MathEngine->MulTransform(temporary, world, scaleTransform);
+    MathEngineCached(s_MathEngine)->MulTransform(temporary, world, scaleTransform);
     const Transform scaledWorld = temporary;
     int state7 = 1;
     m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state7);
     if (state7 != 0)
     {
-        if (s_MathEngine == nullptr)
-            s_MathEngine = Create3DMathEngine();
-        s_MathEngine->MulTransform(temporary, view, scaledWorld);
+        MathEngineCached(s_MathEngine)->MulTransform(temporary, view, scaledWorld);
         const Transform modelview = temporary;
         m_Pipeline->SetModelview(&modelview);
     }
@@ -2336,15 +2332,11 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
             submitContext->Inst, 0, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
-    if (s_MathEngine == nullptr)
-        s_MathEngine = Create3DMathEngine();
-    s_MathEngine->MulTransform(temporary, view, world);
+    MathEngineCached(s_MathEngine)->MulTransform(temporary, view, world);
     const Transform viewWorld = temporary;
     const Vector origin = {};
     Vector camera;
-    if (s_MathEngine == nullptr)
-        s_MathEngine = Create3DMathEngine();
-    s_MathEngine->InverseTransform(camera, viewWorld, origin);
+    MathEngineCached(s_MathEngine)->InverseTransform(camera, viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
     const double squaredXY = (double)camera.x * camera.x + (double)camera.y * camera.y;

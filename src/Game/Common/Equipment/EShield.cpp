@@ -436,9 +436,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     parms.SystemID = 0;
     parms.PhysicalUnmoveable = 0;
     parms.ResolveCompoundMindists = 0;
-    parms.Position.x = 0.0f;
-    parms.Position.y = 0.0f;
-    parms.Position.z = 0.0f;
+    parms.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(parms.Orientation);
     parms.Listener = nullptr;
     char const* group = PhySys::GetCollisionGroup(body);

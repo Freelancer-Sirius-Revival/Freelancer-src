@@ -608,9 +608,7 @@ void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
     parms.PhysicalUnmoveable = 0;
     parms.ResolveCompoundMindists = 0;
     parms.Name[0] = '\0';
-    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                               0.0f, 1.0f, 0.0f,
-                               0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(parms.Orientation);
     parms.SystemID = systemID;
     parms.Position = GetPosition();
     parms.Listener = static_cast<PhySys::CObjectCB*>(this);

@@ -1215,14 +1215,10 @@ void CStarSystem::ProcessCollisions()
     SystemListNode* node = nullptr;
     while (m_Beams.Traverse(node, true))
     {
-        CBeam* beam = nullptr;
         CSrvGameObject* const data = node->Data;
-        if (data != nullptr)
-        {
-            CObject* const beamObject = data->GetCObject();
-            if (beamObject != nullptr && IsObjectClass(beamObject, CObject::CLASS_BEAM))
-                beam = static_cast<CBeam*>(beamObject);
-        }
+        CBeam* const beam = (data != nullptr)
+                                ? ObjectCast<CBeam>(data->GetCObject(), CObject::CLASS_BEAM)
+                                : nullptr;
         PhySys::GenerateCollisions(beam);
     }
 
@@ -1311,9 +1307,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 
     rec.Position = pos;
 
-    rec.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                             0.0f, 1.0f, 0.0f,
-                             0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(rec.Orientation);
 
     rec.Velocity = RandomInsideSphere(20.0f);
 

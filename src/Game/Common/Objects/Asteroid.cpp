@@ -67,9 +67,7 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     PhySys::CreateParms phy;
     phy.Mass = 1000.0f;
     phy.LinearDamping = 1000000.0f;
-    phy.AngularDamping.x = 1000000.0f;
-    phy.AngularDamping.y = 1000000.0f;
-    phy.AngularDamping.z = 1000000.0f;
+    phy.AngularDamping = {1000000.0f, 1000000.0f, 1000000.0f};
     phy.SystemID = m_SystemID;
     phy.PhysicalUnmoveable = 1;
     // Retail's sprintf of "Asteroid" into the 8-byte Name writes its NUL into HasInertia,
@@ -87,10 +85,7 @@ int CAsteroid::Update(float dt, unsigned flags)
 // Retail: 0x063623d0
 Vector CAsteroid::GetVelocity() const
 {
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    Vector zero = {0.0f, 0.0f, 0.0f};
     return zero;
 }
 
@@ -167,9 +162,7 @@ void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angular
     // As in CAsteroid::InitPhysics, the velocities are never applied.
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.00001f;
-    phy.AngularDamping.x = 0.0f;
-    phy.AngularDamping.y = 0.0f;
-    phy.AngularDamping.z = 0.0f;
+    phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     phy.SystemID = systemID;
     strcpy(phy.Name, "DynAst");
     PhySys::BuildIVPReal(this, phy);

@@ -519,10 +519,8 @@ namespace AlchemyImpl
     // Retail: 0x06236ea0
     void DACOM_API CFXRadialField::BeginField(IDAComponent* appearance)
     {
-        Transform xform = {
-            Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-            {0.0f, 0.0f, 0.0f}
-        };
+        Transform xform;
+        TransformSetIdentity(xform);
         ComputeRelativeTransform(appearance, &xform);
         const Vector origin = { 0.0f, 0.0f, 0.0f };
         CI3DMathEngine* math = Shared3DMath();

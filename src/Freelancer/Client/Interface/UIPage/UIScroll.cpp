@@ -31,9 +31,7 @@ namespace
 
     CI3DMathEngine* UIScrollMath()
     {
-        if (s_UIScrollMath == nullptr)
-            s_UIScrollMath = Acquire3DMathEngine();
-        return s_UIScrollMath;
+        return MathEngineCached(s_UIScrollMath);
     }
 
     // The one-time UITextures.ini load latch in the ctor.
@@ -83,6 +81,33 @@ namespace
     float const CYCLE_REPEAT_INTERVAL = 0.1f;
     // The step-mode track click moves a tenth of the range.
     float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
+
+    // A corner of a textured quad: its position and its texture coordinate.
+    struct QuadCorner
+    {
+        float X;
+        float Y;
+        float U;
+        float V;
+    };
+
+    // One textured quad of the thumb at z 0: the shape's texture, then the four corners in
+    // drawing order, each texture coordinate before its vertex.
+    void DrawTexturedQuad(TexShape const* shape, QuadCorner const& a, QuadCorner const& b,
+                          QuadCorner const& c, QuadCorner const& d)
+    {
+        Win3DBindTexture(shape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
+        Win3DTexCoord2f(a.U, a.V);
+        Win3DVertex3f(a.X, a.Y, 0.0f);
+        Win3DTexCoord2f(b.U, b.V);
+        Win3DVertex3f(b.X, b.Y, 0.0f);
+        Win3DTexCoord2f(c.U, c.V);
+        Win3DVertex3f(c.X, c.Y, 0.0f);
+        Win3DTexCoord2f(d.U, d.V);
+        Win3DVertex3f(d.X, d.Y, 0.0f);
+        Win3DEnd();
+    }
 
     // A point inside a part rect: x0 <= x <= x1 and y1 <= y <= y0, false when unordered.
     bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
@@ -142,11 +167,7 @@ CUIScroll::CUIScroll()
         rects[index]->y1 = 0.0f;
         rects[index]->Hot = false;
     }
-    for (int index = 0; index < 12; ++index)
-        (&m_InverseLayout.rotation.e[0][0])[index] = 0.0f;
-    m_InverseLayout.rotation.e[0][0] = 1.0f;
-    m_InverseLayout.rotation.e[1][1] = 1.0f;
-    m_InverseLayout.rotation.e[2][2] = 1.0f;
+    TransformSetIdentity(m_InverseLayout);
     m_ScrollOffset = {0.0f, 0.0f, 0.0f};
     m_DefaultPage = m_Page;
 
@@ -167,8 +188,8 @@ CUIScroll::CUIScroll()
 
     m_HitRects.reserve(5);
     m_HitRects.push_back(&m_TopArrow);
-    m_HitRects.insert(m_HitRects.end(), 1, &m_BottomArrow);
-    m_HitRects.insert(m_HitRects.end(), 1, &m_Thumb);
+    m_HitRects.push_back(&m_BottomArrow);
+    m_HitRects.push_back(&m_Thumb);
 }
 
 // Retail: 0x00595800
@@ -696,41 +717,15 @@ void CUIScroll::Draw()
         float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
         float const tail = static_cast<float>((double)thumb.x1 - SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(s_ScrollMidShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(lead, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(tail, thumb.y0, 0.0f);
-        Win3DTexCoord2f(0.0f, 1.0f);
-        Win3DVertex3f(tail, thumb.y1, 0.0f);
-        Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(lead, thumb.y1, 0.0f);
-        Win3DEnd();
-
-        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(lead, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(thumb.x0, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(thumb.x0, thumb.y1, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(lead, thumb.y1, 0.0f);
-        Win3DEnd();
-
-        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(0.0f, 0.25f);
-        Win3DVertex3f(tail, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.25f);
-        Win3DVertex3f(thumb.x1, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(thumb.x1, thumb.y1, 0.0f);
-        Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(tail, thumb.y1, 0.0f);
-        Win3DEnd();
+        DrawTexturedQuad(s_ScrollMidShape, {lead, thumb.y0, 1.0f, 0.0f},
+                         {tail, thumb.y0, 1.0f, 1.0f}, {tail, thumb.y1, 0.0f, 1.0f},
+                         {lead, thumb.y1, 0.0f, 0.0f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {lead, thumb.y0, 1.0f, 1.0f},
+                         {thumb.x0, thumb.y0, 1.0f, 1.0f}, {thumb.x0, thumb.y1, 1.0f, 0.75f},
+                         {lead, thumb.y1, 1.0f, 0.75f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {tail, thumb.y0, 0.0f, 0.25f},
+                         {thumb.x1, thumb.y0, 1.0f, 0.25f}, {thumb.x1, thumb.y1, 1.0f, 0.0f},
+                         {tail, thumb.y1, 0.0f, 0.0f});
 
         // The track frame, drawn after the thumb in the horizontal layout.
         Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
@@ -747,41 +742,15 @@ void CUIScroll::Draw()
         float const lead = static_cast<float>((double)thumb.y0 - SCROLL_THUMB_CAP);
         float const tail = static_cast<float>((double)thumb.y1 + SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(s_ScrollMidShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(thumb.x0, lead, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(thumb.x1, lead, 0.0f);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(thumb.x1, tail, 0.0f);
-        Win3DTexCoord2f(0.0f, 1.0f);
-        Win3DVertex3f(thumb.x0, tail, 0.0f);
-        Win3DEnd();
-
-        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(thumb.x0, lead, 0.0f);
-        Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(thumb.x1, lead, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(thumb.x1, thumb.y0, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(thumb.x0, thumb.y0, 0.0f);
-        Win3DEnd();
-
-        Win3DBindTexture(s_ScrollTopBottomShape->GetGPUHandle(0));
-        Win3DBegin(WIN3D_QUADS);
-        Win3DTexCoord2f(0.0f, 0.25f);
-        Win3DVertex3f(thumb.x0, thumb.y1, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.25f);
-        Win3DVertex3f(thumb.x1, thumb.y1, 0.0f);
-        Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(thumb.x1, tail, 0.0f);
-        Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(thumb.x0, tail, 0.0f);
-        Win3DEnd();
+        DrawTexturedQuad(s_ScrollMidShape, {thumb.x0, lead, 0.0f, 0.0f},
+                         {thumb.x1, lead, 1.0f, 0.0f}, {thumb.x1, tail, 1.0f, 1.0f},
+                         {thumb.x0, tail, 0.0f, 1.0f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, lead, 1.0f, 1.0f},
+                         {thumb.x1, lead, 1.0f, 1.0f}, {thumb.x1, thumb.y0, 1.0f, 0.75f},
+                         {thumb.x0, thumb.y0, 1.0f, 0.75f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, thumb.y1, 0.0f, 0.25f},
+                         {thumb.x1, thumb.y1, 1.0f, 0.25f}, {thumb.x1, tail, 1.0f, 0.0f},
+                         {thumb.x0, tail, 0.0f, 0.0f});
     }
 
     // Auto-repeat of a held arrow. Below zero the timer steps the value once per
@@ -974,8 +943,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // a -> float[3], the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
         float const* const newOffset = reinterpret_cast<float const*>(a);
-        Vector old;
-        old = m_ScrollOffset;
+        Vector old = m_ScrollOffset;
         m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
         Vector base;
         base.x = (float)((double)Placement.translation.x - old.x);

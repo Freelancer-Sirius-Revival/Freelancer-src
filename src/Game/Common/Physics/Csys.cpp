@@ -68,9 +68,7 @@ Csys::Csys()
 
 void Csys::SetIdentity()
 {
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 

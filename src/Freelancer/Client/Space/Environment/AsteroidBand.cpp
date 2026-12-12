@@ -689,10 +689,8 @@ void AsteroidBand::BuildExclusionRings()
         part->Pos = local;
         // g_CloudsMath is tested inside the loop and acquired when still null, as in the
         // original.
-        if (g_CloudsMath == nullptr)
-            g_CloudsMath = Acquire3DMathEngine();
         Vector world;
-        g_CloudsMath->TransformMatrix(world, mathOrient, local);
+        MathEngineCached(g_CloudsMath)->TransformMatrix(world, mathOrient, local);
         part->Pos.x = world.x + zonePos.x;
         part->Pos.y = world.y + zonePos.y;
         part->Pos.z = world.z + zonePos.z;

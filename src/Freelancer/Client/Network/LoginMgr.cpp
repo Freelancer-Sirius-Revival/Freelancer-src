@@ -103,6 +103,69 @@ namespace
         static_cast<std::vector<NewCharFaction>*>(context)->push_back(*faction);
         return true;
     }
+
+    // Cuts text at its first ':' and returns the text after it; null when there is none (text
+    // is then left as it is).
+    char* CutAtColon(char* text)
+    {
+        char* const colon = strchr(text, ':');
+        if (colon == nullptr)
+            return nullptr;
+        *colon = '\0';
+        return colon + 1;
+    }
+
+    // A list server's game options record, "p1,p2,...:MaxPlayers:Password:AllowPvp:
+    // AllowNewPlayers:ServerSig:ID", into info. False when a ':' is missing (info then holds the
+    // fields before it) or the ID is -1.
+    bool ParseServerRecord(char* record, ServerInfo* info)
+    {
+        char* field = CutAtColon(record);
+        if (field == nullptr)
+            return false;
+
+        // Split from the right, so Ports holds the list reversed.
+        char* comma = strrchr(record, ',');
+        while (comma != nullptr)
+        {
+            *comma = '\0';
+            info->Ports.push_back((unsigned int)MsvcrtAtoi(comma + 1));
+            comma = strrchr(record, ',');
+        }
+        info->Ports.push_back((unsigned int)MsvcrtAtoi(record));
+
+        char* next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info->MaxPlayers = MsvcrtAtoi(field);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info->Password = (unsigned char)(MsvcrtAtoi(field) != 0);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info->AllowPvp = (unsigned char)(MsvcrtAtoi(field) != 0);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info->AllowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info->ServerSig = field;
+
+        info->ID = (unsigned int)MsvcrtAtoi(next);
+        return info->ID != 0xffffffff;
+    }
 } // namespace
 
 // Inline in the original CLoginMgr constructor.
@@ -431,120 +494,52 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
         addressText[addressLength] = '\0';
         info.IpAddress = (int)ntohl(inet_addr(addressText));
 
-        // "p1,p2,...:MaxPlayers:Password:AllowPvp:AllowNewPlayers:ServerSig:ID". Any missing ':'
-        // or an ID of -1 drops the entry.
+        // The game options record (ParseServerRecord). Any missing ':' or an ID of -1 drops the
+        // entry.
         char record[0x400];
         size_t const recordLength = wcstombs(record, entry->GameOpts, sizeof(record));
         if (recordLength == (size_t)(-1) || recordLength >= sizeof(record))
             continue;
-        do
+        if (!ParseServerRecord(record, &info))
+            continue;
+
+        // Always true here, tested all the same.
+        if (info.AddressValid != 0 && info.SessionValid != 0)
         {
-            char* colon = strchr(record, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-
-            // Split from the right, so Ports holds the list reversed.
-            char* comma = strrchr(record, ',');
-            while (comma != nullptr)
-            {
-                *comma = '\0';
-                info.Ports.push_back((unsigned int)MsvcrtAtoi(comma + 1));
-                comma = strrchr(record, ',');
-            }
-            info.Ports.push_back((unsigned int)MsvcrtAtoi(record));
-
-            char* field = colon + 1;
-            colon = strchr(field, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-            info.MaxPlayers = MsvcrtAtoi(field);
-
-            field = colon + 1;
-            colon = strchr(field, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-            info.Password = (unsigned char)(MsvcrtAtoi(field) != 0);
-
-            field = colon + 1;
-            colon = strchr(field, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-            info.AllowPvp = (unsigned char)(MsvcrtAtoi(field) != 0);
-
-            field = colon + 1;
-            colon = strchr(field, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-            info.AllowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
-
-            field = colon + 1;
-            colon = strchr(field, ':');
-            if (colon == nullptr)
-            {
-                break;
-            }
-            *colon = '\0';
-            info.ServerSig = field;
-
-            info.ID = (unsigned int)MsvcrtAtoi(colon + 1);
-            if (info.ID == 0xffffffff)
-            {
-                break;
-            }
-
-            // Always true here, tested all the same.
-            if (info.AddressValid != 0 && info.SessionValid != 0)
-            {
-                bool known = false;
-                for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
-                {
-                    ServerInfo const& server = m_Servers[serverIndex];
-                    if (server.ID == info.ID && server.ServerSig == info.ServerSig)
-                    {
-                        known = true;
-                        break;
-                    }
-                }
-                if (!known)
-                {
-                    m_Servers.push_back(info);
-                    m_ServerListChanged = 1;
-                }
-            }
-
-            if (info.ServerSig.empty())
-                continue;
-
-            ServerInfo* match = nullptr;
+            bool known = false;
             for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
             {
-                ServerInfo& server = m_Servers[serverIndex];
-                if (server.ServerSig == info.ServerSig && server.ID == info.ID)
+                ServerInfo const& server = m_Servers[serverIndex];
+                if (server.ID == info.ID && server.ServerSig == info.ServerSig)
                 {
-                    match = &server;
+                    known = true;
                     break;
                 }
             }
-            if (match != nullptr && match->Lan == 0)
+            if (!known)
             {
-                m_PendingDirectServers.push_back(info);
+                m_Servers.push_back(info);
+                m_ServerListChanged = 1;
             }
-        } while (false);
+        }
+
+        if (info.ServerSig.empty())
+            continue;
+
+        ServerInfo* match = nullptr;
+        for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
+        {
+            ServerInfo& server = m_Servers[serverIndex];
+            if (server.ServerSig == info.ServerSig && server.ID == info.ID)
+            {
+                match = &server;
+                break;
+            }
+        }
+        if (match != nullptr && match->Lan == 0)
+        {
+            m_PendingDirectServers.push_back(info);
+        }
     }
     return 0;
 }
@@ -601,50 +596,34 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     char* data = static_cast<char*>(response->pvResponseData);
     if (data != nullptr)
     {
-        char* colon = strchr(data, ':');
-        if (colon == nullptr)
-        {
+        char* field = CutAtColon(data);
+        if (field == nullptr)
             return;
-        }
-        *colon = '\0';
         info.AllowPvp = (unsigned char)(MsvcrtAtoi(data) != 0);
 
-        char* field = colon + 1;
-        colon = strchr(field, ':');
-        if (colon == nullptr)
-        {
+        char* next = CutAtColon(field);
+        if (next == nullptr)
             return;
-        }
-        *colon = '\0';
         info.AllowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
 
-        field = colon + 1;
-        colon = strchr(field, ':');
-        if (colon == nullptr)
-        {
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
             return;
-        }
-        *colon = '\0';
         info.Version = (unsigned int)MsvcrtAtoi(field);
 
-        field = colon + 1;
-        colon = strchr(field, ':');
-        if (colon == nullptr)
-        {
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
             return;
-        }
-        *colon = '\0';
         info.ID = (unsigned int)MsvcrtAtoi(field);
 
-        field = colon + 1;
-        colon = strchr(field, ':');
-        if (colon == nullptr)
-        {
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
             return;
-        }
-        *colon = '\0';
         info.ServerSig = field;
-        info.Description = reinterpret_cast<wchar_t const*>(colon + 1);
+        info.Description = reinterpret_cast<wchar_t const*>(next);
     }
 
     if (info.ID == 0xffffffff)

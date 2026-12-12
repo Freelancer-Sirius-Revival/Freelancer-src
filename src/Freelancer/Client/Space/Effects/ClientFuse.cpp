@@ -33,9 +33,7 @@ namespace
 
     CI3DMathEngine* FuseMath()
     {
-        if (s_FuseMath == nullptr)
-            s_FuseMath = Acquire3DMathEngine();
-        return s_FuseMath;
+        return MathEngineCached(s_FuseMath);
     }
 
     // CClientImpulseAction::Trigger's minimum radius / force and its "on top of the point"
@@ -417,7 +415,7 @@ bool CStartEffectAction::Read(INIReader& reader)
             // {name, identity matrix, zero offset}, appended.
             StartEffectHardpoint entry;
             entry.Hardpoint.Clear();
-            entry.Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+            MatrixSetIdentity(entry.Orientation);
             entry.PosOffset = {0.0f, 0.0f, 0.0f};
             entry.Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
             m_Hardpoints.insert(m_Hardpoints.end(), 1, entry);
@@ -498,9 +496,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
     {
         long engineIndex = -1;
         Transform local;
-        local.rotation =
-            Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        local.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(local);
         bool found = false;
 
         // No hardpoints -> the host's root.

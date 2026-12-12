@@ -125,9 +125,7 @@ void CSrvGuided::Arm()
     parms.ResolveCompoundMindists = 0;
     parms.Name[0] = '\0';
     parms.Position = {0.0f, 0.0f, 0.0f};
-    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
-                               0.0f, 1.0f, 0.0f,
-                               0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(parms.Orientation);
     parms.Listener = nullptr;
 
     parms.SystemID = systemID;

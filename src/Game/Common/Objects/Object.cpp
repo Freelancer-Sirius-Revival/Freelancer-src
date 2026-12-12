@@ -563,10 +563,7 @@ Vector CObject::GetVelocity() const
     {
         return PhySys::GetVelocity(this);
     }
-    Vector out;
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    Vector out = {0.0f, 0.0f, 0.0f};
     return out;
 }
 
@@ -644,10 +641,7 @@ Vector CObject::GetMomentOfInertia() const
     {
         return PhySys::GetMomentOfInertia(this);
     }
-    Vector out;
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    Vector out = {0.0f, 0.0f, 0.0f};
     return out;
 }
 

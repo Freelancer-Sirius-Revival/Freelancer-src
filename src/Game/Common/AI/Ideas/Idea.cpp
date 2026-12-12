@@ -138,14 +138,9 @@ int CIdleIdea::Update(float /*deltaTime*/)
     ThrustManager* const thrust = &m_Handle->Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    Vector zero = {0.0f, 0.0f, 0.0f};
     thrust->SetAxisThrottle(zero);
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    zero = {0.0f, 0.0f, 0.0f};
     thrust->SetNudgeDirection(zero);
     thrust->SetStrafeDir(STRAFE_NONE);
     thrust->SetThrustersActive(false);

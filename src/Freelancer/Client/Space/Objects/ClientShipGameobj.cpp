@@ -105,8 +105,7 @@ CClientShipGameobj::CClientShipGameobj()
     m_AtmosphereBurnCompanion.Light = nullptr;
     m_PilotMeshArch = nullptr;
     m_PilotMeshHolder.Construct();
-    m_PilotTransform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    m_PilotTransform.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(m_PilotTransform);
     m_FireFailedSoundArch = nullptr;
     m_FireFailedSound = nullptr;
     m_FireFailedCooldown = 0;
@@ -372,7 +371,7 @@ void CClientShipGameobj::PlayCargoJettisonSound()
     if (hpName[0] == '\0' || !FindHardpointPS(GetIndex(), hpName, hpHandle, hp))
     {
         hp.Position = {0.0f, 0.0f, 0.0f};
-        hp.Orient = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        MatrixSetIdentity(hp.Orient);
     }
 
     ScopedEffectArch scoped;
@@ -1193,10 +1192,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
     if (this == nullptr)
         return;
 
-    CEqObj* ship = nullptr;
-    if (m_Object != nullptr &&
-        (IsObjectClass(m_Object, CObject::CLASS_SHIP)))
-        ship = static_cast<CEqObj*>(m_Object);
+    CEqObj* const ship = ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP);
     if (ship == nullptr)
         return;
 
@@ -1513,10 +1509,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
         local = 1;
 
     CEqObj* eqObj = GetEqObject();
-    CShip* ship = nullptr;
-    if (eqObj != nullptr &&
-        IsObjectClass(eqObj, CObject::CLASS_SHIP))
-        ship = static_cast<CShip*>(eqObj);
+    CShip* const ship = ObjectCast<CShip>(eqObj, CObject::CLASS_SHIP);
 
     unsigned short effectiveSub = subTarget;
     if (local != 0)
@@ -1846,10 +1839,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
     {
         // CAction_Land with the dock's object narrowed to a CEqObj (null otherwise).
         CObject* const dockObject = dockGo->GetObject();
-        CEqObj* dock = nullptr;
-        if (dockObject != nullptr &&
-            IsObjectClass(dockObject, CObject::CLASS_SOLAR))
-            dock = static_cast<CEqObj*>(dockObject);
+        CEqObj* const dock = ObjectCast<CEqObj>(dockObject, CObject::CLASS_SOLAR);
         m_Actions.Add(new CAction_Land(this, dock));
 
         Vector zero = {0.0f, 0.0f, 0.0f};
@@ -1865,8 +1855,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
         if (!CSpaceApp::IsDockingCameraCurrent())
         {
             Transform csys;
-            csys.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            csys.translation = {0.0f, 0.0f, 0.0f};
+            TransformSetIdentity(csys);
             char hardpointName[0x40];
             sprintf(hardpointName, "%s%c", "HPDockCam", 'A');
             if (dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0)
@@ -2110,14 +2099,9 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     if (GetID() != GetPlayerCharacterID())
         return;
 
-    CEqObj* dockEqObj = nullptr;
-    if (dockGo != nullptr)
-    {
-        CObject* const dockObj = dockGo->GetObject();
-        if (dockObj != nullptr &&
-            IsObjectClass(dockObj, CObject::CLASS_EQ_OBJ))
-            dockEqObj = static_cast<CEqObj*>(dockObj);
-    }
+    CEqObj* const dockEqObj = (dockGo != nullptr)
+                                  ? ObjectCast<CEqObj>(dockGo->GetObject(), CObject::CLASS_EQ_OBJ)
+                                  : nullptr;
 
     // No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
@@ -2132,8 +2116,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     // Initialised once, before the first lookup. Both GetHardpoint calls write into the same
     // pair, so a failed first lookup leaves whatever it wrote for the second.
     Transform csys;
-    csys.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    csys.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(csys);
 
     char hardpointName[0x40];
     int const suffix = launchIndex + 'A';

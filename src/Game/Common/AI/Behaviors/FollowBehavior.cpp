@@ -28,9 +28,7 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
 {
     m_InTradeLane = 0;
     m_LeftTradeLane = 0;
-    m_FollowOffset.x = 0.0f;
-    m_FollowOffset.y = 0.0f;
-    m_FollowOffset.z = 0.0f;
+    m_FollowOffset = {0.0f, 0.0f, 0.0f};
     m_LeaderLeftSystem = 0;
 }
 

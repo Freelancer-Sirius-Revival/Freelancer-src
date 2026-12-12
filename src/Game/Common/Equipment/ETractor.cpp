@@ -63,8 +63,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
 {
     // Identity unless the owner is a ship with a HPTractorSource hardpoint, which then supplies
     // the ship-space Transform. The archetype and the hardpoint name are not tested.
-    m_HPXform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    m_HPXform.translation = Vector{0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(m_HPXform);
 
     if (ownerObj == nullptr || !IsObjectClass(ownerObj, CObject::CLASS_SHIP))
         return;

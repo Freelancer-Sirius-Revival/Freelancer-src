@@ -349,8 +349,8 @@ namespace AlchemyImpl
         // only the byte is tested, as in the original.
         if (set->UseParticleTransform != 0)
         {
-            Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                               { 0.0f, 0.0f, 0.0f } };
+            Transform anim;
+            TransformSetIdentity(anim);
             {
                 const float phase = age / duration;
                 set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
@@ -486,8 +486,8 @@ namespace AlchemyImpl
                 CFXMeshAppearancePropertySet* const set = MeshProps();
                 if (set->UseParticleTransform != 0)
                 {
-                    Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                       { 0.0f, 0.0f, 0.0f } };
+                    Transform anim;
+                    TransformSetIdentity(anim);
                     {
                         const float phase = item->Age / item->Duration;
                         set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);

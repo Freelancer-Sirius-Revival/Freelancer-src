@@ -568,9 +568,7 @@ bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) co
 bool CExternalEquip::GetVelocity(Vector& out) const
 {
     // Always returns false, as in the original. No m_Owner null test.
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    out = {0.0f, 0.0f, 0.0f};
     if (IsConnected())
         out = m_Owner->GetVelocity();
     return false;
@@ -580,9 +578,7 @@ bool CExternalEquip::GetVelocity(Vector& out) const
 bool CExternalEquip::GetCenterOfMass(Vector& out) const
 {
     // The connector's world position. Always returns false, as in the original.
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    out = {0.0f, 0.0f, 0.0f};
     if (!IsConnected())
         return false;
 
@@ -1037,12 +1033,12 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
         return SUBOBJ_ID_NONE;
 
     EquipTraverser walk((int)ATTACHED_EQUIP_MASK);
-    CEquip* equip = const_cast<EquipManager*>(this)->Traverse(walk);
+    CEquip const* equip = Traverse(walk);
     while (equip != nullptr)
     {
-        if (static_cast<CAttachedEquip*>(equip)->IsInstOnEquip(instance))
+        if (static_cast<CAttachedEquip const*>(equip)->IsInstOnEquip(instance))
             return equip->GetID();
-        equip = const_cast<EquipManager*>(this)->Traverse(walk);
+        equip = Traverse(walk);
     }
     return SUBOBJ_ID_NONE;
 }
@@ -1074,7 +1070,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
     EquipTraverser walk((int)(0xFFFFFFFF));
     for (;;)
     {
-        CEquip const* equip = const_cast<EquipManager*>(this)->Traverse(walk);
+        CEquip const* equip = Traverse(walk);
         if (equip == nullptr)
             return true;
         EquipDesc tempDesc;

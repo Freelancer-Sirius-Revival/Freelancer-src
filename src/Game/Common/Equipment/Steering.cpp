@@ -115,9 +115,7 @@ CSteering::CSteering()
     : m_OwnerShip(nullptr)
     , m_Active(false)
 {
-    m_AxisThrottle.x = 0.0f;
-    m_AxisThrottle.y = 0.0f;
-    m_AxisThrottle.z = 0.0f;
+    m_AxisThrottle = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x06287810
@@ -285,9 +283,7 @@ CNudgeEngine::CNudgeEngine()
     : m_OwnerShip(nullptr)
     , m_Active(false)
 {
-    m_CurrentNudge.x = 0.0f;
-    m_CurrentNudge.y = 0.0f;
-    m_CurrentNudge.z = 0.0f;
+    m_CurrentNudge = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x062878f0

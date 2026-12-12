@@ -224,10 +224,8 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 coneDir.y = (float)(sin(theta) * sinSpread);
                 coneDir.z = cosSpread;
 
-                if (s_TractorBeamMath == nullptr)
-                    s_TractorBeamMath = Acquire3DMathEngine();
                 Vector local;
-                s_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
+                MathEngineCached(s_TractorBeamMath)->TransformMatrix(local, lookMatrix, coneDir);
 
                 // The arc from the beam end to centre + local, bent about centre.
                 line.End.x = local.x + centre[0];

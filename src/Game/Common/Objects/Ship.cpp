@@ -121,12 +121,8 @@ CShip::CShip()
     // The original leaves m_GroupNameID unset; here it starts at zero.
     m_GroupNameID = 0;
     m_SubTargetIndex = SUBOBJ_ID_NONE;
-    FormationOffset.x = 0.0f;
-    FormationOffset.y = 0.0f;
-    FormationOffset.z = 0.0f;
-    m_FollowOffset.x = 0.0f;
-    m_FollowOffset.y = 0.0f;
-    m_FollowOffset.z = 0.0f;
+    FormationOffset = {0.0f, 0.0f, 0.0f};
+    m_FollowOffset = {0.0f, 0.0f, 0.0f};
     m_Steering.SetOwner(this);
     m_NudgeEngine.SetOwner(this);
     m_StrafeEngine.SetOwner(this);
@@ -354,12 +350,12 @@ unsigned CShip::GetName() const
 bool CShip::AnyThrustersOn() const
 {
     EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+    CEquip const* equip = GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->IsActive())
             return true;
-        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+        equip = GetEquipManager().Traverse(walk);
     }
     return false;
 }
@@ -440,7 +436,7 @@ ShipGunStats const& CShip::GetGunStats() const
 
         bool const playerShip = m_IsPlayer != 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+        CEquip const* equip = GetEquipManager().Traverse(walk);
         while (equip != nullptr)
         {
             // AI ships skip their auto-turret guns.
@@ -449,7 +445,7 @@ ShipGunStats const& CShip::GetGunStats() const
                 Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
                 if (playerShip || !gunArch->AutoTurret)
                 {
-                    CEGun* const gun = static_cast<CEGun*>(equip);
+                    CEGun const* const gun = static_cast<CEGun const*>(equip);
                     // The munition's Seeker tells missiles from guns.
                     if (gun->MunitionArch()->Seeker == 0)
                     {
@@ -468,7 +464,7 @@ ShipGunStats const& CShip::GetGunStats() const
                     }
                 }
             }
-            equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+            equip = GetEquipManager().Traverse(walk);
         }
 
         if (m_GunStats.ActiveGunCount != 0)
@@ -506,8 +502,8 @@ double CShip::GetCargoHoldRemaining() const
     // test); over-full or unordered gives 0, otherwise the remainder unrounded.
     float used = 0.0f;
     EquipTraverser walk(HoldWalkMask());
-    for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
-         equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
+    for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetEquipManager().Traverse(walk))
     {
         if (equip->GetType() == EQUIP_TYPE_CARGO)
             used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
@@ -533,17 +529,17 @@ int CShip::GetRepairKitCapacityRemaining() const
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+    CEquip const* equip = GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_REPAIR_KIT)
         {
-            int const count = (int)(static_cast<CECargo*>(equip))->GetCount();
+            int const count = (int)(static_cast<CECargo const*>(equip))->GetCount();
             if (count > limit)
                 return 0;
             return limit - count;
         }
-        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+        equip = GetEquipManager().Traverse(walk);
     }
     return limit;
 }
@@ -558,17 +554,17 @@ int CShip::GetShieldBatteryCapacityRemaining() const
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+    CEquip const* equip = GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_SHIELD_BATTERY)
         {
-            int const count = (int)(static_cast<CECargo*>(equip))->GetCount();
+            int const count = (int)(static_cast<CECargo const*>(equip))->GetCount();
             if (count > limit)
                 return 0;
             return limit - count;
         }
-        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
+        equip = GetEquipManager().Traverse(walk);
     }
     return limit;
 }
@@ -589,8 +585,8 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
-         equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
+    for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetEquipManager().Traverse(walk))
     {
         if (equip->EquipArch()->Nickname.ID != equipArchID)
             continue;
@@ -621,8 +617,8 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         // Same sum as GetCargoHoldRemaining.
         float used = 0.0f;
         EquipTraverser walk(HoldWalkMask());
-        for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
-             equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
+        for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
+             equip = GetEquipManager().Traverse(walk))
         {
             if (equip->GetType() == EQUIP_TYPE_CARGO)
                 used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
@@ -1053,9 +1049,9 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
         }
 
         EquipTraverser trav(EQUIP_TYPE_THRUSTER);
-        for (CEThruster* thruster = CEThruster::Cast(const_cast<EquipManager&>(GetEquipManager()).Traverse(trav));
+        for (CEThruster const* thruster = CEThruster::Cast(GetEquipManager().Traverse(trav));
              thruster != nullptr;
-             thruster = CEThruster::Cast(const_cast<EquipManager&>(GetEquipManager()).Traverse(trav)))
+             thruster = CEThruster::Cast(GetEquipManager().Traverse(trav)))
         {
             outForceX = (float)((double)(thruster->GetThrust()) + outForceX);
         }
@@ -1232,10 +1228,7 @@ Vector ShipMomentOfInertia(CShip const* ship)
 {
     if (ship->BodyPtr != nullptr)
         return PhySys::GetMomentOfInertia(ship);
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
+    Vector zero = {0.0f, 0.0f, 0.0f};
     return zero;
 }
 } // namespace
@@ -1610,10 +1603,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         if (follower == nullptr)
             continue;
 
-        Vector offset;
-        offset.x = 0.0f;
-        offset.y = 0.0f;
-        offset.z = 0.0f;
+        Vector offset = {0.0f, 0.0f, 0.0f};
         follower->GetFormationOffset(offset);
 
         // The orientation and position read as one Transform.

@@ -34,9 +34,7 @@ namespace
 
     CI3DMathEngine* UIFastTableMath()
     {
-        if (s_UIFastTableMath == nullptr)
-            s_UIFastTableMath = Acquire3DMathEngine();
-        return s_UIFastTableMath;
+        return MathEngineCached(s_UIFastTableMath);
     }
 
     char const UI_FAST_TABLE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIFastTable.cpp";
@@ -293,12 +291,7 @@ CUIFastTable::CUIFastTable()
     , m_CellMarginY(2)
 {
     // m_InverseTransform starts as the identity with zero translation.
-    float* const inverseFloats = &m_InverseTransform.rotation.e[0][0];
-    for (int index = 0; index < 12; ++index)
-        inverseFloats[index] = 0.0f;
-    m_InverseTransform.rotation.e[0][0] = 1.0f;
-    m_InverseTransform.rotation.e[1][1] = 1.0f;
-    m_InverseTransform.rotation.e[2][2] = 1.0f;
+    TransformSetIdentity(m_InverseTransform);
 }
 
 // Retail: 0x0058ca00

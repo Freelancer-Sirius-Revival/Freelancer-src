@@ -908,9 +908,7 @@ CI3DMathEngine* CliAsteroidMathEngine()
 {
     // Acquired on first use.
     static CI3DMathEngine* math = nullptr;
-    if (math == nullptr)
-        math = Acquire3DMathEngine();
-    return math;
+    return MathEngineCached(math);
 }
 
 // Retail: 0x005267f0

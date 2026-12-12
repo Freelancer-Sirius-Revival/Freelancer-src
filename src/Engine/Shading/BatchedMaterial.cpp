@@ -324,10 +324,8 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         const Vector* translation = &submitContext->World->translation;
         static CI3DMathEngine* gBatchedMathEngine = nullptr;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
-        if (gBatchedMathEngine == nullptr)
-            gBatchedMathEngine = Create3DMathEngine();
         Vector transformed;
-        gBatchedMathEngine->TransformXform(transformed, *view, *translation);
+        MathEngineCached(gBatchedMathEngine)->TransformXform(transformed, *view, *translation);
         const float depth = -transformed.z;
         depthBits = BitCast<unsigned long>(depth);
     }

@@ -72,9 +72,7 @@ namespace
 
     CI3DMathEngine* TlMath()
     {
-        if (s_TlMath == nullptr)
-            s_TlMath = Acquire3DMathEngine();
-        return s_TlMath;
+        return MathEngineCached(s_TlMath);
     }
 
     // A new list node, next / prev as given, a null one pointing back at the node itself.
@@ -1338,7 +1336,7 @@ namespace
         CEqObj* const eqObj = solarGo->GetEqObject();
         if (eqObj == nullptr)
             return;
-        EquipManager& equipment = const_cast<EquipManager&>(eqObj->GetEquipManager());
+        EquipManager& equipment = eqObj->GetEquipManager();
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
         for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
         {

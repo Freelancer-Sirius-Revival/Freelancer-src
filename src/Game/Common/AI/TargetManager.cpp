@@ -304,10 +304,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
         IObjRW* const obj = m_Owner->OwnerObject();
         obj->GetTarget(target);
 
-        Vector subCenter;
-        subCenter.x = 0.0f;
-        subCenter.y = 0.0f;
-        subCenter.z = 0.0f;
+        Vector subCenter = {0.0f, 0.0f, 0.0f};
         target->GetSubObjCenterOfMass(id, subCenter);
 
         Vector targetPos;

@@ -220,9 +220,7 @@ namespace
 
 CI3DMathEngine* NavMapMath()
 {
-    if (g_NavMapMath == nullptr)
-        g_NavMapMath = Acquire3DMathEngine();
-    return g_NavMapMath;
+    return MathEngineCached(g_NavMapMath);
 }
 
 void BindMapModelview(CNNNavMap const* map, float depth)

@@ -171,12 +171,8 @@ void CNNNews::RevealSelected()
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
     // Extents, hit offset and the base position.
-    HalfExtents.x = 0.43f;
-    HalfExtents.y = 0.3f;
-    HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.0f;
-    m_HitOffset.y = 0.033f;
-    m_HitOffset.z = -1.0f;
+    HalfExtents = {0.43f, 0.3f, 0.0f};
+    m_HitOffset = {0.0f, 0.033f, -1.0f};
     m_BasePosition = {0.0f, -0.1f, -1.498f};
     float const x = m_BasePosition.x;
     float const y = m_BasePosition.y;

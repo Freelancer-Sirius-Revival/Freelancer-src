@@ -208,9 +208,7 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
 {
     // The original leaves CubeID, Orient, Pos and SystemID for Init() and writes a stale value
     // into a byte nothing reads; here they start at zero, Orient at identity.
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     for (int row = 0; row < 3; ++row)
         for (int col = 0; col < 3; ++col)
             Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;

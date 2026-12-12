@@ -108,9 +108,7 @@ namespace
 
     CI3DMathEngine* AcquireScreenQuadMath()
     {
-        if (s_ScreenQuadMath == nullptr)
-            s_ScreenQuadMath = Acquire3DMathEngine();
-        return s_ScreenQuadMath;
+        return MathEngineCached(s_ScreenQuadMath);
     }
 
     // Every field zeroed, then RecordCount and RotVertCount zeroed again. No null check.

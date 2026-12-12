@@ -711,10 +711,8 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             local.x = 0.0f;
             local.y = (float)((double)t * 0.26499998569488525);
             local.z = 0.0f;
-            if (s_HUDSteerMath == nullptr)
-                s_HUDSteerMath = Acquire3DMathEngine();
             Vector placed;
-            s_HUDSteerMath->TransformMatrix(placed, rotation, local);
+            MathEngineCached(s_HUDSteerMath)->TransformMatrix(placed, rotation, local);
 
             Transform xform;
             xform.rotation = rotation;

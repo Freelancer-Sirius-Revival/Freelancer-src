@@ -78,9 +78,7 @@ namespace
 
     CI3DMathEngine* ButtonMathEngine()
     {
-        if (s_ButtonMathEngine == nullptr)
-            s_ButtonMathEngine = Acquire3DMathEngine();
-        return s_ButtonMathEngine;
+        return MathEngineCached(s_ButtonMathEngine);
     }
 
     float const ONE = 1.0f;

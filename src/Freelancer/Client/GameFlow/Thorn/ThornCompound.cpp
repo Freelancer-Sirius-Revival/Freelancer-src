@@ -30,9 +30,7 @@ namespace
 
     CI3DMathEngine* ThornCompoundMath()
     {
-        if (s_ThornCompoundMath == nullptr)
-            s_ThornCompoundMath = Acquire3DMathEngine();
-        return s_ThornCompoundMath;
+        return MathEngineCached(s_ThornCompoundMath);
     }
 
     // The transposed copy GetPosition, GetOrientation and GetTransform build.

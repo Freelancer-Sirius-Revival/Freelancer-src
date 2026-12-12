@@ -299,9 +299,7 @@ namespace
         // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
-            if (s_MathEngine == nullptr)
-                s_MathEngine = Create3DMathEngine();
-            CI3DMathEngine* math = s_MathEngine;
+            CI3DMathEngine* math = MathEngineCached(s_MathEngine);
             Vector dest;
             math->TransposeTransform(dest,
                                      m_CameraTransform.rotation,

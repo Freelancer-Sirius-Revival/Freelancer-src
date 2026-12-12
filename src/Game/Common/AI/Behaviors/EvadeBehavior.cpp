@@ -384,15 +384,9 @@ int CEvadeBehavior::OnUpdate()
         if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
         {
             // The threat is back inside the narrower cone: stop steering.
-            Vector zero1;
-            zero1.x = 0.0f;
-            zero1.y = 0.0f;
-            zero1.z = 0.0f;
+            Vector zero1 = {0.0f, 0.0f, 0.0f};
             sys->Thrust.SetAxisThrottle(zero1);
-            Vector zero2;
-            zero2.x = 0.0f;
-            zero2.y = 0.0f;
-            zero2.z = 0.0f;
+            Vector zero2 = {0.0f, 0.0f, 0.0f};
             sys->Thrust.SetNudgeDirection(zero2);
             sys->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;

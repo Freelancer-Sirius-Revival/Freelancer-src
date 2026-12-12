@@ -219,9 +219,7 @@ namespace AlchemyImpl
     CI3DMathEngine* Shared3DMath()
     {
         static CI3DMathEngine* engine = nullptr;
-        if (engine == nullptr)
-            engine = Create3DMathEngine();
-        return engine;
+        return MathEngineCached(engine);
     }
 
     CI3DMathEngine* Acquire3DMath()

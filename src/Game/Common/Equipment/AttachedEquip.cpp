@@ -58,9 +58,7 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_Fate = FATE_STAY;
     m_BoundsValid = 0;
     m_BoundRadius = 0.0f;
-    m_BoundCenter.x = 0.0f;
-    m_BoundCenter.y = 0.0f;
-    m_BoundCenter.z = 0.0f;
+    m_BoundCenter = {0.0f, 0.0f, 0.0f};
     // m_Arch->Load() with no null test, then the non-virtual CEquip::GetMaxHitPoints.
     m_Arch->Load();
     m_HitPts = CEquip::GetMaxHitPoints();
@@ -220,9 +218,7 @@ long CAttachedEquip::GetRootIndex() const
 // Retail: 0x062934e0
 bool CAttachedEquip::GetVelocity(Vector& out) const
 {
-    out.x = 0.0f;
-    out.y = 0.0f;
-    out.z = 0.0f;
+    out = {0.0f, 0.0f, 0.0f};
     if (!IsConnected())
         return false;
     CObject* owner = m_Attachment->GetPhysicsOwner();
@@ -245,10 +241,7 @@ void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) 
 bool CAttachedEquip::GetCenterOfMass(Vector& out) const
 {
     // The lazily cached local center through the root instance's world transform.
-    Vector world;
-    world.x = 0.0f;
-    world.y = 0.0f;
-    world.z = 0.0f;
+    Vector world = {0.0f, 0.0f, 0.0f};
     out = world;
     if (!IsConnected())
         return false;

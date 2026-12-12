@@ -119,12 +119,8 @@ void PhyArch::Part::Clear()
         ivp_free_aligned(Surface);
         Surface = nullptr;
     }
-    ExtentsMin.x = 0.0f;
-    ExtentsMin.y = 0.0f;
-    ExtentsMin.z = 0.0f;
-    ExtentsMax.x = 0.0f;
-    ExtentsMax.y = 0.0f;
-    ExtentsMax.z = 0.0f;
+    ExtentsMin = {0.0f, 0.0f, 0.0f};
+    ExtentsMax = {0.0f, 0.0f, 0.0f};
     HardpointIDs.clear();
 }
 

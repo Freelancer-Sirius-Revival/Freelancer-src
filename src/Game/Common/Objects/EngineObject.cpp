@@ -28,17 +28,10 @@ namespace
 CEngineObject::CEngineObject()
 {
     m_EngineInstanceID = -1;
-    memset(&m_Orientation, 0, sizeof(m_Orientation));
-    m_Orientation.e[0][0] = 1.0f;
-    m_Orientation.e[1][1] = 1.0f;
-    m_Orientation.e[2][2] = 1.0f;
-    m_WorldPosition.x = 0.0f;
-    m_WorldPosition.y = 0.0f;
-    m_WorldPosition.z = 0.0f;
+    MatrixSetIdentity(m_Orientation);
+    m_WorldPosition = {0.0f, 0.0f, 0.0f};
     m_Radius = 0.0f;
-    m_RadiusCenter.x = 0.0f;
-    m_RadiusCenter.y = 0.0f;
-    m_RadiusCenter.z = 0.0f;
+    m_RadiusCenter = {0.0f, 0.0f, 0.0f};
     m_InstanceFlags = 0;
 }
 

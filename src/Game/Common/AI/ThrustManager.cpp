@@ -54,9 +54,7 @@ void ThrustManager::Init(SystemManager* owner)
 {
     Owner = owner;
     MaxThrottle = 5.0f;
-    AxisThrottle.x = 0.0f;
-    AxisThrottle.y = 0.0f;
-    AxisThrottle.z = 0.0f;
+    AxisThrottle = {0.0f, 0.0f, 0.0f};
     CruiseEngaged = 0;
     CruiseUnobstructed = 1;
     EngineActive = 0;

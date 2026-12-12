@@ -94,9 +94,7 @@ CEffectBase::CEffectBase(unsigned typeID)
     std::memset((unsigned char*)this + sizeof(void*), 0, sizeof(CEffectBase) - sizeof(void*));
     Priority = 1.0f;
     // Identity rotation.
-    LocalXform.rotation.e[0][0] = 1.0f;
-    LocalXform.rotation.e[1][1] = 1.0f;
-    LocalXform.rotation.e[2][2] = 1.0f;
+    MatrixSetIdentity(LocalXform.rotation);
     EngineIndex = -1;
     RefCount = 1;
     EffectTypeID = typeID;
@@ -177,9 +175,7 @@ namespace
     // Lazily filled at every use site.
     CI3DMathEngine* EffectMathEngine()
     {
-        if (g_EffectMathEngine == nullptr)
-            g_EffectMathEngine = Acquire3DMathEngine();
-        return g_EffectMathEngine;
+        return MathEngineCached(g_EffectMathEngine);
     }
 } // namespace
 

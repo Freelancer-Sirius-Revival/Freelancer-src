@@ -135,12 +135,9 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
     Transform const* const instance =
         DALib::g_Engine->GetInstanceTransform(engineIndex);
 
-    if (g_GameLightMath == nullptr)
-        g_GameLightMath = Acquire3DMathEngine();
 
     Transform world;
-    g_GameLightMath->MulTransform(world, *instance,
-                                  m_LocalXform);
+    MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
 
     // Copied to a second local first, as in the original.
     Transform const copy = world;
@@ -463,11 +460,8 @@ void CGameLight::Tick(float dt)
         // No null test on the engine or the result.
         Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
-        if (g_GameLightMath == nullptr)
-            g_GameLightMath = Acquire3DMathEngine();
         Transform world;
-        g_GameLightMath->MulTransform(world, *instance,
-                                      m_LocalXform);
+        MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
         Transform const copy = world;
         SetTransform(&copy.rotation, &copy.translation);
     }

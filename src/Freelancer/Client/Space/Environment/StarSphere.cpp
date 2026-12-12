@@ -490,10 +490,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             float const radius = obj->GetRadius();
             ICamera* const camera = cam;
             Transform const* const view = camera->GetViewTransform();
-            if (s_SunRayMath == nullptr)
-                s_SunRayMath = Acquire3DMathEngine();
             Vector viewPos;
-            s_SunRayMath->TransformXform(viewPos, *view, obj->GetPosition());
+            MathEngineCached(s_SunRayMath)->TransformXform(viewPos, *view, obj->GetPosition());
 
             // z <= -0.1f, or unordered, is kept.
             float z = viewPos.z;
@@ -1771,10 +1769,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // s_SunRayMath.
         Transform const* const view =
             camera->GetViewTransform();
-        if (s_SunRayMath == nullptr)
-            s_SunRayMath = Acquire3DMathEngine();
         Vector viewPos;
-        s_SunRayMath->TransformXform(viewPos, *view, localPos);
+        MathEngineCached(s_SunRayMath)->TransformXform(viewPos, *view, localPos);
         m_WorldPos = viewPos;
 
         // 1.0 is a double. The original calls ComputeCoronaFactor on the body untested; here a

@@ -27,6 +27,7 @@ class CUIScroll;
 class CWireButtonControl;
 class CWireStaticControl;
 class INIReader;
+struct PerfOption;
 
 // CNNPreferences::m_CurPage / m_ReqPage. PREF_PAGE_CLOSE (the close button or main menu
 // button) and PREF_PAGE_ESCAPE only ever occur as the requested page.
@@ -269,9 +270,17 @@ private:
     void BeginKeyCapture(int row, bool alt);
     // Each option line through PrefOption::ParseLine.
     bool LoadOptList(char const* path);
+    // The default of every row of options that has one.
+    void ApplyDefaults(std::vector<PrefOption> const& options);
     void ApplyPercent(int percent);
     void TakeSnapshot();
     void Revert(bool apply);
+    // The rows of RefreshRows that show more than their option's value.
+    void MoveVideoModeCycleToRow(int index);
+    void ShowApplyResolutionButton(int index);
+    void ShowDifficultyRow(int index, PerfOption const* option);
+    void ShowSoundElementsRow(int index);
+    void ShowDetailPresetRow(int index);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
     // The original takes no height.

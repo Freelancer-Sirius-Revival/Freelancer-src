@@ -61,9 +61,7 @@ namespace
 
     CI3DMathEngine* FirstPersonMathEngine()
     {
-        if (g_FirstPersonMathEngine == nullptr)
-            g_FirstPersonMathEngine = Acquire3DMathEngine();
-        return g_FirstPersonMathEngine;
+        return MathEngineCached(g_FirstPersonMathEngine);
     }
 
     // The CompoundInstanceAnalyze callback. Asks the engine for the part's name, treats a null
@@ -165,9 +163,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         else
         {
             // No cockpit hardpoint: four units behind the origin, identity.
-            m_CockpitHPPosition.x = 0.0f;
-            m_CockpitHPPosition.y = 0.0f;
-            m_CockpitHPPosition.z = -4.0f;
+            m_CockpitHPPosition = {0.0f, 0.0f, -4.0f};
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
     }

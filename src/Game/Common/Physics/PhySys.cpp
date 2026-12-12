@@ -245,12 +245,8 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
 
         // notFixed keeps the constructor's 1; the hardpoint list stays empty.
-        s_DefaultPartStorage.ExtentsMin.x = -0.5f;
-        s_DefaultPartStorage.ExtentsMin.y = -0.5f;
-        s_DefaultPartStorage.ExtentsMin.z = -0.5f;
-        s_DefaultPartStorage.ExtentsMax.x = 0.5f;
-        s_DefaultPartStorage.ExtentsMax.y = 0.5f;
-        s_DefaultPartStorage.ExtentsMax.z = 0.5f;
+        s_DefaultPartStorage.ExtentsMin = {-0.5f, -0.5f, -0.5f};
+        s_DefaultPartStorage.ExtentsMax = {0.5f, 0.5f, 0.5f};
     }
     return &s_DefaultPartStorage;
 }

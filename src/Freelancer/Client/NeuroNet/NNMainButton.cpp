@@ -661,9 +661,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     Vector target;
     if (m_InfoCardLayout != 0)
     {
-        target.x = 0.0f;
-        target.y = -0.075f;
-        target.z = -1.25f;
+        target = {0.0f, -0.075f, -1.25f};
     }
     else
     {
@@ -711,9 +709,7 @@ void CNNMainButton::ClosePanel()
     m_ClosingToolTipIDs = m_SavedToolTipIDs;
     if (m_InfoCardLayout != 0)
     {
-        m_ClosingStart.x = 0.0f;
-        m_ClosingStart.y = -0.075f;
-        m_ClosingStart.z = -1.25f;
+        m_ClosingStart = {0.0f, -0.075f, -1.25f};
     }
     else
     {
@@ -774,11 +770,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     MatrixSetIdentity(xform.rotation);
     const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = current->translation;
-    if (s_NNMainButtonMath == nullptr)
-    {
-        s_NNMainButtonMath = Acquire3DMathEngine();
-    }
-    s_NNMainButtonMath->Scale(xform.rotation, xform.rotation, scale);
+    MathEngineCached(s_NNMainButtonMath)->Scale(xform.rotation, xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }

@@ -233,9 +233,7 @@ void CDodgeMissileIdea::Commit()
 {
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    zeroVector.x = 0.0f;
-    zeroVector.y = 0.0f;
-    zeroVector.z = 0.0f;
+    zeroVector = {0.0f, 0.0f, 0.0f};
     m_Handle->Thrust.SetAxisThrottle(zeroVector);
     m_Handle->Thrust.SetThrustersActive(false);
 }

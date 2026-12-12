@@ -252,9 +252,7 @@ namespace
     // g_CloudsMath, see NebulaEffect.h.
     CI3DMathEngine* AcquireCloudsMath()
     {
-        if (g_CloudsMath == nullptr)
-            g_CloudsMath = Acquire3DMathEngine();
-        return g_CloudsMath;
+        return MathEngineCached(g_CloudsMath);
     }
 
     // Constants read by Update.
@@ -896,9 +894,7 @@ namespace
     // g_CloudsMath, acquired on first use.
     CI3DMathEngine* CloudsMath()
     {
-        if (g_CloudsMath == nullptr)
-            g_CloudsMath = Acquire3DMathEngine();
-        return g_CloudsMath;
+        return MathEngineCached(g_CloudsMath);
     }
 
     // One Newton step, returned on the FPU (same body as NebulaEffect.cpp's

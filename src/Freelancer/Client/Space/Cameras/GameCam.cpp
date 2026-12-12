@@ -617,10 +617,7 @@ namespace
                     // -- and GetVisitValue is called either way.
                     CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
                     CObject const* const obj = entry->Cobject();
-                    CSolar const* solar = nullptr;
-                    if (obj != nullptr &&
-                        IsObjectClass(obj, CObject::CLASS_SOLAR))
-                        solar = static_cast<CSolar const*>(obj);
+                    CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
                     const unsigned char visit = solar->GetVisitValue();
 
                     // Already visited or never to be.

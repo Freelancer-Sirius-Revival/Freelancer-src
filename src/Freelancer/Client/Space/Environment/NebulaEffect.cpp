@@ -97,9 +97,7 @@ namespace
     {
         // The math engine, acquired on first use.
         static CI3DMathEngine* gNebulaMath = nullptr;
-        if (gNebulaMath == nullptr)
-            gNebulaMath = Acquire3DMathEngine();
-        return gNebulaMath;
+        return MathEngineCached(gNebulaMath);
     }
 
     // The two-step find every reader inlines: lower_bound, then end unless !(Key < node key).

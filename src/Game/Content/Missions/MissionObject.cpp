@@ -1428,10 +1428,10 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         unsigned int type = 0;
         pub::SpaceObj::GetType(systemEnter->ArrivalObjID, type);
         Transform placement;
-        placement.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        placement.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(placement);
         Vector position = {0.0f, 0.0f, 0.0f};
-        Matrix orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        Matrix orientation;
+        MatrixSetIdentity(orientation);
         int kind = 0;
         bool anchor = true;
         if ((type & OBJ_JUMP_GATE) != 0)

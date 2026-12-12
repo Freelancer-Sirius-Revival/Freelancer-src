@@ -60,9 +60,7 @@ namespace
 
     CI3DMathEngine* ScriptCameraMathEngine()
     {
-        if (s_ScriptCameraMathEngine == nullptr)
-            s_ScriptCameraMathEngine = Acquire3DMathEngine();
-        return s_ScriptCameraMathEngine;
+        return MathEngineCached(s_ScriptCameraMathEngine);
     }
 
     void Transpose3X3(Matrix& dst, const Matrix& src)

@@ -36,9 +36,7 @@ namespace
 // Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches of the original.
 CI3DMathEngine* Acquire3DMathEngine()
 {
-    if (s_MathEngine == nullptr)
-        s_MathEngine = Create3DMathEngine();
-    return s_MathEngine;
+    return MathEngineCached(s_MathEngine);
 }
 
 // Helpers local to this file.

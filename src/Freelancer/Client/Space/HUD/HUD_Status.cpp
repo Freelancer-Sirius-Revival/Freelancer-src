@@ -273,18 +273,14 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     // written before the Create call; the rest after it (Create reads none of them).
     s_HUDStatus = this;
 
-    m_HomePosition.x = 0.295f;
-    m_HomePosition.y = -0.367f;
-    m_HomePosition.z = 0.0f;
+    m_HomePosition = {0.295f, -0.367f, 0.0f};
 
     CHUDItem::m_Name = "Test_Status";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Status");
     ClassName = "HUD_Status";
 
-    m_HitCenter.x = 0.418f;
-    m_HitCenter.y = -0.29f;
-    m_HitCenter.z = -1.0f;
+    m_HitCenter = {0.418f, -0.29f, -1.0f};
     m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
 
@@ -1042,7 +1038,7 @@ void CHUD_Status::Update()
                 IObjRW* const shipTarget = ship->GetTarget();
                 if (shipTarget != nullptr)
                 {
-                    CObject* object = const_cast<CObject*>(shipTarget->Cobject());
+                    CObject const* object = shipTarget->Cobject();
                     if (object != nullptr &&
                         !IsObjectClass(object, CObject::CLASS_SIMPLE))
                     {
@@ -1050,7 +1046,7 @@ void CHUD_Status::Update()
                     }
                     // The type is read with no null test (a target without a CSimple faults,
                     // as in the original).
-                    CSimple* const simple = static_cast<CSimple*>(object);
+                    CSimple const* const simple = static_cast<CSimple const*>(object);
                     if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
                     {
                         if (HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))

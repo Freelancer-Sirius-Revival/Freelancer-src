@@ -82,11 +82,7 @@ namespace
 
     CI3DMathEngine* IClientSMath()
     {
-        if (s_IClientSMath == nullptr)
-        {
-            s_IClientSMath = Acquire3DMathEngine();
-        }
-        return s_IClientSMath;
+        return MathEngineCached(s_IClientSMath);
     }
 
     // The gameobjs that are CClientEquippedObj: ships and solars (ObjDB buckets 1 and 2).
@@ -1954,8 +1950,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, 
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go != nullptr)
     {
-        CEqObj* const eq =
-            ObjectCast<CEqObj>(const_cast<CObject*>(go->Cobject()), CObject::CLASS_EQ_OBJ);
+        CEqObj const* const eq = ObjectCast<CEqObj>(go->Cobject(), CObject::CLASS_EQ_OBJ);
         if (eq == nullptr)
         {
             return;

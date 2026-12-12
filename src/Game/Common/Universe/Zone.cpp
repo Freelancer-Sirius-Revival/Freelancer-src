@@ -436,7 +436,7 @@ CZone::CZone()
 {
     m_NicknameID = 0;
     SystemID = 0;
-    m_Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    MatrixSetIdentity(m_Orientation);
     m_Pos = MakeVector(0.0f, 0.0f, 0.0f);
     m_Shape = 0;
     m_PropertyFlags = 0;

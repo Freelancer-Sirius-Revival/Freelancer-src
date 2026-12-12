@@ -36,9 +36,7 @@ void CFreeFlightBehavior::OnEngage()
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = 1;
-    m_SteerAxis.x = 0.0f;
-    m_SteerAxis.y = 0.0f;
-    m_SteerAxis.z = 0.0f;
+    m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_OwnerContext->GetThrottle(m_UserThrottle);
     m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_UserCruise));
     // Unordered keeps the throttle.
@@ -51,9 +49,7 @@ void CFreeFlightBehavior::OnEngage()
     {
         m_BrakeReverse = 0;
     }
-    m_Destination.x = 1000000.0f;
-    m_Destination.y = 1000000.0f;
-    m_Destination.z = 1000000.0f;
+    m_Destination = {1000000.0f, 1000000.0f, 1000000.0f};
 }
 
 // Calls CBehavior::OnDisengage, bypassing CGotoBehavior::OnDisengage.
@@ -76,9 +72,7 @@ bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_SteerAxis.x = 0.0f;
-    m_SteerAxis.y = 0.0f;
-    m_SteerAxis.z = 0.0f;
+    m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_UserThrottle = 0.0f;
     m_UserCruise = 0;
     return true;

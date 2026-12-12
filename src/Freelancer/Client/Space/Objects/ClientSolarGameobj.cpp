@@ -149,10 +149,8 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         DALib::g_Engine->GetInstanceExtent(inst, 0,
                                          &radius, &center);
         Transform const& xform = GetTransform();
-        if (s_SolarMath == nullptr)
-            s_SolarMath = Acquire3DMathEngine();
         Vector world;
-        s_SolarMath->TransformXform(world, xform, center);
+        MathEngineCached(s_SolarMath)->TransformXform(world, xform, center);
         center = world;
         return radius;
     }
@@ -405,7 +403,8 @@ namespace
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
         arch.SndEffect = LookupClientSoundArch(soundID);
 
-        Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
+        Transform pose;
+        TransformSetIdentity(pose);
         long const engineIndex = go->GetIndex();
         CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
     }

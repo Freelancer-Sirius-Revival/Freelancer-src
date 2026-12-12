@@ -89,9 +89,7 @@ namespace
     // the test before every engine call in Solve().
     CI3DMathEngine* CockpitMathEngine()
     {
-        if (g_FirstPersonMathEngine == nullptr)
-            g_FirstPersonMathEngine = Acquire3DMathEngine();
-        return g_FirstPersonMathEngine;
+        return MathEngineCached(g_FirstPersonMathEngine);
     }
 
     // Out = A + B, z summed first, each sum rounded to float.
@@ -275,19 +273,9 @@ void CThirdPersonCamera::Construct()
     // CHUDCamera's constructor, then the fields in the original's order.
     CHUDCamera::Construct();
 
-    m_HardpointPos.x = 0.0f;
-    m_HardpointPos.y = 0.0f;
-    m_HardpointPos.z = 0.0f;
+    m_HardpointPos = {0.0f, 0.0f, 0.0f};
 
-    m_HardpointOrient.e[2][1] = 0.0f;
-    m_HardpointOrient.e[2][0] = 0.0f;
-    m_HardpointOrient.e[1][2] = 0.0f;
-    m_HardpointOrient.e[1][0] = 0.0f;
-    m_HardpointOrient.e[0][2] = 0.0f;
-    m_HardpointOrient.e[0][1] = 0.0f;
-    m_HardpointOrient.e[2][2] = 1.0f;
-    m_HardpointOrient.e[1][1] = 1.0f;
-    m_HardpointOrient.e[0][0] = 1.0f;
+    MatrixSetIdentity(m_HardpointOrient);
 
     // The look offset {0, 7, 60}.
     m_LookOffsetX = 0.0f;
@@ -306,15 +294,7 @@ void CThirdPersonCamera::Construct()
     m_AccelerationLimit = 40.0f;
 
     // The orientation history, identity.
-    m_ResetOrient.e[2][2] = 1.0f;
-    m_ResetOrient.e[1][1] = 1.0f;
-    m_ResetOrient.e[0][0] = 1.0f;
-    m_ResetOrient.e[2][1] = 0.0f;
-    m_ResetOrient.e[2][0] = 0.0f;
-    m_ResetOrient.e[1][2] = 0.0f;
-    m_ResetOrient.e[1][0] = 0.0f;
-    m_ResetOrient.e[0][2] = 0.0f;
-    m_ResetOrient.e[0][1] = 0.0f;
+    MatrixSetIdentity(m_ResetOrient);
 
     // The turn angles (radians) and the look-ahead slerp.
     m_VerticalTurnUpAngle = 0.1f;
@@ -327,9 +307,7 @@ void CThirdPersonCamera::Construct()
     m_UpAxis.z = 0.0f;
 
     m_TurnRateScale = 2.0f;
-    m_LevelAxis.x = 0.0f;
-    m_LevelAxis.y = 0.0f;
-    m_LevelAxis.z = -1.0f;
+    m_LevelAxis = {0.0f, 0.0f, -1.0f};
     m_PrevAngularRate = 0.0f;
     m_Initialised = 0;
 
@@ -409,18 +387,8 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         }
         else
         {
-            m_HardpointPos.x = 0.0f;
-            m_HardpointPos.y = 0.0f;
-            m_HardpointPos.z = -4.0f;
-            m_HardpointOrient.e[2][2] = 1.0f;
-            m_HardpointOrient.e[1][1] = 1.0f;
-            m_HardpointOrient.e[0][0] = 1.0f;
-            m_HardpointOrient.e[2][1] = 0.0f;
-            m_HardpointOrient.e[2][0] = 0.0f;
-            m_HardpointOrient.e[1][2] = 0.0f;
-            m_HardpointOrient.e[1][0] = 0.0f;
-            m_HardpointOrient.e[0][2] = 0.0f;
-            m_HardpointOrient.e[0][1] = 0.0f;
+            m_HardpointPos = {0.0f, 0.0f, -4.0f};
+            MatrixSetIdentity(m_HardpointOrient);
         }
     }
 

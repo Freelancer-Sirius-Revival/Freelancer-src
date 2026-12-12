@@ -151,6 +151,9 @@ private:
     static bool ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                float* outScreenRadius, float* outDistance);
     void RebuildContacts();
+    // RebuildContacts' first steps: m_WaypointRecord and m_BestPathRecord.
+    void UpdateNavWaypointRecord();
+    void UpdateBestPathRecord();
     // What a click would select: fills m_PickID / m_PickSubObjID. A click on the nav or
     // best-path waypoint's bracket selects that waypoint unless quiet (then the result is
     // false); otherwise the bracketed contact, else the camera ray's object, else the pickable
@@ -185,6 +188,8 @@ private:
     // contact's reticle / off-screen arrow and player-ship name label, then the ship's target
     // when the scan did not already draw it.
     void DrawTargetReticle();
+    // DrawTargetReticle's name label of a player ship.
+    void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
     // the colour of the RGBA bytes at color; the third argument is not read. Caller:
     // DrawTargetReticle (nav waypoint, best path).

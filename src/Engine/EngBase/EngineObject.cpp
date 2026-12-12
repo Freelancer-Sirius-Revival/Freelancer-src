@@ -360,10 +360,8 @@ unsigned char EngineInstance::ComposeWorld()
         return 0;
     const unsigned long applied = ApplyJointToLocal(0);
     const Transform& parentWorld = Parent->Callbacks->GetTransform((long)Parent);
-    if (s_ComposeMath == nullptr)
-        s_ComposeMath = Create3DMathEngine();
     Transform composed;
-    s_ComposeMath->MulTransform(composed, parentWorld, LocalTransform);
+    MathEngineCached(s_ComposeMath)->MulTransform(composed, parentWorld, LocalTransform);
     Transform copy = composed;
     Callbacks->SetTransform((long)this, copy);
     if ((applied & 0xFF) != 0)
@@ -2545,9 +2543,7 @@ namespace
 
     CI3DMathEngine* JointMath()
     {
-        if (s_JointMath == nullptr)
-            s_JointMath = Create3DMathEngine();
-        return s_JointMath;
+        return MathEngineCached(s_JointMath);
     }
 
     // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.

@@ -673,8 +673,8 @@ namespace AlchemyImpl
                             reinterpret_cast<void*>((std::uintptr_t)key),
                             &r->DeathEffect) == GR_OK)
                     {
-                        Transform m = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                       {0.0f, 0.0f, 0.0f}};
+                        Transform m;
+                        TransformSetIdentity(m);
                         // Position dwords copied without conversion.
                         m.translation = record->Pos;
                         r->DeathEffect->SetTransform(1, &m);

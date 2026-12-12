@@ -466,9 +466,7 @@ RoomLightInfo::RoomLightInfo()
 {
     // Direction is the ThornLightProperties direction (see the header).
     Frame.SetIdentity();
-    Direction.x = 0.0f;
-    Direction.y = 0.0f;
-    Direction.z = -1.0f;
+    Direction = {0.0f, 0.0f, -1.0f};
     // D3d stays uninitialized, as in the original; AddSetScriptLight overwrites it before use.
 }
 
@@ -482,9 +480,7 @@ void RoomLightInfo::Clear()
 {
     // As the constructor, leaving D3d untouched.
     Frame.SetIdentity();
-    Direction.x = 0.0f;
-    Direction.y = 0.0f;
-    Direction.z = -1.0f;
+    Direction = {0.0f, 0.0f, -1.0f};
     Type = 0;
 }
 

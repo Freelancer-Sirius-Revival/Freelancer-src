@@ -430,9 +430,7 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     }
     else
     {
-        direction.x = 0.0f;
-        direction.y = 0.0f;
-        direction.z = 0.0f;
+        direction = {0.0f, 0.0f, 0.0f};
     }
 
     // Retail re-fetches the reference's forward axis instead of reusing it; the

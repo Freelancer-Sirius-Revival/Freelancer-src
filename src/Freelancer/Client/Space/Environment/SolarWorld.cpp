@@ -124,9 +124,7 @@ void SolarSpheresApplyDetail(float detail)
     {
         // Solar buckets only hold solars, so the null is never read.
         CObject* const obj = go->GetObject();
-        CSolar* solar = nullptr;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
-            solar = static_cast<CSolar*>(obj);
+        CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
         if (((unsigned char)solar->GetType() & 7) == 0)
             continue;
 

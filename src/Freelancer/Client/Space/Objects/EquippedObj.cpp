@@ -946,10 +946,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                         if (target != nullptr)
                         {
                             Transform targetXform = target->GetTransform();
-                            if (s_FireLeadMath == nullptr)
-                                s_FireLeadMath = Acquire3DMathEngine();
                             Vector world;
-                            s_FireLeadMath->TransformXform(world, targetXform, *targetPos);
+                            MathEngineCached(s_FireLeadMath)->TransformXform(world, targetXform,
+                                                                             *targetPos);
                             aim = world;
                         }
                         leadAimed = true;
@@ -1126,13 +1125,10 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     if (gun == nullptr)
         return (int)0xfffffffd;
 
-    CSimple* targetSimple = nullptr;
-    if (target != nullptr)
-    {
-        CObject const* obj = target->Cobject();
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            targetSimple = const_cast<CSimple*>(static_cast<CSimple const*>(obj));
-    }
+    CSimple* const targetSimple =
+        (target != nullptr)
+            ? const_cast<CSimple*>(ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE))
+            : nullptr;
 
     bool const changed = gun->SetTarget(targetSimple, subTarget);
     if (!changed || local == 0)

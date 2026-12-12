@@ -58,10 +58,7 @@ void __cdecl PhySys::SetMomentOfInertia(CObject* object, Vector const& inertia)
 // Retail: 0x06284290
 Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 {
-    Vector result;
-    result.x = 0.0f;
-    result.y = 0.0f;
-    result.z = 0.0f;
+    Vector result = {0.0f, 0.0f, 0.0f};
     if (object->BodyPtr == nullptr)
         return result;
     IVP_Core const* const core = object->BodyPtr->core;
@@ -82,9 +79,7 @@ void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector&
     if (object->BodyPtr == nullptr)
     {
         outLinear = 0.0f;
-        outAngular.x = 0.0f;
-        outAngular.y = 0.0f;
-        outAngular.z = 0.0f;
+        outAngular = {0.0f, 0.0f, 0.0f};
         return;
     }
     IVP_Core const* const core = object->BodyPtr->core;
@@ -117,10 +112,7 @@ void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& ang
 // Retail: 0x062857f0
 Vector __cdecl PhySys::GetVelocity(CObject const* object)
 {
-    Vector result;
-    result.x = 0.0f;
-    result.y = 0.0f;
-    result.z = 0.0f;
+    Vector result = {0.0f, 0.0f, 0.0f};
 
     if (!SinglePlayer())
     {
@@ -162,10 +154,7 @@ void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
 // Retail: 0x062857a0
 Vector __cdecl PhySys::GetAngularVelocityOS(CObject const* object)
 {
-    Vector result;
-    result.x = 0.0f;
-    result.y = 0.0f;
-    result.z = 0.0f;
+    Vector result = {0.0f, 0.0f, 0.0f};
     if (object->BodyPtr == nullptr)
         return result;
     IVP_Core const* const core = object->BodyPtr->core;

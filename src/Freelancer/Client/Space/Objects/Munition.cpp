@@ -173,8 +173,7 @@ void CClientProjectileGameobj::Explode(Vector const* pos)
 // Retail: 0x005428a0
 void CClientProjectileGameobj::GetConstEffectTransform(Transform* out)
 {
-    out->rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    out->translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(*out);
 }
 
 // ===========================================================================
@@ -399,10 +398,8 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                          ownerOri.e[0][1], ownerOri.e[1][1], ownerOri.e[2][1], ownerOri.e[0][2],
                          ownerOri.e[1][2], ownerOri.e[2][2]);
             Matrix const lookM = look;
-            if (s_BeamActivateMath == nullptr)
-                s_BeamActivateMath = Acquire3DMathEngine();
             Matrix combined;
-            s_BeamActivateMath->MulMatrix(combined, ownerT, lookM);
+            MathEngineCached(s_BeamActivateMath)->MulMatrix(combined, ownerT, lookM);
             localXform.rotation = combined;
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
@@ -736,8 +733,7 @@ unsigned CClientGuidedGameobj::GetTypeBits() const
 void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 {
     Transform local;
-    local.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    local.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(local);
 
     // The CliMunition companion's HP_trail_parent; no null test on the narrowed object.
     char const* const trailParent =

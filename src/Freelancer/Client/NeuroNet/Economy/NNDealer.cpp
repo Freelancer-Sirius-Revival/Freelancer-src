@@ -262,6 +262,188 @@ namespace
     }
 } // namespace
 
+// One of the five item rows: row counts from 0, the control names from 1. priceX is the price
+// column's x.
+void CNNDealer::CreateItemRow(int row, float priceX)
+{
+    char name[0x100];
+    int const number = row + 1;
+
+    // "ItemButton%d". The product is exact in double; x87 subtracts the
+    // double 0.131 from it before the float stores.
+    sprintf(name, "ItemButton%d", number);
+    double const rowOffset = (double)row * (double)(-0.068f);
+    float const rowY = (float)rowOffset;
+    float const buttonY = (float)(rowOffset - 0.131);
+    {
+        Vector const buttonPosition = {0.903f, buttonY, 0.0f};
+        Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
+        CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
+                                &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    sprintf(name, "ItemView0%d", number);
+    {
+        Vector const viewPosition = {1.084f, buttonY, 0.0f};
+        Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
+        CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
+                                &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    // "ItemMesh%d" -- a static mesh placeholder.
+    sprintf(name, "ItemMesh%d", number);
+    {
+        Vector const meshPosition = {
+            0.903f,
+            (float)((double)rowY - (double)0.131f),                 
+            0.0f};
+        Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
+        Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+            STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+            name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
+            &meshHalfExtents, &meshVector338, 0x50);
+    }
+
+    sprintf(name, "ItemName0%d", number);
+    {
+        Vector const namePosition = {
+            1.092f,
+            (float)((double)rowY - (double)0.118f),                 
+            0.0f};
+        CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
+                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+
+    // "ItemQuantity0%d". Its y is kept for the "good deal" marker.
+    sprintf(name, "ItemQuantity0%d", number);
+    float const quantityY =
+        (float)((double)rowY - (double)0.148f);
+    {
+        Vector const quantityPosition = {1.01f, quantityY, 0.0f};
+        CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
+                          NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
+    }
+
+    sprintf(name, "ItemPrice0%d", number);
+    {
+        Vector const pricePosition = {
+            priceX,
+            (float)((double)rowY - (double)0.152f),                 
+            0.0f};
+        CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
+                          IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
+                          TEXT_ANCHOR_CENTER);
+    }
+
+    // "ItemGoodDeal0%d" -- the commodity dealer (trade mode 1) only.
+    if (TradeMode != TRADE_MODE_COMMODITY)
+        return;
+
+    sprintf(name, "ItemGoodDeal0%d", number);
+    Vector const dealPosition = {1.201f, quantityY, 0.0001f};
+    Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
+    Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
+    CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
+                        "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition,
+                        nullptr, &dealHalfExtents, &dealVector338);
+}
+
+// m_WelcomeText from the strid_name of the base the player is docked at; zero leaves it. With
+// one, the text is title alone for the ship dealer; otherwise the base name (64 wchars, empty
+// when the lookup fails) and title go through IDS_WELCOME_TO_THE_BASE (63 wchars, the result
+// not tested) with swprintf into 256 wchars, upper-cased by CharUpperW.
+void CNNDealer::ShowWelcomeText(wchar_t const* title)
+{
+    int const baseIDs = GetClientCurrentBaseStridName();
+    if (baseIDs == 0)
+        return;
+
+    wchar_t const* welcomeString = title;
+    wchar_t baseName[0x40];
+    wchar_t format[0x3f];
+    wchar_t welcome[0x100];
+    if (TradeMode != TRADE_MODE_SHIP)
+    {
+        if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, 0x40) == 0)
+            baseName[0] = 0;
+        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, 0x3f);
+        _swprintf(welcome, format, baseName, title);
+        CharUpperW(welcome);
+        welcomeString = welcome;
+    }
+    m_WelcomeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(welcomeString), 0);
+}
+
+// The partner inventory's transfer panel, kept on this window: an item row with button,
+// view, mesh, name, quantity, damage bar, price (at priceColumn + 0.728) and good-deal
+// marker.
+void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
+{
+    {
+        Vector const buttonPosition = {0.502f, -0.171f, 0.0f};
+        Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
+        m_TransferItemButton = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemButton",
+                                                       &buttonPosition, &buttonHalfExtents,
+                                                       NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
+    }
+    {
+        Vector const viewPosition = {0.683f, -0.171f, 0.0f};
+        Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
+        m_TransferItemView = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemView",
+                                                     &viewPosition, &viewHalfExtents, NO_TOOL_TIP,
+                                                     WIRE_EDGE_DEFAULT);
+    }
+    {
+        Vector const meshPosition = {0.502f, -0.171f, 0.0f};
+        Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
+        m_TransferItemMesh = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_RENDER_TO_WINDOW |
+            STATIC_FLAG_NO_CLEAR_RENDER,
+            "TransferItemMesh", "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition,
+            nullptr, &meshHalfExtents, &zeroVector, 0x50);
+    }
+    {
+        Vector const namePosition = {0.691f, -0.15799999f, 0.0f}; // one ulp above -0.158f
+        m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition,
+                                               nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
+                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+    {
+        Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
+        m_TransferItemQuantity = CreateTextControl(
+            "TransferItemQuantity", "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
+            NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
+    }
+    {
+        // A horizontal cargo bar with an empty mesh path and the green palette colour for both
+        // states, then WIN_PROP_RENDER_FLAGS with RENDER_ARG_NO_WIRE_RENDER.
+        Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
+        Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
+        m_TransferItemDamage = CreateCargoBarControl(
+            "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
+            IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
+        m_TransferItemDamage->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+    }
+    {
+        // x = the price column + 0.728.
+        Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
+        m_TransferItemPrice = CreateTextControl(
+            "TransferItemPrice", "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
+            IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, TEXT_ANCHOR_CENTER);
+    }
+    {
+        Vector const dealPosition = {0.8f, -0.188f, 0.001f};
+        Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
+        m_TransferItemGoodDeal = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TransferItemGoodDeal",
+            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition, nullptr,
+            &dealHalfExtents, &zeroVector);
+        m_TransferItemGoodDeal->HitPriority = 100; // no null test
+    }
+}
+
 // Retail: 0x00480d10
 void CNNDealer::CreateControls()
 {
@@ -283,92 +465,9 @@ void CNNDealer::CreateControls()
     // The price column's x.
     float const priceX = priceColumn + 1.1290001f; // one ulp above 1.129f
 
-    // The five item rows. Names count from 1, the row offset from 0.
-    char name[0x100];
+    // The five item rows.
     for (int row = 0; row < 5; ++row)
-    {
-        int const number = row + 1;
-
-        // "ItemButton%d". The product is exact in double; x87 subtracts the
-        // double 0.131 from it before the float stores.
-        sprintf(name, "ItemButton%d", number);
-        double const rowOffset = (double)row * (double)(-0.068f);
-        float const rowY = (float)rowOffset;
-        float const buttonY = (float)(rowOffset - 0.131);
-        {
-            Vector const buttonPosition = {0.903f, buttonY, 0.0f};
-            Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
-            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
-                                    &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        sprintf(name, "ItemView0%d", number);
-        {
-            Vector const viewPosition = {1.084f, buttonY, 0.0f};
-            Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
-            CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
-                                    &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        // "ItemMesh%d" -- a static mesh placeholder.
-        sprintf(name, "ItemMesh%d", number);
-        {
-            Vector const meshPosition = {
-                0.903f,
-                (float)((double)rowY - (double)0.131f),                 
-                0.0f};
-            Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
-            Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(
-                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
-                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-                name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
-                &meshHalfExtents, &meshVector338, 0x50);
-        }
-
-        sprintf(name, "ItemName0%d", number);
-        {
-            Vector const namePosition = {
-                1.092f,
-                (float)((double)rowY - (double)0.118f),                 
-                0.0f};
-            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
-                              FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-
-        // "ItemQuantity0%d". Its y is kept for the "good deal" marker.
-        sprintf(name, "ItemQuantity0%d", number);
-        float const quantityY =
-            (float)((double)rowY - (double)0.148f);
-        {
-            Vector const quantityPosition = {1.01f, quantityY, 0.0f};
-            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
-                              NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
-        }
-
-        sprintf(name, "ItemPrice0%d", number);
-        {
-            Vector const pricePosition = {
-                priceX,
-                (float)((double)rowY - (double)0.152f),                 
-                0.0f};
-            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
-                              IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
-                              TEXT_ANCHOR_CENTER);
-        }
-
-        // "ItemGoodDeal0%d" -- the commodity dealer (trade mode 1) only.
-        if (TradeMode != TRADE_MODE_COMMODITY)
-            continue;
-
-        sprintf(name, "ItemGoodDeal0%d", number);
-        Vector const dealPosition = {1.201f, quantityY, 0.0001f};
-        Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
-        Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
-        CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
-                            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition,
-                            nullptr, &dealHalfExtents, &dealVector338);
-    }
+        CreateItemRow(row, priceX);
 
     // The info card. "InfoCard_Info" is not kept; the three panes start hidden and inactive.
     // CreateRichTextWin's result is not tested.
@@ -466,32 +565,7 @@ void CNNDealer::CreateControls()
         NNDealerMakeMultiLine(m_WelcomeHelp);
     }
 
-    // The strid_name of the base the player is docked at; zero skips the block. With one,
-    // m_WelcomeText's text is the title alone for the ship dealer; otherwise the base name
-    // (64 wchars, empty when the lookup fails) and the title go through
-    // IDS_WELCOME_TO_THE_BASE (63 wchars, the result not tested) with swprintf into 256 wchars,
-    // upper-cased by CharUpperW.
-    {
-        int const baseIDs = GetClientCurrentBaseStridName();
-        if (baseIDs != 0)
-        {
-            wchar_t const* welcomeString = title;
-            wchar_t baseName[0x40];
-            wchar_t format[0x3f];
-            wchar_t welcome[0x100];
-            if (TradeMode != TRADE_MODE_SHIP)
-            {
-                if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, 0x40) ==
-                    0)
-                    baseName[0] = 0;
-                GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, 0x3f);
-                _swprintf(welcome, format, baseName, title);
-                CharUpperW(welcome);
-                welcomeString = welcome;
-            }
-            m_WelcomeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(welcomeString), 0);
-        }
-    }
+    ShowWelcomeText(title);
 
     Vector const zeroVector = {0.0f, 0.0f, 0.0f};
     {
@@ -534,67 +608,7 @@ void CNNDealer::CreateControls()
 
     // The partner inventory's transfer panel, kept on this window;
     // CNNInventory's SetProperty 0x48 copies them to the partner.
-    {
-        Vector const buttonPosition = {0.502f, -0.171f, 0.0f};
-        Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
-        m_TransferItemButton = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemButton",
-                                                       &buttonPosition, &buttonHalfExtents,
-                                                       NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
-    }
-    {
-        Vector const viewPosition = {0.683f, -0.171f, 0.0f};
-        Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
-        m_TransferItemView = CreateWireStaticControl(WIRE_FLAGS_NONE, "TransferItemView",
-                                                     &viewPosition, &viewHalfExtents, NO_TOOL_TIP,
-                                                     WIRE_EDGE_DEFAULT);
-    }
-    {
-        Vector const meshPosition = {0.502f, -0.171f, 0.0f};
-        Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
-        m_TransferItemMesh = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_RENDER_TO_WINDOW |
-            STATIC_FLAG_NO_CLEAR_RENDER,
-            "TransferItemMesh", "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition,
-            nullptr, &meshHalfExtents, &zeroVector, 0x50);
-    }
-    {
-        Vector const namePosition = {0.691f, -0.15799999f, 0.0f}; // one ulp above -0.158f
-        m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition,
-                                               nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
-        m_TransferItemQuantity = CreateTextControl(
-            "TransferItemQuantity", "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
-            NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
-    }
-    {
-        // A horizontal cargo bar with an empty mesh path and the green palette colour for both
-        // states, then WIN_PROP_RENDER_FLAGS with RENDER_ARG_NO_WIRE_RENDER.
-        Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
-        Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
-        m_TransferItemDamage = CreateCargoBarControl(
-            "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
-            IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
-        m_TransferItemDamage->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
-    }
-    {
-        // x = the price column + 0.728.
-        Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
-        m_TransferItemPrice = CreateTextControl(
-            "TransferItemPrice", "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
-            IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const dealPosition = {0.8f, -0.188f, 0.001f};
-        Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
-        m_TransferItemGoodDeal = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TransferItemGoodDeal",
-            "Interface\\NeuroNet\\Inventory\\INV_green_square.3db", &dealPosition, nullptr,
-            &dealHalfExtents, &zeroVector);
-        m_TransferItemGoodDeal->HitPriority = 100; // no null test
-    }
+    CreateTransferPanel(priceColumn, zeroVector);
 
     // The quantity panel's rows; the ship dealer's sit higher.
     float promptY = -0.26f;
@@ -733,6 +747,124 @@ void CNNDealer::CreateControls()
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         NNDealerMakeMultiLine(m_ShipBuyProblem);
         m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
+    }
+}
+
+// The ship dealer's cap on maxCount: the selected item fits the partner's hold, and nanobots /
+// shield batteries the new ship's limits. A hold or a limit that leaves nothing sets *outReason.
+int CNNDealer::CapToPartnerShip(int maxCount, int* outReason)
+{
+    EquipDesc* const item = GetSelectedItem();
+    if (item == nullptr || Inventory == nullptr)
+        return maxCount;
+
+    if (item->ArchID != 0)
+    {
+        Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->ArchID);
+        if (equipment != nullptr)
+        {
+            float const volume = equipment->Volume;
+            if (volume > 0.0f)
+            {
+                float capacity = 0.0f;
+                float used = 0.0f;
+                Inventory->GetShip().GetCargoCapacityAndUsed(&capacity, &used);
+                int const fit = (int)(((double)capacity - (double)used) / (double)volume); // ftol
+                if (maxCount >= fit)
+                    maxCount = fit;
+                if (maxCount == 0)
+                    *outReason = BUY_REASON_SHIP_HOLD_FULL;
+            }
+        }
+    }
+
+    unsigned const archID = item->ArchID;
+    if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
+    {
+        Archetype::CShipArchetype const* const shipArch =
+            Archetype::GetShip(Inventory->GetShip().ShipArchID);
+        if (shipArch != nullptr)
+        {
+            bool const nanobots = archID == g_NanobotArchID;
+            EquipDesc const* const carried =
+                Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
+            int const carriedCount = carried != nullptr ? carried->Count : 0;
+            int const limit = nanobots ? shipArch->NanobotLimit : shipArch->ShieldBatteryLimit;
+            int const room = limit - carriedCount;
+            if (maxCount > room && limit >= 0)
+                maxCount = room;
+            if (maxCount <= 0)
+            {
+                maxCount = 0;
+                *outReason = nanobots ? BUY_REASON_NANOBOT_LIMIT : BUY_REASON_SHIELD_BATTERY_LIMIT;
+            }
+        }
+    }
+    return maxCount;
+}
+
+// Why nothing can be bought, in m_ErrorHelp: the text of reason (a BuyReason), with the
+// required rank or reputation where the reason names one.
+void CNNDealer::ShowBuyRefusal(int reason, float rankRequired, float feelingRequired)
+{
+    switch (reason)
+    {
+    case BUY_REASON_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_BUY, 0); break;
+    case BUY_REASON_NO_CREDITS: ShowErrorText(IDS_ERR_NO_CREDITS_TO_BUY, 0); break;
+    case BUY_REASON_NO_SHIP: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
+    case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
+    case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break; // ftol
+    case BUY_REASON_FEELING_TOO_LOW:
+        ShowErrorText((unsigned)g_ReputationTooLowIds, 0);
+        if (g_DealerShowsReputationRequirement)
+            SetReputationRequirementText(m_ErrorHelp, feelingRequired);
+        break;
+    case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
+    case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
+    case BUY_REASON_NANOBOT_LIMIT: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
+    case BUY_REASON_SHIELD_BATTERY_LIMIT: ShowErrorText(IDS_ERR_SHIELD_BATTERIES_FULL, 0); break;
+    case BUY_REASON_AMMO_LIMIT: ShowErrorText(IDS_ERR_AMMO_FULL, 0); break;
+    default: break;
+    }
+}
+
+// The ship dealer's help, price and "not enough credits" line. The partner is not null-tested.
+// A player with no ship has no price and no problem line (Create makes them only with a ship);
+// they are skipped then.
+void CNNDealer::UpdateShipDealerPrice()
+{
+    if (m_SelectedIndex == -1 && Inventory->GetSelectedIndex() == -1)
+        m_WelcomeHelp->ShowAndActivate();
+    else
+        m_WelcomeHelp->HideAndDeactivate();
+
+    int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
+                                               &Inventory->GetSavedLoadout());
+    int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
+                                                   &Inventory->GetSavedLoadout());
+    int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
+    if (shipPrice < 0)
+        shipPrice = 0;
+    FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
+    if (m_ShipDealerShipPrice != nullptr)
+        m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+
+    int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
+    if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
+    {
+        m_ContinueButton->Hide();
+        m_ContinueText->Hide();
+        FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
+        GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
+        swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_TextScratch);
+        m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    }
+    else
+    {
+        m_ContinueButton->Show();
+        m_ContinueText->Show();
+        if (m_ShipBuyProblem != nullptr)
+            m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
     }
 }
 
@@ -946,55 +1078,7 @@ void CNNDealer::Update()
             {
                 // The ship dealer -- the selected item fits the partner's
                 // hold, and nanobots / shield batteries the new ship's limits.
-                EquipDesc* const item = GetSelectedItem();
-                if (item != nullptr && Inventory != nullptr)
-                {
-                    if (item->ArchID != 0)
-                    {
-                        Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->ArchID);
-                        if (equipment != nullptr)
-                        {
-                            float const volume = equipment->Volume;
-                            if (volume > 0.0f)
-                            {
-                                float capacity = 0.0f;
-                                float used = 0.0f;
-                                Inventory->GetShip().GetCargoCapacityAndUsed(&capacity, &used);
-                                int const fit = (int)(
-                                    ((double)capacity - (double)used) /
-                                    (double)volume); // ftol
-                                if (maxCount >= fit)
-                                    maxCount = fit;
-                                if (maxCount == 0)
-                                    reason = BUY_REASON_SHIP_HOLD_FULL;
-                            }
-                        }
-                    }
-
-                    unsigned const archID = item->ArchID;
-                    if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
-                    {
-                        Archetype::CShipArchetype const* const shipArch =
-                            Archetype::GetShip(Inventory->GetShip().ShipArchID);
-                        if (shipArch != nullptr)
-                        {
-                            bool const nanobots = archID == g_NanobotArchID;
-                            EquipDesc const* const carried =
-                                Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
-                            int const carriedCount = carried != nullptr ? carried->Count : 0;
-                            int const limit = nanobots ? shipArch->NanobotLimit
-                                                        : shipArch->ShieldBatteryLimit;
-                            int const room = limit - carriedCount;
-                            if (maxCount > room && limit >= 0)
-                                maxCount = room;
-                            if (maxCount <= 0)
-                            {
-                                maxCount = 0;
-                                reason = nanobots ? BUY_REASON_NANOBOT_LIMIT : BUY_REASON_SHIELD_BATTERY_LIMIT;
-                            }
-                        }
-                    }
-                }
+                maxCount = CapToPartnerShip(maxCount, &reason);
             }
 
             if (maxCount != 0)
@@ -1011,26 +1095,7 @@ void CNNDealer::Update()
             }
             else
             {
-                // Why nothing can be bought.
-                switch (reason)
-                {
-                case BUY_REASON_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_BUY, 0); break;
-                case BUY_REASON_NO_CREDITS: ShowErrorText(IDS_ERR_NO_CREDITS_TO_BUY, 0); break;
-                case BUY_REASON_NO_SHIP: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
-                case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
-                case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break; // ftol
-                case BUY_REASON_FEELING_TOO_LOW:
-                    ShowErrorText((unsigned)g_ReputationTooLowIds, 0);
-                    if (g_DealerShowsReputationRequirement)
-                        SetReputationRequirementText(m_ErrorHelp, feelingRequired);
-                    break;
-                case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
-                case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
-                case BUY_REASON_NANOBOT_LIMIT: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
-                case BUY_REASON_SHIELD_BATTERY_LIMIT: ShowErrorText(IDS_ERR_SHIELD_BATTERIES_FULL, 0); break;
-                case BUY_REASON_AMMO_LIMIT: ShowErrorText(IDS_ERR_AMMO_FULL, 0); break;
-                default: break;
-                }
+                ShowBuyRefusal(reason, rankRequired, feelingRequired);
             }
 
             // The maximum, the edit box's limit, the prompt, and an engine
@@ -1083,45 +1148,9 @@ void CNNDealer::Update()
         m_QuantityTotalText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
     }
 
-    // The ship dealer's help, price and "not enough credits" line. The partner is not
-    // null-tested. A player with no ship has no price and no problem line (Create makes them
-    // only with a ship); they are skipped then.
+    // The ship dealer's help, price and "not enough credits" line.
     if (TradeMode == TRADE_MODE_SHIP)
-    {
-        if (m_SelectedIndex == -1 && Inventory->GetSelectedIndex() == -1)
-            m_WelcomeHelp->ShowAndActivate();
-        else
-            m_WelcomeHelp->HideAndDeactivate();
-
-        int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
-                                                   &Inventory->GetSavedLoadout());
-        int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
-                                                       &Inventory->GetSavedLoadout());
-        int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
-        if (shipPrice < 0)
-            shipPrice = 0;
-        FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
-        if (m_ShipDealerShipPrice != nullptr)
-            m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
-
-        int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
-        if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
-        {
-            m_ContinueButton->Hide();
-            m_ContinueText->Hide();
-            FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
-            GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
-            swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_TextScratch);
-            m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        }
-        else
-        {
-            m_ContinueButton->Show();
-            m_ContinueText->Show();
-            if (m_ShipBuyProblem != nullptr)
-                m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        }
-    }
+        UpdateShipDealerPrice();
 
     // The partner just traded -- the buy / sell controls hide.
     if (Inventory->GetTradePending() != 0)
@@ -1884,6 +1913,20 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
         goods->push_back(records[out].Entry);
 }
 
+// The partner's pending mount hardpoint, cleared, then for this window's weapons / equipment
+// filters the free hardpoint FindHardpointForGood finds for the selected good.
+void CNNDealer::RefreshPartnerMountHardpoint()
+{
+    Inventory->ClearPendingMountHardpoint();
+    unsigned const selected = GetSelectedMarketGood();
+    if (selected == 0 || (m_Mode != NN_FILTER_WEAPONS && m_Mode != NN_FILTER_EQUIPMENT))
+        return;
+    char const* const hardpoint =
+        Inventory->GetShip().ShipView->FindHardpointForGood(selected, false);
+    if (hardpoint != nullptr)
+        Inventory->SetPendingMountHardpointValue(StringAlloc(hardpoint, false));
+}
+
 // Retail: 0x004837a0
 int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
 {
@@ -1925,17 +1968,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     if (Inventory != nullptr)
     {
         if (Inventory->GetPendingMountHardpoint().Value[0] == '\0')
-        {
-            Inventory->ClearPendingMountHardpoint();
-            unsigned const selected = GetSelectedMarketGood();
-            if (selected != 0 && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
-            {
-                char const* const hardpoint =
-                    Inventory->GetShip().ShipView->FindHardpointForGood(selected, false);
-                if (hardpoint != nullptr)
-                    Inventory->SetPendingMountHardpointValue(StringAlloc(hardpoint, false));
-            }
-        }
+            RefreshPartnerMountHardpoint();
         if (s_MountIgnoresHoldSpace && Inventory->GetPendingMountHardpoint().Value[0] != '\0')
         {
             int cap = entry->Stock;

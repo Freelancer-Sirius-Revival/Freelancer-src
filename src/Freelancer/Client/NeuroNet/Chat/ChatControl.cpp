@@ -255,9 +255,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
-    Offset.x = 0.0f;
-    Offset.y = 0.056f;
-    Offset.z = 0.0f;
+    Offset = {0.0f, 0.056f, 0.0f};
     SetMesh("Interface\\NeuroNet\\Chat\\CHAT_background.cmp", 0);
 
     {

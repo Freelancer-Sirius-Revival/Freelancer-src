@@ -61,9 +61,7 @@ namespace
     // rotation, in place.
     void ScaleIdentityRotation(CI3DMathEngine*& cache, Matrix& rotation, float scale)
     {
-        if (cache == nullptr)
-            cache = Acquire3DMathEngine();
-        cache->Scale(rotation, rotation, scale);
+        MathEngineCached(cache)->Scale(rotation, rotation, scale);
     }
 
     void ApplyDepthStates(IRenderPipeline* pipe, unsigned char depthTested)
@@ -291,11 +289,9 @@ bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xfo
     if (halfExtents->x == 0.0f && halfExtents->y == 0.0f && halfExtents->z == 0.0f)
         return false;
 
-    if (s_RayBoxMathEngine == nullptr)
-        s_RayBoxMathEngine = Acquire3DMathEngine();
 
     Vector out;
-    s_RayBoxMathEngine->InverseTransform(out, *xform, *rayDir);
+    MathEngineCached(s_RayBoxMathEngine)->InverseTransform(out, *xform, *rayDir);
 
     float const localDir[3] = {out.x + xform->translation.x, out.y + xform->translation.y,
                                out.z + xform->translation.z};
