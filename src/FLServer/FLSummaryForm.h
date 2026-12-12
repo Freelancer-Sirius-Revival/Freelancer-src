@@ -58,7 +58,12 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_Banner;            // CONTROL_BANNER
+	// Refresh: one row of the statistics list.
+	void UpdateStatRow(int row, unsigned int value, unsigned int shownValue);
+	// OnInitialUpdate: m_BackgroundBrush from bitmap 0x9f.
+	void CreateBackgroundBrush();
+
+	CRichEditCtrl m_Banner;           // CONTROL_BANNER
 	CStatic m_Title;                   // CONTROL_TITLE ("Agency FB" 48 pt)
 	CListCtrl m_StatsList;             // CONTROL_STATS_LIST
 	CStatic m_LoadText;                // CONTROL_LOAD_TEXT ("%d msec")

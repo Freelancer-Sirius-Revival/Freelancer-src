@@ -166,37 +166,55 @@ void CFLSummaryForm::Refresh()
 	document->GetStats(&stats);
 	// Row order of the list (OnInitialUpdate): players, logins, logouts, failed logins,
 	// aborted missions, player deaths.
-	if (stats.PlayerCount != m_ShownStats.PlayerCount)
-	{
-		sprintf(text, "%d", stats.PlayerCount);
-		m_StatsList.SetItem(0, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
-	if (stats.LoginSuccessCount != m_ShownStats.LoginSuccessCount)
-	{
-		sprintf(text, "%d", stats.LoginSuccessCount);
-		m_StatsList.SetItem(1, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
-	if (stats.LogoutCount != m_ShownStats.LogoutCount)
-	{
-		sprintf(text, "%d", stats.LogoutCount);
-		m_StatsList.SetItem(2, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
-	if (stats.LoginFailCount != m_ShownStats.LoginFailCount)
-	{
-		sprintf(text, "%d", stats.LoginFailCount);
-		m_StatsList.SetItem(3, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
-	if (stats.AbortMissionCount != m_ShownStats.AbortMissionCount)
-	{
-		sprintf(text, "%d", stats.AbortMissionCount);
-		m_StatsList.SetItem(4, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
-	if (stats.PlayerDeathCount != m_ShownStats.PlayerDeathCount)
-	{
-		sprintf(text, "%d", stats.PlayerDeathCount);
-		m_StatsList.SetItem(5, 1, LVIF_TEXT, text, 0, 0, 0, 0);
-	}
+	UpdateStatRow(0, stats.PlayerCount, m_ShownStats.PlayerCount);
+	UpdateStatRow(1, stats.LoginSuccessCount, m_ShownStats.LoginSuccessCount);
+	UpdateStatRow(2, stats.LogoutCount, m_ShownStats.LogoutCount);
+	UpdateStatRow(3, stats.LoginFailCount, m_ShownStats.LoginFailCount);
+	UpdateStatRow(4, stats.AbortMissionCount, m_ShownStats.AbortMissionCount);
+	UpdateStatRow(5, stats.PlayerDeathCount, m_ShownStats.PlayerDeathCount);
 	m_ShownStats = stats;
+}
+
+// Writes value into the value column of the list's row when it differs from the shown value.
+void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int shownValue)
+{
+	if (value == shownValue)
+	{
+		return;
+	}
+	char text[0x50];
+	sprintf(text, "%d", value);
+	m_StatsList.SetItem(row, 1, LVIF_TEXT, text, 0, 0, 0, 0);
+}
+
+// Background: a DIB pattern brush of bitmap 0x9f; a solid brush only when attaching the
+// pattern brush fails. Without the bitmap or the pattern brush the brush stays empty.
+void CFLSummaryForm::CreateBackgroundBrush()
+{
+	HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(0x9f), RT_BITMAP);
+	if (resource == NULL)
+	{
+		return;
+	}
+	m_BackgroundResource = LoadResource(AfxGetResourceHandle(), resource);
+	if (m_BackgroundResource == NULL)
+	{
+		return;
+	}
+	m_BackgroundBits = static_cast<BITMAPINFO*>(LockResource(m_BackgroundResource));
+	if (m_BackgroundBits == NULL)
+	{
+		return;
+	}
+	HBRUSH brush = CreateDIBPatternBrushPt(m_BackgroundBits, DIB_RGB_COLORS);
+	if (brush == NULL)
+	{
+		return;
+	}
+	if (!m_BackgroundBrush.Attach(brush))
+	{
+		m_BackgroundBrush.Attach(CreateSolidBrush(0x640a00));
+	}
 }
 
 // Retail: 0x0040f3d0
@@ -205,28 +223,7 @@ void CFLSummaryForm::OnInitialUpdate()
 	m_Initialized = false;
 	CFormView::OnInitialUpdate();
 
-	// Background: a DIB pattern brush of bitmap 0x9f; a solid brush only when attaching the
-	// pattern brush fails.
-	HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(0x9f), RT_BITMAP);
-	if (resource != NULL)
-	{
-		m_BackgroundResource = LoadResource(AfxGetResourceHandle(), resource);
-		if (m_BackgroundResource != NULL)
-		{
-			m_BackgroundBits = static_cast<BITMAPINFO*>(LockResource(m_BackgroundResource));
-			if (m_BackgroundBits != NULL)
-			{
-				HBRUSH brush = CreateDIBPatternBrushPt(m_BackgroundBits, DIB_RGB_COLORS);
-				if (brush != NULL)
-				{
-					if (!m_BackgroundBrush.Attach(brush))
-					{
-						m_BackgroundBrush.Attach(CreateSolidBrush(0x640a00));
-					}
-				}
-			}
-		}
-	}
+	CreateBackgroundBrush();
 
 	{
 		CClientDC dc(this);
