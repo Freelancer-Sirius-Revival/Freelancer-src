@@ -101,8 +101,8 @@ namespace
     void TurnInstanceAngle(CNNStaticControl* self, int colA, int colB, float oldAngle,
                            float newAngle)
     {
-        Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().EngineInstance);
+        Transform xform =
+            *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().EngineInstance);
         double const back = -(double)oldAngle;
         RotateColumns(&xform.rotation, colA, colB, (float)cos(back), sin(back));
         double const forward = (double)newAngle;
@@ -200,8 +200,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     if (!HasInstance(this))
         return;
 
-    Matrix turned;
-    turned = result;
+    Matrix turned = result;
     double const pitch = (double)m_CurPitch;
     RotateColumns(&turned, 1, 2, (float)cos(pitch), sin(pitch));
     double const yaw = (double)m_CurYaw;
@@ -579,8 +578,7 @@ void CNNStaticControl::ShowToolTip()
     info.IDsAlt = m_ToolTipIDs;
     if (HasInstance(this))
     {
-        Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
+        Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
         info.WorldPos[0] = xform.translation.x;
         info.WorldPos[1] = xform.translation.y;
         info.WorldPos[2] = xform.translation.z;

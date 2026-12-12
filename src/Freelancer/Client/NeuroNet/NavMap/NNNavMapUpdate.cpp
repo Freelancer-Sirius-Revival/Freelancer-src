@@ -608,8 +608,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
     Universe::IZone const* best = nullptr;
     float bestRadius = 1.0e20f;
     // The caller's position is copied into a local Vector.
-    Vector point;
-    point = {pos->x, pos->y, pos->z};
+    Vector point = {pos->x, pos->y, pos->z};
     for (unsigned index = 0; index < result.Count; ++index)
     {
         Universe::IZone const* const zone =
@@ -745,8 +744,7 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
                                  (double)cam->YScale *
                                  (double)cam->ZNear);
     local.z = -cam->ZNear;
-    Matrix orientation;
-    orientation = cam->WorldXform.rotation;
+    Matrix orientation = cam->WorldXform.rotation;
     Vector turned;
     Win3DTransformByMatrix(turned, orientation, local);
 
@@ -1217,8 +1215,7 @@ void CNNNavMap::PlaceItems()
         // position and UpdateInstance.
         double const radians = (double)item->Heading * (double)DEGREES_TO_RADIANS_FLOAT;
         float const radiansF = (float)radians;
-        Transform xform;
-        xform = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
+        Transform xform = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
         double const cosValue = cos(radians);
         double const sinValue = sin((double)radiansF);
         xform.rotation.e[0][2] = 0.0f;

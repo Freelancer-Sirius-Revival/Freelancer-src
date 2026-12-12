@@ -120,8 +120,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 {
     // No test of the instance handle.
     IEngine* const engine = DALib::g_Engine;
-    Transform xform;
-    xform = *engine->GetInstanceTransform(holder->EngineInstance);
+    Transform xform = *engine->GetInstanceTransform(holder->EngineInstance);
     MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, factor);
     engine->SetInstanceMatrix(holder->EngineInstance, &xform);
 }
@@ -617,8 +616,7 @@ CNNNavMap::~CNNNavMap()
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();
-        if (item != nullptr)
-            delete item;
+        delete item;
         m_Items.pop_front();
     }
 
@@ -674,8 +672,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
 
     // The side panels' boxes.
     Vector const halfExtents = {0.19f, 0.28f, 0.0f};
-    Transform box;
-    box = xform;
+    Transform box = xform;
     box.translation.x = xform.translation.x + 0.54f;
     if (Win3DRayHitsAABBHalfExtents(&halfExtents, &box, ray))
         return true;

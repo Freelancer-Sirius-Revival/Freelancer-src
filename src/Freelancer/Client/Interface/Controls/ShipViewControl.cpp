@@ -881,8 +881,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     const InstanceIndex handle = newInstance;
 
     // The instance's sphere centre into world space and back into its own transform's frame.
-    Transform xform;
-    xform = *DALib::g_Engine->GetInstanceTransform(handle);
+    Transform xform = *DALib::g_Engine->GetInstanceTransform(handle);
     float radius = 0.0f;
     Vector centre;
     DALib::g_Engine->GetInstanceExtent(handle, 0, &radius, &centre);
@@ -975,8 +974,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
             eye.rotation.e[row][1] = (float)(sinValue * m2 + m1 * cosValue);
             eye.rotation.e[row][2] = (float)(cosValue * m2 - m1 * sinValue);
         }
-        Vector centerVec;
-        centerVec = m_Center;
+        Vector centerVec = m_Center;
         GetShipViewMath()->TransformXform(
             focus,
             *DALib::g_Engine->GetInstanceTransform(m_Instance),
@@ -985,8 +983,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
     else if (placeMode == 0)
     {
         eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        Vector centerVec;
-        centerVec = m_Center;
+        Vector centerVec = m_Center;
         GetShipViewMath()->TransformXform(focus, eye, centerVec);
     }
     else
@@ -1049,8 +1046,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     float radius;
     Vector extentCentre;
     DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &radius, &extentCentre);
-    Transform framed;
-    framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+    Transform framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
     Vector delta;
     delta.x = extentCentre.x - framed.translation.x;
     delta.y = extentCentre.y - framed.translation.y;

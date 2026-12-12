@@ -859,17 +859,14 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     // Two table rows per entry from firstItem / 2.
     unsigned index = (unsigned)firstItem >> 1;
     unsigned row = 1;
-    if ((int)index < total)
+    while ((int)index < total)
     {
-        do
-        {
-            if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
-                break;
-            ChatControlEntry const* const entry = &entries[index];
-            RenderPrivateRow(row, entry, entry->Key != ownKey);
-            ++index;
-            row += 2;
-        } while ((int)index < total);
+        if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
+            break;
+        ChatControlEntry const* const entry = &entries[index];
+        RenderPrivateRow(row, entry, entry->Key != ownKey);
+        ++index;
+        row += 2;
     }
 
     // The rows left, the first of them keeping its row line.

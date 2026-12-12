@@ -522,7 +522,7 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     HUDStatusHPRow entry;
     entry.Hardpoint.assign(hardpoint, std::strlen(hardpoint));
     entry.Row = bestRow;
-    m_HPRowCache.insert(m_HPRowCache.end(), 1, entry);
+    m_HPRowCache.push_back(entry);
     return bestRow;
 }
 
@@ -624,7 +624,7 @@ void CHUD_Status::RebuildWeaponList()
         copy.Active = source.Active;
         copy.Hardpoint = source.Hardpoint.c_str();
         copy.SortKey = source.SortKey;
-        m_Weapons.insert(m_Weapons.end(), 1, copy);
+        m_Weapons.push_back(copy);
     }
 }
 
@@ -1736,7 +1736,7 @@ void CHUD_Status::TractorInAllLoot()
                 }
             }
         }
-        values.insert(values.end(), 1, value);
+        values.push_back(value);
     }
 
     // Bubble sort, highest value first, the loot swapped alongside. A pair swaps only when the

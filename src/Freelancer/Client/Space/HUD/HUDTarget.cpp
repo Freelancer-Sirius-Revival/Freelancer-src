@@ -2286,8 +2286,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     {
         s_HUDTargetHardpointMath = Acquire3DMathEngine();
     }
-    Vector local;
-    local = info.Position;
+    Vector local = info.Position;
     Vector world;
     s_HUDTargetHardpointMath->TransformXform(world, *xform, local);
 

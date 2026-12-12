@@ -738,8 +738,7 @@ void Win3DCursorRay(Vector* ray)
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation;
+    Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
     double const inv =
@@ -761,8 +760,7 @@ void Win3DCursorRayThroughEngine(Vector* ray, CI3DMathEngine*& engine)
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation;
+    Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
     double const inv =
@@ -782,8 +780,7 @@ void Win3DCursorRayFromNearPlane(Vector* ray, CI3DMathEngine*& engine)
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation;
+    Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
     double const inv =
@@ -1314,7 +1311,7 @@ void Win3DStartupManager(int width, int height)
                                                                reinterpret_cast<void**>(&fsOut)) >= 0)
     {
         g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
-            fsOut, desc.Path, true, 0xffffffff);
+            fsOut, desc.Path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
     // Released whenever the out pointer is non-null, whatever the create returned.
     if (fsOut != nullptr)
@@ -1514,8 +1511,7 @@ namespace
             CSpaceCamera* const cam = Win3DGetCamera();
             Vector local;
             cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-            Matrix orientation;
-            orientation = cam->WorldXform.rotation;
+            Matrix orientation = cam->WorldXform.rotation;
             Vector world;
             Win3DTransformByMatrix(world, orientation, local);
             NormalizeX87(world);

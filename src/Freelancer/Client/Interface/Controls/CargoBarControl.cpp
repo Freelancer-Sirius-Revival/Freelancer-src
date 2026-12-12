@@ -404,8 +404,7 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
     GetAttachOrientation(&attach);
     Matrix product;
     MathEngineCached(s_CargoBarMath)->MulMatrix(product, *newOrientation, attach);
-    Matrix copy;
-    copy = product;
+    Matrix copy = product;
     CWinControl::SetOrientation(&copy);
 }
 

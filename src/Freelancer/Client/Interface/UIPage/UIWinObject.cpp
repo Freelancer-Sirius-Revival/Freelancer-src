@@ -70,16 +70,14 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     position.y = (float)((double)center.y * scale);
     position.z = m_Depth;
 
-    Vector zero;
-    zero = {0.0f, 0.0f, 0.0f};
+    Vector zero = {0.0f, 0.0f, 0.0f};
     Vector originOut;
     UIWidgetMathEngine()->TransformXform(originOut, block, zero);
     m_Origin[0] = originOut.x;
     m_Origin[1] = originOut.y;
     m_Origin[2] = originOut.z;
 
-    Vector cornerIn;
-    cornerIn = {m_Width, -m_Height, 0.0f};
+    Vector cornerIn = {m_Width, -m_Height, 0.0f};
     Vector cornerOut;
     UIWidgetMathEngine()->TransformXform(cornerOut, block, cornerIn);
     m_Corner[0] = cornerOut.x;

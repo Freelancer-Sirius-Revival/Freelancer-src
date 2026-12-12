@@ -49,8 +49,7 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
         m_HalfExtent.y = bounds->Bottom * -0.5f;
     }
 
-    Vector vector;
-    vector = {0.0f, 0.0f, 30.0f};
+    Vector vector = {0.0f, 0.0f, 30.0f};
     SetRotSpeed(&vector);
     vector = {0.0f, 270.0f, 0.0f};
     SetObjectYpr(&vector);
@@ -73,8 +72,7 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
                                   newXform->translation.z};
 
     Vector turned;
-    Vector source;
-    source = m_HalfExtent;
+    Vector source = m_HalfExtent;
     UIWidgetMathEngine()->TransformMatrix(turned, newXform->rotation, source);
 
     Vector corner;

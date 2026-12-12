@@ -192,8 +192,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
     CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-    Matrix orientation;
-    orientation = cam->WorldXform.rotation;
+    Matrix orientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, orientation, local);
     double const length = sqrt((double)world.x * world.x +

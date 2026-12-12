@@ -173,8 +173,7 @@ void CWinButton::Update()
 
     // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
     // the live transform and the instance.
-    Vector angles;
-    angles = {0.0f, m_SpinAngle, 0.0f};
+    Vector angles = {0.0f, m_SpinAngle, 0.0f};
     Matrix const spin = RotateMatrix(angles);
     // g_Win3DObjectMath, acquired while still null.
     Transform live;

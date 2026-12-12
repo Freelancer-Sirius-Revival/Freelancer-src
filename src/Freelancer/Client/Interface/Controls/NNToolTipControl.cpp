@@ -160,8 +160,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
                            (float)cam->Viewport[1]);
 
     // Through this file's own engine.
-    Matrix orientation;
-    orientation = cam->WorldXform.rotation;
+    Matrix orientation = cam->WorldXform.rotation;
     Vector topLeft;
     MathEngineCached(s_ToolTipMath)->TransformMatrix(topLeft, orientation, topLeftLocal);
 

@@ -131,8 +131,7 @@ CLoadingScreen::CLoadingScreen()
 CLoadingScreen::~CLoadingScreen()
 {
     // The pointer is not cleared.
-    if (m_Screen != nullptr)
-        delete m_Screen;
+    delete m_Screen;
 }
 
 // Retail: 0x00578e90
@@ -286,8 +285,7 @@ void CLoadingScreen::Reset()
 // Retail: 0x005791c0
 void CLoadingScreen::Shutdown()
 {
-    if (s_LoadingScreen.m_Screen != nullptr)
-        delete s_LoadingScreen.m_Screen;
+    delete s_LoadingScreen.m_Screen;
     s_LoadingScreen.m_Screen = nullptr;
 
     CLoadingProgressBar* const bar = s_LoadingScreen.m_ProgressBar;

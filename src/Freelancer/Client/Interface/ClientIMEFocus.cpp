@@ -268,7 +268,6 @@ IMEFocus* EnsureClientIMEFocus()
 // Retail: 0x005641d0
 void ReleaseClientIMEFocus()
 {
-    if (s_ClientIMEFocus != nullptr)
-        delete s_ClientIMEFocus;
+    delete s_ClientIMEFocus;
     s_ClientIMEFocus = nullptr;
 }
