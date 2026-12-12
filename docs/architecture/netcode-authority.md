@@ -236,7 +236,7 @@ alt: A docking ring seen from the side with two overlapping cyan circles between
 recipe: tools/harnesses/fl_probe/scenarios/scene_dock_sphere.ini
 :::
 
-Launching is the server's as well: [[Server::IServerImpl::PlayerLaunch]] takes the launch point from the base, creates the ship from the character the server holds and gives it launch invincibility. A trade lane trip starts with the client's announcement; the server checks that the ship is the sender's, passes the lane on to the other players and stops measuring the ship's speed while it is in the lane.
+Launching is the server's as well: [[Server::IServerImpl::PlayerLaunch]] takes the launch point from the base, creates the ship from the character the server holds and gives it launch invincibility; the client then flies the launch itself, and [the guide on ship updates](#/guide/netcode-ship-updates) describes where the server's copy of the ship starts. A trade lane trip starts with the client's announcement; the server checks that the ship is the sender's, passes the lane on to the other players and stops measuring the ship's speed while it is in the lane.
 
 ## Trading, cash and cargo at a base
 

@@ -524,7 +524,8 @@ struct ProbeConfig {
     int shipPositionLogMs = 0;
     // rc_trace = true (server): `rc_begin` and `rc_set` trace lines for Server.dll's calls of
     // PhySys::RCBegin and RCSet, the start and the samples of the copy of a player's ship
-    // (InstallRcTraceHooks).
+    // (InstallRcTraceHooks), and the log lines `rc_handover` and `launch_copy` of the copy's
+    // first 3 s (LaunchCopyWatchTick).
     bool rcTrace = false;
     // server_objects = true: the server writes the position of every ship into shared memory
     // each tick (ServerObjectsTick), which the client's markers and places read.
@@ -7799,21 +7800,146 @@ unsigned int RcObjectId(void* object) {
     }
 }
 
+// The server's copy of a launching ship (rc_trace): every RCBegin starts a watch of 3 s of real
+// time. The axis is the copy's forward axis (-z of pub::SpaceObj::GetLocation's orientation) at
+// the first server tick after the seed; `along` is a position's offset from the seed along it.
+// The first RCSet of the ship writes the log line `rc_handover` (`id`, `gap_m`: distance from the
+// seed to the first report, `along_m`, `ts`: the report's timestamp, `after_ms`: wall time since
+// the seed). Every server tick reads the copy's position; at the end `launch_copy` (`id`,
+// `back_m`: the largest drop of `along` below the furthest point reached, `tick_back_m`: the
+// largest backward step between two ticks, `end_along_m`, `ticks`).
+struct LaunchCopyWatch {
+    unsigned int id = 0;
+    double startMs = 0.0;
+    float seed[3] = {};
+    float forward[3] = {};
+    bool hasAxis = false;
+    bool reported = false;
+    float firstReport[3] = {};
+    double firstTs = 0.0;
+    double firstAfterMs = 0.0;
+    double maxAlong = 0.0;
+    double lastAlong = 0.0;
+    double backMax = 0.0;
+    double tickBackMax = 0.0;
+    int ticks = 0;
+};
+std::vector<LaunchCopyWatch> g_LaunchCopyWatches;
+constexpr double LAUNCH_COPY_WATCH_MS = 3000.0;
+
+double LaunchCopyAlong(const LaunchCopyWatch& watch, const float* pos) {
+    double along = 0.0;
+    for (int axis = 0; axis < 3; ++axis) {
+        along += (static_cast<double>(pos[axis]) - watch.seed[axis]) * watch.forward[axis];
+    }
+    return along;
+}
+
+void WriteRcHandover(const LaunchCopyWatch& watch) {
+    double gapSq = 0.0;
+    for (int axis = 0; axis < 3; ++axis) {
+        const double d = static_cast<double>(watch.firstReport[axis]) - watch.seed[axis];
+        gapSq += d * d;
+    }
+    char msg[260];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"rc_handover\",\"id\":%u,\"gap_m\":%.2f,\"along_m\":%.2f,\"ts\":%.4f,\"after_ms\":%.1f",
+                  watch.id, std::sqrt(gapSq), LaunchCopyAlong(watch, watch.firstReport), watch.firstTs,
+                  watch.firstAfterMs);
+    WriteLogLine(msg);
+}
+
+void StartLaunchCopyWatch(unsigned int id, const float* pos, double wallMs) {
+    if (id == 0) {
+        return;
+    }
+    LaunchCopyWatch watch;
+    watch.id = id;
+    watch.startMs = wallMs;
+    std::copy(pos, pos + 3, watch.seed);
+    g_LaunchCopyWatches.push_back(watch);
+}
+
+void NoteLaunchCopyReport(unsigned int id, const float* pos, double time, double wallMs) {
+    for (LaunchCopyWatch& watch : g_LaunchCopyWatches) {
+        if (watch.id != id || watch.reported) {
+            continue;
+        }
+        watch.reported = true;
+        std::copy(pos, pos + 3, watch.firstReport);
+        watch.firstTs = time;
+        watch.firstAfterMs = wallMs - watch.startMs;
+        if (watch.hasAxis) {
+            WriteRcHandover(watch);
+        }
+    }
+}
+
+void LaunchCopyWatchTick() {
+    if (g_LaunchCopyWatches.empty() || !ResolveTraceExports() || g_TraceFns.getLocation == nullptr) {
+        return;
+    }
+    const double now = WallClockMs();
+    for (size_t index = 0; index < g_LaunchCopyWatches.size();) {
+        LaunchCopyWatch& watch = g_LaunchCopyWatches[index];
+        float pos[3] = {};
+        float rot[9] = {};
+        const bool found = g_TraceFns.getLocation(watch.id, pos, rot) == 0;
+        if (found && !watch.hasAxis) {
+            watch.forward[0] = -rot[2];
+            watch.forward[1] = -rot[5];
+            watch.forward[2] = -rot[8];
+            watch.hasAxis = true;
+            if (watch.reported) {
+                WriteRcHandover(watch);
+            }
+        }
+        if (found) {
+            const double along = LaunchCopyAlong(watch, pos);
+            if (watch.ticks > 0) {
+                watch.tickBackMax = (std::max)(watch.tickBackMax, watch.lastAlong - along);
+            }
+            watch.maxAlong = (std::max)(watch.maxAlong, along);
+            watch.backMax = (std::max)(watch.backMax, watch.maxAlong - along);
+            watch.lastAlong = along;
+            ++watch.ticks;
+        }
+        if (found && now - watch.startMs < LAUNCH_COPY_WATCH_MS) {
+            ++index;
+            continue;
+        }
+        char msg[260];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"launch_copy\",\"id\":%u,\"back_m\":%.2f,\"tick_back_m\":%.2f,\"end_along_m\":%.2f,"
+                      "\"ticks\":%d,\"gone\":%s",
+                      watch.id, watch.backMax, watch.tickBackMax, watch.lastAlong, watch.ticks,
+                      found ? "false" : "true");
+        WriteLogLine(msg);
+        g_LaunchCopyWatches.erase(g_LaunchCopyWatches.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+}
+
 void __cdecl HookRcBegin(void* object, const float* pos, const float* vel, const float* orient,
                          const float* angular) {
     char msg[260];
+    const unsigned int id = RcObjectId(object);
+    const double wallMs = WallClockMs();
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"rc_begin\",\"id\":%u,\"wall_ms\":%.3f,\"pos\":[%.2f,%.2f,%.2f],\"vel\":[%.2f,%.2f,%.2f]",
-                  RcObjectId(object), WallClockMs(), pos[0], pos[1], pos[2], vel[0], vel[1], vel[2]);
+                  id, wallMs, pos[0], pos[1], pos[2], vel[0], vel[1], vel[2]);
     WriteTraceLine(msg);
+    StartLaunchCopyWatch(id, pos, wallMs);
     g_RealRcBegin(object, pos, vel, orient, angular);
 }
 
 void __cdecl HookRcSet(void* object, const float* pos, const float* orient, double time) {
     char msg[260];
+    const unsigned int id = RcObjectId(object);
+    const double wallMs = WallClockMs();
     std::snprintf(msg, sizeof(msg), "\"event\":\"rc_set\",\"id\":%u,\"wall_ms\":%.3f,\"pos\":[%.2f,%.2f,%.2f],\"ts\":%.4f",
-                  RcObjectId(object), WallClockMs(), pos[0], pos[1], pos[2], time);
+                  id, wallMs, pos[0], pos[1], pos[2], time);
     WriteTraceLine(msg);
+    NoteLaunchCopyReport(id, pos, time, wallMs);
     g_RealRcSet(object, pos, orient, time);
 }
 
@@ -9745,6 +9871,7 @@ void ServerSideTick() {
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();
+        LaunchCopyWatchTick();
         SolarSpawnTick();
         if (g_ProbeRole == "server") {
             KeepFdumpHooked();

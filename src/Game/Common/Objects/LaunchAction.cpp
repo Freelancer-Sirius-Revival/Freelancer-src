@@ -1,8 +1,8 @@
 // CLaunchAction and CJumpInAction: the controllers for a ship leaving a dock and for a ship
 // arriving at a jump point.
 //
-// Also LaunchActionVars. Declared in LaunchAction.h; shared helpers are in
-// EquipInternal.h (namespace CmnCequip).
+// Also LaunchActionVars and LaunchPathStart (declared in Common/ActionDB.h). Declared in
+// LaunchAction.h; shared helpers are in EquipInternal.h (namespace CmnCequip).
 //
 // Retail: Common.dll, classes CLaunchAction and CJumpInAction.
 
@@ -421,6 +421,27 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     interpPos.z = stepZ + m_LaunchPos.z;
 
     dock->BeamObject(interpPos, m_LaunchOrient, false);
+}
+
+// The path of CLaunchAction from a docking ring: Start puts m_LaunchPos LAUNCH_PUSH_DISTANCE ahead
+// of shipPos, and do_simulation_controller starts the ship LAUNCH_PUSH_DISTANCE +
+// LAUNCH_SPEED * (LAUNCH_DECEL_TIME + LAUNCH_COAST_TIME) behind m_LaunchPos, which is
+// LAUNCH_SPEED * (LAUNCH_DECEL_TIME + LAUNCH_COAST_TIME) behind shipPos. Without a docking camera
+// it beams the ship to m_LaunchPos at once.
+Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix const& shipOrient)
+{
+    if ((launchObj.GetType() & OBJ_DOCKING_RING) == 0)
+        return shipPos;
+
+    float distanceBehind = -LAUNCH_PUSH_DISTANCE;
+    if (launchObj.Eqobjarch()->DockingCamera)
+        distanceBehind = LAUNCH_SPEED * (LaunchActionVars::LAUNCH_DECEL_TIME +
+                                         LaunchActionVars::LAUNCH_COAST_TIME);
+
+    // Behind is the ship's z axis; the ship flies along -z.
+    return {shipPos.x + shipOrient.e[0][2] * distanceBehind,
+            shipPos.y + shipOrient.e[1][2] * distanceBehind,
+            shipPos.z + shipOrient.e[2][2] * distanceBehind};
 }
 
 // The original inlines it in CShip::JumpIn.

@@ -1,7 +1,8 @@
-// IAction and ActionDB, the registry of ship actions, with the launch timing constants. The
-// actions themselves are private to Common (Objects/LaneAction.h, Objects/LaunchAction.h).
+// IAction and ActionDB, the registry of ship actions, with the launch timing constants and the
+// start of a launch. The actions themselves are private to Common (Objects/LaneAction.h,
+// Objects/LaunchAction.h).
 //
-// Implemented in Objects/ActionDB.cpp.
+// Implemented in Objects/ActionDB.cpp; LaunchPathStart in Objects/LaunchAction.cpp.
 //
 // Retail: Common.dll, classes IAction and ActionDB.
 
@@ -75,3 +76,12 @@ namespace LaunchActionVars
     extern COMMON_API float const LAUNCH_COAST_TIME;  // retail: launch_coast_time
     extern COMMON_API float const LAUNCH_DECEL_TIME;  // retail: launch_decel_time
 }
+
+// Where the client that flies a ship launching from launchObj has the ship when the launch
+// starts. shipPos and shipOrient place the ship with its hpmount on the launch point that
+// CEqObj::LaunchPos gives for launchObj. From a docking ring CLaunchAction moves the ship along a
+// path that starts 240 m behind shipPos, on the ship's z axis; a ring whose archetype has no
+// docking camera puts the ship at the path's end, 150 m ahead of shipPos. From any other object
+// the ship starts at shipPos.
+COMMON_API Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos,
+                                  Matrix const& shipOrient);

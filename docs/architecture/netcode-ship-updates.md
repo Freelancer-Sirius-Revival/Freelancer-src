@@ -15,6 +15,8 @@ symbols:
   - CObserver::ShouldBeVisible
   - SPObjUpdateInfo
   - CommonUpdateObjectInfo
+  - Server::IServerImpl::PlayerLaunch
+  - LaunchPathStart
 depends_on: []
 pipeline_test: false
 ---
@@ -280,12 +282,43 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 
 | Event | The owner's client | The server | The other clients |
 |---|---|---|---|
-| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first update goes out on the first frame. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]). | Get `CREATESHIP` once the ship is within view. |
+| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first update goes out on the first frame. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]), where the client starts the launch (next section). | Get `CREATESHIP` once the ship is within view. |
 | Trade lane | The lane action moves the ship ([trade lane trail](#/trail/riding-a-trade-lane)); updates go on as before, paced at most every 750 ms. | Marks the ship as in a lane, tells Content and the NPC ships, and sends `GOTRADELANE` to the players that see it ([[CStarSystem::NotifyGoTradelane]]); the anti-cheat speed measure pauses. | Mark the ship as in a lane and play the ring effects ([[TradeLaneIClientGoTradelane]]); the ship still moves by its updates. |
 | Docking | The dock behavior flies the ship into the docking sphere ([docking trail](#/trail/docking-at-a-base)). | Lands the ship when its copy is inside the docking sphere ([[CSrvEqObj::ProcessDockQueue]]); `LAND` goes to the owner and to the players that had the ship ([[CObserver::OnObjectLanded]]). | Remove the ship. |
 | Jump | The ship leaves the system. | [[CSrvGameObject::LeaveSystem]] removes the copy's controller; `SYSTEM_SWITCH_OUT` goes to the owner and to the players that had the ship ([[CObserver::OnObjectLeftSystem]]); in the new system the ship enters as a copy again. | Remove the ship. |
 | Death | Gets `DESTROYOBJECT` and switches to the death camera. | `DESTROYOBJECT` with the kind of destruction goes to the owner and to the players that had the ship ([[CObserver::OnObjectDestroyed]]). | Take the object over from the server and play its destruction ([[IClientImpl::SendServerDestroyObject]]). |
 | Out of view | - | `DESTROYOBJECT` with the kind "vanish"; a new create packet when it comes back. | Remove the ship, create it again later. |
+
+### The launch hand-over
+
+When a player leaves a base, the server creates the ship at the launch point ([[Server::IServerImpl::PlayerLaunch]]): the hardpoint of the docking sphere that [[CEqObj::LaunchPos]] gives for the base's first dockable solar, less the ship's `HpMount` offset. It sends that point to the client in `LAUNCH`. The client then flies the launch itself ([[CLaunchAction::Start]]), and where the ship starts depends on the object it launches from:
+
+| Launch object | What the client does | Where the ship starts |
+|---|---|---|
+| Docking ring (the planets' rings) | Moves the ship along a straight path for 3 s ([[CLaunchAction::do_simulation_controller]]), at 200 m/s slowing to 80 m/s, to 150 m ahead of the launch point. | 240 m behind the launch point, on the ship's z axis. A ring whose archetype has `docking_camera = 0` (none in the stock game) puts the ship at the path's end at once. |
+| Station berth, capital ship (Battleship Missouri is a station) | Gives the ship a launch directive; it waits a moment and flies itself out ([[CLaunchBehavior::Update]]). | At the launch point. |
+
+The client's first update leaves after its first frame in space, with that frame's time as the timestamp (0.033 s). The original server seeds its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). From a docking ring the first update then lies 233 m behind the seed: [[CDeadReckonedVector::AddSample]] fits a straight line of about -7,000 m/s through the two samples, and the copy slides about 190 m backwards within a tenth of a second before the next updates bring it back onto the ship. A player who watches gets `CREATESHIP` from the copy at the launch point, then the update relayed unchanged; his client fits the same line, and the ship jumps back on his screen.
+
+The decomp's server places its copy where the client starts the launch ([[LaunchPathStart]], which uses the constants of the launch path), so that the first update continues from the copy's place. `[Fixes] launch_copy_on_path` (on by default, read by the server; GA-211 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)) switches it; `false` gives the original's behaviour.
+
+:::excerpt Server::IServerImpl::PlayerLaunch
+from: LAUNCH above carries the launch point
+to: ClientLaunchStart\(sys
+caption: The copy starts where the client starts the launch; LAUNCH has already gone out with the launch point
+:::
+
+`LAUNCH` carries the launch point either way, so the launching client is unchanged, and every packet keeps its form and order; the position of the copy differs, and with it the position in a watching player's `CREATESHIP`. The server's checks do not measure the motion of a ship in the 10 s after a launch.
+
+<!-- media: the server's copy (red) and the ship (green) during a launch from Planet Manhattan's ring, launch_copy_on_path false and true -->
+
+Measured with one client on one machine, the launch scene played: from Planet Manhattan's ring five launches with each value and two launches in one session, from Newark Station's berths five with each value. The server's copy is followed over the 3 s after its seed (12 s at the berth, where the ship waits about 4 s before it flies out). A watching player's `CREATESHIP` holds the copy's position before the first update, and the update the server relays is the client's:
+
+| Launch | `launch_copy_on_path` | First update from the seed | The copy moves back | Copy to ship | Watching player's fit across `CREATESHIP` and the first update |
+|---|---|---|---|---|---|
+| Planet Manhattan's ring | false | 233.4 m behind, timestamp 0.033 s | 187 m to 194 m, nearly all within a tenth of a second, up to 108 m in one tick | 212 m to 229 m at the first update | -7,008 m/s |
+| Planet Manhattan's ring | true | 6.6 m ahead | never | 11 m to 22 m at most | 199 m/s |
+| Newark Station's berth | false and true | at the seed | never at the launch | 6 m to 8 m at most (37 m once, after both programs had stalled for 0.5 s) | 0 m/s |
 
 ## Single player
 
@@ -315,6 +348,7 @@ A larger view distance sends more creates and updates to every client; the bandw
 - **Paced updates.** The original client sends an update only when the sync test asks, so a steadily flying ship goes many seconds without one and its copies on the server and on other clients get out of step. The decomp's client paces its updates: at least one every 2 s, one when engine kill is switched or the ship has turned noticeably, and none sooner than 40 ms after the last (750 ms in a trade lane). Always on, no key (CB-202). The pacing and the throttle correction above are the multiplayer update fix of FLSharp, the plugin collection that Freelancer: HD Edition ships and switches on; [hd_edition.md](../hd_edition.md) lists both.
 - **The server's checks.** The original server applies every update it receives. The decomp's drops updates for objects that are not the sender's ship and updates with invalid values, and logs speeds and jumps ([security.md](../security.md)).
 - **View distances.** The three distances are the original's values, now keys; `object_events_in_view_only = false` is new.
+- **The launch hand-over.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server places the copy where the client starts the launch (GA-211, `[Fixes] launch_copy_on_path`, on by default).
 
 The packet is byte for byte the original's in both directions, and a decomp client plays on an original server.
 
@@ -322,7 +356,8 @@ The packet is byte for byte the original's in both directions, and a decomp clie
 
 - [[src/Freelancer/Client/Space/Objects/ClientObjDB.cpp]]: the client's sync test, the paced updates and the update it sends.
 - [[src/Game/Common/Physics/RemotePhysics.cpp]] and [[src/Game/Common/Physics/DeadReckonedVector.cpp]]: the prediction, the sync test and the controller that moves a copy (Common.dll, used by the client and the server).
-- [[src/Game/Server/Space/IServerS.cpp]], [[src/Game/Server/Space/StarSystem.cpp]] and [[src/Game/Server/AntiCheat.cpp]]: receiving, checking and passing on a player's update.
+- [[src/Game/Server/Space/IServerS.cpp]], [[src/Game/Server/Space/StarSystem.cpp]] and [[src/Game/Server/AntiCheat.cpp]]: receiving, checking and passing on a player's update; the launch and the place of the launching ship's copy.
+- [[src/Game/Common/Objects/LaunchAction.cpp]]: the launch path a client flies from a docking ring, and where it starts.
 - [[src/Game/Server/Space/Observer.cpp]]: what each client is told, the view distances and the bandwidth gate.
 - [[src/Network/RemoteCommon/CommonPacketCodecs.cpp]]: the packet's bytes.
 - [[src/Freelancer/Client/Space/IClientS.cpp]]: the client's handlers of create, update and destroy.
