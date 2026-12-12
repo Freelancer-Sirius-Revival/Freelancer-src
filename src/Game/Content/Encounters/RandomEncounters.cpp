@@ -498,6 +498,222 @@ namespace
         }
     }
 
+    // A random index below count; a single element is taken without a draw.
+    int RandomIndexUnlessSingle(int count)
+    {
+        int index = 0;
+        if (count - 1 != 0)
+            index = RandomIndex(count);
+        return index;
+    }
+
+    // The zone's population pairs whose faction is in classFactions, in population order (a
+    // copy of the weighted vector is walked), appended to populated.
+    void CollectPopulatedPairs(WeightedVector<unsigned int> const* population,
+                               std::vector<unsigned int> const* classFactions,
+                               std::list<std::pair<unsigned int, float>>* populated)
+    {
+        WeightedVector<unsigned int> const populationCopy(*population);
+        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
+                 populationCopy.Items.begin();
+             it != populationCopy.Items.end(); ++it)
+        {
+            if (std::find(classFactions->begin(), classFactions->end(), it->first) !=
+                classFactions->end())
+                populated->push_back(*it);
+        }
+    }
+
+    // A random pair of allowed (not empty) becomes the attacker, and every ship choice that
+    // faction cannot fly (FactionHasNpcClass) is erased from its formation.
+    void PickAttacker(CRandEncParams* params, std::list<std::pair<unsigned int, float>>* allowed)
+    {
+        int const count = (int)allowed->size();
+        int const index = RandomIndexUnlessSingle(count);
+        std::list<std::pair<unsigned int, float>>::iterator picked = allowed->begin();
+        for (unsigned int step = (unsigned int)index; step != 0; --step)
+            ++picked;
+        params->AttackerRep = (int)picked->first;
+
+        for (std::list<RandEncFormation>::iterator formation = params->Formations.begin();
+             formation != params->Formations.end(); ++formation)
+        {
+            std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
+            while (choice != formation->ShipChoices.end())
+            {
+                if (FactionHasNpcClass((unsigned int)params->AttackerRep,
+                                       &choice->ShipClasses))
+                    ++choice;
+                else
+                    choice = formation->ShipChoices.erase(choice);
+            }
+        }
+    }
+
+    // The formation count of both Accepts, when none is set yet: a random count in
+    // [NumFormsMin, NumFormsMax], the range defaulting to 1..3.
+    void RollFormationCount(CRandEncParams* params)
+    {
+        if (params->FormationsToSpawn != 0)
+            return;
+        if (params->NumFormsMin == 0)
+            params->NumFormsMin = 1;
+        if (params->NumFormsMax == 0)
+            params->NumFormsMax = 3;
+        int const maximum = params->NumFormsMax;
+        int const minimum = params->NumFormsMin;
+        params->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
+    }
+
+    // The attacker of a TL attack without attacker_rep. The zone at the attacked ring
+    // (GetLocation's result is not tested) must be populated. Per formation to spawn, a
+    // weighted formation; the factions flying any of its ship classes, each once. Of the
+    // zone's population pairs of those factions, those hostile to the player. None -> the ring
+    // is dropped (TargetTradelane = 0); else a random attacker and the ship choices it cannot
+    // fly erased. Returns false when no attacker is chosen.
+    bool PickLaneAttacker(CRandEncTLParams* lane)
+    {
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(lane->TargetTradelane, position, orientation);
+        lane->TargetZone = lane->System->FindSmallestZoneAt(&position);
+        if (lane->TargetZone == nullptr)
+            return false;
+        WeightedVector<unsigned int> const* const population =
+            lane->TargetZone->GetPopulationFactions();
+        if (population == nullptr)
+            return false;
+
+        std::vector<unsigned int> classFactions;
+        for (int index = 0; index < lane->FormationsToSpawn; ++index)
+        {
+            std::list<RandEncFormation>::iterator const formation =
+                RandEncPickWeighted(&lane->Formations, &RandEncFormation::Weight);
+            if (formation == lane->Formations.end())
+                continue;
+            for (std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
+                 choice != formation->ShipChoices.end(); ++choice)
+            {
+                std::vector<unsigned int> factions;
+                GetNpcClassFactions(&choice->ShipClasses, &factions);
+                for (std::vector<unsigned int>::iterator it = factions.begin();
+                     it != factions.end(); ++it)
+                {
+                    if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                        classFactions.end())
+                        classFactions.insert(classFactions.end(), *it);
+                }
+            }
+        }
+
+        std::list<std::pair<unsigned int, float>> populated;
+        std::list<std::pair<unsigned int, float>> allowed;
+        CollectPopulatedPairs(population, &classFactions, &populated);
+
+        int const vibe = lane->Player->GetReputation();
+        CollectHostilePairs(&populated, vibe, &allowed);
+
+        if (allowed.size() == 0)
+        {
+            lane->TargetTradelane = 0;
+            return false;
+        }
+        PickAttacker(lane, &allowed);
+        return true;
+    }
+
+    // The attacker of an SP attack without attacker_rep. Every faction that flies one of the
+    // ship classes of any formation, each once; of the zone's population pairs of those
+    // factions, those hostile to the target -- the player's reputation when the target is the
+    // player's ship, else pub::SpaceObj::GetRep (its result is not tested; the decomp's GetRep
+    // writes 0 before any failure). None -> no spawn; else a random one becomes the attacker
+    // and the ship choices it cannot fly are erased. Returns false when there is none.
+    bool PickSpaceAttacker(CRandEncSPParams* space, CContentPlayerState* player,
+                           WeightedVector<unsigned int> const* population)
+    {
+        std::vector<unsigned int> classFactions;
+        for (std::list<RandEncFormation>::iterator formation = space->Formations.begin();
+             formation != space->Formations.end(); ++formation)
+        {
+            for (std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
+                 choice != formation->ShipChoices.end(); ++choice)
+            {
+                std::vector<unsigned int> factions;
+                GetNpcClassFactions(&choice->ShipClasses, &factions);
+                for (std::vector<unsigned int>::iterator it = factions.begin();
+                     it != factions.end(); ++it)
+                {
+                    if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                        classFactions.end())
+                        classFactions.insert(classFactions.end(), 1, *it);
+                }
+            }
+        }
+
+        std::list<std::pair<unsigned int, float>> populated;
+        std::list<std::pair<unsigned int, float>> allowed;
+        CollectPopulatedPairs(population, &classFactions, &populated);
+
+        if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
+        {
+            int const vibe = player->GetReputation();
+            CollectHostilePairs(&populated, vibe, &allowed);
+        }
+        else
+        {
+            int vibe = 0;
+            pub::SpaceObj::GetRep(space->GotoTargetID, vibe);
+            CollectHostilePairs(&populated, vibe, &allowed);
+        }
+
+        if (allowed.size() == 0)
+            return false;
+        PickAttacker(space, &allowed);
+        return true;
+    }
+
+    // The placement plan of a TL formation: a random segment of the ring zone's path, a random
+    // direction ((rand() * 2) >> 15: 0 -> -1, 1 -> +1) and the end of the segment it heads for.
+    void PlanLanePatrol(std::vector<PatrolPathSegment> const* segments, PatrolPath* path,
+                        SpawnPlan* plan)
+    {
+        int const segmentCount = (int)segments->size();
+        PatrolPathSegment const& segment = (*segments)[RandomIndex(segmentCount)];
+        plan->Kind = SPAWN_PLAN_NONE;
+        plan->RingID = 0;
+        plan->NextRingID = 0;
+        plan->DockTarget = 0;
+        plan->Path = path;
+
+        plan->PathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
+        if (plan->PathDirection == 1)
+            plan->PathTargetPoint = segment.SecondPoint;
+        else
+            plan->PathTargetPoint = segment.FirstPoint;
+    }
+
+    // A new GUIDE_TYPE_PATROL_PATH guide description held by the leader's block (its own
+    // reference from new is never dropped, as in retail), the plan copied into it and the
+    // zone to wander in.
+    void GivePatrolGuide(CContentNpcShipParams* leader, SpawnPlan const* plan,
+                         unsigned int* wanderZone)
+    {
+        CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
+        if (leader->GuideDesc.Pointer != desc)
+        {
+            if (leader->GuideDesc.Pointer != nullptr)
+            {
+                leader->GuideDesc.Pointer->Release();
+                leader->GuideDesc.Pointer = nullptr;
+            }
+            leader->GuideDesc.Pointer = desc;
+            if (desc != nullptr)
+                desc->AddRef();
+        }
+        static_cast<CGuideDesc*>(leader->GuideDesc.Pointer)->Plan = *plan;
+        static_cast<CGuideDesc*>(leader->GuideDesc.Pointer)->WanderZone = wanderZone;
+    }
+
     // The formation values shared by both parses (SP "formation", TL "formation" /
     // "saved_formation"); the caller has set the nickname id and the formation
     // (FindFormation). Value 1 float, values 2 / 3 the ship count range, then from value 4
@@ -780,42 +996,12 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     if (blocks.empty())
         return true;
 
-    // A random segment of the ring zone's path (the GetZoneSegments result is not read) and
-    // the placement plan.
-    int const segmentCount = (int)segments.size();
-    PatrolPathSegment const& segment = segments[RandomIndex(segmentCount)];
+    // The placement plan on the ring zone's path (the GetZoneSegments result is not read), and
+    // the first block's patrol guide with the plan and the ring's zone.
     SpawnPlan plan;
-    plan.Kind = SPAWN_PLAN_NONE;
-    plan.RingID = 0;
-    plan.NextRingID = 0;
-    plan.DockTarget = 0;
-    plan.Path = path;
-
-    // The direction ((rand() * 2) >> 15: 0 -> -1, 1 -> +1) and the point it heads for.
-    plan.PathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
-    if (plan.PathDirection == 1)
-        plan.PathTargetPoint = segment.SecondPoint;
-    else
-        plan.PathTargetPoint = segment.FirstPoint;
-
-    // A new GUIDE_TYPE_PATROL_PATH guide description held by the first block (its own
-    // reference from new is never dropped, as in retail), the plan copied into it and the
-    // ring's zone.
+    PlanLanePatrol(&segments, path, &plan);
     CContentNpcShipParams& leader = blocks.front();
-    CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
-    if (leader.GuideDesc.Pointer != desc)
-    {
-        if (leader.GuideDesc.Pointer != nullptr)
-        {
-            leader.GuideDesc.Pointer->Release();
-            leader.GuideDesc.Pointer = nullptr;
-        }
-        leader.GuideDesc.Pointer = desc;
-        if (desc != nullptr)
-            desc->AddRef();
-    }
-    static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan = plan;
-    static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->WanderZone = &TargetZone->ZoneID;
+    GivePatrolGuide(&leader, &plan, &TargetZone->ZoneID);
 
     // The two trade targets of the leader's guide.
     SetLeaderGuideTargets(System, &static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan,
@@ -931,9 +1117,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             if (rings.empty())
                 return trigger;
             int const count = (int)rings.size();
-            int index = 0;
-            if (count - 1 != 0)
-                index = RandomIndex(count);
+            int const index = RandomIndexUnlessSingle(count);
             lane->TargetTradelane = rings[index].ObjectID;
             lane->TargetObjectID = lane->TargetTradelane;
         }
@@ -963,106 +1147,10 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
         if (lane->PilotID.IsEmpty())
             lane->PilotID.ID = CreateID("pilot_0");
-        if (lane->FormationsToSpawn == 0)
-        {
-            if (lane->NumFormsMin == 0)
-                lane->NumFormsMin = 1;
-            if (lane->NumFormsMax == 0)
-                lane->NumFormsMax = 3;
-            int const maximum = lane->NumFormsMax;
-            int const minimum = lane->NumFormsMin;
-            lane->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
-        }
+        RollFormationCount(lane);
 
-        if (lane->AttackerRep == -1)
-        {
-            // The zone at the attacked ring (GetLocation's result is not tested) must be
-            // populated.
-            Vector position;
-            Matrix orientation;
-            pub::SpaceObj::GetLocation(lane->TargetTradelane, position, orientation);
-            lane->TargetZone = lane->System->FindSmallestZoneAt(&position);
-            if (lane->TargetZone == nullptr)
-                return false;
-            WeightedVector<unsigned int> const* const population =
-                lane->TargetZone->GetPopulationFactions();
-            if (population == nullptr)
-                return false;
-
-            // Per formation to spawn, a weighted formation; the factions flying any of its
-            // ship classes, each once.
-            std::vector<unsigned int> classFactions;
-            for (int index = 0; index < lane->FormationsToSpawn; ++index)
-            {
-                std::list<RandEncFormation>::iterator const formation =
-                    RandEncPickWeighted(&lane->Formations, &RandEncFormation::Weight);
-                if (formation == lane->Formations.end())
-                    continue;
-                for (std::list<RandEncShipChoice>::iterator choice =
-                         formation->ShipChoices.begin();
-                     choice != formation->ShipChoices.end(); ++choice)
-                {
-                    std::vector<unsigned int> factions;
-                    GetNpcClassFactions(&choice->ShipClasses, &factions);
-                    for (std::vector<unsigned int>::iterator it = factions.begin();
-                         it != factions.end(); ++it)
-                    {
-                        if (std::find(classFactions.begin(), classFactions.end(), *it) ==
-                            classFactions.end())
-                            classFactions.insert(classFactions.end(), *it);
-                    }
-                }
-            }
-
-            // The zone's population pairs of those factions.
-            std::list<std::pair<unsigned int, float>> populated;
-            std::list<std::pair<unsigned int, float>> allowed;
-            {
-                WeightedVector<unsigned int> const populationCopy(*population);
-                for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                         populationCopy.Items.begin();
-                     it != populationCopy.Items.end(); ++it)
-                {
-                    if (std::find(classFactions.begin(), classFactions.end(), it->first) !=
-                        classFactions.end())
-                        populated.push_back(*it);
-                }
-            }
-
-            // Those hostile to the player.
-            int const vibe = lane->Player->GetReputation();
-            CollectHostilePairs(&populated, vibe, &allowed);
-
-            // None -> the ring is dropped (TargetTradelane = 0) and nothing is
-            // armed; else a random attacker and the ship choices it cannot fly erased.
-            if (allowed.size() == 0)
-            {
-                lane->TargetTradelane = 0;
-                return false;
-            }
-            int const count = (int)allowed.size();
-            int pick = 0;
-            if (count - 1 != 0)
-                pick = RandomIndex(count);
-            std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
-            for (unsigned int step = (unsigned int)pick; step != 0; --step)
-                ++picked;
-            lane->AttackerRep = (int)picked->first;
-
-            for (std::list<RandEncFormation>::iterator formation = lane->Formations.begin();
-                 formation != lane->Formations.end(); ++formation)
-            {
-                std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-                while (choice != formation->ShipChoices.end())
-                {
-                    if (FactionHasNpcClass((unsigned int)lane->AttackerRep,
-                                           &choice->ShipClasses))
-                        ++choice;
-                    else
-                        choice = formation->ShipChoices.erase(choice);
-                }
-            }
-        }
+        if (lane->AttackerRep == -1 && !PickLaneAttacker(lane))
+            return false;
 
         m_AttackArmed = true;
         return false;
@@ -1332,17 +1420,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (space->PilotID.IsEmpty())
         space->PilotID.ID = CreateID("pilot_0");
 
-    // The formation count, the range defaulting to 1..3.
-    if (space->FormationsToSpawn == 0)
-    {
-        if (space->NumFormsMin == 0)
-            space->NumFormsMin = 1;
-        if (space->NumFormsMax == 0)
-            space->NumFormsMax = 3;
-        int const maximum = space->NumFormsMax;
-        int const minimum = space->NumFormsMin;
-        space->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
-    }
+    RollFormationCount(space);
 
     // Three default spawn points behind the target.
     if (space->Positions.size() == 0)
@@ -1354,88 +1432,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     if (space->AttackerRep != -1)
         return trigger;
-
-    // Every faction that flies one of the ship classes of any formation, each once.
-    std::vector<unsigned int> classFactions;
-    for (std::list<RandEncFormation>::iterator formation = space->Formations.begin();
-         formation != space->Formations.end(); ++formation)
-    {
-        for (std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-             choice != formation->ShipChoices.end(); ++choice)
-        {
-            std::vector<unsigned int> factions;
-            GetNpcClassFactions(&choice->ShipClasses, &factions);
-            for (std::vector<unsigned int>::iterator it = factions.begin(); it != factions.end();
-                 ++it)
-            {
-                if (std::find(classFactions.begin(), classFactions.end(), *it) ==
-                    classFactions.end())
-                    classFactions.insert(classFactions.end(), 1, *it);
-            }
-        }
-    }
-
-    // The zone's population pairs whose faction is in that set, in population order (a copy
-    // of the weighted vector is walked).
-    std::list<std::pair<unsigned int, float>> populated;
-    std::list<std::pair<unsigned int, float>> allowed;
-    {
-        WeightedVector<unsigned int> const populationCopy(*population);
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                 populationCopy.Items.begin();
-             it != populationCopy.Items.end(); ++it)
-        {
-            if (std::find(classFactions.begin(), classFactions.end(), it->first) !=
-                classFactions.end())
-                populated.push_back(*it);
-        }
-    }
-
-    // Those hostile to the target -- the player's reputation
-    // when the target is the player's ship, else pub::SpaceObj::GetRep (its
-    // result is not tested; the decomp's GetRep writes 0 before any failure).
-    if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
-    {
-        int const vibe = player->GetReputation();
-        CollectHostilePairs(&populated, vibe, &allowed);
-    }
-    else
-    {
-        int vibe = 0;
-        pub::SpaceObj::GetRep(space->GotoTargetID, vibe);
-        CollectHostilePairs(&populated, vibe, &allowed);
-    }
-
-    // None -> no spawn; else a random one becomes the attacker and every
-    // ship choice that faction cannot fly (FactionHasNpcClass) is erased from its formation.
-    if (allowed.size() == 0)
-    {
-        trigger = false;
-        return trigger;
-    }
-    int const count = (int)allowed.size();
-    int index = 0;
-    if (count - 1 != 0)
-        index = RandomIndex(count);
-    std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
-    for (unsigned int step = (unsigned int)index; step != 0; --step)
-        ++picked;
-    space->AttackerRep = (int)picked->first;
-
-    for (std::list<RandEncFormation>::iterator formation = space->Formations.begin();
-         formation != space->Formations.end(); ++formation)
-    {
-        std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-        while (choice != formation->ShipChoices.end())
-        {
-            if (FactionHasNpcClass((unsigned int)space->AttackerRep,
-                                   &choice->ShipClasses))
-                ++choice;
-            else
-                choice = formation->ShipChoices.erase(choice);
-        }
-    }
-    return trigger;
+    return PickSpaceAttacker(space, player, population);
 }
 
 // The reader's state is saved first and restored at

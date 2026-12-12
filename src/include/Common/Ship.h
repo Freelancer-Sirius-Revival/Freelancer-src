@@ -124,6 +124,13 @@ public:
     IObjRW* NextEnemy();  // retail: next_enemy
     IObjRW* PreviousEnemy();  // retail: previous_enemy
     IObjRW* NextTarget(bool reverse);  // retail: next_target
+
+private:
+    // NextEnemy / PreviousEnemy: the object a scanner slot watches when it is a CEqObj
+    // hostile to the ship and not dying, else null.
+    IObjRW* HostileScanCandidate(BaseWatcher const& entry);
+
+public:
     bool LeavingSystemUpdate(unsigned& leavingObjID);  // retail: leaving_system_update
     Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 

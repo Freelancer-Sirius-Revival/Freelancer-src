@@ -520,6 +520,37 @@ private:
     // The target objective (RM_OBJ_KILL_SHIPS / RM_OBJ_KILL_BIG_SHIPS) of a spawned group and
     // the RM_OBJ_DONT_KILL_SHIPS objective.
     void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);
+    // Whether playerID is in the mission's player map.
+    bool IsMissionPlayer(unsigned int playerID);
+    // Removes the countdown objective when it is the only one; false while another is active.
+    bool DropLoneCountdown();
+    // The RM_MSG_DROP_LOOT of the critical loot record's holder.
+    void SendDropLoot(CRmLootRecord* record);
+
+    // Steps of the Handle* functions, one message each (RandomMissionVignette.cpp).
+    // The critical loot was spawned: RM_STATE_CRITICAL_LOOT and the loot's objective.
+    void OnCriticalLootSpawned(unsigned int lootID);
+    // OBJECT_DESTROYED in any state: a mission player's ship lost near the area.
+    void OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed);
+    // The players left the combat area: the countdown starts.
+    void OnLeftCombatArea(CRmTriggerFiredMessage const* fired, unsigned int reenterCookie,
+                          unsigned int countdownCookie);
+    // The players are back in the combat area: the countdown ends, a new leave trigger.
+    void OnReenteredCombatArea(CRmTriggerFiredMessage const* fired, unsigned int leaveCookie);
+    // The countdown trigger fired: the mission fails when the time is up.
+    void OnReturnCountdownOver(CRmTriggerFiredMessage const* fired);
+    // RM_MSG_COUNTDOWN_TICK: the countdown objective updated.
+    void OnReturnCountdownTick();
+    // The end trigger of the target fight fired: on to the main battle, or success.
+    void OnTargetBattleOver(CRmTriggerFiredMessage const* fired);
+    // The exit of RM_STATE_TARGET_BATTLE to RM_STATE_APPROACH_MAIN.
+    void SendShipsToMainBattle();
+    // RM_MSG_SOLAR_DESTROYED in RM_STATE_APPROACH_MAIN.
+    void OnSolarDestroyedOnApproach(unsigned int solarID);
+    // RM_MSG_LOOT_PICKED_UP in RM_STATE_CRITICAL_LOOT.
+    void OnCriticalLootPickedUp(CRmLootMessage const* picked);
+    // RM_MSG_LOOT_DROPPED in RM_STATE_CRITICAL_LOOT: the loot objective marks the loot again.
+    void OnCriticalLootDropped(unsigned int lootID);
 
     // The original has a dword here that the factory zeroes; nothing reads it.
     // The game time the players left the combat area (GetContentGameTime, stored as float),

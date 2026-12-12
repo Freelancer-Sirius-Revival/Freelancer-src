@@ -2142,6 +2142,16 @@ namespace
     }
 } // namespace
 
+// The candidate test of NextEnemy and PreviousEnemy: the object the scanner slot watches,
+// when it is a CEqObj hostile to the ship (IsHostileEqObj) and not dying.
+IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
+{
+    IObjRW* const candidate = ScanEntryOwner(entry);
+    if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+        return nullptr;
+    return candidate;
+}
+
 // Retail: 0x062b1bf0
 IObjRW* CShip::NextEnemy()
 {
@@ -2162,8 +2172,8 @@ IObjRW* CShip::NextEnemy()
     {
         for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
-            if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+            IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
+            if (candidate == nullptr)
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
             if (dist < minAbove && dist > currentDist)
@@ -2182,8 +2192,8 @@ IObjRW* CShip::NextEnemy()
     float nearest = 1.0e9f;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
-        IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
-        if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
+        if (candidate == nullptr)
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist < nearest)
@@ -2214,8 +2224,8 @@ IObjRW* CShip::PreviousEnemy()
     {
         for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
-            if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+            IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
+            if (candidate == nullptr)
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
             if (dist > maxBelow && dist < currentDist)
@@ -2234,8 +2244,8 @@ IObjRW* CShip::PreviousEnemy()
     float farthest = -1.0f;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
-        IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
-        if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
+        if (candidate == nullptr)
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist > farthest)
