@@ -54,12 +54,15 @@
 
   // Selection, view and playback; the transitions are the functions of lib/frame-nav.ts.
   let nav = $state<FrameNavState>({ drawIdx: 0, stageId: null, mode: 'draw', playing: false });
+  let compare = $state(false);
+  let split = $state(50);
   let showMask = $state(false);
   let showBbox = $state(false);
   let collapsedStages = $state<Record<string, boolean>>({});
 
   let selectedIdx = $derived(nav.drawIdx);
   let viewMode = $derived<FrameViewMode>(nav.mode);
+  let canCompare = $derived(viewMode !== 'video' && viewMode !== 'frame');
   let playing = $derived(nav.playing);
 
   const preloadedUrls = new Set<string>();
@@ -467,6 +470,7 @@
         const tag = target.tagName;
         const inputType = tag === 'INPUT' ? (target as HTMLInputElement).type : '';
         if (
+          target.classList.contains('fv-split') ||
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
           target.isContentEditable ||
@@ -823,6 +827,16 @@
           {/if}
 
           <div class="fv-mode-pills fv-whole-pills" role="group" aria-label="Whole frame">
+            {#if canCompare}
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={compare}
+                aria-pressed={compare}
+                onclick={() => { compare = !compare; }}
+                title="Drag the divider to compare with the finished frame"
+              >Compare</button>
+            {/if}
             <button
               type="button"
               class="btn fv-btn-sm fv-btn-frame"
@@ -876,7 +890,7 @@
                   aria-label={mainImageAlt}
                 ></div>
               {/if}
-              {#if viewMode !== 'draw' || selectedDraw}
+              {#if (viewMode !== 'draw' || selectedDraw) && !(compare && canCompare && split < 25)}
                 <span
                   class="fv-view-tag"
                   class:fv-tag-stage={viewMode === 'stage' || viewMode === 'start'}
@@ -912,6 +926,17 @@
                   style="left: {bx * 100}%; top: {by * 100}%; width: {bw * 100}%; height: {bh * 100}%;"
                   aria-hidden="true"
                 ></div>
+              {/if}
+              {#if compare && canCompare}
+                <div class="fv-comparison" style:--split={split + '%'}>
+                  <img class="fv-main-img" src={bundleAssetUrl(data.capture.final)}
+                    alt="Finished frame" style="clip-path: inset(0 0 0 var(--split));" />
+                  {#if split <= 75}
+                    <span class="fv-view-tag fv-tag-frame">Finished frame</span>
+                  {/if}
+                  <input class="fv-split" type="range" min="0" max="100" bind:value={split}
+                    aria-label="Comparison divider" aria-valuetext="{split}% selected, {100 - split}% finished frame" />
+                </div>
               {/if}
             </div>
           {/if}
@@ -1489,6 +1514,44 @@
     border-color: var(--amber);
     color: #ffcf8a;
   }
+  .fv-comparison, .fv-split {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .fv-comparison .fv-view-tag { left: auto; right: 8px; }
+  .fv-comparison::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 var(--split);
+    border-left: 2px solid white;
+    box-shadow: 0 0 4px #000;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .fv-comparison::before {
+    content: '\2194';
+    position: absolute;
+    top: 50%;
+    left: clamp(15px, var(--split), 100% - 15px);
+    transform: translate(-50%, -50%);
+    background: #080f1c;
+    color: white;
+    border: 1px solid white;
+    border-radius: 50%;
+    width: 28px;
+    line-height: 28px;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .fv-split {
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  .fv-comparison:focus-within::after { border-color: var(--amber); border-width: 4px; }
   .fv-mask-canvas {
     position: absolute;
     inset: 0;

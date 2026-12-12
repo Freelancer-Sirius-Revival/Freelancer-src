@@ -106,6 +106,8 @@
         (m) =>
           !q ||
           m.name.toLowerCase().includes(q) ||
+          (overview.groups[m.group]?.label ?? m.group).toLowerCase().includes(q) ||
+          m.kind.toLowerCase().includes(q) ||
           m.summary.toLowerCase().includes(q) ||
           (m.retailBinary ?? '').toLowerCase().includes(q)
       )
@@ -129,7 +131,9 @@
     <div class="hero-main">
       <h1>Freelancer Architecture Overview</h1>
       <p class="hero-lead">
-        Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
+        <a href="#/atlas">Game systems and execution trails</a>
+        <span aria-hidden="true"> / </span>
+        <a href="#/guides">Illustrated architecture guides</a>
       </p>
     </div>
     <div class="stat-grid">
@@ -397,11 +401,11 @@
 
   <section class="card modules-panel">
     <div class="card-header">
-      <h2>All Modules ({filteredModules.length})</h2>
+      <h2>Modules ({filteredModules.length})</h2>
       <input
         type="search"
         class="input compact"
-        placeholder="Filter modules..."
+        placeholder="Name, area, kind or binary"
         bind:value={tableFilter}
         aria-label="Filter modules table"
       />
@@ -435,6 +439,10 @@
               <td>{m.symbolCount.toLocaleString()}</td>
               <td class="muted">{m.summary}</td>
             </tr>
+          {:else}
+            <tr><td colspan="8">No matching modules.
+              <button class="btn" onclick={() => { tableFilter = ''; }}>Clear filter</button>
+            </td></tr>
           {/each}
         </tbody>
       </table>
