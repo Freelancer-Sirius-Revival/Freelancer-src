@@ -565,14 +565,14 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const backgroundPos = {-0.3405f, -0.243f, -0.91f};
-    m_ViewPanel = CreateStaticControl("TargetBackground", "Interface\\hud\\HUD_target.cmp",
-                                    &backgroundPos, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                    &zero);
+    m_ViewPanel = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                      "TargetBackground", "Interface\\hud\\HUD_target.cmp",
+                                      &backgroundPos, nullptr, &zero, &zero);
 
     Vector const minimizedPos = {-0.4105f, -0.37f, -1.0f};
-    m_MinimizedFrame = CreateStaticControl("TargetMinimizedFrame",
-                                         "Interface\\hud\\HUD_target_min.cmp", &minimizedPos,
-                                         nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_MinimizedFrame = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TargetMinimizedFrame",
+        "Interface\\hud\\HUD_target_min.cmp", &minimizedPos, nullptr, &zero, &zero);
 
     // The collapsed hit box.
     HalfExtents.x = 0.109f;
@@ -583,97 +583,103 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_HitOffset.z = 0.0f;
 
     Vector const toggleHalf = {0.02f, 0.02f, 0.0f};
-    m_ToggleButton = CreateButtonControl("HudTargetOpen", "interface\\hud\\hud_ShipTarget.3db",
-                                       nullptr, "ui_window_open", nullptr, &m_HomePosition,
-                                       nullptr, &toggleHalf, 0, 1, 0, 0, IDS_TIP_TARGET_STATUS, 0, 0);
+    m_ToggleButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "HudTargetOpen", "interface\\hud\\hud_ShipTarget.3db", nullptr,
+        "ui_window_open", nullptr, &m_HomePosition, nullptr, &toggleHalf, IDS_TIP_TARGET_STATUS,
+        NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
     Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
-                                 0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
+                                   0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_TOP_LEFT);
     m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
     m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
-                                      0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
+                                        0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_TOP_LEFT);
     m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
 
     Vector const previousPos = {-0.262f, -0.237f, 0.0f};
-    m_PreviousButton = CreateButtonControl("TargetPreviousButton",
-                                         "interface\\hud\\HUD_previoussub.3db", nullptr,
-                                         "ui_item_select", nullptr, &previousPos, nullptr,
-                                         &smallHalf, 0, 1, 0, 0, IDS_TIP_PREVIOUS_SUB_TARGET, 0, 0);
+    m_PreviousButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "TargetPreviousButton", "interface\\hud\\HUD_previoussub.3db", nullptr,
+        "ui_item_select", nullptr, &previousPos, nullptr, &smallHalf, IDS_TIP_PREVIOUS_SUB_TARGET,
+        NO_TOOL_TIP, NO_COMMAND);
 
     Vector const nextPos = {-0.262f, -0.268f, 0.0f};
-    m_NextButton = CreateButtonControl("TargetNextButton", "interface\\hud\\HUD_nextsub.3db",
-                                     nullptr, "ui_item_select", nullptr, &nextPos, nullptr,
-                                     &smallHalf, 0, 1, 0, 0, IDS_TIP_NEXT_SUB_TARGET, 0, 0);
+    m_NextButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetNextButton",
+                                       "interface\\hud\\HUD_nextsub.3db", nullptr, "ui_item_select",
+                                       nullptr, &nextPos, nullptr, &smallHalf,
+                                       IDS_TIP_NEXT_SUB_TARGET, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const scanPos = {-0.411f, -0.37f, 0.0f};
-    m_ScanButton = CreateButtonControl("TargetScanButton",
-                                     "interface\\hud\\HUD_scanshipinactive.3db", nullptr,
-                                     "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf, 0,
-                                     1, 0, 0, IDS_TIP_START_SCANNER, 0, USER_SCAN_CARGO);
+    m_ScanButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetScanButton",
+                                       "interface\\hud\\HUD_scanshipinactive.3db", nullptr,
+                                       "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf,
+                                       IDS_TIP_START_SCANNER, NO_TOOL_TIP, USER_SCAN_CARGO);
 
-    m_TractorButton = CreateButtonControl("TargetTractorButton",
-                                        "interface\\hud\\HUD_tractorbeam2.3db", nullptr,
-                                        "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf,
-                                        0, 1, 0, 0, IDS_TIP_TOGGLE_TRACTOR_BEAM, 0, USER_TRACTOR_BEAM);
+    m_TractorButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "TargetTractorButton", "interface\\hud\\HUD_tractorbeam2.3db", nullptr,
+        "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf, IDS_TIP_TOGGLE_TRACTOR_BEAM,
+        NO_TOOL_TIP, USER_TRACTOR_BEAM);
 
     Vector const commPos = {-0.445f, -0.37f, 0.0f};
-    m_CommButton = CreateButtonControl("TargetCommButton",
-                                     "interface\\hud\\HUD_communication.3db", nullptr,
-                                     "ui_item_select", nullptr, &commPos, nullptr, &smallHalf, 0,
-                                     1, 0, 0, IDS_TIP_HAIL, 0, 0);
+    m_CommButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetCommButton",
+                                       "interface\\hud\\HUD_communication.3db", nullptr,
+                                       "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
+                                       IDS_TIP_HAIL, NO_TOOL_TIP, NO_COMMAND);
 
-    m_RequestGroupButton = CreateButtonControl("TargetRequestGroupButton",
-                                             "interface\\hud\\HUD_grouprequest.3db", nullptr,
-                                             "ui_item_select", nullptr, &commPos, nullptr,
-                                             &smallHalf, 0, 1, 0, 0, IDS_TIP_INVITE_TO_JOIN_GROUP, 0, 0);
+    m_RequestGroupButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "TargetRequestGroupButton", "interface\\hud\\HUD_grouprequest.3db",
+        nullptr, "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
+        IDS_TIP_INVITE_TO_JOIN_GROUP, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const tradePos = {-0.202f, -0.37f, 0.0f};
-    m_TradeButton = CreateButtonControl("TargetTradeButton", "interface\\hud\\HUD_trade.3db",
-                                      nullptr, "ui_item_select", nullptr, &tradePos, nullptr,
-                                      &smallHalf, 0, 1, 0, 0, IDS_TIP_REQUEST_TO_TRADE, 0, 0);
+    m_TradeButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetTradeButton",
+                                        "interface\\hud\\HUD_trade.3db", nullptr, "ui_item_select",
+                                        nullptr, &tradePos, nullptr, &smallHalf,
+                                        IDS_TIP_REQUEST_TO_TRADE, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const closePos = {-0.386f, -0.308f, -0.5f};
-    m_CloseButton = CreateButtonControl("TargetCloseButton",
-                                      "interface\\NeuroNet\\Inventory\\x.3db", nullptr,
-                                      "ui_select_item", nullptr, &closePos, nullptr, &smallHalf, 0,
-                                      1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+    m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetCloseButton",
+                                        "interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+                                        "ui_select_item", nullptr, &closePos, nullptr, &smallHalf,
+                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const contactListPos = {-0.343f, -0.37f, 0.0f};
-    m_ContactListButton = CreateButtonControl("SwitchToContactList",
-                                            "interface\\hud\\HUD_contactlist.3db", nullptr,
-                                            "ui_select_item", nullptr, &contactListPos, nullptr,
-                                            &smallHalf, 0, 1, 0, 0, IDS_TIP_SWITCH_TO_CONTACT_LIST, 0, USER_CONTACT_LIST);
+    m_ContactListButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "SwitchToContactList", "interface\\hud\\HUD_contactlist.3db", nullptr,
+        "ui_select_item", nullptr, &contactListPos, nullptr, &smallHalf,
+        IDS_TIP_SWITCH_TO_CONTACT_LIST, NO_TOOL_TIP, USER_CONTACT_LIST);
 
     Vector const targetPos = {-0.377f, -0.37f, 0.0f};
-    m_TargetButton = CreateButtonControl("SwitchToTarget",
-                                       "interface\\HUD\\HUD_targetedobject.3db", nullptr,
-                                       "ui_select_item", nullptr, &targetPos, nullptr, &smallHalf,
-                                       0, 1, 0, 0, IDS_TIP_SWITCH_TO_TARGET, 0, USER_SWITCH_TO_TARGET);
+    m_TargetButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "SwitchToTarget", "interface\\HUD\\HUD_targetedobject.3db", nullptr,
+        "ui_select_item", nullptr, &targetPos, nullptr, &smallHalf, IDS_TIP_SWITCH_TO_TARGET,
+        NO_TOOL_TIP, USER_SWITCH_TO_TARGET);
 
     Vector const nextEnemyPos = {-0.479f, -0.37f, 0.0f};
-    m_NextEnemyButton = CreateButtonControl("NextEnemyButton",
-                                          "interface\\HUD\\HUD_nextenemy.3db", nullptr,
-                                          "ui_select_item", nullptr, &nextEnemyPos, nullptr,
-                                          &smallHalf, 0, 1, 0, 0, IDS_TIP_CLOSEST_ENEMY, 0, USER_CLOSEST_ENEMY);
+    m_NextEnemyButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "NextEnemyButton", "interface\\HUD\\HUD_nextenemy.3db", nullptr,
+        "ui_select_item", nullptr, &nextEnemyPos, nullptr, &smallHalf, IDS_TIP_CLOSEST_ENEMY,
+        NO_TOOL_TIP, USER_CLOSEST_ENEMY);
 
     Vector const formationPos = {-0.278f, -0.37f, 0.0f};
-    m_FormationButton = CreateButtonControl("FormationList",
-                                          "interface\\HUD\\HUD_formation.3db", nullptr,
-                                          "ui_select_item", nullptr, &formationPos, nullptr,
-                                          &smallHalf, 0, 1, 0, 0, IDS_TIP_FORMATION_MEMBERS, 0, USER_FORMATION_LIST);
+    m_FormationButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "FormationList", "interface\\HUD\\HUD_formation.3db", nullptr,
+        "ui_select_item", nullptr, &formationPos, nullptr, &smallHalf, IDS_TIP_FORMATION_MEMBERS,
+        NO_TOOL_TIP, USER_FORMATION_LIST);
     m_FormationButton->Hide();
 
     Vector const rankPos = {-0.49f, -0.361f, 0.0f};
     m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
-                                 0.9f, 0, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING, 1);
+                                   0.9f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
+                                   TEXT_ANCHOR_TOP_LEFT);
 
     HideExpandedControls(true);
     m_PreviousButton->Hide();

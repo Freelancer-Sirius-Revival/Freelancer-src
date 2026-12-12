@@ -617,7 +617,8 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     // The formation-list title, hidden.
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
-                                       0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER, 0, 1);
+                                         0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     m_FormationTitle->HideAndDeactivate();
 
     for (int index = 0; index < 8; ++index)
@@ -631,15 +632,17 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
         float const rowTopF = (float)rowTop;
         Vector const rangePos = {-0.126f, (float)(rowTop + RANGE_ROW_OFFSET), 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
-                                              0.015f, 0.9f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                                0.015f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         _snprintf(controlName, 0x100, "ContactListNameText%d", index);
         Vector const namePos = {-0.107f,
                                 (float)((double)rowTopF + NAME_ROW_OFFSET),
                                 0.0f};
-        m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr, LABEL_SCALE,
-                                             ROW_STEP, 0.9f, 0, FONT_ALIGN_START, 0, 1);
+        m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr,
+                                               LABEL_SCALE, ROW_STEP, 0.9f, NO_TEXT,
+                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_NameTexts[index]->SetHomeOffset(namePos);
         m_NameTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_NameTexts[index]->SetMaxLines(1);
@@ -655,41 +658,46 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
             (float)((double)ICON_ROW_TOP -
                                (double)index * (double)ROW_STEP),
             0.0f};
-        m_Icons[index] = CreateButtonControl(controlName, "Interface\\hud\\HUD_contactwaypoint.3db",
-                                           nullptr, "ui_select_item", nullptr, &iconPos, nullptr,
-                                           &iconHalf, 0, 1, 0, 0, IDS_BLANK, 0, 0);
+        m_Icons[index] = CreateButtonControl(BUTTON_FLAG_ACTION, controlName,
+                                             "Interface\\hud\\HUD_contactwaypoint.3db", nullptr,
+                                             "ui_select_item", nullptr, &iconPos, nullptr,
+                                             &iconHalf, IDS_BLANK, NO_TOOL_TIP, NO_COMMAND);
     }
 
     Vector const filterHalf = {0.014f, 0.014f, 0.0f};
     Vector const importantPos = {-0.128f, 0.024f, 0.0f};
-    m_ImportantButton = CreateButtonControl("ImportantFilterButton",
-                                          "interface\\HUD\\HUD_contactimportant.3db", nullptr,
-                                          "ui_filter_select", nullptr, &importantPos, nullptr,
-                                          &filterHalf, 0, 1, 0, 0, IDS_TIP_IMPORTANT, 0, 0);
+    m_ImportantButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "ImportantFilterButton", "interface\\HUD\\HUD_contactimportant.3db",
+        nullptr, "ui_filter_select", nullptr, &importantPos, nullptr, &filterHalf,
+        IDS_TIP_IMPORTANT, NO_TOOL_TIP, NO_COMMAND);
     Vector const shipsPos = {-0.094f, 0.024f, 0.0f};
-    m_ShipsButton = CreateButtonControl("ShipsFilterButton", "interface\\HUD\\HUD_contactship.3db",
-                                      nullptr, "ui_filter_select", nullptr, &shipsPos, nullptr,
-                                      &filterHalf, 0, 1, 0, 0, IDS_TIP_SHIPS, 0, 0);
+    m_ShipsButton = CreateButtonControl(BUTTON_FLAG_ACTION, "ShipsFilterButton",
+                                        "interface\\HUD\\HUD_contactship.3db", nullptr,
+                                        "ui_filter_select", nullptr, &shipsPos, nullptr,
+                                        &filterHalf, IDS_TIP_SHIPS, NO_TOOL_TIP, NO_COMMAND);
     Vector const solarPos = {-0.06f, 0.024f, 0.0f};
-    m_SolarButton = CreateButtonControl("SolarFilterButton",
-                                      "interface\\HUD\\HUD_contactstation.3db", nullptr,
-                                      "ui_filter_select", nullptr, &solarPos, nullptr, &filterHalf,
-                                      0, 1, 0, 0, IDS_TIP_SOLARS, 0, 0);
+    m_SolarButton = CreateButtonControl(BUTTON_FLAG_ACTION, "SolarFilterButton",
+                                        "interface\\HUD\\HUD_contactstation.3db", nullptr,
+                                        "ui_filter_select", nullptr, &solarPos, nullptr,
+                                        &filterHalf, IDS_TIP_SOLARS, NO_TOOL_TIP, NO_COMMAND);
     Vector const lootPos = {-0.026f, 0.024f, 0.0f};
-    m_LootButton = CreateButtonControl("LootFilterButton", "interface\\HUD\\HUD_contactloot.3db",
-                                     nullptr, "ui_filter_select", nullptr, &lootPos, nullptr,
-                                     &filterHalf, 0, 1, 0, 0, IDS_TIP_LOOT, 0, 0);
+    m_LootButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LootFilterButton",
+                                       "interface\\HUD\\HUD_contactloot.3db", nullptr,
+                                       "ui_filter_select", nullptr, &lootPos, nullptr, &filterHalf,
+                                       IDS_TIP_LOOT, NO_TOOL_TIP, NO_COMMAND);
     Vector const allPos = {0.008f, 0.024f, 0.0f};
-    m_AllButton = CreateButtonControl("AllFilterButton", "interface\\HUD\\HUD_contactall.3db",
-                                    nullptr, "ui_filter_select", nullptr, &allPos, nullptr,
-                                    &filterHalf, 0, 1, 0, 0, IDS_TIP_ALL, 0, 0);
+    m_AllButton = CreateButtonControl(BUTTON_FLAG_ACTION, "AllFilterButton",
+                                      "interface\\HUD\\HUD_contactall.3db", nullptr,
+                                      "ui_filter_select", nullptr, &allPos, nullptr, &filterHalf,
+                                      IDS_TIP_ALL, NO_TOOL_TIP, NO_COMMAND);
 
     // The "all" button is hidden in single player.
     m_AllButton->SetProperty(WIN_PROP_HIDE, SinglePlayer() ? 1u : 0u, 0);
 
     // The scroll bar (range 0..5, page 8, vertical).
     Vector const scrollPos3 = {-0.267f, -0.234f, -1.0f};
-    m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8, 0);
+    m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8,
+                              WIN_VERTICAL);
 
     SetOffset(-0.323f, -0.241f, -1.0f);
     SetPosition(&Placement.translation);

@@ -332,14 +332,14 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     Vector const framePosition = {0.0f, 0.176f, -0.5f};
-    m_ManeuverFrame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox6.cmp",
-                                        &framePosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1,
-                                        0, 0, 0, &zero338);
+    m_ManeuverFrame = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                          "ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox6.cmp",
+                                          &framePosition, nullptr, &halfExtents, &zero338);
     // "ManeuverTab" at (0, 0.282, -1.0), hidden.
     Vector const tabPosition = {0.0f, 0.282f, -1.0f};
-    m_ManeuverTab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab3.cmp",
-                                      &tabPosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0,
-                                      0, 0, &zero338);
+    m_ManeuverTab = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                        "ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab3.cmp",
+                                        &tabPosition, nullptr, &halfExtents, &zero338);
     m_ManeuverTab->Hide();
 
     // CWin3D::Create; on failure both children deleted
@@ -1952,8 +1952,9 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     // The "ScaledBackground" control.
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
-    m_ScaledBackground = CreateStaticControl("ScaledBackground", mesh, position, nullptr,
-                                           &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
+    m_ScaledBackground = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground", mesh,
+        position, nullptr, &halfExtents, &zero338);
 
     // The instance's rotation reset to identity scaled by scale (its
     // translation kept), SetInstanceMatrix, UpdateInstance. No null or -1 test.

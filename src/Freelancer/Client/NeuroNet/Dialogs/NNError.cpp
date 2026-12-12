@@ -59,30 +59,32 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl("Frame", ERROR_FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1, 0,
-                        1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER, "Frame",
+        ERROR_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textPosition = {0.0f, 0.0f, -1.0f};
-    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f,
-                             0.1335f, 1.25f, 0, FONT_ALIGN_CENTER, 0, 0);
+    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, 1.25f,
+                               NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     // The text's FontString goes multi-line (re-laid out) unless it already is. No null test.
     FontString* const textFont = m_Text->GetFontString();
     textFont->EnableMultiLine();
 
     Vector buttonPosition = {-0.012f, -0.075f, -1.0f};
     Vector buttonExtents = {0.133f, 0.026f, 0.0f};
-    m_OkayButton = CreateWireButtonControl("ErrorOkayButton", "ui_select_item", &buttonPosition,
-                                         &buttonExtents, 0, 0, 0, 0, 0);
+    m_OkayButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "ErrorOkayButton", "ui_select_item",
+                                           &buttonPosition, &buttonExtents, NO_TOOL_TIP, NO_COMMAND,
+                                           WIRE_EDGE_DEFAULT);
 
     Vector okayPosition = {-0.023f, -0.09f, -1.0f};
-    m_OkayText = CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr,
-                                 0.158f, 0.06f,
-                                 1.25f, IDS_OK, FONT_ALIGN_CENTER, 0, 0);
+    m_OkayText = CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr, 0.158f,
+                                   0.06f, 1.25f, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_CENTER);
 
     Vector titlePosition = {-0.231f, 0.117f, -1.0f};
-    m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr,
-                              0.45f, 0.06f,
-                              1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, 0, 1);
+    m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr, 0.45f,
+                                0.06f, 1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER,
+                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     // The same FontString change on the title.
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();

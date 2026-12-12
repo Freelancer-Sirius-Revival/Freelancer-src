@@ -274,7 +274,8 @@ namespace
         Vector const zero = {0.0f, 0.0f, 0.0f};
         Vector const halfExtents = {0.018f, 0.018f, 0.0f};
         CWinControl* const alert = parent->CreateStaticControl(
-            name, meshPath, position, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, meshPath, position,
+            nullptr, &halfExtents, &zero);
         uintptr_t const red = reinterpret_cast<uintptr_t>(&g_NNPaletteRed);
         alert->SetProperty(STATIC_PROP_COLOURS, red, red);
         if (ids != 0)
@@ -358,8 +359,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     // The range read-out under the reticle.
     Vector const rangePos = {0.003f, 0.0f, 0.0f};
     m_ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &rangePos, nullptr,
-                                         0.171f /* width */, 0.03f,
-                                         1.0f, IDS_TARGET_RANGE, FONT_ALIGN_CENTER, 0, 0);
+                                           0.171f /* width */, 0.03f, 1.0f, IDS_TARGET_RANGE,
+                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_ReticleRangeText->Hide();
     unsigned char const white[4] = {0xff, 0xff, 0xff, 0xff};
     m_ReticleRangeText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);

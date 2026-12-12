@@ -125,16 +125,19 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     float const zFar = -1.05f;
 
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("LoadSave_BlackPlane", BLACK_PLANE_MESH, &planePosition, nullptr, &zero, 0, 0,
-                        0, 1, 1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "LoadSave_BlackPlane", BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
 
     Vector const framePosition = {0.14f, 0.0f, zFar};
-    CreateStaticControl("LoadSave_Frame", FRAME_MESH, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "LoadSave_Frame", FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector const titlePosition = {0.145f, 0.25f, zFar};
-    m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr,
-                              0.27f, 0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+    m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
+                                0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                TEXT_ANCHOR_CENTER);
     m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x586, 0);
 
     // The five buttons. Save and Load share {-0.33, 0.27, -1.05}; Delete, Main
@@ -144,20 +147,27 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     float const buttonY = 0.27f;
     Vector const buttonHalf = {s_ButtonHalfWidth, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
-    m_Buttons[0] = CreateButtonControl("LoadSave_SaveGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-                                     &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, 0, 0);
-    m_Buttons[1] = CreateButtonControl("LoadSave_LoadGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-                                     &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME, 0, 0);
+    m_Buttons[0] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_SaveGame",
+                                       BUTTON_MESH, nullptr, nullptr, nullptr, &savePosition,
+                                       nullptr, &buttonHalf, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION,
+                                       NO_TOOL_TIP, NO_COMMAND);
+    m_Buttons[1] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_LoadGame",
+                                       BUTTON_MESH, nullptr, nullptr, nullptr, &savePosition,
+                                       nullptr, &buttonHalf, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME,
+                                       NO_TOOL_TIP, NO_COMMAND);
     Vector const deletePosition = {buttonX, buttonY - 0.0916f, zFar};
-    m_Buttons[2] = CreateButtonControl("LoadSave_Delete", BUTTON_MESH, nullptr, nullptr, nullptr,
-                                     &deletePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME, 0, 0);
+    m_Buttons[2] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_Delete", BUTTON_MESH,
+                                       nullptr, nullptr, nullptr, &deletePosition, nullptr,
+                                       &buttonHalf, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME,
+                                       NO_TOOL_TIP, NO_COMMAND);
     Vector const mainMenuPosition = {buttonX, buttonY - 0.1832f, zFar};
-    m_Buttons[3] = CreateButtonControl("LoadSave_MainMenu", BUTTON_MESH, nullptr, nullptr, nullptr,
-                                     &mainMenuPosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_MAIN_MENU, 0,
-                                     0);
+    m_Buttons[3] = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_MainMenu", BUTTON_MESH, nullptr, nullptr, nullptr,
+        &mainMenuPosition, nullptr, &buttonHalf, IDS_TIP_RETURN_MAIN_MENU, NO_TOOL_TIP, NO_COMMAND);
     Vector const resumePosition = {buttonX, buttonY - 0.2748f, zFar};
-    m_Buttons[4] = CreateButtonControl("LoadSave_ResumeGame", BUTTON_MESH, nullptr, nullptr, nullptr,
-                                     &resumePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_TO_GAME, 0, 0);
+    m_Buttons[4] = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_ResumeGame", BUTTON_MESH, nullptr, nullptr, nullptr,
+        &resumePosition, nullptr, &buttonHalf, IDS_TIP_RETURN_TO_GAME, NO_TOOL_TIP, NO_COMMAND);
 
     // No null test.
     for (int index = 0; index < 5; ++index)
@@ -167,23 +177,23 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     // - 0.1814, - 0.273.
     Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
     m_ButtonTexts[0] = CreateTextControl("LoadSave_SaveGameText", "ButtonText", &saveTextPosition,
-                                       nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_ButtonTexts[1] = CreateTextControl("LoadSave_LoadGameText", "ButtonText", &saveTextPosition,
-                                       nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const deleteTextPosition = {buttonX, buttonY - 0.0898f, zFar};
     m_ButtonTexts[2] = CreateTextControl("LoadSave_DeleteText", "ButtonText", &deleteTextPosition,
-                                       nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const mainMenuTextPosition = {buttonX, buttonY - 0.1814f, zFar};
-    m_ButtonTexts[3] = CreateTextControl("LoadSave_MainMenuText", "ButtonText",
-                                       &mainMenuTextPosition, nullptr, 0.27f,
-                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+    m_ButtonTexts[3] = CreateTextControl(
+        "LoadSave_MainMenuText", "ButtonText", &mainMenuTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const resumeTextPosition = {buttonX, buttonY - 0.273f, zFar};
     m_ButtonTexts[4] = CreateTextControl("LoadSave_ResumeGameText", "ButtonText",
-                                       &resumeTextPosition, nullptr, 0.27f,
-                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
+                                         &resumeTextPosition, nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT,
+                                         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     for (int index = 0; index < 5; ++index)
         m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(0x587 + index), 0);
@@ -199,8 +209,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
 
     Vector const infoFramePosition = {buttonX, -0.2f, zFar};
-    CreateStaticControl("LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, 0,
-                        0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
+    CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+        "LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, &zero);
 
     // The info texts, from {-0.32, -0.125, -1.05} down by 0, 0.02, 0.0425, 0.0625, 0.085, 0.105,
     // 0.1275, 0.1475; created title, data, title, data...
@@ -217,28 +228,36 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         // Spelled out per text so every subtraction is a single float subtraction.
         Vector const locationTitlePosition = {infoX, infoY, zFar};
         m_InfoTitles[0] = CreateTextControl(infoTitleNames[0], "Normal", &locationTitlePosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const locationDataPosition = {infoX, infoY - 0.02f, zFar};
         m_InfoValues[0] = CreateTextControl(infoDataNames[0], "Normal", &locationDataPosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const creditsTitlePosition = {infoX, infoY - 0.0425f, zFar};
         m_InfoTitles[1] = CreateTextControl(infoTitleNames[1], "Normal", &creditsTitlePosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const creditsDataPosition = {infoX, infoY - 0.0625f, zFar};
         m_InfoValues[1] = CreateTextControl(infoDataNames[1], "Normal", &creditsDataPosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const rankTitlePosition = {infoX, infoY - 0.085f, zFar};
-        m_InfoTitles[2] = CreateTextControl(infoTitleNames[2], "Normal", &rankTitlePosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+        m_InfoTitles[2] = CreateTextControl(infoTitleNames[2], "Normal", &rankTitlePosition,
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const rankDataPosition = {infoX, infoY - 0.105000004f, zFar};
         m_InfoValues[2] = CreateTextControl(infoDataNames[2], "Normal", &rankDataPosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            infoWidth, infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const shipTitlePosition = {infoX, infoY - 0.1275f, zFar};
-        m_InfoTitles[3] = CreateTextControl(infoTitleNames[3], "Normal", &shipTitlePosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+        m_InfoTitles[3] = CreateTextControl(infoTitleNames[3], "Normal", &shipTitlePosition,
+                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const shipDataPosition = {infoX, infoY - 0.14750001f, zFar};
         m_InfoValues[3] = CreateTextControl(infoDataNames[3], "Normal", &shipDataPosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                            infoWidth, infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     m_InfoTitles[0]->SetProperty(TEXT_PROP_SET_IDS, 0x593, 0);
@@ -294,17 +313,18 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
         Vector const descripPosition = {descripX, descripY, zFar};
         Vector const descripHalf = {0.27f, 0.029f, 0.0f};
-        m_DescripButton = CreateButtonControl("LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
-                                            nullptr, nullptr, &descripPosition, nullptr,
-                                            &descripHalf, 0, 0, 1, 0, IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, 0, 0);
+        m_DescripButton = CreateButtonControl(
+            BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
+            nullptr, nullptr, &descripPosition, nullptr, &descripHalf,
+            IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
         m_DescripButton->SetMontageMode(1);
         m_DescripButton->SetProperty(BUTTON_PROP_NO_MESH_RENDER, 1, 0);
 
         Vector const descripTextPosition = {-0.009f, 0.204f,
                                             zFar};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
-                                        nullptr, 0.27f, 0.03f,
-                                        1.0f, 0, FONT_ALIGN_START, 0, 0);
+                                          nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_DescripText->SetProperty(TEXT_PROP_SET_IDS, 0x592, 0);
     }
     else
@@ -323,13 +343,14 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         scrollHeight = 0.37f;
     }
     Vector const scrollPosition = {0.40600002f, scrollY, zFar};
-    m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f,
-                            scrollHeight, 0, 100, m_VisibleRows, 0);
+    m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f, scrollHeight, 0, 100,
+                              m_VisibleRows, WIN_VERTICAL);
 
     Vector const closePosition = {0.41500002f, 0.26f, zFar};
     Vector const closeHalf = {0.02f, 0.02f, 0.0f};
-    m_CloseButton = CreateButtonControl("LoadSave_Close", CLOSE_MESH, nullptr, nullptr, nullptr,
-                                      &closePosition, nullptr, &closeHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+    m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
+                                        nullptr, nullptr, &closePosition, nullptr, &closeHalf,
+                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     m_CloseButton->SetMontageMode(1);
 
     // The buffer is used even after a failed lookup.

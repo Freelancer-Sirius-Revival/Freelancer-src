@@ -492,18 +492,21 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.397f, 0.238f, 0.0f};
         Vector const half = {0.018f, 0.018f, 0.0f};
-        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", CLOSE_BUTTON_MESH, nullptr,
-                                          "ui_select_item", nullptr, &position, nullptr, &half, 0, 0,
-                                          0, 0, IDS_TIP_CLOSE, 0, 0);
+        m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "PlayerInfoCloseButton",
+                                            CLOSE_BUTTON_MESH, nullptr, "ui_select_item", nullptr,
+                                            &position, nullptr, &half, IDS_TIP_CLOSE, NO_TOOL_TIP,
+                                            NO_COMMAND);
     }
     {
         Vector const position = {-0.418f, 0.256f, 0.0f};
-        m_Title = CreateTextControl("PlayerInfoTitle", "PageHeader", &position, nullptr, 0.836f, 0.03f,
-                                  1.65f, IDS_CURRENT_INFORMATION, FONT_ALIGN_CENTER, 0, 1);
+        m_Title = CreateTextControl("PlayerInfoTitle", "PageHeader", &position, nullptr, 0.836f,
+                                    0.03f, 1.65f, IDS_CURRENT_INFORMATION, FONT_ALIGN_CENTER,
+                                    NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const position = {-0.409f, 0.208f, 0.0f};
-        m_Text = CreateRichTextWin("PlayerInfoText", 0.795f, 0.455f, &position, true);
+        m_Text = CreateRichTextWin("PlayerInfoText", 0.795f, 0.455f, &position,
+                                   RICH_TEXT_AUTO_SCROLLBAR);
     }
 
     if (s_NNHelpPendingTarget != 0)

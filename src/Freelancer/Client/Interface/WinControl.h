@@ -204,6 +204,84 @@ enum WinPositionFlag
     WIN_POSITION_ADD_OFFSET = 0x1,   // the instance is placed at position + Offset (the ctor sets it)
 };
 
+// The switches of CreateStaticControl's short form, in the order of CNNStaticControl::Init's
+// unsigned char arguments; each is the ini key of the same name.
+enum StaticControlFlags
+{
+    STATIC_FLAGS_NONE = 0x00,
+    // "no_z_enable": the mesh pass with the depth test on, the wire pass tinted.
+    STATIC_FLAG_NO_Z_ENABLE = 0x01,
+    // "zclear": with STATIC_FLAG_NO_Z_ENABLE the mesh is drawn with z-func always and z-write on.
+    STATIC_FLAG_Z_CLEAR = 0x02,
+    STATIC_FLAG_NO_MESH_RENDER = 0x04,     // "no_mesh_render": no mesh pass
+    STATIC_FLAG_NO_WIRE_RENDER = 0x08,     // "no_wire_render": no wire pass
+    STATIC_FLAG_NO_COLORING = 0x10,        // "no_coloring": the mesh drawn white
+    STATIC_FLAG_RENDER_TO_WINDOW = 0x20,   // "render_to_window": drawn in a viewport of its box
+    STATIC_FLAG_NO_CLEAR_RENDER = 0x40,    // "no_clear_render": stored; nothing reads it
+    STATIC_FLAG_ENABLE_ROTATION = 0x80,    // "enable_rotation": the yaw turns at rotationSpeed
+};
+
+// The switches of the short forms of CreateButtonControl and CreateToggleButtonControl, in the
+// order of CNNButtonControl::Init's unsigned char arguments; each is the ini key of the same name.
+enum ButtonControlFlags
+{
+    BUTTON_FLAGS_NONE = 0x00,
+    // "no_mesh_render": no body pass; the glow pass is drawn.
+    BUTTON_FLAG_NO_MESH_RENDER = 0x01,
+    // "action_button": selected, the body takes the action button colour.
+    BUTTON_FLAG_ACTION = 0x02,
+    BUTTON_FLAG_NO_COLOR_CHANGE = 0x04,    // "no_color_change": the body drawn white
+    BUTTON_FLAG_NO_Z_ENABLE = 0x08,        // "no_z_enable": stored; only static controls read it
+};
+
+// The switches of the short forms of the wire factories, in the order of
+// CWireStaticControl::Init's unsigned char arguments.
+enum WireControlFlags
+{
+    WIRE_FLAGS_NONE = 0x00,
+    WIRE_FLAG_ALWAYS_WHITE = 0x01,         // the box drawn white in every state
+    WIRE_FLAG_NO_Z_ENABLE = 0x02,          // stored; only static controls read it
+};
+
+// Flags of one enumeration combine into a value of that enumeration.
+constexpr StaticControlFlags operator|(StaticControlFlags a, StaticControlFlags b)
+{
+    return (StaticControlFlags)((unsigned)a | (unsigned)b);
+}
+constexpr ButtonControlFlags operator|(ButtonControlFlags a, ButtonControlFlags b)
+{
+    return (ButtonControlFlags)((unsigned)a | (unsigned)b);
+}
+constexpr WireControlFlags operator|(WireControlFlags a, WireControlFlags b)
+{
+    return (WireControlFlags)((unsigned)a | (unsigned)b);
+}
+
+// CreateTextControl's last argument: the point of the text rectangle that position gives.
+enum TextAnchor
+{
+    TEXT_ANCHOR_CENTER = 0,
+    TEXT_ANCHOR_TOP_LEFT = 1,
+};
+
+// The horizontal switch of CreateUIScroll, CreateUICycle and CreateCargoBarControl.
+enum WinOrientation
+{
+    WIN_VERTICAL = 0,
+    WIN_HORIZONTAL = 1,
+};
+
+// CreateRichTextWin's last argument: with auto, a vertical scroll bar exists exactly while the
+// text is taller than the window.
+constexpr bool RICH_TEXT_AUTO_SCROLLBAR = true;
+constexpr bool RICH_TEXT_NO_AUTO_SCROLLBAR = false;
+
+// The id arguments of the factories that take none.
+constexpr unsigned NO_TEXT = 0;            // a string id: no text (an empty text, no caption)
+constexpr int NO_TOOL_TIP = 0;             // a tool-tip string id: no tool tip
+constexpr int NO_COMMAND = 0;              // a button command: a click tells the parent instead
+constexpr int WIRE_EDGE_DEFAULT = 0;       // a wire edge mask: Init draws all four edges
+
 class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
 {
 public:
@@ -279,6 +357,9 @@ public:
     // Each asks the factory for name with its class name and this as the parent, then -- when
     // the factory returned an object -- calls that control's Init with the remaining arguments
     // in order. The return value is the factory's result (null when the factory failed).
+    // A factory with several unsigned char switches has a short form that takes them first, as
+    // one value of its flags enum, and passes each on as 1 or 0 in the long form's order:
+    // CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER, ...).
     //
     // "ButtonControl" + CNNButtonControl::Init.
     CNNButtonControl* CreateButtonControl(char const* name, char const* meshPath, char const* mesh2,
@@ -288,15 +369,47 @@ public:
                                          unsigned char actionButton, unsigned char noColorChange,
                                          unsigned char noZEnable, int toolTipIDs, int toolTip2IDs,
                                          int commandID);
+    CNNButtonControl* CreateButtonControl(
+        ButtonControlFlags flags, char const* name, char const* meshPath, char const* mesh2,
+        char const* soundName, char const* keyCommandName, Vector const* position,
+        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs,
+        int commandID)
+    {
+        return CreateButtonControl(name, meshPath, mesh2, soundName, keyCommandName, position,
+                                   hardpoint, halfExtents,
+                                   (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0,
+                                   (flags & BUTTON_FLAG_ACTION) != 0,
+                                   (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
+                                   (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, toolTip2IDs,
+                                   commandID);
+    }
     // "WireButtonControl" + CWireButtonControl::Init.
     CWireButtonControl* CreateWireButtonControl(char const* name, char const* soundName,
                                                Vector const* position, Vector const* halfExtents,
                                                unsigned char alwaysWhite, unsigned char noZEnable,
                                                int toolTipIDs, int commandID, int edgeMask);
+    CWireButtonControl* CreateWireButtonControl(
+        WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
+        Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask)
+    {
+        return CreateWireButtonControl(name, soundName, position, halfExtents,
+                                       (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
+                                       (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, commandID,
+                                       edgeMask);
+    }
     // "WireStaticControl" + CWireStaticControl::Init.
     CWireStaticControl* CreateWireStaticControl(char const* name, Vector const* position,
                                                Vector const* halfExtents, unsigned char alwaysWhite,
                                                unsigned char noZEnable, int toolTipIDs, int edgeMask);
+    CWireStaticControl* CreateWireStaticControl(
+        WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
+        int toolTipIDs, int edgeMask)
+    {
+        return CreateWireStaticControl(name, position, halfExtents,
+                                       (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
+                                       (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
+                                       edgeMask);
+    }
     // "UIScroll" with the UIPayloadScrollCycle {width, height, float(minimum), float(maximum),
     // float(page), 1.0f, horizontal}; on a non-null result SetScrollOffset(position), SetValue(0)
     // and SetHorizontal. Caller: CHUD_Status's Create ("WeaponListScroll").
@@ -320,6 +433,15 @@ public:
                                                                unsigned char alwaysWhite, unsigned char noZEnable,
                                                                int toolTipIDs, unsigned captionIDs,
                                                                int commandID, int edgeMask);
+    CRichTextWireButtonControl* CreateRichTextWireButtonControl(
+        WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
+        Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask)
+    {
+        return CreateRichTextWireButtonControl(name, soundName, position, halfExtents,
+                                               (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
+                                               (flags & WIRE_FLAG_NO_Z_ENABLE) != 0,
+                                               toolTipIDs, captionIDs, commandID, edgeMask);
+    }
     // "StaticControl" + CNNStaticControl::Init.
     CNNStaticControl* CreateStaticControl(char const* name, char const* meshPath, Vector const* position,
                                          char const* hardpoint, Vector const* halfExtents,
@@ -329,6 +451,23 @@ public:
                                          unsigned char noClearRender, int forceRadius,
                                          int rotationSpeed, unsigned char enableRotation,
                                          Vector const* startYpr);
+    // forceRadius 0 draws the mesh at its own size; rotationSpeed is in radians per second.
+    CNNStaticControl* CreateStaticControl(
+        StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
+        char const* hardpoint, Vector const* halfExtents, Vector const* startYpr,
+        int forceRadius = 0, int rotationSpeed = 0)
+    {
+        return CreateStaticControl(name, meshPath, position, hardpoint, halfExtents,
+                                   (flags & STATIC_FLAG_NO_Z_ENABLE) != 0,
+                                   (flags & STATIC_FLAG_Z_CLEAR) != 0,
+                                   (flags & STATIC_FLAG_NO_MESH_RENDER) != 0,
+                                   (flags & STATIC_FLAG_NO_WIRE_RENDER) != 0,
+                                   (flags & STATIC_FLAG_NO_COLORING) != 0,
+                                   (flags & STATIC_FLAG_RENDER_TO_WINDOW) != 0,
+                                   (flags & STATIC_FLAG_NO_CLEAR_RENDER) != 0, forceRadius,
+                                   rotationSpeed, (flags & STATIC_FLAG_ENABLE_ROTATION) != 0,
+                                   startYpr);
+    }
     // "TextControl" + CNNTextControl::Init. The arguments follow the text control's ini keys
     // (font, offset, hardpoint, width, height, font_scale, stringID, justification, tooltip);
     // fontScale is never read. topLeftAnchor set: position is the text rectangle's upper-left
@@ -368,6 +507,19 @@ public:
                                                      unsigned char noMeshRender, unsigned char actionButton,
                                                      unsigned char noColorChange, unsigned char noZEnable,
                                                      int toolTipIDs, int toolTip2IDs);
+    CNNToggleButtonControl* CreateToggleButtonControl(
+        ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
+        char const* soundName, char const* keyCommandName, Vector const* position,
+        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs)
+    {
+        return CreateToggleButtonControl(name, meshPath, altMeshPath, soundName, keyCommandName,
+                                         position, hardpoint, halfExtents,
+                                         (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0,
+                                         (flags & BUTTON_FLAG_ACTION) != 0,
+                                         (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
+                                         (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
+                                         toolTip2IDs);
+    }
     // "ScrollControl" + CScrollControl::Init (ScrollControl.cpp) with the other 27 arguments.
     CScrollControl* CreateScrollControl(
         char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
