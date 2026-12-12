@@ -169,8 +169,8 @@ BarCharacterDesc::BarCharacterDesc()
 }
 
 BarCharacter::BarCharacter()
-    : UseCount(1), Behavior(0xffffffff), CharacterID(0), RoomID(0), Affiliation(NO_AFFILIATION),
-      Placement(-1), PlayerID(0), Gender(-1), Voice(0), TalkCount(0)
+    : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(0),
+      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(0), Gender(-1), Voice(0), TalkCount(0)
 {
     Role.Clear();
     Nickname.Clear();
@@ -203,8 +203,8 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
     character.RoomID = desc->RoomID;
     // The count is cut to the accessory slots.
     character.Cost.CopyFrom(&desc->Appearance);
-    character.FactionID = 0xffffffff;
-    character.BehaviorID = 0xffffffff;
+    character.FactionID = NO_AFFILIATION;
+    character.BehaviorID = NO_BASE_DB_HANDLE;
 
     pub::GF::GetCostumeSkeletonGender(character.Cost, Gender);
 
@@ -224,7 +224,7 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
         character.Script = desc->Fidget.Data;
     }
 
-    character.BehaviorID = 0xffffffff;
+    character.BehaviorID = NO_BASE_DB_HANDLE;
     if (desc->Placement != -1)
         character.Location = pub::GF::GetCharacterPlacementName(desc->RoomID, desc->Placement);
     else
@@ -245,7 +245,7 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
 // Retail: 0x06ea7ce0
 void BarCharacter::SetBehavior(unsigned long newBehavior)
 {
-    if (Behavior != 0xffffffff)
+    if (Behavior != NO_BASE_DB_HANDLE)
         pub::GF::CharacterBehaviorDestroy(&Behavior);
     pub::GF::CharacterSetBehavior(CharacterID, newBehavior);
     Behavior = newBehavior;
@@ -422,10 +422,10 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
     BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
     {
-        if (character->Behavior != 0xffffffff)
+        if (character->Behavior != NO_BASE_DB_HANDLE)
             pub::GF::CharacterBehaviorDestroy(&character->Behavior);
-        pub::GF::CharacterSetBehavior(character->CharacterID, 0xffffffff);
-        character->Behavior = 0xffffffff;
+        pub::GF::CharacterSetBehavior(character->CharacterID, NO_BASE_DB_HANDLE);
+        character->Behavior = NO_BASE_DB_HANDLE;
     }
     unsigned int characterID = character->CharacterID;
     pub::GF::CharacterDestroy(&characterID);
@@ -456,10 +456,10 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     if (Characters.begin() != Characters.end() && !keepFirst)
     {
         BarCharacter& first = **Characters.begin();
-        if (first.Behavior != 0xffffffff)
+        if (first.Behavior != NO_BASE_DB_HANDLE)
             pub::GF::CharacterBehaviorDestroy(&first.Behavior);
-        pub::GF::CharacterSetBehavior(first.CharacterID, 0xffffffff);
-        first.Behavior = 0xffffffff;
+        pub::GF::CharacterSetBehavior(first.CharacterID, NO_BASE_DB_HANDLE);
+        first.Behavior = NO_BASE_DB_HANDLE;
     }
 
     for (std::vector<BarCharacterList::iterator>::iterator it = Characters.begin();
@@ -598,7 +598,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         }
         else if (character->Offer.Kind == BAR_OFFER_NONE)
         {
-            character->SetBehavior(0xffffffff);
+            character->SetBehavior(NO_BASE_DB_HANDLE);
         }
         scene.Characters.insert(scene.Characters.begin(), character);
     }

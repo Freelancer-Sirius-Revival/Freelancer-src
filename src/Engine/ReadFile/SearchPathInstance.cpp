@@ -23,7 +23,7 @@ namespace
         desc.ShareMode = FILE_SHARE_READ;
         desc.Creation = READFILE_OPEN_EXISTING;
         desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.FindHandle = 0xFFFFFFFF;
+        desc.FindHandle = NO_FILE_HANDLE;
 
         bool result = false;
         IFileSystem* created = nullptr;

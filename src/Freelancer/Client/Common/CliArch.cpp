@@ -880,7 +880,7 @@ namespace Archetype
         // As in the original, m_BoundRoot is not tested for null.
         char const* archPath = m_BoundRoot->DAArchetype.Value;
         CliMaterialEntry* rootEntry =
-            ResolveMaterialEntry(archPath, forceApply, 0xFFFFFFFF);
+            ResolveMaterialEntry(archPath, forceApply, DEFAULT_TEXTURE_SIZE_LIMIT);
         if (rootEntry != nullptr)
             PushResolvedEntry(rootEntry);
 

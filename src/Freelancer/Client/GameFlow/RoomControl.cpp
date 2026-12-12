@@ -1093,7 +1093,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
             ++step;
         }
         unsigned const behaviorID = character->BehaviorID;
-        if (behaviorID == 0xffffffff)
+        if (behaviorID == NO_BASE_DB_HANDLE)
             continue;
 
         ScriptBehavior const* behavior = nullptr;

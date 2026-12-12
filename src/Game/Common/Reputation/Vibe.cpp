@@ -583,7 +583,7 @@ int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsign
         out = 0.0f;
 
     float override = 0.0f;
-    if (otherGroupID != 0xffffffff)
+    if (otherGroupID != NO_AFFILIATION)
     {
         std::size_t index = 0;
         for (; index < v->GroupFeelings.size(); ++index)

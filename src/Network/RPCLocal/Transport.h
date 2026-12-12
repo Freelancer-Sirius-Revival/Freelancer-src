@@ -244,7 +244,7 @@ extern RPCConnection* g_RPCConnection;
 extern IClient* g_RealClient;
 extern IChatClient* g_RealChatClient;
 // The caller's module path, saved by IServerImpl::Startup.
-extern char g_CallerModulePath[260];
+extern char g_CallerModulePath[MAX_PATH];
 // The "connected" flag: set by IServerImpl::Connect once the connection started, cleared by
 // DisConnect, Shutdown and the IClient proxy's DisconnectClient, read by the pump
 // (RPCClientPump). Defined in LocalClientProxy.cpp.

@@ -83,7 +83,7 @@ CAccount& CAccount::operator=(const CAccount& other) {
 // stored: DirectoryPath is written only at login (PlayerData::LoginAccount).
 // Retail: 0x06d56940
 void CAccount::InitFromFolder(const char* folderPath) {
-    char path[260];
+    char path[MAX_PATH];
     _makepath(path, nullptr, folderPath, "name", nullptr);
     FILE* file = fopen(path, "rb");
     if (file != nullptr) {
@@ -139,8 +139,8 @@ void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names) {
 void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it) {
-        char hash[260];
-        char fileName[260];
+        char hash[MAX_PATH];
+        char fileName[MAX_PATH];
         // The original's dir argument is the output buffer with its first byte zeroed, i.e.
         // empty.
         Server_AccountDirName(hash, it->c_str());
@@ -149,17 +149,17 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
         if (charID.compare(0, charID.size(), fileName, strlen(fileName)) != 0)
             continue;
 
-        char dirName[260];
+        char dirName[MAX_PATH];
         if (IsMPServer())
             Server_AccountDirName(dirName, Name.c_str());
         else
             wcstombs(dirName, Name.c_str(), MAX_PATH);
-        char accountPath[260];
+        char accountPath[MAX_PATH];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
         Server_AccountDirName(hash, it->c_str());
         // The original writes this into the same buffer it passes as dir; a second buffer
         // gives the same string without relying on _makepath's overlap behaviour.
-        char filePath[260];
+        char filePath[MAX_PATH];
         _makepath(filePath, nullptr, accountPath, hash, "fl");
         _strlwr(hash);
         _unlink(filePath);

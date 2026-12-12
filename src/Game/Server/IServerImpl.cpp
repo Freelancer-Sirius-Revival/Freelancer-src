@@ -109,7 +109,7 @@ void Server_LoadSinglePlayerState(INIReader& reader) {
 ServerStats g_ServerStats = {};
 // [Freelancer] initial_world. Read also by PlayerDB::CreateRestartFile, hence external
 // linkage.
-char g_InitialWorldPath[260] = {0};
+char g_InitialWorldPath[MAX_PATH] = {0};
 
 // Helpers local to this file.
 namespace

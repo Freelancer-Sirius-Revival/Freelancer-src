@@ -95,7 +95,7 @@ namespace
         SetRingPlacement(&ring.Placement, &orientation);
         ring.ObjectID = ringID;
         ring.Position = position;
-        ring.Reputation = 0xffffffff;
+        ring.Reputation = NO_AFFILIATION;
         return ring;
     }
 } // namespace
@@ -821,5 +821,5 @@ void TradeLaneRing::InitEmpty()
     Position = {0.0f, 0.0f, 0.0f};
     SetMatrixIdentity(&Placement.rotation);
     Placement.translation = {0.0f, 0.0f, 0.0f};
-    Reputation = 0xffffffff;
+    Reputation = NO_AFFILIATION;
 }

@@ -30,7 +30,7 @@ namespace AlchemyImpl
     bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, unsigned char write)
     {
         m_Filesys = fs;
-        m_Handle = 0xFFFFFFFF;
+        m_Handle = NO_FILE_HANDLE;
         FileSystemDesc desc;
         desc.Init(name, ALE_FILE_SYSTEM_NAME);
         if (write != 0)
@@ -53,10 +53,10 @@ namespace AlchemyImpl
 
     void ALEChunk::CloseChunk()
     {
-        if (m_Handle == 0xFFFFFFFF)
+        if (m_Handle == NO_FILE_HANDLE)
             return;
         m_Filesys->CloseFile(m_Handle);
-        m_Handle = 0xFFFFFFFF;
+        m_Handle = NO_FILE_HANDLE;
     }
 
     int ALEChunk::ReadBytes(void* buffer, unsigned long size)

@@ -326,11 +326,11 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     }
     memcpy(tname.Data, localName, sizeof(tname.Data));
     unsigned int id = GlobalReputation::GetID(tname);
-    if (id != 0xFFFFFFFF) {
+    if (id != NO_AFFILIATION) {
         outID = id;
         return 0;
     }
-    outID = 0xFFFFFFFF;
+    outID = NO_AFFILIATION;
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -345,7 +345,7 @@ SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtSt
 // The group-pair overload.
 // Retail: 0x06d5f760
 SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned int& groupB, float& outValue) {
-    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return PUB_RESULT_INVALID_ARGUMENT;
+    if (groupA == NO_AFFILIATION || groupB == NO_AFFILIATION) return PUB_RESULT_INVALID_ARGUMENT;
     int result = GlobalReputation::GetFeelingsTowards(groupA, groupB, outValue);
     if (result == 0) return 0;
     return PUB_RESULT_NOT_FOUND;
@@ -354,7 +354,7 @@ SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned 
 // The group-pair overload. Applies value - current via AffectRelation.
 // Retail: 0x06d5f7a0
 SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned int& groupB, float value) {
-    if (groupA == 0xFFFFFFFF || groupB == 0xFFFFFFFF) return PUB_RESULT_INVALID_ARGUMENT;
+    if (groupA == NO_AFFILIATION || groupB == NO_AFFILIATION) return PUB_RESULT_INVALID_ARGUMENT;
     float current = 0.0f;
     int result = GlobalReputation::GetFeelingsTowards(groupA, groupB, current);
     if (result != 0)

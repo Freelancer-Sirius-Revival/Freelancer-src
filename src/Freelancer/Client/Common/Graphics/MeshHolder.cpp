@@ -148,9 +148,11 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
     {
         if (path != nullptr)
-            m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, 0xffffffff);
+            m_MaterialEntry =
+                Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
         if (auxPath != nullptr)
-            m_AuxMaterialEntry = Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
+            m_AuxMaterialEntry =
+                Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 
         long handle = -1;
         ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
@@ -180,9 +182,10 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
 void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 {
     if (path != nullptr)
-        m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, 0xffffffff);
+        m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     if (auxPath != nullptr)
-        m_AuxMaterialEntry = Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
+        m_AuxMaterialEntry =
+            Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 }
 
 // Retail: 0x00420d70
@@ -373,9 +376,9 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
         // ResolveMaterialEntryFromFs reads the mesh's own materials from the file system
         // already open; ResolveMaterialEntry takes auxPath as is.
         Archetype::CliMaterialEntry* const material =
-            Archetype::ResolveMaterialEntryFromFs(filesys, path, true, 0xffffffff);
+            Archetype::ResolveMaterialEntryFromFs(filesys, path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
         Archetype::CliMaterialEntry* const auxMaterial =
-            Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
+            Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 
         long loadedHandle = -1;
         int animIndex = -1;

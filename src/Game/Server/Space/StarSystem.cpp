@@ -177,7 +177,7 @@ void CStarSystem::Load()
         LoadSolars();
         SrvAsteroid::SrvAsteroid_MapSystem(systemID);
     } else {
-        char systemINIPath[260];
+        char systemINIPath[MAX_PATH];
         Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
         // Both results dropped.

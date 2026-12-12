@@ -870,7 +870,8 @@ bool VisEffectArch::LoadTextures()
     while (index != Textures.size())
     {
         Archetype::CliMaterialEntry* const slot =
-            Archetype::ResolveMaterialEntry(Textures[index].c_str(), true, 0xffffffff);
+            Archetype::ResolveMaterialEntry(Textures[index].c_str(), true,
+                                            DEFAULT_TEXTURE_SIZE_LIMIT);
         ok = slot != nullptr;
         if (ok)
         {

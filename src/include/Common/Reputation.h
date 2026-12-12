@@ -25,8 +25,10 @@
 #include <utility>
 #include <vector>
 
-// The Affiliation of a group that has none: VibeValue::Affiliation's default, and what
-// Reputation::Vibe::GetAffiliation answers for it.
+// A reputation group id that names no group: the Affiliation of a vibe that has none
+// (VibeValue::Affiliation's default, and what Reputation::Vibe::GetAffiliation answers for it),
+// what Reputation::GetID answers for an unknown nickname, and a faction or group field that is
+// not set.
 static const unsigned int NO_AFFILIATION = 0xffffffff;
 
 class INIReader;

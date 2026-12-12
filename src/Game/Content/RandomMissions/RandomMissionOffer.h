@@ -99,7 +99,7 @@ public:
     unsigned int VoiceID = 0;                   // pub::GetVoiceID("mc_leg_m01")
     unsigned int OfferBase = 0;                 // OFFER_BASE
     int OfferGroup = -1;                        // OFFER_GROUP
-    unsigned int HostileGroup = 0xffffffff;    // HOSTILE_GROUP
+    unsigned int HostileGroup = NO_AFFILIATION; // HOSTILE_GROUP
     // The original's constructor leaves the next four unset; BuildOfferFromPath writes all
     // four before the offer is handed out. Here they start at 0.
     float Difficulty = 0.0f;                    // MISSION_DIFFICULTY (remapped rank)

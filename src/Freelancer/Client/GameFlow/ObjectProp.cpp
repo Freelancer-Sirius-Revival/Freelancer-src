@@ -237,7 +237,7 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
         CacheString path;
         path.Clear();
         path.Value = *it;
-        Archetype::PushMaterialPathPair(&extras, path.Value, 0xffffffff);
+        Archetype::PushMaterialPathPair(&extras, path.Value, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
 
     char const* mesh = record->Mesh.c_str();

@@ -197,7 +197,8 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     for (int index = 0; index < m_Count; ++index)
     {
         char const* const pathText = m_Entries[index].LODs->Name;
-        materials[index] = Archetype::ResolveMaterialEntry(pathText, true, 0xffffffff);
+        materials[index] =
+            Archetype::ResolveMaterialEntry(pathText, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
 
     if (DALib::g_Deform->CreateAlias(&instance, reinterpret_cast<DeformPartTable*>(this), nullptr,

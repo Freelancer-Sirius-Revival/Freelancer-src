@@ -339,7 +339,8 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
         return GR_GENERIC;
     char dest[0x105] = {};
     ResolvePath(dest, desc->Path, MAX_PATH);
-    const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
+    const unsigned long extra =
+        desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
     UTFHandle* found =
         activeW->Open(dest, (unsigned long)(RootHandle()), extra);
     if (found == nullptr)
@@ -407,8 +408,7 @@ int DACOM_API CUTFFileSystem::OpenNode(const char* name)
         return 0;
     }
 
-    UTFHandle* opened =
-        activeW->Open(dest, (unsigned long)(RootHandle()), 0xFFFFFFFF);
+    UTFHandle* opened = activeW->Open(dest, (unsigned long)(RootHandle()), NO_FILE_HANDLE);
     if (opened == nullptr)
     {
         m_LastError = ERROR_BAD_PATHNAME;
@@ -526,7 +526,7 @@ int DACOM_API CUTFFileSystem::GetFilePosition(unsigned long handle, unsigned lon
 
 int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
 {
-    if (handle == 0xFFFFFFFF)
+    if (handle == NO_FILE_HANDLE)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
@@ -712,7 +712,8 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
     UTFHandle* opened = nullptr;
     if (m_OpenNodeHandle != nullptr)
     {
-        const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
+        const unsigned long extra =
+            desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
         opened = activeW->Open(desc->Path, (unsigned long)m_OpenNodeHandle, extra);
     }
     else
@@ -723,7 +724,8 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
+        const unsigned long extra =
+            desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
         opened = activeW->Open(dest, (unsigned long)(RootHandle()), extra);
     }
     if (opened == nullptr)

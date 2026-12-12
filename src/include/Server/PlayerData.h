@@ -107,7 +107,7 @@ struct PlayerData {
               NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
               BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
               LastBaseID(0), LocationID(0), SystemID(0), StartingRing(0), Rank(0),
-              Relations(), RepGroup(0xffffffff), EquipIDGenerator(), WeaponGroups(),
+              Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroups(),
               MissionLog(), InterfaceValue(0), Visits() {
             FileName[0] = '\0';
             Position = {0.0f, 0.0f, 0.0f};

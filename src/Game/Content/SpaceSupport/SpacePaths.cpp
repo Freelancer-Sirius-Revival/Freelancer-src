@@ -235,7 +235,7 @@ namespace
         if (rings.empty())
         {
             out->Position = {0.0f, 0.0f, 0.0f};
-            out->Reputation = 0xffffffff;
+            out->Reputation = NO_AFFILIATION;
             out->ObjectID = 0;
             return false;
         }

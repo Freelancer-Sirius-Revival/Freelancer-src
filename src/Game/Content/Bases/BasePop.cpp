@@ -268,7 +268,7 @@ namespace
             for (std::vector<BarCharacterList::iterator>::iterator it = found->second.begin();
                  it != found->second.end(); ++it)
             {
-                (*it)->SetBehavior(0xffffffff);
+                (*it)->SetBehavior(NO_BASE_DB_HANDLE);
                 BarOffer noOffer;
                 (*it)->SetOffer(&noOffer);
                 base->RemoveBarCharacter(-1, *it, nullptr);

@@ -33,7 +33,6 @@ using CmnReputation::g_StoryFactionIDs;
 namespace
 {
     const char REPUTATION_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
-    const unsigned MISSING_GROUP = 0xFFFFFFFF;
 
     // The story factions' nicknames, separated by commas ([Reputation] story_factions).
     char s_StoryFactionNames[0x200] =
@@ -270,10 +269,10 @@ void __cdecl Reputation::FreeFeelings()
 unsigned __cdecl Reputation::GetID(FixedString<16> const& name)
 {
     if (name.Length == 0)
-        return MISSING_GROUP;
+        return NO_AFFILIATION;
     unsigned id = MakeID(name.Data);
     if (FindGroupConst(id) == nullptr)
-        return MISSING_GROUP;
+        return NO_AFFILIATION;
     return id;
 }
 
@@ -342,7 +341,7 @@ void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 // Retail: 0x0631f670
 int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float& out)
 {
-    if (fromID == MISSING_GROUP || toID == MISSING_GROUP)
+    if (fromID == NO_AFFILIATION || toID == NO_AFFILIATION)
     {
         out = 0.0f;
         return 0;

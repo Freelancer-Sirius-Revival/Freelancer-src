@@ -119,8 +119,8 @@ void StreamingSound::Construct(const char* name, IDAComponent* fs)
     m_FileSystem = fs;
     if (fs != nullptr)
         fs->AddRef();
-    m_FileHandle = 0xFFFFFFFF;
-    m_MapHandle = 0xFFFFFFFF;
+    m_FileHandle = NO_FILE_HANDLE;
+    m_MapHandle = NO_FILE_HANDLE;
     m_FactSamples = 0xFFFFFFFF;
     m_EncoderDelayBytes = -1;
 }
@@ -146,7 +146,7 @@ unsigned char StreamingSound::DecodeHeapExhausted()
 unsigned char* StreamingSound::PeekMapped(unsigned long offset, unsigned long size)
 {
     // Unsigned range check; no view test.
-    if (m_MapHandle == 0xFFFFFFFF)
+    if (m_MapHandle == NO_FILE_HANDLE)
         return nullptr;
     if (offset + size > m_MappedSize)
         return nullptr;
@@ -162,7 +162,7 @@ unsigned char StreamingSound::MapFileView()
     const unsigned long map =
         (unsigned long)fs->CreateMapping(m_FileHandle, 0, 2, 0, 0, 0);
     m_MapHandle = map;
-    if (map == 0xFFFFFFFF)
+    if (map == NO_FILE_HANDLE)
         return 0;
     const unsigned long view = (unsigned long)fs->MapFileView(map, 4, 0, 0, 0);
     m_MappedView = reinterpret_cast<unsigned char*>(view);
@@ -756,15 +756,15 @@ void StreamingSound::ReleaseResources()
     if (m_FileSystem != nullptr)
     {
         IFileSystem* fs = static_cast<IFileSystem*>(m_FileSystem);
-        if (m_MapHandle != 0xFFFFFFFF)
+        if (m_MapHandle != NO_FILE_HANDLE)
         {
             fs->CloseFile(m_MapHandle);
-            m_MapHandle = 0xFFFFFFFF;
+            m_MapHandle = NO_FILE_HANDLE;
         }
-        if (m_FileHandle != 0xFFFFFFFF)
+        if (m_FileHandle != NO_FILE_HANDLE)
         {
             fs->CloseFile(m_FileHandle);
-            m_FileHandle = 0xFFFFFFFF;
+            m_FileHandle = NO_FILE_HANDLE;
         }
         m_FileSystem->Release();
         m_FileSystem = nullptr;

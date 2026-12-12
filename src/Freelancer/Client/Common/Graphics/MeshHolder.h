@@ -48,9 +48,9 @@ public:
     bool Load(char const* path, char const* auxPath);
 
     // A non-null path resolves its material-cache entry into m_MaterialEntry
-    // (ResolveMaterialEntry(path, true, -1)), a non-null auxPath into m_AuxMaterialEntry. What
-    // was there before is not released. Caller: EngineCharacterCache::FindOrCreate (the
-    // accessory material).
+    // (ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT)), a non-null auxPath into
+    // m_AuxMaterialEntry. What was there before is not released. Caller:
+    // EngineCharacterCache::FindOrCreate (the accessory material).
     void SetMaterials(char const* path, char const* auxPath);
 
     // A bound instance is destroyed and BOTH material-cache slots released; then
