@@ -31,7 +31,7 @@ Only these two story missions write a section of their own ([StoryMissions.cpp:1
 
 ## `[mPlayer]`
 
-Content player state ([ContentPlayerState.cpp:275](../../src/Game/Content/Core/ContentPlayerState.cpp#L275) writes, [ContentPlayerStateLoad.cpp:288](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L288) reads).
+Content player state ([ContentPlayerState.cpp:273](../../src/Game/Content/Core/ContentPlayerState.cpp#L273) writes, [ContentPlayerStateLoad.cpp:288](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L288) reads).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -63,34 +63,34 @@ The section is only written when at least one lock exists.
 
 ## `[MissionState]` and the script's state
 
-Written by `CMissionScript::SaveMissionState` ([MissionScript.cpp:1635](../../src/Game/Content/Missions/MissionScript.cpp#L1635)) between `[MissionState]` and `[BStoryMissionDone]` ([MissionScript.cpp:1011](../../src/Game/Content/Missions/MissionScript.cpp#L1011)); read by `LoadMissionState` ([MissionScript.cpp:1686](../../src/Game/Content/Missions/MissionScript.cpp#L1686)). The loader stops at the `[BStoryMissionDone]` header. All keys are in the one `[MissionState]` section.
+Written by `CMissionScript::SaveMissionState` ([MissionScript.cpp:1630](../../src/Game/Content/Missions/MissionScript.cpp#L1630)) between `[MissionState]` and `[BStoryMissionDone]` ([MissionScript.cpp:1006](../../src/Game/Content/Missions/MissionScript.cpp#L1006)); read by `LoadMissionState` ([MissionScript.cpp:1681](../../src/Game/Content/Missions/MissionScript.cpp#L1681)). The loader stops at the `[BStoryMissionDone]` header. All keys are in the one `[MissionState]` section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Whether the player has this mission as his live mission; `true` on load re-joins the mission as a group and notifies the story. | [L1734](../../src/Game/Content/Missions/MissionScript.cpp#L1734) |
-| `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1748](../../src/Game/Content/Missions/MissionScript.cpp#L1748) |
-| `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1754](../../src/Game/Content/Missions/MissionScript.cpp#L1754) |
-| `scan_clamp` | 0 | bool | - | Scan clamp. | [L1759](../../src/Game/Content/Missions/MissionScript.cpp#L1759) |
-| `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1764](../../src/Game/Content/Missions/MissionScript.cpp#L1764) |
-| `random_pop` | 0 | bool | - | Random population enabled. | [L1769](../../src/Game/Content/Missions/MissionScript.cpp#L1769) |
-| `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). | [L1774](../../src/Game/Content/Missions/MissionScript.cpp#L1774) |
-| `msn_offer` | 0: string id | int | - | Mission offer text id; applied only when non-zero. | [L1781](../../src/Game/Content/Missions/MissionScript.cpp#L1781) |
-| `msn_title` | 0: string id | int | - | Mission title text id; applied only when non-zero. | [L1786](../../src/Game/Content/Missions/MissionScript.cpp#L1786) |
-| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: label, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. | [L1791](../../src/Game/Content/Missions/MissionScript.cpp#L1791) |
-| `rtc` | 0: script path, 1: repeatable | str (127), bool | - | An RTC script that was running; on load the first `rtc` line releases the scripts started by the mission constructor, then each line is queued as a not-yet-started script with its repeatable flag. One line is written per unfinished script. | [L1700](../../src/Game/Content/Missions/MissionScript.cpp#L1700) |
-| `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1712](../../src/Game/Content/Missions/MissionScript.cpp#L1712) |
-| `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1727](../../src/Game/Content/Missions/MissionScript.cpp#L1727) |
-| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1671](../../src/Game/Content/Missions/MissionScript.cpp#L1671) |
+| `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Whether the player has this mission as his live mission; `true` on load re-joins the mission as a group and notifies the story. | [L1727](../../src/Game/Content/Missions/MissionScript.cpp#L1727) |
+| `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1741](../../src/Game/Content/Missions/MissionScript.cpp#L1741) |
+| `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1747](../../src/Game/Content/Missions/MissionScript.cpp#L1747) |
+| `scan_clamp` | 0 | bool | - | Scan clamp. | [L1752](../../src/Game/Content/Missions/MissionScript.cpp#L1752) |
+| `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1757](../../src/Game/Content/Missions/MissionScript.cpp#L1757) |
+| `random_pop` | 0 | bool | - | Random population enabled. | [L1762](../../src/Game/Content/Missions/MissionScript.cpp#L1762) |
+| `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). | [L1767](../../src/Game/Content/Missions/MissionScript.cpp#L1767) |
+| `msn_offer` | 0: string id | int | - | Mission offer text id; applied only when non-zero. | [L1774](../../src/Game/Content/Missions/MissionScript.cpp#L1774) |
+| `msn_title` | 0: string id | int | - | Mission title text id; applied only when non-zero. | [L1779](../../src/Game/Content/Missions/MissionScript.cpp#L1779) |
+| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: label, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. | [L1784](../../src/Game/Content/Missions/MissionScript.cpp#L1784) |
+| `rtc` | 0: script path, 1: repeatable | str (127), bool | - | An RTC script that was running; on load the first `rtc` line releases the scripts started by the mission constructor, then each line is queued as a not-yet-started script with its repeatable flag. One line is written per unfinished script. | [L1695](../../src/Game/Content/Missions/MissionScript.cpp#L1695) |
+| `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1707](../../src/Game/Content/Missions/MissionScript.cpp#L1707) |
+| `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1720](../../src/Game/Content/Missions/MissionScript.cpp#L1720) |
+| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1666](../../src/Game/Content/Missions/MissionScript.cpp#L1666) |
 
 The `[MissionState]` loader also collects the `[NNObjective]` sections that follow it (only after a `[MissionState]` header was seen), clearing the objective list first; their grammar is the same as in mission scripts ([missions.md](missions.md#nnobjective)) with numeric `nickname`/`state`.
 
 ### `[TriggerSave]`
 
-One section per active trigger, or a single section when `Act_Save` is pending. Written at [MissionScript.cpp:1654](../../src/Game/Content/Missions/MissionScript.cpp#L1654) and [L1677](../../src/Game/Content/Missions/MissionScript.cpp#L1677); read at [L1806](../../src/Game/Content/Missions/MissionScript.cpp#L1806).
+One section per active trigger, or a single section when `Act_Save` is pending. Written at [MissionScript.cpp:1649](../../src/Game/Content/Missions/MissionScript.cpp#L1649) and [L1672](../../src/Game/Content/Missions/MissionScript.cpp#L1672); read at [L1799](../../src/Game/Content/Missions/MissionScript.cpp#L1799).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The trigger that was active. The first `trigger` line of the file discards the script's initial active-trigger set; each one is then activated after the load. Following lines (in the same section) are handed to that trigger's condition `Load` function. | [L1810](../../src/Game/Content/Missions/MissionScript.cpp#L1810) |
+| `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The trigger that was active. The first `trigger` line of the file discards the script's initial active-trigger set; each one is then activated after the load. Following lines (in the same section) are handed to that trigger's condition `Load` function. | [L1803](../../src/Game/Content/Missions/MissionScript.cpp#L1803) |
 | *condition state* | see [missions-conditions.md](missions-conditions.md) | | | One line written by the active condition: `Cnd_Timer = <elapsed>`, `Cnd_Destroyed = <count>`, `Cnd_DistShip = <timer>, <distance>`, `Cnd_DistVec = ...`, `Cnd_DistVecLbl = <timer>`, `Cnd_LootAcquired = <count>`, `Cnd_ProjHit = <count>`, `Cnd_ProjHitShipToLbl = <count>`, `Cnd_TetherBroke = <a>, <b>`, `Cnd_NPCSystemEnter = <label>,<id>, ...`, `Cnd_NPCSystemExit = ...`. Conditions not listed write nothing. | |
 
 The `trigger` value is read three times with `get_value_int(0)` (each read parses the same string); a numeric id above `INT_MAX` is therefore read through the MSVCRT-compatible `atoi`.

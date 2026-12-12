@@ -80,7 +80,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L862) |
+| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L857) |
 | `strid_name` | int | 0 | `[0]`. | same |
 | `file` | path | none | Base file, **relative to the data path** (read later by `BaseData::ReadFromINI`, section 3). | same |
 | `system` | id | 0 | Whole value, hashed: system the base belongs to. | same |
@@ -127,7 +127,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L727) |
+| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L724) |
 | `base` | nickname | none | Whole value; looked up in the base table. Unknown base logs "get_base failed". | same |
 | `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the object record itself as the base's space object. | same |
 | `archetype` | id | 0 | `[0]`; used to classify the object as jump gate / jump hole / airlock (from the solar archetype's object type) when `goto` is present. | same |
@@ -139,7 +139,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | none | `CreateID` of the whole value. | [SolarReps.cpp](../../src/Game/Common/Reputation/SolarReps.cpp#L76) |
+| `nickname` | id | none | `CreateID` of the whole value. | [SolarReps.cpp](../../src/Game/Common/Reputation/SolarReps.cpp#L74) |
 | `ids_name` | int | 0 | `[0]`. | same |
 | `infocard_ids`, `ids_info` | int | 0 | Either spelling, `[0]`. | same |
 | `group` | string | empty | Whole value, truncated to 15 characters (`TString<16>`): reputation group name. | same |
@@ -220,7 +220,7 @@ Header dispatch:
 
 | Header | Handling | Source |
 |---|---|---|
-| `Room`, `Room_Info` | room information block (5.1) | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L395) |
+| `Room`, `Room_Info` | room information block (5.1) | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L393) |
 | `Room_Sound`, `Sound` | sound block (5.3) | same |
 | `Camera` | camera block (5.2) | same |
 | `CharacterPlacement` | start-script binding (5.4) | same |
@@ -236,28 +236,28 @@ Defaults come from `RoomData::Clear()`: both loop flags true, ambient colour (1,
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L793) |
+| `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L770) |
 | `animation` | string | none | Repeatable. Appends a looping animation name. At most 32 are stored; a 33rd is not bounds-checked in retail. | same |
 | `animation_oneshot` | string | none | Repeatable. As `animation`, played once. | same |
 | `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` priority name (hashed; passed through `RtcSlider::ValidateSetting`, which accepts everything). | same |
 | `cutoff_shadow_z` | float | off | `[0]`; presence turns the cut-off on. | same |
 | `extra_shadow_height_offset` | float | 0.0 | `[0]`. | same |
-| `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L908) |
-| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L798) |
+| `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L885) |
+| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L775) |
 | `news_material` | any | n/a | Obsolete: logged as an **error**. | same |
 
 ### 5.2 `[Camera]`
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L989) |
+| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L966) |
 | `index`, `near_plane`, `far_plane` | any | n/a | Obsolete: warning only. | same |
 
 ### 5.3 `[Room_Sound]` / `[Sound]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `music` | id[, word] | none | `[0]` music id (hashed). `[1]`, if present and equal to `oneshot` (case-insensitive), turns looping off; any other `[1]` leaves looping on. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1013) |
+| `music` | id[, word] | none | `[0]` music id (hashed). `[1]`, if present and equal to `oneshot` (case-insensitive), turns looping off; any other `[1]` leaves looping on. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L990) |
 | `ambient` | id[, word] | none | As `music`, for the ambient sound. | same |
 
 ### 5.4 `[CharacterPlacement]`
@@ -266,7 +266,7 @@ Does not create a placement; it gives an existing setpoint-derived placement its
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1046) |
+| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1023) |
 | `start_script` | string | none | Script name stored on the placement (replaces an earlier one). | same |
 | `zoom_in`, `zoom_out` | any | n/a | Obsolete: logged as errors. | same |
 
@@ -278,7 +278,7 @@ Every block appends one placement (even an empty one).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1103), [L1141](../../src/Game/Common/Bases/RoomData.cpp#L1141) |
+| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1079), [L1117](../../src/Game/Common/Bases/RoomData.cpp#L1117) |
 | `landing_script` | string | none | Player-ship only. | same |
 | `launching_script` | string | none | Player-ship only. | same |
 
@@ -288,7 +288,7 @@ Every block appends one hotspot (button), even an empty one.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1179) |
+| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1155) |
 | `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. An unknown word stores -1 without any message. | same |
 | `room_switch` | string | none | Room to switch to. | same |
 | `virtual_room` | string | none | Virtual room name. | same |
@@ -429,7 +429,7 @@ Any other header or key is ignored.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L138) |
+| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L137) |
 
 ---
 
@@ -444,7 +444,7 @@ Any other header or key is ignored.
 
 | Position | Expected key | Type | Default | Meaning | Source |
 |---|---|---|---|---|---|
-| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeID`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L136) |
+| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeID`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L135) |
 | 2 | `ids_name` | int | n/a | `[0]` truncated from float. | same |
 | 3 | `ids_info` | int | 0 | `[0]`. | same |
 | 4 | `ids_short_name` | int | 0 | `[0]`. | same |
@@ -453,7 +453,7 @@ Remaining lines of the block (for example `rep`) are ignored by `Startup`. The `
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `rep` | float, nickname | none | Repeatable `rep = value, other_group`: the group's feeling toward `other_group` (`MakeID`). A pair already present keeps its first value. A `[Group]` block with no `rep` line logs "save game has corrupted reputation data"; a group name that matches no loaded group skips its lines. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L241) |
+| `rep` | float, nickname | none | Repeatable `rep = value, other_group`: the group's feeling toward `other_group` (`MakeID`). A pair already present keeps its first value. A `[Group]` block with no `rep` line logs "save game has corrupted reputation data"; a group name that matches no loaded group skips its lines. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L240) |
 
 The saver writes the same block shape (`nickname`, then one `rep = <value>, <group>` per relation) through the save-game writer.
 
@@ -465,7 +465,7 @@ Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is 
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `[fuse] name` | id | 0 | Whole value, hashed (the fuse nickname). | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L262) |
+| `[fuse] name` | id | 0 | Whole value, hashed (the fuse nickname). | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L260) |
 | `[fuse] lifetime` | float | -1.0 | `[0]`, seconds; -1 means unlimited. | same |
 | `[fuse] death_fuse` | bool | false | `[0]`; text accepts exactly `true`/`1`/`false`/`0`, anything else logs an error. | same |
 | action `at_t` | float[, float] | -1.0 / -1.0 | `[0]` trigger time (seconds from ignition); an optional `[1]` turns it into a random range `[at_t, at_t_end]`, picked once with `rand()`. Consumed by every action subclass through `CFuseAction::ReadFuseActionValue`. | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L183) |
@@ -478,7 +478,7 @@ Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is 
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | none | Whole value; creates (or reuses) the weapon-type entry and makes it current. | [WeaponModDB.cpp](../../src/Game/Common/Archetypes/WeaponModDB.cpp#L62) |
+| `nickname` | id | none | Whole value; creates (or reuses) the weapon-type entry and makes it current. | [WeaponModDB.cpp](../../src/Game/Common/Archetypes/WeaponModDB.cpp#L59) |
 | `shield_mod` | id, float | n/a | Repeatable `shield_mod = shield_type, multiplier`. Ignored while no `nickname` has been seen in the block. The first value per shield type wins. A pair that is absent at query time yields a multiplier of 1.0. | same |
 
 Example (synthetic): `shield_mod = shield_type_a, 0.75`.
@@ -515,7 +515,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L777)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L778)).
 
 ---
 

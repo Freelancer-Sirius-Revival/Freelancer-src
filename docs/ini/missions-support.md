@@ -38,10 +38,10 @@ One section per character role.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L162](../../src/Game/Content/Bases/RTCScripts.cpp#L162) |
-| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L174](../../src/Game/Content/Bases/RTCScripts.cpp#L174) |
-| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L180](../../src/Game/Content/Bases/RTCScripts.cpp#L180) |
-| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L188](../../src/Game/Content/Bases/RTCScripts.cpp#L188) |
+| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L160](../../src/Game/Content/Bases/RTCScripts.cpp#L160) |
+| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L172](../../src/Game/Content/Bases/RTCScripts.cpp#L172) |
+| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L178](../../src/Game/Content/Bases/RTCScripts.cpp#L178) |
+| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L186](../../src/Game/Content/Bases/RTCScripts.cpp#L186) |
 
 ## `specific_npc.ini`
 

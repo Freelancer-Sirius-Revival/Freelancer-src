@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L304), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L51), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L366), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L46), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L476), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L662).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L51), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L366), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L46), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L475), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L662).
 
 ---
 
@@ -91,7 +91,7 @@ Read by `CSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 |---|---|---|---|---|
 | `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [SystemContainer.cpp](../../src/Engine/System/SystemContainer.cpp#L283) |
 
-The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L883)).
+The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L885)).
 
 Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the decomp's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
@@ -99,11 +99,11 @@ Component names used in the files shipped with the game and in `bin/DACOM.INI` (
 
 ## 6. `[Engine]`
 
-Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L668)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L632)).
+Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L664)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L628)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L703) |
+| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L699) |
 
 If `[Engine]` is missing the engine silently loads no sub-components. If the profile parser cannot be acquired, loading fails.
 
@@ -187,11 +187,11 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1433)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1435)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1545) |
+| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1547) |
 | `clear` | bare line | n/a | A line starting with `cle` (the code compares only the first three characters, case-insensitive) empties the whole catalogue, including the built-in classes. | same |
 
 ---
@@ -239,19 +239,19 @@ None of the numeric ranges are validated.
 
 ## 10. `[Alchemy]` (particle effects)
 
-Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L544)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
+Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L543)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L550) |
-| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L552) |
-| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L557) |
-| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L559) |
-| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L561) |
-| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L563) |
-| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L565) |
-| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L567) |
-| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L569) |
+| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L549) |
+| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L551) |
+| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L556) |
+| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L558) |
+| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L560) |
+| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L562) |
+| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L564) |
+| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L566) |
+| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L568) |
 
 Retail comments mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; they are only commented-out hints and are not read.
 

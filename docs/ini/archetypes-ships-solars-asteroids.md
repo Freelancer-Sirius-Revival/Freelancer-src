@@ -14,7 +14,7 @@ Applied after the `Root` keys ([ArchetypeShips.cpp:649](../../src/Game/Common/Ar
 |---|---|---|---|---|
 | `docking_camera` | bool | true | Camera behaviour while docking. | [L654](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L654) |
 | `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). | [L660](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L660) |
-| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp:874](../../src/Game/Server/Space/SrvEqObj.cpp#L874), [:1296](../../src/Game/Server/Space/SrvEqObjDamage.cpp#L1296)); so `[2]` is the hit-point threshold and `[1]` the start time. The client reader names the two floats the other way round ([ClientEquipFX.cpp:2993](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp#L2993)); the two decomp modules disagree and this was not settled against the retail binary here. Fuse files: see [server.md](server.md#fuse-files). | [L682](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L682) |
+| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp:872](../../src/Game/Server/Space/SrvEqObj.cpp#L872), [:1288](../../src/Game/Server/Space/SrvEqObjDamage.cpp#L1288)); so `[2]` is the hit-point threshold and `[1]` the start time. The client reader names the two floats the other way round ([ClientEquipFX.cpp:2975](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp#L2975)); the two decomp modules disagree and this was not settled against the retail binary here. Fuse files: see [server.md](server.md#fuse-files). | [L682](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L682) |
 | `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Each line receives the next link id, counting up from 0xfff0. Parameters from `[2]` on are collected until the first empty one. | [L693](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L693) |
 | `nomad` | bool | false | Ship is a Nomad (used by AI/visual code). | [L716](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L716) |
 
@@ -121,47 +121,47 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
-Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:656](../../src/Game/Common/Objects/Solar.cpp#L656)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
+Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:649](../../src/Game/Common/Objects/Solar.cpp#L649)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `archetype` | solar nickname | none (object not created) | `[Solar]` archetype. Unknown name logs "Archetype \"%s\" not found while reading Solar object" and **stops reading the section**; the solar is not created. | [L671](../../src/Game/Common/Objects/Solar.cpp#L671) |
-| `nickname` | id (whole value) | none | Object nickname and object id. Missing nickname: error "Solar with Archetype(%s) missing nickname" and the object is not created. | [L691](../../src/Game/Common/Objects/Solar.cpp#L691) |
-| `pos` | float x3 | 0, 0, 0 | World position. | [L697](../../src/Game/Common/Objects/Solar.cpp#L697) |
-| `rotate` | float x3, degrees | identity | Euler angles (`EulerMatrix`, degrees). | [L703](../../src/Game/Common/Objects/Solar.cpp#L703) |
-| `spin` | float x3 | 0, 0, 0 | Angular velocity. | [L711](../../src/Game/Common/Objects/Solar.cpp#L711) |
-| `visit` | int (cast to 8 bits) | 0 | Visit flags of the object. | [L717](../../src/Game/Common/Objects/Solar.cpp#L717) |
-| `parent` | id (whole value) | 0 | Nickname of the parent object. | [L721](../../src/Game/Common/Objects/Solar.cpp#L721) |
-| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L725](../../src/Game/Common/Objects/Solar.cpp#L725) |
-| `base` | base nickname (whole value) | none | Base this object leads to; unknown base logs "Could not find base %s for solar object." | [L736](../../src/Game/Common/Objects/Solar.cpp#L736) |
-| `dock_with` | base nickname (whole value) | none | Base the object docks with; unknown base logs an error. | [L747](../../src/Game/Common/Objects/Solar.cpp#L747) |
-| `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L758](../../src/Game/Common/Objects/Solar.cpp#L758) |
-| `atmosphere_range` | float | 0.0 | Atmosphere radius; if smaller than the archetype's `solar_radius` an error is logged. | [L762](../../src/Game/Common/Objects/Solar.cpp#L762) |
-| `anim` | cstr (whole value) | none | Continuously played animation; repeated keys append. | [L767](../../src/Game/Common/Objects/Solar.cpp#L767) |
-| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade-lane rings. | [L772](../../src/Game/Common/Objects/Solar.cpp#L772), [L776](../../src/Game/Common/Objects/Solar.cpp#L776) |
-| `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L780](../../src/Game/Common/Objects/Solar.cpp#L780) |
-| `destructible` | bool | the archetype's | Overrides the archetype flag. | [L784](../../src/Game/Common/Objects/Solar.cpp#L784) |
-| `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is skipped without a log line (the original faults there), and accessories after the eighth are ignored. | [L789](../../src/Game/Common/Objects/Solar.cpp#L789) |
-| `voice` | id (whole value) | 0 | Voice id. | [L844](../../src/Game/Common/Objects/Solar.cpp#L844) |
-| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L848](../../src/Game/Common/Objects/Solar.cpp#L848) |
+| `archetype` | solar nickname | none (object not created) | `[Solar]` archetype. Unknown name logs "Archetype \"%s\" not found while reading Solar object" and **stops reading the section**; the solar is not created. | [L664](../../src/Game/Common/Objects/Solar.cpp#L664) |
+| `nickname` | id (whole value) | none | Object nickname and object id. Missing nickname: error "Solar with Archetype(%s) missing nickname" and the object is not created. | [L684](../../src/Game/Common/Objects/Solar.cpp#L684) |
+| `pos` | float x3 | 0, 0, 0 | World position. | [L690](../../src/Game/Common/Objects/Solar.cpp#L690) |
+| `rotate` | float x3, degrees | identity | Euler angles (`EulerMatrix`, degrees). | [L696](../../src/Game/Common/Objects/Solar.cpp#L696) |
+| `spin` | float x3 | 0, 0, 0 | Angular velocity. | [L704](../../src/Game/Common/Objects/Solar.cpp#L704) |
+| `visit` | int (cast to 8 bits) | 0 | Visit flags of the object. | [L710](../../src/Game/Common/Objects/Solar.cpp#L710) |
+| `parent` | id (whole value) | 0 | Nickname of the parent object. | [L714](../../src/Game/Common/Objects/Solar.cpp#L714) |
+| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L718](../../src/Game/Common/Objects/Solar.cpp#L718) |
+| `base` | base nickname (whole value) | none | Base this object leads to; unknown base logs "Could not find base %s for solar object." | [L729](../../src/Game/Common/Objects/Solar.cpp#L729) |
+| `dock_with` | base nickname (whole value) | none | Base the object docks with; unknown base logs an error. | [L740](../../src/Game/Common/Objects/Solar.cpp#L740) |
+| `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L751](../../src/Game/Common/Objects/Solar.cpp#L751) |
+| `atmosphere_range` | float | 0.0 | Atmosphere radius; if smaller than the archetype's `solar_radius` an error is logged. | [L755](../../src/Game/Common/Objects/Solar.cpp#L755) |
+| `anim` | cstr (whole value) | none | Continuously played animation; repeated keys append. | [L760](../../src/Game/Common/Objects/Solar.cpp#L760) |
+| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade-lane rings. | [L765](../../src/Game/Common/Objects/Solar.cpp#L765), [L769](../../src/Game/Common/Objects/Solar.cpp#L769) |
+| `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L773](../../src/Game/Common/Objects/Solar.cpp#L773) |
+| `destructible` | bool | the archetype's | Overrides the archetype flag. | [L777](../../src/Game/Common/Objects/Solar.cpp#L777) |
+| `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is skipped without a log line (the original faults there), and accessories after the eighth are ignored. | [L782](../../src/Game/Common/Objects/Solar.cpp#L782) |
+| `voice` | id (whole value) | 0 | Voice id. | [L837](../../src/Game/Common/Objects/Solar.cpp#L837) |
+| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L841](../../src/Game/Common/Objects/Solar.cpp#L841) |
 
 After the loop the object is rejected (error logged) when the archetype is missing, the nickname is empty, or the reputation entry for the nickname does not exist (see next section).
 
 ### Object reputation pass (`LoadObjectVibesFromSystemINI`)
 
-Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:130](../../src/Game/Common/Reputation/SolarReps.cpp#L130), called from [Universe.cpp:816](../../src/Game/Common/Universe/Universe.cpp#L816)). A section stops being read as soon as name, nickname and group are all known.
+Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:127](../../src/Game/Common/Reputation/SolarReps.cpp#L127), called from [Universe.cpp:813](../../src/Game/Common/Universe/Universe.cpp#L813)). A section stops being read as soon as name, nickname and group are all known.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L76](../../src/Game/Common/Reputation/SolarReps.cpp#L76) |
-| `ids_name` | int | 0 | Display-name string id. | [L80](../../src/Game/Common/Reputation/SolarReps.cpp#L80) |
-| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L84](../../src/Game/Common/Reputation/SolarReps.cpp#L84) |
-| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L88](../../src/Game/Common/Reputation/SolarReps.cpp#L88) |
-| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L106](../../src/Game/Common/Reputation/SolarReps.cpp#L106) |
+| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L74](../../src/Game/Common/Reputation/SolarReps.cpp#L74) |
+| `ids_name` | int | 0 | Display-name string id. | [L78](../../src/Game/Common/Reputation/SolarReps.cpp#L78) |
+| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L82](../../src/Game/Common/Reputation/SolarReps.cpp#L82) |
+| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L86](../../src/Game/Common/Reputation/SolarReps.cpp#L86) |
+| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L104](../../src/Game/Common/Reputation/SolarReps.cpp#L104) |
 
 ## Asteroid field files (`AsteroidField::Load`)
 
-A field file is named by the `file` key of an `[Asteroids]` section in the system file, together with a `zone` key naming the zone it fills. The Common loader `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) is run by the server on the whole file ([server.md](server.md#asteroid-fields-on-the-server)) and by the client; the other sections of the file (`[Band]`, `[AsteroidBillboards]`, `[DynamicAsteroids]`, `[TexturePanels]`, `[properties]`) are client/visual and are documented in [world-data.md](world-data.md). Unrecognised sections are skipped.
+A field file is named by the `file` key of an `[Asteroids]` section in the system file, together with a `zone` key naming the zone it fills. The Common loader `AsteroidField::Load` ([AsteroidField.cpp:102](../../src/Game/Common/Objects/AsteroidField.cpp#L102)) is run by the server on the whole file ([server.md](server.md#asteroid-fields-on-the-server)) and by the client; the other sections of the file (`[Band]`, `[AsteroidBillboards]`, `[DynamicAsteroids]`, `[TexturePanels]`, `[properties]`) are client/visual and are documented in [world-data.md](world-data.md). Unrecognised sections are skipped.
 
 ### `[Cube]`
 
@@ -169,8 +169,8 @@ The solid asteroids that fill every grid cube of the field. Constructor presets 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `xaxis_rotation`, `yaxis_rotation`, `zaxis_rotation` | four floats, degrees (`[0]..[3]`) | 0, 90, 180, 270 | The four rotation angles a cube may be snapped to about that axis. All four are read (missing ones read as 0). | [L123](../../src/Game/Common/Objects/AsteroidField.cpp#L123), [L128](../../src/Game/Common/Objects/AsteroidField.cpp#L128), [L133](../../src/Game/Common/Objects/AsteroidField.cpp#L133) |
-| `asteroid` | `[0]` asteroid nickname, `[1]` x, `[2]` y, `[3]` z, `[4]` angle X, `[5]` angle Y, `[6]` angle Z, optional `[7]` flag | none | One rock placed in every cube; repeated keys add rocks. `[0]` must be a loaded `[Asteroid]` archetype; a line naming no archetype logs "[Cube] asteroid <name> names no asteroid archetype; the line is ignored" and is left out (the original faults). `[1]`-`[3]` are fractions of half the cube size and are clamped to [-1, 1]. `[4]`-`[6]` are rotation angles in degrees; if any of the three is missing the error "invalid rotation specified for an asteroid" is logged and all three are 0. `[7]` is compared exactly (case-sensitive): `mine` makes the rock a mine, `instant_kill` makes it kill on contact; any other text means neither. | [L138](../../src/Game/Common/Objects/AsteroidField.cpp#L138) |
+| `xaxis_rotation`, `yaxis_rotation`, `zaxis_rotation` | four floats, degrees (`[0]..[3]`) | 0, 90, 180, 270 | The four rotation angles a cube may be snapped to about that axis. All four are read (missing ones read as 0). | [L118](../../src/Game/Common/Objects/AsteroidField.cpp#L118), [L124](../../src/Game/Common/Objects/AsteroidField.cpp#L124), [L130](../../src/Game/Common/Objects/AsteroidField.cpp#L130) |
+| `asteroid` | `[0]` asteroid nickname, `[1]` x, `[2]` y, `[3]` z, `[4]` angle X, `[5]` angle Y, `[6]` angle Z, optional `[7]` flag | none | One rock placed in every cube; repeated keys add rocks. `[0]` must be a loaded `[Asteroid]` archetype; a line naming no archetype logs "[Cube] asteroid <name> names no asteroid archetype; the line is ignored" and is left out (the original faults). `[1]`-`[3]` are fractions of half the cube size and are clamped to [-1, 1]. `[4]`-`[6]` are rotation angles in degrees; if any of the three is missing the error "invalid rotation specified for an asteroid" is logged and all three are 0. `[7]` is compared exactly (case-sensitive): `mine` makes the rock a mine, `instant_kill` makes it kill on contact; any other text means neither. | [L136](../../src/Game/Common/Objects/AsteroidField.cpp#L136) |
 
 ### `[Exclusion Zones]`
 
@@ -178,11 +178,11 @@ Keys apply to the **most recent** `exclusion` line of the section; `exclude_bill
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `exclusion` | zone nickname (`str[0]`) | none | A zone of the same system that carves a hole in the field. A missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". | [L277](../../src/Game/Common/Objects/AsteroidField.cpp#L277) |
-| `exclude_billboards` | int (truncated float) | not set | A value greater than 0 excludes billboards in the zone. | [L296](../../src/Game/Common/Objects/AsteroidField.cpp#L296) |
-| `billboard_count` | int (truncated float) | not set | If greater than 0, billboard count inside the zone. | [L308](../../src/Game/Common/Objects/AsteroidField.cpp#L308) |
-| `exclude_dynamic_asteroids` | int (truncated float) | not set | If greater than 0 **and** the zone is a sphere or ellipsoid, dynamic asteroids are excluded in the zone. | [L319](../../src/Game/Common/Objects/AsteroidField.cpp#L319) |
-| `empty_cube_frequency` | float | not set | Share of empty cubes inside the zone; negative values are ignored. | [L335](../../src/Game/Common/Objects/AsteroidField.cpp#L335) |
+| `exclusion` | zone nickname (`str[0]`) | none | A zone of the same system that carves a hole in the field. A missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". | [L272](../../src/Game/Common/Objects/AsteroidField.cpp#L272) |
+| `exclude_billboards` | int (truncated float) | not set | A value greater than 0 excludes billboards in the zone. | [L291](../../src/Game/Common/Objects/AsteroidField.cpp#L291) |
+| `billboard_count` | int (truncated float) | not set | If greater than 0, billboard count inside the zone. | [L303](../../src/Game/Common/Objects/AsteroidField.cpp#L303) |
+| `exclude_dynamic_asteroids` | int (truncated float) | not set | If greater than 0 **and** the zone is a sphere or ellipsoid, dynamic asteroids are excluded in the zone. | [L314](../../src/Game/Common/Objects/AsteroidField.cpp#L314) |
+| `empty_cube_frequency` | float | not set | Share of empty cubes inside the zone; negative values are ignored. | [L330](../../src/Game/Common/Objects/AsteroidField.cpp#L330) |
 
 ### `[LootableZone]`
 
@@ -190,8 +190,8 @@ Dynamic-loot description attached to a zone. Defaults of a fresh entry: loot cou
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `dynamic_loot_container` | id (`str[0]`) | 0 | Loot crate archetype. | [L377](../../src/Game/Common/Objects/AsteroidField.cpp#L377) |
-| `dynamic_loot_commodity` | id (`str[0]`) | 0 | Commodity archetype. | [L382](../../src/Game/Common/Objects/AsteroidField.cpp#L382) |
-| `zone` | zone nickname (`str[0]`) | field's own zone | Zone the entry belongs to; a later `zone` line replaces an earlier one (an unknown name gives none). | [L387](../../src/Game/Common/Objects/AsteroidField.cpp#L387) |
-| `dynamic_loot_count` | int `[0]` min, int `[1]` max | 1, 1 | Both raised to at least 1; if max < min then min is set to max. | [L392](../../src/Game/Common/Objects/AsteroidField.cpp#L392) |
-| `dynamic_loot_difficulty` | int | 1 | Clamped to 1..100. | [L405](../../src/Game/Common/Objects/AsteroidField.cpp#L405) |
+| `dynamic_loot_container` | id (`str[0]`) | 0 | Loot crate archetype. | [L371](../../src/Game/Common/Objects/AsteroidField.cpp#L371) |
+| `dynamic_loot_commodity` | id (`str[0]`) | 0 | Commodity archetype. | [L376](../../src/Game/Common/Objects/AsteroidField.cpp#L376) |
+| `zone` | zone nickname (`str[0]`) | field's own zone | Zone the entry belongs to; a later `zone` line replaces an earlier one (an unknown name gives none). | [L381](../../src/Game/Common/Objects/AsteroidField.cpp#L381) |
+| `dynamic_loot_count` | int `[0]` min, int `[1]` max | 1, 1 | Both raised to at least 1; if max < min then min is set to max. | [L386](../../src/Game/Common/Objects/AsteroidField.cpp#L386) |
+| `dynamic_loot_difficulty` | int | 1 | Clamped to 1..100. | [L399](../../src/Game/Common/Objects/AsteroidField.cpp#L399) |

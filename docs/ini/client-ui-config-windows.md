@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`CWinControl::LoadINI`)
 
-Source: [WinControl.cpp:309](../../src/Freelancer/Client/Interface/WinControl.cpp#L309). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [NavBar.cpp:358](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L358)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+Source: [WinControl.cpp:307](../../src/Freelancer/Client/Interface/WinControl.cpp#L307). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [NavBar.cpp:358](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L358)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
 
 Layout of a definition file:
 
@@ -54,13 +54,13 @@ Only the classes in section 2 read keys from the definition section. All other c
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [WinControl.cpp:319](../../src/Freelancer/Client/Interface/WinControl.cpp#L319) |
-| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [WinControl.cpp:324](../../src/Freelancer/Client/Interface/WinControl.cpp#L324) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [WinControl.cpp:342](../../src/Freelancer/Client/Interface/WinControl.cpp#L342) |
-| `no_z_enable` | flag | off | Draw without depth testing. | [WinControl.cpp:350](../../src/Freelancer/Client/Interface/WinControl.cpp#L350) |
-| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [WinControl.cpp:355](../../src/Freelancer/Client/Interface/WinControl.cpp#L355) |
-| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [WinControl.cpp:360](../../src/Freelancer/Client/Interface/WinControl.cpp#L360) |
-| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [WinControl.cpp:317](../../src/Freelancer/Client/Interface/WinControl.cpp#L317), [WinControl.cpp:340](../../src/Freelancer/Client/Interface/WinControl.cpp#L340) |
+| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [WinControl.cpp:317](../../src/Freelancer/Client/Interface/WinControl.cpp#L317) |
+| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [WinControl.cpp:322](../../src/Freelancer/Client/Interface/WinControl.cpp#L322) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [WinControl.cpp:340](../../src/Freelancer/Client/Interface/WinControl.cpp#L340) |
+| `no_z_enable` | flag | off | Draw without depth testing. | [WinControl.cpp:348](../../src/Freelancer/Client/Interface/WinControl.cpp#L348) |
+| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [WinControl.cpp:353](../../src/Freelancer/Client/Interface/WinControl.cpp#L353) |
+| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [WinControl.cpp:358](../../src/Freelancer/Client/Interface/WinControl.cpp#L358) |
+| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [WinControl.cpp:315](../../src/Freelancer/Client/Interface/WinControl.cpp#L315), [WinControl.cpp:338](../../src/Freelancer/Client/Interface/WinControl.cpp#L338) |
 
 ---
 
@@ -70,45 +70,45 @@ Each class below is created when a section has `class_name = <Class>`; keys afte
 
 ### 2.1 `ButtonControl`, `ToggleButtonControl`, `RichTextButtonControl`
 
-All three use the same parser ([NNButtonControl.cpp:328](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L328)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
+All three use the same parser ([NNButtonControl.cpp:326](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L326)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [NNButtonControl.cpp:339](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L339), [NNButtonControl.cpp:444](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L444) |
-| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [NNButtonControl.cpp:344](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L344) |
-| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [NNButtonControl.cpp:349](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L349) |
-| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [NNButtonControl.cpp:358](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L358), [NNButtonControl.cpp:192](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L192) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [NNButtonControl.cpp:370](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L370) |
-| `hardpoint` | string | none | See above. | [NNButtonControl.cpp:388](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L388) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [NNButtonControl.cpp:403](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L403) |
-| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:411](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L411) |
-| `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:417](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L417) |
-| `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:423](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L423) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L429) |
-| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:434](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L434) |
-| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:439](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L439) |
+| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [NNButtonControl.cpp:337](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L337), [NNButtonControl.cpp:442](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L442) |
+| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [NNButtonControl.cpp:342](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L342) |
+| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [NNButtonControl.cpp:347](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L347) |
+| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [NNButtonControl.cpp:356](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L356), [NNButtonControl.cpp:190](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L190) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [NNButtonControl.cpp:368](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L368) |
+| `hardpoint` | string | none | See above. | [NNButtonControl.cpp:386](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L386) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [NNButtonControl.cpp:401](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L401) |
+| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:409](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L409) |
+| `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:415](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L415) |
+| `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:421](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L421) |
+| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:427](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L427) |
+| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:432](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L432) |
+| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:437](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L437) |
 
 ### 2.2 `StaticControl`
 
-[NNStaticControl.cpp:218](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L218). A (possibly rotating) model with no interaction.
+[NNStaticControl.cpp:215](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L215). A (possibly rotating) model with no interaction.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Model. | [NNStaticControl.cpp:229](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L229) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [NNStaticControl.cpp:234](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L234) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [NNStaticControl.cpp:242](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L242) |
-| `hardpoint` | string | none | See above. | [NNStaticControl.cpp:252](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L252) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNStaticControl.cpp:270](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L270) |
-| `zclear` | flag | off | Clear the depth buffer before drawing. | [NNStaticControl.cpp:275](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L275) |
-| `no_mesh_render` | flag | off | Do not draw the solid model. | [NNStaticControl.cpp:280](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L280) |
-| `no_wire_render` | flag | off | Do not draw the wireframe. | [NNStaticControl.cpp:285](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L285) |
-| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [NNStaticControl.cpp:290](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L290) |
-| `render_to_window` | flag | off | Render the model into the window's own viewport. | [NNStaticControl.cpp:295](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L295) |
-| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [NNStaticControl.cpp:300](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L300) |
-| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [NNStaticControl.cpp:305](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L305) |
-| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [NNStaticControl.cpp:310](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L310) |
-| `enable_rotation` | flag | off | Allow rotation by the user. | [NNStaticControl.cpp:315](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L315) |
-| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [NNStaticControl.cpp:320](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L320) |
+| `mesh` | string | none | Model. | [NNStaticControl.cpp:226](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L226) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [NNStaticControl.cpp:231](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L231) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [NNStaticControl.cpp:239](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L239) |
+| `hardpoint` | string | none | See above. | [NNStaticControl.cpp:249](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L249) |
+| `no_z_enable` | flag | off | Draw without depth test. | [NNStaticControl.cpp:267](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L267) |
+| `zclear` | flag | off | Clear the depth buffer before drawing. | [NNStaticControl.cpp:272](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L272) |
+| `no_mesh_render` | flag | off | Do not draw the solid model. | [NNStaticControl.cpp:277](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L277) |
+| `no_wire_render` | flag | off | Do not draw the wireframe. | [NNStaticControl.cpp:282](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L282) |
+| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [NNStaticControl.cpp:287](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L287) |
+| `render_to_window` | flag | off | Render the model into the window's own viewport. | [NNStaticControl.cpp:292](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L292) |
+| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [NNStaticControl.cpp:297](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L297) |
+| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [NNStaticControl.cpp:302](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L302) |
+| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [NNStaticControl.cpp:307](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L307) |
+| `enable_rotation` | flag | off | Allow rotation by the user. | [NNStaticControl.cpp:312](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L312) |
+| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [NNStaticControl.cpp:317](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L317) |
 
 ### 2.3 `TextControl` and `EditControl`
 
@@ -128,21 +128,21 @@ All three use the same parser ([NNButtonControl.cpp:328](../../src/Freelancer/Cl
 
 ### 2.4 `ScrollControl`
 
-[ScrollControl.cpp:602](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L602). A scroll bar made of four parts (*back*, *next button*, *prev button*, *thumb*). Each part has the same group of keys with a prefix: `back_`, `nextb_`, `prevb_`, `thumb_`.
+[ScrollControl.cpp:585](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L585). A scroll bar made of four parts (*back*, *next button*, *prev button*, *thumb*). Each part has the same group of keys with a prefix: `back_`, `nextb_`, `prevb_`, `thumb_`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `back_mesh`, `nextb_mesh`, `prevb_mesh`, `thumb_mesh` | string | none | Model of the part. | [ScrollControl.cpp:614](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L614) |
-| `back_offset`, `nextb_offset`, `prevb_offset` | vector | `0, 0, 0` | Part position relative to its hardpoint. | [ScrollControl.cpp:618](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L618) |
-| `thumb_offset0`, `thumb_offset1` | vector | `0, 0, 0` | Thumb position at the start and end of the track. | [ScrollControl.cpp:691](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L691) |
-| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Hardpoint name on the parent the control is created for; the part is attached to it. | [ScrollControl.cpp:624](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L624) |
-| `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half-extents of the part's click box. | [ScrollControl.cpp:631](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L631) |
-| `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | Do not draw the part's model. | [ScrollControl.cpp:635](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L635) |
-| `min_range` | number → int | `0` | Lowest value. | [ScrollControl.cpp:723](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L723) |
-| `max_range` | number → int | `0` | Highest value. | [ScrollControl.cpp:727](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L727) |
-| `page_size` | number → int | `1` | Value step for a page click. | [ScrollControl.cpp:731](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L731) |
-| `slider_behavior` | flag | off | Behave as a slider (thumb jumps/drag) instead of a scroll bar. | [ScrollControl.cpp:735](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L735) |
-| `no_z_enable` | flag | off | Draw without depth test. | [ScrollControl.cpp:739](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L739) |
+| `back_mesh`, `nextb_mesh`, `prevb_mesh`, `thumb_mesh` | string | none | Model of the part. | [ScrollControl.cpp:597](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L597) |
+| `back_offset`, `nextb_offset`, `prevb_offset` | vector | `0, 0, 0` | Part position relative to its hardpoint. | [ScrollControl.cpp:601](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L601) |
+| `thumb_offset0`, `thumb_offset1` | vector | `0, 0, 0` | Thumb position at the start and end of the track. | [ScrollControl.cpp:674](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L674) |
+| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Hardpoint name on the parent the control is created for; the part is attached to it. | [ScrollControl.cpp:607](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L607) |
+| `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half-extents of the part's click box. | [ScrollControl.cpp:614](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L614) |
+| `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | Do not draw the part's model. | [ScrollControl.cpp:618](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L618) |
+| `min_range` | number → int | `0` | Lowest value. | [ScrollControl.cpp:706](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L706) |
+| `max_range` | number → int | `0` | Highest value. | [ScrollControl.cpp:710](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L710) |
+| `page_size` | number → int | `1` | Value step for a page click. | [ScrollControl.cpp:714](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L714) |
+| `slider_behavior` | flag | off | Behave as a slider (thumb jumps/drag) instead of a scroll bar. | [ScrollControl.cpp:718](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L718) |
+| `no_z_enable` | flag | off | Draw without depth test. | [ScrollControl.cpp:722](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L722) |
 
 ### 2.5 `CargoBarControl`
 
@@ -162,19 +162,19 @@ All three use the same parser ([NNButtonControl.cpp:328](../../src/Freelancer/Cl
 
 ### 2.6 `ShipViewControl`
 
-[ShipViewControl.cpp:403](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L403). The rotating ship preview. Every key is tested independently (a line may be matched by more than one test, but key names are distinct, so this has no effect).
+[ShipViewControl.cpp:398](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L398). The rotating ship preview. Every key is tested independently (a line may be matched by more than one test, but key names are distinct, so this has no effect).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. | [ShipViewControl.cpp:415](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L415) |
-| `offset` | vector | `0, 0, 0` | View offset. | [ShipViewControl.cpp:422](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L422) |
-| `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ShipViewControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L429) |
-| `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ShipViewControl.cpp:437](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L437) |
-| `hardpoint` | string | none | See above. | [ShipViewControl.cpp:444](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L444) |
-| `show_rect` | flag | off | Draw the frame rectangle. | [ShipViewControl.cpp:462](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L462) |
-| `show_wireframe` | flag | off | Draw the wireframe overlay. | [ShipViewControl.cpp:467](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L467) |
-| `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ShipViewControl.cpp:472](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L472) |
-| `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ShipViewControl.cpp:484](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L484) |
+| `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. | [ShipViewControl.cpp:410](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L410) |
+| `offset` | vector | `0, 0, 0` | View offset. | [ShipViewControl.cpp:417](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L417) |
+| `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ShipViewControl.cpp:424](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L424) |
+| `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ShipViewControl.cpp:432](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L432) |
+| `hardpoint` | string | none | See above. | [ShipViewControl.cpp:439](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L439) |
+| `show_rect` | flag | off | Draw the frame rectangle. | [ShipViewControl.cpp:457](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L457) |
+| `show_wireframe` | flag | off | Draw the wireframe overlay. | [ShipViewControl.cpp:462](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L462) |
+| `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ShipViewControl.cpp:467](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L467) |
+| `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ShipViewControl.cpp:479](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L479) |
 
 The colour convention differs between controls: `CargoBarControl` colours are `0 ... 255`, `ShipViewControl` colours are `0 ... 1`.
 
@@ -212,14 +212,14 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ### 4.3 `[Button]`
 
-[HUDButton.cpp:244](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L244).
+[HUDButton.cpp:240](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L240).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `action` | string | empty | Command triggered by the button. Exact words (case-sensitive): `radio`, `status`, `zoom`, `navmap`, `toggle_manuevers` (sic, spelled as in the code). Any other value logs `unknown HUD_Button action` and the button has no command. | [HUDButton.cpp:256](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L256) |
-| `object` | string | none | Button model. | [HUDButton.cpp:274](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L274) |
-| `object_pos` | vector | `0, 0, -5` | Button position. | [HUDButton.cpp:278](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L278) |
-| `tool_tip_id` | number → int | `0` | Tooltip string-resource id. | [HUDButton.cpp:288](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L288) |
+| `action` | string | empty | Command triggered by the button. Exact words (case-sensitive): `radio`, `status`, `zoom`, `navmap`, `toggle_manuevers` (sic, spelled as in the code). Any other value logs `unknown HUD_Button action` and the button has no command. | [HUDButton.cpp:252](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L252) |
+| `object` | string | none | Button model. | [HUDButton.cpp:270](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L270) |
+| `object_pos` | vector | `0, 0, -5` | Button position. | [HUDButton.cpp:274](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L274) |
+| `tool_tip_id` | number → int | `0` | Tooltip string-resource id. | [HUDButton.cpp:284](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L284) |
 
 ### 4.4 `[Receiver]`
 

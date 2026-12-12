@@ -17,7 +17,7 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 | Game tables | `GameSupport` controller constructor | The fixed-name tables of [ai-and-encounters.md](ai-and-encounters.md) and `missions\news.ini` (section 6). |
 | Load game | `LOAD_GAME` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:425](../../src/Game/Content/Bases/BaseDB.cpp#L425)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
 | Player enters a base | `BASE_ENTER` message (`CContentBase::Load`, [BaseDB.cpp:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
-| System with encounters | `SYSTEM_LOADED` message (`CSystemInfo::LoadFull`, [SystemInfo.cpp:360](../../src/Game/Content/Universe/SystemInfo.cpp#L360)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
+| System with encounters | `SYSTEM_LOADED` message (`CSystemInfo::LoadFull`, [SystemInfo.cpp:357](../../src/Game/Content/Universe/SystemInfo.cpp#L357)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
 | System without encounters | route planning and random missions (`CSystemInfo::Load(false)`) | The same file with encounters off: only `[System]`/`[SystemInfo]`, `[Object]` and the zone keys that do not belong to the population block. |
 
 `CSystemInfo::LoadFromReader` is reference counted: the file is only read on the 0 to 1 transition.
@@ -52,7 +52,7 @@ A repeated id keeps its slot and replaces the parameters. The parameter objects 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:84](../../src/Game/Content/Universe/SystemInfo.cpp#L84) |
-| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:351](../../src/Game/Content/Universe/SystemInfo.cpp#L351) |
+| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:348](../../src/Game/Content/Universe/SystemInfo.cpp#L348) |
 
 ### 3.3 `[Object]` sections: solar NPC keys
 
@@ -70,7 +70,7 @@ Two independent passes read every `[Object]` section.
 | `goto` | string system, string object | 0, 0 | Destination system nickname (value 0) and destination object nickname (value 1). |
 | `reputation` | string | uninitialised in retail | Reputation group nickname of the ring. |
 
-**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:312](../../src/Game/Content/Universe/SystemInfo.cpp#L312), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
+**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:309](../../src/Game/Content/Universe/SystemInfo.cpp#L309), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -248,7 +248,7 @@ The three template keys are stored in the slots listed above in the decomp's dat
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:457](../../src/Game/Content/Bases/BaseDB.cpp#L457)) and `LoadDynSysInfo` ([SystemInfo.cpp:1391](../../src/Game/Content/Universe/SystemInfo.cpp#L1391)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:457](../../src/Game/Content/Bases/BaseDB.cpp#L457)) and `LoadDynSysInfo` ([SystemInfo.cpp:1386](../../src/Game/Content/Universe/SystemInfo.cpp#L1386)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

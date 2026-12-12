@@ -29,7 +29,7 @@ Everything below describes the source in `src/Game/Content/`. Where the code doe
 
 ## Load order inside a mission file
 
-`CMissionScript::LoadMission` ([MissionScript.cpp:913](../../src/Game/Content/Missions/MissionScript.cpp#L913)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:592](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L592)), which walks every header in file order and handles the headers in the table below; then it resets the reader and walks the file a second time for `[Trigger]`, `[NPC]` and `[Dialog]` (costume pre-registration). Unknown headers are skipped silently by both passes.
+`CMissionScript::LoadMission` ([MissionScript.cpp:908](../../src/Game/Content/Missions/MissionScript.cpp#L908)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:584](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L584)), which walks every header in file order and handles the headers in the table below; then it resets the reader and walks the file a second time for `[Trigger]`, `[NPC]` and `[Dialog]` (costume pre-registration). Unknown headers are skipped silently by both passes.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -141,12 +141,12 @@ Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cp
 
 ## `[MsnRandEnc]`
 
-A random tradelane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:616](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L616)).
+A random tradelane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:608](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L608)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. | [L622](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L622) |
-| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **The populator object reads all remaining keys of the section itself**, so `encounter_type` must come after `nickname`, and all keys that follow belong to the encounter parameter grammar documented in [ai-and-encounters.md](ai-and-encounters.md). | [L627](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L627) |
+| `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. | [L614](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L614) |
+| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **The populator object reads all remaining keys of the section itself**, so `encounter_type` must come after `nickname`, and all keys that follow belong to the encounter parameter grammar documented in [ai-and-encounters.md](ai-and-encounters.md). | [L619](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L619) |
 
 ## `[NNObjective]`
 
@@ -174,15 +174,15 @@ Positions in types 2 and 4 are `x = value 4`, `y = value 5`, `z = value 6`.
 
 ## `[Dialog]`
 
-Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog::Load` ([MissionDialogs.cpp:22](../../src/Game/Content/Missions/MissionDialogs.cpp#L22)). The **first** value line of the section is read unconditionally and must be `nickname`; otherwise the whole section is skipped ([MissionObjectLoad.cpp:690](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L690)). A repeated dialog nickname keeps the first dialog.
+Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog::Load` ([MissionDialogs.cpp:22](../../src/Game/Content/Missions/MissionDialogs.cpp#L22)). The **first** value line of the section is read unconditionally and must be `nickname`; otherwise the whole section is skipped ([MissionObjectLoad.cpp:682](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L682)). A repeated dialog nickname keeps the first dialog.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. | [MissionObjectLoad.cpp:695](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L695) |
-| `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. | [MissionDialogs.cpp:55](../../src/Game/Content/Missions/MissionDialogs.cpp#L55) |
+| `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. | [MissionObjectLoad.cpp:687](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L687) |
+| `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. | [MissionDialogs.cpp:54](../../src/Game/Content/Missions/MissionDialogs.cpp#L54) |
 | `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of the conversation. Lines are grouped by speaker (value 0 and value 1 may be `Player` or a mission name/label; at start time each speaker and target must resolve to a ship or solar in the dialog's system or `Act_StartDialog` fails). Every line remembers the comm id of the previous `line` in the file (0 for the first line of the section); a line whose predecessor id is 0 is a "first line", and the last first-line visited (speakers are visited in the dialog's internal speaker order) is spoken at once (0.5 s, or 1.0 s when the target is a player ship) while the other lines are queued on their speakers. | [MissionDialogs.cpp:27](../../src/Game/Content/Missions/MissionDialogs.cpp#L27) |
 
-Pass 2 ([MissionScript.cpp:913](../../src/Game/Content/Missions/MissionScript.cpp#L913)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
+Pass 2 ([MissionScript.cpp:908](../../src/Game/Content/Missions/MissionScript.cpp#L908)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
 
 ## `[MetaBehavior]`
 
@@ -219,15 +219,15 @@ The whole source line is kept by the guide (`GetLinePtr`) so that the save game 
 
 ## `[Trigger]`
 
-The mission's rule engine. **One `[Trigger]` section defines one trigger.** Parsed by `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:320](../../src/Game/Content/Missions/MissionScript.cpp#L320)) and `Trigger::Load` ([MissionScript.cpp:260](../../src/Game/Content/Missions/MissionScript.cpp#L260)). The first `nickname` in the section starts the trigger and the rest of the section is consumed by `Trigger::Load`; a second `nickname` inside the same section is therefore ignored, and keys before `nickname` are ignored (except `State`, which is read and dropped). If a trigger with the same nickname already exists the whole section is skipped.
+The mission's rule engine. **One `[Trigger]` section defines one trigger.** Parsed by `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:318](../../src/Game/Content/Missions/MissionScript.cpp#L318)) and `Trigger::Load` ([MissionScript.cpp:260](../../src/Game/Content/Missions/MissionScript.cpp#L260)). The first `nickname` in the section starts the trigger and the rest of the section is consumed by `Trigger::Load`; a second `nickname` inside the same section is therefore ignored, and keys before `nickname` are ignored (except `State`, which is read and dropped). If a trigger with the same nickname already exists the whole section is skipped.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:325](../../src/Game/Content/Missions/MissionScript.cpp#L325) |
-| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:297](../../src/Game/Content/Missions/MissionScript.cpp#L297) |
-| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:308](../../src/Game/Content/Missions/MissionScript.cpp#L308) |
-| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:315](../../src/Game/Content/Missions/MissionScript.cpp#L315) |
-| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:362](../../src/Game/Content/Missions/MissionScript.cpp#L362) |
+| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:323](../../src/Game/Content/Missions/MissionScript.cpp#L323) |
+| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:295](../../src/Game/Content/Missions/MissionScript.cpp#L295) |
+| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:306](../../src/Game/Content/Missions/MissionScript.cpp#L306) |
+| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:313](../../src/Game/Content/Missions/MissionScript.cpp#L313) |
+| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:360](../../src/Game/Content/Missions/MissionScript.cpp#L360) |
 | `Cnd_*` | per condition | | | **The trigger's condition.** Exactly one is used: a later `Cnd_*` line replaces the earlier one (the earlier object is leaked, not deleted). A trigger without `Cnd_*` is left out with an error in the log, so every trigger needs one. The condition decides which game events wake the trigger (heartbeat, object destroyed, ...). | [conditions](missions-conditions.md) |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
 

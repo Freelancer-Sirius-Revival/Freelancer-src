@@ -74,8 +74,10 @@ from this source together, so an exported name changes on both sides at once.
    capitalised (`AccountName`, `ShipID`). One-letter fields and the fields of math types stay in
    lower case (`Vector` has `x`, `y` and `z`). A field never takes the name of a type and is
    named for its role then (`Costume BaseCostume`); it never starts with `Get`, `Set`, `Is` or
-   `Has`. In a member function no parameter or local has the name of a member or field. Static
-   members start with `s_` (`s_TheMaker`), globals with `g_` (`g_Engine`).
+   `Has`. In a member function no parameter or local has the name of a member or field. A static
+   member and a variable that only its own source file sees (in an unnamed namespace or declared
+   `static`) start with `s_` (`s_TheMaker`, `s_System`); a variable that other source files use
+   through an `extern` declaration starts with `g_` (`g_Engine`).
 4. **Constants and enumerators**: upper case with underscores (`NO_AFFILIATION`), also a
    constant declared inside a function. An enumerator of an unscoped enum starts with the words
    that name its group (`EQUIP_TYPE_NONE`, `CLASS_SHIP`, `PACKET_CHANNEL_COMMON`).
@@ -122,6 +124,23 @@ public:
     unsigned int ID;
     ...
 };
+```
+
+A file's own constants and variables, in its unnamed namespace
+(`src/Freelancer/Client/Space/Environment/StarSys.cpp`), and a variable that several source
+files share, declared in a header (`src/Freelancer/Client/NeuroNet/NNModal.h`):
+
+```cpp
+namespace
+{
+    char const* const STAR_SYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
+    ...
+    // The current system.
+    Universe::ISystem const* s_System = nullptr;
+```
+
+```cpp
+extern bool g_NNScreenUp;
 ```
 
 A function, member or parameter gets a real name only when its purpose is known from the code
@@ -233,8 +252,9 @@ double GateTunnelCurve::Sample(float t) const
 
 - A conversion between number types, or between an enum and a number, is written `(type)x`.
   Casts to pointers and references are `static_cast`; `reinterpret_cast` and `const_cast` stay
-  as they are. A floating-point conversion keeps `static_cast` where `(type)x` makes the
-  compiler compute or store intermediate values differently.
+  as they are. A floating-point conversion keeps `static_cast` where the comparison of the
+  compiled code shows that `(type)x` makes the compiler compute or store intermediate values
+  differently (an extra rounding store, swapped operands of an x87 instruction).
 - `void*` and byte pointers are replaced by the real type once every place that produces or uses
   the value agrees on it. A cast is removed by fixing the type of the member, argument or return
   value it works around. A changed type does not change who owns the object.
@@ -264,6 +284,13 @@ Number conversions and a pointer cast in one function
 
 ```cpp
         CEThruster* const thruster = static_cast<CEThruster*>(equip);
+```
+
+A float conversion of a double sum that keeps `static_cast`, around an inner conversion written
+`(double)` (`src/Freelancer/Client/Interface/UIPage/UIScroll.cpp`):
+
+```cpp
+        float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
 ```
 
 ### Size and offset asserts
@@ -413,6 +440,32 @@ where an object of the block would be destroyed later than before.
 
 (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`)
 
+### Steps and repeated blocks
+
+A block that a function repeats, and a step that a comment of a long function names, is a
+function of its own, named for what it does. A helper that only its own file uses is in the
+file's unnamed namespace; a step that works on a class's data is a private member function. The
+steps are called in the order the code ran them before.
+
+```cpp
+// Retail: 0x00428040
+void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
+{
+    // The ranked count is reset first.
+    s_MixerRankedCount = 0;
+
+    UpdateDuckingFade(deltaSeconds);
+    UpdateMixerListener(camera);
+    unsigned const maxVoices = MixerVoiceBudget();
+    RankAudibleSources(deltaSeconds);
+    SubmitRankedSources(maxVoices);
+    StopFinishedSources();
+}
+```
+
+(`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`; the six steps are in the file's
+unnamed namespace.)
+
 ### Shared helpers
 
 The shared helpers replace their long forms: `ObjectCast<T>` and `IsObjectClass` (`Object.h`)
@@ -424,6 +477,23 @@ constants is one braced assignment (`pos = {0.0f, 0.0f, 0.0f};`); Common's physi
 writes the components one by one where a braced assignment would change how intermediate values
 are stored.
 
+Window controls are created through the short forms of the `CWinControl` factories
+(`src/Freelancer/Client/Interface/WinControl.h`). Their first argument is a flags value of the
+control's kind (`STATIC_FLAG_...`, `BUTTON_FLAG_...`, `WIRE_FLAG_...`, or the kind's
+`..._FLAGS_NONE`), and ids and switches that mean "none" or "default" are written with their
+names (`NO_TEXT`, `NO_TOOL_TIP`, `NO_COMMAND`, `WIRE_EDGE_DEFAULT`, `TEXT_ANCHOR_TOP_LEFT`,
+`RICH_TEXT_AUTO_SCROLLBAR`, `WIN_VERTICAL`) (`src/Freelancer/Client/NeuroNet/Dialogs/NNOfferDialog.cpp`):
+
+```cpp
+    CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                        "OfferDialogBackground", OFFER_DIALOG_BACKGROUND_MESH, &zero, nullptr,
+                        &zero, &zero);
+    ...
+    m_AcceptButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "OfferDialogAcceptButton", OFFER_DIALOG_SELECT_SOUND, &acceptPosition,
+        &buttonExtents, IDS_TIP_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
+```
+
 ## Memory and constants
 
 - `new`, `new[]`, `delete` and `delete[]` replace raw allocation calls when the type and the
@@ -433,6 +503,44 @@ are stored.
   with its width and sign kept. Values of different kinds are not merged into one enum.
 - A string resource id is an enumerator of `StringID` (`src/include/Resources/StringIDs.h`),
   which carries the original text. A new id gets an enumerator there.
+- The result codes of a family of functions are an enumeration in the family's header:
+  `PubResult` (`src/include/Server/Pub.h`) for the pub functions, `ObjResult`
+  (`src/include/Common/IObjInspectImpl.h`) for the IObjInspect and IObjAffect methods. The
+  functions keep returning `int`. A code gets a name where it means the same at every place of
+  the family; a value with several meanings stays a number, explained by the function's comment.
+- A value that means "none" has a named constant per domain, of the type and value of the
+  literal it replaces: `NO_AFFILIATION` (`src/include/Common/Reputation.h`) for a reputation
+  group, `NO_BASE_DB_HANDLE` (`src/include/Common/BaseProperties.h`) for a handle of Server's
+  BaseDB, `NO_FILE_HANDLE` (`src/include/ReadFile/ReadFile.h`) for an IFileSystem handle. The
+  same bits in another domain (a mask, a colour, a failure result) are not written with these
+  names.
+- Pi, its fractions and the degree factors are the shared constants of
+  `src/include/Math/Math3D.h`, one per value and type (`PI_FLOAT`, `TWO_PI_FLOAT`,
+  `HALF_PI_FLOAT`, `DEGREES_TO_RADIANS_FLOAT`, `RADIANS_TO_DEGREES_FLOAT`, `PI_DOUBLE`,
+  `TWO_PI_DOUBLE`, `HALF_PI_DOUBLE`, `DEGREES_TO_RADIANS_DOUBLE`). Code that computes with pi
+  rounded to float uses the float constant also inside a double expression. A local constant
+  with a meaning of its own is defined from them.
+
+Result codes of the pub family (`src/Game/Server/PubPhantom.cpp`), a handle compared with its
+"none" value (`src/Engine/SoundStreamer/StreamingSound.cpp`) and an angle converted with the
+shared factor (`src/Freelancer/Client/Common/CliArch.cpp`):
+
+```cpp
+    if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
+    if (!(size.x > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
+```
+
+```cpp
+    m_MapHandle = map;
+    if (map == NO_FILE_HANDLE)
+        return 0;
+```
+
+```cpp
+        if (degrees > MAX_TURN_ANGLE_DEGREES)
+            return MAX_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS_FLOAT;
+        return degrees * DEGREES_TO_RADIANS_FLOAT;
+```
 
 ## Fixes
 
