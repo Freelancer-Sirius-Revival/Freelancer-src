@@ -51,7 +51,7 @@ namespace
 // Retail: 0x004c9f00
 EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 {
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < PART_CAPACITY; ++index)
     {
         m_Entry[index].LODCount = 0;
         m_Entry[index].LODs = nullptr;
@@ -60,7 +60,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         m_Entry[index].Flags = 0;
         m_Entry[index].LODLimit = 0xFFFFFFFF;
     }
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < PART_CAPACITY; ++index)
     {
         m_Part[index].Path.Length = 0;
         m_Part[index].Path.Data[0] = '\0';
@@ -78,7 +78,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
-        if (old < 8)
+        if (old < PART_CAPACITY)
         {
             m_Count = old + 1;
             int slot = old;
@@ -101,7 +101,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
-        if (old < 8)
+        if (old < PART_CAPACITY)
         {
             m_Count = old + 1;
             SetPart(old, 1, path);
@@ -131,7 +131,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     if (found != nullptr)
         path = CStrOrEmpty(found->Mesh);
     int const old = m_Count;
-    if (old < 8)
+    if (old < PART_CAPACITY)
     {
         m_Count = old + 1;
         SetPart(old, 3, path);
@@ -142,7 +142,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
 {
     int slot = m_Count;
-    if (slot >= 8)
+    if (slot >= PART_CAPACITY)
         return;
     m_Count = slot + 1;
     if (typeID == 0 && slot != 0)
@@ -173,7 +173,7 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
 void EngineCharacterBodyDesc::ShiftPartsUp()
 {
     // From slot 7 down to slot 1, each takes slot - 1.
-    for (int index = 7; index >= 1; --index)
+    for (int index = PART_CAPACITY - 1; index >= 1; --index)
     {
         EngineCharacterPartPath& to = m_Part[index];
         EngineCharacterPartPath const& from = m_Part[index - 1];
@@ -193,7 +193,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     if (m_Count == 0)
         return nullptr;
 
-    Archetype::CliMaterialEntry* materials[8];
+    Archetype::CliMaterialEntry* materials[PART_CAPACITY];
     for (int index = 0; index < m_Count; ++index)
     {
         char const* const pathText = m_Entries[index].LODs->Name;

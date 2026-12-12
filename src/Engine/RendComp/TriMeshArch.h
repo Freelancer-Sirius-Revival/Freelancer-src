@@ -15,6 +15,21 @@
 
 struct IMaterial;
 
+enum MeshLockSlot : int
+{
+    MESH_LOCK_POSITION = 0,
+    MESH_LOCK_NORMAL = 1,
+    MESH_LOCK_TEX0 = 2,
+    MESH_LOCK_TEX1 = 3,
+    MESH_LOCK_DIFFUSE = 4,
+    MESH_LOCK_EDGE_ANGLES = 5,
+    MESH_LOCK_EXTRA0 = 6,
+    MESH_LOCK_EXTRA1 = 7,
+    MESH_LOCK_EXTRA2 = 8,
+    MESH_LOCK_EXTRA3 = 9,
+    MESH_LOCK_COUNT = 10,
+};
+
 enum TriMeshTriangleClass : unsigned long
 {
     TRI_MESH_TRIANGLE_ALL_FRONT = 0x1,
@@ -178,7 +193,7 @@ private:
     unsigned long m_Flags;
     char m_Name[MAX_PATH];                      // the node path
     Vector m_Center;
-    float m_Box[6];                          // max x, min x, max y, min y, max z, min z
+    float m_Box[MESH_BOX_COUNT];
     Vector m_SphereCenter;
     float m_SphereRadius;                    // -1.0f after a reset
     // Handed to Draw via GetPrebuiltListing as a ready vertex listing; the original only ever
@@ -187,7 +202,7 @@ private:
     // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
-    unsigned short* m_Locked[10];            // per-channel locked index copies
+    unsigned short* m_Locked[MESH_LOCK_COUNT];            // per-channel locked index copies
     int m_EditMode;                          // OpenFaceGroup mode (2 = private geometry)
     IMaterialLibrary* m_MaterialLibrary;     // set by Load
     IRenderPipeline* m_Pipeline;

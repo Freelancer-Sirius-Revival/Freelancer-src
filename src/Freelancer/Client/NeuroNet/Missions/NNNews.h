@@ -26,6 +26,10 @@ class CNNTextControl;
 class CRichTextWin;
 class CUIScroll;
 
+int const NEWS_ROWS = 5;
+int const NEWS_ICON_COUNT = 7;
+
+
 class CNNNews : public CWinControl, public CEventHandler
 {
 public:
@@ -74,15 +78,15 @@ private:
     int m_NewsCount;
     char const** m_IconPaths;               // 7 mesh paths (operator_new(0x1c))
     unsigned m_IconPathCount;               // 7
-    int m_IconIDs[7];                       // the icons' tooltip ids
+    int m_IconIDs[NEWS_ICON_COUNT];                       // the icons' tooltip ids
     // The original has a dword here that nothing writes or reads.
     CNNButtonControl* m_CloseButton;        // "NewsCloseButton"
     CNNTextControl* m_Ticker;               // "NewsTicker"
-    CNNStaticControl* m_HeadlineIcons[5];   // "NewsHeadlineIcon%d"
-    CWinControl* m_IconFrames[5];           // "NewsHeadlineIconFrame%d"
-    CWinControl* m_HeadlineBoxes[5];        // "NewsHeadlineBox%d"
-    CNNTextControl* m_Headlines[5];         // "NewsHeadlineHeadline%d"
-    Vector m_HeadlinePositions[5];          // each headline's position, from Create
+    CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];   // "NewsHeadlineIcon%d"
+    CWinControl* m_IconFrames[NEWS_ROWS];           // "NewsHeadlineIconFrame%d"
+    CWinControl* m_HeadlineBoxes[NEWS_ROWS];        // "NewsHeadlineBox%d"
+    CNNTextControl* m_Headlines[NEWS_ROWS];         // "NewsHeadlineHeadline%d"
+    Vector m_HeadlinePositions[NEWS_ROWS];          // each headline's position, from Create
     CUIScroll* m_Scroll;                    // "NewsHeadlineScroll"
     CNNTextControl* m_StoryHeadline;        // "NewsStoryHeadline"
     CRichTextWin* m_StoryText;              // "NewsStoryText"
@@ -111,7 +115,7 @@ private:
     // The two KnowledgeMapRevealFmtStr calls on the selected item (Create, a click).
     void RevealSelected();
     // The control of a row in a column of row controls, null for a row outside 0..4.
-    static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
+    static CWinControl* RowControl(CWinControl* const (&column)[NEWS_ROWS], int row);
 
     // The icon mesh path and tooltip ids of a news category (the default ones past the table).
     void NewsIconFor(unsigned category, char const** outPath, int* outIDs) const;

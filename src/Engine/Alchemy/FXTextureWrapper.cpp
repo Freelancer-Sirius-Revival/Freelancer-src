@@ -29,11 +29,11 @@ namespace AlchemyImpl
     FXTextureWrapper::FXTextureWrapper()
         : m_TexCRC(0), m_Handle(-1), m_FrameCount(0), m_Flags(0)
     {
-        m_Frame[0] = 0.0f;
-        m_Frame[1] = 0.0f;
-        m_Frame[2] = 0.0f;
-        m_Frame[3] = 0.0f;
-        m_Frame[4] = 0.0f;
+        m_Frame[TEXTURE_FRAME_HANDLE] = 0.0f;
+        m_Frame[TEXTURE_FRAME_U0] = 0.0f;
+        m_Frame[TEXTURE_FRAME_V0] = 0.0f;
+        m_Frame[TEXTURE_FRAME_U1] = 0.0f;
+        m_Frame[TEXTURE_FRAME_V1] = 0.0f;
     }
 
     // Retail: 0x06244b50
@@ -86,7 +86,7 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrameCount(record, &m_FrameCount);
         TexInfoLibrary()->ReleaseTextureRecord(record);
         m_Handle = id;
-        m_Frame[0] = 0.0f;
+        m_Frame[TEXTURE_FRAME_HANDLE] = 0.0f;
         TexInfoLibrary()->SetWrapMode(id, TEXTURE_WRAP_CLAMP);
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
     }

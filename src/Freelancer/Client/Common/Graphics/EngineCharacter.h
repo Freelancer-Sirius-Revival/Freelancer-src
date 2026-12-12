@@ -78,8 +78,9 @@ private:
     DeformPartDesc* m_Entries;                    // +0x04 = &m_Entry[0]
     // Never written or read; IDeformable::CreateAlias reads only m_Count and m_Entries.
     unsigned char m_Unknown08[0x60];               // +0x08
-    DeformPartDesc m_Entry[8];                    // +0x68
-    EngineCharacterPartPath m_Part[8];            // +0x128
+    static const int PART_CAPACITY = 8;
+    DeformPartDesc m_Entry[PART_CAPACITY];                    // +0x68
+    EngineCharacterPartPath m_Part[PART_CAPACITY];            // +0x128
 
     EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
     EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;

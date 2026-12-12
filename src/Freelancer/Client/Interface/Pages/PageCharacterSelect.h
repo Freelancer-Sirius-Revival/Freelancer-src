@@ -61,6 +61,17 @@ enum CharacterSelectCommand
     CHAR_SELECT_CMD_CONFIRM_NO = 0xf003 // sent to itself when the delete confirm says no
 };
 
+enum CharacterSelectColumn : int
+{
+    CHARACTER_COLUMN_NAME = 0,
+    CHARACTER_COLUMN_RANK = 1,
+    CHARACTER_COLUMN_MONEY = 2,
+    CHARACTER_COLUMN_SHIP = 3,
+    CHARACTER_COLUMN_SYSTEM = 4,
+    CHARACTER_COLUMN_COUNT = 5,
+};
+
+
 // The multiplayer character list: a sortable table of the roster, the server's details and its
 // message of the day.
 class CPageCharacterSelect : public UIPage::CMasterWin  // retail: PageCharacterSelect
@@ -112,7 +123,7 @@ private:
     CUIRichTextWin* m_ServerDetails;            // "ServerDetails"
     CUIRichTextWin* m_Motd;                     // "MOTD"
     int m_MotdVersion;                         // ChatGetServerMotdVersion at the last copy
-    RenderDisplayList m_ColumnHeaders[5];      // COLUMN_HEADER_IDS
+    RenderDisplayList m_ColumnHeaders[CHARACTER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
     RenderDisplayList m_TitleText;             // IDS_SELECT_A_CHARACTER, trailing paragraph cut
     RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"
     RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
@@ -127,7 +138,7 @@ private:
     CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // interface\intro\images\DownPip.bmp
     unsigned m_SortColumn;
-    unsigned char m_Ascending[5];             // constructor 0, Create 1
+    unsigned char m_Ascending[CHARACTER_COLUMN_COUNT];             // constructor 0, Create 1
     CharacterID m_SelectedCharacter;
     unsigned char m_CharacterChosen;          // set once the load sequence picked one
     int m_FirstVisible;                        // the scroll value at the last rebuild

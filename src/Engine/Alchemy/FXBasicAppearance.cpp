@@ -75,8 +75,8 @@ namespace AlchemyImpl
         void MapTriangleUVTable(const float* frameBlock, float* triU, float* triV,
                                 bool initial, bool map = true)
         {
-            const volatile double spanU = (double)frameBlock[3] - frameBlock[1];
-            const double spanVUnrounded = (double)frameBlock[4] - frameBlock[2];
+            const volatile double spanU = (double)frameBlock[TEXTURE_FRAME_U1] - frameBlock[TEXTURE_FRAME_U0];
+            const double spanVUnrounded = (double)frameBlock[TEXTURE_FRAME_V1] - frameBlock[TEXTURE_FRAME_V0];
             // The initial pass stores the V span as float; the per-frame pass keeps it wide.
             const volatile float initialSpanV = initial ? (float)spanVUnrounded : 0.0f;
             const double spanV = initial ?
@@ -84,11 +84,11 @@ namespace AlchemyImpl
             if (!map)
                 return;
             for (int corner = 0; corner < 3; ++corner)
-                triU[corner] = (float)(triU[corner] * spanU + frameBlock[1]);
+                triU[corner] = (float)(triU[corner] * spanU + frameBlock[TEXTURE_FRAME_U0]);
             for (int corner = 0; corner < 3; ++corner)
             {
                 triV[corner] = (float)(
-                    (double)triV[corner] * spanV + frameBlock[2]);
+                    (double)triV[corner] * spanV + frameBlock[TEXTURE_FRAME_V0]);
             }
         }
 
@@ -267,7 +267,7 @@ namespace AlchemyImpl
         if (!g_BasicDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
 
-        ++g_DrawCounters[3];
+        ++g_DrawCounters[DRAW_COUNTER_BASIC];
         if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
@@ -292,13 +292,13 @@ namespace AlchemyImpl
     {
         if (g_BasicDrawContext.End() == 0)
             return GR_OK;
-        ++g_DrawCounters[1];
+        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
 
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
         // The first dword of m_Texture's frame block.
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
+        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         const Transform identityXform = {
@@ -318,7 +318,7 @@ namespace AlchemyImpl
     // Retail: 0x06217a60
     Genresult DACOM_API CFXBasicAppearance::FillBatchedGeometry()
     {
-        ++g_DrawCounters[3];
+        ++g_DrawCounters[DRAW_COUNTER_BASIC];
         if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
@@ -349,7 +349,7 @@ namespace AlchemyImpl
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
-        float frameBlock[5];
+        float frameBlock[TEXTURE_FRAME_WORDS];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         FlipBasicAppearanceFrame(m_Descriptor->Flags, frameBlock);
         std::int32_t lastFrame = -1;
@@ -517,7 +517,7 @@ namespace AlchemyImpl
             *view,
             m_NodeWorldXform);
         Transform viewWorld = viewTemporary;
-        float frameBlock[5];
+        float frameBlock[TEXTURE_FRAME_WORDS];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
         FlipBasicAppearanceFrame(initialDescriptor->Flags, frameBlock);

@@ -72,7 +72,8 @@ namespace
         int ClassID;
     };
 
-    ShipClassName const SHIP_CLASS_NAMES[12] = {
+    int const SHIP_CLASS_NAME_COUNT = 12;
+    ShipClassName const SHIP_CLASS_NAMES[SHIP_CLASS_NAME_COUNT] = {
         { "FIGHTER", JobStruct::ATTACK_CLASS_FIGHTER },
         { "FREIGHTER", JobStruct::ATTACK_CLASS_FREIGHTER },
         { "TRANSPORT", JobStruct::ATTACK_CLASS_TRANSPORT },
@@ -716,7 +717,7 @@ namespace
         reader->GetNumParameters();
 
         AttackPreference* records = job->AttackPreferences;
-        for (int classIndex = 0; classIndex < 12; ++classIndex)
+        for (int classIndex = 0; classIndex < SHIP_CLASS_NAME_COUNT; ++classIndex)
         {
             if (_stricmp(reader->GetValueString(0), SHIP_CLASS_NAMES[classIndex].Name) != 0)
                 continue;
@@ -840,7 +841,7 @@ namespace
                         records[count++].ShipClass = JobStruct::ATTACK_CLASS_ANYTHING;
                     // The table also holds ANYTHING (11): an ANYTHING token takes
                     // two records, as in retail.
-                    for (int classIndex = 0; classIndex < 12; ++classIndex)
+                    for (int classIndex = 0; classIndex < SHIP_CLASS_NAME_COUNT; ++classIndex)
                     {
                         if (_stricmp(token, SHIP_CLASS_NAMES[classIndex].Name) != 0)
                             continue;

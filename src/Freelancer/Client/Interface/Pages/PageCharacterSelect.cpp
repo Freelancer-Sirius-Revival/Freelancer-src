@@ -51,11 +51,11 @@ namespace
     char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the widget name
 
     // The column captions.
-    unsigned const COLUMN_HEADER_IDS[5] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
+    unsigned const COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
     // The header cells' tool tips.
-    unsigned const COLUMN_HEADER_TIP_IDS[5] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
+    unsigned const COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
     // The column edges Create writes when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[5] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
+    float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
 
     // -----------------------------------------------------------------------------------------
@@ -139,10 +139,10 @@ namespace
     typedef int(__cdecl* CharacterCompareFn)(void const*, void const*);
 
     // Used while m_Ascending[m_SortColumn] is set.
-    CharacterCompareFn const ASCENDING_COMPARE[5] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
+    CharacterCompareFn const ASCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
                                                     CompareShipUp, CompareSystemUp};
     // Used while it is clear.
-    CharacterCompareFn const DESCENDING_COMPARE[5] = {CompareNameDown, CompareRankDown,
+    CharacterCompareFn const DESCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameDown, CompareRankDown,
                                                      CompareMoneyDown, CompareShipDown,
                                                      CompareSystemDown};
 
@@ -220,7 +220,7 @@ CPageCharacterSelect::CPageCharacterSelect()
     , m_MotdVersion(0)
     , m_UpPip(nullptr)
     , m_DownPip(nullptr)
-    , m_SortColumn(0)
+    , m_SortColumn(CHARACTER_COLUMN_NAME)
     , m_Ascending{0, 0, 0, 0, 0}
     , m_CharacterChosen(0)
     , m_FirstVisible(0)
@@ -320,7 +320,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
 
     // The trailing paragraph is cut without testing the load.
-    for (unsigned column = 0; column < 5; ++column)
+    for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
     {
         RdlClear(m_ColumnHeaders[column]);
         LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
@@ -385,7 +385,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         m_CharacterTable->GetEdges(&m_Edges);
         float* const cols = m_Edges.Cols.data();
-        for (int index = 0; index < 5; ++index)
+        for (int index = 0; index < CHARACTER_COLUMN_COUNT; ++index)
             cols[index] = DEFAULT_COLUMN_EDGES[index];
     }
     m_CharacterTable->SetEdges(&m_Edges);
@@ -397,9 +397,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectedCharacter = g_NoCharacterID;
 
     // With five column edges the header row gets its captions and stops hovering.
-    if (m_CharacterTable->GetColEdges().size() == 5)
+    if (m_CharacterTable->GetColEdges().size() == CHARACTER_COLUMN_COUNT)
     {
-        for (unsigned column = 0; column < 5; ++column)
+        for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
         m_CharacterTable->GetRow(0)->Hoverable = 0;
     }
@@ -521,7 +521,7 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
             CStyleNode const style(styleID);
             RdlAppendClone(cell->Source, style);
         }
-        CJustifyNode const justify(column == 0 ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
+        CJustifyNode const justify(column == CHARACTER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
         RdlAppendClone(cell->Source, justify);
     }
 
@@ -606,7 +606,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         RenderDisplayList text;
         CTextNode const node(character->Name.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 0, &text, true, selected);
+        SetCell(row, CHARACTER_COLUMN_NAME, &text, true, selected);
     }
 
     {
@@ -616,7 +616,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 2, &text, true, selected);
+        SetCell(row, CHARACTER_COLUMN_MONEY, &text, true, selected);
     }
 
     {
@@ -626,11 +626,11 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 1, &text, true, selected);
+        SetCell(row, CHARACTER_COLUMN_RANK, &text, true, selected);
     }
 
-    SetCell(row, 3, ChatGetShipArchName(character->ShipArchetype), true, selected);
-    SetCell(row, 4, ChatGetSystemName(character->SystemID), true, selected);
+    SetCell(row, CHARACTER_COLUMN_SHIP, ChatGetShipArchName(character->ShipArchetype), true, selected);
+    SetCell(row, CHARACTER_COLUMN_SYSTEM, ChatGetSystemName(character->SystemID), true, selected);
 
     // Assign takes a reference; the construction reference is dropped.
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
@@ -811,13 +811,13 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if ((uintptr_t)a != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         unsigned const column = b & 0xffff;
-        if ((b & 0xffff0000) != 0 || column >= 5)
+        if ((b & 0xffff0000) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
             m_Ascending[column] = (unsigned char)(m_Ascending[column] == 0);
         else
             m_SortColumn = column;
-        for (unsigned header = 0; header < 5; ++header)
+        for (unsigned header = 0; header < CHARACTER_COLUMN_COUNT; ++header)
             SetCell(0, header, &m_ColumnHeaders[header], false, false);
         m_CharacterTable->GetRow(0)->Hoverable = 0;
         RebuildTable();

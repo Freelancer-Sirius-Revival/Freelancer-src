@@ -112,9 +112,9 @@ void* TextureRef::GetGPUHandle(int frame) const
     if (Texture == nullptr)
         return nullptr;
 
-    unsigned long frameInfo[5];
+    unsigned long frameInfo[TEXTURE_FRAME_WORDS];
     DALib::g_TextureLib->GetTextureFrame(Texture, frame, frameInfo);
-    return reinterpret_cast<void*>(frameInfo[0]);
+    return reinterpret_cast<void*>(frameInfo[TEXTURE_FRAME_HANDLE]);
 }
 
 
@@ -138,7 +138,7 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
 {
     // No check of either the record or the result. The original leaves the out block unset;
     // here it starts at zero, so a failed call reads 0.
-    unsigned long frame[5] = {0, 0, 0, 0, 0};
+    unsigned long frame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(Texture, 0, frame);
 
     // The result is not checked.
@@ -146,7 +146,7 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
     unsigned int texH = 0;
     int levels = 0;
     DALib::g_Pipeline
-        ->GetTextureDim(reinterpret_cast<void*>(frame[0]), &texW, &texH, &levels);
+        ->GetTextureDim(reinterpret_cast<void*>(frame[TEXTURE_FRAME_HANDLE]), &texW, &texH, &levels);
 
     // The sizes are read unsigned.
     float const fTexW = (float)texW;

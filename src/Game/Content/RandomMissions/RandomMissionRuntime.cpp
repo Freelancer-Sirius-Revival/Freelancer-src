@@ -79,7 +79,7 @@ CStateMachineMessage* CRmPlayerLeftMessage::Clone() const
 // Name tables shared by the runtime and the generator
 // =======================================================================================
 
-RmNamedValue const RM_TEXT_PARAM_NAMES[15] = {
+RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT] = {
     {"FSTRING_PARAM_NONE", RM_TEXT_PARAM_NONE},
     {"OFFER_GROUP", RM_TEXT_PARAM_OFFER_GROUP},
     {"HOSTILE_GROUP", RM_TEXT_PARAM_HOSTILE_GROUP},
@@ -97,7 +97,7 @@ RmNamedValue const RM_TEXT_PARAM_NAMES[15] = {
     {"TARGET_SYSTEM", RM_TEXT_PARAM_TARGET_SYSTEM},
 };
 
-RmNamedValue const RM_COMM_TRIGGER_NAMES[17] = {
+RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT] = {
     {"NONE", 0},
     {"IN_SPACE_IN_SYSTEM", RM_COMM_IN_SPACE_IN_SYSTEM},
     {"IN_SPACE_NOT_IN_SYSTEM", RM_COMM_IN_SPACE_NOT_IN_SYSTEM},
@@ -117,7 +117,7 @@ RmNamedValue const RM_COMM_TRIGGER_NAMES[17] = {
     {"FIRST_DEFENSIVE_SHIP_SPAWN", RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN},
 };
 
-RmNamedValue const RM_COMM_TARGET_NAMES[12] = {
+RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT] = {
     {"NONE", RM_TARGET_NONE},
     {"BASE", RM_TARGET_BASE},
     {"BIG_SOLAR", RM_TARGET_BIG_SOLAR},
@@ -158,7 +158,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     {
         char const* name = reader->GetValueString(valueIndex);
         ++valueIndex;
-        for (int row = 0; row < 15; ++row)
+        for (int row = 0; row < RM_TEXT_PARAM_NAME_COUNT; ++row)
         {
             if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
                 _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)

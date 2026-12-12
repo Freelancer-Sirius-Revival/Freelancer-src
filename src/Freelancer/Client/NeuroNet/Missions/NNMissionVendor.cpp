@@ -55,10 +55,10 @@ namespace
     char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
     // The tooltip ids of the seven icons, indexed by MissionVendorProperties::MissionClass.
-    int const MISSION_VENDOR_ICON_IDS[7] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
+    int const MISSION_VENDOR_ICON_IDS[MISSION_VENDOR_ICON_COUNT] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
 
     // The seven paths Create stores into m_IconPaths, in that order.
-    char const* const MISSION_ICON_MESHES[7] = {
+    char const* const MISSION_ICON_MESHES[MISSION_VENDOR_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroyinstall.3db",
@@ -143,9 +143,9 @@ CNNMissionVendor::~CNNMissionVendor()
 
 // The control of a visible row (0..4) in one of the row columns; null for a row outside them,
 // which no child of the window is.
-CWinControl* CNNMissionVendor::RowControl(CWinControl* const (&column)[5], int row)
+CWinControl* CNNMissionVendor::RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row)
 {
-    if (row < 0 || row >= 5)
+    if (row < 0 || row >= MISSION_VENDOR_ROWS)
         return nullptr;
     return column[row];
 }
@@ -283,7 +283,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 
     float const top[3] = {x - 0.39f, y + 0.36f, z};
     char name[0x100];
-    for (int row = 0; row < 5; ++row)
+    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
     {
         // Subtracted at extended precision and stored once as float.
         float const rowPos[3] = {
@@ -341,7 +341,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x + 0.09f, y + 0.397f, z};
         m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0,
-                                         5, 5, WIN_VERTICAL);
+                                         5, MISSION_VENDOR_ROWS, WIN_VERTICAL);
     }
     // The selected offer's lines.
     {
@@ -383,9 +383,9 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     }
 
     DrawLayer = 0x64;
-    m_IconPathCount = 7;
-    m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
-    for (int index = 0; index < 7; ++index)
+    m_IconPathCount = MISSION_VENDOR_ICON_COUNT;
+    m_IconPaths = static_cast<char const**>(::operator new(MISSION_VENDOR_ICON_COUNT * sizeof(char const*)));
+    for (int index = 0; index < MISSION_VENDOR_ICON_COUNT; ++index)
         m_IconPaths[index] = MISSION_ICON_MESHES[index];
 
     LoadOffers();
@@ -468,12 +468,12 @@ void CNNMissionVendor::RefreshRows()
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 
         ++row;
-        if (row >= 5)
+        if (row >= MISSION_VENDOR_ROWS)
             break;
     }
 
     // The unused rows.
-    for (; row < 5; ++row)
+    for (; row < MISSION_VENDOR_ROWS; ++row)
     {
         CWinControl* const controls[6] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
                                          m_SummaryDests[row], m_SummaryTitles[row], m_SummaryRewards[row]};
@@ -581,8 +581,8 @@ void CNNMissionVendor::Draw()
                 child->DrawLayer = 0x66;
         }
 
-        CWireStaticControl::JoinColumn(m_IconFrames, 5);
-        CWireStaticControl::JoinColumn(m_SummaryBoxes, 5);
+        CWireStaticControl::JoinColumn(m_IconFrames, MISSION_VENDOR_ROWS);
+        CWireStaticControl::JoinColumn(m_SummaryBoxes, MISSION_VENDOR_ROWS);
         m_Background->DrawLayer = 0x63;
         m_FullText->DrawLayer = 0x67;
     }
@@ -631,7 +631,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // pass until the control is found, and unhighlight compares against row - m_ScrollOffset.
         // Then the row's other wire button gets the same message.
         int row = 0;
-        for (; row < 5; ++row)
+        for (; row < MISSION_VENDOR_ROWS; ++row)
         {
             if (msg == WIN_NOTIFY_HIGHLIGHT)
                 m_Hovered = m_ScrollOffset + row;
@@ -640,7 +640,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_SummaryBoxes[row]))
                 break;
         }
-        if (row == 5)
+        if (row == MISSION_VENDOR_ROWS)
             return 0;
         if (a != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetProperty(msg, 0, 0);
@@ -673,7 +673,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
         // the original.
         m_Clicked = -1;
-        for (int row = 0; row < 5; ++row)
+        for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
         {
             if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_SummaryBoxes[row]))
             {

@@ -29,6 +29,10 @@ class CUIScroll;
 // (IClientImpl.cpp).
 extern MVEmptyReason g_MissionVendorNoMissionsReason;
 
+int const MISSION_VENDOR_ROWS = 5;
+int const MISSION_VENDOR_ICON_COUNT = 7;
+
+
 class CNNMissionVendor : public CWinControl, public CEventHandler
 {
 public:
@@ -81,12 +85,12 @@ private:
     CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
     CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
     CWinControl* m_Title;                   // "MissionVendorTitle"
-    CWinControl* m_SummaryIcons[5];         // "MissionVendorSummaryIcon%d"
-    CWinControl* m_IconFrames[5];           // "MissionVendorIconFrame%d"
-    CWinControl* m_SummaryBoxes[5];         // "MissionVendorSummaryBox%d"
-    CWinControl* m_SummaryDests[5];         // "MissionVendorSummaryDest%d" (offer Title)
-    CWinControl* m_SummaryTitles[5];        // "MissionVendorSummaryTitle%d" (offer Description)
-    CWinControl* m_SummaryRewards[5];       // "MissionVendorSummaryReward%d"
+    CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryIcon%d"
+    CWinControl* m_IconFrames[MISSION_VENDOR_ROWS];           // "MissionVendorIconFrame%d"
+    CWinControl* m_SummaryBoxes[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryBox%d"
+    CWinControl* m_SummaryDests[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryDest%d" (offer Title)
+    CWinControl* m_SummaryTitles[MISSION_VENDOR_ROWS];        // "MissionVendorSummaryTitle%d" (offer Description)
+    CWinControl* m_SummaryRewards[MISSION_VENDOR_ROWS];       // "MissionVendorSummaryReward%d"
     CUIScroll* m_SummaryScroll;             // "MissionVendorSummaryScroll"
     CWinControl* m_MissionDest;             // "MissionVendorMissionDest"
     CWinControl* m_MissionTitle;            // "MissionVendorMissionTitle"
@@ -116,7 +120,7 @@ private:
     // OnAcceptResult).
     void RevealSelectedOffer();
     // The control of a row in a column of row controls, null for a row outside 0..4.
-    static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
+    static CWinControl* RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row);
 
     CNNMissionVendor(CNNMissionVendor const&) = delete;
     CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;

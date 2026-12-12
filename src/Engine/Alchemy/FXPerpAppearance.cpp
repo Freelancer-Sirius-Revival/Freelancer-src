@@ -228,12 +228,12 @@ namespace AlchemyImpl
     {
         if (g_PerpDrawContext.End() == 0)
             return GR_OK;
-        ++g_DrawCounters[1];
+        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
 
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
+        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         ICamera* const camera = g_DrawCookie;
@@ -265,7 +265,7 @@ namespace AlchemyImpl
         const float facingFade = 0.8660254f;      // cos 30 degrees
         const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
 
-        ++g_DrawCounters[5];
+        ++g_DrawCounters[DRAW_COUNTER_PERP];
         PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
@@ -273,21 +273,21 @@ namespace AlchemyImpl
         float inverseW;
         ComputeGeneralInverseTransform(m_NodeWorldXform,
                                        invNode, inverseW);
-        float frameBlock[5];
+        float frameBlock[TEXTURE_FRAME_WORDS];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
             std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
-            std::memcpy(&frameBlock[1], &previous, sizeof(previous));
+            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
+            frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+            std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
         }
         if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
         {
             std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-            frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
-            std::memcpy(&frameBlock[2], &previous, sizeof(previous));
+            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
+            frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+            std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
         }
         std::int32_t lastFrame = -1;
         ICamera* const camera = g_DrawCookie;
@@ -402,16 +402,16 @@ namespace AlchemyImpl
                     if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[1], sizeof(previous));
-                        frameBlock[1] = (float)LoadAppearanceScalar(frameBlock[3]);
-                        std::memcpy(&frameBlock[3], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U0], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_U0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U1]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_U1], &previous, sizeof(previous));
                     }
                     if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[2], sizeof(previous));
-                        frameBlock[2] = (float)LoadAppearanceScalar(frameBlock[4]);
-                        std::memcpy(&frameBlock[4], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V0], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_V0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V1]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_V1], &previous, sizeof(previous));
                     }
                 }
             }
@@ -454,8 +454,8 @@ namespace AlchemyImpl
             const double differenceY = (double)scaledAxisY - scaledNormalY;
             const double differenceZ = (double)scaledAxisZ - scaledNormalZ;
             AlDrawContext& context = g_PerpDrawContext;
-            const double v0 = frameBlock[2];
-            const double u1 = frameBlock[3];
+            const double v0 = frameBlock[TEXTURE_FRAME_V0];
+            const double u1 = frameBlock[TEXTURE_FRAME_U1];
             unsigned short indexA;
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexA = (unsigned short)context.GetRequestedVerts();
@@ -481,10 +481,10 @@ namespace AlchemyImpl
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexBZ;
-                BitCopy(vertex->u, frameBlock[1]);
+                BitCopy(vertex->u, frameBlock[TEXTURE_FRAME_U0]);
                 vertex->x = (float)((double)position.x - sumX);
                 vertex->Diffuse = diffuse;
-                BitCopy(vertex->v, frameBlock[2]);
+                BitCopy(vertex->v, frameBlock[TEXTURE_FRAME_V0]);
                 vertex->y = (float)vertexBY;
                 context.LockedVerts = vertex + 1;
                 indexB = context.VertCount;
@@ -499,10 +499,10 @@ namespace AlchemyImpl
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexCZ;
-                BitCopy(vertex->u, frameBlock[3]);
+                BitCopy(vertex->u, frameBlock[TEXTURE_FRAME_U1]);
                 vertex->x = (float)((double)sumX + position.x);
                 vertex->Diffuse = diffuse;
-                BitCopy(vertex->v, frameBlock[4]);
+                BitCopy(vertex->v, frameBlock[TEXTURE_FRAME_V1]);
                 vertex->y = (float)vertexCY;
                 context.LockedVerts = vertex + 1;
                 indexC = context.VertCount;
@@ -514,8 +514,8 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex vertex;
-                vertex.v = frameBlock[4];
-                vertex.u = frameBlock[1];
+                vertex.v = frameBlock[TEXTURE_FRAME_V1];
+                vertex.u = frameBlock[TEXTURE_FRAME_U0];
                 vertex.Diffuse = diffuse;
                 vertex.z = (float)((double)position.z - differenceZ);
                 vertex.y = (float)((double)position.y - differenceY);

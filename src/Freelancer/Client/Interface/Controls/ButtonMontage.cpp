@@ -183,7 +183,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
         return false;
 
     // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
-    unsigned long frame[5];
+    unsigned long frame[TEXTURE_FRAME_WORDS];
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, frame);
 
     double const inset = (double)s_IconTextureInset;
@@ -226,7 +226,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
         break;
     }
     if (rectFlag)
-        memcpy(&frame[1], rect, sizeof(rect));
+        memcpy(&frame[TEXTURE_FRAME_U0], rect, sizeof(rect));
 
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);

@@ -611,7 +611,7 @@ private:
     Rp9PropertyMap m_PropertyMap;
     Rp9PropertyMap m_AbilityMap;
     Rp9PropertyMap m_RenderStateMap;
-    Rp9PropertyMap m_StageStateMaps[8];
+    Rp9PropertyMap m_StageStateMaps[Rp9DeviceStateCaches::STAGE_COUNT];
     Rp9PipelineStateSlot m_PipelineStates[RP9_PIPELINE_STATE_COUNT];
     unsigned long m_Ability[RP9_ABILITY_COUNT];
     Rp9RenderStateCache m_RenderStates;

@@ -53,7 +53,7 @@ namespace
     // In the original, row 0's y and DataX (0.12f) are constant data and every other field is
     // set by a static initializer. The rows are, in order, FilterPing, FilterKnown,
     // FilterVersion, FilterPassword and FilterLan.
-    ServerFilterRowDesc const SERVER_FILTER_ROWS[5] = {
+    ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
         {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
         {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_KNOWN,
@@ -283,7 +283,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
                                                  &okOffset, &okHalfExtents, IDS_TIP_ACCEPT, IDS_OK,
                                                  NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < SERVER_FILTER_ROW_COUNT; ++index)
         m_Rows[index].Build(this, SERVER_FILTER_ROWS[index]);
 
     WriteControls();
@@ -302,7 +302,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
         return true;
 
     bool focused = false;
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < SERVER_FILTER_ROW_COUNT; ++index)
     {
         if (focused)
             continue;

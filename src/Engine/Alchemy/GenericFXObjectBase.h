@@ -65,7 +65,7 @@ namespace AlchemyImpl
         int m_Handle;               // the texture library's id, -1 = none
         // The texture library's GetFrame output: the frame's texture dword, then its UV
         // rect. The draw fills read [1..4] as floats and copy [0] out bitwise.
-        float m_Frame[5];
+        float m_Frame[TEXTURE_FRAME_WORDS];
         int m_FrameCount;           // the texture library's frame count
         // The "T<n>_flags" dword of a loader nothing calls; zeroed at construction and
         // never read. Its purpose is not known.

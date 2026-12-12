@@ -1713,7 +1713,8 @@ namespace
         char const* Name;
         int Value;
     };
-    FleeModeName const FLEE_MODE_NAMES[10] = {
+    int const FLEE_MODE_NAME_COUNT = 10;
+    FleeModeName const FLEE_MODE_NAMES[FLEE_MODE_NAME_COUNT] = {
         {"no_flee", 0}, {"normal_flee", 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
         {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
     };
@@ -1734,7 +1735,7 @@ void CActPilotParams::Parse(INIReader& reader)
 {
     m_Label = reader.GetValueString(0);
     char const* const mode = reader.GetValueString(1);
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < FLEE_MODE_NAME_COUNT; ++index)
     {
         if (FLEE_MODE_NAMES[index].Name == nullptr)
             continue;

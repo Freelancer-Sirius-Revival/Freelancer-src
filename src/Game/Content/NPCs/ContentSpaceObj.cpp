@@ -47,7 +47,7 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     , System(params->System)
     , Nickname(params->Nickname)
 {
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < ATTACKER_SLOTS; ++index)
     {
         SpaceObjAttacker& slot = Attackers[index];
         slot.VictimID = 0;
@@ -148,7 +148,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     float minTime = FLT_MAX;
     int oldestIndex = -1;
     int emptyIndex = -1;
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < ATTACKER_SLOTS; ++index)
     {
         SpaceObjAttacker& slot = Attackers[index];
         if (slot.VictimID == victimID)

@@ -609,7 +609,7 @@ namespace AlchemyImpl
         g_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
         g_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
         ApplyParticleDrawRenderState();
-        for (unsigned long index = 0; index < 9; ++index)
+        for (unsigned long index = 0; index < DRAW_COUNTER_COUNT; ++index)
             g_DrawCounters[index] = 0;
         return GR_OK;
     }
@@ -652,7 +652,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CAlchemy::CopyCounters(unsigned char* out9Dwords)
     {
         unsigned char* const outBytes = out9Dwords;
-        for (unsigned long index = 0; index < 9; ++index)
+        for (unsigned long index = 0; index < DRAW_COUNTER_COUNT; ++index)
         {
             const unsigned long word = g_DrawCounters[index];
             std::memcpy(outBytes + index * sizeof(word), &word, sizeof(word));

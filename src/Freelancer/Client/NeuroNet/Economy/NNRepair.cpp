@@ -184,7 +184,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     // Nine rows, 0.0282 apart, all in float (the item-name row's 0.141 is a double holding
     // 0.141f widened, so it is the same value).
     char name[0x100];
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < REPAIR_ROWS; ++index)
     {
         float const step = (float)index * 0.0282f;
         float const checkY = 0.14f - step;
@@ -260,7 +260,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
 
     {
         Vector const position = {0.19f, 0.14f, -1.0f};
-        m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, 9, WIN_VERTICAL);
+        m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, REPAIR_ROWS, WIN_VERTICAL);
     }
     {
         Vector const position = {0.01f, 0.233f, 0.0f};
@@ -315,13 +315,13 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
         int row = 0;
-        for (; row < 9; ++row)
+        for (; row < REPAIR_ROWS; ++row)
         {
             if (a == PointerArg(m_CheckBoxFrames[row]) || a == PointerArg(m_IconFrames[row]) ||
                 a == PointerArg(m_TextAreas[row]) || a == PointerArg(m_CheckBoxes[row]))
                 break;
         }
-        if (row == 9)
+        if (row == REPAIR_ROWS)
             return 0;
         if (msg == WIN_NOTIFY_HIGHLIGHT)
             m_Hovered = row;
@@ -350,7 +350,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // A check box changed; B == 0 checks its item. Every row is tested (no break); an item
         // index past the list is ignored (unsigned compare).
-        for (int row = 0; row < 9; ++row)
+        for (int row = 0; row < REPAIR_ROWS; ++row)
         {
             if (a != PointerArg(m_CheckBoxes[row]))
                 continue;
@@ -381,7 +381,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // An icon frame or a text area toggles its row's check box: BUTTON_TOGGLE_PROP_SET_STATE
         // flips on its argument, so writing the state read back is the toggle.
-        for (int row = 0; row < 9; ++row)
+        for (int row = 0; row < REPAIR_ROWS; ++row)
         {
             if (a != PointerArg(m_IconFrames[row]) && a != PointerArg(m_TextAreas[row]))
                 continue;
@@ -638,12 +638,12 @@ void CNNRepair::RefreshRows()
         m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
 
         ++row;
-        if (row >= 9)
+        if (row >= REPAIR_ROWS)
             return;
     }
 
     // The rows past the list.
-    for (; row < 9; ++row)
+    for (; row < REPAIR_ROWS; ++row)
     {
         m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_ItemNames[row]->Disable();
@@ -753,9 +753,9 @@ void CNNRepair::Draw()
             child->DrawLayer = 0x65;
     }
 
-    CWireStaticControl::JoinColumn(m_IconFrames, 9);
-    CWireStaticControl::JoinColumn(m_TextAreas, 9);
-    CWireStaticControl::JoinColumn(m_CheckBoxFrames, 9);
+    CWireStaticControl::JoinColumn(m_IconFrames, REPAIR_ROWS);
+    CWireStaticControl::JoinColumn(m_TextAreas, REPAIR_ROWS);
+    CWireStaticControl::JoinColumn(m_CheckBoxFrames, REPAIR_ROWS);
     CWinControl::Draw();
 }
 

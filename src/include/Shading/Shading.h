@@ -171,6 +171,17 @@ enum TexturePlaybackWrap
     TEXTURE_WRAP_PING_PONG = 2, // the playback direction reverses at the ends
 };
 
+// GetFrame and GetTextureFrame return the GPU handle and four float bit patterns.
+enum TextureFrameWord
+{
+    TEXTURE_FRAME_HANDLE = 0,
+    TEXTURE_FRAME_U0 = 1,
+    TEXTURE_FRAME_V0 = 2,
+    TEXTURE_FRAME_U1 = 3,
+    TEXTURE_FRAME_V1 = 4,
+    TEXTURE_FRAME_WORDS = 5
+};
+
 // Frame argument of ITextureLibrary2::GetFrame / GetTextureFrame / SetFrameHandle / SetFrameRect
 // when it is not a frame index.
 enum TextureFrameSelector

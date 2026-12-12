@@ -66,6 +66,9 @@ struct HUDStatusHPRow
     int Row;
 };
 
+int const HUD_WEAPON_ROWS = 10;
+
+
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler  // retail: HUD_Status
 {
 public:
@@ -170,9 +173,9 @@ private:
     // that group (FireWeaponGroup, OnEvent USER_FIRE_WEAPON_GROUP1) fires every active launcher
     // instead of the group's list.
     int m_ActiveWeaponGroup;
-    CWinControl* m_WeaponText[10];        // "WeaponText%d" (Create)
-    CNNTextControl* m_WeaponNumberText[10]; // "WeaponNumberText%d"
-    CNNTextControl* m_AmmoText[10];       // "AmmoText%d"
+    CWinControl* m_WeaponText[HUD_WEAPON_ROWS];        // "WeaponText%d" (Create)
+    CNNTextControl* m_WeaponNumberText[HUD_WEAPON_ROWS]; // "WeaponNumberText%d"
+    CNNTextControl* m_AmmoText[HUD_WEAPON_ROWS];       // "AmmoText%d"
     CWinControl* m_CloseButton;       // "StatusCloseButton"
     unsigned char m_ThrustersOn;
     unsigned char m_HasThruster;

@@ -179,7 +179,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The draw and fill in one, with no batcher branch; g_DrawCounters[6] is bumped before
+    // The draw and fill in one, with no batcher branch; g_DrawCounters[DRAW_COUNTER_ORIENTED] is bumped before
     // the empty test. Particles with alpha == 0 or an ordered size < 1e-11 are skipped.
     // The per-particle frame comes from LocalTransform (unchecked, as in the original).
     // Camera fade (APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE): F = 1 - |N . D| with
@@ -195,7 +195,7 @@ namespace AlchemyImpl
         const float facingCull = 0.9848077f;      // cos 10 degrees
         const float facingFade = 0.8660254f;      // cos 30 degrees
         const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
-        ++g_DrawCounters[6];
+        ++g_DrawCounters[DRAW_COUNTER_ORIENTED];
         const PooledParticle* particle = m_InstanceListHead;
         if (particle == nullptr)
             return GR_OK;
@@ -219,7 +219,7 @@ namespace AlchemyImpl
             ICamera* const camera = g_DrawCookie;
             cameraPosition = *camera->GetPosition();
         }
-        float frameBlock[5];
+        float frameBlock[TEXTURE_FRAME_WORDS];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
         FlipBasicAppearanceFrame(initialDescriptor->Flags, frameBlock);
@@ -334,16 +334,16 @@ namespace AlchemyImpl
                     if ((frameDescriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[1], sizeof(previous));
-                        frameBlock[1] = (float)LoadAppearanceScalar(frameBlock[3]);
-                        std::memcpy(&frameBlock[3], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U0], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_U0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U1]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_U1], &previous, sizeof(previous));
                     }
                     if ((frameDescriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[2], sizeof(previous));
-                        frameBlock[2] = (float)LoadAppearanceScalar(frameBlock[4]);
-                        std::memcpy(&frameBlock[4], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V0], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_V0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V1]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_V1], &previous, sizeof(previous));
                     }
                 }
             }
@@ -383,8 +383,8 @@ namespace AlchemyImpl
                 double v = 0.0;
                 if (corner == 0)
                 {
-                    v = LoadAppearanceScalar(frameBlock[2]);
-                    u = LoadAppearanceScalar(frameBlock[3]);
+                    v = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+                    u = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U1]);
                     z = LoadAppearanceScalar(corners[0][2]);
                     y = LoadAppearanceScalar(corners[0][1]);
                 }
@@ -416,8 +416,8 @@ namespace AlchemyImpl
                 else
                 {
                     float values[5];
-                    values[4] = (float)LoadAppearanceScalar(frameBlock[4]);
-                    values[3] = (float)LoadAppearanceScalar(frameBlock[1]);
+                    values[4] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V1]);
+                    values[3] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
                     values[2] = (float)LoadAppearanceScalar(corners[3][2]);
                     values[1] = (float)LoadAppearanceScalar(corners[3][1]);
                     values[0] = (float)LoadAppearanceScalar(corners[3][0]);
@@ -436,10 +436,10 @@ namespace AlchemyImpl
         }
         if (g_OrientedDrawContext.End() == 0)
             return GR_OK;
-        ++g_DrawCounters[1];
+        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
+        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
