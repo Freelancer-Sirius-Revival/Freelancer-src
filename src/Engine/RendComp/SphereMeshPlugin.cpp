@@ -1449,16 +1449,16 @@ public:
         {
             const float extent = sphere->Scale * sphere->Radius;
             const float neg = -extent;
-            box[0] = extent;
-            box[1] = neg;
-            box[2] = extent;
-            box[3] = neg;
-            box[4] = extent;
-            box[5] = neg;
+            box[MESH_BOX_MAX_X] = extent;
+            box[MESH_BOX_MIN_X] = neg;
+            box[MESH_BOX_MAX_Y] = extent;
+            box[MESH_BOX_MIN_Y] = neg;
+            box[MESH_BOX_MAX_Z] = extent;
+            box[MESH_BOX_MIN_Z] = neg;
         }
         else
         {
-            for (int index = 0; index < 6; ++index)
+            for (int index = 0; index < MESH_BOX_COUNT; ++index)
                 box[index] = 0.0f;
         }
         return 1;

@@ -343,7 +343,8 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
         return false;
 
     struct HotKey { bool Control; bool Shift; UINT Key; };
-    static const HotKey hotKeys[20] = {
+    int const HOT_KEY_COUNT = 20;
+    static const HotKey hotKeys[HOT_KEY_COUNT] = {
         {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
         {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
         {true,false,VK_F10}, {true,false,VK_F11}, {true,false,VK_F12},
@@ -355,7 +356,7 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
     UINT key = ImmGetVirtualKey(message->hwnd);
     bool control = GetKeyState(VK_CONTROL) < 0;
     bool shift = GetKeyState(VK_SHIFT) < 0;
-    for (int index = 0; index < 20; ++index)
+    for (int index = 0; index < HOT_KEY_COUNT; ++index)
         if (hotKeys[index].Control == control && hotKeys[index].Shift == shift && hotKeys[index].Key == key)
             return true;
     return false;

@@ -912,7 +912,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         std::list<CContentSpaceObj*> objects;
         objects = system->GetSpaceObjs();
 
-        // The candidates: SpacePop ships that lead their formation or fly without one and are
+        // Consider SpacePop ships that lead a formation or fly alone and are
         // not busy.
         std::vector<CContentShipBase*> candidates;
         candidates.reserve(objects.size());

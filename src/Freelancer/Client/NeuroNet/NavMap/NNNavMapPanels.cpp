@@ -320,7 +320,7 @@ void CNNNavMap::RefreshObjectives()
         // The player's waypoints -- the scroll range, and the first row
         // back to 0 when it ran past the end.
         int const count = GetPlayerWaypointCount();
-        int firstScroll = count - 3;
+        int firstScroll = count - OBJECTIVE_ROWS;
         if (firstScroll < 0)
             firstScroll = 0;
         m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
@@ -370,12 +370,12 @@ void CNNNavMap::RefreshObjectives()
             m_ObjectiveText[row]->Show();
             m_MissionObjective[row]->Show();
             ++row;
-            if (row >= 3)
+            if (row >= OBJECTIVE_ROWS)
                 return;
         }
 
         // The rows left, hidden.
-        for (; row < 3; ++row)
+        for (; row < OBJECTIVE_ROWS; ++row)
         {
             m_ObjectiveText[row]->Hide();
             m_MissionObjective[row]->Hide();
@@ -404,7 +404,7 @@ void CNNNavMap::RefreshObjectives()
                 ++stopNumber;
             continue;
         }
-        if (kind == OBJECTIVE_STATE_NO_NUMBER || row >= 3)
+        if (kind == OBJECTIVE_STATE_NO_NUMBER || row >= OBJECTIVE_ROWS)
             continue;
 
         if (kind == OBJECTIVE_STATE_NUMBERED)
@@ -425,14 +425,14 @@ void CNNNavMap::RefreshObjectives()
         ++row;
     }
 
-    for (; row < 3; ++row)
+    for (; row < OBJECTIVE_ROWS; ++row)
     {
         m_ObjectiveText[row]->Hide();
         m_MissionObjective[row]->Hide();
     }
 
     // The scroll range over the listed records.
-    int firstScroll = listed - 3;
+    int firstScroll = listed - OBJECTIVE_ROWS;
     if (firstScroll < 0)
         firstScroll = 0;
     m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(listed - 1));

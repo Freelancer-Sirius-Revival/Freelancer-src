@@ -1999,7 +1999,7 @@ Genresult DACOM_API CDirectX9::Initialize()
     // As in the original, stage 0 is filled as the first stage and then rebuilt with the other
     // stages, so every stage ends up COLOROP / ALPHAOP DISABLE.
     FillStageStateMap(&m_StageStateMaps[0], true);
-    for (unsigned int stage = 0; stage < 8; ++stage)
+    for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
         FillStageStateMap(&m_StageStateMaps[stage], false);
     return GR_OK;
 }

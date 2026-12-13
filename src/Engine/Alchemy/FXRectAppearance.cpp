@@ -218,13 +218,13 @@ namespace AlchemyImpl
     {
         if (g_RectDrawContext.End() == 0)
             return GR_OK;
-        ++g_DrawCounters[1];
+        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
 
         const unsigned long* const blend = m_Descriptor->BlendInfo;
         CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)blend[0]);
         CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)blend[1]);
 
-        const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[0]);
+        const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
         CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
 
         Transform viewWorld;
@@ -253,7 +253,7 @@ namespace AlchemyImpl
         const float facingCull = 0.9848077f;      // cos 10 degrees
         const float facingFade = 0.8660254f;      // cos 30 degrees
         const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
-        ++g_DrawCounters[4];
+        ++g_DrawCounters[DRAW_COUNTER_RECT];
         const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool stretch = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
@@ -263,21 +263,21 @@ namespace AlchemyImpl
         float inverseW;
         ComputeGeneralInverseTransform(m_NodeWorldXform,
             invNode, inverseW);
-        float frameBlock[5];
+        float frameBlock[TEXTURE_FRAME_WORDS];
         std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
             std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
-            std::memcpy(&frameBlock[1], &previous, sizeof(previous));
+            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
+            frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+            std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
         }
         if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
         {
             std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-            frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
-            std::memcpy(&frameBlock[2], &previous, sizeof(previous));
+            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
+            frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+            std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
         }
         std::int32_t lastFrame = -1;
         ICamera* const camera = g_DrawCookie;
@@ -308,7 +308,7 @@ namespace AlchemyImpl
                 ((double)velocity.y * velocity.y)) + ((double)velocity.x * velocity.x);
             const float velocitySeed = (float)velocitySquared;
             const std::int32_t velocityBits = BitCast<std::int32_t>(velocitySeed);
-            const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
+            const std::uint32_t velocityGuessBits = INV_SQRT_SEED - (std::uint32_t)(velocityBits >> 1);
             const float velocityGuess = BitCast<float>(velocityGuessBits);
             const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
                 velocitySquared) * 0.5)) * velocityGuess;
@@ -335,7 +335,7 @@ namespace AlchemyImpl
                     ((double)direction.x * direction.x)) + ((double)direction.y * direction.y);
                 const float directionSeed = (float)directionSquared;
                 const std::int32_t directionBits = BitCast<std::int32_t>(directionSeed);
-                const std::uint32_t directionGuessBits = 0x5f3759df - (std::uint32_t)(directionBits >> 1);
+                const std::uint32_t directionGuessBits = INV_SQRT_SEED - (std::uint32_t)(directionBits >> 1);
                 const float directionGuess = BitCast<float>(directionGuessBits);
                 const double directionInverse = (1.5 - ((((double)directionGuess * directionGuess) *
                     directionSquared) * 0.5)) * directionGuess;
@@ -383,16 +383,16 @@ namespace AlchemyImpl
                     if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-                        frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
-                        std::memcpy(&frameBlock[1], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
                     }
                     if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
                         std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-                        frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
-                        std::memcpy(&frameBlock[2], &previous, sizeof(previous));
+                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
+                        frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+                        std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
                     }
                 }
             }
@@ -445,7 +445,7 @@ namespace AlchemyImpl
                 (normalZ * normalZ);
             const float normalSeed = (float)normalSquared;
             const std::int32_t normalBits = BitCast<std::int32_t>(normalSeed);
-            const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
+            const std::uint32_t normalGuessBits = INV_SQRT_SEED - (std::uint32_t)(normalBits >> 1);
             const float normalGuess = BitCast<float>(normalGuessBits);
             const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
                 normalSquared) * 0.5)) * normalGuess;
@@ -459,8 +459,8 @@ namespace AlchemyImpl
             AlDrawContext& context = g_RectDrawContext;
             // Vertex stores are written out below: skipped capacity paths do no coordinate arithmetic.
             unsigned short indexA;
-            const double VA = frameBlock[2];
-            const double UA = frameBlock[3];
+            const double VA = frameBlock[TEXTURE_FRAME_V0];
+            const double UA = frameBlock[TEXTURE_FRAME_U1];
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexA = (unsigned short)context.GetRequestedVerts();
             else
@@ -477,8 +477,8 @@ namespace AlchemyImpl
                 context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexB;
-            const double VB = frameBlock[2];
-            const double UB = frameBlock[1];
+            const double VB = frameBlock[TEXTURE_FRAME_V0];
+            const double UB = frameBlock[TEXTURE_FRAME_U0];
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexB = (unsigned short)context.GetRequestedVerts();
             else
@@ -495,8 +495,8 @@ namespace AlchemyImpl
                 context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexC;
-            const double VC = frameBlock[4];
-            const double UC = frameBlock[3];
+            const double VC = frameBlock[TEXTURE_FRAME_V1];
+            const double UC = frameBlock[TEXTURE_FRAME_U1];
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexC = (unsigned short)context.GetRequestedVerts();
             else
@@ -513,8 +513,8 @@ namespace AlchemyImpl
                 context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexD;
-            const double VD = frameBlock[4];
-            const double UD = frameBlock[1];
+            const double VD = frameBlock[TEXTURE_FRAME_V1];
+            const double UD = frameBlock[TEXTURE_FRAME_U0];
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexD = (unsigned short)context.GetRequestedVerts();
             else

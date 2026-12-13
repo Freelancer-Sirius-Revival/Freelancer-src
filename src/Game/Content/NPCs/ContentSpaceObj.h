@@ -113,7 +113,8 @@ public:
 
     CSystemInfo* System;
 
-    SpaceObjAttacker Attackers[8];
+    static const int ATTACKER_SLOTS = 8;
+    SpaceObjAttacker Attackers[ATTACKER_SLOTS];
     FixedString<0x30> Nickname;
     std::vector<SpaceObjPendingComm> PendingComms;
 };

@@ -42,6 +42,20 @@ enum ServerSelectLeave : int
     SERVER_SELECT_LEAVE_CONNECT = 1,   // the login
 };
 
+enum ServerSelectColumn : int
+{
+    SERVER_COLUMN_NAME = 0,
+    SERVER_COLUMN_ADDRESS = 1,
+    SERVER_COLUMN_KNOWN_LOGIN = 2,
+    SERVER_COLUMN_PING = 3,
+    SERVER_COLUMN_PLAYERS = 4,
+    SERVER_COLUMN_VERSION = 5,
+    SERVER_COLUMN_LAN = 6,
+    SERVER_COLUMN_FLAGS = 7,
+    SERVER_COLUMN_COUNT = 8,
+};
+
+
 // The multiplayer server browser: a filtered, sortable server table, the selected server's
 // details and the list server's status.
 class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
@@ -97,7 +111,7 @@ private:
     unsigned char m_Leaving;
     ServerSelectLeave m_LeaveDirection;
     int m_FirstVisible;                        // the scroll value at the last rebuild
-    RenderDisplayList m_ColumnHeaders[8];      // COLUMN_HEADER_IDS
+    RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
     RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"; no reader
     RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
     RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut
@@ -140,7 +154,7 @@ private:
     CTextRenderContext::CTextImage* m_ServerNoConnectImage; // MULTI_ServerNoConnect.bmp
     unsigned char m_ListRequested;            // CLoginMgr::RequestServerList answered
     unsigned m_SortColumn;
-    unsigned char m_Ascending[8];             // all 1
+    unsigned char m_Ascending[SERVER_COLUMN_COUNT];             // all 1
     CServerFilter m_Filter;
     unsigned m_SelectedServerID;               // -1: none
     // CLoginMgr::GetGunStatus, disconnected at Create

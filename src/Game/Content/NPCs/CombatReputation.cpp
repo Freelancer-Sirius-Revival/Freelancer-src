@@ -28,6 +28,8 @@
 // Types and helpers local to this file.
 namespace
 {
+    int const REPUTATION_SCAN_LIMIT = 32;
+
     // One entry of the heartbeat's scan table: one object found around a player. The
     // original entry has more bytes after Reputation that nothing references; they are not
     // kept.
@@ -40,7 +42,7 @@ namespace
         unsigned int Affiliation;
         int Reputation;
         unsigned char Player;         // the ship of a player of the system
-        float Attitudes[32];           // towards the entry of the same index
+        float Attitudes[REPUTATION_SCAN_LIMIT];           // towards the entry of the same index
 
         // Retail: 0x06f70530
         NpcReputationScanEntry()
@@ -51,13 +53,13 @@ namespace
             , Reputation(-1)
             , Player(0)
         {
-            for (int index = 0; index < 32; ++index)
+            for (int index = 0; index < REPUTATION_SCAN_LIMIT; ++index)
                 Attitudes[index] = 0.0f;
         }
     };
 
     // 32 entries, filled per player by UpdateNpcReputations.
-    NpcReputationScanEntry s_NpcReputationScan[32];
+    NpcReputationScanEntry s_NpcReputationScan[REPUTATION_SCAN_LIMIT];
 
     // The attitude UpdateNpcReputations sets.
     float s_NpcAllyHostileAttitude = -0.6f;
@@ -320,7 +322,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
 void __cdecl UpdateNpcReputations(float /*Unused*/)
 {
     bool const multiplayer = !pub::SinglePlayer();
-    unsigned int found[32];
+    unsigned int found[REPUTATION_SCAN_LIMIT];
     std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
     for (std::map<unsigned int, CSystemInfo>::iterator systemIt = systems->begin();
          systemIt != systems->end(); ++systemIt)
@@ -342,7 +344,8 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             Vector position;
             playerShip->GetPosition(&position);
             unsigned int const systemID = system->GetSystemID();
-            pub::System::ScanObjects(systemID, found, 0x20, position, s_AllyHostilityRange,
+            pub::System::ScanObjects(systemID, found, REPUTATION_SCAN_LIMIT, position,
+                                     s_AllyHostilityRange,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |
                                      OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);
             std::vector<unsigned int>* missionObjects = system->GetMissionObjects();
@@ -356,7 +359,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 entry.Reputation = -1;
                 entry.Valid = 1;
                 entry.Player = 0;
-                for (int slot = 0; slot < 32; ++slot)
+                for (int slot = 0; slot < REPUTATION_SCAN_LIMIT; ++slot)
                     entry.Attitudes[slot] = 0.0f;
                 entry.SpaceObjID = found[index];
                 for (std::vector<CContentPlayerState*>::iterator it = players->begin();

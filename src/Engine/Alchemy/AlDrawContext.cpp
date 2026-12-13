@@ -59,7 +59,7 @@ namespace AlchemyImpl
     // The draw code reads its position and view transform, e.g. in the dust fade and the
     // rect appearance's camera-facing axis.
     ICamera* g_DrawCookie = nullptr;
-    unsigned long g_DrawCounters[9] = {};
+    unsigned long g_DrawCounters[DRAW_COUNTER_COUNT] = {};
     unsigned char g_UseDynamicVB = 1;
     unsigned char g_CopyToDynamicVB = 1;
 

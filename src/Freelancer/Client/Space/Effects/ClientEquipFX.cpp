@@ -87,7 +87,7 @@ namespace
         float m_BlinkPhase;
         float m_BlinkBrightness;
         unsigned char m_PlayerOwned;         // the constructor's argument: a light source
-        unsigned long m_TexFrame[5];          // the texture frame of "shine"
+        unsigned long m_TexFrame[TEXTURE_FRAME_WORDS];          // the texture frame of "shine"
         CCliEquipGameLight* m_EngineLight;    // the real light (light sources only)
 
     public:

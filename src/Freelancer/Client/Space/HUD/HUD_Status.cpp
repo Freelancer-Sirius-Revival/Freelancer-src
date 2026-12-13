@@ -302,7 +302,7 @@ void CHUD_Status::HideExpandedControls(bool hideFlag)
     uintptr_t const hide = (uintptr_t)(hideFlag ? 1u : 0u);
     if (m_ShowWeaponList != 0)
     {
-        for (int index = 0; index < 10; ++index)
+        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
         {
             m_WeaponText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
             m_WeaponNumberText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -347,7 +347,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     // The number and name columns' height 0.016999999f is one float step below the ammo
     // column's 0.017f.
     char controlName[64];
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
     {
         sprintf(controlName, "WeaponNumberText%d", index);
         float const step = (float)index * 0.018f;
@@ -419,7 +419,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
 
     // The scroll bar, then the expanded controls hidden.
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
-    m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, 10,
+    m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, HUD_WEAPON_ROWS,
                                         WIN_VERTICAL);
     HideExpandedControls(true);
 
@@ -636,9 +636,9 @@ void CHUD_Status::RefreshWeaponRows()
     // The top row is clamped (unsigned compare) to Count - 10, or to 0 while the list fits.
     int const count = (int)m_Weapons.size();
     int maxTop = 0;
-    if (count > 10)
+    if (count > HUD_WEAPON_ROWS)
     {
-        maxTop = count - 10;
+        maxTop = count - HUD_WEAPON_ROWS;
     }
     if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
     {
@@ -680,7 +680,7 @@ void CHUD_Status::RefreshWeaponRows()
         m_AmmoText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
 
         ++slot;
-        if (slot >= 10)
+        if (slot >= HUD_WEAPON_ROWS)
         {
             break;
         }
@@ -777,7 +777,7 @@ void CHUD_Status::ToggleExpanded()
     HideExpandedControls(true);
     CButtonScaler::Start(s_AnimationSeconds);
     CButtonScaler::AddButton(m_ViewPanel, 1.0f, 0.1f);
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
     {
         m_WeaponNumberText[index]->Hide();
         m_WeaponText[index]->Hide();
@@ -833,7 +833,7 @@ void CHUD_Status::OnScaleFinished()
         m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountPos), 0);
         if (m_ShowWeaponList != 0)
         {
-            for (int index = 0; index < 10; ++index)
+            for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
             {
                 m_WeaponNumberText[index]->Show();
                 m_WeaponText[index]->Show();
@@ -951,7 +951,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // against the count, so a top row the scroll bar set since the last clamp can index past
         // the end; here the index that is read is tested.
         int row = 0;
-        for (; row < 10; ++row)
+        for (; row < HUD_WEAPON_ROWS; ++row)
         {
             if (a == reinterpret_cast<uintptr_t>(m_WeaponText[row]) ||
                 a == reinterpret_cast<uintptr_t>(m_WeaponNumberText[row]) ||
@@ -960,7 +960,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 break;
             }
         }
-        if (row < 10 && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
+        if (row < HUD_WEAPON_ROWS && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
         {
             ToggleLauncher(m_Weapons[m_WeaponTopRow + row].SubID);
             m_RefreshTimer = s_RefreshSeconds;
@@ -1089,7 +1089,7 @@ void CHUD_Status::Update()
             m_RefreshTimer = s_RefreshSeconds;
             if (m_ShowWeaponList == 0)
             {
-                for (int index = 0; index < 10; ++index)
+                for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
                 {
                     m_WeaponNumberText[index]->Hide();
                     m_WeaponText[index]->Hide();
@@ -1100,7 +1100,7 @@ void CHUD_Status::Update()
             }
             else
             {
-                for (int index = 0; index < 10; ++index)
+                for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
                 {
                     m_WeaponNumberText[index]->Show();
                     m_WeaponText[index]->Show();
@@ -1442,9 +1442,9 @@ void CHUD_Status::ShowWeaponRows()
     // m_WeaponTopRow is clamped with an unsigned compare.
     int const count = (int)m_Weapons.size();
     int maxTop = 0;
-    if (count > 10)
+    if (count > HUD_WEAPON_ROWS)
     {
-        maxTop = count - 10;
+        maxTop = count - HUD_WEAPON_ROWS;
     }
     if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
     {
@@ -1490,7 +1490,7 @@ void CHUD_Status::ShowWeaponRows()
             }
 
             ++row;
-            if (row >= 10)
+            if (row >= HUD_WEAPON_ROWS)
             {
                 break;
             }
@@ -1504,7 +1504,7 @@ void CHUD_Status::ShowWeaponRows()
     m_WeaponListScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
 
     // The rows left over are hidden.
-    for (; row < 10; ++row)
+    for (; row < HUD_WEAPON_ROWS; ++row)
     {
         m_WeaponNumberText[row]->Hide();
         m_AmmoText[row]->Hide();

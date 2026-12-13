@@ -65,7 +65,7 @@ namespace AlchemyImpl
             lengthSquared = roundedLengthSquared;
         }
         const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
-        const std::uint32_t guessBits = 0x5f3759df -
+        const std::uint32_t guessBits = INV_SQRT_SEED -
             (std::uint32_t)(lengthBits >> 1);
         const float guess = BitCast<float>(guessBits);
         const double guessSquared = (double)guess * guess;
@@ -130,17 +130,17 @@ namespace AlchemyImpl
         if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
             std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[3], sizeof(previous));
-            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
-            std::memcpy(&frameBlock[1], &previous, sizeof(previous));
+            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
+            frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+            std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
         }
         if ((flags & APP_FLAG_FLIP_TEX_V) == 0)
             return;
 
         std::uint32_t previous;
-        std::memcpy(&previous, &frameBlock[4], sizeof(previous));
-        frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
-        std::memcpy(&frameBlock[2], &previous, sizeof(previous));
+        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
+        frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+        std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
     }
 
     // Every fill writes into its OWN class's draw context (g_BasicDrawContext,

@@ -36,7 +36,7 @@ public:
     // (while flashing) two wider dimmed brackets and finally the m_Color bracket.
     void Draw(CSpaceCamera* camera, float* screenPos) const;
 
-    // The bracket: 56 GL_LINES vertices round screenPos with half-size
+    // Draw the bracket with 56 GL_LINES vertices around screenPos with half-size
     // halfSize (see .cpp).
     void DrawBracket(float const* screenPos, float halfSize) const;
 };

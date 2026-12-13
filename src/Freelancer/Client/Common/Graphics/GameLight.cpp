@@ -402,7 +402,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     {
         Light::AnimFrame const& from = animKeys[current];
         Light::AnimFrame const& to = animKeys[current + 1];
-        // The blend is rounded to float before use.
+        // Round the interpolated value to float before use.
         float const blend = (float)((newElapsed - from.Time) /
                                                ((double)to.Time - from.Time));
 
@@ -689,12 +689,14 @@ FLightGridNode g_LightGridRoot = {};
 // Variables and helpers local to this file.
 namespace
 {
-    // The 256-entry payload pool and its free head.
-    FLightGridPayload s_LightPayloadPool[256] = {};
+    int const LIGHT_GRID_POOL_SIZE = 256;
+
+    // Payload pool and free list.
+    FLightGridPayload s_LightPayloadPool[LIGHT_GRID_POOL_SIZE] = {};
     FLightGridPayload* s_LightPayloadFree = nullptr;
 
-    // The 256-entry tree node pool and its free head.
-    FLightGridNode s_LightTreePool[256] = {};
+    // Tree node pool and free list.
+    FLightGridNode s_LightTreePool[LIGHT_GRID_POOL_SIZE] = {};
     FLightGridNode* s_LightTreeFree = nullptr;
 
     // The body shared by LightGridStaticInit, LightGridRebuild and LightGridReset: the root's
@@ -712,7 +714,7 @@ namespace
         g_LightGridRoot.HalfSize = rootHalfSize;
 
         FLightGridPayload* payloadPrev = nullptr;
-        for (int i = 0; i < 256; ++i)
+        for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
         {
             s_LightPayloadPool[i].Next = payloadPrev;
             payloadPrev = &s_LightPayloadPool[i];
@@ -720,7 +722,7 @@ namespace
         s_LightPayloadFree = payloadPrev;
 
         FLightGridNode* treePrev = nullptr;
-        for (int i = 0; i < 256; ++i)
+        for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
         {
             s_LightTreePool[i].Child[0] = treePrev;
             treePrev = &s_LightTreePool[i];

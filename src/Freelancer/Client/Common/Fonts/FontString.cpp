@@ -553,7 +553,7 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
             // A batch frame for every page, before any clipping. Only the texture is set: the
             // records carry their own UVs, so the four rect words are zero (the original leaves
             // them unset).
-            unsigned long frame[5] = {
+            unsigned long frame[TEXTURE_FRAME_WORDS] = {
                 (unsigned long)reinterpret_cast<uintptr_t>(col->Texture), 0ul, 0ul,
                 0ul, 0ul};
             ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
@@ -969,7 +969,7 @@ void FontString::Rebuild()
         }
     }
 
-    // The extents: max width (unsigned compare), summed heights; no test of the child.
+    // Measure children by maximum width (unsigned compare), summed heights; no test of the child.
     m_ExtentW = 0;
     m_ExtentH = 0;
     for (unsigned i = 0; m_ChildBegin != nullptr &&
@@ -1660,7 +1660,7 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     float const y0 = (float)(std::floor((double)org->y) - 0.5);
     // The records below carry their own UVs, so the frame's four rect words are zero (the
     // original leaves them unset).
-    unsigned long frame[5] = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture),
+    unsigned long frame[TEXTURE_FRAME_WORDS] = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture),
                               0ul, 0ul, 0ul, 0ul};
     ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     if (face->LayoutGen != g_FontLayoutGeneration)

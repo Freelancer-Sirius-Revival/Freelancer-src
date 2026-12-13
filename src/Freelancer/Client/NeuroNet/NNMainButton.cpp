@@ -64,7 +64,7 @@ namespace
     DecompExtended::Registration s_MainButtonKeysRegistration(MAIN_BUTTON_KEYS);
 
     // The "ScaledBackground" mesh of each panel slot.
-    char const* const SCALED_BACKGROUND_MESHES[7] = {
+    char const* const SCALED_BACKGROUND_MESHES[NN_PANEL_COUNT] = {
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
@@ -73,25 +73,25 @@ namespace
         "Interface\\NeuroNet\\Chat\\CHAT_background.cmp",
         "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp"};
 
-    // The panel id -> slot map every per-panel table uses.
-    int NNPanelSlot(int panelID)
+    // Unknown commands use the navigation map slot.
+    NNPanelIndex NNPanelSlot(int panelID)
     {
         switch (panelID)
         {
         case USER_INVENTORY:
-            return 1;
+            return NN_PANEL_INVENTORY;
         case USER_STORY_STAR:
-            return 2;
+            return NN_PANEL_MISSION_LOG;
         case USER_PLAYER_STATS:
-            return 3;
+            return NN_PANEL_PLAYER_INFO;
         case USER_HELP:
-            return 4;
+            return NN_PANEL_HELP;
         case USER_CHAT_WINDOW:
-            return 5;
+            return NN_PANEL_CHAT;
         case USER_GROUP_WINDOW:
-            return 6;
+            return NN_PANEL_GROUP;
         default:
-            return 0;
+            return NN_PANEL_NAV_MAP;
         }
     }
 
@@ -242,61 +242,61 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     }
 
     // The commands OnEvent handles.
-    unsigned const events[9] = {USER_NAV_MAP, USER_INVENTORY, USER_STORY_STAR, USER_PLAYER_STATS, USER_HELP,
+    unsigned const events[] = {USER_NAV_MAP, USER_INVENTORY, USER_STORY_STAR, USER_PLAYER_STATS, USER_HELP,
                                   USER_CHAT_WINDOW, USER_GROUP_WINDOW, USER_DISPLAY_LAST_OBJECTIVE,
                                   USER_INVENTORY_CLOSE};
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < (int)_countof(events); ++index)
     {
         RegisterEvent(events[index]);
     }
 
-    m_Buttons[0] = m_NavmapButton;
-    m_Buttons[1] = m_InventoryButton;
-    m_Buttons[2] = m_MissionLogButton;
-    m_Buttons[3] = m_PlayerInfoButton;
-    m_Buttons[4] = m_HelpButton;
-    m_Buttons[5] = m_ChatButton;
-    m_Buttons[6] = m_GroupButton;
-    m_Roots[0] = m_NavmapRoot;
-    m_Roots[1] = m_InventoryRoot;
-    m_Roots[2] = m_MissionLogRoot;
-    m_Roots[3] = m_PlayerInfoRoot;
-    m_Roots[4] = m_HelpRoot;
-    m_Roots[5] = m_ChatRoot;
-    m_Roots[6] = m_GroupRoot;
+    m_Buttons[NN_PANEL_NAV_MAP] = m_NavmapButton;
+    m_Buttons[NN_PANEL_INVENTORY] = m_InventoryButton;
+    m_Buttons[NN_PANEL_MISSION_LOG] = m_MissionLogButton;
+    m_Buttons[NN_PANEL_PLAYER_INFO] = m_PlayerInfoButton;
+    m_Buttons[NN_PANEL_HELP] = m_HelpButton;
+    m_Buttons[NN_PANEL_CHAT] = m_ChatButton;
+    m_Buttons[NN_PANEL_GROUP] = m_GroupButton;
+    m_Roots[NN_PANEL_NAV_MAP] = m_NavmapRoot;
+    m_Roots[NN_PANEL_INVENTORY] = m_InventoryRoot;
+    m_Roots[NN_PANEL_MISSION_LOG] = m_MissionLogRoot;
+    m_Roots[NN_PANEL_PLAYER_INFO] = m_PlayerInfoRoot;
+    m_Roots[NN_PANEL_HELP] = m_HelpRoot;
+    m_Roots[NN_PANEL_CHAT] = m_ChatRoot;
+    m_Roots[NN_PANEL_GROUP] = m_GroupRoot;
 
     // Where each button slides to when its panel opens.
-    NNSetVector(&m_OpenTarget[0], 0.0f, 0.06f, -1.25f);
-    NNSetVector(&m_OpenTarget[1], 0.0f, 0.07f, -1.25f);
-    NNSetVector(&m_OpenTarget[2], 0.0f, 0.07f, -1.25f);
-    NNSetVector(&m_OpenTarget[3], 0.0f, 0.08f, -1.25f);
-    NNSetVector(&m_OpenTarget[4], 0.0f, 0.08f, -1.25f);
-    NNSetVector(&m_OpenTarget[5], 0.0f, 0.055f, -1.0f);
-    NNSetVector(&m_OpenTarget[6], 0.0f, 0.05f, -1.0f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_NAV_MAP], 0.0f, 0.06f, -1.25f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_INVENTORY], 0.0f, 0.07f, -1.25f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_MISSION_LOG], 0.0f, 0.07f, -1.25f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_PLAYER_INFO], 0.0f, 0.08f, -1.25f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_HELP], 0.0f, 0.08f, -1.25f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_CHAT], 0.0f, 0.055f, -1.0f);
+    NNSetVector(&m_OpenTarget[NN_PANEL_GROUP], 0.0f, 0.05f, -1.0f);
     // Where the open button sits while its panel shows (SetPanelOrigin overrides them).
-    NNSetVector(&m_PanelOrigin[0], -0.62f, 0.3f, -1.25f);
-    NNSetVector(&m_PanelOrigin[1], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_PanelOrigin[2], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_PanelOrigin[3], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_PanelOrigin[4], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_PanelOrigin[5], 0.0f, 0.0f, -1.0f);
-    NNSetVector(&m_PanelOrigin[6], 0.0f, 0.0f, -1.0f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_NAV_MAP], -0.62f, 0.3f, -1.25f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_INVENTORY], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_MISSION_LOG], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_PLAYER_INFO], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_HELP], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_CHAT], 0.0f, 0.0f, -1.0f);
+    NNSetVector(&m_PanelOrigin[NN_PANEL_GROUP], 0.0f, 0.0f, -1.0f);
     // "ScaledBackground" positions.
-    NNSetVector(&m_BackgroundPosition[0], 0.0f, 0.07f, -1.47f);
-    NNSetVector(&m_BackgroundPosition[1], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_BackgroundPosition[2], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_BackgroundPosition[3], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_BackgroundPosition[4], 0.0f, 0.076f, -1.288f);
-    NNSetVector(&m_BackgroundPosition[5], 0.0f, 0.055f, -1.0f);
-    NNSetVector(&m_BackgroundPosition[6], 0.0f, 0.05f, -1.0f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_NAV_MAP], 0.0f, 0.07f, -1.47f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_INVENTORY], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_MISSION_LOG], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_PLAYER_INFO], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_HELP], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_CHAT], 0.0f, 0.055f, -1.0f);
+    NNSetVector(&m_BackgroundPosition[NN_PANEL_GROUP], 0.0f, 0.05f, -1.0f);
     // The background's collapsed scale per slot.
-    m_PanelScale[0] = 0.08f;
-    m_PanelScale[1] = 0.05f;
-    m_PanelScale[2] = 0.05f;
-    m_PanelScale[3] = 0.05f;
-    m_PanelScale[4] = 0.05f;
-    m_PanelScale[5] = 0.08f;
-    m_PanelScale[6] = 0.08f;
+    m_PanelScale[NN_PANEL_NAV_MAP] = 0.08f;
+    m_PanelScale[NN_PANEL_INVENTORY] = 0.05f;
+    m_PanelScale[NN_PANEL_MISSION_LOG] = 0.05f;
+    m_PanelScale[NN_PANEL_PLAYER_INFO] = 0.05f;
+    m_PanelScale[NN_PANEL_HELP] = 0.05f;
+    m_PanelScale[NN_PANEL_CHAT] = 0.08f;
+    m_PanelScale[NN_PANEL_GROUP] = 0.08f;
 
     return CWin3D::Create(newParent, data);
 }
@@ -432,13 +432,13 @@ bool CNNMainButton::OnEvent(unsigned msgID)
 
     case USER_INVENTORY_CLOSE:
         // Toggle the inventory.
-        if (m_OpenButton == m_Buttons[1])
+        if (m_OpenButton == m_Buttons[NN_PANEL_INVENTORY])
         {
             ClosePanel();
             return true;
         }
         m_InventoryAfterDealer = 0;
-        OpenPanel(m_Buttons[1], USER_INVENTORY);
+        OpenPanel(m_Buttons[NN_PANEL_INVENTORY], USER_INVENTORY);
         return true;
 
     case USER_NAV_MAP:
@@ -501,7 +501,7 @@ void CNNMainButton::OnMoveFinished()
     {
         // The opening button arrived: grow the background from the slot's collapsed scale
         // (0.05 in the info-card layout) to 1.
-        int const slot = NNPanelSlot(m_OpenPanelID);
+        NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
         float scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
@@ -657,7 +657,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     button->ShowAndActivate();
     CButtonMover::Start(s_BarAnimationSeconds);
-    int const slot = NNPanelSlot(panelID);
+    NNPanelIndex const slot = NNPanelSlot(panelID);
     Vector target;
     if (m_InfoCardLayout != 0)
     {
@@ -713,7 +713,7 @@ void CNNMainButton::ClosePanel()
     }
     else
     {
-        int const slot = NNPanelSlot(m_OpenPanelID);
+        NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
         m_ClosingStart = m_OpenTarget[slot];
     }
 
@@ -725,7 +725,7 @@ void CNNMainButton::ClosePanel()
 
     // A full-size background shrinks to the slot's scale.
     MakeScaledBackground(1.0f);
-    int const closingSlot = NNPanelSlot(m_ClosingPanelID);
+    NNPanelIndex const closingSlot = NNPanelSlot(m_ClosingPanelID);
     CButtonScaler::Start(s_BarAnimationSeconds);
     float const scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[closingSlot];
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
@@ -744,7 +744,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     }
 
     // The info card at (0, -0.086, -1.288), or the slot's mesh at its m_BackgroundPosition.
-    int const slot = NNPanelSlot(m_OpenPanelID);
+    NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     if (m_InfoCardLayout != 0)
@@ -865,7 +865,7 @@ bool CNNMainButton::GetForceMissionLog() const
 
 void CNNMainButton::UpdateRootHighlights()
 {
-    for (int index = 0; index < 7; ++index)
+    for (int index = 0; index < NN_PANEL_COUNT; ++index)
     {
         CWinControl* const root = m_Roots[index];
         if (root == nullptr)

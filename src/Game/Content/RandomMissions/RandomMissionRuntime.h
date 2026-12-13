@@ -24,7 +24,8 @@ class INIReader;
 
 // 15 rows: the RmTextParam names. Read by CRmParamText::Parse and the generator's offer
 // texts.
-extern RmNamedValue const RM_TEXT_PARAM_NAMES[15];
+int const RM_TEXT_PARAM_NAME_COUNT = 15;
+extern RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT];
 
 // The text parameters (names as in RM_TEXT_PARAM_NAMES) the offers' GetTextParam fills into a
 // FmtStr.
@@ -48,10 +49,12 @@ enum RmTextParam
 };
 
 // 17 rows: comm_sequence trigger names, read by the generator.
-extern RmNamedValue const RM_COMM_TRIGGER_NAMES[17];
+int const RM_COMM_TRIGGER_NAME_COUNT = 17;
+extern RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT];
 
 // 12 rows: comm_sequence speaker/target names, read by the generator.
-extern RmNamedValue const RM_COMM_TARGET_NAMES[12];
+int const RM_COMM_TARGET_NAME_COUNT = 12;
+extern RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT];
 
 // The comm sequence triggers (RM_COMM_TRIGGER_NAMES, VignetteParams.ini) the vignette machine
 // passes to CRmOfferComponent::SendConversations. Names are the VignetteParams.ini strings.

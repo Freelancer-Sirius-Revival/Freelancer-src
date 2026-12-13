@@ -11,6 +11,8 @@
 
 #pragma once
 
+#include "Shading/Shading.h"
+
 struct IRenderPipeline;
 struct CSpaceCamera;
 
@@ -63,7 +65,7 @@ void ScreenQuadResetDrawBatchCache();
 // The default texture frame {no texture, u0 0, v0 0, u1 1.0f, v1 1.0f}, never written: a new
 // container's key and the frame the core bars and the IME background hand to
 // ScreenQuadBeginBatchFrame.
-extern unsigned long const SCREEN_QUAD_DEFAULT_FRAME[5];
+extern unsigned long const SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_WORDS];
 
 // A light's flare at position through cam: 0 when it is not in front of the near plane (depth z * 0.999) or both horizontal radii (size * near * x-scale-over-near /
 // -depth) are below 1, otherwise 1 after up to two viewport-clipped squares (bulb, then glow;
@@ -75,7 +77,7 @@ class Vector;
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize);
 
-// The blend of a screen-quad batch.
+// Screen-quad batch blend mode.
 enum ScreenQuadBlend : int
 {
     SCREEN_QUAD_BLEND_OPAQUE = 0,

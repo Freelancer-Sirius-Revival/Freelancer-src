@@ -786,7 +786,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         }
         else
         {
-            // The slot: the first empty or deactivated (EFFECT_FLAG_DEACTIVATED) one, else the
+            // Use the first empty or deactivated (EFFECT_FLAG_DEACTIVATED) one, else the
             // one whose run time is lowest strictly below HIT_EFFECT_REPLACE_CEILING, else slot 0.
             int chosen = 0;
             float best = HIT_EFFECT_REPLACE_CEILING;

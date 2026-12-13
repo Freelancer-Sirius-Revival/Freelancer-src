@@ -139,7 +139,7 @@ CTriMeshArch::CTriMeshArch()
 {
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
     m_Cursor = m_Groups.size();
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < MESH_LOCK_COUNT; ++index)
         m_Locked[index] = nullptr;
     std::memset(&Vertices, 0, sizeof(Vertices));
     m_Name[0] = '\0';
@@ -178,7 +178,7 @@ int CTriMeshArch::Reset()
 {
     CloseFaceGroup();
     m_Center = {0.0f, 0.0f, 0.0f};
-    for (int index = 0; index < 6; ++index)
+    for (int index = 0; index < MESH_BOX_COUNT; ++index)
         m_Box[index] = 0.0f;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = -1.0f;
@@ -602,6 +602,18 @@ int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
     return CursorAtEnd() ? -1 : 0;
 }
 
+// Constants local to this file.
+namespace
+{
+    // Edge indices and angles are handled separately after the vertex channels.
+    int const CHANNEL_LOCK_COUNT = 9;
+    unsigned long const CHANNEL_LOCK_ORDER[CHANNEL_LOCK_COUNT] = {
+        MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1,
+        MESH_CHANNEL_DIFFUSE, MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2,
+        MESH_CHANNEL_EXTRA3
+    };
+} // namespace
+
 // Retail: 0x06c22a20
 int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
 {
@@ -610,11 +622,9 @@ int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
     if (!m_Groups[m_Cursor]->HasChannels(mask))
         return (int)0xFFFFFFF8;
     PrivatizeCursorGroup();
-    const unsigned long order[9] = { MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1, MESH_CHANNEL_DIFFUSE,
-                                     MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
     {
-        const unsigned long bit = order[index];
+        const unsigned long bit = CHANNEL_LOCK_ORDER[index];
         if ((mask & bit) != 0 && (m_LockedMask & bit) == 0)
         {
             if (LockChannel(bit) < 0)
@@ -640,12 +650,10 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
         return -1;
     if (m_LockedMask == 0)
         return 0;
-    const unsigned long order[9] = { MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1, MESH_CHANNEL_DIFFUSE,
-                                     MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
     {
-        if ((m_LockedMask & order[index]) != 0)
-            UnlockChannel(order[index]);
+        if ((m_LockedMask & CHANNEL_LOCK_ORDER[index]) != 0)
+            UnlockChannel(CHANNEL_LOCK_ORDER[index]);
     }
     if ((m_LockedMask & MESH_CHANNEL_EDGE_ANGLES) != 0)
         UnlockEdgeAngles();
@@ -813,22 +821,20 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* data
 // Helpers local to this file.
 namespace
 {
-    // The m_Locked slot of a channel: 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
-    // 0x100 -> 5, 0x4000 -> 6, 0x8000 -> 7, 0x10000 -> 8, 0x20000 -> 9.
     int TriMeshLockedSlot(unsigned long channel)
     {
         switch (channel)
         {
-        case MESH_CHANNEL_POSITION: return 0;
-        case MESH_CHANNEL_NORMAL: return 1;
-        case MESH_CHANNEL_TEX0: return 2;
-        case MESH_CHANNEL_TEX1: return 3;
-        case MESH_CHANNEL_DIFFUSE: return 4;
-        case MESH_CHANNEL_EDGE_ANGLES: return 5;
-        case MESH_CHANNEL_EXTRA0: return 6;
-        case MESH_CHANNEL_EXTRA1: return 7;
-        case MESH_CHANNEL_EXTRA2: return 8;
-        case MESH_CHANNEL_EXTRA3: return 9;
+        case MESH_CHANNEL_POSITION: return MESH_LOCK_POSITION;
+        case MESH_CHANNEL_NORMAL: return MESH_LOCK_NORMAL;
+        case MESH_CHANNEL_TEX0: return MESH_LOCK_TEX0;
+        case MESH_CHANNEL_TEX1: return MESH_LOCK_TEX1;
+        case MESH_CHANNEL_DIFFUSE: return MESH_LOCK_DIFFUSE;
+        case MESH_CHANNEL_EDGE_ANGLES: return MESH_LOCK_EDGE_ANGLES;
+        case MESH_CHANNEL_EXTRA0: return MESH_LOCK_EXTRA0;
+        case MESH_CHANNEL_EXTRA1: return MESH_LOCK_EXTRA1;
+        case MESH_CHANNEL_EXTRA2: return MESH_LOCK_EXTRA2;
+        case MESH_CHANNEL_EXTRA3: return MESH_LOCK_EXTRA3;
         default: return -1;
         }
     }
@@ -1348,7 +1354,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
     }
     copy->m_Flags = m_Flags;
     copy->m_Center = m_Center;
-    for (int index = 0; index < 6; ++index)
+    for (int index = 0; index < MESH_BOX_COUNT; ++index)
         copy->m_Box[index] = m_Box[index];
     copy->m_SphereCenter = m_SphereCenter;
     copy->m_SphereRadius = m_SphereRadius;
@@ -1442,7 +1448,7 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
     return 0;
 }
 
-// m_Locked[5] holds 0, 1, 2, ...
+// m_Locked[MESH_LOCK_EDGE_ANGLES] holds 0, 1, 2, ...
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
@@ -1450,17 +1456,17 @@ int CTriMeshArch::LockEdgeAngles()
     if (group->EdgeAngles == nullptr)
         return -1;
     const int count = (int)(group->EdgeCount >> 1);
-    m_Locked[5] = (unsigned short*)new unsigned char[(unsigned long)count * 2];
+    m_Locked[MESH_LOCK_EDGE_ANGLES] = (unsigned short*)new unsigned char[(unsigned long)count * 2];
     for (int index = 0; index < count; ++index)
-        m_Locked[5][index] = (unsigned short)index;
+        m_Locked[MESH_LOCK_EDGE_ANGLES][index] = (unsigned short)index;
     return 0;
 }
 
 // Retail: 0x06c26200
 int CTriMeshArch::UnlockEdgeAngles()
 {
-    delete[] (const unsigned char*)m_Locked[5];
-    m_Locked[5] = nullptr;
+    delete[] (const unsigned char*)m_Locked[MESH_LOCK_EDGE_ANGLES];
+    m_Locked[MESH_LOCK_EDGE_ANGLES] = nullptr;
     return 0;
 }
 
@@ -1519,39 +1525,39 @@ int CTriMeshArch::GetBox(float* out)
         return -1;
     if ((m_Flags & TRI_MESH_ARCH_BOX_CACHED) == 0)
     {
-        for (int index = 0; index < 6; ++index)
+        for (int index = 0; index < MESH_BOX_COUNT; ++index)
             m_Box[index] = 0.0f;
         const unsigned long count = Vertices.Position.Count;
         if (count != 0)
         {
             const float* point = (const float*)Vertices.Position.Base;
-            m_Box[1] = point[0];
-            m_Box[0] = point[0];
-            m_Box[3] = point[1];
-            m_Box[2] = point[1];
-            m_Box[5] = point[2];
-            m_Box[4] = point[2];
+            m_Box[MESH_BOX_MIN_X] = point[0];
+            m_Box[MESH_BOX_MAX_X] = point[0];
+            m_Box[MESH_BOX_MIN_Y] = point[1];
+            m_Box[MESH_BOX_MAX_Y] = point[1];
+            m_Box[MESH_BOX_MIN_Z] = point[2];
+            m_Box[MESH_BOX_MAX_Z] = point[2];
             point += 3;
             for (unsigned long index = 1; index < count; ++index)
             {
-                if (point[0] > m_Box[0])
-                    m_Box[0] = point[0];
-                else if (point[0] < m_Box[1])
-                    m_Box[1] = point[0];
-                if (point[1] > m_Box[2])
-                    m_Box[2] = point[1];
-                else if (point[1] < m_Box[3])
-                    m_Box[3] = point[1];
-                if (point[2] > m_Box[4])
-                    m_Box[4] = point[2];
-                else if (point[2] < m_Box[5])
-                    m_Box[5] = point[2];
+                if (point[0] > m_Box[MESH_BOX_MAX_X])
+                    m_Box[MESH_BOX_MAX_X] = point[0];
+                else if (point[0] < m_Box[MESH_BOX_MIN_X])
+                    m_Box[MESH_BOX_MIN_X] = point[0];
+                if (point[1] > m_Box[MESH_BOX_MAX_Y])
+                    m_Box[MESH_BOX_MAX_Y] = point[1];
+                else if (point[1] < m_Box[MESH_BOX_MIN_Y])
+                    m_Box[MESH_BOX_MIN_Y] = point[1];
+                if (point[2] > m_Box[MESH_BOX_MAX_Z])
+                    m_Box[MESH_BOX_MAX_Z] = point[2];
+                else if (point[2] < m_Box[MESH_BOX_MIN_Z])
+                    m_Box[MESH_BOX_MIN_Z] = point[2];
                 point += 3;
             }
             m_Flags |= TRI_MESH_ARCH_BOX_CACHED;
         }
     }
-    for (int index = 0; index < 6; ++index)
+    for (int index = 0; index < MESH_BOX_COUNT; ++index)
         out[index] = m_Box[index];
     return 0;
 }

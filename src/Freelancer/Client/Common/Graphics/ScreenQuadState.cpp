@@ -28,7 +28,7 @@
 
 // The default texture frame {no texture, u0 0, v0 0, u1 1, v1 1}, never written; see the
 // header.
-unsigned long const SCREEN_QUAD_DEFAULT_FRAME[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
+unsigned long const SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_WORDS] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
 
 // Types and helpers local to this file.
 namespace
@@ -83,7 +83,7 @@ namespace
         ScreenQuadBatchNode* LiveTail;
         int LiveCount;
         ScreenQuadBatchNode* Current;
-        unsigned MatKey[5];             // [0] texture, [1..4] the UV floats
+        unsigned MatKey[TEXTURE_FRAME_WORDS];
         int Sentinel;                   // -1
 
         // Live nodes moved to the free list, then every free node freed.
@@ -270,7 +270,7 @@ namespace
             Container.LiveTail = nullptr;
             Container.LiveCount = 0;
             Container.Current = nullptr;
-            for (int index = 0; index < 5; ++index)
+            for (int index = 0; index < TEXTURE_FRAME_WORDS; ++index)
                 Container.MatKey[index] = 0;
             Container.Sentinel = -1;
         }
@@ -308,9 +308,9 @@ namespace
     ScreenQuadBatchNode* ScreenQuadBatchContainer::BeginBatch(unsigned long const* frame,
                                                               ScreenQuadBlend blendMode, bool find)
     {
-        for (int index = 0; index < 5; ++index)
+        for (int index = 0; index < TEXTURE_FRAME_WORDS; ++index)
             MatKey[index] = (unsigned)frame[index];
-        void* const texture = reinterpret_cast<void*>((uintptr_t)MatKey[0]);
+        void* const texture = reinterpret_cast<void*>((uintptr_t)MatKey[TEXTURE_FRAME_HANDLE]);
         if (Current != nullptr && Current->TextureHandle != texture)
         {
             if (!find)
@@ -353,9 +353,9 @@ namespace
             return c;
 
         // A new entry takes the default frame as its key.
-        for (int index = 0; index < 5; ++index)
+        for (int index = 0; index < TEXTURE_FRAME_WORDS; ++index)
             c->MatKey[index] = (unsigned)SCREEN_QUAD_DEFAULT_FRAME[index];
-        void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey[0]);
+        void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey[TEXTURE_FRAME_HANDLE]);
 
         // BeginBatch's search inlined (a new entry has no nodes).
         if (c->Current != nullptr && c->Current->TextureHandle != texture)
@@ -382,19 +382,19 @@ namespace
     // when these are read (EnsureBatchContainer never returns null).
     float BatchU0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->MatKey[1]);
+        return BitCast<float>(c->MatKey[TEXTURE_FRAME_U0]);
     }
     float BatchV0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->MatKey[2]);
+        return BitCast<float>(c->MatKey[TEXTURE_FRAME_V0]);
     }
     float BatchU1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->MatKey[3]);
+        return BitCast<float>(c->MatKey[TEXTURE_FRAME_U1]);
     }
     float BatchV1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->MatKey[4]);
+        return BitCast<float>(c->MatKey[TEXTURE_FRAME_V1]);
     }
     // The record append the original inlines into its callers. The capacity compare is signed.
     void AppendRecordToNode(ScreenQuadBatchNode* node, ScreenQuadRecord const& record)
@@ -986,12 +986,12 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied as dwords.
-    unsigned long frame[5];
-    frame[0] = (unsigned long)reinterpret_cast<uintptr_t>(textureHandle);
-    frame[1] = BitCast<unsigned long>(uvQuad[0]);
-    frame[2] = BitCast<unsigned long>(uvQuad[7]);
-    frame[3] = BitCast<unsigned long>(uvQuad[6]);
-    frame[4] = BitCast<unsigned long>(uvQuad[1]);
+    unsigned long frame[TEXTURE_FRAME_WORDS];
+    frame[TEXTURE_FRAME_HANDLE] = (unsigned long)reinterpret_cast<uintptr_t>(textureHandle);
+    frame[TEXTURE_FRAME_U0] = BitCast<unsigned long>(uvQuad[0]);
+    frame[TEXTURE_FRAME_V0] = BitCast<unsigned long>(uvQuad[7]);
+    frame[TEXTURE_FRAME_U1] = BitCast<unsigned long>(uvQuad[6]);
+    frame[TEXTURE_FRAME_V1] = BitCast<unsigned long>(uvQuad[1]);
 
     ScreenQuadBatchNode* const node =
         EnsureBatchContainer()->BeginBatch(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
@@ -1004,10 +1004,10 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     float v0;
     float u1;
     float v1;
-    BitCopy(u0, frame[1]);
-    BitCopy(v0, frame[2]);
-    BitCopy(u1, frame[3]);
-    BitCopy(v1, frame[4]);
+    BitCopy(u0, frame[TEXTURE_FRAME_U0]);
+    BitCopy(v0, frame[TEXTURE_FRAME_V0]);
+    BitCopy(u1, frame[TEXTURE_FRAME_U1]);
+    BitCopy(v1, frame[TEXTURE_FRAME_V1]);
 
     // Clipped to the surface; the spans are stored as floats.
     float const spanX = (float)((double)x1 - (double)x0);

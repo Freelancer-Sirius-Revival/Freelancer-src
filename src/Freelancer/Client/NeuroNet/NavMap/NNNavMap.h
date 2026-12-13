@@ -568,9 +568,10 @@ private:
     CWinControl* m_AbortNoButton;           // "NavMapAbortNoButton"
     CWinControl* m_AbortNoText;             // "NavMapAbortNoText"
     CWinControl* m_OptionBridge;            // "NavMapOptionBridge"
-    CWinControl* m_MissionObjective[3];     // "NavMapMissionObjective1..3"
+    static constexpr int OBJECTIVE_ROWS = 3;
+    CWinControl* m_MissionObjective[OBJECTIVE_ROWS];
     CUIScroll* m_ObjectiveScroll;           // "NavMapMissionObjectiveScroll"
-    CWinControl* m_ObjectiveText[3];        // "NavMapMissionObjectiveText1..3"
+    CWinControl* m_ObjectiveText[OBJECTIVE_ROWS];
     int m_HoveredObjective;                 // ctor -1; SetProperty highlight / unhighlight: the
                                             // objective row under the cursor (Draw draws it last)
     int m_ObjectiveFirstRow;                // ctor 0; the first objective shown

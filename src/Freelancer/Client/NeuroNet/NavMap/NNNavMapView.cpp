@@ -445,7 +445,7 @@ void CNNNavMap::SyncSidePanels()
     // The objective rows (each null-tested), then the info text (not).
     if (anyShown == 0)
     {
-        for (int index = 0; index < 3; ++index)
+        for (int index = 0; index < OBJECTIVE_ROWS; ++index)
         {
             CWinControl* const objective = m_MissionObjective[index];
             if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE))

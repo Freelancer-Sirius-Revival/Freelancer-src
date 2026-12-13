@@ -11,6 +11,8 @@
 // Types and helpers local to this file.
 namespace
 {
+    // Slot zero holds the whole match. Groups start at one.
+    constexpr int CAPTURE_SLOTS = 10;
     constexpr int NULL_NODE = -1;
     constexpr int DUMMY_NODE = -2;
 
@@ -125,7 +127,7 @@ namespace
             int result = NULL_NODE;
             if (parenthesized)
             {
-                if (m_GroupNumber >= 10)
+                if (m_GroupNumber >= CAPTURE_SLOTS)
                     return NULL_NODE;
                 group = m_GroupNumber++;
                 result = EmitNode((unsigned char)(REGEX_OPEN + group));
@@ -404,8 +406,8 @@ namespace
         const unsigned char* m_Program;
         const char* m_Input;
         const char* m_Begin;
-        const char* m_Starts[10] = {};
-        const char* m_Ends[10] = {};
+        const char* m_Starts[CAPTURE_SLOTS] = {};
+        const char* m_Ends[CAPTURE_SLOTS] = {};
 
     public:
         // Maximal consumption of simple repeat operands.
@@ -512,7 +514,7 @@ namespace
                         return false;
                     break;
                 default:
-                    if (opcode >= REGEX_OPEN + 1 && opcode <= REGEX_OPEN + 9)
+                    if (opcode >= REGEX_OPEN + 1 && opcode <= REGEX_OPEN + CAPTURE_SLOTS - 1)
                     {
                         if (!Match(next))
                             return false;
@@ -520,7 +522,7 @@ namespace
                             m_Starts[opcode - REGEX_OPEN] = saved;
                         return true;
                     }
-                    if (opcode < REGEX_CLOSE + 1 || opcode > REGEX_CLOSE + 9)
+                    if (opcode < REGEX_CLOSE + 1 || opcode > REGEX_CLOSE + CAPTURE_SLOTS - 1)
                         return false;
 
                     if (!Match(next))
@@ -539,7 +541,7 @@ namespace
         bool Try(const char* start)
         {
             m_Input = start;
-            for (int index = 0; index < 10; ++index)
+            for (int index = 0; index < CAPTURE_SLOTS; ++index)
             {
                 m_Starts[index] = nullptr;
                 m_Ends[index] = nullptr;

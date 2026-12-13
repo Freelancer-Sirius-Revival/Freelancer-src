@@ -1600,10 +1600,10 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     }
     if (m_EnvMapTextureRecord != 0)
     {
-        unsigned long out[5];
+        unsigned long out[TEXTURE_FRAME_WORDS];
         if (m_TextureLibrary->GetTextureFrame(
                 (void*)(m_EnvMapTextureRecord), 0, out) >= 0)
-            m_EnvMapResolvedHandle = out[0];
+            m_EnvMapResolvedHandle = out[TEXTURE_FRAME_HANDLE];
     }
     if (m_EnvMapFlag != 0 || m_EnvMapResolvedHandle == 0)
         return GR_OK;
@@ -2048,9 +2048,9 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
                     "couldnt find texture 'efxshadow' (from efx.txm?)");
             else
             {
-                unsigned long frame[5];
+                unsigned long frame[TEXTURE_FRAME_WORDS];
                 if (m_ShadowTextureLibrary->GetTextureFrame(m_ShadowTextureRecord, 0, frame) >= 0)
-                    m_ShadowResolvedHandle = frame[0];
+                    m_ShadowResolvedHandle = frame[TEXTURE_FRAME_HANDLE];
             }
         }
     }

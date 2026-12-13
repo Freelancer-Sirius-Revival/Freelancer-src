@@ -108,24 +108,35 @@ namespace
         return out;
     }
 
-    // The three counts are usable unless their unsigned sum wrapped.
-    // Retail: 0x0632f980
-    bool CountsValid(unsigned const counts[3])
+    enum BspSide : int
     {
-        unsigned const sum = counts[0] + counts[1] + counts[2];
-        return counts[0] < sum && counts[1] < sum && counts[2] < sum;
+        BSP_TOUCHING = 0,
+        BSP_BEYOND = 1,
+        BSP_BEHIND = 2,
+        BSP_SIDE_COUNT = 3
+    };
+
+    int const BSP_LEAF_CAPACITY = 8;
+    int const BSP_OPPOSITE_SIDE_MASK = BSP_BEYOND ^ BSP_BEHIND;
+
+    // A valid split leaves at least two groups occupied.
+    // Retail: 0x0632f980
+    bool CountsValid(unsigned const counts[BSP_SIDE_COUNT])
+    {
+        unsigned const sum = counts[BSP_TOUCHING] + counts[BSP_BEYOND] + counts[BSP_BEHIND];
+        return counts[BSP_TOUCHING] < sum && counts[BSP_BEYOND] < sum && counts[BSP_BEHIND] < sum;
     }
 
-    // |c2 - c1| + 2 * c0, or 9999 when the counts are not valid.
+    // Penalize uneven splits and count each touching entry twice.
     // Retail: 0x0632fff0
-    unsigned ScoreCounts(unsigned const counts[3])
+    unsigned ScoreCounts(unsigned const counts[BSP_SIDE_COUNT])
     {
         if (!CountsValid(counts))
         {
             return 9999;
         }
-        int const diff = (int)(counts[2] - counts[1]);
-        return (unsigned)((diff < 0 ? -diff : diff) + (int)counts[0] * 2);
+        int const diff = (int)(counts[BSP_BEHIND] - counts[BSP_BEYOND]);
+        return (unsigned)((diff < 0 ? -diff : diff) + (int)counts[BSP_TOUCHING] * 2);
     }
 
     // The split plane of a BSP node: unit normal and distance from the origin.
@@ -141,21 +152,20 @@ namespace
                     (double)(p.x) * Normal.x) - Distance;
         }
 
-        // 1 when the sphere lies beyond the plane, 2 when it lies behind it,
-        // 0 when it touches it. An unordered distance lands on 0.
+        // An unordered distance counts as touching.
         // Retail: 0x0632f3f0
         int Classify(Vector const& p, float radius) const
         {
             double const s = SignedDistance(p);
             if (s > radius)
             {
-                return 1;
+                return BSP_BEYOND;
             }
             if (s < -(double)radius)
             {
-                return 2;
+                return BSP_BEHIND;
             }
-            return 0;
+            return BSP_TOUCHING;
         }
 
         void Build(Vector const& point, Vector const& direction);
@@ -172,13 +182,13 @@ namespace
                           (double)plane.Normal.z * entry.Position.z) - plane.Distance;
         if (s > entry.Radius)
         {
-            return 1;
+            return BSP_BEYOND;
         }
         if (s < -(double)entry.Radius)
         {
-            return 2;
+            return BSP_BEHIND;
         }
-        return 0;
+        return BSP_TOUCHING;
     }
 
     // The plane through point whose normal is direction normalised. The
@@ -237,16 +247,16 @@ namespace
     // The per-side counts of a candidate plane and a copy of it.
     struct SpatialSplit
     {
-        unsigned Counts[3];  // on, beyond, behind
+        unsigned Counts[BSP_SIDE_COUNT];
         SpatialPlane Plane;
 
         // Retail: 0x06330020
         void ClassifyEntries(SpatialPlane const& splitPlane, SpatialEntry const* entries, int count)
         {
             Plane = splitPlane;
-            Counts[2] = 0;
-            Counts[1] = 0;
-            Counts[0] = 0;
+            Counts[BSP_BEHIND] = 0;
+            Counts[BSP_BEYOND] = 0;
+            Counts[BSP_TOUCHING] = 0;
             for (int index = 0; index < count; ++index)
             {
                 ++Counts[ClassifyYXZ(Plane, entries[index])];
@@ -258,9 +268,9 @@ namespace
         void ClassifyVector(SpatialPlane const& splitPlane, std::vector<SpatialEntry> const& entries)
         {
             Plane = splitPlane;
-            Counts[2] = 0;
-            Counts[1] = 0;
-            Counts[0] = 0;
+            Counts[BSP_BEHIND] = 0;
+            Counts[BSP_BEYOND] = 0;
+            Counts[BSP_TOUCHING] = 0;
             for (size_t index = 0; index < entries.size(); ++index)
             {
                 ++Counts[Plane.Classify(entries[index].Position, entries[index].Radius)];
@@ -316,9 +326,9 @@ namespace
 
         SpatialSplit best;
         best.Plane = *this;
-        best.Counts[2] = 0;
-        best.Counts[1] = 0;
-        best.Counts[0] = 0;
+        best.Counts[BSP_BEHIND] = 0;
+        best.Counts[BSP_BEYOND] = 0;
+        best.Counts[BSP_TOUCHING] = 0;
         for (int index = 0; index < count; ++index)
         {
             ++best.Counts[best.Plane.Classify(entries[index].Position, entries[index].Radius)];
@@ -347,9 +357,9 @@ namespace
 
                 SpatialSplit candidate;
                 candidate.Plane = *this;
-                candidate.Counts[2] = 0;
-                candidate.Counts[1] = 0;
-                candidate.Counts[0] = 0;
+                candidate.Counts[BSP_BEHIND] = 0;
+                candidate.Counts[BSP_BEYOND] = 0;
+                candidate.Counts[BSP_TOUCHING] = 0;
                 for (int index = 0; index < count; ++index)
                 {
                     ++candidate.Counts[candidate.Plane.Classify(entries[index].Position, entries[index].Radius)];
@@ -438,14 +448,15 @@ namespace
         Distance = (float)(Dot(centroid, Normal));
     }
 
-    // A BSP node: a split plane, three children (0 = touching, 1 = beyond, 2 = behind) and an
-    // 8-entry leaf bucket. A node is a split node while its normal has unit length
+    // A node is a split node while its normal has unit length
     // (|1 - |n|^2| < 0.05); a fresh node is all zero, so it starts as a leaf.
     struct SpatialNode
     {
         SpatialPlane Plane;
-        SpatialNode* Children[3];
-        SpatialEntry Slots[8];      // a set Slots[7].Object means the leaf is full
+        SpatialNode* Children[BSP_SIDE_COUNT];
+        SpatialEntry Slots[BSP_LEAF_CAPACITY];
+
+        bool HasFreeSlot() const { return Slots[BSP_LEAF_CAPACITY - 1].Object == nullptr; }
 
         bool IsSplit() const
         {
@@ -457,7 +468,7 @@ namespace
         unsigned CountUsed() const
         {
             unsigned used = 0;
-            while (used < 8 && Slots[used].Object != nullptr)
+            while (used < BSP_LEAF_CAPACITY && Slots[used].Object != nullptr)
             {
                 ++used;
             }
@@ -469,7 +480,7 @@ namespace
         bool AddEntry(SpatialEntry const& entry)
         {
             unsigned const used = CountUsed();
-            if (used >= 8)
+            if (used >= BSP_LEAF_CAPACITY)
             {
                 return false;
             }
@@ -490,7 +501,7 @@ namespace
                     return this;
                 }
             }
-            for (int child = 0; child < 3; ++child)
+            for (int child = 0; child < BSP_SIDE_COUNT; ++child)
             {
                 if (Children[child] != nullptr)
                 {
@@ -815,8 +826,7 @@ void SpatialQueryResult::Append(void* object)
 // Helpers local to this file.
 namespace
 {
-    // Where the ray crosses the plane. *outSide is the side the origin is
-    // on (1 beyond, 2 otherwise) and is written before any failure.
+    // Set the origin side even on failure. An origin on the plane counts as behind.
     // Retail: 0x063310c0
     bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, int* outSide)
     {
@@ -830,13 +840,13 @@ namespace
         double den;
         if (s > 0.0)
         {
-            *outSide = 1;
+            *outSide = BSP_BEYOND;
             num = s;
             den = -dn;
         }
         else
         {
-            *outSide = 2;
+            *outSide = BSP_BEHIND;
             num = -s;
             den = dn;
         }
@@ -890,7 +900,7 @@ void CBspPartition::Release()
     }
     if (m_Root->IsSplit())
     {
-        for (int child = 0; child < 3; ++child)
+        for (int child = 0; child < BSP_SIDE_COUNT; ++child)
         {
             FreeNode(m_Root->Children[child]);
         }
@@ -909,7 +919,7 @@ void CBspPartition::FreeNode(SpatialNode* node)
     }
     if (node->IsSplit())
     {
-        for (int child = 0; child < 3; ++child)
+        for (int child = 0; child < BSP_SIDE_COUNT; ++child)
         {
             FreeNode(node->Children[child]);
         }
@@ -937,7 +947,7 @@ void CBspPartition::Remove(void* object)
     }
     if (node == nullptr)
     {
-        for (int child = 0; child < 3 && node == nullptr; ++child)
+        for (int child = 0; child < BSP_SIDE_COUNT && node == nullptr; ++child)
         {
             if (m_Root->Children[child] != nullptr)
             {
@@ -974,7 +984,7 @@ void CBspPartition::Add(SpatialEntry const* entry)
         {
             InsertWalk(node, entry);
         }
-        else if (node->Slots[7].Object == nullptr)
+        else if (node->HasFreeSlot())
         {
             node->AddEntry(*entry);
             ++m_EntryCount;
@@ -982,8 +992,8 @@ void CBspPartition::Add(SpatialEntry const* entry)
         else
         {
             // A full root leaf: split it and push its eight entries down with InsertSplit.
-            node->Plane.ComputeInitialSplit(node->Slots, 8);
-            for (int index = 0; index < 8; ++index)
+            node->Plane.ComputeInitialSplit(node->Slots, BSP_LEAF_CAPACITY);
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 SpatialEntry& slot = node->Slots[index];
                 int const side = node->Plane.Classify(slot.Position, slot.Radius);
@@ -1029,15 +1039,15 @@ void CBspPartition::Add(SpatialEntry const* entry)
     {
         InsertWalk(node, entry);
     }
-    else if (node->Slots[7].Object == nullptr)
+    else if (node->HasFreeSlot())
     {
         node->AddEntry(*entry);
         ++m_EntryCount;
     }
     else
     {
-        node->Plane.ComputeInitialSplit(node->Slots, 8);
-        for (int index = 0; index < 8; ++index)
+        node->Plane.ComputeInitialSplit(node->Slots, BSP_LEAF_CAPACITY);
+        for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
         {
             InsertWalk(node, &node->Slots[index]);
             node->Slots[index].Object = nullptr;
@@ -1066,14 +1076,14 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
         }
         if (!child->IsSplit())
         {
-            if (child->Slots[7].Object == nullptr)
+            if (child->HasFreeSlot())
             {
                 child->AddEntry(*entry);
                 ++m_EntryCount;
                 return;
             }
-            child->Plane.ComputeInitialSplit(child->Slots, 8);
-            for (int index = 0; index < 8; ++index)
+            child->Plane.ComputeInitialSplit(child->Slots, BSP_LEAF_CAPACITY);
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 InsertWalk(child, &child->Slots[index]);
                 child->Slots[index].Object = nullptr;
@@ -1091,7 +1101,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
     {
         if (!node->IsSplit())
         {
-            if (node->Slots[7].Object == nullptr)
+            if (node->HasFreeSlot())
             {
                 node->AddEntry(*entry);
                 ++m_EntryCount;
@@ -1099,22 +1109,22 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             }
 
             // A full leaf: centroid plane first, then every edge plane over pairs (i < j).
-            node->Plane.ComputeCentroidSplit(node->Slots, 8);
+            node->Plane.ComputeCentroidSplit(node->Slots, BSP_LEAF_CAPACITY);
             SpatialSplit best;
-            best.ClassifyEntries(node->Plane, node->Slots, 8);
+            best.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
             unsigned bestScore = ScoreCounts(best.Counts);
             if (bestScore != 0)
             {
-                for (int first = 1; first - 1 < 8; ++first)
+                for (int first = 1; first - 1 < BSP_LEAF_CAPACITY; ++first)
                 {
-                    for (int second = first; second < 8; ++second)
+                    for (int second = first; second < BSP_LEAF_CAPACITY; ++second)
                     {
                         if (!node->Plane.BuildFromEdge(node->Slots[first - 1], node->Slots[second]))
                         {
                             continue;
                         }
                         SpatialSplit candidate;
-                        candidate.ClassifyEntries(node->Plane, node->Slots, 8);
+                        candidate.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
                         unsigned const score = ScoreCounts(candidate.Counts);
                         if (score >= bestScore)
                             continue;
@@ -1130,7 +1140,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                 node->Plane = best.Plane;
             }
 
-            for (int index = 0; index < 8; ++index)
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 SpatialEntry& slot = node->Slots[index];
                 int const side = node->Plane.Classify(slot.Position, slot.Radius);
@@ -1200,7 +1210,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
         candidate.Normal.z = (float)(candidate.Normal.z * inv);
         candidate.Distance = (float)(Dot(candidate.Normal, centroid));
 
-        unsigned counts[3] = { 0, 0, 0 };
+        unsigned counts[BSP_SIDE_COUNT] = { 0, 0, 0 };
         for (size_t other = 0; other < entries.size(); ++other)
         {
             ++counts[candidate.Classify(entries[other].Position, entries[other].Radius)];
@@ -1221,11 +1231,11 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     {
         SpatialEntry const& entry = entries[index];
         int const side = best.Classify(entry.Position, entry.Radius);
-        if (side == 1)
+        if (side == BSP_BEYOND)
         {
             beyond.push_back(entry);
         }
-        else if (side == 2)
+        else if (side == BSP_BEHIND)
         {
             behind.push_back(entry);
         }
@@ -1256,7 +1266,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
         return;
     }
     m_Root = s_SpatialNodes.PushBack();
-    if (all.size() <= 8)
+    if (all.size() <= BSP_LEAF_CAPACITY)
     {
         for (size_t index = 0; index < all.size(); ++index)
         {
@@ -1277,13 +1287,13 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     if (!beyond.empty())
     {
         SpatialNode* const child = s_SpatialNodes.PushBack();
-        m_Root->Children[1] = child;
+        m_Root->Children[BSP_BEYOND] = child;
         Build(child, beyond);
     }
     if (!behind.empty())
     {
         SpatialNode* const child = s_SpatialNodes.PushBack();
-        m_Root->Children[2] = child;
+        m_Root->Children[BSP_BEHIND] = child;
         Build(child, behind);
     }
 }
@@ -1291,7 +1301,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
 // Retail: 0x06330990
 void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& entries)
 {
-    if (entries.size() <= 8)
+    if (entries.size() <= BSP_LEAF_CAPACITY)
     {
         for (size_t index = 0; index < entries.size(); ++index)
         {
@@ -1344,11 +1354,11 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     {
         SpatialEntry const& entry = entries[index];
         int const side = best.Classify(entry.Position, entry.Radius);
-        if (side == 1)
+        if (side == BSP_BEYOND)
         {
             beyond.push_back(entry);
         }
-        else if (side == 2)
+        else if (side == BSP_BEHIND)
         {
             behind.push_back(entry);
         }
@@ -1379,13 +1389,13 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     if (!beyond.empty())
     {
         SpatialNode* const child = s_SpatialNodes.PushBack();
-        node->Children[1] = child;
+        node->Children[BSP_BEYOND] = child;
         Build(child, beyond);
     }
     if (!behind.empty())
     {
         SpatialNode* const child = s_SpatialNodes.PushBack();
-        node->Children[2] = child;
+        node->Children[BSP_BEHIND] = child;
         Build(child, behind);
     }
 }
@@ -1434,7 +1444,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
     {
         if (!node->IsSplit())
         {
-            for (int index = 0; index < 8; ++index)
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 SpatialEntry const& slot = node->Slots[index];
                 if (slot.Object == nullptr)
@@ -1455,18 +1465,18 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
         double const s = Dot(sphere->center, node->Plane.Normal) - node->Plane.Distance;
         if (s > sphere->radius)
         {
-            QuerySphereNode(node->Children[1], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
         }
         else if (s < -(double)sphere->radius)
         {
-            QuerySphereNode(node->Children[2], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
         }
         else
         {
-            QuerySphereNode(node->Children[1], sphere, result);
-            QuerySphereNode(node->Children[2], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
         }
-        node = node->Children[0];
+        node = node->Children[BSP_TOUCHING];
     }
     return (int)result->Count;
 }
@@ -1478,7 +1488,7 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
     {
         if (!node->IsSplit())
         {
-            for (int index = 0; index < 8; ++index)
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 SpatialEntry const& slot = node->Slots[index];
                 if (slot.Object == nullptr)
@@ -1503,18 +1513,18 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
                           (double)node->Plane.Normal.x * sphere->center.x) - node->Plane.Distance;
         if (s > sphere->radius)
         {
-            QuerySphereNode(node->Children[1], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
         }
         else if (s < -(double)sphere->radius)
         {
-            QuerySphereNode(node->Children[2], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
         }
         else
         {
-            QuerySphereNode(node->Children[1], sphere, result);
-            QuerySphereNode(node->Children[2], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
         }
-        node = node->Children[0];
+        node = node->Children[BSP_TOUCHING];
     }
 }
 
@@ -1531,7 +1541,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 
     if (!node->IsSplit())
     {
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
         {
             SpatialEntry const& slot = node->Slots[index];
             if (slot.Object == nullptr)
@@ -1547,12 +1557,12 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
         return (int)result->Count;
     }
 
-    if (node->Children[0] != nullptr)
+    if (node->Children[BSP_TOUCHING] != nullptr)
     {
-        QueryRayNode(node->Children[0], ray, result);
+        QueryRayNode(node->Children[BSP_TOUCHING], ray, result);
     }
     Vector hit;
-    int side = 0;
+    int side = BSP_TOUCHING;
     if (!IntersectRayPlane(ray, &node->Plane, &hit, &side))
     {
         if (node->Children[side] != nullptr)
@@ -1562,7 +1572,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
         return (int)result->Count;
     }
 
-    int const other = side ^ 3;
+    int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
     if (node->Children[side] != nullptr)
     {
         // The near side up to the hit point.
@@ -1594,7 +1604,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
     {
         if (!node->IsSplit())
         {
-            for (int index = 0; index < 8; ++index)
+            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
                 SpatialEntry const& slot = node->Slots[index];
                 if (slot.Object == nullptr)
@@ -1612,9 +1622,9 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             return;
         }
 
-        if (node->Children[0] != nullptr)
+        if (node->Children[BSP_TOUCHING] != nullptr)
         {
-            QueryRayNode(node->Children[0], ray, result);
+            QueryRayNode(node->Children[BSP_TOUCHING], ray, result);
         }
         double const s = Dot(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
         double const dn = ((double)ray->Direction.z * node->Plane.Normal.z +
@@ -1625,13 +1635,13 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         double den;
         if (s > 0.0)
         {
-            side = 1;
+            side = BSP_BEYOND;
             num = s;
             den = -dn;
         }
         else
         {
-            side = 2;
+            side = BSP_BEHIND;
             num = -s;
             den = dn;
         }
@@ -1649,7 +1659,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         }
 
         Vector const hit = AddVectors(ray->Origin, Scale(ray->Direction, t));
-        int const other = side ^ 3;
+        int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
         SpatialNode* const nearChild = node->Children[side];
         if (nearChild != nullptr)
         {

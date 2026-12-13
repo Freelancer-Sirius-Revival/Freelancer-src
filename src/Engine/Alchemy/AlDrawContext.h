@@ -100,7 +100,19 @@ namespace AlchemyImpl
     extern IRPDraw* g_RpDraw;
     extern void* g_VBHandle;
     extern ICamera* g_DrawCookie;
-    extern unsigned long g_DrawCounters[9];
+    // CopyCounters exposes all nine words. Slots 0 and 2 have no writer after reset.
+    enum DrawCounter
+    {
+        DRAW_COUNTER_BATCHES = 1,
+        DRAW_COUNTER_BASIC = 3,
+        DRAW_COUNTER_RECT = 4,
+        DRAW_COUNTER_PERP = 5,
+        DRAW_COUNTER_ORIENTED = 6,
+        DRAW_COUNTER_BEAM = 7,
+        DRAW_COUNTER_DUST = 8,
+        DRAW_COUNTER_COUNT = 9
+    };
+    extern unsigned long g_DrawCounters[DRAW_COUNTER_COUNT];
     extern unsigned char g_UseDynamicVB;
     extern unsigned char g_CopyToDynamicVB;
 

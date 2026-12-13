@@ -36,6 +36,8 @@ struct ProjLaunchInfo
     unsigned short LockSubID;         // CEGun's m_LockSubID
 };
 
+int const LAUNCHER_BARREL_COUNT = 8;
+
 // The launcher base: up to eight barrels found on the HPFire hardpoints, the projectile
 // archetype and the refire timer.
 class COMMON_API CELauncher : public CAttachedEquip
@@ -106,7 +108,7 @@ public:
 private:
     Archetype::CEquipmentArchetype* m_Projectile;
     float m_RefireElapsed;
-    Barrel m_Barrels[8];
+    Barrel m_Barrels[LAUNCHER_BARREL_COUNT];
 };
 
 // The gun: a launcher with an optional turret (yaw and pitch joints) and, for a lock seeker, a

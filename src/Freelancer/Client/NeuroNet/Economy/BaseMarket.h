@@ -63,7 +63,7 @@ ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);
 // goodID, count}) with the player's connection id. The market itself is not read.
 void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
 
-// The reverse: IServer::GFGoodSell({baseID, goodID, count}) with the player's connection id. The
+// Sell via IServer::GFGoodSell({baseID, goodID, count}) with the player's connection id. The
 // market itself is not read.
 void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
 

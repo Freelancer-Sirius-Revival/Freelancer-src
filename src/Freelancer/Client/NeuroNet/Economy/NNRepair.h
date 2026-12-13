@@ -36,6 +36,9 @@ struct RepairItem
     unsigned char Selected;
 };
 
+int const REPAIR_ROWS = 9;
+
+
 class CNNRepair : public CWinControl, public CEventHandler
 {
 public:
@@ -68,14 +71,14 @@ private:
     int m_ScrollOffset;                    // first item in row 0
     CWinControl* m_OkButton;                // "RepairOkButton"
     CWinControl* m_CancelButton;            // "RepairCancelButton"
-    CWinControl* m_CheckBoxes[9];           // "RepairCheckBox%d"
-    CWinControl* m_CheckBoxFrames[9];       // "RepairCheckBoxFrame%d"
-    CWinControl* m_IconFrames[9];           // "RepairIconFrames%d"
-    CWinControl* m_SmallIcons[9];           // "RepairSmallIcons%d"
-    CWinControl* m_TextAreas[9];            // "RepairTextArea%d"
-    CWinControl* m_ItemNames[9];            // "RepairItemName%d"
-    CWinControl* m_ItemPrices[9];           // "RepairItemPrice%d"
-    CWinControl* m_ItemDamages[9];          // "RepairItemDamage%d"
+    CWinControl* m_CheckBoxes[REPAIR_ROWS];           // "RepairCheckBox%d"
+    CWinControl* m_CheckBoxFrames[REPAIR_ROWS];       // "RepairCheckBoxFrame%d"
+    CWinControl* m_IconFrames[REPAIR_ROWS];           // "RepairIconFrames%d"
+    CWinControl* m_SmallIcons[REPAIR_ROWS];           // "RepairSmallIcons%d"
+    CWinControl* m_TextAreas[REPAIR_ROWS];            // "RepairTextArea%d"
+    CWinControl* m_ItemNames[REPAIR_ROWS];            // "RepairItemName%d"
+    CWinControl* m_ItemPrices[REPAIR_ROWS];           // "RepairItemPrice%d"
+    CWinControl* m_ItemDamages[REPAIR_ROWS];          // "RepairItemDamage%d"
     CUIScroll* m_Scroll;                    // "RepairScroll"
     CWinControl* m_ToggleChecks;            // "RepairToggleChecks"
     CWinControl* m_TotalCost;               // "RepairTotalCost"

@@ -947,7 +947,7 @@ namespace
         Win3DSetTextureFilterPoint();
         Win3DColor4Ubv(s_CurrentCursor->m_Color);
 
-        // The blend switch on m_Blend.
+        // Select the blend mode from m_Blend.
         int sourceBlend = D3DBLEND_ONE;
         int destBlend = D3DBLEND_ZERO;
         switch (s_CurrentCursor->m_Blend)

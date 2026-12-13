@@ -43,6 +43,9 @@ struct ServerFilterDialogRow
     CRichTextEditWin* Edit = nullptr;  // null unless the row description has one
 };
 
+int const SERVER_FILTER_ROW_COUNT = 5;
+
+
 class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog
 {
 public:
@@ -60,7 +63,7 @@ private:
     CWinControl* m_OkButton;                 // "FilterOk" (CRichTextWireButtonControl)
     CWinControl* m_CancelButton;             // "FilterCancel" (CNNButtonControl)
     CRichTextWin* m_Title;                   // "FilterTitle"
-    ServerFilterDialogRow m_Rows[5];
+    ServerFilterDialogRow m_Rows[SERVER_FILTER_ROW_COUNT];
     CServerFilter* m_Target;                 // the caller's filter, edited live
     CServerFilter m_Backup;                  // assigned back on every cancel path
 

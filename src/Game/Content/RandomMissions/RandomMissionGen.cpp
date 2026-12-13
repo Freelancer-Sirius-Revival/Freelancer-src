@@ -677,13 +677,13 @@ void CRmOfferText::Parse(INIReader* reader)
             {
                 char const* name = reader->GetValueString(index);
                 int row = 0;
-                for (; row < 15; ++row)
+                for (; row < RM_TEXT_PARAM_NAME_COUNT; ++row)
                 {
                     if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
                         _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
                         break;
                 }
-                if (row == 15)
+                if (row == RM_TEXT_PARAM_NAME_COUNT)
                     break;
                 entry->Params.insert(entry->Params.end(), RM_TEXT_PARAM_NAMES[row].Value);
                 ++index;
@@ -825,7 +825,7 @@ RmCommSequence::RmCommSequence()
 void RmCommSequence::Parse(INIReader* reader)
 {
     char const* triggerName = reader->GetValueString(0);
-    for (int row = 0; row < 17; ++row)
+    for (int row = 0; row < RM_COMM_TRIGGER_NAME_COUNT; ++row)
     {
         if (RM_COMM_TRIGGER_NAMES[row].Name != nullptr &&
             _stricmp(triggerName, RM_COMM_TRIGGER_NAMES[row].Name) == 0)
@@ -835,7 +835,7 @@ void RmCommSequence::Parse(INIReader* reader)
         }
     }
     char const* targetName = reader->GetValueString(1);
-    for (int row = 0; row < 12; ++row)
+    for (int row = 0; row < RM_COMM_TARGET_NAME_COUNT; ++row)
     {
         if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
             _stricmp(targetName, RM_COMM_TARGET_NAMES[row].Name) == 0)
@@ -865,7 +865,7 @@ void RmCommSequence::Parse(INIReader* reader)
         RmCommLine& line = Lines.back();
         char const* speakerName = reader->GetValueString(index);
         ++index;
-        for (int row = 0; row < 12; ++row)
+        for (int row = 0; row < RM_COMM_TARGET_NAME_COUNT; ++row)
         {
             if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
                 _stricmp(speakerName, RM_COMM_TARGET_NAMES[row].Name) == 0)

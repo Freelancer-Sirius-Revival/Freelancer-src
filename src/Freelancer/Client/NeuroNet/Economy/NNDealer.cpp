@@ -1495,7 +1495,7 @@ void CNNDealer::BuyShip()
     if (Inventory == nullptr)
         return;
 
-    // The cost: the package's price less the old ship's trade-in, less what the
+    // Purchase cost equals the package's price less the old ship's trade-in, less what the
     // market pays for this window's loadout, plus what it pays for the partner's.
     int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
                                                &Inventory->GetSavedLoadout());

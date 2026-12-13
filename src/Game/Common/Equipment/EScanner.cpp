@@ -83,7 +83,7 @@ namespace
 // Retail: 0x062c2610
 ScanList::ScanList()
     : m_Count(0)
-    , m_Capacity(0x100)
+    , m_Capacity(ENTRY_CAPACITY)
 {
 }
 
@@ -94,7 +94,7 @@ ScanList::ScanList(ScanList const& other)
     : m_Count(other.m_Count)
     , m_Capacity(other.m_Capacity)
 {
-    for (int index = 0; index < 256; ++index)
+    for (int index = 0; index < ENTRY_CAPACITY; ++index)
     {
         CWatchable const* srcWatched = other.m_Entries[index].Target();
         if (IsLiveWatchable(srcWatched))
@@ -106,7 +106,7 @@ ScanList::ScanList(ScanList const& other)
 // Retail: 0x06294960
 ScanList& ScanList::operator=(ScanList const& other)
 {
-    for (int index = 0; index < 256; ++index)
+    for (int index = 0; index < ENTRY_CAPACITY; ++index)
     {
         // The source's object, converted back to its Watchable; a target that names no object
         // gives null.
@@ -122,7 +122,7 @@ ScanList& ScanList::operator=(ScanList const& other)
 void ScanList::Reset()
 {
     m_Count = 0;
-    m_Capacity = 0x100;
+    m_Capacity = ENTRY_CAPACITY;
 }
 
 // Retail: 0x062c2680

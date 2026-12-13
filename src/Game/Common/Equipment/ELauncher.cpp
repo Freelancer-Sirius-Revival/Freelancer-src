@@ -49,7 +49,7 @@ namespace
     {
         unsigned count = 0;
         unsigned barrel = 0;
-        for (; barrel < 8; ++barrel)
+        for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         {
             if (launcher.GetBarrels()[barrel].EngineIndex == -1)
                 break;
@@ -109,7 +109,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     // zero.
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
-    for (; barrel < 8; ++barrel)
+    for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         m_Barrels[barrel].EngineIndex = -1;
 
     Archetype::CLauncherArchetype* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
@@ -203,7 +203,7 @@ bool CELauncher::Connect(char const* hpName)
         return false;
 
     unsigned barrel = 0;
-    for (; barrel < 8; ++barrel)
+    for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
     {
         s_LauncherHPFireName[7] = (char)('1' + barrel);
         long found = -1;   // read only after a hit
@@ -226,7 +226,7 @@ bool CELauncher::Connect(char const* hpName)
 // Retail: 0x0629a1f0
 void CELauncher::Disconnect()
 {
-    for (unsigned barrel = 0; barrel < 8; ++barrel)
+    for (unsigned barrel = 0; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
     CAttachedEquip::Disconnect();
 }

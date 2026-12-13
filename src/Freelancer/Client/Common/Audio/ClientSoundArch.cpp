@@ -427,15 +427,14 @@ namespace
         {
             if (m_Source3DID != -1)
             {
-                float* const position = m_Spatial;
                 // Only the Z product is rounded to float before adding the old position.
-                const float zStep = deltaSeconds * position[8];
-                const float x = deltaSeconds * position[6] + position[0];
-                const float y = deltaSeconds * position[7] + position[1];
-                const float z = zStep + position[2];
-                m_Spatial[0] = x;
-                m_Spatial[1] = y;
-                m_Spatial[2] = z;
+                const float zStep = deltaSeconds * m_Velocity.z;
+                const float x = deltaSeconds * m_Velocity.x + m_Position.x;
+                const float y = deltaSeconds * m_Velocity.y + m_Position.y;
+                const float z = zStep + m_Position.z;
+                m_Position.x = x;
+                m_Position.y = y;
+                m_Position.z = z;
             }
             ComputeMixerScore(listener);
             return IsFinished() == 0 ? 1u : 0u;
@@ -444,19 +443,20 @@ namespace
         // The cone gate the cone getters open with.
         bool HasCone() const;
 
-        // The cone's inner and outer angles (m_Spatial [9] and [10]).
         void SetConeAngles(float innerAngle, float outerAngle)
         {
-            m_Spatial[9] = innerAngle;
-            m_Spatial[10] = outerAngle;
+            m_ConeInnerAngle = innerAngle;
+            m_ConeOuterAngle = outerAngle;
         }
-        // The cone's outside volume (m_Spatial [11]).
-        void SetConeOutsideVolume(float volume) { m_Spatial[11] = volume; }
+        void SetConeOutsideVolume(float volume) { m_ConeOutsideVolume = volume; }
 
     private:
-        // Position [0..2], cone direction [3..5] (1.0 at [5]), velocity [6..8], cone inner [9],
-        // outer [10] (360), outside volume [11].
-        float m_Spatial[12];
+        Vector m_Position;       // local to the attached instance, otherwise world space
+        Vector m_ConeDirection;
+        Vector m_Velocity;
+        float m_ConeInnerAngle;
+        float m_ConeOuterAngle;
+        float m_ConeOutsideVolume;
         int m_Source3DID;    // attached engine instance, -1 = free
     };
 
@@ -855,8 +855,7 @@ namespace
         return MathEngineCached(s_SoundMathEngine);
     }
 
-    // Attached: the local position through the instance transform into world space. Else
-    // m_Spatial[0..2] as it is.
+    // Only attached sources need a transform to world space.
     // Retail: 0x00429d30
     Genresult DACOM_API CSpatialSource::GetPosition(Vector* out)
     {
@@ -867,13 +866,13 @@ namespace
             Transform const* const instXform =
                 DALib::g_Engine->GetInstanceTransform(instance);
             CI3DMathEngine* const math = AcquireSoundMathEngine();
-            Vector const local = {m_Spatial[0], m_Spatial[1], m_Spatial[2]};
+            Vector const local = m_Position;
             Vector world;
             math->TransformXform(world, *instXform, local);
             *out = world;
             return GR_OK;
         }
-        *out = {m_Spatial[0], m_Spatial[1], m_Spatial[2]};
+        *out = m_Position;
         return GR_OK;
     }
 
@@ -891,14 +890,14 @@ namespace
                 DALib::g_Engine->GetInstanceTransform(instance);
             Vector local;
             AcquireSoundMathEngine()->InverseTransform(local, *instXform, *worldPos);
-            m_Spatial[0] = local.x;
-            m_Spatial[1] = local.y;
-            m_Spatial[2] = local.z;
+            m_Position.x = local.x;
+            m_Position.y = local.y;
+            m_Position.z = local.z;
             return 0;
         }
-        m_Spatial[0] = worldPos->x;
-        m_Spatial[1] = worldPos->y;
-        m_Spatial[2] = worldPos->z;
+        m_Position.x = worldPos->x;
+        m_Position.y = worldPos->y;
+        m_Position.z = worldPos->z;
         return 0;
     }
 
@@ -929,7 +928,7 @@ namespace
     // test).
     bool CSpatialSource::HasCone() const
     {
-        return m_Spatial[9] > 0.f || m_Spatial[10] < 360.f;
+        return m_ConeInnerAngle > 0.f || m_ConeOuterAngle < 360.f;
     }
 
     // Both angles truncated into ints. No test of the out pointers.
@@ -939,13 +938,12 @@ namespace
     {
         if (!HasCone())
             return GR_NO_VALUE;
-        *inside = (unsigned long)Ftol(m_Spatial[9]);
-        *outside = (unsigned long)Ftol(m_Spatial[10]);
+        *inside = (unsigned long)Ftol(m_ConeInnerAngle);
+        *outside = (unsigned long)Ftol(m_ConeOuterAngle);
         return GR_OK;
     }
 
-    // The cone gate first; then unattached: m_Spatial[3..5] as it is, else rotated by the
-    // instance orientation.
+    // Attached sources rotate the cone direction into world space.
     // Retail: 0x00429f60
     Genresult DACOM_API CSpatialSource::GetConeOrientation(Vector* out)
     {
@@ -958,27 +956,27 @@ namespace
             Matrix const* const orient =
                 DALib::g_Engine->GetInstanceOrientation(instance);
             CI3DMathEngine* const math = AcquireSoundMathEngine();
-            Vector const local = {m_Spatial[3], m_Spatial[4], m_Spatial[5]};
+            Vector const local = m_ConeDirection;
             Vector world;
             math->TransformMatrix(world, *orient, local);
             *out = world;
             return GR_OK;
         }
-        *out = {m_Spatial[3], m_Spatial[4], m_Spatial[5]};
+        *out = m_ConeDirection;
         return GR_OK;
     }
 
-    // The cone gate, then m_Spatial[11] to *out; no test of out.
+    // No null check on out.
     // Retail: 0x00429f20
     Genresult DACOM_API CSpatialSource::GetConeOutsideVolume(float* out)
     {
         if (!HasCone())
             return GR_NO_VALUE;
-        *out = m_Spatial[11];
+        *out = m_ConeOutsideVolume;
         return GR_OK;
     }
 
-    // Unattached: m_Spatial[6..8]. Attached: CObject::GetVelocity of the instance's user data;
+    // Unattached: m_Velocity. Attached: CObject::GetVelocity of the instance's user data;
     // null user data gives a zero vector.
     // Retail: 0x00429de0
     Genresult DACOM_API CSpatialSource::GetVelocity(Vector* out)
@@ -997,7 +995,7 @@ namespace
             *out = velocity;
             return GR_OK;
         }
-        *out = {m_Spatial[6], m_Spatial[7], m_Spatial[8]};
+        *out = m_Velocity;
         return GR_OK;
     }
 
@@ -1021,13 +1019,13 @@ namespace
         return (Genresult)(-7);
     }
 
-    // The three components to m_Spatial[6..8]. No test of the pointer.
+    // No null check on velocity.
     // Retail: 0x00429dc0
     void __thiscall CSpatialSource::SetVelocity(const Vector* velocity)
     {
-        m_Spatial[6] = velocity->x;
-        m_Spatial[7] = velocity->y;
-        m_Spatial[8] = velocity->z;
+        m_Velocity.x = velocity->x;
+        m_Velocity.y = velocity->y;
+        m_Velocity.z = velocity->z;
     }
 
     // Only the pose's position is kept; the orientation is fetched from the attached object
@@ -1036,9 +1034,9 @@ namespace
     void __thiscall CSpatialSource::SetPose(int attachHandle, const Transform* pose)
     {
         m_Source3DID = attachHandle;
-        m_Spatial[0] = pose->translation.x;
-        m_Spatial[1] = pose->translation.y;
-        m_Spatial[2] = pose->translation.z;
+        m_Position.x = pose->translation.x;
+        m_Position.y = pose->translation.y;
+        m_Position.z = pose->translation.z;
     }
 
     // The pitch percentage, clamped to [-100, 100].
@@ -1604,12 +1602,9 @@ namespace
 
     // Retail: 0x00428790
     CSpatialSource::CSpatialSource(unsigned char oldFlags)
-        : CSoundSource(1, oldFlags), m_Source3DID(-1)
+        : CSoundSource(1, oldFlags), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
+          m_ConeInnerAngle(0.f), m_ConeOuterAngle(360.f), m_ConeOutsideVolume(0.f), m_Source3DID(-1)
     {
-        for (int index = 0; index < 12; ++index)
-            m_Spatial[index] = 0.f;
-        m_Spatial[5] = 1.f;
-        m_Spatial[10] = 360.f;
     }
 
     // The flag byte a fresh block already holds: the CSoundSource constructor keeps its top
@@ -3118,7 +3113,7 @@ namespace
         DALib::g_Sound->MixerTick(nullptr);
     }
 
-    // The retirement: finished, unpaused sources are stopped.
+    // Stop finished sources unless paused.
     void StopFinishedSources()
     {
         for (PlayingSourceList::Iterator it = s_PlayingSources.begin();

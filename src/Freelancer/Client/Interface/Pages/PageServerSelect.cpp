@@ -67,13 +67,13 @@ namespace
     char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
     // The column captions.
-    unsigned const COLUMN_HEADER_IDS[8] = {0x747, 0x745, 0x746, 0x748,
+    unsigned const COLUMN_HEADER_IDS[SERVER_COLUMN_COUNT] = {0x747, 0x745, 0x746, 0x748,
                                           0x749, 0x74a, 0x74b, 0x74c};
     // The header cells' tool tips.
-    unsigned const COLUMN_HEADER_TIP_IDS[8] = {0xac0, 0xabe, 0xabf, 0xac1,
+    unsigned const COLUMN_HEADER_TIP_IDS[SERVER_COLUMN_COUNT] = {0xac0, 0xabe, 0xabf, 0xac1,
                                              0xac2, 0xac3, 0xac4, 0xac5};
     // The column edges Create writes when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[8] = {0.0f,         0.371596009f, 0.553894997f,
+    float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596009f, 0.553894997f,
                                           0.664525986f, 0.756824017f, 0.875788987f,
                                           0.992121994f, 1.06441998f};
 
@@ -81,22 +81,20 @@ namespace
     // The sixteen column comparators ("a before b"). CLoginMgr::GetFilteredServers sorts
     // with one of them. Unsigned compares throughout.
 
-    // Column 0.
     // Retail: 0x00565e50
     bool CompareNameAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
     }
 
-    // Column 1, the address.
     // Retail: 0x00565db0
     bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)a->IpAddress < (unsigned)b->IpAddress;
     }
 
-    // Column 2: known logins first; two known -> the later login time first;
-    // two unknown -> by name.
+    // Known logins first, most recent first among known logins.
+    // Unknown servers sort by name.
     // Retail: 0x00565dd0
     bool CompareKnownAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -115,14 +113,14 @@ namespace
         return a->Name < b->Name;
     }
 
-    // Column 3 (unsigned, so pings -1 / -2 sort last).
+    // Unsigned comparison places pings -1 and -2 last.
     // Retail: 0x00565e90
     bool ComparePingAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)a->Ping < (unsigned)b->Ping;
     }
 
-    // Column 4: players, then the maximum.
+    // Compare current player counts first and limits on a tie.
     // Retail: 0x00565eb0
     bool ComparePlayersAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -131,14 +129,13 @@ namespace
         return (unsigned)a->MaxPlayers < (unsigned)b->MaxPlayers;
     }
 
-    // Column 5.
     // Retail: 0x00565ee0
     bool CompareVersionAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return a->Version < b->Version;
     }
 
-    // Column 6: LAN first; ties fall back to the pointers.
+    // LAN first; ties fall back to the pointers.
     // Retail: 0x00565f00
     bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -154,7 +151,7 @@ namespace
         return std::less<ServerInfo const*>()(a, b);
     }
 
-    // Column 7: password first, then PvP, then the pointers.
+    // Compare password status, then PvP, then the pointers.
     // Retail: 0x00565f30
     bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -269,10 +266,10 @@ namespace
         return std::less<ServerInfo const*>()(b, a);
     }
 
-    ServerCompareFn const ASCENDING_COMPARE[8] = {
+    ServerCompareFn const ASCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
         CompareNameAsc,    CompareAddressAsc, CompareKnownAsc,  ComparePingAsc,
         ComparePlayersAsc, CompareVersionAsc, CompareLanAsc, CompareLockAsc};
-    ServerCompareFn const DESCENDING_COMPARE[8] = {
+    ServerCompareFn const DESCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
         CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
         ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
 
@@ -330,7 +327,7 @@ CPageServerSelect::CPageServerSelect()
     , m_ServerConnectImage(nullptr)
     , m_ServerNoConnectImage(nullptr)
     , m_ListRequested(0)
-    , m_SortColumn(2)
+    , m_SortColumn(SERVER_COLUMN_KNOWN_LOGIN)
     , m_Ascending{1, 1, 1, 1, 1, 1, 1, 1}
     , m_SelectedServerID(0xffffffff)
     , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
@@ -520,7 +517,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadStyledIDs(m_SubTitleLan, TEXT_STYLE_PAGE_PROMPT, IDS_LAN_GAMES_ONLY);
     LoadStyledIDs(m_SubTitleInternet, TEXT_STYLE_PAGE_PROMPT, IDS_INTERNET_AND_LAN_GAMES);
 
-    for (unsigned column = 0; column < 8; ++column)
+    for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
     {
         LoadIDs(m_ColumnHeaders[column], COLUMN_HEADER_IDS[column]);
         ToolTipHoverInfo* const tip = m_ServerTable->GetCellTip(0, column);
@@ -570,15 +567,15 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         m_ServerTable->GetEdges(&m_Edges);
         float* const cols = m_Edges.Cols.data();
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < SERVER_COLUMN_COUNT; ++index)
             cols[index] = DEFAULT_COLUMN_EDGES[index];
     }
     m_ServerTable->SetEdges(&m_Edges);
 
     // With eight column edges the header row gets its captions and stops hovering.
-    if (m_ServerTable->GetColEdges().size() == 8)
+    if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
     {
-        for (unsigned column = 0; column < 8; ++column)
+        for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
         m_ServerTable->GetRow(0)->Hoverable = 0;
     }
@@ -712,7 +709,7 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
             CStyleNode const style(styleID);
             RdlAppendClone(cell->Source, style);
         }
-        CJustifyNode const justify(column == 0 ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
+        CJustifyNode const justify(column == SERVER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
         RdlAppendClone(cell->Source, justify);
     }
 
@@ -775,7 +772,7 @@ void CPageServerSelect::RebuildTable()
 {
     // The comparator for the sort column and direction (none past column 7).
     ServerCompareFn compare = nullptr;
-    if (m_SortColumn < 8)
+    if (m_SortColumn < SERVER_COLUMN_COUNT)
         compare = m_Ascending[m_SortColumn] != 0 ? ASCENDING_COMPARE[m_SortColumn]
                                               : DESCENDING_COMPARE[m_SortColumn];
     std::vector<ServerInfo*> servers;
@@ -832,7 +829,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         RenderDisplayList text;
         CTextNode const node(server->Address.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 1, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_ADDRESS, &text, versionMatch, selected);
     }
 
     // The ping: "????" while pending, "-" without an answer.
@@ -843,7 +840,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             RenderDisplayList text;
             CRDLRefNode const ref(ping == SERVER_PING_PENDING ? m_PingUnknown : m_PingNone);
             RdlAppendClone(text, ref);
-            SetCell(row, 3, &text, versionMatch, selected);
+            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
         }
         else
         {
@@ -853,18 +850,18 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             RenderDisplayList text;
             CTextNode const node(pingText.c_str(), -1);
             RdlAppendClone(text, node);
-            SetCell(row, 3, &text, versionMatch, selected);
+            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
         }
     }
 
-    SetCell(row, 2, g_LoginMgr.IsKnownLogin(*server) ? &m_TextYes : &m_TextNo, versionMatch,
+    SetCell(row, SERVER_COLUMN_KNOWN_LOGIN, g_LoginMgr.IsKnownLogin(*server) ? &m_TextYes : &m_TextNo, versionMatch,
             selected);
 
     {
         RenderDisplayList text;
         CTextNode const node(server->Name.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 0, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_NAME, &text, versionMatch, selected);
     }
 
     {
@@ -875,7 +872,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         RenderDisplayList text;
         CTextNode const node(playersText.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 4, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_PLAYERS, &text, versionMatch, selected);
     }
 
     // "major.minor", recoloured when it is not the client's version.
@@ -893,10 +890,10 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         std::wstring const versionText = stream.str();
         CTextNode const node(versionText.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, 5, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_VERSION, &text, versionMatch, selected);
     }
 
-    SetCell(row, 6, server->Lan != 0 ? &m_TextYes : &m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_LAN, server->Lan != 0 ? &m_TextYes : &m_TextNo, versionMatch, selected);
 
     // The lock and the skull: plain when selected, blue for this version, grey otherwise.
     {
@@ -911,7 +908,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
             RdlAppendClone(icons, image);
         }
-        SetCell(row, 7, &icons, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_FLAGS, &icons, versionMatch, selected);
     }
 
     // Assign takes a reference; the creation reference is dropped. No null test on the row, as
@@ -989,13 +986,13 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if (a != tableID || (b & 0xffff0000) != 0)
             return false;
         unsigned const column = b & 0xffff;
-        if (column >= 8)
+        if (column >= SERVER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
             m_Ascending[m_SortColumn] = m_Ascending[m_SortColumn] == 0 ? 1 : 0;
         else
             m_SortColumn = column;
-        for (unsigned index = 0; index < 8; ++index)
+        for (unsigned index = 0; index < SERVER_COLUMN_COUNT; ++index)
             SetCell(0, index, &m_ColumnHeaders[index], false, false);
         m_ServerTable->GetRow(0)->Hoverable = 0;
         RebuildTable();

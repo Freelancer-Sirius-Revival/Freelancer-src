@@ -124,7 +124,7 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
-    // The period: avg_delay jittered to 0.9 .. 1.1 of itself.
+    // Randomize the interval from 90% to 110% of avg_delay.
     double const period =
         ((double)((float)rand() * RAND_SCALE) * JITTER_SPAN + JITTER_BASE) *
         light->AvgDelay;
@@ -406,17 +406,17 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 
     // The "shine" frame is bound without testing the result. The original leaves the out
     // buffer unset; here it is zeroed.
-    unsigned long shineFrame[5] = {0, 0, 0, 0, 0};
+    unsigned long shineFrame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, shineFrame);
-    Win3DBindTexture(reinterpret_cast<void*>(shineFrame[0]));
+    Win3DBindTexture(reinterpret_cast<void*>(shineFrame[TEXTURE_FRAME_HANDLE]));
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
         lights[index]->DrawShine(camera);
     Win3DEnd();
 
-    unsigned long bulbFrame[5] = {0, 0, 0, 0, 0};
+    unsigned long bulbFrame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightBulbTexture, 0, bulbFrame);
-    Win3DBindTexture(reinterpret_cast<void*>(bulbFrame[0]));
+    Win3DBindTexture(reinterpret_cast<void*>(bulbFrame[TEXTURE_FRAME_HANDLE]));
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
         lights[index]->DrawBulb(camera);

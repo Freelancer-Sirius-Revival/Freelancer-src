@@ -20,6 +20,17 @@
 #include <cstddef>
 #include <vector>
 
+enum MeshBoxIndex : int
+{
+    MESH_BOX_MAX_X = 0,
+    MESH_BOX_MIN_X = 1,
+    MESH_BOX_MAX_Y = 2,
+    MESH_BOX_MIN_Y = 3,
+    MESH_BOX_MAX_Z = 4,
+    MESH_BOX_MIN_Z = 5,
+    MESH_BOX_COUNT = 6,
+};
+
 // Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
 // The g_TriMesh plugin destructor.
 static const char* const FILE_TRI_MESH =

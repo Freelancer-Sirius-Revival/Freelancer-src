@@ -1542,11 +1542,11 @@ namespace
 {
     void WriteEmptyFrame(unsigned long* out)
     {
-        out[0] = 0;
-        out[1] = 0;
-        out[2] = 0;
-        out[3] = 0x3f800000;
-        out[4] = 0x3f800000;
+        out[TEXTURE_FRAME_HANDLE] = 0;
+        out[TEXTURE_FRAME_U0] = 0;
+        out[TEXTURE_FRAME_V0] = 0;
+        out[TEXTURE_FRAME_U1] = 0x3f800000;
+        out[TEXTURE_FRAME_V1] = 0x3f800000;
     }
 } // namespace
 
@@ -1568,8 +1568,8 @@ Genresult TexturePlayback::ReadFrame(unsigned int frame, unsigned long* out)
     else if (selected >= count)
         selected = count - 1;
     const TextureFrame& value = Source->Frames[selected];
-    out[0] = Source->Children[value.ChildIndex]->GPUHandle;
-    std::memcpy(out + 1, value.UV, sizeof(value.UV));
+    out[TEXTURE_FRAME_HANDLE] = Source->Children[value.ChildIndex]->GPUHandle;
+    std::memcpy(out + TEXTURE_FRAME_U0, value.UV, sizeof(value.UV));
     return GR_OK;
 }
 
@@ -1598,8 +1598,8 @@ Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsig
         if (selected < count)
         {
             const TextureFrame& value = source->Frames[selected];
-            out[0] = source->Children[value.ChildIndex]->GPUHandle;
-            std::memcpy(out + 1, value.UV, sizeof(value.UV));
+            out[TEXTURE_FRAME_HANDLE] = source->Children[value.ChildIndex]->GPUHandle;
+            std::memcpy(out + TEXTURE_FRAME_U0, value.UV, sizeof(value.UV));
             return GR_OK;
         }
     }

@@ -449,7 +449,7 @@ namespace AlchemyImpl
         // On an appearance: fill this appearance's particles into the draw context the batch
         // flush (FlushAppearanceBatches) has already begun; called for every appearance in a
         // batch list, between the head's BeginBatchedDraw and EndBatchedDraw.
-        // CFXBasicAppearance increments g_DrawCounters[3], then picks one of two fills by
+        // CFXBasicAppearance increments g_DrawCounters[DRAW_COUNTER_BASIC], then picks one of two fills by
         // APP_FLAG_QUAD_TEXTURE.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
         // On an appearance all eight bodies return GR_NOT_IMPLEMENTED and alchemy.dll has no

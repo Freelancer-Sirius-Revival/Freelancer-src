@@ -176,7 +176,8 @@ struct COMMON_API ScanList
     int GetCount() const { return m_Count; }
 
 private:
-    BaseWatcher m_Entries[256];
+    static const int ENTRY_CAPACITY = 256;
+    BaseWatcher m_Entries[ENTRY_CAPACITY];
     int m_Count;
     int m_Capacity;               // always 256 (never resized)
 };

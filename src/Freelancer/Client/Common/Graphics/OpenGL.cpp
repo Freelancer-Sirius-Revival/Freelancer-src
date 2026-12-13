@@ -75,7 +75,7 @@ namespace
     // The quad path caps the index count it will triangulate.
     const unsigned MAX_QUAD_INDICES = 0xaaa;
 
-    // The accumulator: the vertex buffer and its index buffer of sixteen-bit entries.
+    // Accumulate vertices and 16-bit indices in paired buffers.
     struct Win3DVertex
     {
         float         x;
@@ -1273,7 +1273,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 
     // Frame 0 of the texture, additive blend.
     Vector cur = {line->Start.x, line->Start.y, line->Start.z};
-    unsigned long frame[5];
+    unsigned long frame[TEXTURE_FRAME_WORDS];
     DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
@@ -1324,7 +1324,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         Vector const sideQuad = {sideWide[0] * line->SideScale, sideWide[1] * line->SideScale,
                                  sideWide[2] * line->SideScale};
 
-        FuzzyEmitQuad(frame[0], &mid, &along, &sideQuad);
+        FuzzyEmitQuad(frame[TEXTURE_FRAME_HANDLE], &mid, &along, &sideQuad);
 
         cur = next;
     }
@@ -1427,7 +1427,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
     // Frame 0 of the texture, additive blend. No colour is set on this path.
     Vector cur = {line->Start.x, line->Start.y, line->Start.z};
-    unsigned long frame[5];
+    unsigned long frame[TEXTURE_FRAME_WORDS];
     DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
@@ -1489,7 +1489,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         Vector const sideQuad = {side.x * s_FuzzyArcQuadScale, side.y * s_FuzzyArcQuadScale,
                                  side.z * s_FuzzyArcQuadScale};
 
-        FuzzyEmitQuad(frame[0], &mid, &along, &sideQuad);
+        FuzzyEmitQuad(frame[TEXTURE_FRAME_HANDLE], &mid, &along, &sideQuad);
 
         cur = next;
     }

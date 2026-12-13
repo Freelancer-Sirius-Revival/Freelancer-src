@@ -174,7 +174,7 @@ namespace
     int s_ContactListLastScroll = -1;
 
     // The icon mesh of each row kind (the two waypoint kinds share one mesh).
-    char const* const CONTACT_ICON_PATHS[16] = {
+    char const* const CONTACT_ICON_PATHS[CONTACT_LIST_ICON_COUNT] = {
         "interface\\HUD\\HUD_contactship.3db",          // 0  ship
         "interface\\HUD\\HUD_contactplanet.3db",        // 1  planet
         "interface\\HUD\\HUD_contactstation.3db",       // 2  station
@@ -195,7 +195,7 @@ namespace
     // The icon of a row whose object is on the comm list.
     char const* const CONTACT_CHAT_ICON_PATH = "interface\\HUD\\HUD_chat.3db";
     // The icon tooltip ids of each row kind.
-    unsigned const CONTACT_TOOLTIP_IDS[16] = {
+    unsigned const CONTACT_TOOLTIP_IDS[CONTACT_LIST_ICON_COUNT] = {
         0x44a, 0x44b, 0x44c, 0x44d, 0x44e, 0x46e, 0x46f, 0x4fa,
         0x502, 0x503, 0x504, 0x520, 0x56c, 0x56d, 0x60e, 0x60f,
     };
@@ -407,7 +407,7 @@ namespace
 // text, the second pass puts the text's own FontString back.
 void CHUD_ContactList::SwapRowLabels()
 {
-    for (int row = 0; row < 8; ++row)
+    for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
     {
         FontString* const label = m_RowLabels[row];
         if (label == nullptr)
@@ -611,7 +611,7 @@ CHUD_ContactList::~CHUD_ContactList()
 bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 {
     // Preload the 16 icon meshes into the Win3D model cache; the result is not looked at.
-    for (int index = 0; index < 16; ++index)
+    for (int index = 0; index < CONTACT_LIST_ICON_COUNT; ++index)
         Win3DModelCachePreload(CONTACT_ICON_PATHS[index], nullptr);
 
     // The formation-list title, hidden.
@@ -621,7 +621,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     m_FormationTitle->HideAndDeactivate();
 
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
         _snprintf(controlName, 0x100, "ContactListRangeText%d", index);
@@ -649,7 +649,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     }
 
     Vector const iconHalf = {0.006f, 0.006f, 0.0f};
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
         _snprintf(controlName, 0x100, "ContactListIcon%d", index);
@@ -696,7 +696,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 
     // The scroll bar (range 0..5, page 8, vertical).
     Vector const scrollPos3 = {-0.267f, -0.234f, -1.0f};
-    m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8,
+    m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, CONTACT_LIST_ROWS,
                               WIN_VERTICAL);
 
     SetOffset(-0.323f, -0.241f, -1.0f);
@@ -707,7 +707,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_NEXT_TARGET);
     RegisterEvent(USER_PREV_TARGET);
 
-    for (int kind = 0; kind < 16; ++kind)
+    for (int kind = 0; kind < CONTACT_LIST_ICON_COUNT; ++kind)
     {
         m_Tiles[kind] = FindButtonMontageTile(std::string(CONTACT_ICON_PATHS[kind]));
     }
@@ -814,7 +814,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_Dirty = 1;
             return 1;
         }
-        for (int row = 0; row < 8; ++row)
+        for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
             if (a == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
                 a == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
@@ -831,7 +831,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // A double click on a row -- select it and open the target view (with [TargetPanel]
         // always_show_wireframe the contact list stays). No pick test here.
-        for (int row = 0; row < 8; ++row)
+        for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
             if (a != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
                 a != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
@@ -1818,7 +1818,7 @@ void CHUD_ContactList::Draw()
     }
 
     m_NameRefreshTimer = (float)(GetClientFrameTimeCapped() + m_NameRefreshTimer);
-    for (int row = 0; row < 8; ++row)
+    for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
     {
         m_RowLabels[row] = nullptr;
     }
@@ -1866,9 +1866,9 @@ void CHUD_ContactList::Draw()
     // The first visible row, clamped (unsigned) to Count - 8.
     unsigned const count = (unsigned)m_Contacts.size();
     unsigned maxTop = 0;
-    if (count > 8)
+    if (count > CONTACT_LIST_ROWS)
     {
-        maxTop = count - 8;
+        maxTop = count - CONTACT_LIST_ROWS;
     }
     if (m_ScrollPos > maxTop)
     {
@@ -1896,7 +1896,7 @@ void CHUD_ContactList::Draw()
                 continue;
             }
             ++row;
-            if (row >= 8)
+            if (row >= CONTACT_LIST_ROWS)
             {
                 break;
             }
@@ -1928,7 +1928,7 @@ void CHUD_ContactList::Draw()
             continue;
         }
         ++row;
-        if (row >= 8)
+        if (row >= CONTACT_LIST_ROWS)
         {
             break;
         }
@@ -1936,7 +1936,7 @@ void CHUD_ContactList::Draw()
     }
 
     // The rows past the end are hidden.
-    for (int hidden = row; hidden < 8; ++hidden)
+    for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
     {
         m_RangeTexts[hidden]->HideAndDeactivate();
         m_NameTexts[hidden]->HideAndDeactivate();

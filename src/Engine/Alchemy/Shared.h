@@ -101,6 +101,9 @@ namespace AlchemyImpl
     }
 
     // ---- Particle / math helpers -------------------------------------------
+    // Subtract half the float's signed bit pattern to seed the Newton step.
+    constexpr int INV_SQRT_SEED = 0x5f3759df;
+
     void FillIdentity3X3(Matrix* out);
     void LerpVel3(float* vel, const float* target, float alpha);
     void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha);

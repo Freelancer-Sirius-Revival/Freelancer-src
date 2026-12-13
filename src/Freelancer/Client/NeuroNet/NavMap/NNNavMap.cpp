@@ -1042,7 +1042,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_PANEL_BASE_B + 0.3261f, -0.058f, 0.0f};
         m_ObjectiveScroll = CreateUIScroll("NavMapMissionObjectiveScroll", &position, 0.019f,
-                                           0.285f, 0, 5, 3, WIN_VERTICAL);
+                                           0.285f, 0, 5, OBJECTIVE_ROWS, WIN_VERTICAL);
     }
     {
         float const x = NAV_MAP_PANEL_BASE_B - 0.686f;

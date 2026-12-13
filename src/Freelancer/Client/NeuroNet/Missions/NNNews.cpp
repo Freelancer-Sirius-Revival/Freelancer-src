@@ -67,7 +67,7 @@ namespace
     char const* s_NewsTickerStyle = "NewsTicker";
 
     // The seven paths Create stores into m_IconPaths, in that order.
-    char const* const NEWS_ICON_MESHES[7] = {
+    char const* const NEWS_ICON_MESHES[NEWS_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_worldnews.3db",
@@ -77,7 +77,7 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
     // The seven tooltip ids Create stores into m_IconIDs.
-    int const NEWS_ICON_IDS[7] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
+    int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
     // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
@@ -149,9 +149,9 @@ CNNNews::~CNNNews()
 
 // The control of a visible row (0..4) in one of the row columns; null for a row outside them,
 // which no child of the window is.
-CWinControl* CNNNews::RowControl(CWinControl* const (&column)[5], int row)
+CWinControl* CNNNews::RowControl(CWinControl* const (&column)[NEWS_ROWS], int row)
 {
-    if (row < 0 || row >= 5)
+    if (row < 0 || row >= NEWS_ROWS)
         return nullptr;
     return column[row];
 }
@@ -231,7 +231,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 
     float const top[3] = {x - 0.39f, y + 0.36f, z};
     char name[0x100];
-    for (int row = 0; row < 5; ++row)
+    for (int row = 0; row < NEWS_ROWS; ++row)
     {
         // Stored once as float; the product and the difference are exact in double.
         float const rowY = (float)((double)top[1] -
@@ -278,7 +278,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 
     {
         Vector const position = {x + 0.09f, y + 0.397f, z};
-        m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, 5,
+        m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, NEWS_ROWS,
                                   WIN_VERTICAL);
     }
     {
@@ -313,11 +313,11 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
 
-    m_IconPathCount = 7;
-    m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
-    for (int index = 0; index < 7; ++index)
+    m_IconPathCount = NEWS_ICON_COUNT;
+    m_IconPaths = static_cast<char const**>(::operator new(NEWS_ICON_COUNT * sizeof(char const*)));
+    for (int index = 0; index < NEWS_ICON_COUNT; ++index)
         m_IconPaths[index] = NEWS_ICON_MESHES[index];
-    for (int index = 0; index < 7; ++index)
+    for (int index = 0; index < NEWS_ICON_COUNT; ++index)
         m_IconIDs[index] = NEWS_ICON_IDS[index];
 
     LoadNews();
@@ -432,12 +432,12 @@ void CNNNews::RefreshRows()
         m_HeadlineBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 
         ++row;
-        if (row >= 5)
+        if (row >= NEWS_ROWS)
             return;
     }
 
     // The unused rows.
-    for (; row < 5; ++row)
+    for (; row < NEWS_ROWS; ++row)
     {
         CWinControl* const controls[4] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
                                          m_Headlines[row]};
@@ -653,7 +653,7 @@ void CNNNews::Draw()
     }
 
     // Only the box column is joined.
-    CWireStaticControl::JoinColumn(m_HeadlineBoxes, 5);
+    CWireStaticControl::JoinColumn(m_HeadlineBoxes, NEWS_ROWS);
     m_Background->DrawLayer = 0x63;
     m_StoryText->DrawLayer = 0x67;
 
@@ -720,7 +720,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // m_Hovered is written (WIN_NOTIFY_HIGHLIGHT) or cleared (anything else) on every pass
         // until the control is found, as in the original.
         int row = 0;
-        for (; row < 5; ++row)
+        for (; row < NEWS_ROWS; ++row)
         {
             int const item = m_ScrollOffset + row;
             if (msg == WIN_NOTIFY_HIGHLIGHT)
@@ -730,7 +730,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_HeadlineBoxes[row]))
                 break;
         }
-        if (row == 5)
+        if (row == NEWS_ROWS)
             return 0;
 
         // The row's other wire button gets the same message.
@@ -761,7 +761,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
         // the original.
         m_Clicked = -1;
-        for (int row = 0; row < 5; ++row)
+        for (int row = 0; row < NEWS_ROWS; ++row)
         {
             if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_HeadlineBoxes[row]))
             {

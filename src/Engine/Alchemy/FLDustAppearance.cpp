@@ -243,7 +243,7 @@ namespace AlchemyImpl
         const float HEAD_SCALE = 1.5384616f; // 1 / TAIL_SCALE
         const float MIN_ALPHA = 0.01f;
 
-        ++g_DrawCounters[8];
+        ++g_DrawCounters[DRAW_COUNTER_DUST];
         PooledParticle* particle = m_InstanceListHead;
         if (particle == nullptr)
             return GR_OK;
@@ -308,25 +308,25 @@ namespace AlchemyImpl
 
         if (g_DustDrawContext.Begin(4, vertCount, indexCount))
         {
-            float frameBlock[5];
+            float frameBlock[TEXTURE_FRAME_WORDS];
             std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
             const unsigned long flags = m_Descriptor->Flags;
             if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
-                const double swap = LoadAppearanceScalar(frameBlock[1]);
-                BitCopy(frameBlock[1], frameBlock[3]);
-                StoreAlchemyFpuFloat(frameBlock[3], (swap));
+                const double swap = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+                BitCopy(frameBlock[TEXTURE_FRAME_U0], frameBlock[TEXTURE_FRAME_U1]);
+                StoreAlchemyFpuFloat(frameBlock[TEXTURE_FRAME_U1], (swap));
             }
             if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
             {
-                const double swap = LoadAppearanceScalar(frameBlock[2]);
-                BitCopy(frameBlock[2], frameBlock[4]);
-                StoreAlchemyFpuFloat(frameBlock[4], (swap));
+                const double swap = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
+                BitCopy(frameBlock[TEXTURE_FRAME_V0], frameBlock[TEXTURE_FRAME_V1]);
+                StoreAlchemyFpuFloat(frameBlock[TEXTURE_FRAME_V1], (swap));
             }
-            const float& u0 = frameBlock[1];
-            const float& v0 = frameBlock[2];
-            const float& u1 = frameBlock[3];
-            const float& v1 = frameBlock[4];
+            const float& u0 = frameBlock[TEXTURE_FRAME_U0];
+            const float& v0 = frameBlock[TEXTURE_FRAME_V0];
+            const float& u1 = frameBlock[TEXTURE_FRAME_U1];
+            const float& v1 = frameBlock[TEXTURE_FRAME_V1];
             for (; particle != nullptr; particle = particle->Next)
             {
                 Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
@@ -366,7 +366,7 @@ namespace AlchemyImpl
                     StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
                         (double)ux * ux) + unroundedUz * unroundedUz));
                     const std::int32_t lengthBits = BitCast<std::int32_t>(lenSq);
-                    const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
+                    const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(lengthBits >> 1);
                     const float guess = BitCast<float>(guessBits);
                     const double guessSquared = (double)guess * guess;
                     const double invLen = (1.5 - ((guessSquared * lenSq) * 0.5)) * guess;
@@ -500,10 +500,10 @@ namespace AlchemyImpl
 
             if (g_DustDrawContext.End() != 0)
             {
-                ++g_DrawCounters[1];
+                ++g_DrawCounters[DRAW_COUNTER_BATCHES];
                 CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
                 CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[0]);
+                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
                 CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
                 Transform identity;
                 FillIdentity3X3(&identity.rotation);

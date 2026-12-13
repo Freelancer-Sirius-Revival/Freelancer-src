@@ -6,11 +6,7 @@
 // destructor clears it. NNSystemInit makes it through the WinFactory and NNSystemShutdown
 // destroys it.
 //
-// Panel ids are the HUD command ids the buttons post: USER_NAV_MAP, USER_INVENTORY,
-// USER_STORY_STAR (mission log), USER_PLAYER_STATS (player info), USER_HELP, USER_CHAT_WINDOW
-// and USER_GROUP_WINDOW. Every per-panel table is indexed by a slot: USER_INVENTORY 1,
-// USER_STORY_STAR 2, USER_PLAYER_STATS 3, USER_HELP 4, USER_CHAT_WINDOW 5, USER_GROUP_WINDOW 6,
-// anything else (the nav map) 0.
+// NNPanelSlot maps HUD command IDs to the shared slot for a button, its root and its layout.
 //
 // Retail: freelancer.exe, Client\nn\NN_MainButton.cpp, class NN_MainButton.
 
@@ -19,6 +15,18 @@
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
+
+enum NNPanelIndex
+{
+    NN_PANEL_NAV_MAP,
+    NN_PANEL_INVENTORY,
+    NN_PANEL_MISSION_LOG,
+    NN_PANEL_PLAYER_INFO,
+    NN_PANEL_HELP,
+    NN_PANEL_CHAT,
+    NN_PANEL_GROUP,
+    NN_PANEL_COUNT
+};
 
 // CNNMainButton::SetGroupButtonMesh's argument: the group button's icon mesh.
 enum GroupButtonMesh
@@ -100,12 +108,12 @@ private:
     int m_OpenPanelID;
     int m_SavedToolTipIDs;
     CWinControl* m_Background;
-    CWinControl* m_Buttons[7];
-    CWinControl* m_Roots[7];
-    Vector m_OpenTarget[7];
-    Vector m_PanelOrigin[7];
-    float m_PanelScale[7];
-    Vector m_BackgroundPosition[7];
+    CWinControl* m_Buttons[NN_PANEL_COUNT];
+    CWinControl* m_Roots[NN_PANEL_COUNT];
+    Vector m_OpenTarget[NN_PANEL_COUNT];
+    Vector m_PanelOrigin[NN_PANEL_COUNT];
+    float m_PanelScale[NN_PANEL_COUNT];
+    Vector m_BackgroundPosition[NN_PANEL_COUNT];
     CWinControl* m_ScaledBackground;
     CWinControl* m_ClosingButton;
     int m_ClosingPanelID;

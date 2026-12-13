@@ -909,8 +909,8 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     CEngineLight::ClearRegisteredList();
-    int savedRs8b = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedRs8b);
+    int savedAmbient = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedAmbient);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_FOG);
@@ -952,7 +952,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, savedRs8b);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, savedAmbient);
     Win3DSetDepthWrite(1);
 }
 
@@ -2111,8 +2111,8 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
     // No null test on the Pipeline.
-    int savedRs18 = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedRs18);
+    int savedAlphaRef = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
 
     // Base alpha m_BitAlpha, faded out over the second half of m_InsideFade.
@@ -2234,7 +2234,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     }
 
     Win3DEnd();
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedRs18);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
     Win3DDisable(WIN3D_BLEND);

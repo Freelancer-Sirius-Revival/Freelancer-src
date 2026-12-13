@@ -17,7 +17,7 @@ struct GunClassEntry
     const char* ThreadingModel;
 };
 
-// The table: one class, CLSID_GunConnection.
+// Register only CLSID_GunConnection.
 extern const GunClassEntry GUN_CLASSES[1];
 
 // The class factory of one entry of GUN_CLASSES.

@@ -14,7 +14,8 @@ struct ContentStageName
     int Value;
 };
 
-extern ContentStageName const CONTENT_STAGE_NAMES[43];
+int const CONTENT_STAGE_NAME_COUNT = 43;
+extern ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT];
 
 // The value of the first entry whose name matches `name` (_stricmp; all 43 entries, null
 // names skipped); defaultValue when none does. The original writes this walk out at each use.

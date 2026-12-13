@@ -38,7 +38,8 @@ struct RdlxNamedColor
 // Types and helpers local to this file.
 namespace
 {
-    const RdlxNamedColor RDLX_NAMED_COLORS[8] = {
+    int const RDLX_NAMED_COLOR_COUNT = 8;
+    const RdlxNamedColor RDLX_NAMED_COLORS[RDLX_NAMED_COLOR_COUNT] = {
         {L"gray", 0x00808080},   {L"blue", 0x00E04848},  {L"green", 0x001DBF3B},
         {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
         {L"yellow", 0x0052EAF5}, {L"white", 0x00FFFFFF},
@@ -323,7 +324,7 @@ namespace
                 else if (!iswdigit(value[0]))
                 {
                     bool found = false;
-                    for (int c = 0; c < 8; ++c)
+                    for (int c = 0; c < RDLX_NAMED_COLOR_COUNT; ++c)
                     {
                         if (wcsncmp(value, RDLX_NAMED_COLORS[c].Name, valueLen) == 0)
                         {
@@ -715,11 +716,11 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
         return false;
     }
 
-    // A 999-char cap. The original does not terminate a name that fills the cap; here the last
-    // slot is terminated.
-    wchar_t wideFilename[1000];
-    mbstowcs(wideFilename, filename, 0x3e7);
-    wideFilename[999] = L'\0';
+    // The original leaves a name that fills the limit unterminated.
+    constexpr int FILENAME_CAPACITY = 1000;
+    wchar_t wideFilename[FILENAME_CAPACITY];
+    mbstowcs(wideFilename, filename, FILENAME_CAPACITY - 1);
+    wideFilename[FILENAME_CAPACITY - 1] = L'\0';
 
     return handler.m_Ctx.Reader->parseURL(wideFilename) == S_OK;
 }

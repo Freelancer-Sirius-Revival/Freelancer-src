@@ -88,6 +88,10 @@ private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
 };
 
+int const CONTACT_LIST_ROWS = 8;
+int const CONTACT_LIST_ICON_COUNT = 16;
+
+
 // retail: HUD_ContactList
 class CHUD_ContactList : public CHUDItem, public CWinControl, public CEventHandler
 {
@@ -124,11 +128,11 @@ public:
     void AddShipEntry(CShip const* ship, CClientGameobj* gameobj);
 
 private:
-    ButtonMontageTile* m_Tiles[16];     // per-kind icon tile
+    ButtonMontageTile* m_Tiles[CONTACT_LIST_ICON_COUNT];     // per-kind icon tile
     ButtonMontageTile* m_ChatTile;      // "interface\HUD\HUD_chat.3db"
-    CNNButtonControl* m_Icons[8];         // "ContactListIcon%d"
-    CNNTextControl* m_RangeTexts[8];      // "ContactListRangeText%d"
-    CNNTextControl* m_NameTexts[8];       // "ContactListNameText%d"
+    CNNButtonControl* m_Icons[CONTACT_LIST_ROWS];         // "ContactListIcon%d"
+    CNNTextControl* m_RangeTexts[CONTACT_LIST_ROWS];      // "ContactListRangeText%d"
+    CNNTextControl* m_NameTexts[CONTACT_LIST_ROWS];       // "ContactListNameText%d"
     CUIScroll* m_Scroll;                  // "ContactListScroll"
     std::list<HUDContactEntry> m_Contacts;
     unsigned m_ScrollPos;                // ctor 0; first visible row
@@ -147,7 +151,7 @@ private:
     IFont* m_PlayerNameFont;             // "PlayerName"
     // A row's own label (the client object's FontString), swapped into the name text around
     // the draw; zeroed at the top of every Draw().
-    FontString* m_RowLabels[8];
+    FontString* m_RowLabels[CONTACT_LIST_ROWS];
     float m_NameRefreshTimer;            // ctor 0; > 30 s re-words the names
 
 private:

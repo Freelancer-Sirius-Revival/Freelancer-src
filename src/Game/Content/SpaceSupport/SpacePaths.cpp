@@ -67,9 +67,10 @@ namespace
         return ((lengthSquared / divisor) * step) * guess;
     }
 
+    int const RING_DIRECTION_COUNT = 16;
     // The unit vectors (cos(i * pi / 8), 0, sin(i * pi / 8)) of PickPointsAround, built on its
     // first call.
-    Vector s_RingDirections[16];
+    Vector s_RingDirections[RING_DIRECTION_COUNT];
     bool s_RingDirectionsBuilt = false;
 
     // PickPointsAround sends each point in a random direction in place of the fixed ring
@@ -585,7 +586,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
 {
     if (!s_RingDirectionsBuilt)
     {
-        for (int index = 0; index < 16; ++index)
+        for (int index = 0; index < RING_DIRECTION_COUNT; ++index)
         {
             double const angle = (double)index * 0.3926990926265717;
             s_RingDirections[index] = {(float)std::cos(angle), 0.0f,
@@ -594,7 +595,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
         s_RingDirectionsBuilt = true;
     }
 
-    for (int index = 0; index < 16; ++index)
+    for (int index = 0; index < RING_DIRECTION_COUNT; ++index)
     {
         float const low = *minRange;
         double const range = (double)rand() * 3.0517578125e-05 *

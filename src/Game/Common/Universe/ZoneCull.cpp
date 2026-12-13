@@ -18,6 +18,17 @@ namespace
     // Frustum / sphere culling: FrustumCull, SphereCull and their helpers.
     // ------------------------------------------------------------------------------------
 
+    enum FrustumPlane : unsigned
+    {
+        FRUSTUM_NEAR = 0,
+        FRUSTUM_FAR = 1,
+        FRUSTUM_LEFT = 2,
+        FRUSTUM_RIGHT = 3,
+        FRUSTUM_TOP = 4,
+        FRUSTUM_BOTTOM = 5,
+        FRUSTUM_PLANE_COUNT = 6
+    };
+
     float const CULL_HALF = 0.5f;
 
     // The number of steps of FrustumCull's far-cap sweep, re-read on every iteration.
@@ -141,9 +152,7 @@ namespace
     }
 } // namespace
 
-// Side index of the frustum as a plane. 0 near,
-// 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
-// above 5 the point and normal are zero.
+// An invalid plane index returns a zero point and normal.
 // Retail: 0x0633cc20
 CullPlane Geometry::Frustum::GetPlane(unsigned index) const
 {
@@ -152,28 +161,28 @@ CullPlane Geometry::Frustum::GetPlane(unsigned index) const
     Vector normal;
     switch (index)
     {
-    case 0:
+    case FRUSTUM_NEAR:
         point = apex;
         normal = VecNegate(FrustumColumn(*this, 2));
         break;
-    case 1:
+    case FRUSTUM_FAR:
     {
         Vector const forward = FrustumColumn(*this, 2);
         point = Vec3Sub(apex, Vec3Scale(forward, distance));
         normal = FrustumColumn(*this, 2);
         break;
     }
-    case 2:
-    case 3:
-    case 4:
-    case 5:
+    case FRUSTUM_LEFT:
+    case FRUSTUM_RIGHT:
+    case FRUSTUM_TOP:
+    case FRUSTUM_BOTTOM:
     {
         point = apex;
-        bool const horizontal = (index == 2 || index == 3);
+        bool const horizontal = (index == FRUSTUM_LEFT || index == FRUSTUM_RIGHT);
         Vector const axis = FrustumColumn(*this, horizontal ? 1 : 0);
         Vector const back = VecNegate(FrustumColumn(*this, 2));
         double const halfAngle = (double)(horizontal ? angleX : angleY) * CULL_HALF;
-        float const angle = (index == 2 || index == 4)
+        float const angle = (index == FRUSTUM_LEFT || index == FRUSTUM_TOP)
             ? (float)(halfAngle - HALF_PI_FLOAT)
             : (float)(HALF_PI_FLOAT - halfAngle);
         Quaternion quat;
@@ -235,38 +244,37 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
 namespace
 {
     // True when the sphere lies wholly on the outer side of one of the six sides. The sides
-    // are built as Geometry::Frustum::GetPlane builds them, except that cases 2 / 3 / 5 turn
-    // the normal with CullRotateAboutAxis (case 4 keeps CullQuatFromAxisAngle +
-    // CullQuatRotate). The original keeps the six results in a local array nobody reads.
+    // follow Geometry::Frustum::GetPlane, except that the left, right and bottom normals
+    // use CullRotateAboutAxis. The original stores all six results in an unused array.
     // Retail: 0x0633d1e0
     bool FrustumCullsSphere(Geometry::Frustum const& frustum, Geometry::Sphere const& sphere)
     {
         Vector const& apex = frustum.xform.translation;
-        for (unsigned index = 0; index < 6; ++index)
+        for (unsigned index = 0; index < FRUSTUM_PLANE_COUNT; ++index)
         {
             Vector point;
             Vector normal;
             switch (index)
             {
-            case 0:
+            case FRUSTUM_NEAR:
                 point = apex;
                 normal = VecNegate(FrustumColumn(frustum, 2));
                 break;
-            case 1:
+            case FRUSTUM_FAR:
                 point = Vec3Sub(apex, Vec3Scale(FrustumColumn(frustum, 2), frustum.distance));
                 normal = FrustumColumn(frustum, 2);
                 break;
-            case 2:
+            case FRUSTUM_LEFT:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
                                              (float)((double)frustum.angleX * CULL_HALF - HALF_PI_FLOAT));
                 break;
-            case 3:
+            case FRUSTUM_RIGHT:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
                                              (float)(HALF_PI_FLOAT - (double)frustum.angleX * CULL_HALF));
                 break;
-            case 4:
+            case FRUSTUM_TOP:
             {
                 point = apex;
                 Quaternion quat;
@@ -275,7 +283,7 @@ namespace
                 normal = CullQuatRotate(quat, VecNegate(FrustumColumn(frustum, 2)));
                 break;
             }
-            case 5:
+            case FRUSTUM_BOTTOM:
                 point = apex;
                 normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 0),
                                              (float)(HALF_PI_FLOAT - (double)frustum.angleY * CULL_HALF));
@@ -441,33 +449,39 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
 
     ZoneEllipsoid const ellipsoid = CullEllipsoid(*zone);
 
-    int sides[6];
-    for (unsigned index = 0; index < 6; ++index)
+    int sides[FRUSTUM_PLANE_COUNT];
+    for (unsigned index = 0; index < FRUSTUM_PLANE_COUNT; ++index)
     {
         CullPlane const plane = frustum.GetPlane(index);
         sides[index] = ellipsoid.PlaneSide(plane);
         if (sides[index] == PLANE_SIDE_BEHIND)
             return true;
     }
-    if (sides[1] != PLANE_SIDE_STRADDLE)
+    if (sides[FRUSTUM_FAR] != PLANE_SIDE_STRADDLE)
         return false;
 
-    // Bit 0..3 = side 2..5 straddles.
-    unsigned const straddle = (sides[2] == PLANE_SIDE_STRADDLE ? 1u : 0u) |
-                              (sides[3] == PLANE_SIDE_STRADDLE ? 2u : 0u) |
-                              (sides[4] == PLANE_SIDE_STRADDLE ? 4u : 0u) |
-                              (sides[5] == PLANE_SIDE_STRADDLE ? 8u : 0u);
+    enum StraddleMask : unsigned
+    {
+        STRADDLE_LEFT = 1u,
+        STRADDLE_RIGHT = 2u,
+        STRADDLE_TOP = 4u,
+        STRADDLE_BOTTOM = 8u
+    };
+    unsigned const straddle = (sides[FRUSTUM_LEFT] == PLANE_SIDE_STRADDLE ? STRADDLE_LEFT : 0u) |
+                              (sides[FRUSTUM_RIGHT] == PLANE_SIDE_STRADDLE ? STRADDLE_RIGHT : 0u) |
+                              (sides[FRUSTUM_TOP] == PLANE_SIDE_STRADDLE ? STRADDLE_TOP : 0u) |
+                              (sides[FRUSTUM_BOTTOM] == PLANE_SIDE_STRADDLE ? STRADDLE_BOTTOM : 0u);
     float const distance = frustum.distance;
     Vector const back = VecNegate(FrustumColumn(frustum, 2));
 
-    unsigned const horizontal = straddle & 3;
-    if (horizontal == 1 || horizontal == 2)
+    unsigned const horizontal = straddle & (STRADDLE_LEFT | STRADDLE_RIGHT);
+    if (horizontal == STRADDLE_LEFT || horizontal == STRADDLE_RIGHT)
     {
         float const spread = (float)(X87Tan((double)frustum.angleX * 0.5) * distance);
         Vector const right = FrustumColumn(frustum, 0);
         Vector center = Vec3Add(frustum.xform.translation, Vec3Scale(back, distance));
         float sweep;
-        if ((straddle & 1) != 0)
+        if ((straddle & STRADDLE_LEFT) != 0)
         {
             Vector const shift = Vec3Scale(right, -spread);
             center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
@@ -486,15 +500,15 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
         }
     }
 
-    unsigned const vertical = straddle & 0xc;
-    if (vertical != 4 && vertical != 8)
+    unsigned const vertical = straddle & (STRADDLE_TOP | STRADDLE_BOTTOM);
+    if (vertical != STRADDLE_TOP && vertical != STRADDLE_BOTTOM)
         return false;
 
     float const spread = (float)(X87Tan((double)frustum.angleY * 0.5) * distance);
     Vector const up = FrustumColumn(frustum, 1);
     Vector center = Vec3Add(frustum.xform.translation, Vec3Scale(back, distance));
     float sweep;
-    if ((straddle & 4) != 0)
+    if ((straddle & STRADDLE_TOP) != 0)
     {
         Vector const shift = Vec3Scale(up, spread);
         center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
