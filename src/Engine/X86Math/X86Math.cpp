@@ -1039,6 +1039,8 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return TransformListXform(dst, inverse, source, count);
     }
 
+    // A positive trace gives the scalar component first. Otherwise start with the largest
+    // diagonal entry to avoid dividing by a near-zero scalar for a half turn.
     // Retail: 0x06f72290
     Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) override
     {

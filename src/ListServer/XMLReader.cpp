@@ -165,6 +165,8 @@ const std::string* FindAttribute(const XMLMessage& document, int element, const 
     return nullptr;
 }
 
+// Store elements in start-tag order, with each parent given by index. Only whitespace and child
+// elements can occur between tags.
 bool ParseXML(const char* text, size_t length, XMLMessage* document, const char** error)
 {
     document->Elements.clear();

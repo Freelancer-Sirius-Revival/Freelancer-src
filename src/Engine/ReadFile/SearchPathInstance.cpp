@@ -11,6 +11,7 @@
 // Helpers local to this file.
 namespace
 {
+    // Split the path in place, keeping a UNC server and share together in the first component.
     template <typename FFactoryType>
     bool OpenSearchPathEntry(FFactoryType* factory, char* path, IFileSystem** out)
     {

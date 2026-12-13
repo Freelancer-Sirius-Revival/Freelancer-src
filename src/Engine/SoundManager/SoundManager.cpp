@@ -3215,6 +3215,8 @@ Genresult CSoundManager::GetDeviceSnapshot(void* out)
     return GR_OK;
 }
 
+// Existing instances that stay in use count against the channel limit alongside new ones.
+// Attachment order determines which sources get a channel.
 // Retail: 0x06ee4b50
 Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 {

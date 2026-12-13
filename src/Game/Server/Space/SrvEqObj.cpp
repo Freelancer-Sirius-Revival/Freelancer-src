@@ -328,6 +328,8 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
     return result;
 }
 
+// Broadcast every requested target, including any the tractor rejected. Only a request
+// with sourceClient zero after normalization stops on a tractor error.
 // Retail: 0x06ce6d80
 int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                    int sourceClient)

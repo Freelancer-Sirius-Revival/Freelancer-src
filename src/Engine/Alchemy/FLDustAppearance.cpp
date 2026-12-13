@@ -230,6 +230,8 @@ namespace AlchemyImpl
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
 #pragma intrinsic(sqrt)
+    // Dust visibility peaks at FADE_NEAR camera speed. A sudden change in distance travelled per
+    // frame can suppress the streaks even at that speed.
     // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {

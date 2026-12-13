@@ -228,6 +228,8 @@ unsigned long DACOM_API CSystemContainer::Release()
     return m_Controlling->Release();
 }
 
+// Remove a failed child before reporting the error to the outer aggregate. A standalone container
+// starts over, so earlier children can be initialized again.
 Genresult DACOM_API CSystemContainer::Initialize()
 {
     Genresult result = GR_OK;

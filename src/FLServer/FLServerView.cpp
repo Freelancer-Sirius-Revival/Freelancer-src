@@ -167,6 +167,8 @@ bool CFLServerView::TrimLines()
 	return true;
 }
 
+// Level zero bypasses the category filter. Without a console view, accepted lines reach the
+// debugger alone, even when the log file is open.
 // Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {

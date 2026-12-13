@@ -972,6 +972,8 @@ namespace
         }
     }
 
+    // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
+    // this pass even for an empty instance list.
     Genresult CFLAppearanceBase::DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
                                                 unsigned char addExtent, unsigned char useBounds,
                                                 void* camera, void* shadowInstances,

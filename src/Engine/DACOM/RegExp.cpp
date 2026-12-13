@@ -772,6 +772,8 @@ namespace
         return 0;
     }
 
+    // A missing required substring rules out the whole input. Only the anchor and the first
+    // character restrict where a match can start.
     // Retail: 0x065b5490
     int RegExec(RegexpProgram* program, const char* string)
     {

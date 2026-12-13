@@ -318,6 +318,8 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     ApplyFactionReputationChange(killer->GetReputation(), rate, affiliation, true);
 }
 
+// Each player scan takes a snapshot of pairwise attitudes. Changes made while helping an ally
+// leave the remaining comparisons in that scan unchanged.
 // Retail: 0x06f70580
 void __cdecl UpdateNpcReputations(float /*Unused*/)
 {

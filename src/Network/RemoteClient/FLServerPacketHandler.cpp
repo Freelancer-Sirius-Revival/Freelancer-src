@@ -22,6 +22,8 @@ namespace
     LoginInfo s_StaticLoginInfo = {};
     CreateCharacterInfo s_StaticCreateCharacterInfo = {};
 
+    // Login and character creation reuse static argument records across clients. Each new request
+    // of the same kind overwrites the previous values.
     void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
     {
         IServer* server = RemoteClientGetServer();

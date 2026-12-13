@@ -259,6 +259,8 @@ static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker re
 // Stock content nests one level (the random-mission offer text, CRmOfferText::Build).
 const unsigned int FMT_STR_FLAT_MAX_DEPTH = 16;
 
+// Return the bytes occupied by one string and its nested values. Zero signals truncated data or a
+// nesting level beyond the remaining depth.
 inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int size,
                                      unsigned int depth)
 {

@@ -482,6 +482,8 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
     return 0;
 }
 
+// For globals the lookup only pushes the index and returns zero. Only the table path calls the
+// Lua helper and formats a line.
 int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);
@@ -527,6 +529,8 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     return copied;
 }
 
+// The length counts bytes copied after any truncation. Pass a null buffer or zero size to
+// measure the full string.
 int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);

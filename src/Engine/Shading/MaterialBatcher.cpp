@@ -604,6 +604,8 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
         m_CachedInterface->EndFlush(clear);
 }
 
+// Triangle sorting works within each record after the records are ordered. Each triangle takes
+// the mean depth of its three vertices.
 // Retail: 0x06ec9f10
 void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 {
