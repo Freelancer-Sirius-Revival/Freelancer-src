@@ -224,15 +224,15 @@ namespace
     // Retail: 0x005b4700
     void ApplyUseEnvironmentMaps(float value)
     {
-        // A non-zero device ability 8 keeps the raw value in PERF_SLOT_USE_ENVIRONMENT_MAPS,
+        // Cube map support keeps the raw value in PERF_SLOT_USE_ENVIRONMENT_MAPS,
         // every other path stores 0.
         // The HRESULT is not examined.
-        unsigned long ability = 0;
+        unsigned long cubeMaps = 0;
         IRenderPipeline* pipe = DALib::g_Pipeline;
         if (value > 0.f && pipe != nullptr)
         {
-            pipe->QueryDeviceAbility(8, &ability);
-            if (ability != 0)
+            pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS, &cubeMaps);
+            if (cubeMaps != 0)
             {
                 s_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = value;
                 return;
@@ -248,13 +248,13 @@ namespace
         unsigned long vidMem = 0;
         int lowVidMem = 0;
         IRenderPipeline* pipe = DALib::g_Pipeline;
-        if (pipe->QueryDeviceAbility(3, &vidMem) >= 0)
+        if (pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &vidMem) >= 0)
             lowVidMem = ((vidMem & 0xfff00000) < 0x01100000) ? 1 : 0;
 
         // Each flag is "v > double constant".
         double const v = (double)value;
         int const highDetail = (v > 0.6 && lowVidMem == 0) ? 1 : 0;
-        int const pipelineState4 = (v > 0.5) ? 1 : 0;
+        int const allow32BitTextures = (v > 0.5) ? 1 : 0;
         unsigned long record0 = (v > 0.4) ? 1 : 0;
         unsigned long record2 = (v > 0.3) ? 1 : 0;
 
@@ -269,7 +269,7 @@ namespace
         s_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;
         pipe = DALib::g_Pipeline;
         if (pipe != nullptr)
-            pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, pipelineState4);
+            pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, allow32BitTextures);
     }
 
     // level_of_detail: the original option object carries, after the common head, an archetype
@@ -385,7 +385,7 @@ namespace
     float ProbeMachineGraphicsLevel()
     {
         float gfxScore = 1.f;
-        unsigned long abilityHwTnL = 0; // out of QueryDeviceAbility(4)
+        unsigned long abilityHwTnL = 0;
         unsigned long abilityVidMem = 0;
 
         IRenderPipeline* pipe = DALib::g_Pipeline;
@@ -394,14 +394,16 @@ namespace
             // The original always reaches the first Query with gfxScore already 1.0. Failure or a
             // non-zero HW-T&L flag jumps to the CPU-speed half with that 1.0 intact.
             abilityHwTnL = 0;
-            Genresult const hr4 = pipe->QueryDeviceAbility(4, &abilityHwTnL);
-            if (hr4 >= 0 && abilityHwTnL == 0)
+            Genresult const geometryResult =
+                pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &abilityHwTnL);
+            if (geometryResult >= 0 && abilityHwTnL == 0)
             {
                 // No HW T&L: drop to 0.75, then maybe 0.5 from VRAM.
                 gfxScore = 0.75f;
                 abilityVidMem = 0;
-                Genresult const hr3 = pipe->QueryDeviceAbility(3, &abilityVidMem);
-                if (hr3 >= 0)
+                Genresult const memoryResult =
+                    pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &abilityVidMem);
+                if (memoryResult >= 0)
                 {
                     // (VidMem & 0xfff00000) < 0x01100000 → under ~17 MiB → 0.5
                     if ((abilityVidMem & 0xfff00000) < 0x01100000)

@@ -56,7 +56,7 @@ ServerControl::ServerControl()
 	memset(INIPath, 0, sizeof(INIPath));
 	memset(&StartupParams, 0, sizeof(StartupParams));
 	StartupParams.AllowPvp = 0;
-	StartupParams.Port = 0x36d9;
+	StartupParams.Port = DEFAULT_GAME_SERVER_PORT;
 	StartupParams.AllowNewPlayers = 1;
 	memset(INIDir, 0, sizeof(INIDir));
 	memset(INIDrive, 0, sizeof(INIDrive));

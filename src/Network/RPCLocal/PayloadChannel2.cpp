@@ -2365,10 +2365,10 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
     // The thirteen CommCostume dwords are the by-value Costume, in its own order: PartIDs[4],
     // AccessoryIDs[8], AccessoryCount.
     Costume commCostume;
-    commCostume.PartIDs[0] = wire.CommCostume.Head;
-    commCostume.PartIDs[1] = wire.CommCostume.Body;
-    commCostume.PartIDs[2] = wire.CommCostume.LeftHand;
-    commCostume.PartIDs[3] = wire.CommCostume.RightHand;
+    commCostume.PartIDs[COSTUME_HEAD] = wire.CommCostume.Head;
+    commCostume.PartIDs[COSTUME_BODY] = wire.CommCostume.Body;
+    commCostume.PartIDs[COSTUME_LEFT_HAND] = wire.CommCostume.LeftHand;
+    commCostume.PartIDs[COSTUME_RIGHT_HAND] = wire.CommCostume.RightHand;
     for (unsigned int i = 0; i < 8; ++i) {
         commCostume.AccessoryIDs[i] = wire.CommCostume.IDs[i];
     }

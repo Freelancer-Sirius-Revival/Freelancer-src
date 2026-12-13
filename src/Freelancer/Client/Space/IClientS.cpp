@@ -385,11 +385,11 @@ namespace
                                            info->Orientation);
 
         parms.VibeID = (unsigned)info->VibeGroupID;
-        parms.SpaceCostume.PartIDs[0] = info->CostumeHead;
+        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
         parms.VoiceID = info->VoiceID;
-        parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
-        parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        parms.SpaceCostume.PartIDs[COSTUME_BODY] = info->CostumeBody;
+        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = info->CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = info->CostumeRightHand;
         // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
         parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
         if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
@@ -537,10 +537,10 @@ namespace
         CShip::CreateParms parms{};
         parms.DockingBaseID = 0;
         parms.VibeID = 0xffffffff;
-        parms.SpaceCostume.PartIDs[0] = 0;
-        parms.SpaceCostume.PartIDs[1] = 0;
-        parms.SpaceCostume.PartIDs[2] = 0;
-        parms.SpaceCostume.PartIDs[3] = 0;
+        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+        parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         parms.SpaceCostume.AccessoryCount = 0;
         parms.VoiceID = 0;
         parms.FieldE8 = 0;
@@ -562,10 +562,10 @@ namespace
         parms.VibeID = (unsigned)info->VibeGroupID;
         parms.VoiceID = info->VoiceID;
         parms.Rank = info->ReputationRank;
-        parms.SpaceCostume.PartIDs[0] = info->CostumeHead;
-        parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
-        parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
+        parms.SpaceCostume.PartIDs[COSTUME_BODY] = info->CostumeBody;
+        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = info->CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = info->CostumeRightHand;
         // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
         parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
         if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)

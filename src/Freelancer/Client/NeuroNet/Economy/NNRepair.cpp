@@ -744,13 +744,13 @@ void CNNRepair::Draw()
     // The hovered row's frames draw at 0x65.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->DrawLayer = 0x64;
+        child->DrawLayer = NN_LAYER_PANEL;
         if (m_Hovered < 0)
             continue;
         CWinControl* const control = child->AsWinControl();
         if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
             control == m_TextAreas[m_Hovered])
-            child->DrawLayer = 0x65;
+            child->DrawLayer = NN_LAYER_HOVERED_ROW;
     }
 
     CWireStaticControl::JoinColumn(m_IconFrames, REPAIR_ROWS);

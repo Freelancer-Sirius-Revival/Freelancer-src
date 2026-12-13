@@ -97,7 +97,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                                  0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                  TEXT_ANCHOR_CENTER);
 
-    DrawLayer = 0x6e;
+    DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 7;
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);

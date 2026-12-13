@@ -503,7 +503,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescList(), nullptr, nullptr);
     m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeID(), true);
 
-    DrawLayer = 100;
+    DrawLayer = NN_LAYER_PANEL;
     SetOffset(-0.64f, 0.33f, -1.288f);
     SetPosition(&Placement.translation);
 

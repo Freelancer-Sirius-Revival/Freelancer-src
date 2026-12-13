@@ -506,10 +506,10 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.MarkedByPlayerID = 0;
     parms.DockingBaseID = 0;
     parms.VibeID = 0;
-    parms.SpaceCostume.PartIDs[0] = 0;
-    parms.SpaceCostume.PartIDs[1] = 0;
-    parms.SpaceCostume.PartIDs[2] = 0;
-    parms.SpaceCostume.PartIDs[3] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     for (int index = 0; index < 8; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
@@ -596,11 +596,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.DockingBaseID = req.DockingBaseID;
     parms.DockWithBaseID = req.DockingBaseID;
     parms.VibeID = (unsigned int)req.VibeGroupID;
-    parms.SpaceCostume.PartIDs[0] = req.CostumeHead;
+    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = req.CostumeHead;
     parms.VoiceID = req.VoiceID;
-    parms.SpaceCostume.PartIDs[1] = req.CostumeBody;
-    parms.SpaceCostume.PartIDs[2] = req.CostumeLeftHand;
-    parms.SpaceCostume.PartIDs[3] = req.CostumeRightHand;
+    parms.SpaceCostume.PartIDs[COSTUME_BODY] = req.CostumeBody;
+    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = req.CostumeLeftHand;
+    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = req.CostumeRightHand;
     // A request built from a costume with more accessories than the slots (modded data,
     // another module) has its count cut to COSTUME_ACCESSORY_CAPACITY; the solar and the
     // clients' create record follow the request. A count <= 0 copies nothing.
@@ -716,12 +716,12 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.AngularVelocity = copy.AngularVelocity;
         parms.VibeID = (unsigned int)copy.VibeGroupID;
         parms.UsingTradelane = copy.UsingTradelane;
-        parms.SpaceCostume.PartIDs[0] = copy.CostumeHead;
+        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = copy.CostumeHead;
         parms.VoiceID = copy.VoiceID;
-        parms.SpaceCostume.PartIDs[3] = copy.CostumeRightHand;
+        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = copy.CostumeRightHand;
         parms.Rank = copy.ReputationRank;
-        parms.SpaceCostume.PartIDs[2] = copy.CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[1] = copy.CostumeBody;
+        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = copy.CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[COSTUME_BODY] = copy.CostumeBody;
         parms.SpaceCostume.AccessoryCount = copy.CostumeAccessoryCount;
         for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
             parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];

@@ -234,7 +234,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsTimer0Active())
+    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsEvadeBreakDamageTimerActive())
     {
         m_BreakDamageTriggered = 1;
         m_Elapsed = m_DodgeTime;
@@ -304,11 +304,11 @@ void CEvadeBehavior::PostUpdate()
     SystemManager* const sys = m_SysMgr;
     m_BreakDamageTriggered = 0;
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0)
-        m_BreakDamageTriggered = m_SysMgr->Timers.IsTimer0Active() ? 1 : 0;
+        m_BreakDamageTriggered = m_SysMgr->Timers.IsEvadeBreakDamageTimerActive() ? 1 : 0;
     if (m_BreakDamageTriggered != 0)
         m_Elapsed = m_DodgeTime;
     if (m_DodgeMore == 0)
-        m_DodgeMore = m_SysMgr->Timers.IsTimer1Active() ? 1 : 0;
+        m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive() ? 1 : 0;
 }
 
 // ----------------------------------------------------------------------------
@@ -336,7 +336,7 @@ int CEvadeBehavior::OnUpdate()
     {
         m_EvadeMode = EVADE_MODE_MISSILE;
     }
-    else if (m_SysMgr->Timers.IsTimer2Active())
+    else if (m_SysMgr->Timers.IsBrakeReverseDamageTimerActive())
     {
         m_EvadeMode = EVADE_MODE_BREAK_REVERSE;
     }

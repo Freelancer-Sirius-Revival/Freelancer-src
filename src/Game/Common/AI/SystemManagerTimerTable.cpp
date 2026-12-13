@@ -32,39 +32,39 @@
 // The Active bytes of the first six SustainedThresholdTimer slots.
 
 // Retail: 0x062e8810
-bool SystemManagerTimerTable::IsTimer0Active() const
+bool SystemManagerTimerTable::IsEvadeBreakDamageTimerActive() const
 {
-    return m_Timers[0].Active != 0;
+    return m_Timers[TIMER_EVADE_BREAK_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e8820
-bool SystemManagerTimerTable::IsTimer1Active() const
+bool SystemManagerTimerTable::IsEvadeDodgeMoreDamageTimerActive() const
 {
-    return m_Timers[1].Active != 0;
+    return m_Timers[TIMER_EVADE_DODGE_MORE_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e8860
-bool SystemManagerTimerTable::IsTimer2Active() const
+bool SystemManagerTimerTable::IsBrakeReverseDamageTimerActive() const
 {
-    return m_Timers[2].Active != 0;
+    return m_Timers[TIMER_BRAKE_REVERSE_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e8830
-bool SystemManagerTimerTable::IsTimer3Active() const
+bool SystemManagerTimerTable::IsEngineKillFaceDamageTimerActive() const
 {
-    return m_Timers[3].Active != 0;
+    return m_Timers[TIMER_ENGINE_KILL_FACE_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e8850
-bool SystemManagerTimerTable::IsTimer4Active() const
+bool SystemManagerTimerTable::IsAfterburnerDamageTimerActive() const
 {
-    return m_Timers[4].Active != 0;
+    return m_Timers[TIMER_AFTERBURNER_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e8840
-bool SystemManagerTimerTable::IsTimer5Active() const
+bool SystemManagerTimerTable::IsRollDamageTimerActive() const
 {
-    return m_Timers[5].Active != 0;
+    return m_Timers[TIMER_ROLL_DAMAGE].Active != 0;
 }
 
 // Retail: 0x062e7400
@@ -191,7 +191,7 @@ void SystemManagerTimerTable::Construct()
     Gap0xF0 = 0;
 
     SustainedThresholdTimer* const timers = this->m_Timers;
-    for (int i = 0; i < 11; ++i)
+    for (int i = 0; i < TIMER_CHANNEL_COUNT; ++i)
     {
         timers[i].Active = 0;
         timers[i].TriggerThreshold = 100.0f;
@@ -375,38 +375,38 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 
     SustainedThresholdTimer* const timers = this->m_Timers;
 
-    timers[0].TriggerThreshold = d.EvadeBreakDamageTriggerPercent * scale;
-    timers[0].Duration = 1.0f;
+    timers[TIMER_EVADE_BREAK_DAMAGE].TriggerThreshold = d.EvadeBreakDamageTriggerPercent * scale;
+    timers[TIMER_EVADE_BREAK_DAMAGE].Duration = 1.0f;
 
-    timers[1].TriggerThreshold = d.EvadeDodgeMoreDamageTriggerPercent * scale;
-    timers[1].Duration = 1.0f;
+    timers[TIMER_EVADE_DODGE_MORE_DAMAGE].TriggerThreshold = d.EvadeDodgeMoreDamageTriggerPercent * scale;
+    timers[TIMER_EVADE_DODGE_MORE_DAMAGE].Duration = 1.0f;
 
-    timers[2].TriggerThreshold = d.BrakeReverseDamageTriggerPercent * scale;
-    timers[2].Duration = 1.0f;
+    timers[TIMER_BRAKE_REVERSE_DAMAGE].TriggerThreshold = d.BrakeReverseDamageTriggerPercent * scale;
+    timers[TIMER_BRAKE_REVERSE_DAMAGE].Duration = 1.0f;
 
-    timers[3].TriggerThreshold = d.EngineKillFaceDamageTriggerPercent * scale;
-    timers[3].Duration = d.EngineKillFaceDamageTriggerTime;
+    timers[TIMER_ENGINE_KILL_FACE_DAMAGE].TriggerThreshold = d.EngineKillFaceDamageTriggerPercent * scale;
+    timers[TIMER_ENGINE_KILL_FACE_DAMAGE].Duration = d.EngineKillFaceDamageTriggerTime;
 
-    timers[4].TriggerThreshold = d.AfterburnerDamageTriggerPercent * scale;
-    timers[4].Duration = d.AfterburnerDamageTriggerTime;
+    timers[TIMER_AFTERBURNER_DAMAGE].TriggerThreshold = d.AfterburnerDamageTriggerPercent * scale;
+    timers[TIMER_AFTERBURNER_DAMAGE].Duration = d.AfterburnerDamageTriggerTime;
 
-    timers[5].TriggerThreshold = d.RollDamageTriggerPercent * scale;
-    timers[5].Duration = d.RollDamageTriggerTime;
+    timers[TIMER_ROLL_DAMAGE].TriggerThreshold = d.RollDamageTriggerPercent * scale;
+    timers[TIMER_ROLL_DAMAGE].Duration = d.RollDamageTriggerTime;
 
-    timers[6].TriggerThreshold = d.FireGunsDamageTriggerPercent * scale;
-    timers[6].Duration = d.FireGunsDamageTriggerTime;
+    timers[TIMER_FIRE_GUNS_DAMAGE].TriggerThreshold = d.FireGunsDamageTriggerPercent * scale;
+    timers[TIMER_FIRE_GUNS_DAMAGE].Duration = d.FireGunsDamageTriggerTime;
 
-    timers[7].TriggerThreshold = d.DropMinesDamageTriggerPercent * scale;
-    timers[7].Duration = d.DropMinesDamageTriggerTime;
+    timers[TIMER_DROP_MINES_DAMAGE].TriggerThreshold = d.DropMinesDamageTriggerPercent * scale;
+    timers[TIMER_DROP_MINES_DAMAGE].Duration = d.DropMinesDamageTriggerTime;
 
-    timers[8].TriggerThreshold = d.FireMissilesDamageTriggerPercent * scale;
-    timers[8].Duration = d.FireMissilesDamageTriggerTime;
+    timers[TIMER_FIRE_MISSILES_DAMAGE].TriggerThreshold = d.FireMissilesDamageTriggerPercent * scale;
+    timers[TIMER_FIRE_MISSILES_DAMAGE].Duration = d.FireMissilesDamageTriggerTime;
 
-    timers[9].TriggerThreshold = f.BreakFormationDamageTriggerPercent * scale;
-    timers[9].Duration = f.BreakFormationDamageTriggerTime;
+    timers[TIMER_BREAK_FORMATION_DAMAGE].TriggerThreshold = f.BreakFormationDamageTriggerPercent * scale;
+    timers[TIMER_BREAK_FORMATION_DAMAGE].Duration = f.BreakFormationDamageTriggerTime;
 
-    timers[10].TriggerThreshold = f.BreakApartFormationDamageTriggerPercent * scale;
-    timers[10].Duration = f.BreakApartFormationDamageTriggerTime;
+    timers[TIMER_BREAK_APART_FORMATION_DAMAGE].TriggerThreshold = f.BreakApartFormationDamageTriggerPercent * scale;
+    timers[TIMER_BREAK_APART_FORMATION_DAMAGE].Duration = f.BreakApartFormationDamageTriggerTime;
 
     return true;
 }
@@ -558,7 +558,7 @@ void SystemManagerTimerTable::Update(float deltaTime)
     UpdateCandidateScan(deltaTime);
 
     // Every timer slot steps against the current level.
-    for (int slot = 0; slot < 11; ++slot)
+    for (int slot = 0; slot < TIMER_CHANNEL_COUNT; ++slot)
         (void)m_Timers[slot].Update(deltaTime, m_Level);
 
     // Decay only while the old m_Level is positive. The unrounded difference is tested, so

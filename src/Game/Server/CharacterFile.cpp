@@ -221,23 +221,23 @@ FixedString<16> MakeGroupName(char const* text) {
 bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* suffix,
                     char const* file) {
     if (strcmp(suffix, "body") == 0) {
-        holder.Target->PartIDs[1] =
-            holder.FindPartID(0, reader.GetValueString(), file);
+        holder.Target->PartIDs[COSTUME_BODY] =
+            holder.FindPartID(BODYPART_BODY, reader.GetValueString(), file);
         return true;
     }
     if (strcmp(suffix, "head") == 0) {
-        holder.Target->PartIDs[0] =
-            holder.FindPartID(1, reader.GetValueString(), file);
+        holder.Target->PartIDs[COSTUME_HEAD] =
+            holder.FindPartID(BODYPART_HEAD, reader.GetValueString(), file);
         return true;
     }
     if (strcmp(suffix, "lefthand") == 0) {
-        holder.Target->PartIDs[2] =
-            holder.FindPartID(2, reader.GetValueString(), file);
+        holder.Target->PartIDs[COSTUME_LEFT_HAND] =
+            holder.FindPartID(BODYPART_LEFT_HAND, reader.GetValueString(), file);
         return true;
     }
     if (strcmp(suffix, "righthand") == 0) {
-        holder.Target->PartIDs[3] =
-            holder.FindPartID(3, reader.GetValueString(), file);
+        holder.Target->PartIDs[COSTUME_RIGHT_HAND] =
+            holder.FindPartID(BODYPART_RIGHT_HAND, reader.GetValueString(), file);
         return true;
     }
     if (strcmp(suffix, "hair") == 0) {
@@ -823,14 +823,14 @@ namespace
             int PartSlot;
             char const* Format;
         };
-        static const CostumePart parts[4] = {
-            { 0, 1, "%sbody" },
-            { 1, 0, "%shead" },
-            { 2, 2, "%slefthand" },
-            { 3, 3, "%srighthand" },
+        static const CostumePart parts[BODYPART_TYPE_COUNT] = {
+            { BODYPART_BODY, COSTUME_BODY, "%sbody" },
+            { BODYPART_HEAD, COSTUME_HEAD, "%shead" },
+            { BODYPART_LEFT_HAND, COSTUME_LEFT_HAND, "%slefthand" },
+            { BODYPART_RIGHT_HAND, COSTUME_RIGHT_HAND, "%srighthand" },
         };
 
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < BODYPART_TYPE_COUNT; ++i) {
             unsigned int const partID = cost.PartIDs[parts[i].PartSlot];
             if (partID == 0)
                 continue;

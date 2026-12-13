@@ -126,8 +126,10 @@ NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipAr
 // Retail: 0x06f31390
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 {
-    outCostume->PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
-    outCostume->PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
+    outCostume->PartIDs[COSTUME_HEAD] =
+        pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
+    outCostume->PartIDs[COSTUME_BODY] =
+        pub::GF::GetBodyPart(reader->GetValueString(1), BODYPART_BODY);
     // Accessories past the costume's slots (modded data) are skipped.
     for (unsigned int index = 2;
          !reader->IsValueEmpty(index) && outCostume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY;
@@ -137,16 +139,16 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
             pub::GF::GetAccessory(reader->GetValueString(index));
         ++outCostume->AccessoryCount;
     }
-    return outCostume->PartIDs[0] != 0 && outCostume->PartIDs[1] != 0;
+    return outCostume->PartIDs[COSTUME_HEAD] != 0 && outCostume->PartIDs[COSTUME_BODY] != 0;
 }
 
 // Retail: 0x06f32920
 NpcCharacterDesc::NpcCharacterDesc()
 {
-    Appearance.PartIDs[0] = 0;
-    Appearance.PartIDs[1] = 0;
-    Appearance.PartIDs[2] = 0;
-    Appearance.PartIDs[3] = 0;
+    Appearance.PartIDs[COSTUME_HEAD] = 0;
+    Appearance.PartIDs[COSTUME_BODY] = 0;
+    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
+    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Appearance.AccessoryCount = 0;
     Voice = 0;
     IndividualName = 0;
@@ -166,22 +168,26 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     }
     if (reader->IsValue("head"))
     {
-        Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(), 1);
+        Appearance.PartIDs[COSTUME_HEAD] =
+            pub::GF::GetBodyPart(reader->GetValueString(), BODYPART_HEAD);
         return true;
     }
     if (reader->IsValue("body"))
     {
-        Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(), 0);
+        Appearance.PartIDs[COSTUME_BODY] =
+            pub::GF::GetBodyPart(reader->GetValueString(), BODYPART_BODY);
         return true;
     }
     if (reader->IsValue("lefthand"))
     {
-        Appearance.PartIDs[2] = pub::GF::GetBodyPart(reader->GetValueString(), 2);
+        Appearance.PartIDs[COSTUME_LEFT_HAND] =
+            pub::GF::GetBodyPart(reader->GetValueString(), BODYPART_LEFT_HAND);
         return true;
     }
     if (reader->IsValue("righthand"))
     {
-        Appearance.PartIDs[3] = pub::GF::GetBodyPart(reader->GetValueString(), 3);
+        Appearance.PartIDs[COSTUME_RIGHT_HAND] =
+            pub::GF::GetBodyPart(reader->GetValueString(), BODYPART_RIGHT_HAND);
         return true;
     }
     if (reader->IsValue("accessory"))
@@ -221,7 +227,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
 // Retail: 0x06f32b50
 bool NpcCharacterDesc::IsComplete() const
 {
-    return Appearance.PartIDs[1] != 0 && Voice != 0 && IndividualName != 0;
+    return Appearance.PartIDs[COSTUME_BODY] != 0 && Voice != 0 && IndividualName != 0;
 }
 
 // Retail: 0x06f32b70
@@ -339,10 +345,10 @@ MsnNpc::MsnNpc()
     Affiliation = NO_AFFILIATION;
     IndividualName = 0;
     NpcShipArch.Clear();
-    Appearance.PartIDs[0] = 0;
-    Appearance.PartIDs[1] = 0;
-    Appearance.PartIDs[2] = 0;
-    Appearance.PartIDs[3] = 0;
+    Appearance.PartIDs[COSTUME_HEAD] = 0;
+    Appearance.PartIDs[COSTUME_BODY] = 0;
+    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
+    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Appearance.AccessoryCount = 0;
     Voice = 0;
     Nickname.Clear();
@@ -368,8 +374,10 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         else if (reader->IsValue("space_costume"))
         {
             // The ParseSpaceCostume body, without its result.
-            npc->Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
-            npc->Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
+            npc->Appearance.PartIDs[COSTUME_HEAD] =
+                pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
+            npc->Appearance.PartIDs[COSTUME_BODY] =
+                pub::GF::GetBodyPart(reader->GetValueString(1), BODYPART_BODY);
             for (unsigned int index = 2; !reader->IsValueEmpty(index) &&
                  npc->Appearance.AccessoryCount < COSTUME_ACCESSORY_CAPACITY; ++index)
             {

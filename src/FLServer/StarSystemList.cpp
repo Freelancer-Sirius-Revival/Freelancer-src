@@ -49,7 +49,7 @@ void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
 			&& g_Players.CountPlayersInSystem((int)systemID) >= minPlayers)
 		{
 			wchar_t name[0x400];
-			GetSystemName(systemID, name, 0x400);
+			GetSystemName(systemID, name, _countof(name));
 			list->AddItem(name, systemID);
 		}
 		system = Universe::GetNextSystem();

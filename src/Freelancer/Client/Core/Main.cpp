@@ -366,11 +366,11 @@ namespace
     void __cdecl ClientFatalError(unsigned int id, const char* text)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
             wcscpy(caption, L"Freelancer Fatal Error");
 
         wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(id, message, 0x1000) == 0)
+        if (GetIDsStringWWithRawFallback(id, message, _countof(message)) == 0)
             wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
         if (text != nullptr)
@@ -395,11 +395,11 @@ namespace
     void __cdecl ClientShowFatalError(const char* text)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
             wcscpy(caption, L"Freelancer Fatal Error");
 
         wchar_t message[0x1000];
-        if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, 0x1000) == 0)
+        if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, _countof(message)) == 0)
             wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
         ShutdownRenderMgr(true);
@@ -416,11 +416,11 @@ namespace
     bool __cdecl ClientCriticalWarning(unsigned int id, const char* text)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, caption, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, caption, _countof(caption)) == 0)
             wcscpy(caption, L"Freelancer Critical Warning");
 
         wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(id, message, 0x1000) == 0)
+        if (GetIDsStringWWithRawFallback(id, message, _countof(message)) == 0)
             wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
 
         if (text != nullptr)
@@ -471,11 +471,11 @@ namespace
     __declspec(noreturn) void EulaLoadFailureExit()
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
             wcscpy(caption, L"Freelancer Fatal Error");
 
         wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(IDS_ERR_EULA_MISSING, message, 0x1000) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_ERR_EULA_MISSING, message, _countof(message)) == 0)
             wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
         ShutdownRenderMgr(true);

@@ -93,10 +93,10 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     // The costume: four part ids, the count, then exactly `count` accessories.
     info->VibeGroupID = (int)ship->GetVibe();
-    info->CostumeHead = ship->GetSpaceCostume().PartIDs[0];
-    info->CostumeBody = ship->GetSpaceCostume().PartIDs[1];
-    info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[2];
-    info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[3];
+    info->CostumeHead = ship->GetSpaceCostume().PartIDs[COSTUME_HEAD];
+    info->CostumeBody = ship->GetSpaceCostume().PartIDs[COSTUME_BODY];
+    info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
+    info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[COSTUME_RIGHT_HAND];
     // A count above the accessory slots (a costume with more accessories in the data) is cut
     // to COSTUME_ACCESSORY_CAPACITY; a negative count gives no accessories.
     info->CostumeAccessoryCount = ClampAccessoryCount(ship->GetSpaceCostume().AccessoryCount);
@@ -159,10 +159,10 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     // As in the ship fill.
     info->VibeGroupID = (int)solar->GetVibe();
-    info->CostumeHead = solar->GetSpaceCostume().PartIDs[0];
-    info->CostumeBody = solar->GetSpaceCostume().PartIDs[1];
-    info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[2];
-    info->CostumeRightHand = solar->GetSpaceCostume().PartIDs[3];
+    info->CostumeHead = solar->GetSpaceCostume().PartIDs[COSTUME_HEAD];
+    info->CostumeBody = solar->GetSpaceCostume().PartIDs[COSTUME_BODY];
+    info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
+    info->CostumeRightHand = solar->GetSpaceCostume().PartIDs[COSTUME_RIGHT_HAND];
     info->CostumeAccessoryCount = ClampAccessoryCount(solar->GetSpaceCostume().AccessoryCount);
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = solar->GetSpaceCostume().AccessoryIDs[index];

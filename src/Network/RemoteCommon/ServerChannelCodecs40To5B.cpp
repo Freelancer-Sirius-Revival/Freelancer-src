@@ -585,10 +585,10 @@ namespace
 // Retail: 0x06be7910 (RemoteServer), 0x06b4cd10 (RemoteClient)
 CServerSendCommPacket::CServerSendCommPacket()
     : CDAPacket(FLPACKET_SERVER_SENDCOMM), TextIDs(nullptr), ReceiverIsOwnShip(1) {
-    Body.PartIDs[0] = 0;
-    Body.PartIDs[1] = 0;
-    Body.PartIDs[2] = 0;
-    Body.PartIDs[3] = 0;
+    Body.PartIDs[COSTUME_HEAD] = 0;
+    Body.PartIDs[COSTUME_BODY] = 0;
+    Body.PartIDs[COSTUME_LEFT_HAND] = 0;
+    Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Body.AccessoryCount = 0;
 }
 
@@ -613,8 +613,8 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&VoiceID, 4)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&ReceiverIsOwnShip, 1)) return PACKET_ENCODE_OVERFLOW;
     if (ReceiverIsOwnShip != 0) {
-        if (!stream.Put(&Body.PartIDs[0], 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&Body.PartIDs[1], 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&Body.PartIDs[COSTUME_HEAD], 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&Body.PartIDs[COSTUME_BODY], 4)) return PACKET_ENCODE_OVERFLOW;
         const unsigned char countByte = (unsigned char)Body.AccessoryCount;
         if (!stream.Put(&countByte, 1)) return PACKET_ENCODE_OVERFLOW;
         const unsigned int* ids = &Body.AccessoryIDs[0];
@@ -649,10 +649,10 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&VoiceID, 4)) return MarshalError;
     if (!stream.Get(&ReceiverIsOwnShip, 1)) return MarshalError;
     if (ReceiverIsOwnShip != 0) {
-        if (!stream.Get(&Body.PartIDs[0], 4)) return MarshalError;
-        if (!stream.Get(&Body.PartIDs[1], 4)) return MarshalError;
-        Body.PartIDs[2] = 0;
-        Body.PartIDs[3] = 0;
+        if (!stream.Get(&Body.PartIDs[COSTUME_HEAD], 4)) return MarshalError;
+        if (!stream.Get(&Body.PartIDs[COSTUME_BODY], 4)) return MarshalError;
+        Body.PartIDs[COSTUME_LEFT_HAND] = 0;
+        Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
         unsigned char countByte = 0;
         if (!stream.Get(&countByte, 1)) return MarshalError;
         // The original stores the byte and reads that many ids into the eight AccessoryIDs,
@@ -668,10 +668,10 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
             if (!stream.Get(&ids[index], 4)) return MarshalError;
         }
     } else {
-        Body.PartIDs[0] = 0;
-        Body.PartIDs[1] = 0;
-        Body.PartIDs[2] = 0;
-        Body.PartIDs[3] = 0;
+        Body.PartIDs[COSTUME_HEAD] = 0;
+        Body.PartIDs[COSTUME_BODY] = 0;
+        Body.PartIDs[COSTUME_LEFT_HAND] = 0;
+        Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
         Body.AccessoryCount = 0;
     }
     if (!stream.Get(&CaptionIDs, 4)) return MarshalError;

@@ -110,7 +110,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
     m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);
 
-    DrawLayer = 0x6e;
+    DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     HUDPushInputFocus(this);

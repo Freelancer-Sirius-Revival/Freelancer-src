@@ -29,8 +29,6 @@
 namespace
 {
     const char CHAR_DESCRIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CharDescrip.cpp";
-    const unsigned BODYPART_TYPE_COUNT = 4;
-    const unsigned MAX_ACCESSORIES = 8;
 
     char const* const BODYPART_TYPE_NAMES[BODYPART_TYPE_COUNT] = {
         "Body",
@@ -89,9 +87,11 @@ namespace
     void FillCostume(CostumeEntry const* desc, Costume& out)
     {
         // Costume order is head/body/left/right; the record order is body/head/left/right.
-        const unsigned typeIDs[4] = {1, 0, 2, 3};
+        const unsigned typeIDs[COSTUME_PART_COUNT] = {
+            BODYPART_HEAD, BODYPART_BODY, BODYPART_LEFT_HAND, BODYPART_RIGHT_HAND,
+        };
         unsigned index = 0;
-        for (; index < 4; ++index)
+        for (; index < COSTUME_PART_COUNT; ++index)
         {
             Bodypart const* const part = desc != nullptr ? desc->Parts[typeIDs[index]] : nullptr;
             out.PartIDs[index] = part != nullptr ? part->ID : 0;
@@ -566,7 +566,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     // The original stores with no bound, so a ninth line overwrites
                     // AccessoryCount; here accessories past 8 are dropped.
-                    if (scratch.AccessoryCount < MAX_ACCESSORIES)
+                    if (scratch.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
                     {
                         scratch.Accessories[scratch.AccessoryCount] = acc;
                         scratch.AccessoryCount += 1;
@@ -734,13 +734,14 @@ void CostumeDescriptions::GetCostume(int nicknameID, Costume& out) const
 int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
 {
     // Costume is head/body/left/right; the maps are body/head/left/right.
-    const unsigned partIDs[4] = {
-        cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2], cost.PartIDs[3],
+    const unsigned partIDs[BODYPART_TYPE_COUNT] = {
+        cost.PartIDs[COSTUME_BODY], cost.PartIDs[COSTUME_HEAD],
+        cost.PartIDs[COSTUME_LEFT_HAND], cost.PartIDs[COSTUME_RIGHT_HAND],
     };
-    static char const* const SLOT_NAMES[4] = { "body", "head", "left hand", "right hand" };
+    static char const* const SLOT_NAMES[BODYPART_TYPE_COUNT] = { "body", "head", "left hand", "right hand" };
     int gender = 0;
     int slot = 0;
-    for (; slot < 4; ++slot)
+    for (; slot < BODYPART_TYPE_COUNT; ++slot)
     {
         unsigned const partID = partIDs[slot];
         if (partID == 0)
@@ -769,8 +770,8 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Costume body/head/lhand/rhand values %u/%u/%u/%u have "
               "inconsistent gender\n",
-              CHAR_DESCRIP_SOURCE, 0x2a1, cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2],
-              cost.PartIDs[3]);
+              CHAR_DESCRIP_SOURCE, 0x2a1, cost.PartIDs[COSTUME_BODY], cost.PartIDs[COSTUME_HEAD],
+              cost.PartIDs[COSTUME_LEFT_HAND], cost.PartIDs[COSTUME_RIGHT_HAND]);
     }
     return gender;
 }
@@ -797,7 +798,7 @@ bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
     // AccessoryCount entries are compared.
     bool equal = true;
     unsigned part = 0;
-    for (; part < 4; ++part)
+    for (; part < COSTUME_PART_COUNT; ++part)
     {
         if (a.PartIDs[part] != b.PartIDs[part])
         {

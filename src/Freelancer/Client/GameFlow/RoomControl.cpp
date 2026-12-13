@@ -239,13 +239,13 @@ namespace
     bool CostumeHasParts(Costume const& cost)
     {
         bool has = false;
-        if (cost.PartIDs[0] != 0)
+        if (cost.PartIDs[COSTUME_HEAD] != 0)
             has = true;
-        if (cost.PartIDs[1] != 0)
+        if (cost.PartIDs[COSTUME_BODY] != 0)
             has = true;
-        if (cost.PartIDs[2] != 0)
+        if (cost.PartIDs[COSTUME_LEFT_HAND] != 0)
             has = true;
-        if (cost.PartIDs[3] != 0)
+        if (cost.PartIDs[COSTUME_RIGHT_HAND] != 0)
             has = true;
         if ((int)cost.AccessoryCount > 0)
             has = true;

@@ -15,6 +15,7 @@
 #include "Core/GameOptions.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"
 #include "SoundManager/SoundManager.h"
 
 #include <math.h>
@@ -83,9 +84,9 @@ bool GFFogIsActive()
     if (g_GFFog.TableMode == 0)
         return true;
     // The call's result is not looked at.
-    unsigned long ability = 0;
-    DALib::g_Pipeline->QueryDeviceAbility(0xd, &ability);
-    return ability != 0;
+    unsigned long wFogAbility = 0;
+    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_FOG_W, &wFogAbility);
+    return wFogAbility != 0;
 }
 
 void GFFogSetColor(int const* rgb3)

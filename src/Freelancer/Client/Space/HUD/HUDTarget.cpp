@@ -225,7 +225,7 @@ namespace
     void WithdrawTrade()
     {
         g_Server->StopTradeRequest(GetPlayerConnectionID());
-        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         g_TradeRequested = 0;
     }
 

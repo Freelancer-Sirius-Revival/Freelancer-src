@@ -11,6 +11,7 @@
 
 // g_NNTextScratchCapacity (0x1000) is the count every caller passes for either buffer.
 
-extern wchar_t g_NNTextScratchA[0x1000];
-extern wchar_t g_NNTextScratchB[0x1000];
+int const NN_TEXT_SCRATCH_CAPACITY = 0x1000;
+extern wchar_t g_NNTextScratchA[NN_TEXT_SCRATCH_CAPACITY];
+extern wchar_t g_NNTextScratchB[NN_TEXT_SCRATCH_CAPACITY];
 extern int g_NNTextScratchCapacity;

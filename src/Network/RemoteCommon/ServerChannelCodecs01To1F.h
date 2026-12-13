@@ -204,10 +204,10 @@ public:
 // an operator new(count * 4) array. Built from a Costume by the sender, read back into one by
 // HandleCharacterInfo.
 struct RPCServerCostumeBlock {
-    unsigned int Head; // Costume::PartIDs[0]
-    unsigned int Body; // Costume::PartIDs[1]
-    unsigned int LeftHand; // Costume::PartIDs[2]
-    unsigned int RightHand; // Costume::PartIDs[3]
+    unsigned int Head; // Costume::PartIDs[COSTUME_HEAD]
+    unsigned int Body; // Costume::PartIDs[COSTUME_BODY]
+    unsigned int LeftHand; // Costume::PartIDs[COSTUME_LEFT_HAND]
+    unsigned int RightHand; // Costume::PartIDs[COSTUME_RIGHT_HAND]
     int Count;               // Costume::AccessoryCount
     unsigned int* IDs;       // Costume::AccessoryIDs, count entries
 

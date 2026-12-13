@@ -146,7 +146,7 @@ bool StartServer(char const* iniPath)
     GetModuleFileNameA(nullptr, info.ModulePath, MAX_PATH);
     strcpy(info.INIPath, iniPath);
     info.MaxPlayers = 1;
-    info.Port = 0x36d9;
+    info.Port = DEFAULT_GAME_SERVER_PORT;
     info.AllowPvp = 1;
     info.AllowNewPlayers = 1;
     return g_Server->Startup(info);

@@ -991,7 +991,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
     // the trade cannot be accepted with an item the window does not show.
     if (item->ArchID != 0 && Archetype::GetEquipment(item->ArchID) == nullptr)
     {
-        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();
         return;
     }
@@ -1327,7 +1327,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (control == m_TradeClose)
     {
         // IServer::TerminateTrade, then the button is disabled.
-        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();
         return 0;
     }

@@ -92,7 +92,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     // No null test on the title.
     m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L"Freelancer Encountered an Error"), 0);
 
-    DrawLayer = 0x6e;
+    DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);

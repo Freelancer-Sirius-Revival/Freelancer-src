@@ -82,10 +82,10 @@ CEqObj::CEqObj(Class objectClass)
     m_EquipManager.Init(this);
     m_VibeID = -1;
     // The accessory ids are left unwritten, as in the original.
-    m_SpaceCostume.PartIDs[0] = 0;
-    m_SpaceCostume.PartIDs[1] = 0;
-    m_SpaceCostume.PartIDs[2] = 0;
-    m_SpaceCostume.PartIDs[3] = 0;
+    m_SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+    m_SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+    m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    m_SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     m_SpaceCostume.AccessoryCount = 0;
     VoiceID = 0;
     m_CloakPercent = 0.0f;
@@ -530,10 +530,10 @@ void CEqObj::Init(CreateParms const& parms)
     CSimple::Init(parms);
 
     m_VibeID = (int)parms.VibeID;
-    m_SpaceCostume.PartIDs[0] = parms.SpaceCostume.PartIDs[0];
-    m_SpaceCostume.PartIDs[1] = parms.SpaceCostume.PartIDs[1];
-    m_SpaceCostume.PartIDs[2] = parms.SpaceCostume.PartIDs[2];
-    m_SpaceCostume.PartIDs[3] = parms.SpaceCostume.PartIDs[3];
+    m_SpaceCostume.PartIDs[COSTUME_HEAD] = parms.SpaceCostume.PartIDs[COSTUME_HEAD];
+    m_SpaceCostume.PartIDs[COSTUME_BODY] = parms.SpaceCostume.PartIDs[COSTUME_BODY];
+    m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND];
+    m_SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND];
 
     // No Vibe::Alloc here; player/NPC Alloc is a separate Common helper.
 

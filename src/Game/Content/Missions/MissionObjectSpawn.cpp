@@ -140,12 +140,12 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params->CommCostume.CopyFrom(&npc->Appearance);
 
         // No head or no voice: the faction's picks with the name's gender.
-        if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
+        if ((npc->Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
         {
             CFactionProps* faction = GetFactionProps(&npc->Affiliation);
             if (faction != nullptr)
             {
-                if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0)
+                if ((npc->Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
                     faction->PickSpaceCostume(name.Gender, &params->CommCostume);
                 if ((npc->Voice & ID_VALUE_MASK) == 0)
                     faction->PickVoice((unsigned int)name.Gender, &params->Voice);
@@ -369,10 +369,10 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.Orientation = solar->Orientation;
     info.DockingBaseID = solar->BaseID;
     info.VisitValue = solar->Visit;
-    info.CostumeHead = solar->SpaceCostume.PartIDs[0];
-    info.CostumeBody = solar->SpaceCostume.PartIDs[1];
-    info.CostumeLeftHand = solar->SpaceCostume.PartIDs[2];
-    info.CostumeRightHand = solar->SpaceCostume.PartIDs[3];
+    info.CostumeHead = solar->SpaceCostume.PartIDs[COSTUME_HEAD];
+    info.CostumeBody = solar->SpaceCostume.PartIDs[COSTUME_BODY];
+    info.CostumeLeftHand = solar->SpaceCostume.PartIDs[COSTUME_LEFT_HAND];
+    info.CostumeRightHand = solar->SpaceCostume.PartIDs[COSTUME_RIGHT_HAND];
     // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)solar->SpaceCostume.AccessoryCount;
     if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
@@ -388,30 +388,30 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
 
     // No head or no voice: the faction's picks, starting from genderSlot (see above).
-    if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0 || (solar->VoiceID & ID_VALUE_MASK) == 0)
+    if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0 || (solar->VoiceID & ID_VALUE_MASK) == 0)
     {
         CFactionProps* faction = GetFactionProps(&solar->Faction);
         if (faction != nullptr)
         {
             int gender = genderSlot;
             faction->PickGender(&gender);
-            if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0)
+            if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
             {
                 // The original passes info's costume fields as a Costume; the pick writes it
                 // only on success, so the copy round trip leaves info as it was otherwise.
                 Costume infoCostume;
-                infoCostume.PartIDs[0] = info.CostumeHead;
-                infoCostume.PartIDs[1] = info.CostumeBody;
-                infoCostume.PartIDs[2] = info.CostumeLeftHand;
-                infoCostume.PartIDs[3] = info.CostumeRightHand;
+                infoCostume.PartIDs[COSTUME_HEAD] = info.CostumeHead;
+                infoCostume.PartIDs[COSTUME_BODY] = info.CostumeBody;
+                infoCostume.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
+                infoCostume.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
                 for (int index = 0; index < 8; ++index)
                     infoCostume.AccessoryIDs[index] = info.CostumeAccessory[index];
                 infoCostume.AccessoryCount = (unsigned int)info.CostumeAccessoryCount;
                 faction->PickSpaceCostume(gender, &infoCostume);
-                info.CostumeHead = infoCostume.PartIDs[0];
-                info.CostumeBody = infoCostume.PartIDs[1];
-                info.CostumeLeftHand = infoCostume.PartIDs[2];
-                info.CostumeRightHand = infoCostume.PartIDs[3];
+                info.CostumeHead = infoCostume.PartIDs[COSTUME_HEAD];
+                info.CostumeBody = infoCostume.PartIDs[COSTUME_BODY];
+                info.CostumeLeftHand = infoCostume.PartIDs[COSTUME_LEFT_HAND];
+                info.CostumeRightHand = infoCostume.PartIDs[COSTUME_RIGHT_HAND];
                 info.CostumeAccessoryCount = (int)infoCostume.AccessoryCount;
                 for (int index = 0; index < 8; ++index)
                     info.CostumeAccessory[index] = infoCostume.AccessoryIDs[index];

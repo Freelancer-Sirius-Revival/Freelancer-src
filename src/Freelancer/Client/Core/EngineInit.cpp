@@ -50,6 +50,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"
 #include "Resources/StringIDs.h"
 #include "X86Math/X86Math.h"
 
@@ -228,13 +229,13 @@ namespace
             LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
-        // The pipeline's ability 0xf selects {none, 0xcd, 0xce, 0xcf}. A level above 3 (an
+        // The pipeline's support level selects {none, 0xcd, 0xce, 0xcf}. A level above 3 (an
         // ability override in the renderer's settings) gives no warning.
         if (GetSkipMachineWarnings())
             goto Done;
         {
             unsigned long level = 0;
-            DALib::g_Pipeline->QueryDeviceAbility(0xf, &level);
+            DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_SUPPORT_LEVEL, &level);
             if (level != 0 && level < 4)
             {
                 unsigned const levelIDs[4] = {0, 0xcd, 0xce, 0xcf};

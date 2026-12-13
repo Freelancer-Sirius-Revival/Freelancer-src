@@ -11,6 +11,7 @@
 
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"
 
 #include <algorithm>
 #include <math.h>
@@ -26,8 +27,8 @@ namespace
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
     // The original's five resolutions, as Create writes them.
-    int const PREF_CLASSIC_RESOLUTIONS[5][2] = {
-        {0x320, 0x258}, {0x400, 0x300}, {0x480, 0x360}, {0x500, 0x3c0}, {0x640, 0x4b0}};
+    int const PREF_CLASSIC_RESOLUTIONS[][2] = {
+        {800, 600}, {1024, 768}, {1152, 864}, {1280, 960}, {1600, 1200}};
 
     bool HasResolution(std::vector<PrefVideoMode> const& list, int width, int height)
     {
@@ -87,7 +88,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
                 continue;
             if (mode.Format == 1)
                 continue;
-            if (mode.Width < 0x320 || mode.Height < 0x258)
+            if (mode.Width < 800 || mode.Height < 600)
                 continue;
             double const aspect =
                 (double)mode.Width / (double)mode.Height;
@@ -106,7 +107,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
     // The candidates of groups 2 and 3: the original's five (those that fit), then the
     // running mode when it is not one of them.
     std::vector<PrefVideoMode> extra;
-    for (int index = 0; index < 5 && !borderless; ++index)
+    for (int index = 0; index < (int)_countof(PREF_CLASSIC_RESOLUTIONS) && !borderless; ++index)
     {
         int const width = PREF_CLASSIC_RESOLUTIONS[index][0];
         int const height = PREF_CLASSIC_RESOLUTIONS[index][1];
@@ -139,7 +140,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
 
     // The test ProbeModes uses for m_BigVram: 32-bit modes need more than 16 MB.
     unsigned long videoMemory = 0;
-    DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
+    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
     bool const has32 = (videoMemory >> 20) >= 0x11;
 
     for (int index = 0; index < PREF_VIDEO_RESOLUTION_COUNT; ++index)

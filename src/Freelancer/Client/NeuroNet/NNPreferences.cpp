@@ -46,6 +46,7 @@
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "Resources/StringIDs.h"
@@ -787,22 +788,22 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (m_CurPage == PREF_PAGE_INTERFACE)
             {
                 // The default video mode from the device caps.
-                unsigned long ability4 = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(4, &ability4);
+                unsigned long hardwareGeometry = 0;
+                DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &hardwareGeometry);
                 unsigned long videoMemory = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
+                DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
                 videoMemory >>= 20;
                 RefreshRows(-1);
                 // The original looks the default mode up by width and colour depth; its list has
                 // one height per width. The decomp's list can hold two heights of one width, so it
                 // looks up the original's 4:3 height as well.
-                int width = 0x320;
-                int height = 0x258;
+                int width = 800;
+                int height = 600;
                 int bpp = 16;
-                if (ability4 != 0)
+                if (hardwareGeometry != 0)
                 {
-                    width = 0x400;
-                    height = 0x300;
+                    width = 1024;
+                    height = 768;
                     bpp = 32;
                 }
                 else if (videoMemory > 0x10)
@@ -819,8 +820,8 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 int cycleValue = -1;
                 for (int pass = 0; pass < 2 && cycleValue == -1; ++pass)
                 {
-                    int const lookWidth = pass == 0 ? width : 0x320;
-                    int const lookHeight = pass == 0 ? height : 0x258;
+                    int const lookWidth = pass == 0 ? width : 800;
+                    int const lookHeight = pass == 0 ? height : 600;
                     for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
                     {
                         if (m_ModeAvail[mode] != 0 && m_Modes[mode].Width == lookWidth &&
@@ -2067,7 +2068,10 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         // Gamma (ability 1) and environment maps (ability 8) need the device; without it the call
         // ends here, with no dirty update.
         unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(id == IDS_GAMMA ? 1u : 8u, &ability);
+        DALib::g_Pipeline->QueryDeviceAbility(
+            id == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
+                            : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
+            &ability);
         if (ability == 0)
             return;
     }
@@ -2294,7 +2298,10 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     if (id == IDS_GAMMA || id == IDS_ENVIRONMENT_MAPS)
     {
         unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(id == IDS_GAMMA ? 1u : 8u, &ability);
+        DALib::g_Pipeline->QueryDeviceAbility(
+            id == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
+                            : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
+            &ability);
         if (ability == 0)
             return;
     }
@@ -2450,7 +2457,7 @@ void CNNPreferences::ProbeModes(int)
     mode.Width = 0;
     mode.Height = 0;
     unsigned long videoMemory = 0;
-    DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
+    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
     videoMemory >>= 20;
     m_BigVram = (unsigned char)(videoMemory >= 0x11);
     m_ModeCount = 0;
@@ -2749,7 +2756,10 @@ void CNNPreferences::RefreshRows(int id)
             if (row.ID == IDS_GAMMA || row.ID == IDS_ENVIRONMENT_MAPS)
             {
                 unsigned long ability = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(row.ID == IDS_GAMMA ? 1u : 8u, &ability);
+                DALib::g_Pipeline->QueryDeviceAbility(
+                    row.ID == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
+                                        : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
+                    &ability);
                 disabled = ability == 0;
             }
             else if (row.ID == IDS_16_BIT_DITHER)
@@ -3455,7 +3465,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     // On failure m_Closed = 1.
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
-    DrawLayer = 0x64;
+    DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
     m_Creating = 0;
     bool const ok = CWin3D::Create(newParent, data);

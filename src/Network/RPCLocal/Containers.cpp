@@ -975,10 +975,10 @@ namespace
         block->Body = 0;
         block->Head = 0;
         *out = block;
-        block->Body = source.PartIDs[1];
-        block->Head = source.PartIDs[0];
-        block->LeftHand = source.PartIDs[2];
-        block->RightHand = source.PartIDs[3];
+        block->Body = source.PartIDs[COSTUME_BODY];
+        block->Head = source.PartIDs[COSTUME_HEAD];
+        block->LeftHand = source.PartIDs[COSTUME_LEFT_HAND];
+        block->RightHand = source.PartIDs[COSTUME_RIGHT_HAND];
         // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative
         // count gives none, and with the address space exhausted the block carries no
         // accessories.
@@ -1004,10 +1004,10 @@ namespace
     void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block) {
         // The record constructor's block init: the four part ids and the count. Retail leaves
         // the eight accessory ids as heap garbage; here they start at zero.
-        dest.PartIDs[0] = 0;
-        dest.PartIDs[1] = 0;
-        dest.PartIDs[2] = 0;
-        dest.PartIDs[3] = 0;
+        dest.PartIDs[COSTUME_HEAD] = 0;
+        dest.PartIDs[COSTUME_BODY] = 0;
+        dest.PartIDs[COSTUME_LEFT_HAND] = 0;
+        dest.PartIDs[COSTUME_RIGHT_HAND] = 0;
         dest.AccessoryCount = 0;
         for (unsigned int i = 0; i < 8; ++i) {
             dest.AccessoryIDs[i] = 0;
@@ -1016,10 +1016,10 @@ namespace
             // A null block pointer skips the whole group.
             return;
         }
-        dest.PartIDs[1] = block->Body;
-        dest.PartIDs[0] = block->Head;
-        dest.PartIDs[3] = block->RightHand;
-        dest.PartIDs[2] = block->LeftHand;
+        dest.PartIDs[COSTUME_BODY] = block->Body;
+        dest.PartIDs[COSTUME_HEAD] = block->Head;
+        dest.PartIDs[COSTUME_RIGHT_HAND] = block->RightHand;
+        dest.PartIDs[COSTUME_LEFT_HAND] = block->LeftHand;
         dest.AccessoryCount = (unsigned int)block->Count;
         // Unsigned count, no bound against the eight slots, and the wire array is not tested --
         // the sender's loop mirrored.

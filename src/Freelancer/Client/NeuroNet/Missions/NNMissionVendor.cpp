@@ -382,7 +382,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
             HEADLINE_ICON_MESH, &position, nullptr, &half, &zero);
     }
 
-    DrawLayer = 0x64;
+    DrawLayer = NN_LAYER_PANEL;
     m_IconPathCount = MISSION_VENDOR_ICON_COUNT;
     m_IconPaths = static_cast<char const**>(::operator new(MISSION_VENDOR_ICON_COUNT * sizeof(char const*)));
     for (int index = 0; index < MISSION_VENDOR_ICON_COUNT; ++index)
@@ -564,13 +564,13 @@ void CNNMissionVendor::Draw()
         int const hoveredRow = m_Hovered - m_ScrollOffset;
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         {
-            child->DrawLayer = 0x64;
+            child->DrawLayer = NN_LAYER_PANEL;
             if (m_Hovered >= 0)
             {
                 CWinControl const* const control = child->AsWinControl();
                 if (control == RowControl(m_IconFrames, hoveredRow) ||
                     control == RowControl(m_SummaryBoxes, hoveredRow))
-                    child->DrawLayer = 0x65;
+                    child->DrawLayer = NN_LAYER_HOVERED_ROW;
             }
             if (m_Clicked < 0)
                 continue;
@@ -578,13 +578,13 @@ void CNNMissionVendor::Draw()
             CWinControl const* const control = child->AsWinControl();
             if (control == RowControl(m_IconFrames, selectedRow) ||
                 control == RowControl(m_SummaryBoxes, selectedRow))
-                child->DrawLayer = 0x66;
+                child->DrawLayer = NN_LAYER_CLICKED_ROW;
         }
 
         CWireStaticControl::JoinColumn(m_IconFrames, MISSION_VENDOR_ROWS);
         CWireStaticControl::JoinColumn(m_SummaryBoxes, MISSION_VENDOR_ROWS);
-        m_Background->DrawLayer = 0x63;
-        m_FullText->DrawLayer = 0x67;
+        m_Background->DrawLayer = NN_LAYER_BACKGROUND;
+        m_FullText->DrawLayer = NN_LAYER_DETAIL_TEXT;
     }
     CWinControl::Draw();
 }

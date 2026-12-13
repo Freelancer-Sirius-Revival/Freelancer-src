@@ -187,7 +187,7 @@ struct PlayerData {
     // FLPACKET_SERVER_SETHULLSTATUS with (ClientID, the same value). No MP gate.
     void SetRelativeHealth(float relativeHealth, bool notify);
 
-    // With a live TradeOffer, calls IServerImpl::TerminateTrade(ClientID, 0) on g_Server.
+    // With a live TradeOffer, calls IServerImpl::TerminateTrade(ClientID, TRADE_END_CANCELLED) on g_Server.
     void TerminateTrade();
 
     // Cancels this session's outbound trade request: notifies the partner, optionally

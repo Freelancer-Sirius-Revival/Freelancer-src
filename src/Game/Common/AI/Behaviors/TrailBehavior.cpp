@@ -281,7 +281,7 @@ int CTrailBehavior::OnUpdate()
     }
 
     SystemManager* const sys = m_SysMgr;
-    if (sys->Timers.IsTimer0Active())
+    if (sys->Timers.IsEvadeBreakDamageTimerActive())
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
@@ -478,7 +478,7 @@ int CTrailBehavior::OnUpdate()
 
     // Face the leader, upright when the timer table asks for it.
     m_Face.SetWatchObject(leader);
-    if (sys->Timers.IsTimer5Active())
+    if (sys->Timers.IsRollDamageTimerActive())
     {
         Vector up = {0.0f, 0.0f, 1.0f};
         m_Face.SetUpVector(up);

@@ -1538,7 +1538,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
     }
 
     if (slot.TradeOffer != nullptr) {
-        GetServerInterface()->TerminateTrade(sessionID, 4);
+        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
     }
 }
 
@@ -1567,7 +1567,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
 
     // (4)
     if (slot.TradeOffer != nullptr) {
-        GetServerInterface()->TerminateTrade(sessionID, 4);
+        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
     }
 
     // (5) The logout event, a ONE-dword payload.

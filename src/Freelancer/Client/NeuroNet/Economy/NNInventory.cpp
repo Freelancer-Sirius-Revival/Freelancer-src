@@ -319,7 +319,7 @@ void CNNInventory::ResetFields()
     m_InfoCardFacts = nullptr;
     m_InfoCardStats = nullptr;
     m_InfoCardValues = nullptr;
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < JETTISON_CONTROL_COUNT; ++index)
         m_QuantityControl[index] = nullptr;
     m_JettisonQuantity = 1;
     m_JettisonMaxQuantity = 1;
@@ -467,12 +467,12 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 // Retail: 0x004795f0
 void CNNInventory::ShowQuantityControls(bool show)
 {
-    // No test on the eight pointers themselves -- only m_QuantityControl[0] is checked.
-    if (m_QuantityControl[0] == nullptr)
+    // No test on the eight pointers themselves -- only m_QuantityControl[JETTISON_TITLE] is checked.
+    if (m_QuantityControl[JETTISON_TITLE] == nullptr)
         return;
     if (show)
     {
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < JETTISON_CONTROL_COUNT; ++index)
             m_QuantityControl[index]->ShowAndActivate();
         if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
             return;
@@ -480,7 +480,7 @@ void CNNInventory::ShowQuantityControls(bool show)
         m_InfoCardTitle->HideAndDeactivate();
         return;
     }
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < JETTISON_CONTROL_COUNT; ++index)
         m_QuantityControl[index]->HideAndDeactivate();
     if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
         return;
@@ -1179,7 +1179,7 @@ void CNNInventory::CreateJettisonControls(float const base[3])
     // The jettison quantity panel, m_QuantityControl.
     {
         Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
-        m_QuantityControl[0] = CreateTextControl(
+        m_QuantityControl[JETTISON_TITLE] = CreateTextControl(
             "Inv_Jettison_Title", "SubHeader", &titlePosition, nullptr, 0.26f, 0.016f, 1.4f,
             IDS_JETTISON_HOW_MANY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
@@ -1187,43 +1187,45 @@ void CNNInventory::CreateJettisonControls(float const base[3])
         Vector const sliderPosition = {base[0] + 0.494f, base[1] - 0.182f, base[2]};
         CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
                                                  0.019f, 0, 5, 1, WIN_HORIZONTAL);
-        m_QuantityControl[1] = slider;
+        m_QuantityControl[JETTISON_SLIDER] = slider;
         slider->SetStepMode(true);   // no null test
         slider->SetPageField(1.0f);
     }
     {
         Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
-        m_QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &textPosition,
-                                                 nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY,
-                                                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_QuantityControl[JETTISON_LABEL] = CreateTextControl(
+            "JettisonQuantityText", "Normal", &textPosition,
+            nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY,
+            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
         Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
-        m_QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &editPosition,
-                                                 nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
-                                                 FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityControl[3]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
-        m_QuantityControl[3]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
+        m_QuantityControl[JETTISON_EDIT] = CreateEditControl(
+            "JettisonQuantityEdit", "Normal", &editPosition,
+            nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
+            FONT_ALIGN_START, NO_TOOL_TIP);
+        m_QuantityControl[JETTISON_EDIT]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+        m_QuantityControl[JETTISON_EDIT]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
     Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
     {
         Vector const cancelPosition = {base[0] + 0.621f, base[1] - 0.319f, base[2]};
-        m_QuantityControl[4] = CreateWireButtonControl(
+        m_QuantityControl[JETTISON_CANCEL_BUTTON] = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "JettisonCancelButton", "ui_item_select", &cancelPosition,
             &jettisonButtonHalfExtents, IDS_TIP_DONT_JETTISON_THIS_ITEM, NO_COMMAND,
             WIRE_EDGE_DEFAULT);
         Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
-        m_QuantityControl[5] = CreateTextControl(
+        m_QuantityControl[JETTISON_CANCEL_TEXT] = CreateTextControl(
             "JettisonCancelText", "ButtonText", &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
             IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
-        m_QuantityControl[6] = CreateWireButtonControl(
+        m_QuantityControl[JETTISON_ACCEPT_BUTTON] = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "JettisonAcceptButton", "ui_item_select", &acceptPosition,
             &jettisonButtonHalfExtents, IDS_TIP_JETTISON_THIS_ITEM, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
-        m_QuantityControl[7] = CreateTextControl(
+        m_QuantityControl[JETTISON_ACCEPT_TEXT] = CreateTextControl(
             "JettisonAcceptText", "ButtonText", &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
             IDS_JETTISON, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
@@ -1930,7 +1932,8 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         wchar_t const* const text = reinterpret_cast<wchar_t const*>(a);
         if (text == nullptr)
         {
-            m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
+            m_QuantityControl[JETTISON_SLIDER]->SetProperty(
+                SCROLL_PROP_SET_VALUE, 1, 0);
             break;
         }
         int value = 0;
@@ -1943,8 +1946,10 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_JettisonQuantity = value;
         swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
-            m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
-        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
+            m_QuantityControl[JETTISON_EDIT]->SetProperty(
+                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_QuantityControl[JETTISON_SLIDER]->SetProperty(
+            SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
         break;
     }
 
@@ -1957,14 +1962,15 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_FirstRow = (int)b;
             break;
         }
-        if (slider != m_QuantityControl[1])
+        if (slider != m_QuantityControl[JETTISON_SLIDER])
             break;
 
         m_JettisonQuantity = (int)b;
         if (m_JettisonQuantity < 0)
             m_JettisonQuantity = 0;
         swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
-        m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_QuantityControl[JETTISON_EDIT]->SetProperty(
+            TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         break;
     }
 
@@ -1993,12 +1999,12 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
                              reinterpret_cast<void*>((uintptr_t)archID));
             return 1;
         }
-        if (control == m_QuantityControl[4])
+        if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
         {
             ShowQuantityControls(false);
             return 1;
         }
-        if (control == m_QuantityControl[6])
+        if (control == m_QuantityControl[JETTISON_ACCEPT_BUTTON])
         {
             JettisonChosenQuantity();
             return 1;
@@ -2178,10 +2184,13 @@ void CNNInventory::JettisonSelected()
     if (m_JettisonMaxQuantity != 1)
     {
         ShowQuantityControls(true);
-        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)m_JettisonMaxQuantity);
-        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
+        m_QuantityControl[JETTISON_SLIDER]->SetProperty(
+            SCROLL_PROP_SET_RANGE, 1, (uintptr_t)m_JettisonMaxQuantity);
+        m_QuantityControl[JETTISON_SLIDER]->SetProperty(
+            SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
         swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
-        m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        m_QuantityControl[JETTISON_EDIT]->SetProperty(
+            TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         return;
     }
 
@@ -2923,7 +2932,7 @@ void CNNInventory::ClearInfoCard()
 // Retail: 0x0047ba90
 void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 {
-    if (m_QuantityControl[0] != nullptr && m_QuantityControl[0]->HasFlag(WIN3D_VISIBLE))
+    if (m_QuantityControl[JETTISON_TITLE] != nullptr && m_QuantityControl[JETTISON_TITLE]->HasFlag(WIN3D_VISIBLE))
         return;
 
     // Borrow the partner dealer's card when this window has none.
@@ -3310,7 +3319,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 
     // IsScanner is true for CNNScanner.
     if (m_Mode == NN_FILTER_COMMODITY && m_SelectedIndex != -1 && !mission && !IsScanner() &&
-        (m_QuantityControl[0] == nullptr || !m_QuantityControl[0]->HasFlag(WIN3D_VISIBLE)))
+        (m_QuantityControl[JETTISON_TITLE] == nullptr || !m_QuantityControl[JETTISON_TITLE]->HasFlag(WIN3D_VISIBLE)))
     {
         m_TradeRouteButton->ShowAndActivate();
         m_TradeRouteText->ShowAndActivate();

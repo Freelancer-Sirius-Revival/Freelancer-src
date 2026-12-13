@@ -449,10 +449,10 @@ void CGcsLine::Play()
     if (CostumeID != 0)
     {
         Costume commCostume;
-        commCostume.PartIDs[0] = 0;
-        commCostume.PartIDs[1] = 0;
-        commCostume.PartIDs[2] = 0;
-        commCostume.PartIDs[3] = 0;
+        commCostume.PartIDs[COSTUME_HEAD] = 0;
+        commCostume.PartIDs[COSTUME_BODY] = 0;
+        commCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+        commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(CostumeID, commCostume);
         SendSpaceComm(System, Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
@@ -579,10 +579,10 @@ void CGcsPlayerListLine::Play()
     Costume const* commCostumePtr = nullptr;
     if (CostumeID != 0)
     {
-        commCostume.PartIDs[0] = 0;
-        commCostume.PartIDs[1] = 0;
-        commCostume.PartIDs[2] = 0;
-        commCostume.PartIDs[3] = 0;
+        commCostume.PartIDs[COSTUME_HEAD] = 0;
+        commCostume.PartIDs[COSTUME_BODY] = 0;
+        commCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+        commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(CostumeID, commCostume);
         commCostumePtr = &commCostume;

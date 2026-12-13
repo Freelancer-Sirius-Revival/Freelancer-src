@@ -90,15 +90,15 @@ struct CharacterSet::CharacterInfo
     {
         ID.Buffer[0] = '\0';
         // The Costume constructor: ComCostume, then BaseCostume.
-        ComCostume.PartIDs[0] = 0;
-        ComCostume.PartIDs[1] = 0;
-        ComCostume.PartIDs[2] = 0;
-        ComCostume.PartIDs[3] = 0;
+        ComCostume.PartIDs[COSTUME_HEAD] = 0;
+        ComCostume.PartIDs[COSTUME_BODY] = 0;
+        ComCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+        ComCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         ComCostume.AccessoryCount = 0;
-        BaseCostume.PartIDs[0] = 0;
-        BaseCostume.PartIDs[1] = 0;
-        BaseCostume.PartIDs[2] = 0;
-        BaseCostume.PartIDs[3] = 0;
+        BaseCostume.PartIDs[COSTUME_HEAD] = 0;
+        BaseCostume.PartIDs[COSTUME_BODY] = 0;
+        BaseCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+        BaseCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         BaseCostume.AccessoryCount = 0;
     }
 };

@@ -158,7 +158,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
                                        "ui_select_item", nullptr, &exitPosition, nullptr,
                                        &exitExtents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
 
-    DrawLayer = 0x6e;
+    DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
 
     if (m_Mode == PROMPT_MODE_YES_NO)

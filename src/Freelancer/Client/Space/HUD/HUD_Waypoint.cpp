@@ -545,10 +545,10 @@ void CEqObj::CreateParms::SetDefaults()
     Win3DIdentityRotation3X3(&Orient);
     DockingBaseID = 0;
     VibeID = 0xffffffff;
-    SpaceCostume.PartIDs[0] = 0;
-    SpaceCostume.PartIDs[1] = 0;
-    SpaceCostume.PartIDs[2] = 0;
-    SpaceCostume.PartIDs[3] = 0;
+    SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+    SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+    SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     SpaceCostume.AccessoryCount = 0;
     VoiceID = 0;
     // The equipment and arch group lists are already empty from their std constructors.
