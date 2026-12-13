@@ -157,7 +157,7 @@ bool CRandomMissionData::Create(CRandomMissionData** outMission)
     return true;
 }
 
-// The list, tree path and base then die in member order.
+// Make the objective zone available again before releasing the offers.
 // Retail: 0x06ef06d0
 CRandomMissionData::~CRandomMissionData()
 {
@@ -172,7 +172,7 @@ CRandomMissionData::~CRandomMissionData()
         (*it)->Release();
 }
 
-// The tree path is not saved.
+// Save the seed so FinalizeMission can repeat the tree walk on load.
 // Retail: 0x06ef0810
 void CRandomMissionData::Save(FILE* file)
 {
@@ -186,7 +186,7 @@ void CRandomMissionData::Save(FILE* file)
     fprintf(file, "\n");
 }
 
-// The base's result is not read. The position values are read as integers. The zone is
+// The position is saved as floating point but read back as integers. The zone is
 // appended once; the find that follows it in the original has no effect.
 // Retail: 0x06ef0890
 void CRandomMissionData::LoadValue(INIReader* reader)
@@ -228,7 +228,7 @@ void CRandomMissionData::LoadValue(INIReader* reader)
 // Retail: 0x06ef09c0
 int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
 {
-    int result = 0;
+    int result = RM_CREATE_OK;
     RmOfferQuery query;
     query.OfferGroup = m_Mission->OfferGroup;
     query.EnemyGroup = m_Mission->EnemyGroup;
@@ -252,7 +252,7 @@ int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
     }
 
     if (m_Mission->Offers.empty())
-        result = 2;
+        result = RM_CREATE_NO_OFFER;
     return result;
 }
 
@@ -287,7 +287,7 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
             continue;
         while (reader->ReadValue())
             m_Mission->LoadValue(reader);
-        loaded = FinalizeMission(1) == 0;
+        loaded = FinalizeMission(1) == RM_CREATE_OK;
     }
 
     reader->SetState(savedState);
@@ -355,6 +355,7 @@ bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int 
     return blocked;
 }
 
+// Check the loader's mission. Only a blocked route writes the reason and rejection code.
 // Retail: 0x06ef0dc0
 bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtStr* outReason,
                                      int* outCode)
@@ -378,7 +379,7 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtSt
 
 // Returns on range <= 0 and unordered.
 // Retail: 0x06ef0e30
-void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/,CSystemInfo* system,
+void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSystemInfo* system,
                                                Vector const* position, float range,
                                                std::vector<unsigned int>* outZones)
 {

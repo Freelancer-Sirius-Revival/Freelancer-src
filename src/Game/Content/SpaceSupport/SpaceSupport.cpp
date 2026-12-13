@@ -125,6 +125,7 @@ namespace
         CContentShipBase* PickFormationLeader(std::list<CContentShipBase*>* ships);
     };
 
+    // On entry, match each solar's attitude towards the player to the player's standing with its faction.
     // Retail: 0x06f68960
     void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
@@ -133,12 +134,12 @@ namespace
         if (shipID == 0)
             return;
 
-        // Up to 1000 objects of the system, any distance from the origin (radius FLT_MAX,
-        // type mask OBJ_SOLAR_NO_WAYPOINT_MASK).
-        unsigned int objects[0x3e8];
+        // Scan the whole system for solar objects, excluding waypoints.
+        unsigned int const MAX_SOLAR_OBJECTS = 1000;
+        unsigned int objects[MAX_SOLAR_OBJECTS];
         unsigned int count = 0;
         Vector origin = {0.0f, 0.0f, 0.0f};
-        pub::System::ScanObjects(spaceEnter->SystemID, objects, 0x3e8, origin, FLT_MAX,
+        pub::System::ScanObjects(spaceEnter->SystemID, objects, MAX_SOLAR_OBJECTS, origin, FLT_MAX,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
         int playerRep = -1;
@@ -162,7 +163,7 @@ namespace
             pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
             pub::Reputation::GetReputation(playerRep, affiliation, feeling);
 
-            // Unordered skips.
+            // Ignore differences of 0.01 or less and unordered comparisons.
             if (std::fabs((double)attitude - (double)feeling) > 0.01)
                 pub::Reputation::SetAttitude(solarRep, playerRep, feeling);
         }
@@ -171,6 +172,7 @@ namespace
     // The radius of the players whose worth scales a loot drop (PrepareLoot).
     float s_SpaceSupportLootRadius = 5000.0f;
 
+    // Move the highest-ranked NPC to the front, preferring large ships. The first ship wins a tie.
     // Retail: 0x06f5e550
     CContentShipBase* CSpaceSupport::PickFormationLeader(std::list<CContentShipBase*>* ships)
     {
@@ -193,8 +195,6 @@ namespace
             if (candidate == nullptr)
                 continue;
 
-            // A large ship beats a non-large one; otherwise (both large or neither) the
-            // candidate needs a strictly higher rank.
             bool compareRanks = false;
             if (candidate->IsInShipClass(&largeShips))
             {
@@ -228,10 +228,11 @@ namespace
         return best;
     }
 
+    // Transfer the old leader's orders and guide to an NPC wingman. If only players remain,
+    // release them from the formation and cancel docking behind the old leader.
     // Retail: 0x06f5e680
     bool CSpaceSupport::PromoteFormationLeader(CSystemInfo* /*System*/, CContentNpcShip* ship)
     {
-        // No ship, or a wingman -> false.
         if (ship == nullptr)
             return false;
         if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
@@ -278,8 +279,6 @@ namespace
              it != playerWingmen.end(); ++it)
             npcWingmen.push_back(*it);
 
-        // The new leader, a new formation of the same layout, the old leader's directives
-        // and its guide.
         CContentShipBase* newLeader = PickFormationLeader(&npcWingmen);
         FormFormation(&npcWingmen, ship->GetFormation(), false);
         newLeader->FollowDirectivesOf(ship);
@@ -488,7 +487,7 @@ namespace
         for (std::vector<PhantomLoot const*>::iterator it = phantoms.begin();
              it != phantoms.end(); ++it)
         {
-            // Unordered skips.
+            // Ignore differences of 0.01 or less and unordered comparisons.
             float const chance = (*it)->PercentChance;
             if (!((double)rand() * (double)(1.0f / 32768.0f) <
                   (double)chance))
@@ -854,7 +853,8 @@ namespace
         }
     }
 
-    // Case HEARTBEAT of HandleMessage.
+    // Ship lifetimes and reputation use the fixed heartbeat interval. Hostile contacts and
+    // conversations use the elapsed time reported by the controller.
     void CSpaceSupport::OnHeartbeat(float const* elapsed)
     {
         // Every system runs its NPC ship lives, then every system drops its flagged
@@ -888,7 +888,7 @@ namespace
         g_GcsConversations.Update(deltaTime);
     }
 
-    // Case SPACE_ENTER of HandleMessage: a player launched.
+    // Hold the launch terminal until the player clears it and queue the launch conversation.
     void CSpaceSupport::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         if (!pub::SinglePlayer())
@@ -913,7 +913,7 @@ namespace
             int const handlerType = GCS_HANDLER_DOCK_HAIL;
             void* const anyPhantom = nullptr;
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
-                ->SuppressHail(&entry.ShipID, &anyPhantom, 0x1e);
+                ->SuppressHail(&entry.ShipID, &anyPhantom, 30);
         }
         // The launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;
@@ -928,7 +928,7 @@ namespace
         g_GcsConversations.QueueConversation(&event);
     }
 
-    // Case SYSTEM_EXIT of HandleMessage: a player left a system.
+    // Leaving an empty system clears launch queues in every system.
     void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const* systemExit)
     {
         if ((systemExit->SystemID & ID_VALUE_MASK) == 0 ||
@@ -951,7 +951,7 @@ namespace
         system->RemovePlayer(player);
     }
 
-    // Case SYSTEM_ENTER of HandleMessage: a player entered a system.
+    // Reset the arriving player's contacts and reserve the airlock until the ship clears it.
     void CSpaceSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
     {
         CSystemInfo* system = FindSystemInfo(&systemEnter->SystemID);
@@ -982,11 +982,9 @@ namespace
         g_DockingShips.push_back(entry);
     }
 
-    // Case TIMER_EXPIRED of HandleMessage.
+    // The music timer is private to SpaceSupport. Forward other timers to both handlers.
     void CSpaceSupport::OnTimerExpired(pub::Controller::TimerExpired const* timer)
     {
-        // The music timer cancels the player's music; any other timer goes to the faction
-        // name queues and the message router.
         if (timer->TimerID == s_SpaceSupportMusicTimerID)
         {
             pub::Audio::CancelMusic(timer->UserData);
@@ -996,7 +994,8 @@ namespace
         g_MessageRouter->OnTimerExpired(timer);
     }
 
-    // Case OBJECT_DESTROYED of HandleMessage: an object was destroyed.
+    // Resolve loot, reputation and formation succession while the ship is still registered.
+    // Then release docking and gate records for the destroyed object.
     void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage* event)
     {
         unsigned int objectID = event->ObjID;
@@ -1126,6 +1125,7 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
     return *insideFlag ? inside > 0 : outside > 0;
 }
 
+// Supply a direct flight even when the planner returns false. Preserve its return value.
 // Retail: 0x06f5e910
 bool __cdecl BuildBestPathLegs(unsigned int /*Unused*/, CSystemInfo* system, Vector const* from,
                                Vector const* to, std::list<NNPathLeg>* legs, int flags,

@@ -48,7 +48,7 @@ enum SpawnZoneList
 // and through them to the encounter spawner. Only SpacePop builds it.
 struct SpawnRequest
 {
-    // Set for the population around a ship that just launched / jumped in / left a trade lane
+    // Set for population on launch, on system entry and ahead of a trade lane exit
     // (PopulateArrival), clear for the heartbeat population (PopulateZones). With it set the
     // spawner takes every encounter, SuppressHails the created ships and, in single player,
     // sets the first block's InitialLifeTime (SpawnFormation).
@@ -63,7 +63,7 @@ struct SpawnRequest
     CContentPlayerShip* PlayerShip;         // the ship the population is for
     SpaceObjPlacement Placement;           // orientation and position
     Vector Velocity;                        // the ship's linear velocity (0 = none)
-    // A copy of g_SpacePopExclusionSpheres.
+    // A copy of the exclusion spheres applicable to this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
     // The original writes the identity placement first and then overwrites it with
@@ -118,7 +118,8 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
 // The populated zones around placement. outAtShip = the zones within 10 of the position that
 // have a patrol path plus the smallest one without (inserted at a random place); *outBlocked
 // = one of them has density 0 (then the other two lists stay empty). outNear = the
-// population_additive zones within 2000; outAhead = the population_additive zones of the
+// population_additive zones within near_zone_distance (default 2000 m). The outAhead list
+// contains the population_additive zones of the
 // 70x55 degree, 4000 deep view frustum whose surface is within 4000.
 void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* placement,
                                   std::vector<SystemZone*>* outAtShip,

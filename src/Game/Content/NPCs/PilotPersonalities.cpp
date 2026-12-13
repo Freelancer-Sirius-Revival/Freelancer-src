@@ -92,7 +92,7 @@ namespace
     // terminated by ATTACK_CLASS_END.
     typedef Personality::JobStruct::AttackPreference AttackPreference;
 
-    // The other TRUE/FALSE keys of the block loaders write the same test out.
+    // Only FALSE clears the flag. Unknown values count as true.
     // Retail: 0x06f3c970
     bool ParseTrueFalse(char const* text)
     {
@@ -101,18 +101,19 @@ namespace
         return _stricmp(text, "FALSE") != 0;
     }
 
-    // JobBlock EASIEST..HARDEST keys.
+    // Unknown toughness names take the same value as EQUAL.
     int ParseToughness(char const* text)
     {
         if (_stricmp(text, "EASIEST") == 0)
-            return 0;
+            return Personality::TOUGHNESS_EASIEST;
         if (_stricmp(text, "EASY") == 0)
-            return 1;
+            return Personality::TOUGHNESS_EASY;
         if (_stricmp(text, "EQUAL") == 0)
-            return 2;
+            return Personality::TOUGHNESS_EQUAL;
         if (_stricmp(text, "HARD") == 0)
-            return 3;
-        return _stricmp(text, "HARDEST") == 0 ? 4 : 2;
+            return Personality::TOUGHNESS_HARD;
+        return _stricmp(text, "HARDEST") == 0 ? Personality::TOUGHNESS_HARDEST
+                                              : Personality::TOUGHNESS_EQUAL;
     }
 
     // [EvadeDodgeBlock] values.
@@ -312,7 +313,7 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // [BuzzPassByBlock] values.
+    // [BuzzPassByBlock] keeps buzz_break_direction_cone_angle in the supplied units.
     // Retail: 0x06f3ad40
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
@@ -707,11 +708,14 @@ namespace
     }
 
     // One attack_preference line "<class>, <range>, <weapon types>"
-    // into record index.
+    // into record index. The substring checks let UNGUIDED match GUIDED as well.
     // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
-        if (index == 0xC)
+        // The last slot holds the terminator. The original checks equality only.
+        int const MAX_PREFERENCES =
+            (int)(sizeof(job->AttackPreferences) / sizeof(AttackPreference)) - 1;
+        if (index == MAX_PREFERENCES)
             return;
 
         reader->GetNumParameters();
@@ -778,7 +782,7 @@ namespace
         order[count] = JobStruct::ATTACK_SUBTARGET_END;
     }
 
-    // [JobBlock] values.
+    // Both attack_order and attack_preference write the same list, each starting at slot zero.
     // Retail: 0x06f3c190
     void LoadJobBlock(INIReader* reader, Personality::JobStruct* out, IDString* outNickname)
     {
@@ -886,7 +890,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // One [Pilot] section into s_Pilots.
+    // Resolve inherit as it appears. Only earlier pilots can supply block references,
+    // and later keys in this section can override them.
     // Retail: 0x06f3cc10
     void LoadPilot(INIReader* reader)
     {
@@ -923,7 +928,7 @@ namespace
                 if (!refs.Inherit.IsEmpty())
                 {
                     std::map<unsigned int, PilotRefs>::iterator parent = s_Pilots.find(refs.Inherit.ID);
-                    if (!(parent != s_Pilots.end()))
+                    if (parent == s_Pilots.end())
                         continue;
 
                     PilotRefs from = parent->second;
@@ -1193,6 +1198,7 @@ void __cdecl ClearPilotPersonalities()
     s_Pilots.clear();
 }
 
+// Keep the previous force_attack_formation value when this job omits the key.
 // Retail: 0x06f3df10
 bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality)
 {
@@ -1220,6 +1226,8 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     return true;
 }
 
+// Replace only the blocks that resolve. A pilot with a job applies its parent's
+// job first, then its own.
 // Retail: 0x06f3e020
 bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* outPersonality)
 {

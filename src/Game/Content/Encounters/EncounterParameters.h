@@ -200,14 +200,14 @@ public:
     // m_CurrentPermutation and spawns the formations whose '*' flag equals *starred and that
     // the player's relation, the zone's battle size / relief time, simultaneous creation,
     // times_to_create, the faction, the ship archs and (unstarred) the density restrictions
-    // allow. Returns the block count of the last formation spawned; unstarred, the first
-    // spawn returns at once.
+    // allow. Returns the last SpawnFormation block count, even if zero.
+    // The unstarred pass stops at the first nonempty result.
     int Spawn(SpawnRequest const* request, bool const* starred,
               std::list<DensityRestriction> const* restrictions);
     // Every restriction whose class occurs in the formation (ship
     // classes, make_class or the line's arch classes) must still have room: the NPC ships of
-    // that class within the density radius / cone of placement plus the formation's count of
-    // it may not exceed MaxCount.
+    // that class within the density radius / cone of placement plus the number of matching
+    // ship lines may not exceed MaxCount.
     bool CheckDensityRestrictions(SpaceObjPlacement const* placement,
                                   std::list<DensityRestriction> const* restrictions,
                                   EncounterFormation const* formation);

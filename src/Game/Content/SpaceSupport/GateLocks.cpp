@@ -67,13 +67,14 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
     s_ContentGateLocks.push_back(gate);
 }
 
+// Append any missing gates, including those locked for every player.
 // Retail: 0x06f6d2b0
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
 {
     for (int gateIndex = 0; gateIndex < (int)s_ContentGateLocks.size(); ++gateIndex)
     {
         GateLock const& gate = s_ContentGateLocks[gateIndex];
-        if (Contains(gate.PlayerIDs, playerID) || Contains(gate.PlayerIDs, 0))
+        if (Contains(gate.PlayerIDs, playerID) || Contains(gate.PlayerIDs, EVERY_PLAYER))
         {
             if (!Contains(outGates, gate.GateID))
                 outGates.push_back(gate.GateID);
@@ -90,7 +91,7 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
         GateLock const& gate = s_ContentGateLocks[gateIndex];
         if (gate.GateID != *gateID)
             continue;
-        if (Contains(gate.PlayerIDs, 0))
+        if (Contains(gate.PlayerIDs, EVERY_PLAYER))
             return true;
         return Contains(gate.PlayerIDs, *playerID);
     }
@@ -151,12 +152,13 @@ namespace
     bool DropPlayerFromLock(GateLock* lock, unsigned int playerID)
     {
         EraseFirstID(&lock->PlayerIDs, playerID);
-        if (pub::SinglePlayer() && Contains(lock->PlayerIDs, 0))
-            EraseFirstID(&lock->PlayerIDs, 0);
+        if (pub::SinglePlayer() && Contains(lock->PlayerIDs, EVERY_PLAYER))
+            EraseFirstID(&lock->PlayerIDs, EVERY_PLAYER);
         return lock->PlayerIDs.empty();
     }
 } // namespace
 
+// Player zero clears a whole gate. For a specific player, gate zero selects every gate.
 // Retail: 0x06f6d5d0
 void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)
 {
@@ -239,7 +241,7 @@ void LoadContentGateLocks(INIReader* reader)
             if (reader->IsValue("locked_gate"))
             {
                 unsigned int gateID = (unsigned int)reader->GetValueInt(0);
-                RegisterContentGateLock(0, gateID);
+                RegisterContentGateLock(EVERY_PLAYER, gateID);
             }
             else if (reader->IsValue("npc_locked_gate"))
             {
@@ -250,11 +252,12 @@ void LoadContentGateLocks(INIReader* reader)
     }
 }
 
+// Write NPC locks first, then only the locks shared by every player.
 // Retail: 0x06f67bc0
 void SaveContentGateLocks(FILE* file)
 {
     std::vector<unsigned int> gates;
-    CollectContentGateLocks(0, gates);
+    CollectContentGateLocks(EVERY_PLAYER, gates);
     if (!s_ContentNpcGateLocks.empty() || !gates.empty())
         fprintf(file, "[%s]\n", "locked_gates");
     for (std::vector<unsigned int>::iterator it = s_ContentNpcGateLocks.begin();

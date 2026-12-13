@@ -59,6 +59,7 @@ int Formation::CountShipSlots() const
     return count;
 }
 
+// Return the world position, or the zero vector for a missing slot.
 // Retail: 0x06efcb20
 Vector Formation::GetSlotPosition(unsigned int index) const
 {
@@ -76,6 +77,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     return result;
 }
 
+// Return the world transform. A missing slot leaves both outputs unchanged.
 // Retail: 0x06efcbe0
 bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
                                   Matrix* outOrientation) const

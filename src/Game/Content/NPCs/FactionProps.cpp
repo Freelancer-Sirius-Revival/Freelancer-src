@@ -308,17 +308,17 @@ bool CFactionProps::PickGender(int* out) const
     for (std::vector<unsigned int>::const_iterator it = Voices.begin(); it != Voices.end(); ++it)
     {
         VoiceProperties* props = FindVoiceProperties(&*it);
-        if (props != nullptr && props->SupportsRoles(1))
+        if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
             ++maleCount;
     }
 
     if (Voices.empty())
         return false;
 
-    // Unsigned compare.
+    // All listed voices count in the draw, even when their properties are missing.
     int const count = (int)Voices.size();
     unsigned int const draw = (unsigned int)(RandomIndex(count));
-    *out = (draw < maleCount) ? 1 : 2;
+    *out = (draw < maleCount) ? GENDER_MALE : GENDER_FEMALE;
     return true;
 }
 
@@ -343,7 +343,7 @@ void FactionNameList::AddRange(INIReader* reader)
     Count += range.Last - range.First + 1;
 }
 
-// Unsigned compares.
+// Treat the inclusive name ranges as a single zero-based list.
 // Retail: 0x06f4f020
 int FactionNameList::GetName(unsigned int index) const
 {
@@ -573,11 +573,11 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
 // Retail: 0x06f51920
 bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserve)
 {
+    int const NUMBERS_PER_DESIG = 20;
     int const count = m_FormationDesigs.Count;
-
-    if ((unsigned int)m_FormationDesigUses.size() < (unsigned int)(count * 20))
+    if ((unsigned int)m_FormationDesigUses.size() < (unsigned int)(count * NUMBERS_PER_DESIG))
     {
-        // Same walk (and quirk) as the pilot names, 20 numbers per designation.
+        // The counter test has the same quirk as PickPilotName.
         int outer = 0;
         int const start = RandomIndex(count);
         if (count > 0)
@@ -586,19 +586,19 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
             {
                 *outDesig = m_FormationDesigs.GetName((unsigned int)((start + outer) % count));
                 int inner = 0;
-                int const numberStart = RandomIndex(20);
+                int const numberStart = RandomIndex(NUMBERS_PER_DESIG);
                 for (;;)
                 {
-                    int const number = (numberStart + inner) % 20;
+                    int const number = (numberStart + inner) % NUMBERS_PER_DESIG;
                     *outNumber = number;
                     if (FindPairUse(&m_FormationDesigUses, *outDesig, number) == m_FormationDesigUses.end())
                         break;
                     int const previous = inner;
                     ++inner;
-                    if (!(previous < 20))
+                    if (!(previous < NUMBERS_PER_DESIG))
                         break;
                 }
-                if (inner != 20)
+                if (inner != NUMBERS_PER_DESIG)
                     break;
                 ++outer;
                 if (!(outer < count))
@@ -611,7 +611,7 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
     }
 
     *outDesig = m_FormationDesigs.GetName((unsigned int)RandomIndex(count));
-    int const number = RandomIndex(20);
+    int const number = RandomIndex(NUMBERS_PER_DESIG);
     *outNumber = number;
     if (reserve)
         AddPairUse(&m_FormationDesigUses, *outDesig, number);
@@ -973,10 +973,10 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             continue;
 
         FactionEmpathy empathy;
-        empathy.EventRates[0] = 0.0f;
-        empathy.EventRates[1] = 0.0f;
-        empathy.EventRates[2] = 0.0f;
-        empathy.EventRates[3] = 0.0f;
+        empathy.EventRates[FACTION_EVENT_OBJECT_DESTRUCTION] = 0.0f;
+        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_SUCCESS] = 0.0f;
+        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_FAILURE] = 0.0f;
+        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_ABORTION] = 0.0f;
         empathy.EmpathyRates.reserve((unsigned int)counter.GetCount());
         unsigned int group = NO_AFFILIATION;
 
@@ -1066,6 +1066,8 @@ std::vector<unsigned int>* __cdecl GetFactionGroups()
 // Reputation empathy
 // ---------------------------------------------------------------------------------------
 
+// Apply each empathy rate to the original delta, even when the primary change
+// reaches a reputation limit.
 // Retail: 0x06f50c50
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy)

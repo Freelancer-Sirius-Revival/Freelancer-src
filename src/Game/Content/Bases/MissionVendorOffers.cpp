@@ -21,6 +21,7 @@
 #include <utility>
 #include <vector>
 
+// The caller takes the loader even on failure. Each retry draws a new difficulty.
 // Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
                                    unsigned int baseID, unsigned int group,
@@ -51,7 +52,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
 
     if (!loaderCreated)
         return false;
-    return result == 0;
+    return result == RM_CREATE_OK;
 }
 
 // Types and helpers local to this file.
@@ -112,16 +113,16 @@ namespace
 
         if (!factions->empty())
         {
-            // 2 * count attempts, at least 20 (unsigned compare).
-            unsigned int maxAttempts = 0x14;
-            if ((unsigned int)(count * 2) >= 0x14)
-                maxAttempts = (unsigned int)(count * 2);
+            // The last attempt index is inclusive. Index 20 permits 21 attempts.
+            unsigned int lastAttempt = 20;
+            if ((unsigned int)(count * 2) >= 20)
+                lastAttempt = (unsigned int)(count * 2);
             unsigned int attempt = 0;
 
             // Load the player's system for the missions.
             RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
 
-            while (count != 0 && attempt <= maxAttempts)
+            while (count != 0 && attempt <= lastAttempt)
             {
                 // A faction by weight. The sum and the running total are x87 doubles; the
                 // roll is (float)(rand() * 1/32768 * (float)sum); a zero sum skips the roll.
@@ -256,6 +257,8 @@ void MissionVendorOfferDescription::Init()
     Filter = 0;
 }
 
+// Report the result even when missions are available. The visit takes the loader
+// reference for each published offer.
 // Retail: 0x06f047e0
 void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
                                       CContentPlayerState* state)
@@ -304,7 +307,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     // Retail frees both blocks without element dtors.
 }
 
-// Neither loop tests the loader for null.
+// Withdraw each offer before releasing the mission and its loader.
 // Retail: 0x06f04a40
 void __cdecl ClearMissionVendorOffers(BaseVisit* visit)
 {

@@ -266,7 +266,8 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     AdvanceDirective();
 }
 
-// next is a ref-holding local, released on every exit.
+// Keep a local reference through Execute. A false result advances again immediately,
+// so the recursive call can release the list and active references before we return.
 // Retail: 0x06f57b00
 void CContentShipBase::AdvanceDirective()
 {

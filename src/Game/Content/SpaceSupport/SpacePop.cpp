@@ -39,6 +39,9 @@ std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 // Variables local to this file.
 namespace
 {
+    unsigned int const MAX_ZONES_PER_QUERY = 20;
+    unsigned int const MAX_SHIPS_PER_QUERY = 64;
+
     unsigned char s_SpacePopPopulationEnabled = 1;
     unsigned char s_SpacePopEncounterEnabled = 1;
     unsigned char s_SpacePopHostileClamp = 1;
@@ -254,6 +257,7 @@ namespace
         pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, s_SpacePopHeartbeatInterval);
     }
 
+    // Populate an arrival point without the forward zones used on a heartbeat.
     // Retail: 0x06f5ac10
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const* position)
@@ -273,6 +277,7 @@ namespace
             PopulateArrival(system, ship, &placement, &atShip, &nearObject);
     }
 
+    // Populate beyond the exit ring in the direction away from its neighbour.
     // Retail: 0x06f5aee0
     void CSpacePop::PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int const* ringIndex,
                                       CContentPlayerShip* ship)
@@ -308,6 +313,7 @@ namespace
         PopulateAround(system, ship, &target);
     }
 
+    // Skip ships travelling in lanes. Only single player considers zones ahead of the ship.
     // Retail: 0x06f5b4e0
     void CSpacePop::PopulatePlayers()
     {
@@ -340,6 +346,7 @@ namespace
         }
     }
 
+    // Try the zones at the ship, nearby, then ahead. Stop after the first successful spawn.
     // Retail: 0x06f5b690
     void CSpacePop::PopulateZones(CSystemInfo* system, CContentPlayerShip* ship,
                                   SpaceObjPlacement const* placement, Vector const* velocity,
@@ -413,6 +420,8 @@ namespace
         }
     }
 
+    // Divide the arrival budget among zones. Each attempt refreshes the player's hostile
+    // contacts, even when it creates no ships.
     // Retail: 0x06f5beb0
     void CSpacePop::PopulateArrival(CSystemInfo* system, CContentPlayerShip* ship,
                                     SpaceObjPlacement const* placement,
@@ -497,6 +506,8 @@ namespace
         }
     }
 
+    // Heartbeats add traffic gradually. Launch and jump events fill the arrival area at once.
+    // Entering a lane populates its far end before the player reaches it.
     void CSpacePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         using pub::Controller::Message;
@@ -601,6 +612,8 @@ namespace
     }
 } // namespace
 
+// Raise mutual attitudes between SpacePop and other ships when the attack clamp applies
+// or the player is in a mission area.
 // Retail: 0x06f5a5d0
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
                                          CContentNpcShipParams const* params)
@@ -614,12 +627,13 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
             return;
     }
 
-    // Every ship of the system (type mask OBJ_SHIP_MASK, radius -1 = no limit).
+    // Scan up to MAX_SHIPS_PER_QUERY ships with no distance limit.
     unsigned int const systemID = playerShip->GetSystem()->GetSystemID();
-    unsigned int objects[0x40];
+    unsigned int objects[MAX_SHIPS_PER_QUERY];
     unsigned int objectCount = 0;
     Vector origin = {0.0f, 0.0f, 0.0f};
-    pub::System::ScanObjects(systemID, objects, 0x40, origin, -1.0f, OBJ_SHIP_MASK, objectCount);
+    pub::System::ScanObjects(systemID, objects, MAX_SHIPS_PER_QUERY, origin, -1.0f,
+                             OBJ_SHIP_MASK, objectCount);
     int const blockRep = params->ReputationHandle->GetReputation();
 
     for (unsigned int index = 0; index < objectCount; ++index)
@@ -652,6 +666,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     }
 }
 
+// Collect zones in order of priority. A zero density at the ship blocks the entire pass.
 // Retail: 0x06f5b000
 void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* placement,
                                   std::vector<SystemZone*>* outAtShip,
@@ -666,9 +681,10 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     // The zones within 10 of the position. Zones with a patrol path are
     // taken; of the others only the one with the smallest radius (0 for a trade lane zone)
     // survives -- the ids of the rest are zeroed so the later lists do not skip them.
-    unsigned int atShipIDs[0x14];
+    unsigned int atShipIDs[MAX_ZONES_PER_QUERY];
     unsigned int atShipCount = 0;
-    pub::System::InZones(system->GetSystemID(), *position, 10.0f, atShipIDs, 0x14, atShipCount);
+    pub::System::InZones(system->GetSystemID(), *position, 10.0f, atShipIDs,
+                         MAX_ZONES_PER_QUERY, atShipCount);
     int best = -1;
     float bestRadius = -1.0f;
     for (unsigned int index = 0; index < atShipCount; ++index)
@@ -715,10 +731,10 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     }
 
     // The population_additive zones within s_NearZoneDistance that were not seen above.
-    unsigned int nearIDs[0x14];
+    unsigned int nearIDs[MAX_ZONES_PER_QUERY];
     unsigned int nearCount = 0;
-    pub::System::InZones(system->GetSystemID(), *position, s_NearZoneDistance, nearIDs, 0x14,
-                         nearCount);
+    pub::System::InZones(system->GetSystemID(), *position, s_NearZoneDistance, nearIDs,
+                         MAX_ZONES_PER_QUERY, nearCount);
     for (unsigned int index = 0; index < nearCount; ++index)
     {
         bool seen = false;
@@ -742,12 +758,12 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     Transform view;
     view.rotation = placement->Orientation;
     view.translation = placement->Position;
-    unsigned int aheadIDs[0x14];
+    unsigned int aheadIDs[MAX_ZONES_PER_QUERY];
     unsigned int aheadCount = 0;
     float const angleX = 1.2217305f;
     float const angleY = 0.9671219f;
-    pub::System::InZones(system->GetSystemID(), view, angleX, angleY, 4000.0f, aheadIDs, 0x14,
-                         aheadCount);
+    pub::System::InZones(system->GetSystemID(), view, angleX, angleY, 4000.0f, aheadIDs,
+                         MAX_ZONES_PER_QUERY, aheadCount);
     for (unsigned int index = 0; index < aheadCount; ++index)
     {
         bool seen = false;

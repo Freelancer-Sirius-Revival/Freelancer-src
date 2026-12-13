@@ -47,7 +47,8 @@ public:
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
-    unsigned int Value;                             // a player id, a count or 0
+    // Ship ID for pickup and drop, killer or ship ID for critical loot gone, otherwise zero.
+    unsigned int Value;
 };
 
 // The loot machine's answer to a DOCK_EVENT (RM_MSG_LOOT_HOLDER_DOCKED).
@@ -167,7 +168,7 @@ public:
     unsigned int ParentID = 0;
     int Units = 0;                                  // the loot's units left (LOOT_ACQUIRED)
     int Kind = 0;                                   // RmLootSpawn::Kind (RmLootKind)
-    int CriticalLootMode = 0;                       // RmLootSpawn::CriticalLootMode
+    int CriticalLootMode = RM_CRITICAL_LOOT_NONE;    // RmLootSpawn::CriticalLootMode
     unsigned int HolderID = 0;                      // the player holding it, 0 = none
     unsigned short CargoSlot = 0;                   // SUBOBJ_ID_NONE or the LOOT_ACQUIRED slot
     // The good (LOOT_ACQUIRED); GetArchetypeID turns it back into loot.
@@ -271,7 +272,7 @@ public:
 // CRmVignetteMachine and added to it with CRmMachineGroup::AddAndRecordStateMachine.
 // =======================================================================================
 
-// Fires once at most m_Threshold records of the list are alive.
+// Fires when at most m_Threshold hostile ships are still alive.
 class CRmShipCountTrigger : public CRmTrigger
 {
 public:
@@ -300,7 +301,7 @@ public:
 
     // In RM_TRIGGER_ARMED: an enter event -> RM_TRIGGER_FIRED when GetLowestHealth() is not -1
     // and <= m_Threshold (true); OBJECT_DAMAGED of a record of m_Kind -> RM_TRIGGER_FIRED with
-    // that record as the activator when the percent drop is below m_Threshold (true).
+    // that record as the activator when health percent minus damage percent is below m_Threshold.
     bool OnArmed(CSMEventData const* event, int const& state) override;
     // The lowest health percent (pub::SpaceObj::GetHealth, current / max * 100 truncated) of
     // the alive records (Hostile, RM_RECORD_ALIVE) of m_Kind; -1 without one.
@@ -322,7 +323,7 @@ extern float g_RmCombatAreaRadius;
 extern float g_RmNpcLeashRange;
 
 // =======================================================================================
-// The runtime machine base:the machine group of one offer, with its three sub-machines, its
+// The runtime machine groups the three sub-machines of one offer and keeps its
 // objectives and the text parameters of its offer. Only CRmVignetteMachine derives from it.
 // =======================================================================================
 class CRmRuntimeMachine : public CRmMachineGroup, public IRmTextParamSource

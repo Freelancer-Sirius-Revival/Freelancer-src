@@ -128,7 +128,7 @@ CRandomMissionObject::~CRandomMissionObject()
     --s_RmMissionObjectCount;
 }
 
-// No null test on the record.
+// Random missions clear the base player's forced resend flag even for an existing record.
 // Retail: 0x06f4b650
 CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
@@ -138,7 +138,7 @@ CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
     return record;
 }
 
-// No null tests on the group or on the member states.
+// Rebuild the current roster in group order while retaining names seen earlier.
 // Retail: 0x06f4c3b0
 void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
 {
@@ -201,7 +201,7 @@ void CRandomMissionObject::OnMissionSucceed()
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
-    float const rate = GetFactionEventRate(group, 1);
+    float const rate = GetFactionEventRate(group, FACTION_EVENT_RANDOM_MISSION_SUCCESS);
     ChangeGroupReputationAlways(group, rate);
     CMissionObject::OnMissionSucceed();
 }
@@ -243,7 +243,8 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
         *changed = true;
         return *changed;
     }
-    CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(player->GetObjectives().Add(8, this));
+    CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(
+        player->GetObjectives().Add(NNOBJ_COUNT, this));
     created->Objective.Type = 0x58;
     created->Hidden = 0;
     created->IDs = 0x331a;
@@ -273,7 +274,7 @@ int CRandomMissionObject::GetPlayerCount()
     return m_PlayerCount;
 }
 
-// Reason 1 is an abort.
+// Leaving the group counts as an abort for statistics and reputation.
 // Retail: 0x06f4c6f0
 void CRandomMissionObject::FailMission(int reason)
 {
@@ -282,7 +283,7 @@ void CRandomMissionObject::FailMission(int reason)
     {
         CContentPlayerState* state = m_PlayerStates[index];
         state->SetFlags(0);
-        if (reason == 1)
+        if (reason == RM_FAIL_LEFT_GROUP)
             state->CountRandomMissionAborted(MissionType);
         else
             state->CountRandomMissionFailed(MissionType);
@@ -290,8 +291,9 @@ void CRandomMissionObject::FailMission(int reason)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
-    float const rate = GetFactionEventRate(group, reason == 1 ? 3 : 2);
-    ChangeGroupReputation(group, rate, reason != 1);
+    float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
+        ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
+    ChangeGroupReputation(group, rate, reason != RM_FAIL_LEFT_GROUP);
     ClearObjectives();
     EndMission();
     CContentPlayerState* owner = FindContentPlayerState(PlayerID);
@@ -304,7 +306,8 @@ void CRandomMissionObject::FailMission(int reason)
 void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
-    float const rate = GetFactionEventRate(group, reason == 1 ? 3 : 2);
+    float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
+        ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangePlayerReputation(inPlayerID, group, rate, false, true);
     RemovePlayerByID(inPlayerID);
     m_PlayerStateMap.erase(inPlayerID);
@@ -322,13 +325,13 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
     if (state == nullptr)
         return;
     state->SetFlags(0);
-    if (reason == 1)
+    if (reason == RM_FAIL_LEFT_GROUP)
     {
         state->CountRandomMissionAborted(MissionType);
         state->EndLiveMission(ControllerID, VNPC_MISSION_ABORTED, false);
         return;
     }
-    if (reason == 0xe)
+    if (reason == RM_FAIL_LOGGED_OUT)
         return;
     state->CountRandomMissionFailed(MissionType);
     state->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, false);
@@ -341,6 +344,7 @@ void CRandomMissionObject::RefreshAllObjectives()
         RefreshObjectives(m_PlayerStates[index]->GetPlayerID());
 }
 
+// Send objectives only when the path, docking marker or multiplayer count changes.
 // Retail: 0x06f4b720
 void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
 {
@@ -466,6 +470,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     return *changed;
 }
 
+// Record each change by player name and faction. A forced change skips the duplicate check.
 // Retail: 0x06f4cd50
 void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsigned int group,
                                                   float delta, bool force, bool empathy)
@@ -483,6 +488,7 @@ void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsig
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
+// Apply empathy without checking or updating the mission's record of reputation changes.
 // Retail: 0x06f4cf50
 void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
                                                         float delta)
@@ -492,6 +498,7 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID,
     ApplyFactionReputationChange(reputation, delta, group, true);
 }
 
+// Apply the mission's duplicate check separately for each player.
 // Retail: 0x06f4cf80
 void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
 {
@@ -554,7 +561,7 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsi
                         ~(PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM));
 }
 
-// No null test on the player state.
+// Rejoin after a load, then discard the old mission player record.
 // Retail: 0x06f4bd30
 void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
 {

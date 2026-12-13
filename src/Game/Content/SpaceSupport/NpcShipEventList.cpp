@@ -149,6 +149,7 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineI
     m_Events.push_back(event);
 }
 
+// Forget the timer id so HandleMessage ignores the pending expiry.
 // Retail: 0x06f68600
 void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
 {
@@ -165,6 +166,7 @@ void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
         found->TimerID = 0;
 }
 
+// Mute this ship for delay seconds and reset the last reported statuses for the whole list.
 // Retail: 0x06f68630
 void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {
@@ -197,6 +199,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
+// Replace the ship's pending timer with a repeat of the lead report in 30 seconds.
 // Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                                        unsigned int progress, float value, Vector const* position)
@@ -233,6 +236,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     m_LastLeadProgress = progress;
 }
 
+// Replace the ship's pending timer with a repeat of the tether report in 30 seconds.
 // Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                                          unsigned int status, Vector const* position)

@@ -117,7 +117,7 @@ public:
     IDString PilotID;                      // "pilot_id" (cleared)
     std::list<unsigned int> Labels;         // "label" ids -> the ships' LabelIDs
     std::list<RandEncPosition> Positions;  // "formation_position"
-    int ShipsSpawned = 0;                   // ships created by the last Spawn
+    int ShipsSpawned = 0;                   // ships requested before archetype checks
     int FormationsToSpawn = 0;              // formations Spawn creates (0 afterwards)
     int NumFormsMin = 0;                    // "num_forms" (0: not given)
     int NumFormsMax = 0;                    // (0: the number of formations, set by Dump)
@@ -200,7 +200,7 @@ public:
     void Dump(FILE* file) override;
 
     // "activation_type", a RandEncActivation.
-    int ActivationType = 0;
+    int ActivationType = RAND_ENC_ACTIVATION_TIME_CUMULATIVE;
     Vector ActivationLocation = {0.0f, 0.0f, 0.0f};    // location
     int ActivationRange = 6250000;          // location range, squared; dumped as %d
     // "time": Dump prints [1] (180 by default) before [0] (300).
@@ -237,7 +237,8 @@ class CRandEncTLPopulator : public CRandEncPopulator
 public:
     // TRADELANE_ENTER (a ship entered a trade lane: {ship, entry ring, exit ring, system})
     // arms the attack on a ring of the player's lane; HEARTBEAT fires it once the player's
-    // ship is within 10000 of that ring; SYSTEM_ENTER restores the attack chance.
+    // ship is within 10000 of that ring; SYSTEM_ENTER resets the chance only
+    // when the current chance is 50% or less.
     bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
                 void const* messageParms) override;
     void Parse(INIReader* reader, CRandEncParams* params) override;

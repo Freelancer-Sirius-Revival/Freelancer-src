@@ -204,6 +204,8 @@ void CGotoGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
     (void)directiveResult;
 }
 
+// Rebuild the path in the new ship's system. Resolve the target again only if the guide
+// had no ship before this call.
 // Retail: 0x06f07de0
 void CGotoGuide::SetShip(CContentNpcShip* inShip)
 {
@@ -323,6 +325,8 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
     return found;
 }
 
+// For docking, accept any ring on the current leg's lane. Other maneuvers compare
+// formation ids, including two ships with NO_FORMATION_ID.
 // Retail: 0x06f08800
 bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
 {
@@ -509,8 +513,8 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         pub::Controller::CombatStateMessage const* const msg =
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
         int const type = (int)msg->Type;
-        unsigned int const a = msg->ObjectID;
-        unsigned int const b = msg->TargetID;
+        unsigned int const objectID = msg->ObjectID;
+        unsigned int const targetID = msg->TargetID;
         if (m_State == GOTO_COMBAT)
         {
             if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER || type == 3)
@@ -518,7 +522,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
                 for (std::list<unsigned int>::iterator it = m_CombatIDs.begin();
                      it != m_CombatIDs.end(); ++it)
                 {
-                    if (*it == a)
+                    if (*it == objectID)
                     {
                         m_CombatIDs.erase(it);
                         break;
@@ -537,40 +541,42 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
                 m_Restart = true;
                 break;
             }
-            if (type != 0)
+            if (type != pub::AI::CContentCallback::CSN_ENGAGE)
                 break;
-            if (a != m_TargetID && a != m_Ship->SpaceObjID && b != m_TargetID && b != m_Ship->SpaceObjID)
+            if (objectID != m_TargetID && objectID != m_Ship->SpaceObjID &&
+                targetID != m_TargetID && targetID != m_Ship->SpaceObjID)
                 break;
             bool knownID = false;
             for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
             {
-                if (*it == a)
+                if (*it == objectID)
                 {
                     knownID = true;
                     break;
                 }
             }
             if (!knownID)
-                m_CombatIDs.push_back(a);
+                m_CombatIDs.push_back(objectID);
             break;
         }
         if (m_State != GOTO_APPROACH && m_State != GOTO_WAIT_FOR_TARGET && m_State != GOTO_LEAD_TO_WAYPOINT && m_State != GOTO_TRADE_LANE)
             break;
-        if (type != 0)
+        if (type != pub::AI::CContentCallback::CSN_ENGAGE)
             break;
-        if (a != m_TargetID && a != m_Ship->SpaceObjID && b != m_TargetID && b != m_Ship->SpaceObjID)
+        if (objectID != m_TargetID && objectID != m_Ship->SpaceObjID &&
+            targetID != m_TargetID && targetID != m_Ship->SpaceObjID)
             break;
         bool known = false;
         for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
         {
-            if (*it == a)
+            if (*it == objectID)
             {
                 known = true;
                 break;
             }
         }
         if (!known)
-            m_CombatIDs.push_back(a);
+            m_CombatIDs.push_back(objectID);
         if (m_State == GOTO_TRADE_LANE)
             m_State = GOTO_WAIT_FOR_TARGET;
         m_Ship->SetCommMuted(true);
@@ -592,7 +598,8 @@ void CGotoGuide::FinishEvent()
         Start();
 }
 
-// The HEARTBEAT switch on m_State.
+// Advance the route on heartbeats. While waiting, send at most five reminders at 30 s
+// intervals and proceed on the next interval.
 void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared)
 {
     switch (m_State)
@@ -636,8 +643,9 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
     }
     case GOTO_WAIT_FOR_TARGET:
     {
-        bool nearFlag = FindLaneEntryNearTarget() || IsTargetInShipGroup(m_Ship, m_TargetID);
-        if (nearFlag && !m_Ship->IsInShipClass(&g_GuideLargeShipsClass))
+        bool targetAtLaneOrInGroup =
+            FindLaneEntryNearTarget() || IsTargetInShipGroup(m_Ship, m_TargetID);
+        if (targetAtLaneOrInGroup && !m_Ship->IsInShipClass(&g_GuideLargeShipsClass))
         {
             m_Timer = 0.0f;
             m_NagCount = 0;
@@ -893,6 +901,7 @@ CContentGuide* CDockGuide::Clone()
     return new CDockGuide(*this);
 }
 
+// Update the dock position even if the guided ship has no system for the name lookup.
 // Retail: 0x06f0a5d0
 void CDockGuide::RefreshTarget()
 {

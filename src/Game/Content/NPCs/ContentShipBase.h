@@ -76,8 +76,8 @@ public:
     CContentShipBase* GetFormationLeader();
     void SetFormation(unsigned int inFormationID, unsigned int inFormationSlot,
                       Formation* inFormation);
-    // GameSupport msg 0x16 sets {entry ring, last or first ring of the lane in
-    // the travel direction}; msg 0x17 clears both.
+    // TRADELANE_ENTER records the entry and the last ring in the travel direction.
+    // TRADELANE_EXIT clears both.
     void SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing);
     bool IsInTradeLane() const;
     void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;

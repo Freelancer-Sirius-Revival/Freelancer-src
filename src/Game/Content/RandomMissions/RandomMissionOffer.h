@@ -24,8 +24,8 @@
 #include <map>
 #include <vector>
 
-struct RmCriticalLoot;             // RandomEncounters.h
-struct RmKillableSolar;            // RandomEncounters.h
+struct RmCriticalLoot;             // RandomMissionLoot.h
+struct RmKillableSolar;            // RandomMissionLoot.h
 struct CSystemInfo;
 class CRandomMissionObject;         // RandomMissionObject.h
 class CRmRuntimeMachine;            // RandomMissionMachine.h
@@ -283,7 +283,7 @@ struct RmLootSpawn : public MissionLoot
     // RmLootKind, 0 until the generator sets it. CountCriticalLoot and the vignette offer's
     // GetTextParam count the critical loot's units and take its CriticalLoot.
     int Kind = 0;
-    int CriticalLootMode = 0;                   // RmCriticalLootMode
+    int CriticalLootMode = RM_CRITICAL_LOOT_NONE;    // RmCriticalLootMode
     // The critical loot record (GetTextParam appends its Name as a loot).
     RmCriticalLoot const* CriticalLoot = nullptr;
 };
@@ -300,7 +300,7 @@ public:
     // the first ship of a block with RM_SHIP_KIND_BIG (only the assassinate path passes a
     // name). ReleaseTargetName keeps the name reserved while one ship carries it.
     NpcNameParams* TargetName = nullptr;
-    int TargetFlags = 2;                        // RM_RECORD_FLAG_TARGET = required kill target, 0 = optional
+    int TargetFlags = RM_RECORD_FLAG_TARGET;       // 0 for an optional target
     int ShipKind = RM_SHIP_KIND_DEFENSIVE;         // RmShipKind
     std::vector<RmLootSpawn> Loot;
 };

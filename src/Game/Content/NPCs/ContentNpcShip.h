@@ -131,8 +131,8 @@ public:
     void SetLastHailPlayer(CContentPlayerState* player);
     // No flee destination.
     void ClearFlee();
-    // When set, the event list stops this ship's timer. While set the tether / lead callbacks
-    // do nothing.
+    // Muting stops the timer and suppresses tether events. Lead events still reach
+    // the controller without a voice line.
     void SetCommMuted(bool value);
     bool IsCommMuted() const;
     // A comm line of this ship ended (a SpaceSupport message via the event list).

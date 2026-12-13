@@ -58,7 +58,7 @@ public:
 };
 
 // The dock grants the request (DOCK_HOST_RESPONSE_PROCEED); three shapes: landing
-// (TERM_RING), a terminal up to 20 and one above 20 (its number spoken digit by digit).
+// (TERM_RING), a terminal index up to 20 and one above 20 (the first two digits spoken).
 class CGcsLineDockGranted : public CGcsLine
 {
 public:
@@ -615,7 +615,7 @@ public:
 // Speaker the leader, listener the wingman: the patrol guide's points to go
 // (GetPathPointsToGo): 0 -> "gcs_patrol_finished" (_p / _s); n ->
 // "gcs_patrol_wehave(only)+", the number n, "gcs_patrol_morewp(s)togo-". A twin of
-// CGcsLinePatrolStatus (VOICE_ROLE_FIDGET, the ship looked up before the voice test, a
+// CGcsLinePatrolStatus (VOICE_ROLE_FIDGET, the ship looked up after the voice test, a
 // rand() test in the n branch, always "we").
 class CGcsLineFidgetPatrolStatus : public CGcsLine
 {

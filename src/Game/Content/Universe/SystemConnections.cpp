@@ -202,6 +202,7 @@ int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int 
     return (int)inner->second.size();
 }
 
+// Use the second system in the route to select the first matching exit object.
 // Retail: 0x06f29c10
 unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {

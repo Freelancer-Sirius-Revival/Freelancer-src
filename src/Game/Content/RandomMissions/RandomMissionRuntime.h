@@ -343,7 +343,7 @@ enum RmObjectiveKey
     RM_OBJ_DONT_KILL_SHIPS = 8,                 // pb_ / mb_ "dont_kill_ships"
     RM_OBJ_RETURN_TO_BATTLE = 9,                // "return_to_battle": the countdown
     RM_OBJ_DESTROY_LOOT = 0xa,                 // "destroy_loot"
-    RM_OBJ_TRACTOR_LOOT = 0xb,                 // "TractorLoot"
+    RM_OBJ_TRACTOR_LOOT = 0xb,                 // "tractor_loot"
     RM_OBJ_RETURN_LOOT = 0xc,                  // "return_loot": the dock of the offer base
     RM_OBJ_JETTISON_LOOT = 0xd,                // "jettison_loot"
     RM_OBJ_PB_KILL_SHIPS = 0x13,                // "pb_kill_ships" (target component)
@@ -416,7 +416,7 @@ public:
 protected:
     // The original's constructors leave the marker unset; here it starts at 0.
     unsigned int m_MarkerSystemID = 0;    // NavMarker SystemID
-    int m_MarkerValue = 0;                // NavMarker Field04 (0x44d from the generator)
+    int m_MarkerValue = 0;                // NavMarker Field04 (IDS_TIP_MISSION_WAYPOINT)
     Vector m_MarkerPosition = {};         // NavMarker Position
 };
 

@@ -43,7 +43,7 @@ struct TradeLaneRingInfo
     Transform Placement;
     unsigned int PrevRing;          // "prev_ring"
     unsigned int NextRing;          // "next_ring"
-    unsigned int Reputation;        // "reputation" (uninitialised when absent)
+    unsigned int Reputation;        // "reputation" (zero when absent, unset in the original)
 };
 
 // One ring of a trade lane. Built by CSystemInfo::BuildTradeLanes from the loader's ring map
@@ -80,8 +80,8 @@ struct TradeLane
     Vector EndPosition;                         // ring with no next_ring (else unset)
     Transform Placement;                       // rotation of the first ring taken
     // The ids of the ships travelling the lane forward (towards the last ring) / backward.
-    // CSystemInfo::AddTradeLaneShip appends (GameSupport msg 0x16), RemoveTradeLaneShip
-    // removes (GameSupport msg 0x17, SpaceSupport).
+    // CSystemInfo::AddTradeLaneShip appends (GameSupport TRADELANE_ENTER), RemoveTradeLaneShip
+    // removes (GameSupport TRADELANE_EXIT, SpaceSupport).
     std::vector<unsigned int> ForwardShips;
     std::vector<unsigned int> BackwardShips;
     // The game time a ship last left ForwardShips / BackwardShips (RemoveTradeLaneShip); -1

@@ -34,12 +34,12 @@ struct SystemZone
     CSystemInfo* System = nullptr;      // the owning system
     PatrolPath* Path = nullptr;        // the path of the zone's path_label (BuildPatrolPaths)
     // True by default; on an encounter load, true only when the zone has neither population
-    // keys nor a path_label. Such a zone with no mission_type is dropped.
+    // keys nor a path_label. A lawful or unlawful mission zone is kept either way.
     bool Unpopulated = true;
     bool Tradelane = false;            // "Tradelane" ring zone, 10x longer than wide
     bool Lawful = false;               // mission_type lawful, or a "vignette" nickname
     bool Unlawful = false;             // mission_type unlawful
-    unsigned int VignetteType = 1;      // a VignetteZoneType, VIGNETTE_ZONE_OPEN by default
+    unsigned int VignetteType = VIGNETTE_ZONE_OPEN;
     ZonePopulation Population;
 
     SystemZone() = default;

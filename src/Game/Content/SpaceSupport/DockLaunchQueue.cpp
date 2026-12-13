@@ -144,6 +144,8 @@ namespace
     }
 } // namespace
 
+// Run all launch queues. The returned ship can come from another target.
+// Checking this queue afterwards recreates it if the launch emptied it.
 // Retail: 0x06f60340
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip)
@@ -294,11 +296,11 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     void* const anyPhantom = nullptr;
                     unsigned int shipID = ship->SpaceObjID;
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
-                        ->SuppressHail(&shipID, &anyPhantom, 0x1e);
+                        ->SuppressHail(&shipID, &anyPhantom, 30);
                 }
 
                 // The info goes into the same local as the permission path's, so a later
-                // block's case 1 sees it.
+                // block with DOCK_HOST_RESPONSE_ACCESS_DENIED sees it.
                 CGcsLaunchEvent event;
                 event.System = params.System;
                 pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);

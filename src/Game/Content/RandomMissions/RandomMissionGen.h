@@ -51,8 +51,8 @@ extern std::map<float, int> g_RmDiff2Money;
 
 unsigned int __cdecl RmDifficultyToMoney(float difficulty);
 
-// Keep the two leading decimal digits of an amount above 100 and round the third to 0 or 5
-// in the second place's unit (called by RmDifficultyToMoney).
+// Above 100 keep two leading digits. For a leading digit below five, also keep a third
+// digit of five if the original third digit was at least five.
 unsigned int __cdecl RoundRmMoney(unsigned int amount);
 
 // ---------------------------------------------------------------------------------------
@@ -201,9 +201,7 @@ struct CRmVignetteParams
     std::vector<RmCommSequence> CommSequences;
     // VIGNETTE_ZONE_* bits; default all three.
     unsigned int AllowableZoneTypes;
-private:
 
-public:
     CRmVignetteParams();
     virtual ~CRmVignetteParams();
     virtual char ParseKey(INIReader* reader);
@@ -295,7 +293,7 @@ struct RmShipBlock
 };
 
 // The formation size for difficulty among the class_fighter npc_ship archs of faction -- per
-// NPC level 1..25 the NpcRankToDiff count whose difficulty is closest to difficulty, then a
+// NPC level 1..25 with entries bracketing the difficulty, take the closer count, then a
 // weighted pick by count (single-player and multiplayer weights). Nothing picked: only
 // out->Count = 0.
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction);
@@ -399,7 +397,7 @@ struct CRmCavalryFilter : CRmDestroySolarsFilter
     bool ApplyNode(CRmVignetteNode const* node, char bit) override;
 };
 
-// Indices of CRmAssassinateFilter::Flags, named after the path node that sets each one
+// Indices of CRmAssassinateFilter::m_Flags, named after the path node that sets each one
 // (RM_ASSASSINATE_NODE_NAMES, the same order).
 enum RmAssassinateNode
 {

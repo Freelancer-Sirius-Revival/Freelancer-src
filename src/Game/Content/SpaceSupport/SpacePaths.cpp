@@ -67,10 +67,10 @@ namespace
         return ((lengthSquared / divisor) * step) * guess;
     }
 
-    int const RING_DIRECTION_COUNT = 16;
+    unsigned int const MAX_SOLAR_OBJECTS = 32;
     // The unit vectors (cos(i * pi / 8), 0, sin(i * pi / 8)) of PickPointsAround, built on its
     // first call.
-    Vector s_RingDirections[RING_DIRECTION_COUNT];
+    Vector s_RingDirections[WANDER_POINT_COUNT];
     bool s_RingDirectionsBuilt = false;
 
     // PickPointsAround sends each point in a random direction in place of the fixed ring
@@ -292,10 +292,10 @@ namespace
                 double const by = (double)leg->PointB.y - End.y;
                 double const bz = (double)leg->PointB.z - End.z;
                 double const bEnd = (bz * bz + by * by) + bx * bx;
-                double const p = bEnd + LengthSquaredZyx(bStart);
-                double const q = LengthSquaredZyx(aEnd);
-                double const r = LengthSquaredZyx(aStart);
-                sum = (float)(p + (q + r) + sum);
+                double const pointBCost = bEnd + LengthSquaredZyx(bStart);
+                double const aEndSquared = LengthSquaredZyx(aEnd);
+                double const aStartSquared = LengthSquaredZyx(aStart);
+                sum = (float)(pointBCost + (aEndSquared + aStartSquared) + sum);
             }
             if (sum < best || best < 0.0f)
             {
@@ -361,7 +361,7 @@ namespace
 
             std::list<NNPathLeg> route(base);
             NNPathLeg reversed;
-            reversed.Kind = 0;
+            reversed.Kind = NN_PATH_LEG_TRADE_LANE;
             reversed.PointA = lane->PointB;
             reversed.PointB = lane->PointA;
             reversed.ObjectA = lane->ObjectB;
@@ -443,6 +443,7 @@ namespace
     }
 } // namespace
 
+// Use one Newton step for the reciprocal square root, then multiply by the squared length.
 // Retail: 0x06f5f510
 double __cdecl FastLength(double lengthSquared)
 {
@@ -472,6 +473,7 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
     }
 }
 
+// Check the segment against nearby solar objects. Moons and planets need 600 m clearance.
 // Retail: 0x06f60e10
 bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system)
 {
@@ -499,9 +501,9 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     center.Position.z = (float)(dz * 0.5f + from->z);
     center.SystemID = system->GetSystemID();
 
-    unsigned int objects[0x20];
+    unsigned int objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
-    pub::System::ScanObjects(center.SystemID, objects, 0x20, center.Position, scanRadius,
+    pub::System::ScanObjects(center.SystemID, objects, MAX_SOLAR_OBJECTS, center.Position, scanRadius,
                              OBJ_SOLAR_NO_WAYPOINT_MASK, count);
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -522,16 +524,19 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     return true;
 }
 
+// Average the centres of obstacles within half the range plus their effective radius.
+// Without obstacles, clear the output and return false.
 // Retail: 0x06f60fc0
 bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
                                 Vector* outCenter)
 {
-    unsigned int objects[0x20];
+    unsigned int objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
     float const scanRadius = (float)(((400.0 + 600.0) + range) * 0.5);
-    pub::System::ScanObjects(systemID, objects, 0x20, center, scanRadius, OBJ_SOLAR_NO_WAYPOINT_MASK, count);
+    pub::System::ScanObjects(systemID, objects, MAX_SOLAR_OBJECTS, center, scanRadius,
+                             OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
-    Vector obstacles[0x20];
+    Vector obstacles[MAX_SOLAR_OBJECTS];
     int obstacleCount = 0;
     float const halfRange = (float)(range * 0.5);
     for (unsigned int index = 0; index < count; ++index)
@@ -586,7 +591,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
 {
     if (!s_RingDirectionsBuilt)
     {
-        for (int index = 0; index < RING_DIRECTION_COUNT; ++index)
+        for (int index = 0; index < WANDER_POINT_COUNT; ++index)
         {
             double const angle = (double)index * 0.3926990926265717;
             s_RingDirections[index] = {(float)std::cos(angle), 0.0f,
@@ -595,7 +600,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
         s_RingDirectionsBuilt = true;
     }
 
-    for (int index = 0; index < RING_DIRECTION_COUNT; ++index)
+    for (int index = 0; index < WANDER_POINT_COUNT; ++index)
     {
         float const low = *minRange;
         double const range = (double)rand() * 3.0517578125e-05 *
@@ -611,6 +616,8 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
     }
 }
 
+// Prefer the nearest ring whose plane separates the ship and target. Fall back to the
+// nearest ring when no plane separates them or no target was given.
 // Retail: 0x06f62440
 void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
                            std::vector<TradeLaneRing> const* rings, Vector const* target)
@@ -680,6 +687,8 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
     return base->FindFaction(affiliation) != nullptr;
 }
 
+// Keep the lane route on a tie with direct flight. Only the direct flight fallback checks
+// whether the destination is already within range.
 // Retail: 0x06f5ea40
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
@@ -743,7 +752,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 entryPoint = lane->PointB;
                 std::list<NNPathLeg> route;
                 NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
-                reversed.Kind = 0;
+                reversed.Kind = NN_PATH_LEG_TRADE_LANE;
                 reversed.ObjectA = lane->ObjectB;
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
@@ -781,7 +790,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             {
                 std::list<NNPathLeg> route;
                 NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
-                reversed.Kind = 0;
+                reversed.Kind = NN_PATH_LEG_TRADE_LANE;
                 reversed.ObjectA = lane->ObjectB;
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);

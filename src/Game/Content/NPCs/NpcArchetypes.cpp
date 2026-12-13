@@ -249,11 +249,14 @@ namespace
     }
 } // namespace
 
+// Recover the reserved pilot name IDs. Escorts reserve only a surname, with 1
+// in the first-name slot.
 // Retail: 0x06f322a0
-bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second, int* outA, int* outB)
+bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
+                                 int* outFirst, int* outLast)
 {
-    *outB = 1;
-    *outA = 1;
+    *outLast = 1;
+    *outFirst = 1;
     switch (second->GetMadLibID())
     {
     case NPC_NAME_LONE_FIGHTER:
@@ -261,25 +264,26 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second, 
     case NPC_NAME_RANKED_PILOT:
     {
         FmtStr::Val const* node = second->GetHead()->Next;
-        *outA = NameValue(node);
-        *outB = NameValue(node->Next);
+        *outFirst = NameValue(node);
+        *outLast = NameValue(node->Next);
         return true;
     }
     case NPC_NAME_PILOT:
     {
         FmtStr::Val const* node = second->GetHead();
-        *outA = NameValue(node);
-        *outB = NameValue(node->Next);
+        *outFirst = NameValue(node);
+        *outLast = NameValue(node->Next);
         return true;
     }
     case NPC_NAME_ESCORT:
-        *outB = NameValue(second->GetHead()->Next->Next->Next);
+        *outLast = NameValue(second->GetHead()->Next->Next->Next);
         return true;
     default:
         return false;
     }
 }
 
+// The third string of a large ship's nickname is the reserved hull name.
 // Retail: 0x06f32320
 bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
 {
@@ -290,6 +294,7 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* seco
     return true;
 }
 
+// Recover the formation designation. Named leaders omit the guide's name word.
 // Retail: 0x06f32350
 bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
@@ -311,6 +316,7 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, in
     }
 }
 
+// The formation number immediately follows the designation in both formats.
 // Retail: 0x06f323c0
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
@@ -332,6 +338,7 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/
     }
 }
 
+// Consume a random draw even though the result always reports failure.
 // Retail: 0x06f32420
 bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/, int* out)
 {
@@ -354,6 +361,8 @@ MsnNpc::MsnNpc()
     Nickname.Clear();
 }
 
+// Mission NPCs require only a nickname. The base character completeness test
+// applies to a separate loader.
 // Retail: 0x06f31470
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
@@ -393,8 +402,8 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
             if (value != nullptr)
             {
                 length = strlen(value);
-                if (length >= 0x50)
-                    length = 0x4f;
+                if (length >= sizeof(voiceName))
+                    length = sizeof(voiceName) - 1;
                 memcpy(voiceName, value, length);
             }
             voiceName[length] = '\0';

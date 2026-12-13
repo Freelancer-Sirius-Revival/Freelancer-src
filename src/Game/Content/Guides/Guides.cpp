@@ -83,6 +83,7 @@ Vector GetShipPosition(CContentNpcShip* ship)
     return position;
 }
 
+// Release the old directive before taking a reference on its replacement.
 // Retail: 0x06f0de80
 void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject)
 {
@@ -295,6 +296,7 @@ void CTargetGuide::Reset()
 {
 }
 
+// Return both ids. The destination base is written only if both base outputs are supplied.
 // Retail: 0x06f068f0
 void CTargetGuide::GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
                               CContentBase** outOriginBase, CContentBase** outDestinationBase)
@@ -312,12 +314,12 @@ void CTargetGuide::GetTargets(unsigned int* outOriginID, unsigned int* outDestin
 // Retail: 0x06f068d0
 void CTargetGuide::SwapTargets()
 {
-    unsigned int const id1 = m_OriginID;
-    CContentBase* const base1 = m_OriginBase;
+    unsigned int const oldOriginID = m_OriginID;
+    CContentBase* const oldOriginBase = m_OriginBase;
     m_OriginID = m_DestinationID;
     m_OriginBase = m_DestinationBase;
-    m_DestinationID = id1;
-    m_DestinationBase = base1;
+    m_DestinationID = oldOriginID;
+    m_DestinationBase = oldOriginBase;
 }
 
 // A 20..30 s delay; as in the original, the seconds go through a 64-bit integer into the
@@ -368,35 +370,35 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     if (m_OriginID == 0 || m_DestinationID == 0)
         return false;
 
-    Vector position1;
+    Vector originPosition;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_OriginID, position1, orientation);
-    Vector const delta1 = SubtractVectors(GetShipPosition(m_Ship), position1);
-    float const distance1 = (float)(
-        ((double)delta1.z * delta1.z + (double)delta1.y * delta1.y) +
-        (double)delta1.x * delta1.x);
+    pub::SpaceObj::GetLocation(m_OriginID, originPosition, orientation);
+    Vector const originDelta = SubtractVectors(GetShipPosition(m_Ship), originPosition);
+    float const originDistanceSq = (float)(
+        ((double)originDelta.z * originDelta.z + (double)originDelta.y * originDelta.y) +
+        (double)originDelta.x * originDelta.x);
 
-    Vector position2;
-    pub::SpaceObj::GetLocation(m_DestinationID, position2, orientation);
-    Vector const delta2 = SubtractVectors(GetShipPosition(m_Ship), position2);
-    float const distance2 = (float)(
-        ((double)delta2.z * delta2.z + (double)delta2.y * delta2.y) +
-        (double)delta2.x * delta2.x);
+    Vector destinationPosition;
+    pub::SpaceObj::GetLocation(m_DestinationID, destinationPosition, orientation);
+    Vector const destinationDelta = SubtractVectors(GetShipPosition(m_Ship), destinationPosition);
+    float const destinationDistanceSq = (float)(
+        ((double)destinationDelta.z * destinationDelta.z + (double)destinationDelta.y * destinationDelta.y) +
+        (double)destinationDelta.x * destinationDelta.x);
 
     MissionDirectiveList directives;
     float const range = 2500.0f;
-    if (distance1 < distance2)
+    if (originDistanceSq < destinationDistanceSq)
     {
         Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &position1, &directives.Items, 1,
-                            &range);
+        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &originPosition,
+                            &directives.Items, 1, &range);
         SwapTargets();
     }
     else
     {
         Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &position2, &directives.Items, 1,
-                            &range);
+        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &destinationPosition,
+                            &directives.Items, 1, &range);
     }
     if (directives.Items.empty())
         return false;
@@ -512,6 +514,8 @@ int CTradeRoute::GetStatus()
 }
 
 // As in the original, an m_State above TRADE_ROUTE_DONE spins the loop forever.
+// Rebuild from the previous goto destination. After a lane, wait for the other formation
+// members to leave their lanes before continuing.
 // Retail: 0x06f077b0
 int CTradeRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -572,6 +576,7 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
     }
 }
 
+// Delay for one second if another member is still travelling in a lane.
 // Retail: 0x06f07950
 bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 {
@@ -612,7 +617,7 @@ CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
     CTradeRoute* newRoute = new CTradeRoute();
     newRoute->m_Ship = desc->Ship;
-    newRoute->m_State = 0;
+    newRoute->m_State = TRADE_ROUTE_START;
     newRoute->m_Center = radiusCenter;
     newRoute->m_Range = radius + 3000.0f;
     m_Route = newRoute;
@@ -642,6 +647,8 @@ CContentGuide* CTradeGuide::Clone()
 // The original also builds an outer local directive list that nothing fills and tears it
 // down on the way out; it is kept here as the same local. An m_State above TRADE_GUIDE_LAUNCH
 // spins the loop, as in the original.
+// Fly to the destination and request docking. Without a docking entry, begin the return
+// trip immediately. Otherwise wait for the delay and launch first.
 // Retail: 0x06f07240
 void CTradeGuide::Start()
 {
@@ -743,7 +750,7 @@ void CTradeGuide::SwapTargets()
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
     m_Route->m_Range = radius + 3000.0f;
     m_Route->m_Center = position;
-    m_Route->m_State = 0;
+    m_Route->m_State = TRADE_ROUTE_START;
 }
 
 // Legs to m_DestinationID (flags 1, range 1500, seventh argument 1). No legs, or a free first
@@ -908,22 +915,22 @@ void CWanderGuide::Start()
     center.x = shipPosition.x;
     center.y = m_Height;
     center.z = shipPosition.z;
-    Vector points[16];
+    Vector points[WANDER_POINT_COUNT];
     PickPointsAround(&center, &m_MinRange, m_MaxRange, points);
 
     std::vector<int> used;
-    used.reserve(16);
+    used.reserve(WANDER_POINT_COUNT);
     bool found = false;
     Vector destination = {};
-    for (unsigned int attempt = 0; attempt < 16; ++attempt)
+    for (unsigned int attempt = 0; attempt < WANDER_POINT_COUNT; ++attempt)
     {
-        int index = RandomIndex(16);
+        int index = RandomIndex(WANDER_POINT_COUNT);
         for (;;)
         {
             bool seen = false;
             for (std::vector<int>::iterator it = used.begin(); it != used.end(); ++it)
             {
-                if (*it == (index & 0xf))
+                if (*it == (index & (WANDER_POINT_COUNT - 1)))
                 {
                     seen = true;
                     break;
@@ -933,7 +940,7 @@ void CWanderGuide::Start()
                 break;
             ++index;
         }
-        index &= 0xf;
+        index &= WANDER_POINT_COUNT - 1;
         used.push_back(index);
 
         if (m_Zone != nullptr && !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < 1.0f))
@@ -1034,6 +1041,8 @@ void CGuideDesc::SetTargets(unsigned int const* originID, unsigned int const* de
     DestinationBase = FindTargetBase(destinationID, *classIDs, rep);
 }
 
+// A jump gate stands for a random base of the ship's affiliation in the next system.
+// For other objects use the docking target directly.
 // Retail: 0x06f06300
 CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
                                          std::vector<unsigned int> classIDs, int const* rep)
@@ -1049,9 +1058,10 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
         unsigned int systemID;
         unsigned int jumpTarget;
         pub::SpaceObj::GetJumpTarget(*objectID, systemID, jumpTarget);
-        unsigned int bases[0x14];
+        unsigned int const MAX_BASES = 20;
+        unsigned int bases[MAX_BASES];
         unsigned int count = 0;
-        pub::GetBases(systemID, bases, 0x14, count);
+        pub::GetBases(systemID, bases, MAX_BASES, count);
         std::vector<unsigned int> candidates;
         candidates.reserve(count);
         for (unsigned int index = 0; index < count; ++index)

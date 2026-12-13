@@ -1,6 +1,7 @@
-// Solar NPCs: the [Object] entries of a system ini that carry a pilot, behavior or reputation.
+// Solar NPCs come from named system objects with a behavior, base, docking target,
+// reputation or message prefix.
 //
-// CSystemInfo's full load builds one per [Object] and appends it to the system's list. The
+// CSystemInfo's full load appends the matching objects to the system's list. The
 // code is in SolarNpc.cpp.
 //
 // Retail: Content.dll.

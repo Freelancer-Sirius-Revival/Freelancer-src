@@ -138,7 +138,7 @@ void NewsBroadcastDescription::Init()
 }
 
 NewsItem::NewsItem()
-    : FromStage(0), ToStage(0x2a)
+    : FromStage(0), ToStage(STORY_CHAPTER_COMPLETE)
 {
     Audio.Clear();
     Logo.Clear();
@@ -250,7 +250,7 @@ namespace
         }
     }
 
-    // Case BASE_ENTER of HandleMessage: a player entered a base.
+    // Build vendor offers for players with a ship and publish news for the current stage.
     void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
@@ -285,7 +285,7 @@ namespace
         g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->PlayerID, visit));
     }
 
-    // Case MISSION_RESPONSE of HandleMessage: a mission offer was answered.
+    // Route accepted offers by vendor or character ID and refresh the room scripts.
     void CBaseSupport::OnMissionResponse(pub::Controller::MissionResponseMessage const* msg)
     {
         if (!msg->Accepted)
@@ -376,6 +376,8 @@ namespace
         StartRoomCharacterScripts(state);
     }
 
+    // News and vendor offers live for the base visit. Room changes and conversations
+    // can restart character scripts during the visit.
     // Retail: 0x06eb4ba0
     void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {

@@ -129,6 +129,8 @@ namespace
     }
 } // namespace
 
+// Track hostility per victim on the attacking player's ship. Missiles and cruise
+// disruptors bypass the buildup and provoke the victim immediately.
 // Retail: 0x06f6ff90
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
 {
@@ -136,18 +138,18 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
 
     // Causes Gun..Mine only.
     DamageCause const cause = event.Cause;
-    bool causeFlag = false;
+    bool provokingCause = false;
     if (cause == DamageCause::GUN)
-        causeFlag = true;
+        provokingCause = true;
     if (cause == DamageCause::GUIDED_HIT)
-        causeFlag = true;
+        provokingCause = true;
     if (cause == DamageCause::EXPLOSION)
-        causeFlag = true;
+        provokingCause = true;
     if (cause == DamageCause::MISSILE_TORPEDO)
-        causeFlag = true;
+        provokingCause = true;
     if (cause == DamageCause::CRUISE_DISRUPTER)
-        causeFlag = true;
-    if (cause != DamageCause::MINE && !causeFlag)
+        provokingCause = true;
+    if (cause != DamageCause::MINE && !provokingCause)
         return;
 
     // The attacker is a player's ship and not the victim itself.
@@ -310,8 +312,8 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
     unsigned int affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
-    // Event 0. x87: unordered does not return.
-    float const rate = GetFactionEventRate(affiliation, 0);
+    // An unordered destruction rate passes the zero test.
+    float const rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
     if (rate == 0.0f)
         return;
     // With empathy.
@@ -374,14 +376,15 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 if (entry.SpaceObjID == 0)
                     continue;
 
-                // NPC ships in creation kinds 0 / 1 (single player) or in a trade lane are left
+                // Mission ships in single player and ships in a trade lane in either mode are left
                 // out.
                 bool excluded = false;
                 CContentSpaceObj* object = system->FindSpaceObj(entry.SpaceObjID);
                 if (object != nullptr)
                 {
                     CContentNpcShip* npc = static_cast<CContentNpcShip*>(object);
-                    if (!multiplayer && (npc->GetCreationKind() == 0 || npc->GetCreationKind() == 1))
+                    if (!multiplayer && (npc->GetCreationKind() == NPC_CREATION_MISSION ||
+                                         npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION))
                         excluded = true;
                     if (npc->IsInTradeLane())
                         excluded = true;

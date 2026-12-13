@@ -52,14 +52,14 @@ public:
     virtual int DecrementPlayerCount();
     virtual int IncrementPlayerCount();
     virtual int GetPlayerCount();
-    // The mission failed (reason 1 = aborted).
+    // Leaving the group counts as an abort (RM_FAIL_LEFT_GROUP).
     virtual void FailMission(int reason);
     // inPlayerID leaves the mission.
     virtual void RemoveMissionPlayer(unsigned int inPlayerID, int reason);
     // RefreshObjectives for every player.
     virtual void RefreshAllObjectives();
     // UpdatePathObjectives, UpdateDockedObjective and (multiplayer) UpdatePlayerCountObjective,
-    // then resend.
+    // then resend only if something changed.
     virtual void RefreshObjectives(unsigned int inPlayerID);
     // The "return to space" nav marker objective of a docked player.
     virtual bool UpdateDockedObjective(CMissionPlayer* player, bool* changed);
@@ -100,7 +100,7 @@ protected:
     std::multimap<std::wstring, unsigned int> m_ReputationChanges;
     // The controller's create parms, one reference.
     RmRef<CRandomMissionData> m_Data;
-    // The player states of the map below, in key order (rebuilt on every change).
+    // Initially in group order. New members append, while removal and rejoining rebuild in ID order.
     std::vector<CContentPlayerState*> m_PlayerStates;
     // Player id -> player state.
     std::map<unsigned int, CContentPlayerState*> m_PlayerStateMap;
@@ -109,7 +109,7 @@ protected:
     // The names seen.
     std::vector<std::wstring> m_PlayerNames;
     // Seconds since the start (OnStateEvent, HEARTBEAT); -1.0f once it reached the mission's
-    // FlagTime (360.0f), after which the system flags are no longer updated.
+    // FlagTime. The -1 sentinel stops the timer but still passes the system entry test.
     float m_ElapsedTime = 0.0f;
     // RmFailReason stored by the DestroyMission state machine.
     int m_FailReason = RM_FAIL_UNKNOWN_0;

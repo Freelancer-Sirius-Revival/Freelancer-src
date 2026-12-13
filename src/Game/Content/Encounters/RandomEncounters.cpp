@@ -433,7 +433,7 @@ namespace
     // unsigned 64-bit value and stored as float; pushed at the end of Positions.
     void PushDefaultSpawnPoint(CRandEncParams* params, float x, float z, float weight)
     {
-        int const y = RandomIndex(0xc9);
+        int const y = RandomIndex(201);
         RandEncPosition point;
         point.Position = {x, (float)(long long)(unsigned int)y, z};
         point.Weight = weight;
@@ -857,6 +857,7 @@ void CRandEncTLParams::Spawn(bool forced)
     }
 }
 
+// Give the first surviving ship the patrol guide. A skipped formation still returns true.
 // Retail: 0x06f832b0
 bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                                           std::list<CObjListDirective*> const* directives,
@@ -1012,6 +1013,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     return true;
 }
 
+// Save both attack chances. The lane format writes formation names as numeric pointer values.
 // Retail: 0x06f81d50
 void CRandEncTLParams::Dump(FILE* file)
 {
@@ -1068,7 +1070,7 @@ void CRandEncSPParams::Dump(FILE* file)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
 
-// Only HEARTBEAT ever sets the result.
+// Lane entry arms the attack. Only a heartbeat can trigger it near the chosen ring.
 // Retail: 0x06f81ed0
 bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
                                  void const* messageParms)
@@ -1100,7 +1102,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         {
             // The attack chance, rand() * 101 >> 15 against TlAttackChance; a failed roll raises the
             // chance by 15.
-            int const roll = RandomIndex(0x65);
+            int const roll = RandomIndex(101);
             if (roll > lane->TlAttackChance)
             {
                 lane->TlAttackChance += 15;
@@ -1303,6 +1305,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
+// Disarm the attack and restore the configured odds, keeping the chosen faction.
 // Retail: 0x06f83280
 void CRandEncTLPopulator::Reset(CRandEncParams* params)
 {
@@ -1313,6 +1316,7 @@ void CRandEncTLPopulator::Reset(CRandEncParams* params)
     lane->TargetTradelane = 0;
 }
 
+// Outside trade lanes, test the target location or elapsed time before adding this heartbeat's seconds.
 // Retail: 0x06f80680
 bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
                                  void const* messageParms)
@@ -1559,6 +1563,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
+// Clear the target and both timers so the next timed attack rolls a new threshold.
 // Retail: 0x06f818d0
 void CRandEncSPPopulator::Reset(CRandEncParams* params)
 {

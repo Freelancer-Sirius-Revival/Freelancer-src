@@ -159,6 +159,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
     ResetFormationState(ship);
 }
 
+// Keep the other player ships in the caller's list as they leave the old formation.
 // Retail: 0x06f66dc0
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships)
 {
@@ -233,6 +234,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     }
 }
 
+// After relocation, cancel docking for a ship leaving its system and update all queues.
 // Retail: 0x06f67740
 void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
                           Vector const* position, Matrix const* orientation)

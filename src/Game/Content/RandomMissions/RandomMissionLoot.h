@@ -1,7 +1,7 @@
 // The random-mission loot tables: the bonus loot of a mission, the killable solars and the
 // vignette critical loot, with their loaders and pickers.
 //
-// Every loader takes an already opened INI_Reader. Implemented in RandomMissionLoot.cpp;
+// Every loader takes an already opened INIReader. Implemented in RandomMissionLoot.cpp;
 // RandomMissionDB.h and RandomEncounters.h include this header.
 //
 // Retail: Content.dll.

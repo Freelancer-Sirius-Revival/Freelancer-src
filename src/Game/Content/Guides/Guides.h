@@ -75,7 +75,7 @@ using ContentGuideHandle = RefHandle<CContentGuide>;
 // it with the defaults below, PlaceSpawnFormation fills it, the spawner copies it into the
 // leader's guide description and the leader's trade target code reads it.
 // SpawnPlan::Kind: the encounter's arrival method that placed the formation (the trade lane,
-// cruise and buzz kinds equal their EArrivalMethod index; every object arrival gives
+// cruise and buzz kinds equal their ArrivalMethod index; every object arrival gives
 // SPAWN_PLAN_DOCK).
 enum SpawnPlanKind
 {
@@ -127,7 +127,7 @@ struct CGuideDesc : public CGuideDescBase
     CContentBase* DestinationBase = nullptr;
 
     CGuideDesc()
-        : CGuideDescBase(0, nullptr)
+        : CGuideDescBase(GUIDE_TYPE_NONE, nullptr)
     {
     }
 

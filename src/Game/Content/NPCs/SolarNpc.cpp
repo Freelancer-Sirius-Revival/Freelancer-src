@@ -118,7 +118,8 @@ void CSolarNpc::DeleteReputationHandle()
     ReputationHandle = nullptr;
 }
 
-// The result is dropped.
+// A solar with a reputation can install a state graph even without a pilot.
+// Passing false during unload leaves the AI untouched.
 // Retail: 0x06ed5960
 void CSolarNpc::SubmitPersonalityState(bool submit)
 {

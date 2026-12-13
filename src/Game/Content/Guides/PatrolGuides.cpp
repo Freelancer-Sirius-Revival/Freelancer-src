@@ -252,7 +252,7 @@ void CPatrolRoute::Slot1c(unsigned int unused)
     (void)unused;
 }
 
-// Count = the path's point count (0 without a buffer).
+// Turn back on an open path. On a loop skip the opposite endpoint when wrapping.
 // Retail: 0x06f0bf10
 void CPatrolRoute::AdvancePoint()
 {
@@ -380,6 +380,7 @@ void CCargoScanRoute::SetScanEnabled(bool enabled)
     m_ScanEnabled = enabled;
 }
 
+// Clear the current scan and the target's mark. Keep the list of previously scanned ships.
 // Retail: 0x06f0ac10
 void CCargoScanRoute::Reset()
 {
@@ -474,6 +475,8 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, inTargetID);
 }
 
+// Replace the caller's directives with the pending scan orders. Acquire the caller's
+// references before releasing the scanner's copies.
 // Retail: 0x06f0dbd0
 int CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -510,10 +513,11 @@ bool CCargoScanRoute::FindScanTarget()
     CSystemInfo* system = m_Ship->GetSystem();
     unsigned int const systemID = system->GetSystemID();
     unsigned int count = 0;
-    unsigned int objects[16];
+    unsigned int const MAX_SCAN_SHIPS = 16;
+    unsigned int objects[MAX_SCAN_SHIPS];
     Vector const position = GetShipPosition(m_Ship);
-    pub::System::ScanObjects(systemID, objects, 0x10, position, s_CargoScanSearchRange, OBJ_SHIP_MASK,
-                             count);
+    pub::System::ScanObjects(systemID, objects, MAX_SCAN_SHIPS, position, s_CargoScanSearchRange,
+                             OBJ_SHIP_MASK, count);
 
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -602,7 +606,7 @@ void CCargoScanRoute::QueueScanEvent(int type, unsigned int lootTakerID, unsigne
 //        is dropped (none left -> Reset), then a taker outside the formation ->
 //        GCS_EVENT_SCAN_LOOT_TAKEN (reason 0..2) and hostility.
 //   SYSTEM_EXIT: the player's ship is the target -> Reset.
-//   COMBAT_STATE (type 0): the scanner's combat state in SCAN_CLOSING_IN..SCAN_WAIT_DEMAND
+//   COMBAT_STATE (CSN_ENGAGE): the scanner's combat state in SCAN_CLOSING_IN..SCAN_WAIT_DEMAND
 //        -> Reset.
 // Retail: 0x06f0cbc0
 int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
@@ -789,7 +793,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
         if (msg->ObjectID != m_Ship->SpaceObjID)
             break;
-        if (msg->Type != 0)
+        if (msg->Type != pub::AI::CContentCallback::CSN_ENGAGE)
             break;
         if (m_State >= SCAN_CLOSING_IN && m_State <= SCAN_WAIT_DEMAND)
             Reset();
@@ -813,7 +817,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
 //   SCAN_IN_RANGE  scan_announce -> GCS_EVENT_SCAN_ANNOUNCE, -> SCAN_WAIT_STAND_BY (the
 //      line's end, COMM_COMPLETE, gives SCAN_CLOSING_IN_AGAIN); else -> SCAN_CLOSING_IN_AGAIN.
 //   SCAN_SCANNING  scan (see there).
-///   SCAN_WAIT_ANSWER  m_AnswerTimer += dt; its integer part at s_CargoScanAnswerTime or more
+//   SCAN_WAIT_ANSWER  m_AnswerTimer += dt; its integer part at s_CargoScanAnswerTime or more
 //                     -> SCAN_HOSTILE.
 //   SCAN_JETTISONED  target still there -> GCS_EVENT_SCAN_JETTISONED, -> SCAN_TRACTORING.
 //   SCAN_TRACTORING / SCAN_COLLECTING  the loot timer runs out -> a TractorBeam / GotoShip
@@ -1220,6 +1224,7 @@ void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms
     }
 }
 
+// Move message registration with the ship and update both the patrol and scan routes.
 // Retail: 0x06f0ad60
 void CPatrolGuide::SetShip(CContentNpcShip* inShip)
 {
@@ -1232,6 +1237,7 @@ void CPatrolGuide::SetShip(CContentNpcShip* inShip)
         RegisterGuidedShip(m_Ship);
 }
 
+// Remember the requested setting while docked and apply it on launch.
 // Retail: 0x06f0aeb0
 void CPatrolGuide::OnScanStateChange(bool scanning)
 {

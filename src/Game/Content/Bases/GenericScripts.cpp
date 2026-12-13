@@ -175,7 +175,7 @@ void __cdecl LoadGenericScripts(char const* path)
 // Retail: 0x06f01c70
 void __cdecl UnloadGenericScripts()
 {
-    for (int index = 0; index < 0x108; ++index)
+    for (int index = 0; index < GENERIC_SCRIPT_SLOTS; ++index)
         g_GenericScripts[index].clear();
 }
 
@@ -359,7 +359,7 @@ namespace
         behavior->NameFmtStr.EndMadLib();
     }
 
-    // The scripts of a mission offer.
+    // Check eligibility before adding offer lines. Only single player rates the difficulty.
     // Retail: 0x06f00870
     void BuildMissionOfferScripts(BarCharacter const* character,
                                   CharacterBehaviorDescription* behavior, int posture,
@@ -655,7 +655,7 @@ namespace
                 AppendGenericScript(&behavior, GSEG_W01BB, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W03BB, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W04BP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < 0x19;
+                bool const chance = (unsigned int)RollPercent() < 25;
                 if (pub::SinglePlayer() && chance)
                 {
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -668,14 +668,14 @@ namespace
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
                     AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
                 }
-                if ((unsigned int)RollPercent() < 0x14)
+                if ((unsigned int)RollPercent() < 20)
                     AppendGenericScript(&behavior, GSEG_W02AF, character, posture, SCRIPT_ENTRY_PLAIN);
             }
             else if (!IsShopRole(character))
             {
                 AppendGenericScript(&behavior, GSEG_W01CG, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W04CP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < 0x19;
+                bool const chance = (unsigned int)RollPercent() < 25;
                 if (pub::SinglePlayer() && chance)
                 {
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -705,7 +705,7 @@ namespace
                 if (!BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
                     return CreateBarBehavior(character, &behavior);
             }
-            else if (offerKind != 0 && (unsigned int)RollPercent() < 0x14 &&
+            else if (offerKind != BAR_OFFER_NONE && (unsigned int)RollPercent() < 20 &&
                      !IsShopRole(character) && !IsBartenderRole(character))
             {
                 AppendGenericScript(&behavior, GSEG_A01AG, character, posture, SCRIPT_ENTRY_PLAIN);

@@ -31,6 +31,6 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
 // end, then a second target near its entry end or at the far end of another lane within
 // 20000; a path formation picks along the zone path (writing plan->PathPoint); otherwise near
 // the leader or anywhere in the system (the dockable object types). A GUIDE_TYPE_WANDER leader
-// gets one target twice.
+// can reuse one target when the other is missing.
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    CContentNpcShipParams* leader);
