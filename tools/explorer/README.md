@@ -6,8 +6,9 @@ Interactive static web explorer for the Freelancer C++ codebase: process/module 
 
 The compiled web UI shell is committed under `tools/explorer/ui/`, and the Python generator uses only the Python standard library plus Visual Studio's bundled `libclang.dll`.
 
-**One-click launcher (Windows):**
 Double-click `tools/explorer/open.bat`. If the code model has not been extracted yet, it runs extraction automatically, then starts a local HTTP server on `127.0.0.1` and opens your browser.
+
+**Docs** opens the repository documentation inside the Explorer. Search by title or file path, follow section links, or open a source reference at its line. Architecture articles open in **Guides** and the subject pages live in **Systems**. The generator copies Markdown from `docs/`, `docs/re/`, `docs/ini/`, the guide format page, referenced project files and images to `data/documents/`. Edit the originals in the repository. The launcher refreshes the copy when files change.
 
 **Or from a terminal at the repository root (`fl-decomp/`):**
 

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .atlas import build_and_validate_atlas, icon_names, write_atlas_shards
 from .clang_extract import extract_all_tus
+from .documents import write_documents
 from .guides import build_and_validate_guides
 from .model_builder import assemble_model, write_model_shards
 from .projects import parse_solution_projects
@@ -168,6 +169,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
         guides_bundle=guides_bundle,
         verbose=True,
     )
+    write_stats["documentBytes"] = write_documents(repo_root, out_dir)
     write_stats["atlasBytes"] = write_atlas_shards(out_dir, atlas_bundle)
 
     summary = {
@@ -300,6 +302,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
+
+    if args.extract_if_missing:
+        # Updated reference pages do not require another C++ extraction.
+        write_documents(repo_root, data_dir, only_if_changed=True)
 
     handler = functools.partial(_ExplorerRequestHandler, ui_dir=ui_dir, data_dir=data_dir)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)

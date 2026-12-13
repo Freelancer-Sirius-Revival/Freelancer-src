@@ -385,7 +385,7 @@ The multiplayer pump on the game's side only takes what DirectPlay has received;
 caption: RemoteServer's Update dispatches the messages DirectPlay has received since the last frame
 :::
 
-`Server.dll` asks in a handful of places which mode it runs in ([[SinglePlayer]]): in single player it loads the controllers of `[Initial SP DLLs]` and no saved world state, its star systems skip their own physics step, and its guns create no rounds; in multiplayer it runs the physics of every system with players and steps a system in parts of at most 0.2 s. The game builds its objects in space around the server's own objects in single player, because both live in the same `Common.dll` ([the ship updates guide](#/guide/netcode-ship-updates#single-player)). Which side decides what in multiplayer is the subject of [the authority guide](#/guide/netcode-authority).
+`Server.dll` asks in a handful of places which mode it runs in ([[SinglePlayer]]): in single player it loads the controllers of `[Initial SP DLLs]` and no saved world state, its star systems skip their own physics step, and its guns create no rounds; in multiplayer it runs the physics of every system with players and steps a system in parts of at most 0.2 s. The game builds its objects in space around the server's own objects in single player, because both live in the same `Common.dll` ([the ship updates guide](#/guide/netcode-ship-updates?section=single-player)). Which side decides what in multiplayer is the subject of [the authority guide](#/guide/netcode-authority).
 
 ## Common.dll, Server.dll and Content.dll responsibilities
 

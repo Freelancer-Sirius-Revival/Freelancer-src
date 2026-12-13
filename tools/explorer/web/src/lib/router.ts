@@ -16,6 +16,7 @@ export type Route =
   | { view: 'symbol'; symbolId: string }
   | { view: 'search'; query: string; tab?: string; ini?: string }
   | { view: 'guides' }
+  | { view: 'doc'; slug: string; section?: string }
   | { view: 'guide'; slug: string; section?: string }
   | { view: 'atlas' }
   | { view: 'subject'; slug: string }
@@ -97,6 +98,13 @@ export function parseHash(hash: string): Route {
   if (path === 'guides' || path === 'stories') {
     return { view: 'guides' };
   }
+  if (path === 'docs' || path.startsWith('doc/')) {
+    return {
+      view: 'doc',
+      slug: path === 'docs' ? 'docs/README.md' : decodeURIComponent(path.slice(4)),
+      section: params.get('section') || undefined,
+    };
+  }
   if (path.startsWith('guide/')) {
     const slug = decodeURIComponent(path.slice('guide/'.length));
     return {
@@ -169,6 +177,12 @@ export function routeToHash(route: Route): string {
     }
     case 'guides':
       return '#/guides';
+    case 'doc': {
+      const base = route.slug === 'docs/README.md'
+        ? '#/docs'
+        : '#/doc/' + route.slug.split('/').map(encodeURIComponent).join('/');
+      return route.section ? base + '?section=' + encodeURIComponent(route.section) : base;
+    }
     case 'guide':
       return route.section
         ? `#/guide/${encodeURIComponent(route.slug)}?section=${encodeURIComponent(route.section)}`
@@ -238,6 +252,10 @@ export function moduleHref(moduleName: string): string {
 
 export function subsystemHref(moduleName: string, path: string): string {
   return routeToHash({ view: 'subsystem', module: moduleName, path });
+}
+
+export function docHref(slug: string, section?: string): string {
+  return routeToHash({ view: 'doc', slug, section });
 }
 
 export function guideHref(slug: string, section?: string): string {

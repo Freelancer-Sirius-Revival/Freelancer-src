@@ -1,4 +1,5 @@
 import { marked, type Token, type Tokens } from 'marked';
+import { docHref, fileHref, guideHref } from './router';
 import type { GuideDetail } from './types';
 
 /** A heading of a guide's Markdown text with the anchor id it gets on the page. */
@@ -42,10 +43,13 @@ export function guideHeadings(guide: GuideDetail): GuideHeading[] {
       if (token.type !== 'heading') return;
       const heading = token as Tokens.Heading;
       const text = plainText(heading.text);
-      const base = slugify(text);
+      // Repository links use GitHub-style fragments. Keep existing Explorer guide bookmarks.
+      const base = guide.isDoc
+        ? text.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-') || 'section'
+        : slugify(text);
       const count = used.get(base) ?? 0;
       used.set(base, count + 1);
-      headings.push({ id: count === 0 ? base : `${base}-${count + 1}`, text, depth: heading.depth, block: index });
+      headings.push({ id: count === 0 ? base : `${base}-${guide.isDoc ? count : count + 1}`, text, depth: heading.depth, block: index });
     });
   });
   cache.set(guide, headings);
@@ -60,6 +64,27 @@ export function sectionOfBlock(guide: GuideDetail, blockIndex: number): GuideHea
     if (heading.depth === 2 || heading.depth === 3) section = heading;
   }
   return section;
+}
+
+// Markdown links are relative to the repository file, while the app uses hash routes.
+// Resolve the Markdown tokens only, leaving code samples and existing Explorer links alone.
+function repositoryHref(guide: GuideDetail, href: string): string {
+  if (!href || /^(?:#\/|\/|[a-z][\w+.-]*:|\.\/data\/)/i.test(href)) return href;
+  const target = new URL(href, new URL(guide.sourcePath, location.origin + '/'));
+  const path = decodeURIComponent(target.pathname.slice(1));
+  const section = decodeURIComponent(target.hash.slice(1)) || undefined;
+  if (path.startsWith('src/')) {
+    const lines = section?.match(/^L(\d+)(?:-L?(\d+))?$/);
+    return fileHref(path, lines ? Number(lines[1]) : undefined, lines?.[2] ? Number(lines[2]) : undefined);
+  }
+  if (path.startsWith('docs/media/')) return './data/documents/' + target.pathname.slice(1);
+  if (path === 'docs/re/') return docHref('docs/README.md', 'module-pages-re');
+  const article = path.match(/^docs\/architecture\/(.+)\.md$/);
+  if (article && article[1] !== 'README') return guideHref(article[1], section);
+  if (path.endsWith('.md') || path === 'LICENSE' || path === 'bin/decomp_extended.ini') {
+    return docHref(path, section);
+  }
+  return href;
 }
 
 /**
@@ -77,7 +102,13 @@ export function renderGuideMarkdown(
     .filter((h) => h.block === blockIndex)
     .map((h) => h.id);
   let next = 0;
-  const html = marked.parse(blk.content, { async: false }) as string;
+  const tokens = marked.lexer(blk.content);
+  marked.walkTokens(tokens, (token) => {
+    if (token.type === 'link' || token.type === 'image') {
+      token.href = repositoryHref(guide, token.href);
+    }
+  });
+  const html = marked.parser(tokens);
   return html.replace(/<h([1-6])>([\s\S]*?)<\/h\1>/g, (whole, level: string, inner: string) => {
     const id = ids[next++];
     if (!id) return whole;

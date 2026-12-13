@@ -149,15 +149,15 @@ After the loop the object is rejected (error logged) when the archetype is missi
 
 ### Object reputation pass (`LoadObjectVibesFromSystemINI`)
 
-Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:127](../../src/Game/Common/Reputation/SolarReps.cpp#L127), called from [Universe.cpp:813](../../src/Game/Common/Universe/Universe.cpp#L813)). A section stops being read as soon as name, nickname and group are all known.
+Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:105](../../src/Game/Common/Reputation/SolarReps.cpp#L105), called from [Universe.cpp:814](../../src/Game/Common/Universe/Universe.cpp#L814)). The original stops reading once it has the name, nickname and group. The decomp reads the whole section so later infocard and archetype entries still apply ([CO-027](../retail_bugs_fixed.md)).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L74](../../src/Game/Common/Reputation/SolarReps.cpp#L74) |
-| `ids_name` | int | 0 | Display-name string id. | [L78](../../src/Game/Common/Reputation/SolarReps.cpp#L78) |
-| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L82](../../src/Game/Common/Reputation/SolarReps.cpp#L82) |
-| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L86](../../src/Game/Common/Reputation/SolarReps.cpp#L86) |
-| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L104](../../src/Game/Common/Reputation/SolarReps.cpp#L104) |
+| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L65](../../src/Game/Common/Reputation/SolarReps.cpp#L65) |
+| `ids_name` | int | 0 | Display-name string id. | [L69](../../src/Game/Common/Reputation/SolarReps.cpp#L69) |
+| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L73](../../src/Game/Common/Reputation/SolarReps.cpp#L73) |
+| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L77](../../src/Game/Common/Reputation/SolarReps.cpp#L77) |
+| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L81](../../src/Game/Common/Reputation/SolarReps.cpp#L81) |
 
 ## Asteroid field files (`AsteroidField::Load`)
 

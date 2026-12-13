@@ -14,6 +14,7 @@ import type {
   SearchItem,
   SearchShard,
   SourceFile,
+  DocumentEntry,
   GuideDetail,
   GuideIndex,
   SymbolRecord,
@@ -180,6 +181,22 @@ export function loadIniIndex(): Promise<IniIndex> {
 
 export function loadGuidesIndex(): Promise<GuideIndex> {
   return fetchJson<GuideIndex>('guides/index.json');
+}
+
+export function loadDocumentIndex() {
+  return fetchJson<{ pages: DocumentEntry[] }>('documents/index.json');
+}
+
+export async function loadDocument(sourcePath: string): Promise<GuideDetail> {
+  const { pages } = await loadDocumentIndex();
+  if (!pages.some((p) => p.sourcePath === sourcePath)) throw new Error('Document not found (HTTP 404)');
+  const path = sourcePath.split('/').map(encodeURIComponent).join('/');
+  const { title, content } = await fetchJson<{ title: string; content: string }>(`documents/${path}.json`);
+  return {
+    isDoc: true, sourcePath, slug: sourcePath, title, summary: '', schemaVersion: 1,
+    audience: [], pipelineTest: false, dependsOn: [], symbols: [], linkedSymbols: [],
+    blocks: [{ type: 'markdown', content }],
+  };
 }
 
 export function loadGuideDetail(slug: string): Promise<GuideDetail> {

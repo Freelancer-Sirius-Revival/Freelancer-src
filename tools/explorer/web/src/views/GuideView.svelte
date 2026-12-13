@@ -4,25 +4,30 @@
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import MissionBranch from '../components/MissionBranch.svelte';
-  import { loadGuideDetail } from '../lib/data';
+  import { loadDocument, loadDocumentIndex, loadGuideDetail } from '../lib/data';
   import { guideHeadings, renderGuideMarkdown, sectionOfBlock } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
-  import { fileHref, guideHref, symbolHref } from '../lib/router';
+  import { docHref, fileHref, guideHref, symbolHref } from '../lib/router';
   import type { GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
     slug,
+    isDoc = false,
     section,
     theme,
   }: {
     slug: string;
+    isDoc?: boolean;
     section?: string;
     theme: Theme;
   } = $props();
 
+  let pageHref = $derived(isDoc ? docHref : guideHref);
+  let indexPage = $derived(isDoc && slug === 'docs/README.md');
+  let filter = $state('');
   let guide = $state<GuideDetail | null>(null);
   let excerptHtml = $state<Record<number, string[]>>({});
   let error = $state<string | null>(null);
@@ -69,7 +74,9 @@
     lightbox = null;
     let cancelled = false;
     contentsOpen = false;
-    loadGuideDetail(slug)
+    filter = '';
+    const request = isDoc ? loadDocument(slug) : loadGuideDetail(slug);
+    request
       .then((d) => { if (!cancelled) guide = d; })
       .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
     return () => { cancelled = true; };
@@ -215,7 +222,7 @@
     {#if sideToc}<div class="toc-title">On this page</div>{/if}
     {#each tocHeadings as h}
       <a
-        href={guideHref(slug, h.id)}
+        href={pageHref(slug, h.id)}
         class:sub={h.depth === 3}
         aria-current={activeHeading === h.id ? 'location' : undefined}
         onclick={() => selectHeading(h.id)}
@@ -227,21 +234,25 @@
 <div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <a href="#/guides">Guides</a>
+  {#if isDoc}
+    <a href="#/docs">Docs</a>
+  {:else}
+    <a href="#/guides">Guides</a>
+  {/if}
   <span class="sep">/</span>
   <span>{guide?.title ?? slug}</span>
 </div>
 
 {#if error && /HTTP 404/.test(error)}
   <div class="card card-body guide-missing">
-    <h2>Guide not found</h2>
-    <p class="muted">No guide is named <code class="mono">{slug}</code>; it may have been renamed.</p>
-    <a class="btn" href="#/guides">All guides</a>
+    <h2>{isDoc ? 'Document' : 'Guide'} not found</h2>
+    <p class="muted">Could not find <code class="mono">{slug}</code> in the Explorer data.</p>
+    <a class="btn" href={isDoc ? '#/docs' : '#/guides'}>{isDoc ? 'All docs' : 'All guides'}</a>
   </div>
 {:else if error}
   <div class="notice-banner">{error}</div>
 {:else if !guide}
-  <p class="muted">Loading guide…</p>
+  <p class="muted">Loading…</p>
 {:else}
   <div class="guide-layout" class:has-frame={hasFrameBlock} class:side-toc={sideToc}>
   {#if tocHeadings.length && !sideToc}
@@ -259,7 +270,25 @@
       {/if}
 
       <h1 class="guide-title">{guide.title}</h1>
-      <p class="guide-summary">{guide.summary}</p>
+      {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
+      {#if indexPage}
+        {#await loadDocumentIndex() then index}
+          <div class="doc-search">
+            <input class="input" type="search" bind:value={filter}
+              placeholder="Find a document by title or path" aria-label="Find a document by title or path" />
+            {#if filter.trim()}
+              {@const query = filter.trim().toLowerCase()}
+              <div class="doc-results">
+                {#each index.pages.filter(p => (p.title + ' ' + p.sourcePath).toLowerCase().includes(query)) as page}
+                  <a href={docHref(page.sourcePath)}>{page.title}<small class="mono muted">{page.sourcePath}</small></a>
+                {:else}
+                  <p class="muted">No matching documents.</p>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/await}
+      {/if}
 
       {#if visuals.length}
         <select class="input visual-jump" aria-label="Jump to a visual example"
@@ -267,7 +296,7 @@
             const id = event.currentTarget.value;
             event.currentTarget.selectedIndex = 0;
             if (!id) return;
-            window.location.hash = guideHref(slug, id);
+            window.location.hash = pageHref(slug, id);
             followSection(id);
           }}>
           <option value="">Visual examples ({visuals.length})</option>
@@ -291,8 +320,8 @@
           {#if blk.type === 'markdown'}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div class="md-prose" onclick={onProseClick}>
-              {@html renderGuideMarkdown(guide, idx, (id) => guideHref(slug, id))}
+            <div class="md-prose" class:reference={isDoc} onclick={onProseClick}>
+              {@html renderGuideMarkdown(guide, idx, (id) => pageHref(slug, id))}
             </div>
           {:else if blk.type === 'mermaid'}
             <div id="visual-{idx}"><MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} /></div>
@@ -549,8 +578,26 @@
   .visual-jump { max-width: 100%; margin-bottom: 1rem; }
   .guide-body > [id] { scroll-margin-top: var(--section-offset); }
   .guide-title {
+    overflow-wrap: anywhere;
     margin: 0 0 0.6rem;
     font-size: var(--fs-guide-h1);
+  }
+  .doc-search {
+    margin: 1rem 0;
+  }
+  .doc-search input { width: 100%; }
+  .doc-results {
+    max-height: 45vh;
+    overflow: auto;
+  }
+  .doc-results a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border-soft);
+    overflow-wrap: anywhere;
   }
   .guide-summary {
     margin: 0 0 1.25rem;
@@ -575,6 +622,13 @@
     max-width: 40em;
     color: var(--text);
     font-size: var(--fs-prose);
+  }
+  /* The INI and module references have wide tables. Keep prose at the guide measure. */
+  .md-prose.reference { max-width: none; }
+  .reference :global(:is(p, ul, ol, blockquote)) { max-width: 40em; }
+  .reference :global(td) {
+    min-width: 7em;
+    overflow-wrap: anywhere;
   }
   /* Heading levels differ by size and spacing first (more space above than below), weight
      second; h4 is in the accent colour, so it does not read as bold body text. */

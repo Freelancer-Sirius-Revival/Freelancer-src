@@ -112,6 +112,6 @@ These are the original's behaviours with a list server that does not answer as e
 
 - The parts the decomp does not rebuild, and the generic message: [deviations.md](../deviations.md#gundlldll-interfaces-and-message-types-the-game-never-reaches-are-not-rebuilt).
 - Where the original reads or writes out of bounds, frees twice, leaks or does not return for what a list server can send, and the decomp does not: entries EN-200 to EN-204 of [retail_bugs_fixed.md](../retail_bugs_fixed.md).
-- The checks on what a list server sends, with their effect on a stock list server: [network_hardening.md](../network_hardening.md#list-server-library-and-the-server-list).
+- The checks on what a list server sends, with their effect on a stock list server: [network_hardening.md](../network_hardening.md#list-server-library-and-server-list).
 - The sink of a closed connection and the host tables are freed; the original frees neither. `Disconnect` (`0x10002aa0`) clears the pointer to the sink without deleting it, and the end event deletes only the current sink (`0x10006f62`). The decomp's `Disconnect` queues a release event for the closed sink behind the events the close has queued for it, and deletes the sink when that event is handled; the destructor deletes the sinks of the release events still queued and frees the host tables (`+0x8c`, `+0x90`), which the original's destructor (`0x100016c0`) leaves. Nothing on the wire or in the events a reader receives changes.
 - The kept behaviours above: [retail_bugs_kept.md](../retail_bugs_kept.md).

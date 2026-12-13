@@ -153,6 +153,7 @@
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides
       </a>
+      <a href="#/docs" class:active={route.view === 'doc'}>Docs</a>
     </nav>
 
     <div class="right-group">
@@ -368,7 +369,7 @@
       right: 16px;
     }
   }
-  @media (max-width: 620px) {
+  @media (max-width: 680px) {
     :global(:root) {
       --nav-height: 97px;
     }
