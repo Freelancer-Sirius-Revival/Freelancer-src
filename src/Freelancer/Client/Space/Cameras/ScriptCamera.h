@@ -14,9 +14,8 @@
 //   Deactivate()  tear the script down again
 //   Update()      per-frame update
 //
-// The camera owns two heap objects, and both are DACOM components: their shared QueryInterface
-// answers the IID "1.11_IGeoTransformControl", which is how a Thorn script moves something. One drives the camera itself, the other drives the object the script calls
-// `main_object`. So a script animates two transforms and the camera reads them back.
+// The camera owns two IGeoTransformControl sinks. Thorn writes the camera transform and
+// reads the watched object's transform through `main_object` in the same reference frame.
 
 #include "GameCam.h"
 #include "Thorn/Thorn.h"
@@ -61,12 +60,12 @@ public:
 };
 
 // The transform sink for `main_object`. Unlike the camera's, this one is fully initialised by
-// the constructor (two identity transforms) and carries a watcher on the object it drives,
+// the constructor (two identity transforms) and carries a watcher on the object it tracks,
 // which is why the destructor has to unhook it.
 struct CScriptCamObjectTransform : CScriptCamSink
 {
 private:
-    BaseWatcher    m_Watched;             // BaseWatcher on the driven object
+    BaseWatcher    m_Watched;             // BaseWatcher on the tracked object
     Transform      m_ReferenceFrame;      // the frame Get* report in; identity
     Matrix         m_ObjectOrientation;   // the object's last orientation; identity
     Vector         m_ObjectPosition;      // the object's last position; zero
@@ -136,7 +135,7 @@ public:
 
 private:
     // The shared head of the setup and the deactivate: hand both entity handles back to the
-    // script engine, release it, and forget the name and the driven object.
+    // script engine, release it, and forget the name and the watched object.
     void TearDownScript();
 };
 

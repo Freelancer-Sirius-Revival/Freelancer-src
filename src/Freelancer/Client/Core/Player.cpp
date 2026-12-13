@@ -149,6 +149,7 @@ unsigned GetPlayerCollisionRevision()
     return s_CollisionListGeneration;
 }
 
+// Moving to another hardpoint also remounts the item on the base ship model.
 // Retail: 0x004c43d0
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped)
@@ -431,6 +432,7 @@ unsigned GetPlayerLocationID()
     return s_PlayerLocationID;
 }
 
+// Changing ships resets the collision groups without advancing the collision revision.
 // Retail: 0x004c3e20
 void SetPlayerShipArchetypeID(unsigned shipArchID)
 {
@@ -522,12 +524,10 @@ void SetPlayerHealthScale(float scale)
     s_PlayerHealthScale = scale;
 }
 
+// Character selection sets the balance silently. Later increases use a signed comparison.
 // Retail: 0x004c4cf0
 void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
 {
-    // Only the low byte of fromCharacterSelect is tested. Otherwise (IClient SETCASH)
-    // UI_SOUND_RECEIVE_MONEY plays only when the new amount is greater than the old one, a
-    // signed compare.
     if (fromCharacterSelect == 0
         && (int)credits > (int)s_PlayerCredits)
         PlayOrRewindUISoundSlot(UI_SOUND_RECEIVE_MONEY);
@@ -578,11 +578,11 @@ void SetPlayerStarSystemID(unsigned systemID)
     MarkPlayerSystemVisited(systemID);
 }
 
+// A nonempty base id also sets the current system and can trigger a visit notification.
 // Retail: 0x004c4910
 void SetPlayerBaseID(unsigned baseID)
 {
-    // The original takes the id through a pointer. Neither lookup is null-tested, as in the
-    // original.
+    // The original takes the id through a pointer and assumes the base exists.
     s_PlayerBaseID = baseID;
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
@@ -605,6 +605,7 @@ bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
     return true;
 }
 
+// If the entry already contains all requested bits, skip the write and notification.
 // Retail: 0x004c4e00
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
@@ -684,7 +685,7 @@ float const* GetPlayerLastOrientation()
 // Retail: 0x004c4a60
 void SetPlayerLastOrientation(float const* orientation)
 {
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < (int)_countof(s_PlayerLastOrientation); ++index)
         s_PlayerLastOrientation[index] = orientation[index];
 }
 
@@ -727,14 +728,14 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     // into the 24 wchars; the decomp cuts a longer name at 23 characters.
     wchar_t const* const name = charInfo->Name.c_str();
     size_t const nameLength = wcslen(name);
-    if (nameLength < 24)
+    if (nameLength < _countof(s_PlayerCharacterName))
     {
         wcscpy(s_PlayerCharacterName, name);
     }
     else
     {
-        wmemcpy(s_PlayerCharacterName, name, 23);
-        s_PlayerCharacterName[23] = L'\0';
+        wmemcpy(s_PlayerCharacterName, name, _countof(s_PlayerCharacterName) - 1);
+        s_PlayerCharacterName[_countof(s_PlayerCharacterName) - 1] = L'\0';
     }
 
     return true;

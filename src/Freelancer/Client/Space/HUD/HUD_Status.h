@@ -108,8 +108,8 @@ public:
     void RefreshWeaponRows();
 
     // The session-flag and mouse-flight latches, the special-mode captions,
-    // CHUDTargetBase::Update, then once a second the ship-state bytes, the repair / battery
-    // counts, the loot button and the rows.
+    // After CHUDTargetBase::Update, refresh the ship-state bytes, repair and battery
+    // counts, loot button and rows at the configured interval.
     void Update() override;
 
     // Show / hide and word the two special-mode captions for the

@@ -154,6 +154,7 @@ bool CWireStaticControl::HitTest(Vector const* ray)
     return CWin3D::HitTest(ray);
 }
 
+// Keep the requested position separate from the wire centre used for the tooltip.
 // Retail: 0x005a3950
 void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
@@ -239,6 +240,8 @@ void CWireStaticControl::Update()
     UpdateBlink();
 }
 
+// Queue the selected edges after drawing the children. A custom colour takes precedence over all
+// state colours.
 // Retail: 0x005a3420
 void CWireStaticControl::Draw()
 {
@@ -371,6 +374,7 @@ void CWireStaticControl::ShowToolTip()
     FeedWireToolTip(this, m_ToolTipAux);
 }
 
+// Apply highlight and blink changes locally. A colour override takes effect only when b is one.
 // Retail: 0x005a3b00
 intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -404,6 +408,7 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// A zero edge mask requests all four edges when creating a wire box.
 // Retail: 0x005a3360
 void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
                              unsigned char alwaysWhite, unsigned char newNoZEnable,
@@ -445,6 +450,7 @@ bool CWireButtonControl::HitTest(Vector const* ray)
     return CWinControl::HitTest(ray);
 }
 
+// While captured, notify the parent when the pointer crosses the button boundary.
 // Retail: 0x005a4080
 void CWireButtonControl::Update()
 {
@@ -478,7 +484,7 @@ void CWireButtonControl::Update()
 }
 
 // Retail: 0x005a42d0
-void CWireButtonControl::MouseEnter(Vector const* /*Ray*/)
+void CWireButtonControl::MouseEnter(Vector const* /*ray*/)
 {
     if (m_Parent != nullptr)
     {
@@ -491,7 +497,7 @@ void CWireButtonControl::MouseEnter(Vector const* /*Ray*/)
 }
 
 // Retail: 0x005a4330
-void CWireButtonControl::MouseLeave(Vector const* /*Ray*/)
+void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
@@ -499,6 +505,8 @@ void CWireButtonControl::MouseLeave(Vector const* /*Ray*/)
     m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
 }
 
+// Activate on release inside the button. An unhandled double click falls back to a parent click
+// notification.
 // Retail: 0x005a4380
 bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -642,6 +650,7 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 {
 }
 
+// Create a centred caption as a child window and leave hit testing to the wire button.
 // Retail: 0x005a4810
 void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
                                      Vector const* newHalfExtents, unsigned char alwaysWhite,
@@ -686,6 +695,8 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     m_TextWin->AppendContent(caption);
 }
 
+// Assign shared edges according to adjacent row states. A later row can change the preceding
+// row's bottom edge.
 // Retail: 0x005a4b50
 void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 {
@@ -733,8 +744,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                 cur->m_EdgeMask |= WIRE_EDGE_BOTTOM;
         }
 
-        // A coloured control below an uncoloured one takes over the shared edge: the previous
-        // one gets its bottom edge, this one loses its top edge.
+        // When only the lower row has a custom colour, the upper row draws their shared edge.
         if (prev != nullptr && (prev->m_EdgeMask & WIRE_EDGE_BOTTOM) == 0 &&
             (cur->m_EdgeMask & WIRE_EDGE_TOP) != 0 && prev->m_UseColour == 0 && cur->m_UseColour != 0)
         {

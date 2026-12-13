@@ -97,7 +97,7 @@ public:
     // directive through IBehaviorManager::SetCurrentDirective()) and tell the server
     // (IServer::SetManeuver()). Callers: OnEvent() (corkscrew evade, cancel), OnResult(),
     // ActivateManeuver() and NNGroupControl.cpp.
-    bool RequestManeuver(int behaviorID, bool flag);
+    bool RequestManeuver(int behaviorID, bool formationAccepted);
     // A maneuver button or its key.
     void ActivateManeuver(HUDManeuver* maneuver);
     // Mesh, colour, selection and position of the four buttons.

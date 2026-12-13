@@ -33,7 +33,7 @@ extern bool g_ButtonMontageLoaded;
 // "texture", "num_pages" and one key per tile).
 void LoadButtonMontage();
 
-// Loads on first use, then returns the first tile whose name _stricmp-equals name, or null.
+// Loads on first use, then returns the first tile with a case-insensitive name match, or null.
 ButtonMontageTile* FindButtonMontageTile(std::string name);
 
 // Empties the tile vector, then the ShapeDB. The loaded flag stays set. Called at client
@@ -50,7 +50,7 @@ enum MontageMirror
 };
 
 // False without a tile or without its shape. Otherwise takes frame 0 of the shape's texture,
-// replaces its UV rect by the tile's square inset by 1/256 and mirrored per mode (other values
+// replaces its UV rect by the tile's square inset by icon_texture_inset and mirrored per mode (other values
 // keep the frame's rect), selects the "buttons" material key and the batch node for the frame
 // (alpha blend), and enqueues one icon of size at position through the Win3D camera, rotated by
 // angle, in the colour of the RGBA bytes; returns true. Callers: the HUD targetable-object list

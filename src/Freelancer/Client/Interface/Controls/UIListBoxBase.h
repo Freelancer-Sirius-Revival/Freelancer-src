@@ -23,9 +23,9 @@ public:
     void MouseOver(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // Replace the text of an existing row.
+    // Replace the text of an existing row. The caller supplies a non-negative index.
     bool SetItemText(int index, wchar_t const* text);
-    // The data word of a row, 0 when out of range.
+    // Return zero for the no-selection index (-1) and indices past the last item.
     int GetItemData(int index);
     // Append a row; its index, or -1 when full.
     int AddItem(wchar_t const* text, int data);
@@ -38,8 +38,9 @@ public:
 
     IFont* Font;                            // "ListText"
     float TextScale;
-    int ItemData[0x100];                    // never initialised by the constructor
-    CFontStringChild* Items[0x100];          // created on demand
+    static int const ROW_CAPACITY = 0x100;
+    int ItemData[ROW_CAPACITY];             // never initialised by the constructor
+    CFontStringChild* Items[ROW_CAPACITY];   // created on demand
 
     int FirstVisible;
 

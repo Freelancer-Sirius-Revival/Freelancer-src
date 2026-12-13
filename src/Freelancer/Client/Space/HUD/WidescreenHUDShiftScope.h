@@ -54,7 +54,7 @@ public:
     WidescreenHUDShiftScope& operator=(WidescreenHUDShiftScope const&) = delete;
 
 private:
-    float previousShift;
-    bool draw;
-    bool changed;
+    float m_PreviousShift;
+    bool m_Draw;
+    bool m_Changed;
 };

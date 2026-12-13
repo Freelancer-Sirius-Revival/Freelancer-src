@@ -34,13 +34,13 @@ namespace
     const int DEFAULT_MAX_ANISOTROPY = 16;
 
     // The setter an engine DLL exports, null when the DLL is not loaded.
-    template <typename SETTER>
-    SETTER FindSetter(char const* module, char const* name)
+    template <typename SetterType>
+    SetterType FindSetter(char const* module, char const* name)
     {
         HMODULE const handle = GetModuleHandleA(module);
         if (handle == nullptr)
             return nullptr;
-        return reinterpret_cast<SETTER>(GetProcAddress(handle, name));
+        return reinterpret_cast<SetterType>(GetProcAddress(handle, name));
     }
 
     // The values; each starts at the one the engine DLL holds.

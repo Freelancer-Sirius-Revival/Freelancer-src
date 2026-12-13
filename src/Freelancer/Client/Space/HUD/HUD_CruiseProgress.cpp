@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 // Retail: 0x004d5bd0
-CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
+CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(0)
 {
@@ -77,8 +77,8 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIDsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, m_ChargingCaption, 0x30);
-    GetIDsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, m_CountdownCaption, 0x30);
+    GetIDsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, m_ChargingCaption, CAPTION_CAPACITY);
+    GetIDsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, m_CountdownCaption, CAPTION_CAPACITY);
 
     return CWin3D::Create(newParent, data);
 }
@@ -108,6 +108,8 @@ void CHUD_CruiseProgress::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Show disrupted cruise as seconds remaining, then switch to percent charged.
+// The first charging frame invalidates the cached text.
 // Retail: 0x004d5eb0
 void CHUD_CruiseProgress::Draw()
 {

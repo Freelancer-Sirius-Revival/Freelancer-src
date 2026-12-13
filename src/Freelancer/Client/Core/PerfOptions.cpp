@@ -50,7 +50,6 @@ namespace
     char const PERF_OPTIONS_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
 
     // Seven floats read back through GetPerfOptionSlot(index).
-    int const PERF_SLOT_COUNT = 7;
     float s_Slots[PERF_SLOT_COUNT] = {};
 
     bool s_SkipMachineWarnings = false;
@@ -169,6 +168,7 @@ namespace
     {
         s_GenericEffectPerf = (float)(1.0 - (double)value);
     }
+    // Update existing suns using the quality before rounding it to float.
     // Retail: 0x00510bf0
     void ApplySunEffect(float value)
     {
@@ -241,6 +241,7 @@ namespace
         s_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = 0.f;
     }
 
+    // Low video memory limits texture size independently of the 32-bit texture switch.
     // Retail: 0x005b4870
     void ApplyHighDetailTextures(float value)
     {
@@ -293,6 +294,7 @@ namespace
     bool s_LevelOfDetailLow = false;
     float s_LevelOfDetailScale = 0.f;
 
+    // Set the global scale before recalculating the detail levels of loaded archetypes.
     // Retail: 0x005b4560
     void ApplyLevelOfDetail(float value)
     {
@@ -322,8 +324,8 @@ namespace
     // The registry. The original builds it from static initializers into a heap std::list,
     // one registration call per option object. The decomp holds the same rows in a fixed table,
     // in the original's list order -- the static-initializer order of the registrars. That
-    // order drives ApplyChangedPerfOptions and SavePerfOptions. The [PerfCount] check compares
-    // against the full original count of 36.
+    // order drives ApplyChangedPerfOptions and SavePerfOptions. The saved count is 36.
+    // LoadPerfOptions compares the declared count with the known entries it reads.
     // ------------------------------------------------------------------
     PerfOption s_Options[] = {
         { "mouse_speed",              IDS_MOUSE_SENSITIVITY,      0, 0.f, -1.f, ApplyMouseSpeedOption },
@@ -415,7 +417,7 @@ namespace
         // Without s_DefaultsByCpuSpeed the CPU is not measured (the test takes 0.1 to 3 s).
         float cpuScore;
         int const machineSpeed = s_DefaultsByCpuSpeed ? Timing::GetMachineSpeed() : 0;
-        if (!s_DefaultsByCpuSpeed || machineSpeed > 0x3e8) // > 1000
+        if (!s_DefaultsByCpuSpeed || machineSpeed > 1000)
         {
             cpuScore = 1.f;
         }
@@ -427,9 +429,9 @@ namespace
             else
                 cpuScore = 0.75f;
 
-            if (machineSpeed < 0x320) // < 800
+            if (machineSpeed < 800)
             {
-                if (machineSpeed < 0x2bc) // < 700
+                if (machineSpeed < 700)
                     cpuScore = 0.25f;
                 else
                     cpuScore = 0.6f;
@@ -473,6 +475,7 @@ float GetPerfOptionSlot(int index)
     return s_Slots[index];
 }
 
+// Record each change before invoking its callback, in registration order.
 // Retail: 0x005b40f0
 void ApplyChangedPerfOptions()
 {
@@ -506,6 +509,7 @@ int GetMaxSubmittedSounds()
 float GetPerfSpaceDustDetail() { return s_SpaceDustDetail; }
 float GetPerfGenericEffectPerf() { return s_GenericEffectPerf; }
 
+// Apply callbacks only after validation. A failed check leaves values already read in place.
 // Retail: 0x005b38d0
 bool LoadPerfOptions(char const* fileName, RenderMode* display)
 {
@@ -613,6 +617,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
     return ok;
 }
 
+// Report the full registry count but write only options applied at least once.
 // Retail: 0x005b3ec0
 void SavePerfOptions(char const* fileName)
 {

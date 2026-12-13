@@ -1,8 +1,8 @@
 // The client state machine: the state ids, the function that enters a state, and the access to
 // the state objects.
 //
-// The state objects are IEnvironment classes (IEnvironment.h). The callers store the
-// answer of a state's Update in g_ClientGlobals.CurrentState.
+// Update returns a state id. TickClientFrame stores the environment returned by
+// EnterClientState in g_ClientGlobals.CurrentState.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 

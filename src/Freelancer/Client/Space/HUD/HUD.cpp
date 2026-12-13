@@ -412,6 +412,7 @@ bool HUDElementListHandleCommand(SpaceCommand* command)
     return false;
 }
 
+// All elements finish Shutdown while the entire list is still alive.
 // Retail: 0x004c77a0
 void HUDElementListShutdown()
 {
@@ -461,6 +462,8 @@ HUDStaticBlend GetHUDStaticBlend()
     return s_HUDStaticBlend;
 }
 
+// Build the active list in file order. A failed Init discards the element without
+// trying another factory for that section.
 // Retail: 0x004c73d0
 void LoadHUDElementsFromINI()
 {
@@ -538,6 +541,7 @@ void LoadHUDElementsFromINI()
     ResetMouseFlightState();
 }
 
+// Measure radians from positive Y, turning towards negative X. The zero vector gives zero.
 // Retail: 0x0053eb10
 float HUDVectorAngle(float x, float y)
 {
@@ -609,6 +613,7 @@ bool CHUD_Steer::Slot1()
     return m_Byte38 != 0;
 }
 
+// Once the cursor leaves the dead zone, space the arrows in units of steering range.
 // Retail: 0x004c8680
 void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 {

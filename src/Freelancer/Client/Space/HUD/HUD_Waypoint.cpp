@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, class HUD_Waypoint.
 
 #include "HUD_Waypoint.h"
+#include "Resources/StringIDs.h"
 #include "Common/Solar.h"
 
 #include "NeuroNet/Missions/BestPath.h"
@@ -119,7 +120,7 @@ CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 }
 
 // Retail: 0x004f3af0
-CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
+CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
     : m_SpawnCounter(0)
     , m_SpinAngle(0.0f)
     , m_User(0)
@@ -185,8 +186,10 @@ void CHUD_Waypoint::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Check arrival against the targeted waypoint or, with no active target, the first
+// nearby player waypoint in this system. Spin any surviving waypoint object.
 // Retail: 0x004f3de0
-void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
+void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 {
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -279,14 +282,14 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
                 if (m_User != 0)
                 {
-                    // Index + 1 removals of entry Index, i.e. this entry and every one before it.
+                    // Remove at the same index each time. Later entries shift into that slot.
                     if (m_Index >= 0)
                     {
                         for (int left = m_Index + 1; left != 0; --left)
                             RemovePlayerWaypoint(m_Index);
                     }
                     ReleaseWaypointObject(m_Waypoint);
-                    // The entry now at Index becomes the waypoint.
+                    // The entry now at m_Index becomes the waypoint.
                     PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
                     if (next != nullptr)
                         SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
@@ -344,6 +347,8 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     object->SetOrientation(rotation);
 }
 
+// Reuse a matching waypoint or replace it with a client solar. A newly placed marker
+// within 100 metres starts with its arrival already recorded.
 // Retail: 0x004f42e0
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
@@ -412,10 +417,10 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     Reputation::Vibe::Alloc(repGroup);
     Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
 
-    // The name is mad-lib ids 0x442 with no values, the second name empty; no infocard.
+    // The name is mad-lib ids IDS_WAYPOINT with no values, the second name empty; no infocard.
     FmtStr name;
     FmtStr name2;
-    name.BeginMadLib(0x442);
+    name.BeginMadLib(IDS_WAYPOINT);
     name.EndMadLib();
     Reputation::Vibe::SetName(repGroup, name, name2, nullptr);
     Reputation::Vibe::SetInfocard(repGroup, 0);
@@ -462,6 +467,7 @@ bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
     return true;
 }
 
+// Test the active waypoint against a two-metre tolerance on each axis separately.
 // Retail: 0x004f4b90
 bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
@@ -499,6 +505,7 @@ bool CHUD_Waypoint::IsActive() const
     return m_Active != 0;
 }
 
+// Clear the player's target only while the HUD still has an active waypoint object.
 // Retail: 0x004f4cd0
 void CHUD_Waypoint::OnPlayerWaypointsCleared()
 {
@@ -530,6 +537,8 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
     return s_HUDWaypoint->GetWaypointObject();
 }
 
+// Initialise the equipped-object portion of the waypoint's creation parameters.
+// A zero accessory count leaves the accessory IDs unused.
 // Retail: 0x004f4930
 void CEqObj::CreateParms::SetDefaults()
 {
@@ -555,6 +564,7 @@ void CEqObj::CreateParms::SetDefaults()
     // SpaceCostume's accessory ids are not written.
 }
 
+// Target the route object directly when available, otherwise create a marker at its position.
 // Retail: 0x004cef30
 void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
@@ -578,6 +588,7 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
         s_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
+// Object waypoints target the object directly. Position markers keep the waypoint's AutoID.
 // Retail: 0x004ceeb0
 void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {

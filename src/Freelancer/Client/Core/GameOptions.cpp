@@ -147,6 +147,7 @@ namespace
     unsigned s_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 } // namespace
 
+// Send the complete interface state to the server even when the masked bits already match.
 // Retail: 0x004c8120
 void SetGameSessionFlags(unsigned mask, bool set)
 {

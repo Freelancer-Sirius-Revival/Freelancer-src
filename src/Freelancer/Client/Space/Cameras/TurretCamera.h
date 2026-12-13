@@ -29,7 +29,7 @@ private:
     float m_Yaw;              // zeroed by the ctor; the current yaw ComputeView() turns by
     float m_TargetYaw;              // zeroed; the yaw it eases towards (wrapped by 2*pi)
     float m_Pitch;              // zeroed; the current pitch
-    float m_TargetPitch;              // zeroed; the pitch it eases towards (+/- pi/3)
+    float m_TargetPitch;              // zeroed; target pitch in radians (default limits +/- pi/3)
     float m_YawKeyRate;              // zeroed; the yaw key rate (look left / right)
     float m_PitchKeyRate;              // zeroed; the pitch key rate (look up / down)
     float m_KeyRotateRate;              // 0.75f, no ini key reaches it

@@ -254,7 +254,7 @@ void CommMessage::CopyFrom(CommMessage const* from)
     SenderCostume.CopyFrom(&from->SenderCostume);
     VoiceID = from->VoiceID;
     CaptionIDs = from->CaptionIDs;
-    for (int index = 0; index < 16; ++index)
+    for (int index = 0; index < CommMessage::TEXT_CAPACITY; ++index)
     {
         TextIDs[index] = from->TextIDs[index];
     }
@@ -292,6 +292,7 @@ bool CommInbox::Pop(CommMessage* out)
     return true;
 }
 
+// Queue incoming and outgoing player calls separately from overheard chatter.
 // Retail: 0x0053bfb0
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
@@ -341,7 +342,7 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
     slot->SenderCostume.CopyFrom(&record.SenderCostume);
     slot->VoiceID = record.VoiceID;
     slot->CaptionIDs = record.CaptionIDs;
-    for (int index = 0; index < 16; ++index)
+    for (int index = 0; index < CommMessage::TEXT_CAPACITY; ++index)
     {
         slot->TextIDs[index] = record.TextIDs[index];
     }
@@ -457,6 +458,8 @@ void CommVoice::StopVoice()
     ResetState();
 }
 
+// Start the lines in permutation order. The last line actually queued supplies the
+// message ID for CommComplete.
 // Retail: 0x004cae10
 void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
                       unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID)
@@ -613,6 +616,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     }
 }
 
+// A failed start still returns true. TickVoice runs a timer in place of the sound.
 // Retail: 0x004cbfc0
 bool CommVoice::PlayLine(CommLine* line)
 {
@@ -633,6 +637,7 @@ bool CommVoice::PlayLine(CommLine* line)
     return true;
 }
 
+// Pan in listener space. Both signs of Y give the same pan.
 // Retail: 0x004cc060
 float CommVoice::Pan(float x, float y, float z)
 {
@@ -755,6 +760,7 @@ bool CommWindow::ReadINI(INIReader& reader)
     return false;
 }
 
+// Position the four corners and project the diagonal into the static overlay's pixel rectangle.
 // Retail: 0x004ccde0
 void CommWindow::Layout(ICamera* cam)
 {
@@ -899,6 +905,7 @@ CommChannel::~CommChannel()
     m_CompleteMsgID = 0;
 }
 
+// Discard the call and its caption while retaining the window state and cached body resource.
 // Retail: 0x004cabd0
 void CommChannel::Reset()
 {
@@ -941,6 +948,8 @@ void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
     m_Linger = msg->Linger;
 }
 
+// Open the speaker window and build its caption. With animated portraits enabled,
+// run the voice scripts once to settle the pose and restart them for display.
 // Retail: 0x004cb250
 void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                               Costume speakerCostume, unsigned inNameIDs,
@@ -1193,6 +1202,8 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     }
 }
 
+// Return true once the channel is idle, including any linger time. Report completion
+// only on the transition from busy to idle.
 // Retail: 0x004cbc40
 bool CommChannel::TickVoice(float dt)
 {
@@ -1302,6 +1313,7 @@ void CommChannel::CloseWindow()
     }
 }
 
+// Apply the window request and update the portrait viewport even on the closing frame.
 // Retail: 0x004cc140
 void CommChannel::WindowTick(float dt, CGameCamera* cam)
 {
@@ -1461,6 +1473,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, void* back
     CEngineLight::ClearRegisteredList();
 }
 
+// Overlay noise in screen pixels. Both texture offsets come from the same random value.
 // Retail: 0x004cc9a0
 void CommDrawStatic(int const* rect)
 {
@@ -1642,6 +1655,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_LowEndCommButton->HideAndDeactivate();
 }
 
+// The receiver clears the shared character cache before its channels are destroyed.
 // Retail: 0x004ce8f0
 CHUD_Receiver::~CHUD_Receiver()
 {
@@ -1678,6 +1692,7 @@ void CHUD_Receiver::UpdateInactive()
     Update();
 }
 
+// Advance both channels before applying the new ducking level to background chatter.
 // Retail: 0x004cd9d0
 void CHUD_Receiver::Update()
 {
@@ -1723,6 +1738,7 @@ void CHUD_Receiver::Update()
     m_PlayerChannel.WindowTick(dt, &m_Camera);
 }
 
+// Restore the Win3D viewport and camera after the portrait so children draw in HUD space.
 // Retail: 0x004cd8a0
 void CHUD_Receiver::Draw()
 {
@@ -1791,6 +1807,7 @@ int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
     return best;
 }
 
+// Report the queued result as stored. Dispatch can leave it at SUCCESS.
 // Retail: 0x004cdfc0
 void CHUD_Receiver::CommCancelled(CommMessage const* msg)
 {
@@ -1800,6 +1817,8 @@ void CHUD_Receiver::CommCancelled(CommMessage const* msg)
     }
 }
 
+// Consider only the head message. Cancelling a lower-priority call leaves the slot
+// busy for the rest of this tick.
 // Retail: 0x004ce4c0
 void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
 {
@@ -1858,6 +1877,8 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     }
 }
 
+// Apply distance attenuation from the sender's surface and choose between positional
+// chatter, an incoming portrait and a voice-only call.
 // Retail: 0x004ce000
 void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 {

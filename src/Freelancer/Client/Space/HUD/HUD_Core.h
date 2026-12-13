@@ -65,7 +65,7 @@ private:
     CNNTextControl* m_ThrustText; // "ThrustText"
     int m_LastVelocity;          // ctor -999
     int m_LastThrust;            // ctor -1
-    CWinControl* m_Background2;   // "Background2"
+    CWinControl* m_NumberBoxes;   // "Background2"
 
 private:
     CHUD_Core(CHUD_Core const&) = delete;

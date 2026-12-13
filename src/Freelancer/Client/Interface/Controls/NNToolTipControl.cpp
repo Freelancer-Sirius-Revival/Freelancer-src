@@ -81,11 +81,11 @@ namespace
 } // namespace
 
 CNNToolTipControl::CNNToolTipControl()
-    : m_Built(0)
-    , m_HasText(0)
+    : m_WasVisible(0)
+    , m_SuppressSameHover(0)
     , m_FedThisFrame(0)
-    , m_DelayRemain(0.0f)
-    , m_DelayAccum(0.0f)
+    , m_GraceSeconds(0.0f)
+    , m_CursorStillSeconds(0.0f)
     , m_DelayThreshold(0.25f)
     , m_OffsetX(4.0f)
     , m_OffsetY(-42.0f)
@@ -109,10 +109,10 @@ void CNNToolTipControl::InitToolTipDefaults()
 {
     // The WIN3D_VISIBLE clear after it belongs to the factory's Create.
     DrawLayer = 10;
-    m_DelayRemain = 0.0f;
-    m_DelayAccum = 0.0f;
-    m_Built = 0;
-    m_HasText = 0;
+    m_GraceSeconds = 0.0f;
+    m_CursorStillSeconds = 0.0f;
+    m_WasVisible = 0;
+    m_SuppressSameHover = 0;
     m_FedThisFrame = 0;
     m_DelayThreshold = 0.25f;
     m_OffsetX = 4.0f;
@@ -148,6 +148,7 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Place the caption at the cursor or the live control bounds, adjusting for the viewport edges.
 // Retail: 0x004bda70
 void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 {
@@ -190,7 +191,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
         (float)((double)topLeft.x * (-1.0 / (double)topLeft.z));
     double const boundScale = -1.0 / (double)bottomRight.z;
     float const boundRight = (float)((double)bottomRight.x * boundScale);
-    float const boundVert = (float)((double)bottomRight.y * boundScale);
+    float const boundBottom = (float)((double)bottomRight.y * boundScale);
 
     // A live hover anchors at its world box's corner instead. The reciprocal rounded to a float
     // scales Y and Z; X uses the unrounded one.
@@ -220,13 +221,15 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
         posX = (float)((double)boundLeft + 0.004f);
 
     double const vertBias = (double)m_OffsetY * m_TextScale;
-    if (posY + vertBias < boundVert)
+    if (posY + vertBias < boundBottom)
         posY = (float)(posY - vertBias * 1.5f);
 
     Vector const newPosition = {posX, posY, posZ};
     SetPosition(&newPosition);
 }
 
+// Flush pending draws before the overlay. The bounds retain the previous dimensions while the
+// background uses the new extent.
 // Retail: 0x004bdfe0
 void CNNToolTipControl::Draw()
 {
@@ -317,6 +320,7 @@ void CNNToolTipControl::Draw()
     Win3DSetDepthWrite(1);
 }
 
+// Resolve the caption and append any active key binding before measuring the text.
 // Retail: 0x004bd880
 void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 {
@@ -355,10 +359,10 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         wcscpy(resolved, info->CaptionW);
     }
 
-    // A caption of exactly " " hides the tip.
+    // A single space clears visibility here. UpdateFromHover still calls ShowAndActivate.
     if (_wcsicmp(resolved, L" ") == 0)
     {
-        m_HasText = 0;
+        m_SuppressSameHover = 0;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -382,6 +386,8 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     RepositionAfterCaption(info);
 }
 
+// Feed rollovers even when tooltips are disabled. Suppress a clicked hover until its key or
+// anchor changes.
 // Retail: 0x004bdea0
 void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 {
@@ -389,7 +395,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     m_FedThisFrame = 1;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_HasText = 0;
+        m_SuppressSameHover = 0;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -402,7 +408,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     if ((double)opt->Applied < 0.999)
         return;
 
-    if (m_HasText != 0)
+    if (m_SuppressSameHover != 0)
     {
         bool const sameIDs = (m_Hover.IDs == info->IDs);
         bool const sameLive = (m_Hover.Live == info->Live);
@@ -415,9 +421,9 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
             Flags &= ~WIN3D_VISIBLE;
             return;
         }
-        m_HasText = 0;
-        m_DelayRemain = 0.0f;
-        m_DelayAccum = 0.0f;
+        m_SuppressSameHover = 0;
+        m_GraceSeconds = 0.0f;
+        m_CursorStillSeconds = 0.0f;
     }
 
     bool const needRebuild =
@@ -425,29 +431,31 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
         || (m_Hover.Live != 0
             && (m_Hover.WorldPos[0] != info->WorldPos[0]
                 || m_Hover.WorldPos[1] != info->WorldPos[1]))
-        || (m_Built == 0);
+        || (m_WasVisible == 0);
     if (needRebuild)
     {
-        if (m_DelayRemain <= 0.0f && m_DelayAccum < m_DelayThreshold)
+        if (m_GraceSeconds <= 0.0f && m_CursorStillSeconds < m_DelayThreshold)
             return;
         ApplyHover(info);
     }
     ShowAndActivate();
 }
 
+// Save visibility for the next hover and clear it for this frame. Recent visibility bypasses the
+// cursor delay.
 // Retail: 0x004bdda0
 void CNNToolTipControl::TickToolTip(double deltaSeconds)
 {
     if (m_FedThisFrame == 0)
     {
         Flags &= ~WIN3D_VISIBLE;
-        m_HasText = 0;
+        m_SuppressSameHover = 0;
     }
     m_FedThisFrame = 0;
 
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_HasText = 0;
+        m_SuppressSameHover = 0;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -456,19 +464,19 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     if ((flagsByte & WIN3D_VISIBLE) == 0)
     {
         Flags = (unsigned char)(flagsByte & ~WIN3D_ACTIVE);
-        if (m_DelayRemain > 0.0f)
+        if (m_GraceSeconds > 0.0f)
         {
-            m_DelayRemain = (float)(m_DelayRemain - deltaSeconds);
-            if (m_DelayRemain < 0.0f)
-                m_DelayRemain = 0.0f;
+            m_GraceSeconds = (float)(m_GraceSeconds - deltaSeconds);
+            if (m_GraceSeconds < 0.0f)
+                m_GraceSeconds = 0.0f;
         }
     }
     else
     {
-        m_DelayRemain = m_DelayThreshold;
+        m_GraceSeconds = m_DelayThreshold;
     }
 
-    m_Built = (unsigned char)HasFlag(WIN3D_VISIBLE);
+    m_WasVisible = (unsigned char)HasFlag(WIN3D_VISIBLE);
     Flags &= ~WIN3D_VISIBLE;
 
     int cursorX = 0;
@@ -476,25 +484,25 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     if (s_TipCursorX == cursorX && s_TipCursorY == cursorY)
-        m_DelayAccum += deltaSeconds;
+        m_CursorStillSeconds += deltaSeconds;
     else
     {
         s_TipCursorX = cursorX;
         s_TipCursorY = cursorY;
-        m_DelayAccum = 0.0f;
+        m_CursorStillSeconds = 0.0f;
     }
 
-    // With a mouse button down the m_HasText latch goes up, so UpdateFromHover keeps the tip
+    // A mouse press tells UpdateFromHover to keep the tip
     // hidden for the hover it was clicked on.
     if ((GetClientMouseButtons() & 3) != 0)
-        m_HasText = 1;
+        m_SuppressSameHover = 1;
 }
 
 // NNToolTipHideGlobal's body; the original has no function of its own for it.
 void CNNToolTipControl::HideNow()
 {
     Flags &= ~WIN3D_VISIBLE;
-    m_HasText = 0;
+    m_SuppressSameHover = 0;
 }
 
 // Retail: 0x004be370
@@ -529,6 +537,7 @@ bool NNToolTipReadHover(ToolTipHoverInfo* out)
     return true;
 }
 
+// Clear the hover key and caption while keeping the allocated buffer and cached geometry.
 // Retail: 0x004963a0
 void ToolTipHoverInfo::Reset()
 {

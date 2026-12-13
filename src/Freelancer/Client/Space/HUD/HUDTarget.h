@@ -154,7 +154,8 @@ private:
     Vector m_SweepTo;
     float m_SweepTime;
     unsigned char m_SweepRestart;
-    Vector m_SweepTrail[10];
+    enum { SWEEP_TRAIL_CAPACITY = 10 };
+    Vector m_SweepTrail[SWEEP_TRAIL_CAPACITY];
     int m_SweepTrailCount;
     CWinControl* m_MinimizedFrame;            // "TargetMinimizedFrame"
     CWinControl* m_ContactListButton;         // "SwitchToContactList"

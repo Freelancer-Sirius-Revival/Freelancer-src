@@ -39,12 +39,10 @@ float NNUIPulsePhaseNorm();
 // The pulse direction flag.
 unsigned char NNUIPulseDirection();
 
-// The HUD chrome colour, RGBA bytes 87,C3,E0,C0. Only its static initializer writes it; about
-// 20 sites read it (the tooltip line loop, the window control's Draw, which scales each byte
-// by 1/255 into the mesh holder's tint, HUD panels).
+// HUD chrome defaults to RGBA bytes 87,C3,E0,C0. The hud_colour setting overrides it.
 extern unsigned char g_HUDChromeColorRGBA[4];
 
-// NeuroNet UI palette: one 4-byte colour each, written only by its static initializer. Memory
+// NeuroNet palette defaults. The Interface settings can change cyan, amber and grey. Memory
 // bytes are R,G,B,A, so the little-endian value is 0xAABBGGRR, which is how most readers load
 // them. The original seeds two more slots that nothing reads; they are not declared.
 extern unsigned long g_NNPaletteCyan;      // 87,C3,E0,FF  idle

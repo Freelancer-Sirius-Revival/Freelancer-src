@@ -92,14 +92,14 @@ namespace
         return MathEngineCached(s_ShipViewMath);
     }
 
-    // 0x3c rows {HPAttachmentType, caption IDS}; never written.
+    // The table order also determines the order of the hardpoint list.
     struct HPTypeCaption
     {
         int HPType;
         int IDs;
     };
 
-    HPTypeCaption const SHIP_VIEW_HP_TYPE_CAPTIONS[0x3c] = {
+    HPTypeCaption const SHIP_VIEW_HP_TYPE_CAPTIONS[] = {
         {HP_TYPE_GUN_SPECIAL1, 1525}, {HP_TYPE_GUN_SPECIAL2, 1526}, {HP_TYPE_GUN_SPECIAL3, 1527},
         {HP_TYPE_GUN_SPECIAL4, 1528}, {HP_TYPE_GUN_SPECIAL5, 1529}, {HP_TYPE_GUN_SPECIAL6, 1530},
         {HP_TYPE_GUN_SPECIAL7, 1531}, {HP_TYPE_GUN_SPECIAL8, 1532}, {HP_TYPE_GUN_SPECIAL9, 1533},
@@ -120,6 +120,8 @@ namespace
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL4, 1724}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL5, 1725}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL6, 1726},
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL7, 1727}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL8, 1728}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL9, 1729},
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL10, 1730}, {HP_TYPE_FREIGHTER_SHIELD_GENERATOR, 1519}, {HP_TYPE_THRUSTER, 1520}};
+
+    int const HP_CAPTION_COUNT = (int)(sizeof(SHIP_VIEW_HP_TYPE_CAPTIONS) / sizeof(HPTypeCaption));
 
     // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: 2 for
     // HP_TYPE_CARGO_POD and anything outside HP_TYPE_GUN..HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
@@ -171,6 +173,8 @@ namespace
     }
 } // namespace
 
+// Group gun, turret and torpedo mounts under HP_TYPE_GUN for the preview. Keep the archetype for
+// mount compatibility checks.
 // Retail: 0x005835f0
 int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield)
@@ -186,7 +190,7 @@ int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype con
     if (hpType == HP_TYPE_GUN || hpType == HP_TYPE_TURRET || hpType == HP_TYPE_TORPEDO)
     {
         *outWeapon = equip;
-        return 4;
+        return HP_TYPE_GUN;
     }
     if (hpType == HP_TYPE_SHIELD_GENERATOR || hpType == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
         hpType == HP_TYPE_ELITE_SHIELD_GENERATOR || hpType == HP_TYPE_FREIGHTER_SHIELD_GENERATOR)
@@ -204,6 +208,8 @@ int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchety
     return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
 }
 
+// Assign a display class to each hardpoint type. Variants of a turret or shield family share one
+// class.
 // Retail: 0x00585b10
 int ShipViewHPTypeClass(int hpType)
 {
@@ -277,13 +283,13 @@ int ShipViewHPTypeClass(int hpType)
 // Retail: 0x00584710
 int ShipViewHPTypeTableCount()
 {
-    return 0x3c;
+    return HP_CAPTION_COUNT;
 }
 
 // Retail: 0x00584720
 int ShipViewHPTypeTableType(int index)
 {
-    if (index < 0 || index >= 0x3c)
+    if (index < 0 || index >= HP_CAPTION_COUNT)
         return 0;
     return SHIP_VIEW_HP_TYPE_CAPTIONS[index].HPType;
 }
@@ -309,7 +315,7 @@ CShipViewControl::CShipViewControl()
     m_RectColor[1] = 0;
     m_RectColor[0] = 0;
     m_Visuals = nullptr;
-    m_Distance = 0.0f;
+    m_FramingRadius = 0.0f;
     m_FramedReach = 0.0f;
     m_ZoomOffset = 0.0f;
     m_Mode = 2;
@@ -360,6 +366,7 @@ CShipViewControl::CShipViewControl()
     }
 }
 
+// Release the markers and lights before the attached equipment and hull.
 // Retail: 0x00583c30
 CShipViewControl::~CShipViewControl()
 {
@@ -381,6 +388,7 @@ CShipViewControl::~CShipViewControl()
     m_ShipHolder.ReleaseWithAnim();
 }
 
+// Forget the selection and framed instance without releasing the loaded mesh.
 // Retail: 0x00583b90
 void CShipViewControl::Reset()
 {
@@ -394,6 +402,7 @@ void CShipViewControl::Reset()
     m_DragYpr = {0.0f, 0.0f, 0.0f};
 }
 
+// Read preview angles in degrees and convert normalized INI colours to bytes.
 // Retail: 0x00583e30
 bool CShipViewControl::Create(CWin3D* newParent, void* data)
 {
@@ -467,30 +476,31 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         if (ini->IsValue("rect_color"))
         {
             // Components 2, 1, 0, 3 read in that order.
-            double const v2 = ini->GetValueFloat(2);
-            double const v1 = ini->GetValueFloat(1);
-            double const v0 = ini->GetValueFloat(0);
-            unsigned char const b3 = ColorByte(ini->GetValueFloat(3));
-            m_RectColor[0] = ColorByte(v0);
-            m_RectColor[1] = ColorByte(v1);
-            m_RectColor[2] = ColorByte(v2);
-            m_RectColor[3] = b3;
+            double const blue = ini->GetValueFloat(2);
+            double const green = ini->GetValueFloat(1);
+            double const red = ini->GetValueFloat(0);
+            unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
+            m_RectColor[0] = ColorByte(red);
+            m_RectColor[1] = ColorByte(green);
+            m_RectColor[2] = ColorByte(blue);
+            m_RectColor[3] = alpha;
         }
         if (!ini->IsValue("wire_color"))
             continue;
 
-        double const v2 = ini->GetValueFloat(2);
-        double const v1 = ini->GetValueFloat(1);
-        double const v0 = ini->GetValueFloat(0);
-        unsigned char const b3 = ColorByte(ini->GetValueFloat(3));
-        m_WireColor[0] = ColorByte(v0);
-        m_WireColor[1] = ColorByte(v1);
-        m_WireColor[2] = ColorByte(v2);
-        m_WireColor[3] = b3;
+        double const blue = ini->GetValueFloat(2);
+        double const green = ini->GetValueFloat(1);
+        double const red = ini->GetValueFloat(0);
+        unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
+        m_WireColor[0] = ColorByte(red);
+        m_WireColor[1] = ColorByte(green);
+        m_WireColor[2] = ColorByte(blue);
+        m_WireColor[3] = alpha;
     } while (ini->ReadValue());
     return true;
 }
 
+// Use packed RGBA colours from the caller and resolve the view position on the parent hardpoint.
 // Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
                            Vector const* newViewSize, char const* hardpoint, bool showRect,
@@ -525,6 +535,8 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     memcpy(m_WireColor, newWireColor, sizeof(m_WireColor));
 }
 
+// Draw with the preview lights and viewport. Restore the interface camera and white ambient
+// light afterwards.
 // Retail: 0x00584470
 void CShipViewControl::Draw()
 {
@@ -590,6 +602,8 @@ void CShipViewControl::SetPosition(Vector const* newPosition)
     CWin3D::SetPosition(newPosition);
 }
 
+// Project the proposed position into the cached screen rectangle without changing the preview
+// camera.
 // Retail: 0x005846b0
 bool CShipViewControl::IsPositionInViewport(unsigned a)
 {
@@ -602,6 +616,7 @@ bool CShipViewControl::IsPositionInViewport(unsigned a)
            m_ScreenRect[3] < height;
 }
 
+// Rotate the hull in degrees per second, then update the viewport even when the hull is absent.
 // Retail: 0x00584740
 void CShipViewControl::Update()
 {
@@ -609,18 +624,18 @@ void CShipViewControl::Update()
     if (m_ShipHolder.HasInstance())
     {
         // Rotate while any rot_speed component squared is non-zero; NaN rotates.
-        double const square0 = (double)m_RotSpeed.x * m_RotSpeed.x;
-        double const square1 = (double)m_RotSpeed.y * m_RotSpeed.y;
-        double const square2 = (double)m_RotSpeed.z * m_RotSpeed.z;
-        if (square0 != 0.0 || square1 != 0.0 || square2 != 0.0)
+        double const yawSpeedSquared = (double)m_RotSpeed.x * m_RotSpeed.x;
+        double const pitchSpeedSquared = (double)m_RotSpeed.y * m_RotSpeed.y;
+        double const rollSpeedSquared = (double)m_RotSpeed.z * m_RotSpeed.z;
+        if (yawSpeedSquared != 0.0 || pitchSpeedSquared != 0.0 || rollSpeedSquared != 0.0)
         {
             double const dt = GetClientFrameTimeCapped();
-            float const step0 = (float)(dt * m_RotSpeed.x);
-            float const step1 = (float)(dt * m_RotSpeed.y);
-            float const step2 = (float)(dt * m_RotSpeed.z);
-            m_RotAccum.x = step0 + m_RotAccum.x;
-            m_RotAccum.y = step1 + m_RotAccum.y;
-            m_RotAccum.z = step2 + m_RotAccum.z;
+            float const yawStep = (float)(dt * m_RotSpeed.x);
+            float const pitchStep = (float)(dt * m_RotSpeed.y);
+            float const rollStep = (float)(dt * m_RotSpeed.z);
+            m_RotAccum.x = yawStep + m_RotAccum.x;
+            m_RotAccum.y = pitchStep + m_RotAccum.y;
+            m_RotAccum.z = rollStep + m_RotAccum.z;
 
             Transform turned;
             Matrix* const m = &turned.rotation;
@@ -723,6 +738,8 @@ bool CShipViewControl::HitTest(Vector const* ray)
            (double)m_ScreenRect[1] < y && (double)m_ScreenRect[3] > y;
 }
 
+// Record the initial pointer angles or apply the change since the last sample inside the
+// preview.
 // Retail: 0x00584c80
 void CShipViewControl::DragRotate(bool start)
 {
@@ -762,14 +779,14 @@ void CShipViewControl::DragRotate(bool start)
     }
 
     // Yaw is mirrored while the pitch is past +-180.
-    float delta0 = angles.x - m_DragLast.x;
-    float const delta1 = angles.y - m_DragLast.y;
-    float const delta2 = -m_DragLast.z;
+    float yawDelta = angles.x - m_DragLast.x;
+    float const pitchDelta = angles.y - m_DragLast.y;
+    float const rollDelta = -m_DragLast.z;
     if (m_DragYpr.y > 180.0f || m_DragYpr.y < -180.0f)
-        delta0 = -delta0;
-    m_DragYpr.x = delta0 + m_DragYpr.x;
-    m_DragYpr.y = delta1 + m_DragYpr.y;
-    m_DragYpr.z = delta2 + m_DragYpr.z;
+        yawDelta = -yawDelta;
+    m_DragYpr.x = yawDelta + m_DragYpr.x;
+    m_DragYpr.y = pitchDelta + m_DragYpr.y;
+    m_DragYpr.z = rollDelta + m_DragYpr.z;
     m_DragLast = angles;
 
     // Yaw and pitch wrapped into [-360, 360]; the bounds compare as double, the step is a
@@ -817,6 +834,8 @@ void CShipViewControl::SetDragYpr(Vector const* ypr)
     m_DragYpr = *ypr;
 }
 
+// Remove the old visuals first. A null list leaves the stored equipment and marker meshes
+// untouched.
 // Retail: 0x005850f0
 void CShipViewControl::LoadEquipment(EquipDescList const* list)
 {
@@ -867,6 +886,8 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     }
 }
 
+// Frame the combined bounds of the instance and its children. Passing -1 releases the current
+// mesh.
 // Retail: 0x00585380
 void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 {
@@ -914,20 +935,20 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     float const halfX = bounds.Max.x - m_Center.x;
     float const halfY = bounds.Max.y - m_Center.y;
     float const halfZ = bounds.Max.z - m_Center.z;
-    m_Distance = sqrtf(halfX * halfX + halfY * halfY + halfZ * halfZ);
+    m_FramingRadius = sqrtf(halfX * halfX + halfY * halfY + halfZ * halfZ);
     float const spanX = bounds.Max.x - bounds.Min.x;
     float const spanZ = bounds.Max.z - bounds.Min.z;
-    m_Distance = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
+    m_FramingRadius = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
 
     // Plus the length of the extent centre; s_FixedCameraDistance when fixed.
-    float extentRadius = m_Distance;
+    float extentRadius = m_FramingRadius;
     Vector extentCentre;
     DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &extentRadius, &extentCentre);
-    m_Distance = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
+    m_FramingRadius = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
                      extentCentre.x * extentCentre.x) +
-               m_Distance;
+                      m_FramingRadius;
     if (fixedDistance && s_UseFixedCameraDistance)
-        m_Distance = s_FixedCameraDistance;
+        m_FramingRadius = s_FixedCameraDistance;
 
     m_ZoomOffset = 0.0f;
     PlaceCamera(1);
@@ -937,6 +958,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     m_ScreenRect[0] = 0;
 }
 
+// Convert the framing radius to a camera distance and aim at the transformed bounds centre.
 // Retail: 0x00585630
 void CShipViewControl::PlaceCamera(int placeMode)
 {
@@ -947,13 +969,13 @@ void CShipViewControl::PlaceCamera(int placeMode)
     // least 2; twice the radius below 1.
     double const cot = 1.0 / tan((double)m_FovY * (double)PI_FLOAT * (1.0 / 180.0));
     float reach;
-    if (m_Distance < 1.0f)
+    if (m_FramingRadius < 1.0f)
     {
-        reach = m_Distance + m_Distance;
+        reach = m_FramingRadius + m_FramingRadius;
     }
     else
     {
-        double const scaled = cot * m_Distance;
+        double const scaled = cot * m_FramingRadius;
         reach = (scaled < 2.0) ? 2.0f : (float)scaled;
     }
     m_FramedReach = reach;
@@ -1028,6 +1050,8 @@ bool CShipViewControl::MouseWheelEvent(int value)
     return true;
 }
 
+// Apply optional damage before framing the hull. An empty path queries whether an instance is
+// already framed.
 // Retail: 0x00585890
 bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
                                bool dpConnect)
@@ -1061,6 +1085,8 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     return m_Instance != -1;
 }
 
+// Clear equipment visuals before loading the hull. Keep material libraries referenced until the
+// mesh load returns.
 // Retail: 0x00585a90
 bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, bool dpConnect)
 {
@@ -1078,6 +1104,8 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
     return true;
 }
 
+// Save the selected extent and limit the selection radius to the horizontal span when bounds are
+// available.
 // Retail: 0x00585bd0
 void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
 {
@@ -1110,6 +1138,7 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
     DALib::g_Engine->ReleaseHandle(arch);
 }
 
+// Selecting a hardpoint class clears the instance selection.
 // Retail: 0x00585cd0
 void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                                     Archetype::CEquipmentArchetype const* shield, bool flag)
@@ -1122,6 +1151,7 @@ void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype
     m_SelInstance = -1;
 }
 
+// Select the equipment archetype for mount matching and clear the instance selection.
 // Retail: 0x00585d20
 void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
 {
@@ -1136,6 +1166,7 @@ void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
     m_SelInstance = -1;
 }
 
+// Resolve the good to a mount class, clearing the selection for a missing good.
 // Retail: 0x00585d90
 void CShipViewControl::SelectGood(unsigned goodID, bool flag)
 {
@@ -1194,6 +1225,8 @@ char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
     return FindHardpointForGood(Arch2Good(desc->ArchID), firstMatch);
 }
 
+// The first match may be occupied. Otherwise search free mounts, ranking weapon candidates by
+// their order in the displayed list.
 // Retail: 0x00585f20
 char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
 {
@@ -1310,6 +1343,8 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     return names[(size_t)best];
 }
 
+// Project the view box to pixels. Any negative coordinate clears the rectangle and skips camera
+// setup.
 // Retail: 0x00586310
 void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 {
@@ -1457,29 +1492,31 @@ void CShipViewControl::SetShowWireframe(bool show)
 void CShipViewControl::SetRectColor(float const* rgba)
 {
     // Converted 3, 2, 1, 0, as in the original.
-    unsigned char const b3 = ColorByte(rgba[3]);
-    unsigned char const b2 = ColorByte(rgba[2]);
-    unsigned char const b1 = ColorByte(rgba[1]);
-    unsigned char const b0 = ColorByte(rgba[0]);
-    m_RectColor[0] = b0;
-    m_RectColor[3] = b3;
-    m_RectColor[1] = b1;
-    m_RectColor[2] = b2;
+    unsigned char const alpha = ColorByte(rgba[3]);
+    unsigned char const blue = ColorByte(rgba[2]);
+    unsigned char const green = ColorByte(rgba[1]);
+    unsigned char const red = ColorByte(rgba[0]);
+    m_RectColor[0] = red;
+    m_RectColor[3] = alpha;
+    m_RectColor[1] = green;
+    m_RectColor[2] = blue;
 }
 
 // Retail: 0x00586af0
 void CShipViewControl::SetWireColor(float const* rgba)
 {
-    unsigned char const b3 = ColorByte(rgba[3]);
-    unsigned char const b2 = ColorByte(rgba[2]);
-    unsigned char const b1 = ColorByte(rgba[1]);
-    unsigned char const b0 = ColorByte(rgba[0]);
-    m_WireColor[0] = b0;
-    m_WireColor[3] = b3;
-    m_WireColor[1] = b1;
-    m_WireColor[2] = b2;
+    unsigned char const alpha = ColorByte(rgba[3]);
+    unsigned char const blue = ColorByte(rgba[2]);
+    unsigned char const green = ColorByte(rgba[1]);
+    unsigned char const red = ColorByte(rgba[0]);
+    m_WireColor[0] = red;
+    m_WireColor[3] = alpha;
+    m_WireColor[1] = green;
+    m_WireColor[2] = blue;
 }
 
+// Choose captions by the highest legal type in the table, then order the list by caption row and
+// hardpoint name.
 // Retail: 0x00586b70
 void CShipViewControl::BuildHardpointList()
 {
@@ -1502,7 +1539,7 @@ void CShipViewControl::BuildHardpointList()
                 continue;
             int bestRow = -1;
             int bestType = 0;
-            for (int row = 0; row < 0x3c; ++row)
+            for (int row = 0; row < HP_CAPTION_COUNT; ++row)
             {
                 int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
                 for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
@@ -1558,7 +1595,7 @@ void CShipViewControl::BuildHardpointList()
         }
     } while (!sorted);
 
-    // Stored from the back of the sorted order (ascending), each copy with sortKey 0.
+    // Stored from the back of the sorted order (ascending), each copy with SortKey 0.
     for (int index = last; index >= 0; --index)
     {
         ShipViewHPEntry const& source = collected[(size_t)order[index]];

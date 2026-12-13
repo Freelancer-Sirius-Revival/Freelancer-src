@@ -2,7 +2,7 @@
 // user data folder and applies through per-option callbacks.
 //
 // Retail keeps them in a process-wide registry filled from static initializers. The shared
-// slots (PerfSlot) are the values other code reads, such as the maximum submitted sounds.
+// slots (PerfSlot) are the values other code reads, such as the sound distance scale.
 //
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
@@ -45,7 +45,8 @@ enum PerfSlot
     PERF_SLOT_SOUND_LEVEL_OF_DETAIL = 3,
     PERF_SLOT_USE3D_SOUNDS = 4,
     PERF_SLOT_DYNAMIC_COMM_HEAD = 5,
-    PERF_SLOT_DIFFICULTY_SCALE = 6
+    PERF_SLOT_DIFFICULTY_SCALE = 6,
+    PERF_SLOT_COUNT = 7
 };
 
 // The seven shared floats that some applies write into.

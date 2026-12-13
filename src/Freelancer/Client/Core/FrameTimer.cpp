@@ -64,6 +64,7 @@ namespace
 
     DecompExtended::Registration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);
 
+    // Wait for the frame cap, then update elapsed time and network status even during a pause.
     // Retail: 0x0042d770
     void TickFrameTimer()
     {
@@ -193,11 +194,10 @@ void PopClientTimingPause()
     s_PauseDepth -= 1;
 }
 
+// Server pauses nest. In single player only the outer pause stops and resumes sound.
 // Retail: 0x0042d6f0
 void SetClientServerTickPause(bool pause)
 {
-    // Pausing from 0 in single player pauses every playing sound first; reaching 0 again
-    // resumes them.
     if (pause)
     {
         if (s_ServerTickPauseDepth == 0 && SinglePlayer())

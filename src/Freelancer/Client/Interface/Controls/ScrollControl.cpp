@@ -90,7 +90,7 @@ namespace
         *out = {x, y, z};
     }
 
-    // A flag key: get_value_float(0) != 0.0.
+    // A flag key: GetValueFloat(0) != 0.0.
     unsigned char ReadFlag(INIReader* reader)
     {
         return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
@@ -270,6 +270,8 @@ CScrollControl::~CScrollControl()
     }
 }
 
+// Interpolate the thumb position while retaining the start orientation. An invalid range or
+// value leaves the old transform in place.
 // Retail: 0x00580290
 void CScrollControl::UpdateThumb()
 {
@@ -302,6 +304,7 @@ void CScrollControl::UpdateThumb()
     PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
 }
 
+// Place the fixed parts before computing the thumb position from the two track endpoints.
 // Retail: 0x005803d0
 void CScrollControl::UpdateLayout()
 {
@@ -327,6 +330,7 @@ void CScrollControl::UpdateLayout()
     UpdateThumb();
 }
 
+// Choose a paging direction by projecting the cursor along the track from the farther endpoint.
 // Retail: 0x00580750
 void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
@@ -418,6 +422,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     m_PageTowardMin = (dot * mouseLength < trackLength) ? 0 : 1;
 }
 
+// Advance one page only while the cursor is still ahead of the thumb in the chosen direction.
 // Retail: 0x00580d00
 void CScrollControl::PageStep()
 {
@@ -496,11 +501,11 @@ void CScrollControl::PageStep()
     NotifyValue();
 }
 
+// Round the projected cursor position to a range value and notify the parent even if the value
+// is unchanged.
 // Retail: 0x005811b0
 void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
-    // The cursor projected on the start->end track of the thumb, as a
-    // fraction of the range.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector start;
     Vector end;
@@ -581,6 +586,7 @@ void CScrollControl::NotifyValue()
                        (uintptr_t)current);
 }
 
+// Read the scrollbar in INI order. Each offset key immediately repositions the parts.
 // Retail: 0x005815a0
 bool CScrollControl::Create(CWin3D* newParent, void* data)
 {
@@ -733,6 +739,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Set up the parts before applying the range. A missing previous mesh skips that entire button.
 // Retail: 0x00582120
 void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char const* backHP,
                          Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
@@ -812,7 +819,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
             AskHardpoint(m_Parent, newThumbHP1, &m_ThumbHP1);
     }
 
-    m_ThumbMouse ={newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
+    m_ThumbMouse = {newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
     m_ThumbNoMeshRender = newThumbNoMeshRender ? 1 : 0;
     MinRange = newMinRange;
     MaxRange = newMaxRange;
@@ -851,6 +858,8 @@ void CScrollControl::SetOrientation(Matrix const* newOrientation)
     UpdateLayout();
 }
 
+// Track a drag or repeat the held step. Losing a valid thumb cancels capture and all repeat
+// actions.
 // Retail: 0x00582ae0
 void CScrollControl::Update()
 {
@@ -917,11 +926,10 @@ void CScrollControl::Update()
     m_RepeatTime = (float)GetClientElapsedTime();
 }
 
+// Draw children even when an invalid thumb suppresses all the scrollbar meshes.
 // Retail: 0x005826e0
 void CScrollControl::Draw()
 {
-    // The interface and NeuroNet options, the children, then the parts -- only while the thumb
-    // is valid.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -1014,6 +1022,7 @@ void CScrollControl::MouseLeave(Vector const* ray)
     MouseEnter(ray);
 }
 
+// Capture the first part hit. A back plate press pages a list or starts dragging a slider.
 // Retail: 0x00582c50
 bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -1160,6 +1169,8 @@ void CScrollControl::RefreshAttachment()
     // Empty: a CScrollControl does not follow a hardpoint the way CWinControl's does.
 }
 
+// Changing the range reports the clamped value to the parent. Setting the value directly is
+// silent.
 // Retail: 0x005831b0
 intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -1195,8 +1206,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case SCROLL_PROP_SET_VALUE:
     {
-        // The value, not below the minimum; above the maximum only when the range is not empty.
-        // Not reported.
+        // An empty range still enforces the lower bound but skips the upper bound.
         m_Value = (int)a;
         if (m_Value < MinRange)
             m_Value = MinRange;

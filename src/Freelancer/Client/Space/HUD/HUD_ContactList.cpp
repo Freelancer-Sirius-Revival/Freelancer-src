@@ -427,6 +427,8 @@ void CHUD_ContactList::SwapRowLabels()
 // HUDContactEntry
 // -------------------------------------------------------------------------------------------
 
+// Compute the row's sort distance and remember whether it represents the current target.
+// Object waypoints truncate the centre distance before subtracting the radius.
 // Retail: 0x004cf030
 HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsigned inID,
                                    int inIndex)
@@ -573,7 +575,7 @@ IObjRW* HUDContactEntry::Object() const
 // -------------------------------------------------------------------------------------------
 
 // Retail: 0x004cf390
-CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
+CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call. m_RowLabels is not written here
     // (Draw() zeroes it before any read).
@@ -627,7 +629,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, 0x100, "ContactListRangeText%d", index);
+        _snprintf(controlName, sizeof(controlName), "ContactListRangeText%d", index);
         // The row's top stays unrounded for the range text and is rounded to float for the
         // name text.
         double const rowTop = (double)ROW_TOP -
@@ -639,7 +641,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        _snprintf(controlName, 0x100, "ContactListNameText%d", index);
+        _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
         Vector const namePos = {-0.107f,
                                 (float)((double)rowTopF + NAME_ROW_OFFSET),
                                 0.0f};
@@ -655,7 +657,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, 0x100, "ContactListIcon%d", index);
+        _snprintf(controlName, sizeof(controlName), "ContactListIcon%d", index);
         Vector const iconPos = {
             -0.17f,
             (float)((double)ICON_ROW_TOP -
@@ -719,8 +721,9 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Switch between the formation title and filter buttons. A mode change forces a rebuild.
 // Retail: 0x004d0170
-void CHUD_ContactList::Render(CSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
+void CHUD_ContactList::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
 {
     int const mode = g_HUDTargetPanel->GetMode(false);
     if (mode != TARGET_PANEL_CONTACT_LIST && mode != TARGET_PANEL_FORMATION)
@@ -776,6 +779,8 @@ void CHUD_ContactList::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Row clicks select the scrolled entry. Double clicks also choose the panel view
+// and bypass the normal mouse-pick check.
 // Retail: 0x004cfdf0
 intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -860,6 +865,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Resolve waypoint rows through their source lists. Other rows target the stored object ID.
 // Retail: 0x004cffa0
 void CHUD_ContactList::SelectEntry(int index)
 {
@@ -898,6 +904,8 @@ void CHUD_ContactList::SelectEntry(int index)
     SpaceSendSetTarget(entry.ID, SUBOBJ_ID_NONE);
 }
 
+// Cycle from the current target, wrapping past the player's own row. Both directions
+// start at the first row when the target is missing.
 // Retail: 0x004d3e30
 bool CHUD_ContactList::OnEvent(unsigned msgID)
 {
@@ -994,6 +1002,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     return true;
 }
 
+// Choose the icon for a watched or otherwise unlisted object. The first matching type wins.
 // Retail: 0x004d3fd0
 int CHUD_ContactList::ClassifyContact(CSimple const* object)
 {
@@ -1082,6 +1091,8 @@ void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
     m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));
 }
 
+// Merge filtered contacts with the watch list and any missing target. Preserve formation
+// order and sort other lists by distance.
 // Retail: 0x004d0490
 void CHUD_ContactList::RebuildContacts()
 {
@@ -1194,6 +1205,7 @@ void CHUD_ContactList::RebuildContacts()
     }
 }
 
+// Use the leader and follower slots in single player, and group order in multiplayer.
 void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
 {
     // The formation list.
@@ -1252,7 +1264,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
                 {
                     continue;
                 }
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(memberID, 1);
+                CClientGameobj* const gameobj = ClientObjDB_FindObject(memberID, (int)ClientGameobjKind::SHIP);
                 if (gameobj == nullptr)
                 {
                     continue;
@@ -1267,6 +1279,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
     }
 }
 
+// NPC ships need a faction and must be in scanner range. Other players can appear beyond it.
 void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, float rangeSq, unsigned excludeID)
 {
     // Ships (filters important, ships, all).
@@ -1372,6 +1385,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     }
 }
 
+// Limited scanners measure to the surface. Otherwise use the loot position and a 14 km limit.
 void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
 {
     // Loot (filters loot, all).
@@ -1418,6 +1432,8 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
     }
 }
 
+// Check large solars separately from the spatial query. The two passes differ in
+// distance precision and in which filters include depots.
 void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
 {
     // Solars and everything else near (every filter but "ships").
@@ -1457,7 +1473,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             {
                 continue;
             }
-            unsigned char nearFlag = 0;
+            unsigned char nearbyHostile = 0;
             if (limited)
             {
                 Vector center;
@@ -1482,9 +1498,9 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             if (attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
                 distSq < NEAR_RANGE_SQ)
             {
-                nearFlag = 1;
+                nearbyHostile = 1;
             }
-            bool const shown = solarsShown || nearFlag != 0;
+            bool const shown = solarsShown || nearbyHostile != 0;
             unsigned const typeBits = eqObj->GetType();
             if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
             {
@@ -1562,7 +1578,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
         query.center = playerPos;
         query.radius = s_SolarQueryRadius;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = (unsigned)_countof(result.Items);
         result.Count = 0;
         if (spatial != nullptr && SpatialFill(spatial, &query, &result) != 0 && result.Count != 0)
         {
@@ -1616,13 +1632,13 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 double const dy = (double)simple->GetPosition().y - playerPos.y;
                 double const dz = (double)simple->GetPosition().z - playerPos.z;
                 double const distSq = dx * dx + dy * dy + dz * dz;
-                unsigned char nearFlag = 0;
+                unsigned char nearbyHostile = 0;
                 if (attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
                     distSq < NEAR_RANGE_SQ)
                 {
-                    nearFlag = 1;
+                    nearbyHostile = 1;
                 }
-                bool const shown = solarsShown || nearFlag != 0;
+                bool const shown = solarsShown || nearbyHostile != 0;
                 unsigned const typeBits = simple->GetType();
                 if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
                 {
@@ -1688,7 +1704,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 // Here the loot and "all" filters show it (the large-solar pass above
                 // uses solars / all).
                 if (!HUDIsUnvisitedSolar(simple) &&
-                    (m_FilterMode == CONTACT_FILTER_LOOT || m_FilterMode == CONTACT_FILTER_ALL || nearFlag != 0))
+                    (m_FilterMode == CONTACT_FILTER_LOOT || m_FilterMode == CONTACT_FILTER_ALL || nearbyHostile != 0))
                 {
                     m_Contacts.push_back(HUDContactEntry(CONTACT_LOOTABLE_DEPOT, gameobj, 0.0f, 0, 0));
                 }
@@ -1697,6 +1713,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
     }
 }
 
+// Search for the first local player waypoint, but consider only the first best-path point.
 void CHUD_ContactList::AddWaypointContacts()
 {
     // The waypoints (filters important, all).
@@ -1740,6 +1757,7 @@ void CHUD_ContactList::AddWaypointContacts()
     }
 }
 
+// Mark existing rows before appending missing contacts. Prune expired watchers after the walk.
 void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
 {
     // The client watch list -- rows the filter allows; one already listed only gets its
@@ -1808,6 +1826,8 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
     }
 }
 
+// Rebuild on demand or at the configured interval. Between rebuilds a scroll change
+// still requires a full row layout.
 // Retail: 0x004d24b0
 void CHUD_ContactList::Draw()
 {
@@ -1956,6 +1976,7 @@ void CHUD_ContactList::Draw()
     PostDraw();
 }
 
+// Reuse the current layout. A rejected entry leaves the row free for the next contact.
 bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID)
 {
     // One row of the unchanged-rows pass: its label, icon and colour. False when the row is
@@ -2047,6 +2068,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     return true;
 }
 
+// Assign the row controls to a contact and borrow its cached label when available.
 bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID,
                                  bool refreshNames)
 {
@@ -2153,6 +2175,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     return true;
 }
 
+// Truncate to whole metres before choosing units and decimal precision.
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
     // The range text -- metres under s_RangeMetresLimit (2000), "N.NK" under
@@ -2162,17 +2185,17 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     CNNTextControl* const rangeControl = m_RangeTexts[row];
     if (metres < s_RangeMetresLimit)
     {
-        _snprintf(rangeText, 0x2000, "%d", metres);
+        _snprintf(rangeText, sizeof(rangeText), "%d", metres);
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeDecimalLimit)
     {
-        _snprintf(rangeText, 0x2000, "%d.%dK", metres / 1000, (metres % 1000) / 100);
+        _snprintf(rangeText, sizeof(rangeText), "%d.%dK", metres / 1000, (metres % 1000) / 100);
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeFarLimit)
     {
-        _snprintf(rangeText, 0x2000, "%dK", metres / 1000);
+        _snprintf(rangeText, sizeof(rangeText), "%dK", metres / 1000);
         rangeControl->SetNumberText(rangeText);
     }
     else
@@ -2181,6 +2204,8 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
 }
 
+// Use the object's cached label or fill the caller's name buffer. Periodic refreshes
+// bypass the cache only for trade lane rings.
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                                   wchar_t* name)
 {

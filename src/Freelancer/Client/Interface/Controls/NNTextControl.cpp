@@ -27,6 +27,7 @@
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -77,7 +78,7 @@ namespace
     // TEXT_PROP_TRIM carries the two trim values as float bits in its dword arguments.
     void TrimFromBits(float* trim, uintptr_t bits)
     {
-        *reinterpret_cast<unsigned*>(trim) = (unsigned)bits;
+        BitCopy(*trim, (unsigned)bits);
     }
 } // namespace
 
@@ -127,6 +128,8 @@ CNNTextControl::CNNTextControl()
     m_InCaptureList = 0;
 }
 
+// Finish any typing run before releasing its text. Only the last run stops the shared typing
+// sound.
 // Retail: 0x00589d50
 CNNTextControl::~CNNTextControl()
 {
@@ -164,6 +167,7 @@ CNNTextControl::~CNNTextControl()
     }
 }
 
+// Resolve the parent hardpoint and set the label dimensions before loading its text.
 // Retail: 0x0058a110
 void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char const* hardpoint,
                          float inWidth, float inHeight, float fontScale, unsigned ids, int inJustification,
@@ -206,6 +210,8 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
     m_TextToolTipIDs = inTextToolTipIDs;
 }
 
+// Read the INI keys in order. A stringID uses the width and depth in effect when the key is
+// read.
 // Retail: 0x00589ed0
 bool CNNTextControl::Create(CWin3D* newParent, void* data)
 {
@@ -282,6 +288,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Test the text rectangle. A hit also feeds the tooltip and notifies the parent of the hover.
 // Retail: 0x0058a230
 bool CNNTextControl::HitTest(Vector const* ray)
 {
@@ -331,6 +338,8 @@ bool CNNTextControl::HitTest(Vector const* ray)
     return true;
 }
 
+// Notify double clicks immediately. A captured left release reports a click without another hit
+// test.
 // Retail: 0x0058ad90
 bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -384,6 +393,7 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     Placement.rotation = product;
 }
 
+// Finish any typing run after updating the inactive children.
 // Retail: 0x0058afd0
 void CNNTextControl::UpdateInactive()
 {
@@ -405,6 +415,7 @@ void CNNTextControl::UpdateInactive()
     m_FontString->SetText(m_PendingText);
 }
 
+// Advance the visible character count for Draw and update the blink colour independently.
 // Retail: 0x0058b060
 void CNNTextControl::Update()
 {
@@ -589,6 +600,7 @@ void CNNTextControl::SetCachedDraw(unsigned char cached, unsigned char invalidat
         m_CachedPlacementValid = 0;
 }
 
+// Convert a centre anchor to the upper left when applying the attachment offset.
 // Retail: 0x0058ae70
 void CNNTextControl::SetPosition(Vector const* newPosition)
 {
@@ -616,6 +628,8 @@ void CNNTextControl::SetPosition(Vector const* newPosition)
         m_FontString->SetScale(m_Width, TextDepth(this));
 }
 
+// Copy the visible prefix into the font string before measuring it. Cached placement centres the
+// text once per surface width or invalidation.
 // Retail: 0x0058a7f0
 void CNNTextControl::Draw()
 {
@@ -773,6 +787,8 @@ void CNNTextControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
+// Changing the label discards the pending text. Restarting the typewriter first completes the
+// previous run.
 // Retail: 0x0058b360
 intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -932,6 +948,7 @@ void CNNEditControl::RemoveCursor()
     copy.Free();
 }
 
+// Blink by adding or removing a literal cursor character before the normal text update.
 // Retail: 0x0058bdb0
 void CNNEditControl::Update()
 {
@@ -973,6 +990,8 @@ void CNNEditControl::Update()
     CNNTextControl::Update();
 }
 
+// Report edits and Enter to the parent. The length check includes a visible cursor because it
+// runs before cursor removal.
 // Retail: 0x0058b7a0
 bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 {
@@ -1079,6 +1098,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Remove the cursor when editing stops. A zero length argument preserves the previous limit.
 // Retail: 0x0058c030
 intptr_t CNNEditControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {

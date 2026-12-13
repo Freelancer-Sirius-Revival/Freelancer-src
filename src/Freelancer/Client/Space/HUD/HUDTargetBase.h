@@ -9,6 +9,7 @@
 #pragma once
 
 #include "EngBase/IEngineInstance.h"
+#include "Common/Equip.h"
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/FontString.h"
@@ -27,7 +28,6 @@ class INIReader;
 class IFont;
 struct CSpaceCamera;
 struct IObjRW;
-class CEquip;
 class CNNTextControl;
 struct CObject;
 struct CShip;
@@ -329,6 +329,12 @@ public:
     unsigned char GetExpanded() const { return m_Expanded; }
 
 protected:
+    // Picking and cycling skip the shield. The wireframe includes it.
+    static constexpr int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER |
+        EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
+        EQUIP_TYPE_CLOAK;
+    static constexpr int ATTACHED_EQUIP_MASK = ATTACHED_NO_SHIELD_MASK | EQUIP_TYPE_SHIELD;
+
     float m_ViewRadius;
     Vector m_ViewCenter;
     BaseWatcher m_ViewObject;

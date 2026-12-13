@@ -1,5 +1,5 @@
 // CHUDTargetableObjects: the in-space overlay that brackets every object the player's scanner
-// sees (plus the nav waypoint and the best-path waypoint), tracks the contact nearest the mouse,
+// sees (plus the nav waypoint and the best-path waypoint), tracks the contact under the mouse,
 // draws the lead-fire markers, the reticle and the four alert icons, and resolves the object
 // under the cursor for the "select target" command.
 //
@@ -46,12 +46,12 @@ struct HUDContactRecord
     Vector World;               // world position (GetPosition)
     unsigned ObjectID;          // GetID
     float ScreenRadius;         // the bracket's half size in pixels (ProjectContact)
-    unsigned char Hot;         // the contact nearest the mouse (RebuildContacts' tail)
+    unsigned char Hot;         // the contact under the mouse (RebuildContacts' tail)
     float Distance;             // distance to the player (ProjectContact)
     unsigned char WatchListed; // the client gameobj's watch-listed byte
     unsigned char OnScreen;    // ProjectContact succeeded
     unsigned char PlayerShip;  // a player's CShip
-    unsigned char Valid;       // the record holds a waypoint (standalone records only)
+    unsigned char Valid;       // set for resolved waypoints and nonempty scan entries
     unsigned char IsBestPath;  // the object is the best-path waypoint's
     unsigned char IsWaypoint;  // the object is the nav waypoint's
 };
@@ -243,7 +243,7 @@ private:
     std::vector<HUDContactRecord> m_Contacts;
     HUDContactRecord m_WaypointRecord;            // nav waypoint
     HUDContactRecord m_BestPathRecord;            // best-path waypoint
-    int m_HotIndex;                                // the contact under the mouse, -1 none
+    int m_HotIndex;                                // the current mouse pick, -1 for none
     float m_HotScreenRadius;                       // its bracket radius (1e8 when none)
     CameraRayHit m_RayHit;                        // CameraRayPick under the mouse
     CSimple* m_RayObject;                          // unscanned object under the mouse
@@ -311,15 +311,15 @@ private:
     // The target caption cache DrawTargetCaption keeps: the CSimple id the caption was built
     // for, its loot units (1 for non-loot) and its visited flag; a caption that fails to build
     // resets them to 0 / -1 / -1. The timer runs only for trade lane rings and drops the id
-    // after 10 s, forcing a rebuild.
+    // after 10 s of accumulated time (two increments per frame), forcing a rebuild.
     unsigned m_NameCacheSimpleID;
     int m_NameCacheLootUnits;                         // loot units, -1 at first
     int m_NameCacheVisited;                         // visited (1) / unvisited (0), -1 at first
     float m_NameCacheTimer;
     FontString m_TargetNameText;                  // caption, HudSmall
     FontString m_TargetInfoText;                  // caption of a player-owned ship, PlayerName
-    int m_TargetInfoKey;                           // the toughness m_RangeText shows, -1 at first
-    FontString m_RangeText;                       // the target's toughness ("%d")
+    int m_CachedToughness;                         // last formatted toughness, initially -1
+    FontString m_ToughnessText;                     // the target's toughness ("%d")
     IFont* m_SmallFont;                            // "HudSmall"
     IFont* m_PlayerNameFont;                       // "PlayerName"
     std::map<unsigned, HUDNameLabel> m_NameLabels; // keyed by the ship's id

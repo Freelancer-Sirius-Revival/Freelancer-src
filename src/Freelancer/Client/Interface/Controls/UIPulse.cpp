@@ -47,7 +47,9 @@ namespace
 
     DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);
 
-    // Phase in seconds and direction; zero until the first NNUIPulseReset().
+    float const PULSE_PERIOD_SECONDS = 0.3f;
+
+    // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     unsigned char s_PulseDir = 0;
     // A function-local static of NNUIPulseBlendARGB() in the original: zero until the first
@@ -55,6 +57,7 @@ namespace
     bool s_PulseMidInited = false;
     unsigned long s_PulseMidARGB = 0;
 
+    // At t = 0 the second colour wins. Truncate the signed delta before adding it.
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
         // The x87 product is exact; double keeps it exact too.
@@ -81,12 +84,12 @@ namespace
     }
 } // namespace
 
+// Start the forward pulse halfway through its cycle when hover or focus changes.
 // Retail: 0x0059d580
 void NNUIPulseReset()
 {
-    // 0.3f * 0.5f; halving is exact.
     s_PulseDir = 0;
-    s_PulsePhase = (float)((double)0.3f * (double)0.5f);
+    s_PulsePhase = (float)((double)PULSE_PERIOD_SECONDS * (double)0.5f);
 }
 
 void NNUIPulseAdvance(double deltaSeconds)
@@ -96,14 +99,14 @@ void NNUIPulseAdvance(double deltaSeconds)
     // stores once at the end. "<= or unordered" leaves the loop.
     double phase = (double)s_PulsePhase + deltaSeconds;
     s_PulsePhase = (float)phase;
-    if (!(phase > (double)0.3f))
+    if (!(phase > (double)PULSE_PERIOD_SECONDS))
         return;
     unsigned char dir = s_PulseDir;
     do
     {
-        phase -= (double)0.3f;
+        phase -= (double)PULSE_PERIOD_SECONDS;
         dir = (dir == 0) ? 1 : 0;
-    } while (phase > (double)0.3f);
+    } while (phase > (double)PULSE_PERIOD_SECONDS);
     s_PulsePhase = (float)phase;
     s_PulseDir = dir;
 }
@@ -117,7 +120,7 @@ unsigned long NNUIPulseIdleARGB()
 float NNUIPulsePhaseNorm()
 {
     // Every caller stores it as a float.
-    return s_PulsePhase / 0.3f;
+    return s_PulsePhase / PULSE_PERIOD_SECONDS;
 }
 
 // Retail: 0x0059d560
@@ -126,6 +129,7 @@ unsigned char NNUIPulseDirection()
     return s_PulseDir;
 }
 
+// Blend between the idle and highlight colours through a fixed opaque grey midpoint.
 // Retail: 0x00561da0
 void NNUIPulseBlendARGB(unsigned long* outARGB)
 {
@@ -136,7 +140,7 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
         s_PulseMidARGB = 0xFFB9B9B9;
     }
 
-    float const norm = s_PulsePhase / 0.3f;
+    float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
     unsigned long from = 0;
     unsigned long to = 0;
     float t = 0.0f;
@@ -175,10 +179,12 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
     *outARGB = BlendARGB(from, to, t);
 }
 
+// Derive the grey midpoint from the caller colour and the highlight colour, forcing its alpha to
+// 255.
 // Retail: 0x00561f20
 void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
 {
-    float const norm = s_PulsePhase / 0.3f;
+    float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
     unsigned char const dir = s_PulseDir;
 
     // Per channel, byte arithmetic with a double -0.5; dimARGB is the grey of their mean at
@@ -232,6 +238,7 @@ void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
     *outARGB = BlendARGB(from, to, t);
 }
 
+// Use red and green at the hostile and friendly thresholds. Both neutral ranges use white.
 // Retail: 0x0045a650
 void NNReputationColorARGB(unsigned long* outARGB, float attitude)
 {

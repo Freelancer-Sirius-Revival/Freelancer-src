@@ -147,6 +147,8 @@ namespace
     }
 } // namespace
 
+// Draw a contact at the screen edge and record cursor hits for the next pick.
+// The selected target stays opaque and resets the selection pulse.
 // Retail: 0x004f0900
 void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record,
                                                 bool isTarget)
@@ -378,6 +380,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     }
 }
 
+// The bars turn with the edge arrow and use the mesh extents in its XZ plane.
 void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform)
 {
     // The health bars, under the same rule as DrawOnScreenTarget's.

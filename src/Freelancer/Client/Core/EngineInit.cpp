@@ -146,11 +146,10 @@ namespace
     // import library (the original imports MOVIE.DLL statically).
     bool PlayStartupMovies()
     {
-        MediaPlayer::SetApproach(
-            (MediaPlayer::Approach)0); // a zero global, never written
+        MediaPlayer::SetApproach(MediaPlayer::APPROACH_STANDARD);
         MediaPlayer::Startup();
 
-        for (unsigned index = 0; index < 3; ++index)
+        for (unsigned index = 0; index < _countof(g_Display.MovieFiles); ++index)
         {
             const ClientPathString& movie = g_Display.MovieFiles[index];
             if (movie.Length == 0 || !s_PlayStartupMovies)
@@ -216,14 +215,14 @@ namespace
         int const totalPhysMb = (int)(status.dwTotalPhys >> 20);
         int const availVirtualMb = (int)(status.dwAvailVirtual >> 20);
 
-        if (totalPhysMb < 0x78)
+        if (totalPhysMb < 120)
         {
             // Under 120 MB of RAM. The skip flag ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
             LowMachineWarningAppendIDs(text, IDS_WARN_BELOW_MINIMUM_MEMORY);
         }
-        else if (availVirtualMb < 0x190)
+        else if (availVirtualMb < 400)
         {
             // Under 400 MB of free virtual memory.
             LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
@@ -274,12 +273,12 @@ namespace
                 wcscpy(buffer, L"");
             SetWindowTextW(label, buffer);
 
-            HWND const yesButton = GetDlgItem(dialog, 6);
+            HWND const yesButton = GetDlgItem(dialog, IDYES);
             if (GetIDsStringWWithRawFallback(IDS_YES, buffer, 0x100) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(yesButton, buffer);
 
-            HWND const noButton = GetDlgItem(dialog, 7);
+            HWND const noButton = GetDlgItem(dialog, IDNO);
             if (GetIDsStringWWithRawFallback(IDS_NO, buffer, 0x100) == 0)
                 wcscpy(buffer, L"");
             SetWindowTextW(noButton, buffer);
@@ -317,7 +316,7 @@ namespace
     }
 } // namespace
 
-// Client/main.cpp InitializeEngine.
+// Pump messages between startup stages so a quit request can abort loading.
 // Retail: 0x005b1300
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
@@ -388,7 +387,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // The local render mode PerfOptions.ini's [Display] may overwrite.
     DisplaySettings mode;
     mode.ModeIndex = -1;
-    mode.RefreshRate = 0x3c;
+    mode.RefreshRate = 60;
     mode.Width = 0;
     mode.Height = 0;
     mode.ColorBpp = -1;

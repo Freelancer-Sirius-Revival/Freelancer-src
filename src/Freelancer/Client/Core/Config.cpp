@@ -21,6 +21,7 @@
 
 bool g_FpExceptionTrap = false;
 
+// Capacity includes the terminator and must be positive. A null source leaves dest untouched.
 // Retail: 0x00417c50
 unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src)
 {
@@ -58,7 +59,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     Interval = 1;
     BufferCount = 2;
     SwapFlip = 1;
-    RefreshRate = 0x3c;
+    RefreshRate = 60;
     ModeIndex = -1;
     Fullscreen = 1;
 
@@ -95,7 +96,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                 {
                     // The count is tested after the name, and bumped before the
                     // null check, so a null value still uses up a slot.
-                    if (!reader.IsValue("movie_file") || movieCount >= 3)
+                    if (!reader.IsValue("movie_file") || movieCount >= (int)_countof(MovieFiles))
                         continue;
 
                     const char* value = reader.GetValueString();

@@ -70,6 +70,7 @@ namespace
     }
 } // namespace
 
+// Keep the first eligible hit's root object together with the struck part's instance.
 // Retail: 0x0051ddd0
 CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked)
@@ -82,8 +83,9 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
 
     Vector const* const from = camera->GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
-    PhySys::RayHit hits[8];
-    int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, 8);
+    int const MAX_RAY_HITS = 8;
+    PhySys::RayHit hits[MAX_RAY_HITS];
+    int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, MAX_RAY_HITS);
 
     // The first hit that is not ignore (itself or through its root), not a shield part, and --
     // with skipCloaked -- not on a ship whose cloak percentage is at least 1.0 (NaN keeps the
@@ -151,6 +153,8 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     return out;
 }
 
+// Resolve edge arrows before screen brackets and ray hits. A quiet pick leaves
+// waypoint selection to the button release.
 // Retail: 0x004ed9f0
 bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 {
@@ -270,15 +274,15 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     // which overflows to +inf as a float. With the nearest pickable object it is that object's
     // squared distance from the camera, summed z, x, y. With neither it is, as in the original,
     // quiet's value (1 or 0) read as float bits: the smallest denormal or +0.
-    float hostileLimit = 0.0f;
+    float hostileLimitSq = 0.0f;
     if (m_PickID != 0)
     {
-        hostileLimit = std::numeric_limits<float>::infinity();
+        hostileLimitSq = std::numeric_limits<float>::infinity();
     }
     else
     {
         unsigned const argumentDword = quiet ? 1u : 0u;
-        BitCopy(hostileLimit, argumentDword);
+        BitCopy(hostileLimitSq, argumentDword);
         CClientGameobj* const nearGameobj = FindPickableNearCursor();
         if (nearGameobj != nullptr)
         {
@@ -289,7 +293,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
             double const dx = (double)nearPos.x - (double)cameraPos->x;
             double const dy = (double)nearPos.y - (double)cameraPos->y;
             double const dz = (double)nearPos.z - (double)cameraPos->z;
-            hostileLimit = (float)(dz * dz + dx * dx + dy * dy);
+            hostileLimitSq = (float)(dz * dz + dx * dx + dy * dy);
         }
     }
 
@@ -304,7 +308,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     double const dx = (double)hostilePos.x - (double)cameraPos->x;
     double const dy = (double)hostilePos.y - (double)cameraPos->y;
     double const dz = (double)hostilePos.z - (double)cameraPos->z;
-    if (dz * dz + dy * dy + dx * dx < (double)hostileLimit)
+    if (dz * dz + dy * dy + dx * dx < (double)hostileLimitSq)
     {
         m_PickID = hostile->GetID();
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -314,6 +318,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     return m_PickID != 0;
 }
 
+// The parent solar can supply the object ID while the struck object supplies the sub-target.
 // Retail: 0x004edeb0
 void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* outID,
                                          unsigned short* outSubObjID)
@@ -421,6 +426,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         *outSubObjID = SUBOBJ_ID_NONE;
 }
 
+// Allow a double-sized bracket for trade lane rings and choose the closest to the player.
 // Retail: 0x004ee100
 CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
@@ -473,6 +479,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     return nullptr;
 }
 
+// Choose the hostile fighter closest to the player among the enlarged cursor hits.
 // Retail: 0x004f1c20
 IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 {

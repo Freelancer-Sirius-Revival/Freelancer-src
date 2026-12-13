@@ -72,6 +72,7 @@ namespace
     DecompExtended::Registration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
+// Add visible dynamic asteroids with collision enabled to the scanner's lead markers.
 // Retail: 0x004f1dd0
 void CHUDTargetableObjects::CollectLeadMarkers()
 {
@@ -143,6 +144,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     }
 }
 
+// Draw the selected target's cross at three times the size of the smaller contact crosses.
 // Retail: 0x004f2070
 void CHUDTargetableObjects::DrawLeadMarkers()
 {
@@ -196,6 +198,8 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     }
 }
 
+// Choose the closest eligible marker by camera depth. Its attitude controls the fire cursor
+// even when the aim point stays on the cursor ray.
 // Retail: 0x004f2220
 void CHUDTargetableObjects::UpdateAimPoint()
 {
@@ -266,13 +270,13 @@ void CHUDTargetableObjects::UpdateAimPoint()
     {
         HUDLeadMarker const& marker = *it;
         IObjRW* const object = WatchedObject(marker.Target);
-        float const radius = (object->GetID() == playerTargetID) ? 0.003f : 0.002f;
+        float const screenLimitSq = (object->GetID() == playerTargetID) ? 0.003f : 0.002f;
         double const dx = (double)cursorFracX -
                           ((double)marker.LeadScreen.x - (double)halfWidth) / width;
         double const dy = (double)cursorFracY -
                           ((double)marker.LeadScreen.y - (double)halfHeight) / height;
         double const screenDistSq = dy * dy + dx * dx;
-        if (!(screenDistSq < (double)radius))
+        if (!(screenDistSq < (double)screenLimitSq))
             continue;
         Vector const* const cameraPos = camera->GetPosition();
         Vector offset;   // rounded to float, as in the original
@@ -292,7 +296,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     }
 
     // A marker latches the fire attitude; unless auto-aim is set to 5 (GAME_OPT_PLAYER_GROUP > 0
-    // and GAME_OPT_AUTO_AIM == 5), a marker within 0.001 of the cursor puts the aim point on its
+    // and GAME_OPT_AUTO_AIM == 5), a marker at squared screen distance below 0.001 puts the aim point on its
     // lead position.
     m_FireAttitudeFlag = 0;
     if (best != nullptr)
@@ -363,6 +367,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     m_AimPoint.z = scaled.z + origin->z;
 }
 
+// The first incoming missile determines the voice warning. The closest sets the blink period.
 // Retail: 0x004f18d0
 void CHUDTargetableObjects::UpdateMissileAlert()
 {
@@ -374,7 +379,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     m_MissileBlinkTimer = (float)timer;
     if (!NotBelow(timer, 0.1f))
         return;
-    if (!(timer < (double)m_MissileBlinkPeriod))   // NaN does not flip
+    if (!(timer < (double)m_MissileBlinkPeriod))   // NaN also flips the phase
     {
         m_MissileBlinkOn = (m_MissileBlinkOn == 0) ? 1 : 0;
         m_MissileBlinkTimer = 0.0f;
@@ -385,7 +390,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // (summed z, y, x; ordered <). The first one found since the alert went dark queues the
     // voice line: "incoming_torpedo" for a munition of HP_TYPE_TORPEDO, else
     // "incoming_missile".
-    float nearest = 1.0e12f;
+    float nearestSq = 1.0e12f;
     bool any = false;
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
@@ -411,9 +416,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
             double const dy = (double)playerPos.y - (double)missilePos.y;
             double const dz = (double)playerPos.z - (double)missilePos.z;
             double const distanceSq = dz * dz + dy * dy + dx * dx;
-            if (!(distanceSq < (double)nearest))
+            if (!(distanceSq < (double)nearestSq))
                 continue;
-            nearest = (float)distanceSq;
+            nearestSq = (float)distanceSq;
             any = true;
             if (m_MissileWarned != 0)
                 continue;
@@ -433,7 +438,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
 
     // Shown while a missile is there and the phase is off; the warned latch follows "any". With
     // none, the period drops back to 0.1; with one, a flip rings UI_SOUND_INCOMING_MISSILE
-    // ("ui_incoming_missile") and the period becomes sqrt(nearest) * 0.001, at least 0.1; the
+    // ("ui_incoming_missile") and the period becomes sqrt(nearestSq) * 0.001, at least 0.1; the
     // unrounded double is compared.
     uintptr_t const hide = (any && m_MissileBlinkOn == 0) ? 0u : 1u;
     m_MissileAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -445,17 +450,18 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     }
     if (toggled)
         PlayOrRewindUISoundSlot(UI_SOUND_INCOMING_MISSILE);
-    double const period = std::sqrt((double)nearest) * 0.001;
+    double const period = std::sqrt((double)nearestSq) * 0.001;
     m_MissileBlinkPeriod = (float)period;
     if (period < (double)0.1f)
         m_MissileBlinkPeriod = 0.1f;
 }
 
+// Blink while the closest trailing ship is within 500 metres.
 // Retail: 0x004f1800
 void CHUDTargetableObjects::UpdateTrailAlert()
 {
     // The blink timer (0.5) -- below it nothing happens; at or past
-    // the period (NaN not) it restarts with the period 0.5 and the phase flips.
+    // the period (or for NaN) it restarts with the period 0.5 and the phase flips.
     double const timer =
         GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
@@ -485,6 +491,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     m_TrailAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
 }
 
+// Sample multiplayer lag once a second. Severe lag alternates between red and hidden.
 // Retail: 0x004f1b40
 void CHUDTargetableObjects::UpdateLagAlert()
 {

@@ -55,7 +55,8 @@ struct CommMessage
     Costume SenderCostume;
     unsigned VoiceID;
     unsigned CaptionIDs;      // the name line of the caption (Appearance's inNameIDs)
-    unsigned TextIDs[16];     // voice message ids, played in permutation order
+    enum { TEXT_CAPACITY = 16 };
+    unsigned TextIDs[TEXT_CAPACITY];     // voice message ids, played in permutation order
     int TextCount;
     unsigned PermutationIDs;  // ids of a "2, 0, 1" order string; 0 = in order
     float Attenuation;        // dB, set by Dispatch from the distance
@@ -157,9 +158,8 @@ public:
     // Start line (PlayClientSoundArch with the channel's play key); on failure the 3 s timer
     // runs instead. Returns true.
     bool PlayLine(CommLine* line);
-    // The pan of a listener-space
-    // offset: 0 when the speaker is more than ~10 degrees above/below or within 0.1 of the
-    // listener, else F * 100 * -sin(a) / max(cos(a), F * 0.01) with a = atan2(-x, |y|) * R / 180,
+    // Pan is zero when the XY distance is at most 0.1 or below |z| times PAN_PITCH_LIMIT.
+    // Otherwise F * 100 * -sin(a) / max(cos(a), F * 0.01) with a = atan2(-x, |y|) * R / 180,
     // F / R being SoundCFG.ini's spaceflight_dialogue_pan_factor / _range (20 / 90).
     static float Pan(float x, float y, float z);
 
@@ -265,7 +265,7 @@ public:
     void Cancel();
     // The window close every path runs: requests, m_Body = null and the caption hidden.
     void CloseWindow();
-    // The chrome rectangle around winPos (line list, additive).
+    // The chrome rectangle around WinPos (line list).
     void DrawFrame();
     // The backdrop quad and the head through Cam with Light.
     void DrawPortrait(CGameCamera* cam, CEngineLight* light, void* backdropTexture);

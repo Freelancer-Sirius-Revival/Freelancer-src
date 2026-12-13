@@ -25,6 +25,7 @@ RegKeyStack::~RegKeyStack()
     CloseAll();
 }
 
+// The caller takes responsibility for closing the returned key.
 // Retail: 0x005687c0
 HKEY RegKeyStack::Pop()
 {

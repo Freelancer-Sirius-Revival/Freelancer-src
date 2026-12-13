@@ -98,6 +98,7 @@ bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)
     return false;
 }
 
+// Register a hidden description window at the anchor for the current environment.
 // Retail: 0x004b54d0
 bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -162,6 +163,8 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /
     return true;
 }
 
+// Keep a timed rollover visible until its hold expires. Recent visibility lets the next hover
+// skip the cursor delay.
 // Retail: 0x004b5600
 void CNNRolloverControl::TickRollover(double deltaSeconds)
 {
@@ -220,6 +223,8 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     Flags &= ~WIN3D_VISIBLE;
 }
 
+// Map the alternate tooltip ID to a description and reveal it in the knowledge map when the
+// hover key changes.
 // Retail: 0x004b5ca0
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 {
@@ -288,8 +293,10 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     KnowledgeMapReveal((unsigned)record.IDsAlt);
 }
 
+// Show the supplied description directly. Repeating a held key leaves its remaining time
+// unchanged.
 // Retail: 0x004b5fd0
-void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
+void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSeconds)
 {
     if (info->IDsAlt == 0)
         return;
@@ -311,7 +318,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
     m_Anchor.y = 0.385f;
     m_Anchor.z = -1.0f;
-    m_HoldSeconds = hold;
+    m_HoldSeconds = holdSeconds;
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
     m_Entry.IDsAlt = info->IDsAlt;
@@ -329,10 +336,10 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
+// Use an explicit horizontal anchor unless the same key is still held.
 // Retail: 0x004b6130
-void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, float anchorX)
+void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX)
 {
-    // ShowHover with the anchor X passed in.
     if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
@@ -350,7 +357,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
     }
 
     m_Anchor = {anchorX, 0.385f, -1.0f};
-    m_HoldSeconds = hold;
+    m_HoldSeconds = holdSeconds;
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
     m_Entry.IDsAlt = info->IDsAlt;
@@ -368,6 +375,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
+// Measure the text at the current depth and draw the background in screen pixels.
 // Retail: 0x004b5720
 void CNNRolloverControl::Draw()
 {

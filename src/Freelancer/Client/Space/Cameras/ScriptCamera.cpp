@@ -43,9 +43,6 @@ namespace
     // The script engine's play state the camera treats as "done".
     const int SCRIPT_STATE_FINISHED = 4;
 
-    // The entity type the camera binds its own transform sink to.
-    const int SCRIPT_ENTITY_TYPE_CAMERA = 4;
-
     // The code a failed QueryInterface returns (not in DACOM.h).
     const Genresult FL_GR_INTERFACE_UNSUPPORTED = (Genresult)0xFFFFFFFD;
 
@@ -78,7 +75,7 @@ namespace
 } // namespace
 
 // The shared head of Setup() and Deactivate(): hand both entity handles back to the script
-// engine, release it, and forget the name and the driven object.
+// engine, release it, and forget the name and the watched object.
 void CScriptCamera::TearDownScript()
 {
     if (m_Script == nullptr)
@@ -207,6 +204,7 @@ Genresult DACOM_API CScriptCamObjectTransform::SetOrientation(const Matrix* /*Or
     return GR_OK;
 }
 
+// Report the last known position in script coordinates even after the watched object disappears.
 // Retail: 0x0051e250
 Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 {
@@ -226,6 +224,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
     return GR_OK;
 }
 
+// Express the last known object rotation relative to the script's starting orientation.
 // Retail: 0x0051e2e0
 Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrientation9)
 {
@@ -278,6 +277,7 @@ void CScriptCamera::Construct()
     m_ObjectEntity = -1;
 }
 
+// Free both sinks here. Deactivate owns the script engine release.
 // Retail: 0x0051dfc0
 CScriptCamera::~CScriptCamera()
 {
@@ -302,6 +302,7 @@ CScriptCamera::~CScriptCamera()
     // having run. Releasing here would change the timing of IsFinished and the release order.
 }
 
+// Replace the script and target while retaining the starting transform if none is supplied.
 // Retail: 0x0051e3b0
 void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
 {
@@ -359,6 +360,7 @@ bool CScriptCamera::IsFinished()
     return state == SCRIPT_STATE_FINISHED;
 }
 
+// Bind the view and watched object before starting playback and requesting cinematic mode.
 // Retail: 0x0051e4c0
 bool CScriptCamera::Activate(int const* viewRect4)
 {
@@ -370,7 +372,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     ICOManager* const manager = DALib::g_Dacom;
 
     AggregatedComponentDesc desc;
-    desc.Size = 0x14;
+    desc.Size = sizeof(desc);
     desc.InterfaceName = SCRIPT_ENGINE_FACTORY;
     desc.Outer = nullptr;
     desc.InnerOut = nullptr;
@@ -383,7 +385,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     if (instance == nullptr)
         return false;
 
-    IDAComponent* const component = reinterpret_cast<IDAComponent*>(instance);
+    IDAComponent* const component = static_cast<IDAComponent*>(instance);
     component->QueryInterface(IID_IScriptEngine, reinterpret_cast<void**>(&m_Script));
 
     // Only the queried interface is kept.
@@ -405,7 +407,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
               SCRIPT_CAM_SOURCE, SCRIPT_CAM_LOAD_WARNING_LINE, fullPath);
         // As in the original, a failed load returns false at once: the engine is NOT released
-        // and m_Script is NOT cleared; only Deactivate() cleans up.
+        // and m_Script stays set until Deactivate() or another Setup().
         return false;
     }
 
@@ -414,11 +416,11 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     for (int index = 0; index < (int)entityCount; ++index)
     {
-        // The FIRST int is the entity type; dereferenced without a test.
-        const int* const entity =
-            static_cast<const int*>(m_Script->GetEntityDescInOrder(index));
+        // Thorn drives the view through the monitor entity.
+        const ThornEntitySnap* const entity =
+            static_cast<const ThornEntitySnap*>(m_Script->GetEntityDescInOrder(index));
 
-        if (*entity == SCRIPT_ENTITY_TYPE_CAMERA)
+        if (entity->Type == THORN_ENTITY_MONITOR)
         {
             m_Script->AttachEntity(index, m_CameraTransform);
             m_CameraEntity = index;
@@ -461,6 +463,7 @@ void CScriptCamera::Deactivate()
     SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 }
 
+// Advance Thorn in whole milliseconds and transform its local camera pose into world space.
 // Retail: 0x0051e740
 void CScriptCamera::Update(float deltaSeconds)
 {

@@ -21,7 +21,7 @@
 //   OnEntryAnnounced    EnterClientState (CLIENT_STATE_DOCKED / CLIENT_STATE_LAUNCHING)
 //   Resize              the render surface reset (width, height)
 //   Init                EnterClientState
-//   Destroy             EnterClientState (every case), the atexit teardown, CSpaceApp::Shutdown
+//   Destroy             EnterClientState (on exit or replacement), the atexit teardown, CSpaceApp::Shutdown
 //   Update              the frame, NN_Prompt's modal loops, ServerFilterDialog's loop
 // The functions declared before GetEnvironmentType are called by nothing; the window procedure
 // feeds input through the Win3D manager and CEventHandler, not through them.
@@ -72,7 +72,7 @@ struct IEnvironment : public IInputEvent
     virtual void OnEntryAnnounced() = 0;
     // The render surface size. Empty in CMissionBriefing.
     virtual void Resize(int width, int height) = 0;
-    // Enters the state; false refuses it (EnterClientState then returns null).
+    // A failed Init returns the caller to a null state. The menu ignores the result.
     virtual bool Init(int param) = 0;
     // Leaves the state.
     virtual void Destroy() = 0;
