@@ -401,7 +401,7 @@ void CNNRolloverControl::Draw()
 
     if (m_DrawBackground != 0)
     {
-        // The box: floored origin, extent + {3, 2}, in the 2D projection. The original also
+        // Projected bounds use a floored origin, extent + {3, 2}, in the 2D projection. The original also
         // calls an empty function around it; those calls are not ported.
         float const x0 = (float)floor((double)screenX);
         float const y0 = (float)floor((double)screenY);

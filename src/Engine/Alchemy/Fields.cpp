@@ -650,7 +650,7 @@ namespace AlchemyImpl
         const float lengthSq = (float)(r3 * r3 + (double)r2 * r2 +
                                                   (double)r1 * r1);
         const long bits = BitCast<long>(lengthSq);
-        const long guessBits = 0x5f3759dfL - (bits >> 1);
+        const long guessBits = INV_SQRT_SEED - (bits >> 1);
         const float guess = BitCast<float>(guessBits);
         const double scale =
             (1.5 - (double)guess * guess * lengthSq * 0.5) * guess;

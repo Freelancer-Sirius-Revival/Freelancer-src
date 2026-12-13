@@ -84,22 +84,27 @@ namespace
 
     DecompExtended::Registration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
 
-    // The statistics hidden outside single player: worth (1, unless the key shows it) and next
-    // level (2).
     bool IsMultiplayerHiddenStat(unsigned stat)
     {
-        return stat == 2 || (stat == 1 && !s_ShowWorthInMultiplayer);
+        return stat == PLAYER_STAT_NEXT_LEVEL || (stat == PLAYER_STAT_WORTH && !s_ShowWorthInMultiplayer);
     }
 
     wchar_t const INT_FORMAT[] = L"%d";
     wchar_t const TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
 
-    // Create's heading table: the ids of each statistic, 1 for a
-    // gap of 0.015, 0 ends it.
-    unsigned const HEADING_IDS[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
-                                      0x648, 0x649, 1,     0x64a, 0x64c, 0x64d, 0x64e, 0};
+    // Gaps take vertical space without consuming a player stat slot.
+    constexpr unsigned HEADING_GAP = 1;
+    unsigned const HEADING_IDS[] = {
+        IDS_PLAYER_INFO_LEVEL, IDS_PLAYER_INFO_WORTH, IDS_PLAYER_INFO_NEXT_LEVEL,
+        HEADING_GAP,
+        IDS_PLAYER_INFO_MISSIONS, IDS_PLAYER_INFO_TOTAL_KILLS, IDS_PLAYER_INFO_PLAY_TIME,
+        IDS_PLAYER_INFO_SYSTEMS_VISITED, IDS_PLAYER_INFO_BASES_VISITED, IDS_PLAYER_INFO_JUMP_HOLES,
+        HEADING_GAP,
+        IDS_PLAYER_INFO_FIGHTERS_KILLED, IDS_PLAYER_INFO_FREIGHTERS_KILLED,
+        IDS_PLAYER_INFO_TRANSPORTS_KILLED, IDS_PLAYER_INFO_BATTLESHIPS_KILLED,
+        0
+    };
 
-    // The "%d" line every statistic of OnPlayerStats writes.
     void SetScratchText(CWinControl* control)
     {
         control->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -171,14 +176,14 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
 {
     // The original leaves the control pointers, m_FactionCount and m_StatsRequestTimer unwritten
     // until Create; here they start at zero.
-    for (int row = 0; row < 6; ++row)
+    for (int row = 0; row < FACTION_ROWS; ++row)
     {
         m_FactionFrames[row] = nullptr;
         m_FactionNames[row] = nullptr;
         m_UnfriendlyBars[row] = nullptr;
         m_FriendlyBars[row] = nullptr;
     }
-    for (int stat = 0; stat < 13; ++stat)
+    for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
     {
         m_StatValues[stat] = nullptr;
         m_StatHeadings[stat] = nullptr;
@@ -218,20 +223,17 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                                             &position, nullptr, &half, IDS_TIP_CLOSE, NO_TOOL_TIP,
                                             NO_COMMAND);
     }
-    // ids 0x3a3 "PLAYER STATUS"
     {
         Vector const position = {-0.418f, 0.257f, 0.0f};
         CreateTextControl("PlayerInfoMainTitle", "PageHeader", &position, nullptr, 0.839f, 0.03f,
                           1.65f, IDS_PLAYER_STATUS, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                           TEXT_ANCHOR_TOP_LEFT);
     }
-    // ids 0x632 "REPUTATION"
     {
         Vector const position = {-0.405f, 0.21f, 0.0f};
         CreateTextControl("PlayerInfoTitle", "SubHeader", &position, nullptr, 0.35f, 0.03f, 1.65f,
                           IDS_REPUTATION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    // ids 0x640 "STATS"
     {
         Vector const position = {0.009f, 0.21f, 0.0f};
         m_PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &position, nullptr,
@@ -245,7 +247,6 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                                               RICH_TEXT_AUTO_SCROLLBAR);
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
     }
-    // ids 0x32b "Close the Infocard."
     {
         Vector const position = {0.2f, -0.21f, 0.0f};
         Vector const half = {0.133f, 0.026f, 0.0f};
@@ -253,7 +254,6 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             WIRE_FLAGS_NONE, "NavMapCloseInfocardButton", "ui_select_item", &position, &half,
             IDS_TIP_CLOSE_THE_INFOCARD, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
-    // ids 0x3a1 "CLOSE"; both hidden.
     {
         Vector const position = {0.07f, -0.19f, 0.0f};
         m_CloseInfocardText = CreateTextControl(
@@ -265,7 +265,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
     // Six faction rows.
     char controlName[0x80];
-    for (int row = 0; row < 6; ++row)
+    for (int row = 0; row < FACTION_ROWS; ++row)
     {
         // The row's base Y, kept extended for the frame and stored
         // as a float for the rest.
@@ -329,20 +329,19 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
     {
         Vector const position = {-0.045f, 0.176f, 0.0f};
-        m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.412f, 0, 5, 6,
-                                  WIN_VERTICAL);
+        m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.412f, 0,
+                                  FACTION_ROWS - 1, FACTION_ROWS, WIN_VERTICAL);
     }
 
-    // The heading / value pairs, top down from 0.19. Outside single player the worth and
-    // next-level pairs (table entries 1 and 2, see IsMultiplayerHiddenStat) are hidden and take
-    // no room.
+    // The two statistics multiplayer can hide both precede the first gap, so their
+    // table indices match their stat slots. Hidden rows take no space.
     float y = 0.0f;
     int pair = 0;
     unsigned tableIndex = 0;
     unsigned ids = HEADING_IDS[0];
     while (ids != 0)
     {
-        if (ids == 1)
+        if (ids == HEADING_GAP)
         {
             y = (float)((double)y + (double)0.015f);
         }
@@ -409,12 +408,11 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (a == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
-        // Every statistic shown again (outside single player not the ones
-        // IsMultiplayerHiddenStat names).
+        // Restore the visible statistics after closing the faction infocard.
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
         m_CloseInfocardButton->HideAndDeactivate();
         m_CloseInfocardText->HideAndDeactivate();
-        for (int stat = 0; stat < 13; ++stat)
+        for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
         {
             if (SinglePlayer() || !IsMultiplayerHiddenStat((unsigned)stat))
             {
@@ -422,11 +420,11 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 m_StatHeadings[stat]->ShowAndActivate();
             }
         }
-        m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, 0x640, 0);
+        m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_STATS, 0);
         return 1;
     }
 
-    for (int row = 0; row < 6; ++row)
+    for (int row = 0; row < FACTION_ROWS; ++row)
     {
         if (a == reinterpret_cast<uintptr_t>(m_FactionFrames[row]))
         {
@@ -458,7 +456,7 @@ void CNNPlayerInfo::Draw()
 
     unsigned const affiliation = PlayerAffiliation();
 
-    for (int row = 0; row < 6; ++row)
+    for (int row = 0; row < FACTION_ROWS; ++row)
     {
         int const index = m_FirstRow + row;
         if (index >= m_FactionCount)
@@ -489,22 +487,21 @@ void CNNPlayerInfo::Draw()
         }
         m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 
-        // The frame's caption: 0x634 "FRIENDLY", 0x636 "HOSTILE", 0x635 "NEUTRAL".
         int const band = HUDReputationBand(faction.Attitude);
-        unsigned captionIDs = 0x635;
+        unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
         if (band == 4)
-            captionIDs = 0x634;
+            captionIDs = IDS_PLAYER_INFO_FRIENDLY;
         else if (band == 0)
-            captionIDs = 0x636;
+            captionIDs = IDS_PLAYER_INFO_HOSTILE;
         m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
     }
 
-    CWireStaticControl::JoinColumn(m_FactionFrames, 6);
+    CWireStaticControl::JoinColumn(m_FactionFrames, FACTION_ROWS);
     CWinControl::Draw();
 
     // Each visible row's bar is darkened past its attitude.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    for (int row = 0; row < 6; ++row)
+    for (int row = 0; row < FACTION_ROWS; ++row)
     {
         int const index = m_FirstRow + row;
         if (index >= m_FactionCount)
@@ -608,9 +605,9 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
                                  PlayerStatsShipKills const* shipKills,
                                  Reputation::Relation const* reputations)
 {
-    SetIntText(m_StatValues[6], stats->SystemsVisited);
-    SetIntText(m_StatValues[7], stats->BasesVisited);
-    SetIntText(m_StatValues[8], stats->HolesVisited);
+    SetIntText(m_StatValues[PLAYER_STAT_SYSTEMS_VISITED], stats->SystemsVisited);
+    SetIntText(m_StatValues[PLAYER_STAT_BASES_VISITED], stats->BasesVisited);
+    SetIntText(m_StatValues[PLAYER_STAT_JUMP_HOLES], stats->HolesVisited);
 
     {
         int const totalSeconds = (int)stats->TotalTimePlayed;
@@ -619,7 +616,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         int const minutes = totalMinutes % 60;
         int const hours = totalMinutes / 60;
         _swprintf(g_NNTextScratchB, TIME_FORMAT, hours, minutes, seconds);
-        SetScratchText(m_StatValues[5]);
+        SetScratchText(m_StatValues[PLAYER_STAT_PLAY_TIME]);
     }
 
     // Kills by the ship's type bits; a ship archetype that does not resolve
@@ -645,18 +642,17 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
             fighters += kills.Count;
     }
 
-    SetIntText(m_StatValues[9], fighters);
-    SetIntText(m_StatValues[10], freighters);
-    SetIntText(m_StatValues[11], transports);
-    SetIntText(m_StatValues[12], battleships);
-    SetIntText(m_StatValues[4], battleships + transports + freighters + fighters);
+    SetIntText(m_StatValues[PLAYER_STAT_FIGHTERS_KILLED], fighters);
+    SetIntText(m_StatValues[PLAYER_STAT_FREIGHTERS_KILLED], freighters);
+    SetIntText(m_StatValues[PLAYER_STAT_TRANSPORTS_KILLED], transports);
+    SetIntText(m_StatValues[PLAYER_STAT_BATTLESHIPS_KILLED], battleships);
+    SetIntText(m_StatValues[PLAYER_STAT_TOTAL_KILLS], battleships + transports + freighters + fighters);
 
-    SetIntText(m_StatValues[3], stats->RandomMissionsCompleted);
-    SetIntText(m_StatValues[0], stats->Rank);
+    SetIntText(m_StatValues[PLAYER_STAT_MISSIONS], stats->RandomMissionsCompleted);
+    SetIntText(m_StatValues[PLAYER_STAT_LEVEL], stats->Rank);
     FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1);
-    SetScratchText(m_StatValues[1]);
+    SetScratchText(m_StatValues[PLAYER_STAT_WORTH]);
 
-    // ids 0x3e4 "Max Level" / 0x620 "Mission".
     int const requirement = stats->MoneyNeededToNextRank;
     if (requirement == 0x7fffffff)
         GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -664,9 +660,9 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         FormatGroupedNumber(g_NNTextScratchB, requirement, -1);
     else
         GetIDsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, g_NNTextScratchB, g_NNTextScratchCapacity);
-    SetScratchText(m_StatValues[2]);
+    SetScratchText(m_StatValues[PLAYER_STAT_NEXT_LEVEL]);
 
-    // The faction list: each visited group (visit flags bit 0) that is no story faction.
+    // List visited factions (visit flags bit 0), excluding story factions.
     m_Factions.clear();
     m_FactionCount = 0;
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
@@ -703,7 +699,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 
     m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(groupID), 0);
 
-    for (int stat = 0; stat < 13; ++stat)
+    for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
     {
         m_StatValues[stat]->HideAndDeactivate();
         m_StatHeadings[stat]->HideAndDeactivate();

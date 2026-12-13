@@ -141,7 +141,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         // Only the objective rows.
-        for (int row = 0; row < 3; ++row)
+        for (int row = 0; row < OBJECTIVE_ROWS; ++row)
         {
             if (a != reinterpret_cast<uintptr_t>(m_MissionObjective[row]))
                 continue;
@@ -530,7 +530,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         RefreshBaseList();
         return 1;
     }
-    for (int row = 0; row < 3; ++row)
+    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
     {
         if (a != reinterpret_cast<uintptr_t>(m_MissionObjective[row]))
             continue;
@@ -1101,7 +1101,7 @@ void CNNNavMap::ConfirmAbortMission()
     m_InfoText->AppendContent(text);
     m_InfoText->SetScrollOrigin(0, 0);
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
-    for (int row = 0; row < 3; ++row)
+    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
         m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     m_ObjectiveScroll->Disable();
 

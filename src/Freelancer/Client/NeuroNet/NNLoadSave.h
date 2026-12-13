@@ -80,6 +80,25 @@ public:
     void LoadSave(int index);
 
 private:
+    enum ButtonSlot
+    {
+        BUTTON_SAVE,
+        BUTTON_LOAD,
+        BUTTON_DELETE,
+        BUTTON_MAIN_MENU,
+        BUTTON_RESUME,
+        BUTTON_COUNT
+    };
+
+    enum InfoRow
+    {
+        INFO_LOCATION,
+        INFO_CREDITS,
+        INFO_RANK,
+        INFO_SHIP,
+        INFO_COUNT
+    };
+
     // The software-cursor draw flag saved when the window opened.
     unsigned char m_CursorDrawFlag;
     int m_Mode;
@@ -102,9 +121,9 @@ private:
     // The name the save is made under.
     wchar_t m_SaveName[0x20];
     CWinControl* m_Title;
-    CNNButtonControl* m_Buttons[5];
-    CNNTextControl* m_ButtonTexts[5];
-    unsigned char m_ButtonEnabled[5];
+    CNNButtonControl* m_Buttons[BUTTON_COUNT];
+    CNNTextControl* m_ButtonTexts[BUTTON_COUNT];
+    unsigned char m_ButtonEnabled[BUTTON_COUNT];
     CUIListBoxBase m_NameList;
     float m_NameListOffset[3];
     CUIListBoxBase m_TimeList;
@@ -115,8 +134,8 @@ private:
     CWinControl* m_DescripText;
     CNNButtonControl* m_DescripButton;
     CRichTextEditWin* m_DescripEdit;
-    CWinControl* m_InfoTitles[4];                 // location, credits, rank, ship
-    CWinControl* m_InfoValues[4];                 // location, credits, rank, ship
+    CWinControl* m_InfoTitles[INFO_COUNT];
+    CWinControl* m_InfoValues[INFO_COUNT];
     CNNButtonControl* m_CloseButton;
 
 private:

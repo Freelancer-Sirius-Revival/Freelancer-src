@@ -485,7 +485,7 @@ public:
     // the camera. Called from CliAsteroid::Update.
     void Update(CSpaceCamera* cam, float dt, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
 
-    // The draw: the mesh copy into a locked vertex buffer, then every visible
+    // Copy the mesh into a locked vertex buffer, then draw every visible
     // slot with its alpha, the field's ambient pass run once (*ambientDone). Called from the
     // per-field tick.
     void Draw(CSpaceCamera* cam, unsigned char* ambientDone, CliAsteroid* field);

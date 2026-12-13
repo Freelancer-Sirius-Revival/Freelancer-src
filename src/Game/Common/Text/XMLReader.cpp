@@ -716,11 +716,11 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
         return false;
     }
 
-    // A 999-char cap. The original does not terminate a name that fills the cap; here the last
-    // slot is terminated.
-    wchar_t wideFilename[1000];
-    mbstowcs(wideFilename, filename, 0x3e7);
-    wideFilename[999] = L'\0';
+    // The original leaves a name that fills the limit unterminated.
+    constexpr int FILENAME_CAPACITY = 1000;
+    wchar_t wideFilename[FILENAME_CAPACITY];
+    mbstowcs(wideFilename, filename, FILENAME_CAPACITY - 1);
+    wideFilename[FILENAME_CAPACITY - 1] = L'\0';
 
     return handler.m_Ctx.Reader->parseURL(wideFilename) == S_OK;
 }

@@ -1309,7 +1309,7 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
     }
     if (curve != nullptr)
     {
-        // The curve writes its 80-bit result directly.
+        // Store the curve evaluation at full 80-bit precision.
         curve->EvaluateToExtended(&ratio, result);
     }
     else

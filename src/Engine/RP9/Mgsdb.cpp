@@ -614,7 +614,7 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
     return true;
 }
 
-// The operator: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6. False for
+// Operator codes: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6. False for
 // an unknown one.
 bool MgsdbDatabase::ReadIfOperator(unsigned long* op)
 {

@@ -558,7 +558,7 @@ void CNNRepair::PopulateList()
         if (desc.Health == 1.0f)
             continue;
 
-        // The icon: the good's item icon; else its shop model with the companion's first
+        // Prefer the good's item icon, then its shop model with the companion's first
         // material; without a good the archetype's model with that material.
         char const* mesh = nullptr;
         char const* material = nullptr;

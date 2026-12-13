@@ -402,7 +402,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     {
         Light::AnimFrame const& from = animKeys[current];
         Light::AnimFrame const& to = animKeys[current + 1];
-        // The blend is rounded to float before use.
+        // Round the interpolated value to float before use.
         float const blend = (float)((newElapsed - from.Time) /
                                                ((double)to.Time - from.Time));
 

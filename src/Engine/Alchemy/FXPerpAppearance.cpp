@@ -314,7 +314,7 @@ namespace AlchemyImpl
                 ((double)velocity.z * velocity.z)) + ((double)velocity.y * velocity.y);
             const float roundedVelocitySquared = (float)velocitySquared;
             const std::int32_t velocityBits = BitCast<std::int32_t>(roundedVelocitySquared);
-            const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
+            const std::uint32_t velocityGuessBits = INV_SQRT_SEED - (std::uint32_t)(velocityBits >> 1);
             const float velocityGuess = BitCast<float>(velocityGuessBits);
             const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
                 velocitySquared) * 0.5)) * velocityGuess;
@@ -353,7 +353,7 @@ namespace AlchemyImpl
                     ((double)toCamera.z * toCamera.z)) + ((double)toCamera.y * toCamera.y);
                 const float roundedCameraSquared = (float)cameraSquared;
                 const std::int32_t cameraBits = BitCast<std::int32_t>(roundedCameraSquared);
-                const std::uint32_t cameraGuessBits = 0x5f3759df - (std::uint32_t)(cameraBits >> 1);
+                const std::uint32_t cameraGuessBits = INV_SQRT_SEED - (std::uint32_t)(cameraBits >> 1);
                 const float cameraGuess = BitCast<float>(cameraGuessBits);
                 const double cameraInverse = (1.5 - ((((double)cameraGuess * cameraGuess) *
                     cameraSquared) * 0.5)) * cameraGuess;
@@ -424,7 +424,7 @@ namespace AlchemyImpl
             const float normalSquared = (float)((((double)normalX * normalX) +
                 ((double)normalZ * normalZ)) + ((double)normalY * normalY));
             const std::int32_t normalBits = BitCast<std::int32_t>(normalSquared);
-            const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
+            const std::uint32_t normalGuessBits = INV_SQRT_SEED - (std::uint32_t)(normalBits >> 1);
             const float normalGuess = BitCast<float>(normalGuessBits);
             const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
                 normalSquared) * 0.5)) * normalGuess;

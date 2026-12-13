@@ -75,7 +75,7 @@ namespace
     // The quad path caps the index count it will triangulate.
     const unsigned MAX_QUAD_INDICES = 0xaaa;
 
-    // The accumulator: the vertex buffer and its index buffer of sixteen-bit entries.
+    // Accumulate vertices and 16-bit indices in paired buffers.
     struct Win3DVertex
     {
         float         x;

@@ -1274,7 +1274,7 @@ void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
     }
 }
 
-// The damping: lam2 = float(damp * damp); every diagonal cell becomes
+// Diagonal damping uses lam2 = float(damp * damp); every diagonal cell becomes
 // float(lam2 + cell).
 void SvdMatrix::Damp(float damp)
 {

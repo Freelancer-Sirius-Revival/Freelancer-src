@@ -1039,7 +1039,7 @@ void CTexturePanels::Load(char const* iniPath,
         twice += 2;
     }
 
-    // The pieces: the running end stays in double. Each piece gets the bounding box of mesh
+    // Keep the running end offset in double precision. Each piece gets the bounding box of mesh
     // vertices 2*FirstSegment .. 2*LastSegment+1.
     float const span = (float)((double)m_NumSegments /
                                           (double)m_PieceCount);

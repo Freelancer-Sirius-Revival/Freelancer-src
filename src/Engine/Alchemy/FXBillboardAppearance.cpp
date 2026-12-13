@@ -65,7 +65,7 @@ namespace AlchemyImpl
             lengthSquared = roundedLengthSquared;
         }
         const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
-        const std::uint32_t guessBits = 0x5f3759df -
+        const std::uint32_t guessBits = INV_SQRT_SEED -
             (std::uint32_t)(lengthBits >> 1);
         const float guess = BitCast<float>(guessBits);
         const double guessSquared = (double)guess * guess;

@@ -123,7 +123,7 @@ private:
 };
 
 // ------------------------------------------------------------------------------------------
-// The body: the deformable, its accessories and four animation playback slots.
+// Character model with the deformable, its accessories and four animation playback slots.
 // ------------------------------------------------------------------------------------------
 struct EngineCharacterBody
 {

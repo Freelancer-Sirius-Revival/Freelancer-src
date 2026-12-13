@@ -124,7 +124,7 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
-    // The period: avg_delay jittered to 0.9 .. 1.1 of itself.
+    // Randomize the interval from 90% to 110% of avg_delay.
     double const period =
         ((double)((float)rand() * RAND_SCALE) * JITTER_SPAN + JITTER_BASE) *
         light->AvgDelay;

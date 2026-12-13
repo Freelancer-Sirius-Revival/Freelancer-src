@@ -1,4 +1,4 @@
-// The mouse: the directInput device, its event queue and the software cursor, with the named
+// Mouse input uses the DirectInput device, its event queue and the software cursor, with the named
 // cursors read from mouse.ini [Cursor].
 //
 // The per-frame poll fills the queue and the message pump drains it. While the mouse object is

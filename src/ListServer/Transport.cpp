@@ -381,7 +381,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     if (!limited)
         LogLine("DirectPlay takes no receive limit; a connection that sends a larger message is closed");
 
-    // The devices: one adapter, or every IPv4 adapter and the loopback address.
+    // Bind one adapter or all IPv4 adapters including loopback.
     std::vector<GUID> adapters;
     GUID base;
     ListIPv4Adapters(&adapters, &base);

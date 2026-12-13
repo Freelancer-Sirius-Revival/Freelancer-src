@@ -487,7 +487,7 @@ namespace AlchemyImpl
             const volatile float dotStored = (float)dot;
             const float dotForBits = dotStored;
             const std::uint32_t dotBits = BitCast<std::uint32_t>(dotForBits);
-            const std::uint32_t seedBits = 0x5f3759df - (std::uint32_t)((std::int32_t)dotBits >> 1);
+            const std::uint32_t seedBits = INV_SQRT_SEED - (std::uint32_t)((std::int32_t)dotBits >> 1);
             const float seed = BitCast<float>(seedBits);
             const double seedSquared = (double)seed * seed;
             const double correction = 1.5 - (seedSquared * dot) * 0.5;

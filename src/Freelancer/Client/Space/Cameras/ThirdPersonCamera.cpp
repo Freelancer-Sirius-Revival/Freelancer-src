@@ -490,7 +490,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     // Null allowed.
     IBehaviorManager* const manager = GetBehaviorManager(WatchedObject(this));
 
-    // The reset: tracker seeded with this speed, level axis (0,0,-1), the orientation history
+    // Seed the tracker with this speed, level axis (0,0,-1), the orientation history
     // from the object's rotation, up = its column 1, and the manager put in level mode.
     if (reset)
     {

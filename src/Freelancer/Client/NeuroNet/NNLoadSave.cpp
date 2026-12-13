@@ -91,7 +91,7 @@ CNNLoadSave::CNNLoadSave()
     // The original leaves the rest to Create, which writes it before it is read; here it starts
     // at zero.
     m_SaveName[0] = 0;
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < BUTTON_COUNT; ++index)
     {
         m_Buttons[index] = nullptr;
         m_ButtonTexts[index] = nullptr;
@@ -102,7 +102,7 @@ CNNLoadSave::CNNLoadSave()
         m_NameListOffset[index] = 0.0f;
         m_TimeListOffset[index] = 0.0f;
     }
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < INFO_COUNT; ++index)
     {
         m_InfoTitles[index] = nullptr;
         m_InfoValues[index] = nullptr;
@@ -138,70 +138,66 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
                                 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_CENTER);
-    m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x586, 0);
+    m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVE_TITLE, 0);
 
-    // The five buttons. Save and Load share {-0.33, 0.27, -1.05}; Delete, Main
-    // Menu and Resume step down by 0.0916 / 0.1832 / 0.2748 (one float subtraction each). Half
-    // extents {0.089, 0.021, 0}.
+    // Save and Load share the first row. The mode determines which one is visible.
     float const buttonX = -0.32999998f;
     float const buttonY = 0.27f;
     Vector const buttonHalf = {s_ButtonHalfWidth, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
-    m_Buttons[0] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_SaveGame",
-                                       BUTTON_MESH, nullptr, nullptr, nullptr, &savePosition,
-                                       nullptr, &buttonHalf, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION,
-                                       NO_TOOL_TIP, NO_COMMAND);
-    m_Buttons[1] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_LoadGame",
-                                       BUTTON_MESH, nullptr, nullptr, nullptr, &savePosition,
-                                       nullptr, &buttonHalf, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME,
-                                       NO_TOOL_TIP, NO_COMMAND);
+    m_Buttons[BUTTON_SAVE] = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_SaveGame", BUTTON_MESH, nullptr, nullptr, nullptr,
+        &savePosition, nullptr, &buttonHalf, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, NO_TOOL_TIP,
+        NO_COMMAND);
+    m_Buttons[BUTTON_LOAD] = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_LoadGame", BUTTON_MESH, nullptr, nullptr, nullptr,
+        &savePosition, nullptr, &buttonHalf, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME, NO_TOOL_TIP,
+        NO_COMMAND);
     Vector const deletePosition = {buttonX, buttonY - 0.0916f, zFar};
-    m_Buttons[2] = CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_Delete", BUTTON_MESH,
-                                       nullptr, nullptr, nullptr, &deletePosition, nullptr,
-                                       &buttonHalf, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME,
-                                       NO_TOOL_TIP, NO_COMMAND);
+    m_Buttons[BUTTON_DELETE] = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_Delete", BUTTON_MESH, nullptr, nullptr, nullptr,
+        &deletePosition, nullptr, &buttonHalf, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME, NO_TOOL_TIP,
+        NO_COMMAND);
     Vector const mainMenuPosition = {buttonX, buttonY - 0.1832f, zFar};
-    m_Buttons[3] = CreateButtonControl(
+    m_Buttons[BUTTON_MAIN_MENU] = CreateButtonControl(
         BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_MainMenu", BUTTON_MESH, nullptr, nullptr, nullptr,
         &mainMenuPosition, nullptr, &buttonHalf, IDS_TIP_RETURN_MAIN_MENU, NO_TOOL_TIP, NO_COMMAND);
     Vector const resumePosition = {buttonX, buttonY - 0.2748f, zFar};
-    m_Buttons[4] = CreateButtonControl(
+    m_Buttons[BUTTON_RESUME] = CreateButtonControl(
         BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_ResumeGame", BUTTON_MESH, nullptr, nullptr, nullptr,
         &resumePosition, nullptr, &buttonHalf, IDS_TIP_RETURN_TO_GAME, NO_TOOL_TIP, NO_COMMAND);
 
-    // No null test.
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < BUTTON_COUNT; ++index)
         m_Buttons[index]->SetMontageMode(1);
 
-    // The captions: Y = the button row's Y + 0.0018 (Save, Load), - 0.0898,
-    // - 0.1814, - 0.273.
     Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
-    m_ButtonTexts[0] = CreateTextControl("LoadSave_SaveGameText", "ButtonText", &saveTextPosition,
-                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    m_ButtonTexts[1] = CreateTextControl("LoadSave_LoadGameText", "ButtonText", &saveTextPosition,
-                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_ButtonTexts[BUTTON_SAVE] = CreateTextControl(
+        "LoadSave_SaveGameText", "ButtonText", &saveTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_ButtonTexts[BUTTON_LOAD] = CreateTextControl(
+        "LoadSave_LoadGameText", "ButtonText", &saveTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const deleteTextPosition = {buttonX, buttonY - 0.0898f, zFar};
-    m_ButtonTexts[2] = CreateTextControl("LoadSave_DeleteText", "ButtonText", &deleteTextPosition,
-                                         nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_ButtonTexts[BUTTON_DELETE] = CreateTextControl(
+        "LoadSave_DeleteText", "ButtonText", &deleteTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const mainMenuTextPosition = {buttonX, buttonY - 0.1814f, zFar};
-    m_ButtonTexts[3] = CreateTextControl(
+    m_ButtonTexts[BUTTON_MAIN_MENU] = CreateTextControl(
         "LoadSave_MainMenuText", "ButtonText", &mainMenuTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const resumeTextPosition = {buttonX, buttonY - 0.273f, zFar};
-    m_ButtonTexts[4] = CreateTextControl("LoadSave_ResumeGameText", "ButtonText",
-                                         &resumeTextPosition, nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT,
-                                         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_ButtonTexts[BUTTON_RESUME] = CreateTextControl(
+        "LoadSave_ResumeGameText", "ButtonText", &resumeTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    for (int index = 0; index < 5; ++index)
-        m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(0x587 + index), 0);
+    // The five consecutive caption IDs follow ButtonSlot order.
+    for (int index = 0; index < BUTTON_COUNT; ++index)
+        m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(IDS_SAVE_GAME + index), 0);
 
-    // No button enabled yet; each caption blinks between the HUD chrome colour and amber.
-    for (int index = 0; index < 5; ++index)
+    // The disabled buttons still pulse between the HUD colour and amber.
+    for (int index = 0; index < BUTTON_COUNT; ++index)
         m_ButtonEnabled[index] = 0;
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < BUTTON_COUNT; ++index)
     {
         CNNTextControl* const text = m_ButtonTexts[index];
         text->SetBlinkColourOn(g_HUDChromeColorRGBA);
@@ -219,52 +215,55 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     float const infoY = -0.125f;
     float const infoWidth = 0.25f;
     float const infoHeight = 0.02f;
-    char const* const infoTitleNames[4] = {"LoadSave_InfoLocationTitle",
-                                           "LoadSave_InfoCreditsTitle", "LoadSave_InfoRankTitle",
-                                           "LoadSave_InfoShipTitle"};
-    char const* const infoDataNames[4] = {"LoadSave_InfoLocationData", "LoadSave_InfoCreditsData",
-                                          "LoadSave_InfoRankData", "LoadSave_InfoShipData"};
+    char const* const infoTitleNames[INFO_COUNT] = {
+        "LoadSave_InfoLocationTitle", "LoadSave_InfoCreditsTitle",
+        "LoadSave_InfoRankTitle", "LoadSave_InfoShipTitle"
+    };
+    char const* const infoDataNames[INFO_COUNT] = {
+        "LoadSave_InfoLocationData", "LoadSave_InfoCreditsData",
+        "LoadSave_InfoRankData", "LoadSave_InfoShipData"
+    };
     {
         // Spelled out per text so every subtraction is a single float subtraction.
         Vector const locationTitlePosition = {infoX, infoY, zFar};
-        m_InfoTitles[0] = CreateTextControl(infoTitleNames[0], "Normal", &locationTitlePosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoTitles[INFO_LOCATION] = CreateTextControl(
+            infoTitleNames[INFO_LOCATION], "Normal", &locationTitlePosition, nullptr, infoWidth,
+            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const locationDataPosition = {infoX, infoY - 0.02f, zFar};
-        m_InfoValues[0] = CreateTextControl(infoDataNames[0], "Normal", &locationDataPosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoValues[INFO_LOCATION] = CreateTextControl(
+            infoDataNames[INFO_LOCATION], "Normal", &locationDataPosition, nullptr, infoWidth,
+            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const creditsTitlePosition = {infoX, infoY - 0.0425f, zFar};
-        m_InfoTitles[1] = CreateTextControl(infoTitleNames[1], "Normal", &creditsTitlePosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoTitles[INFO_CREDITS] = CreateTextControl(
+            infoTitleNames[INFO_CREDITS], "Normal", &creditsTitlePosition, nullptr, infoWidth,
+            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const creditsDataPosition = {infoX, infoY - 0.0625f, zFar};
-        m_InfoValues[1] = CreateTextControl(infoDataNames[1], "Normal", &creditsDataPosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoValues[INFO_CREDITS] = CreateTextControl(
+            infoDataNames[INFO_CREDITS], "Normal", &creditsDataPosition, nullptr, infoWidth,
+            infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const rankTitlePosition = {infoX, infoY - 0.085f, zFar};
-        m_InfoTitles[2] = CreateTextControl(infoTitleNames[2], "Normal", &rankTitlePosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoTitles[INFO_RANK] = CreateTextControl(
+            infoTitleNames[INFO_RANK], "Normal", &rankTitlePosition, nullptr, infoWidth, infoHeight,
+            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const rankDataPosition = {infoX, infoY - 0.105000004f, zFar};
-        m_InfoValues[2] = CreateTextControl(infoDataNames[2], "Normal", &rankDataPosition, nullptr,
-                                            infoWidth, infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START,
-                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoValues[INFO_RANK] = CreateTextControl(
+            infoDataNames[INFO_RANK], "Normal", &rankDataPosition, nullptr, infoWidth, infoHeight,
+            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const shipTitlePosition = {infoX, infoY - 0.1275f, zFar};
-        m_InfoTitles[3] = CreateTextControl(infoTitleNames[3], "Normal", &shipTitlePosition,
-                                            nullptr, infoWidth, infoHeight, 1.0f, NO_TEXT,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoTitles[INFO_SHIP] = CreateTextControl(
+            infoTitleNames[INFO_SHIP], "Normal", &shipTitlePosition, nullptr, infoWidth, infoHeight,
+            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         Vector const shipDataPosition = {infoX, infoY - 0.14750001f, zFar};
-        m_InfoValues[3] = CreateTextControl(infoDataNames[3], "Normal", &shipDataPosition, nullptr,
-                                            infoWidth, infoHeight, 1.0f, NO_TEXT, FONT_ALIGN_START,
-                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_InfoValues[INFO_SHIP] = CreateTextControl(
+            infoDataNames[INFO_SHIP], "Normal", &shipDataPosition, nullptr, infoWidth, infoHeight,
+            1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    m_InfoTitles[0]->SetProperty(TEXT_PROP_SET_IDS, 0x593, 0);
-    m_InfoTitles[1]->SetProperty(TEXT_PROP_SET_IDS, 0x594, 0);
-    m_InfoTitles[2]->SetProperty(TEXT_PROP_SET_IDS, 0x5ec, 0);
-    m_InfoTitles[3]->SetProperty(TEXT_PROP_SET_IDS, 0x591, 0);
-    for (int index = 0; index < 4; ++index)
+    m_InfoTitles[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_IDS, IDS_LOCATION, 0);
+    m_InfoTitles[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_IDS, IDS_CREDITS_COLON, 0);
+    m_InfoTitles[INFO_RANK]->SetProperty(TEXT_PROP_SET_IDS, IDS_CHARACTER_LEVEL, 0);
+    m_InfoTitles[INFO_SHIP]->SetProperty(TEXT_PROP_SET_IDS, IDS_SHIP_COLON, 0);
+    for (int index = 0; index < INFO_COUNT; ++index)
         m_InfoValues[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     // Height and text scale are computed in double and stored as float.
@@ -325,7 +324,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
                                           nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        m_DescripText->SetProperty(TEXT_PROP_SET_IDS, 0x592, 0);
+        m_DescripText->SetProperty(TEXT_PROP_SET_IDS, IDS_SAVE_GAME_DESCRIPTION, 0);
     }
     else
     {
@@ -366,31 +365,31 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     if (m_Mode == NN_LOAD_SAVE_MODE_LOAD)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x588, 0);
-        m_Buttons[0]->HideAndDeactivate();
-        m_Buttons[1]->ShowAndActivate();
-        m_ButtonTexts[0]->HideAndDeactivate();
-        m_ButtonTexts[1]->ShowAndActivate();
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVED_GAME, 0);
+        m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
+        m_Buttons[BUTTON_LOAD]->ShowAndActivate();
+        m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
+        m_ButtonTexts[BUTTON_LOAD]->ShowAndActivate();
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x587, 0);
-        m_Buttons[0]->ShowAndActivate();
-        m_Buttons[1]->HideAndDeactivate();
-        m_ButtonTexts[0]->ShowAndActivate();
-        m_ButtonTexts[1]->HideAndDeactivate();
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_SAVE_GAME, 0);
+        m_Buttons[BUTTON_SAVE]->ShowAndActivate();
+        m_Buttons[BUTTON_LOAD]->HideAndDeactivate();
+        m_ButtonTexts[BUTTON_SAVE]->ShowAndActivate();
+        m_ButtonTexts[BUTTON_LOAD]->HideAndDeactivate();
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
     {
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x588, 0);
-        m_Buttons[0]->HideAndDeactivate();
-        m_Buttons[1]->ShowAndActivate();
-        m_ButtonTexts[0]->HideAndDeactivate();
-        m_ButtonTexts[1]->ShowAndActivate();
-        m_Buttons[2]->HideAndDeactivate();
-        m_Buttons[4]->HideAndDeactivate();
-        m_ButtonTexts[2]->HideAndDeactivate();
-        m_ButtonTexts[4]->HideAndDeactivate();
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVED_GAME, 0);
+        m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
+        m_Buttons[BUTTON_LOAD]->ShowAndActivate();
+        m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
+        m_ButtonTexts[BUTTON_LOAD]->ShowAndActivate();
+        m_Buttons[BUTTON_DELETE]->HideAndDeactivate();
+        m_Buttons[BUTTON_RESUME]->HideAndDeactivate();
+        m_ButtonTexts[BUTTON_DELETE]->HideAndDeactivate();
+        m_ButtonTexts[BUTTON_RESUME]->HideAndDeactivate();
         m_CloseButton->HideAndDeactivate();
     }
     else
@@ -428,7 +427,7 @@ void CNNLoadSave::ClearListsAndSelection()
 
 CWinControl* CNNLoadSave::ButtonTextFor(uintptr_t button) const
 {
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < BUTTON_COUNT; ++index)
     {
         if (button == reinterpret_cast<uintptr_t>(m_Buttons[index]))
             return m_ButtonTexts[index];
@@ -618,23 +617,23 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_CLICK:
     {
         // A button was pressed (A = the sender).
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[0]))
+        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
         {
-            if (m_ButtonEnabled[0] != 0)
+            if (m_ButtonEnabled[BUTTON_SAVE] != 0)
                 SaveGame();
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[1]))
+        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
         {
-            if (m_ButtonEnabled[1] == 0 || m_NameList.SelectedIndex == -1)
+            if (m_ButtonEnabled[BUTTON_LOAD] == 0 || m_NameList.SelectedIndex == -1)
                 return 0;
             LoadSave(m_NameList.SelectedIndex);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[2]))
+        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
         {
             // "Delete <name>?"
-            if (m_ButtonEnabled[2] == 0 || m_NameList.SelectedIndex == -1)
+            if (m_ButtonEnabled[BUTTON_DELETE] == 0 || m_NameList.SelectedIndex == -1)
                 return 0;
             wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
@@ -646,10 +645,10 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             NNConfirmOpen(this, text, "ConfirmPlayerText");
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[3]))
+        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
         {
             // "Quit to the main menu?"; both lists stop taking clicks while it is up.
-            if (m_ButtonEnabled[3] == 0)
+            if (m_ButtonEnabled[BUTTON_MAIN_MENU] == 0)
                 return 0;
             GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
             m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
@@ -660,10 +659,10 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             NNConfirmOpen(this, text, nullptr);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[4]))
+        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
         {
             // Resume: ResumeAndDelete's steps.
-            if (m_ButtonEnabled[4] == 0)
+            if (m_ButtonEnabled[BUTTON_RESUME] == 0)
                 return 0;
             NNModalResumeGame(m_CursorDrawFlag);
             m_NameList.Destroy();
@@ -866,20 +865,20 @@ void CNNLoadSave::SelectSave(int index)
 {
     if (index == -1)
     {
-        for (int value = 0; value < 4; ++value)
-            m_InfoValues[value]->SetProperty(TEXT_PROP_SET_IDS, 0x595, 0);
+        for (int value = 0; value < INFO_COUNT; ++value)
+            m_InfoValues[value]->SetProperty(TEXT_PROP_SET_IDS, IDS_LOAD_SAVE_EMPTY, 0);
         if (m_DescripEdit != nullptr)
             m_DescripEdit->ClearText();
-        m_ButtonTexts[0]->Enable();
-        m_ButtonEnabled[0] = 1;
-        m_ButtonTexts[1]->Disable();
-        m_ButtonEnabled[1] = 0;
-        m_ButtonTexts[2]->Disable();
-        m_ButtonEnabled[2] = 0;
-        m_ButtonTexts[3]->Enable();
-        m_ButtonEnabled[3] = 1;
-        m_ButtonTexts[4]->Enable();
-        m_ButtonEnabled[4] = 1;
+        m_ButtonTexts[BUTTON_SAVE]->Enable();
+        m_ButtonEnabled[BUTTON_SAVE] = 1;
+        m_ButtonTexts[BUTTON_LOAD]->Disable();
+        m_ButtonEnabled[BUTTON_LOAD] = 0;
+        m_ButtonTexts[BUTTON_DELETE]->Disable();
+        m_ButtonEnabled[BUTTON_DELETE] = 0;
+        m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
+        m_ButtonEnabled[BUTTON_MAIN_MENU] = 1;
+        m_ButtonTexts[BUTTON_RESUME]->Enable();
+        m_ButtonEnabled[BUTTON_RESUME] = 1;
         return;
     }
 
@@ -895,26 +894,26 @@ void CNNLoadSave::SelectSave(int index)
 
     Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     if (system != nullptr)
-        m_InfoValues[0]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)system->GetStridName(), 0);
+        m_InfoValues[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)system->GetStridName(), 0);
     else
-        m_InfoValues[0]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
+        m_InfoValues[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     wchar_t number[0x400];
     swprintf(number, 0x400, L"%d", info->Money);
-    m_InfoValues[1]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
+    m_InfoValues[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
     swprintf(number, 0x400, L"%d", info->Rank);
-    m_InfoValues[2]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
+    m_InfoValues[INFO_RANK]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
 
     // A ship the data does not know (a save of a modded game) shows an empty line.
     Archetype::CShipArchetype const* const ship =
         info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
-        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
+        m_InfoValues[INFO_SHIP]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
     }
     else
     {
-        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
+        m_InfoValues[INFO_SHIP]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
     }
 
     // NNLoadSaveEntryText's body.
@@ -941,23 +940,23 @@ void CNNLoadSave::SelectSave(int index)
     // The restart / autosave records cannot be saved over or deleted.
     if (info->IsRestart == 0 && info->IsAutoSave == 0)
     {
-        for (int button = 0; button < 5; ++button)
+        for (int button = 0; button < BUTTON_COUNT; ++button)
         {
             m_ButtonTexts[button]->Enable();
             m_ButtonEnabled[button] = 1;
         }
         return;
     }
-    m_ButtonTexts[0]->Disable();
-    m_ButtonEnabled[0] = 0;
-    m_ButtonTexts[1]->Enable();
-    m_ButtonEnabled[1] = 1;
-    m_ButtonTexts[2]->Disable();
-    m_ButtonEnabled[2] = 0;
-    m_ButtonTexts[3]->Enable();
-    m_ButtonEnabled[3] = 1;
-    m_ButtonTexts[4]->Enable();
-    m_ButtonEnabled[4] = 1;
+    m_ButtonTexts[BUTTON_SAVE]->Disable();
+    m_ButtonEnabled[BUTTON_SAVE] = 0;
+    m_ButtonTexts[BUTTON_LOAD]->Enable();
+    m_ButtonEnabled[BUTTON_LOAD] = 1;
+    m_ButtonTexts[BUTTON_DELETE]->Disable();
+    m_ButtonEnabled[BUTTON_DELETE] = 0;
+    m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
+    m_ButtonEnabled[BUTTON_MAIN_MENU] = 1;
+    m_ButtonTexts[BUTTON_RESUME]->Enable();
+    m_ButtonEnabled[BUTTON_RESUME] = 1;
 }
 
 // Retail: 0x004880f0

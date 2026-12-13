@@ -1124,8 +1124,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         Win3DApplyCamera(camera);
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 
-        int savedRs18 = 0;
-        DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedRs18);
+        int savedAlphaRef = 0;
+        DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
         DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 5);
 
         // The own band when pieceIndex < its piece count + FirstPiece; otherwise the first
@@ -1154,7 +1154,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DSetDepthWrite(1);
         Win3DEnable(WIN3D_CULL_FACE);
-        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedRs18);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     }
 
     cam->ZNear = savedNear;

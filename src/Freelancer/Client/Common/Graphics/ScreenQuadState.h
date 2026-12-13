@@ -77,7 +77,7 @@ class Vector;
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize);
 
-// The blend of a screen-quad batch.
+// Screen-quad batch blend mode.
 enum ScreenQuadBlend : int
 {
     SCREEN_QUAD_BLEND_OPAQUE = 0,

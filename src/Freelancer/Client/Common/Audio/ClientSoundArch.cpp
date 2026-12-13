@@ -3113,7 +3113,7 @@ namespace
         DALib::g_Sound->MixerTick(nullptr);
     }
 
-    // The retirement: finished, unpaused sources are stopped.
+    // Stop finished sources unless paused.
     void StopFinishedSources()
     {
         for (PlayingSourceList::Iterator it = s_PlayingSources.begin();

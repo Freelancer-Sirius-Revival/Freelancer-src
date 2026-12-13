@@ -308,7 +308,7 @@ namespace AlchemyImpl
                 ((double)velocity.y * velocity.y)) + ((double)velocity.x * velocity.x);
             const float velocitySeed = (float)velocitySquared;
             const std::int32_t velocityBits = BitCast<std::int32_t>(velocitySeed);
-            const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
+            const std::uint32_t velocityGuessBits = INV_SQRT_SEED - (std::uint32_t)(velocityBits >> 1);
             const float velocityGuess = BitCast<float>(velocityGuessBits);
             const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
                 velocitySquared) * 0.5)) * velocityGuess;
@@ -335,7 +335,7 @@ namespace AlchemyImpl
                     ((double)direction.x * direction.x)) + ((double)direction.y * direction.y);
                 const float directionSeed = (float)directionSquared;
                 const std::int32_t directionBits = BitCast<std::int32_t>(directionSeed);
-                const std::uint32_t directionGuessBits = 0x5f3759df - (std::uint32_t)(directionBits >> 1);
+                const std::uint32_t directionGuessBits = INV_SQRT_SEED - (std::uint32_t)(directionBits >> 1);
                 const float directionGuess = BitCast<float>(directionGuessBits);
                 const double directionInverse = (1.5 - ((((double)directionGuess * directionGuess) *
                     directionSquared) * 0.5)) * directionGuess;
@@ -445,7 +445,7 @@ namespace AlchemyImpl
                 (normalZ * normalZ);
             const float normalSeed = (float)normalSquared;
             const std::int32_t normalBits = BitCast<std::int32_t>(normalSeed);
-            const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
+            const std::uint32_t normalGuessBits = INV_SQRT_SEED - (std::uint32_t)(normalBits >> 1);
             const float normalGuess = BitCast<float>(normalGuessBits);
             const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
                 normalSquared) * 0.5)) * normalGuess;

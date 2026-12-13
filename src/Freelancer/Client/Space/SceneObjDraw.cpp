@@ -1072,7 +1072,7 @@ namespace
     }
 
     // Per-bucket DistSq descending. n<17: guarded insertion; else partition
-    // (PartitionDescending) + recurse (SortRangeIntrosort) until ≤16, then guarded insertion
+    // (PartitionDescending) + recurse (SortRangeIntrosort) until â‰¤16, then guarded insertion
     // of the first 16 + unguarded insertion of the rest.
     // Retail: 0x0051eda0
     void SortBucketNodes(std::vector<CFZItem*>& nodes)
@@ -1210,11 +1210,11 @@ namespace
         // Two render-state savers (RAII objects in the original): D3DRS_ZFUNC ->
         // D3DCMP_LESSEQUAL, D3DRS_DITHERENABLE -> 0.
         IRenderPipeline* const pipe = DALib::g_Pipeline;
-        int savedRs17 = 0;
-        int savedRs1a = 0;
-        pipe->GetRenderState(D3DRS_ZFUNC, &savedRs17);
+        int savedDepthFunc = 0;
+        int savedDitherEnable = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        pipe->GetRenderState(D3DRS_DITHERENABLE, &savedRs1a);
+        pipe->GetRenderState(D3DRS_DITHERENABLE, &savedDitherEnable);
         pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 
         ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("effects"));
@@ -1281,24 +1281,24 @@ namespace
         }
 
         // Two more savers: D3DRS_ZFUNC -> D3DCMP_LESSEQUAL, D3DRS_ZWRITEENABLE -> 0.
-        int savedRs17Inner = 0;
-        pipe->GetRenderState(D3DRS_ZFUNC, &savedRs17Inner);
+        int savedInnerDepthFunc = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &savedInnerDepthFunc);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        int savedRs0e = 0;
-        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedRs0e);
+        int savedDepthWrite = 0;
+        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedDepthWrite);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
         ScreenQuadFlush(pipe, s_EffectsListKey);
 
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedRs0e);
-        pipe->SetRenderState(D3DRS_ZFUNC, savedRs17Inner);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedDepthWrite);
+        pipe->SetRenderState(D3DRS_ZFUNC, savedInnerDepthFunc);
 
         // The sort kind is a literal, not the beam flag. No null check.
         DALib::g_MaterialBatcher->SetBinSortKind(
             1, reinterpret_cast<void*>((uintptr_t)BATCH_SORT_ASCENDING));
 
-        pipe->SetRenderState(D3DRS_DITHERENABLE, savedRs1a);
-        pipe->SetRenderState(D3DRS_ZFUNC, savedRs17);
+        pipe->SetRenderState(D3DRS_DITHERENABLE, savedDitherEnable);
+        pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
     }
 
     // Retail: 0x0051f7a0

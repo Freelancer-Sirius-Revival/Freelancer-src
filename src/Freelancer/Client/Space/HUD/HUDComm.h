@@ -114,7 +114,7 @@ struct CommDuck
 extern CommDuck g_CommDuck;
 
 // ============================================================================================
-// The channel: a voice part (CommVoice), a window (CommWindow), the talking head and caption.
+// Each comm channel groups CommVoice, CommWindow, the talking head and its caption.
 // ============================================================================================
 
 // One queued voice line.

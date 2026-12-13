@@ -1194,7 +1194,7 @@ void CNNNavMap::DrawZoneOutlines()
     if (m_DrawZoneOutlines == 0)
         return;
 
-    // The modelview: the map rotation moved to the zone depth and bound as it is (no
+    // Model-view transform with the map rotation moved to the zone depth and bound as it is (no
     // TransformXform, unlike BindMapModelview), the line state, one triangle list.
     Vector const depth = {0.0f, 0.0f, NAV_MAP_ZONE_DEPTH};
     Transform model;

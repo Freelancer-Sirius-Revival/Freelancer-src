@@ -96,7 +96,7 @@ namespace AlchemyImpl
                                               (double)vec[1] * vec[1] +
                                               (double)vec[2] * vec[2]);
             long bits = BitCast<long>(lengthSq);
-            bits = 0x5F3759DF - (bits >> 1);
+            bits = INV_SQRT_SEED - (bits >> 1);
             const float guess = BitCast<float>(bits);
             const double scale =
                 (1.5 - (double)guess * guess * lengthSq * 0.5) * guess;

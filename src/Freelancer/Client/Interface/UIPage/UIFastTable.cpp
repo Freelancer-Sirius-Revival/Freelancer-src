@@ -479,10 +479,7 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 // Helpers local to this file.
 namespace
 {
-    // One half of LoadFromRegistry ("Columns", then "Rows"): size query, a buffer of
-    // (size + 3) & ~3 bytes, the read, and -- only when both queries agree -- the vector emptied, resized to size / 4
-    // (unsigned) and filled. A failed query or a type other than REG_BINARY counts as size -1;
-    // -1 leaves the vector unchanged.
+    // Load only complete float entries, and only if both queries report the same byte count.
     void LoadEdgeVector(RegKeyStack* stack, char const* name, std::vector<float>& edges)
     {
         DWORD type = 0;
@@ -505,7 +502,7 @@ namespace
         if (actual != expected || expected == (DWORD)(-1))
             return;
 
-        unsigned const count = expected >> 2;
+        unsigned const count = expected / sizeof(float);
         edges.clear();
         edges.resize(count, 0.0f);
         float const* const values = reinterpret_cast<float const*>(buffer.data());

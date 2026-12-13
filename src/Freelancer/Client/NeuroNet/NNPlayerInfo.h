@@ -32,6 +32,24 @@ struct NNPlayerInfoFaction
     float Attitude;
 };
 
+enum PlayerStatSlot
+{
+    PLAYER_STAT_LEVEL,
+    PLAYER_STAT_WORTH,
+    PLAYER_STAT_NEXT_LEVEL,
+    PLAYER_STAT_MISSIONS,
+    PLAYER_STAT_TOTAL_KILLS,
+    PLAYER_STAT_PLAY_TIME,
+    PLAYER_STAT_SYSTEMS_VISITED,
+    PLAYER_STAT_BASES_VISITED,
+    PLAYER_STAT_JUMP_HOLES,
+    PLAYER_STAT_FIGHTERS_KILLED,
+    PLAYER_STAT_FREIGHTERS_KILLED,
+    PLAYER_STAT_TRANSPORTS_KILLED,
+    PLAYER_STAT_BATTLESHIPS_KILLED,
+    PLAYER_STAT_COUNT
+};
+
 class CNNPlayerInfo : public CWinControl
 {
 public:
@@ -41,8 +59,7 @@ public:
     // Clears g_NNPlayerInfo (no test that it is this one).
     ~CNNPlayerInfo() override;
 
-    // The controls (the infocard and its close pair hidden; Worth
-    // and the next-level line hidden outside single player), then CWin3D's Create.
+    // Multiplayer hides the next-level requirement and can also hide the player's worth.
     bool Create(CWin3D* newParent, void* data) override;
     // With the HUD option on: fill the six rows from m_FirstRow, join the
     // frame column, CWinControl's Draw, a darkening quad over each visible row's reputation bar,
@@ -70,15 +87,17 @@ public:
     void ShowFactionInfocard(int row);
 
 private:
+    static constexpr int FACTION_ROWS = 6;
+
     CWinControl* m_CloseButton;                 // "PlayerInfoCloseButton"
     CWinControl* m_PlayerStatsTitle;            // "PlayerStatsTitle"
-    CWinControl* m_FactionFrames[6];            // "PlayerInfoFactionFrame%d"
-    CWinControl* m_FactionNames[6];             // "PlayerInfoFactionName%d"
-    CWinControl* m_UnfriendlyBars[6];           // "PlayerInfoUnfriendlyBar%d"
-    CWinControl* m_FriendlyBars[6];             // "PlayerInfofriendlyBar%d"
+    CWinControl* m_FactionFrames[FACTION_ROWS];
+    CWinControl* m_FactionNames[FACTION_ROWS];
+    CWinControl* m_UnfriendlyBars[FACTION_ROWS];
+    CWinControl* m_FriendlyBars[FACTION_ROWS];
     CUIScroll* m_Scroll;                        // "PlayerInfoScroll"
-    CWinControl* m_StatValues[13];              // "PlayerInfoStat%d"
-    CWinControl* m_StatHeadings[13];            // "PlayerInfoHeading%d"
+    CWinControl* m_StatValues[PLAYER_STAT_COUNT];
+    CWinControl* m_StatHeadings[PLAYER_STAT_COUNT];
     CRichTextWin* m_FactionInfoCard;            // "FactionInfoCard"
     CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"

@@ -419,7 +419,7 @@ namespace AlchemyImpl
                 const double sumBa = squareB + squareA;
                 const float lengthSquared = static_cast<float>(sumBa + uc * uc);
                 const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
-                const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
+                const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(lengthBits >> 1);
                 const float guess = BitCast<float>(guessBits);
                 const double inverseLength = (1.5 - ((((double)guess * guess) * lengthSquared) * 0.5)) * guess;
                 const float normalX = static_cast<float>((double)ua * inverseLength);

@@ -969,7 +969,7 @@ void FontString::Rebuild()
         }
     }
 
-    // The extents: max width (unsigned compare), summed heights; no test of the child.
+    // Measure children by maximum width (unsigned compare), summed heights; no test of the child.
     m_ExtentW = 0;
     m_ExtentH = 0;
     for (unsigned i = 0; m_ChildBegin != nullptr &&

@@ -327,7 +327,7 @@ void CNNNavMap::Draw()
 
     // The objective rows (the hovered one, m_HoveredObjective, last, over
     // the rest), then their wire joins.
-    for (int index = 0; index < 3; ++index)
+    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
     {
         CWinControl* const objective = m_MissionObjective[index];
         if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index != m_HoveredObjective)
@@ -336,13 +336,13 @@ void CNNNavMap::Draw()
         if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             text->Draw();
     }
-    for (int index = 0; index < 3; ++index)
+    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
     {
         CWinControl* const objective = m_MissionObjective[index];
         if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index == m_HoveredObjective)
             objective->Draw();
     }
-    CWireStaticControl::JoinColumn(m_MissionObjective, 3);
+    CWireStaticControl::JoinColumn(m_MissionObjective, OBJECTIVE_ROWS);
 
     // Flush the overlay batches while the panels slide, or while they
     // are shut with the clear-all button up.
@@ -699,7 +699,7 @@ void CNNNavMap::Draw()
 }
 
 // ----------------------------------------------------------------------------------------
-// The lines: jump links, routes
+// Jump links and route lines
 // ----------------------------------------------------------------------------------------
 
 // Retail: 0x00497360
