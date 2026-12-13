@@ -36,11 +36,13 @@ def write_documents(root: Path, data: Path, *, only_if_changed: bool = False) ->
     folder.mkdir(parents=True, exist_ok=True)
     pages = []
     size = 0
+    written = {index}
     for path, name in zip(files, paths):
         target = folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
         if name.startswith("docs/media/"):
             shutil.copy2(path, target)
+            written.add(target)
             size += path.stat().st_size
             continue
 
@@ -56,7 +58,16 @@ def write_documents(root: Path, data: Path, *, only_if_changed: bool = False) ->
         pages.append({"sourcePath": name, "title": title})
         page = target.with_name(target.name + ".json")
         page.write_text(json.dumps({"title": title, "content": content}, ensure_ascii=False), encoding="utf-8")
+        written.add(page)
         size += page.stat().st_size
 
     index.write_text(json.dumps({"pages": pages, "files": paths}, ensure_ascii=False), encoding="utf-8")
+    for stale in sorted(folder.rglob("*"), reverse=True):
+        if stale.is_file() and stale not in written:
+            stale.unlink()
+        elif stale.is_dir():
+            try:
+                stale.rmdir()
+            except OSError:
+                pass
     return size + index.stat().st_size

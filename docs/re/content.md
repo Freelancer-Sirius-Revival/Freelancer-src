@@ -150,7 +150,7 @@ The decomp's files are in the subdirectories `Core`, `Missions`, `RandomMissions
 | 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*`, `MissionVendorOffers.*` |
 | 36 | `06f056d0`–`06f05d00` | `StateMachine` message router | `ContentMessageRouter.*` |
 | 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, …) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
-| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `FMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp` |
+| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `CMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp` |
 | 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `DataPath.cpp` |
 | 40 | `06f24670`–`06f28f60` | `[ObjList]` directives | `MissionObjList.*`, `ObjListDirective.h` |
 | 41 | `06f28f60`–`06f31190` | system graph, jump paths | `SystemConnections.*` |

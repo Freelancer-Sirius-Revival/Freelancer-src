@@ -78,7 +78,7 @@ pages next to the source.
 | [architecture/netcode-authority.md](architecture/netcode-authority.md) | Identify which machine handles each event and which reports the server checks. |
 | [architecture/startup-and-module-wiring.md](architecture/startup-and-module-wiring.md) | Trace client and dedicated server startup through the shared modules. |
 | [architecture/dormant-features.md](architecture/dormant-features.md) | Identify which features need a switch, extra data or code changes. |
-| `atlas/` (`modules/`, `subjects/`, `trails/`, `trees/`) | The explorer's atlas: a page per module and per subject, trails that follow one action through the code, and class trees. |
+| `atlas/` (`modules/`, `subjects/`, `trails/`, `trees/`) | The explorer's Systems pages: a page per module and per subject, trails that follow one action through the code, and class trees. |
 
 ## Terms used in these pages
 

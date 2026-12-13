@@ -61,6 +61,8 @@
     };
   });
 
+  let resourceModuleCount = $derived(overview.modules.filter((m) => m.isResource).length);
+
   let activeProcess = $derived<ProcessInfo | null>(
     selectedProcessId === 'all'
       ? null
@@ -134,6 +136,8 @@
         <a href="#/atlas">Game systems and execution trails</a>
         <span aria-hidden="true"> / </span>
         <a href="#/guides">Illustrated architecture guides</a>
+        <span aria-hidden="true"> / </span>
+        <a href="#/docs">Repository documentation</a>
       </p>
     </div>
     <div class="stat-grid">
@@ -198,10 +202,12 @@
       <div class="card-header">
         <h2>Module Dependency Graph</h2>
         <div class="toolbar">
-          <label class="toggle">
-            <input type="checkbox" bind:checked={collapseResources} />
-            Collapse resource DLLs
-          </label>
+          {#if resourceModuleCount > 1}
+            <label class="toggle">
+              <input type="checkbox" bind:checked={collapseResources} />
+              Collapse resource DLLs
+            </label>
+          {/if}
           <label class="toggle">
             <input type="checkbox" bind:checked={collapseThirdParty} />
             Collapse third-party

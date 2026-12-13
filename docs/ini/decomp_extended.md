@@ -230,7 +230,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `text_ids` | int list | 393279, 393280, 393281, 393282, 393283, 393284, 393285, 393286, 393287, 393288 | string id | up to values, each 0 to 1048575 | client | Texts of the credits page in the options menu, shown one after another; up to 64. | [NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp) |
+| `text_ids` | int list | 393279, 393280, 393281, 393282, 393283, 393284, 393285, 393286, 393287, 393288 | string id | up to 64 values, each 0 to 1048575 | client | Texts of the credits page in the options menu, shown one after another; up to 64. | [NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp) |
 
 ## `[Cruise]`
 
@@ -586,7 +586,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `default_stock` | int | 2130706432 | units | at least 0 | client | Stock the client gives a good whose market entry has a minimum stock other than 0 and a maximum stock above 0; buying lowers it until the next docking. 0 hides such goods. | [BaseMarket.cpp](../../src/Freelancer/Client/NeuroNet/Economy/BaseMarket.cpp) |
 | `stock_from_market_file` | bool | false | - | true, false | client | Such a good's stock is the maximum stock of its market entry in place of default_stock. The client refills it at every docking; the server does not count stock. | [BaseMarket.cpp](../../src/Freelancer/Client/NeuroNet/Economy/BaseMarket.cpp) |
 | `base_price_list` | bool | true | - | true, false | client | A commodity's info card and trade route window list every visited base with a market for it, with its price and whether it sells the commodity; false leaves both lists empty. | [NNCommodityByBase.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNCommodityByBase.cpp) |
-| `hidden_base_name_ids` | int list | 261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, 196765, 196799 | string id | up to values, each 0 to 1048575 | client | Bases, by the string id of their name, that a commodity's info card and trade route window leave out; bases without a name are always left out. Up to 64 values. | [NNCommodityByBase.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNCommodityByBase.cpp) |
+| `hidden_base_name_ids` | int list | 261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, 196765, 196799 | string id | up to 64 values, each 0 to 1048575 | client | Bases, by the string id of their name, that a commodity's info card and trade route window leave out; bases without a name are always left out. Up to 64 values. | [NNCommodityByBase.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNCommodityByBase.cpp) |
 
 ## `[Mine]`
 

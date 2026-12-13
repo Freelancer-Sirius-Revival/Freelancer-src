@@ -5,19 +5,19 @@ Random ("computer generated") missions are built from a set of INI tables: diffi
 ## File location / how it is found
 
 * All paths are relative to the game Data directory (`[Freelancer] data path` from `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md)) and are opened with `OpenContentDataINI` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)).
-* The seven files under `RandomMissions\` are read by the constructor of the global random-mission generator `CRandomMissionGenerator` ([RandomMissionGen.cpp:316](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L316)), which is a static object of `Content.dll` (built when the DLL loads). Each file is opened only if it exists; a missing file just leaves its table empty.
+* The seven files under `RandomMissions\` are read by the constructor of the global random-mission generator `CRandomMissionGenerator` ([RandomMissionGen.cpp:320](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L320)), which is a static object of `Content.dll` (built when the DLL loads). Each file is opened only if it exists; a missing file just leaves its table empty.
 * `missions\shipclasses.ini`, the second pass over `ships\shiparch.ini` and `missions\RankDiff.ini` are read by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)). The open result is not tested there either.
 * Parsing is by `INI_Reader` (see [parsers.md](parsers.md)): case-insensitive keys and headers, repeated keys delivered in file order, positional comma-separated values. Types are as in [missions.md](missions.md#conventions-used-in-the-tables). Faction values are faction (reputation group) nicknames resolved with `pub::Reputation::GetReputationGroup`; archetypes with `pub::GetEquipmentID` / `pub::GetNicknameID`. An unknown name resolves to 0/-1 silently (not validated) unless a row below says otherwise.
 
 | File | Header(s) | Reader |
 |---|---|---|
-| `RandomMissions\NpcRankToDiff.ini` | `[RankAndFormationSizeToDifficulty]` | [`LoadNpcRankToDifficulty`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L173) |
-| `RandomMissions\Diff2Money.ini` | `[Diff2Money]` | [generator ctor](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L334) |
-| `RandomMissions\RMLootInfo.ini` | `[Global]`, `[RMBonusLoot]` | [`LoadRmLootInfo`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L151) |
-| `RandomMissions\SolarFormations.ini` | `[SolarFormation]` | [`LoadSolarFormations`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L472) |
-| `RandomMissions\KillableSolars.ini` | `[KillableSolar]` | [`LoadKillableSolars`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L236) |
-| `RandomMissions\VignetteCriticalLoot.ini` | `[critical_loot]` | [`LoadVignetteCriticalLoot`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L433) |
-| `RandomMissions\VignetteParams.ini` | `[DecisionNode]`, `[DocumentationNode]`, `[DataNode]` | [`CRandomMissionGenerator::Load`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L403) |
+| `RandomMissions\NpcRankToDiff.ini` | `[RankAndFormationSizeToDifficulty]` | [`LoadNpcRankToDifficulty`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L176) |
+| `RandomMissions\Diff2Money.ini` | `[Diff2Money]` | [generator ctor](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L338) |
+| `RandomMissions\RMLootInfo.ini` | `[Global]`, `[RMBonusLoot]` | [`LoadRmLootInfo`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L150) |
+| `RandomMissions\SolarFormations.ini` | `[SolarFormation]` | [`LoadSolarFormations`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L473) |
+| `RandomMissions\KillableSolars.ini` | `[KillableSolar]` | [`LoadKillableSolars`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L234) |
+| `RandomMissions\VignetteCriticalLoot.ini` | `[critical_loot]` | [`LoadVignetteCriticalLoot`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L430) |
+| `RandomMissions\VignetteParams.ini` | `[DecisionNode]`, `[DocumentationNode]`, `[DataNode]` | [`CRandomMissionGenerator::Load`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L408) |
 | `missions\shipclasses.ini` | `[ShipClass]` | [`LoadShipClasses`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L324) |
 | `ships\shiparch.ini` (second pass) | `[Ship]` | [`LoadShipMissionProperties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L406) |
 | `missions\RankDiff.ini` | `[RankDiffDB]` | [`LoadRankDifficulties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L77) |
@@ -28,7 +28,7 @@ Maps an NPC rank to a list of difficulty values (one per formation size).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `NPCRank` (in `[RankAndFormationSizeToDifficulty]`) | 0: NPC rank<br>1...: difficulty per formation size | int<br>float | - | Appends the values to the list of that rank (a rank that already has a list keeps it and the new values are **appended** after the old ones). Values are read until the first empty one. | [RandomMissionGen.cpp:181](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L181) |
+| `NPCRank` (in `[RankAndFormationSizeToDifficulty]`) | 0: NPC rank<br>1...: difficulty per formation size | int<br>float | - | Appends the values to the list of that rank (a rank that already has a list keeps it and the new values are **appended** after the old ones). Values are read until the first empty one. | [RandomMissionGen.cpp:184](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L184) |
 
 ## `Diff2Money.ini`
 
@@ -36,7 +36,7 @@ Maps a mission difficulty to a base reward.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `Diff2Money` (in `[Diff2Money]`) | 0: difficulty<br>1: money | float<br>int | - | One curve point. A duplicate difficulty keeps the first point. The reward for a difficulty is the linear interpolation between the neighbouring points, truncated, then rounded to "round" money: amounts over 100 keep their two leading digits and, when the leading digit is below 5, the third digit as 5 if it was 5 or more and as 0 otherwise (everything after it becomes 0). A difficulty above the last point, or below the first one, is not defined by the code (returns 0 above, interpolates from (0, 0) below). | [RandomMissionGen.cpp:334](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L334) |
+| `Diff2Money` (in `[Diff2Money]`) | 0: difficulty<br>1: money | float<br>int | - | One curve point. A duplicate difficulty keeps the first point. The reward for a difficulty is the linear interpolation between the neighbouring points, truncated, then rounded to "round" money: amounts over 100 keep their two leading digits and, when the leading digit is below 5, the third digit as 5 if it was 5 or more and as 0 otherwise (everything after it becomes 0). A difficulty above the last point, or below the first one, is not defined by the code (returns 0 above, interpolates from (0, 0) below). | [RandomMissionGen.cpp:338](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L338) |
 
 ## `RMLootInfo.ini`
 
@@ -44,12 +44,12 @@ Bonus loot dropped by random-mission NPCs.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Global]` `BonusLootDropChance` | 0 | float | 0 (also when the file is missing) | Chance that an NPC drops bonus loot; clamped to 0..1 (a value <= 0 or NaN gives 0, >= 1 gives 1). | [RandomMissionLoot.cpp:159](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L159) |
-| `[RMBonusLoot]` `archetype` | 0: equipment nickname | str | 0 | Item dropped. | [L97](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L97) |
-| `num_to_drop` | 0: min<br>1: max (optional) | int | 0, 0 | Quantity range; max defaults to min. | [L101](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L101) |
-| `faction` | 0...: faction nicknames, or `all` | str | none | `all` (case-insensitive, checked on value 0 only) registers the record for every faction; otherwise each listed faction gets its own copy. **A section without `faction` is discarded**, because records are stored per faction. | [L109](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L109) |
-| `difficulty_range` | 0: min<br>1: max | float | 0, 0 | The record is a candidate for mission difficulties inside the closed range. | [L127](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L127) |
-| `weight` | 0 | int (read as `get_value_int`, stored as float) | 0 | Relative drop weight. The drop picks among the candidates (records of faction `all` plus the faction's own) proportionally to weight; if the weights sum to 0 nothing is picked. | [L132](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L132) |
+| `[Global]` `BonusLootDropChance` | 0 | float | 0 (also when the file is missing) | Chance that an NPC drops bonus loot; clamped to 0..1 (a value <= 0 or NaN gives 0, >= 1 gives 1). | [RandomMissionLoot.cpp:158](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L158) |
+| `[RMBonusLoot]` `archetype` | 0: equipment nickname | str | 0 | Item dropped. | [L96](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L96) |
+| `num_to_drop` | 0: min<br>1: max (optional) | int | 0, 0 | Quantity range; max defaults to min. | [L100](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L100) |
+| `faction` | 0...: faction nicknames, or `all` | str | none | `all` (case-insensitive, checked on value 0 only) registers the record for every faction; otherwise each listed faction gets its own copy. **A section without `faction` is discarded**, because records are stored per faction. | [L108](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L108) |
+| `difficulty_range` | 0: min<br>1: max | float | 0, 0 | The record is a candidate for mission difficulties inside the closed range. | [L126](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L126) |
+| `weight` | 0 | int (read as `get_value_int`, stored as float) | 0 | Relative drop weight. The drop picks among the candidates (records of faction `all` plus the faction's own) proportionally to weight; if the weights sum to 0 nothing is picked. | [L131](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L131) |
 
 ## `SolarFormations.ini`
 
@@ -57,9 +57,9 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. | [RandomMissionDB.cpp:496](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L496) |
-| `type` | 0 | str | -1 | One of `big_solar_formation` (0), `battle_background_formation` (1), `defensive_outpost_formation` (2), `loot_group_formation` (3); other words keep -1. | [L500](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L500) |
-| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. | [L506](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L506) |
+| `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. | [RandomMissionDB.cpp:497](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L497) |
+| `type` | 0 | str | -1 | One of `big_solar_formation` (0), `battle_background_formation` (1), `defensive_outpost_formation` (2), `loot_group_formation` (3); other words keep -1. | [L501](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L501) |
+| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. | [L507](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L507) |
 
 ## `KillableSolars.ini`
 
@@ -67,16 +67,16 @@ Killable solar objects the generator may place, selected by faction, solar type,
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` (in `[KillableSolar]`) | 0 | id | empty | Entry id. **Required**: an entry with no nickname is dropped. | [RandomMissionLoot.cpp:264](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L264) |
-| `solar_type` | 0 | str | -1 | `big_solar`, `defensive_solar`, `killable_neutral`, `background_solar` (0-3). **Required** (an unset type drops the entry). | [L268](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L268) |
-| `string_id` | 0 | int | 0 | Display name string id. | [L283](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L283) |
-| `faction` | 0...: faction nicknames or `all` | str | none | Factions that may use this solar; `all` (case-insensitive, value 0) = any. **Required** (an empty list without `all` drops the entry). | [L287](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L287) |
-| `archetype` | 0 | nick | 0 | Solar archetype. **Required** (0 drops the entry). | [L304](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L304) |
-| `loadout` | 0 | str | 0 | Loadout. **Required**. | [L308](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L308) |
-| `hitpoints` | 0: min<br>1: max (optional) | int | 0 | Hit-point range; max defaults to min. Must satisfy `0 < min <= max` or the entry is dropped; values above the archetype's maximum are replaced by that maximum. | [L312](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L312) |
-| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty range; must satisfy `0 <= min <= max <= 100` or the entry is dropped. | [L321](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L321) |
-| `only_allowed_in_zone_type` | 0...: `rock`, `debris`, `ice`, `lava`, `crystal` | str | 0 (any zone) | Restricts the entry to zones of these kinds (flags 0x40, 0x80, 0x100, 0x200, 0x800). A trailing `all` is compared but has no effect; unknown words are ignored. | [L326](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L326) |
-| `pilot_choices` | 0 | int | 1 | Number of pilot variants. | [L345](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L345) |
+| `nickname` (in `[KillableSolar]`) | 0 | id | empty | Entry id. **Required**: an entry with no nickname is dropped. | [RandomMissionLoot.cpp:262](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L262) |
+| `solar_type` | 0 | str | -1 | `big_solar`, `defensive_solar`, `killable_neutral`, `background_solar` (0-3). **Required** (an unset type drops the entry). | [L266](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L266) |
+| `string_id` | 0 | int | 0 | Display name string id. | [L281](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L281) |
+| `faction` | 0...: faction nicknames or `all` | str | none | Factions that may use this solar; `all` (case-insensitive, value 0) = any. **Required** (an empty list without `all` drops the entry). | [L285](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L285) |
+| `archetype` | 0 | nick | 0 | Solar archetype. **Required** (0 drops the entry). | [L302](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L302) |
+| `loadout` | 0 | str | 0 | Loadout. **Required**. | [L306](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L306) |
+| `hitpoints` | 0: min<br>1: max (optional) | int | 0 | Hit-point range; max defaults to min. Must satisfy `0 < min <= max` or the entry is dropped; values above the archetype's maximum are replaced by that maximum. | [L310](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L310) |
+| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty range; must satisfy `0 <= min <= max <= 100` or the entry is dropped. | [L319](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L319) |
+| `only_allowed_in_zone_type` | 0...: `rock`, `debris`, `ice`, `lava`, `crystal` | str | 0 (any zone) | Restricts the entry to zones of these kinds (flags 0x40, 0x80, 0x100, 0x200, 0x800). A trailing `all` is compared but has no effect; unknown words are ignored. | [L324](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L324) |
+| `pilot_choices` | 0 | int | 1 | Number of pilot variants. | [L343](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L343) |
 
 A duplicate `nickname` keeps the first entry that passed validation.
 
@@ -86,17 +86,17 @@ Loot items that the player is asked to destroy, tractor or return.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `faction` (in `[critical_loot]`) | 0...: faction nicknames, or `all` | str | none | Offering factions. | [RandomMissionLoot.cpp:456](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L456) |
-| `archetype` | 0 | str | 0 | Loot item (`pub::GetEquipmentID`). | [L304](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L304) |
-| `name` | 0: string id | int | 0 | Display name. | [L477](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L477) |
-| `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. | [L481](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L481) |
-| `type` | 0...: `destroy`, `tractor`, `return` | str | none | Mission kinds the item may be used for (1, 2, 3); other words are ignored. | [L486](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L486) |
+| `faction` (in `[critical_loot]`) | 0...: faction nicknames, or `all` | str | none | Offering factions. | [RandomMissionLoot.cpp:453](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L453) |
+| `archetype` | 0 | str | 0 | Loot item (`pub::GetEquipmentID`). | [L302](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L302) |
+| `name` | 0: string id | int | 0 | Display name. | [L474](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L474) |
+| `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. | [L478](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L478) |
+| `type` | 0...: `destroy`, `tractor`, `return` | str | none | Mission kinds the item may be used for (1, 2, 3); other words are ignored. | [L483](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L483) |
 
 No validation is performed; incomplete records are kept as they are.
 
 ## `VignetteParams.ini` (the mission decision tree)
 
-The generator builds a binary decision tree of "vignette" nodes. Each path from a leaf to the root decides the mission type, the texts, the comm sequences and the difficulty window. `CRandomMissionGenerator::Load` loads it ([RandomMissionGen.cpp:403](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L403)).
+The generator builds a binary decision tree of "vignette" nodes. Each path from a leaf to the root decides the mission type, the texts, the comm sequences and the difficulty window. `CRandomMissionGenerator::Load` loads it ([RandomMissionGen.cpp:408](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L408)).
 
 Every header creates one node. `[DecisionNode]`, `[DocumentationNode]` and `[DataNode]` read the keys below. Any other header still inserts an empty default node keyed by `node_id` -1. Nodes are stored by `node_id`, and a repeated id keeps the first node.
 
@@ -111,20 +111,20 @@ After loading, the tree is linked:
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `node_id` | 0 | int | -1 | Id of the node (key of the table). | [RandomMissionGen.cpp:1027](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1027) |
-| `child_node` | 0 | int | none | Id of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1032](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1032) |
-| `implemented` | 0 | bool | true | `false` disables the node and its subtree. | [L1038](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1038) |
-| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. | [L1043](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1043) |
-| `weight` | 0 | float | 1.0 | Relative weight of the node when a path through it is picked; an exact 0 (also the default) becomes 1.0. | [L941](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L941) |
-| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty window the node applies to. | [L968](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L968) |
-| `offer_group` | 0...: faction nicknames, or `all` | str | none | Factions that may offer missions through this node. `all` (value 0, case-insensitive) = every reputation group. Duplicates removed. | [L973](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L973) |
-| `hostile_group` | 0...: faction nicknames, or `all` | str | none | Factions the NPCs of the mission may belong to. | [L978](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L978) |
-| `allowable_zone_types` | 0...: `open`, `field`, `exclusion` | str | all three (7) | Zone kinds usable for the battle (flags 1, 2, 4). If the key is present the set is rebuilt from the listed words only (unknown words ignored; a key with no valid word leaves 0). | [L989](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L989) |
-| `offer_text` | see below | | | Offer description fragments (repeatable). | [L946](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L946) |
-| `objective_text` | see below | | | Per-objective texts (repeatable). | [L953](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L953) |
-| `failure_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text shown when the mission fails. | [L958](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L958) |
-| `reward_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text for the reward. | [L963](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L963) |
-| `comm_sequence` | see below | | | Scripted radio chatter (repeatable). | [L983](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L983) |
+| `node_id` | 0 | int | -1 | Id of the node (key of the table). | [RandomMissionGen.cpp:1029](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1029) |
+| `child_node` | 0 | int | none | Id of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1034](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1034) |
+| `implemented` | 0 | bool | true | `false` disables the node and its subtree. | [L1040](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1040) |
+| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. | [L1045](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1045) |
+| `weight` | 0 | float | 1.0 | Relative weight of the node when a path through it is picked; an exact 0 (also the default) becomes 1.0. | [L942](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L942) |
+| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty window the node applies to. | [L969](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L969) |
+| `offer_group` | 0...: faction nicknames, or `all` | str | none | Factions that may offer missions through this node. `all` (value 0, case-insensitive) = every reputation group. Duplicates removed. | [L974](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L974) |
+| `hostile_group` | 0...: faction nicknames, or `all` | str | none | Factions the NPCs of the mission may belong to. | [L979](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L979) |
+| `allowable_zone_types` | 0...: `open`, `field`, `exclusion` | str | all three (7) | Zone kinds usable for the battle (flags 1, 2, 4). If the key is present the set is rebuilt from the listed words only (unknown words ignored; a key with no valid word leaves 0). | [L990](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L990) |
+| `offer_text` | see below | | | Offer description fragments (repeatable). | [L947](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L947) |
+| `objective_text` | see below | | | Per-objective texts (repeatable). | [L954](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L954) |
+| `failure_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text shown when the mission fails. | [L959](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L959) |
+| `reward_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text for the reward. | [L964](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L964) |
+| `comm_sequence` | see below | | | Scripted radio chatter (repeatable). | [L984](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L984) |
 
 Any other key in a node section is ignored.
 
@@ -134,7 +134,7 @@ Words usable after a string id in `offer_text`, `objective_text`, `failure_text`
 
 ### `offer_text`
 
-`offer_text = <mode>, [singular|plural,] <string id>, PARAM, PARAM, ..., [singular|plural,] <string id>, ...` ([RandomMissionGen.cpp:651](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L651)).
+`offer_text = <mode>, [singular|plural,] <string id>, PARAM, PARAM, ..., [singular|plural,] <string id>, ...` ([RandomMissionGen.cpp:658](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L658)).
 
 * Value 0: `append` or `replace` (case-insensitive); anything else keeps `replace`. The flag is stored with the text; its use (append to / replace the text inherited from the parent node) is in the generator's text builder.
 * The rest is a list of entries of the form `[singular|plural,] <string id>, PARAM, PARAM, ...`. A token that parses to a **non-zero number** is the entry's string id; the words after it are parameter names (table below) and the first token that is not a parameter name ends the entry and is read again as the start of the next entry (so the next string id, or a `singular`/`plural` word, follows directly). `singular` / `plural` set the entry's form; any other non-numeric word before a string id is skipped.
@@ -142,11 +142,11 @@ Words usable after a string id in `offer_text`, `objective_text`, `failure_text`
 
 ### `objective_text`
 
-`objective_text = <objective>, <string id>, PARAM, ...` ([RandomMissionGen.cpp:761](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L761)). Objective names (case-insensitive) and the numeric objective they select: `guide_to_pre_battle` 1, `guide_to_main_battle` 2, `guide_to_main_from_pre` 3, `kill_big_solar` 4, `kill_other_solars` 5, `return_to_battle` 9, `destroy_loot` 10, `tractor_loot` 11, `return_loot` 12, `jettison_loot` 13, `pb_kill_ships` 19, `pb_kill_big_ships` 20, `pb_dont_kill_ships` 21, `mb_kill_ships` 22, `mb_kill_big_ships` 23, `mb_dont_kill_ships` 24. An unknown objective name is stored under an unusable key (never looked up). A repeated objective re-parses the existing text, i.e. the later line wins.
+`objective_text = <objective>, <string id>, PARAM, ...` ([RandomMissionGen.cpp:762](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L762)). Objective names (case-insensitive) and the numeric objective they select: `guide_to_pre_battle` 1, `guide_to_main_battle` 2, `guide_to_main_from_pre` 3, `kill_big_solar` 4, `kill_other_solars` 5, `return_to_battle` 9, `destroy_loot` 10, `tractor_loot` 11, `return_loot` 12, `jettison_loot` 13, `pb_kill_ships` 19, `pb_kill_big_ships` 20, `pb_dont_kill_ships` 21, `mb_kill_ships` 22, `mb_kill_big_ships` 23, `mb_dont_kill_ships` 24. An unknown objective name is stored under an unusable key (never looked up). A repeated objective re-parses the existing text, i.e. the later line wins.
 
 ### `comm_sequence`
 
-`comm_sequence = <trigger>, <target>, <float>, <min delay>, <max delay>, [<speaker>, <text>]...` ([RandomMissionGen.cpp:825](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L825)).
+`comm_sequence = <trigger>, <target>, <float>, <min delay>, <max delay>, [<speaker>, <text>]...` ([RandomMissionGen.cpp:826](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L826)).
 
 | Index | Type | Default | Meaning |
 |---|---|---|---|
@@ -184,23 +184,23 @@ Maps story progress to the base difficulty of random missions (single player).
 
 ## `[RandomMission]` save section
 
-The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:177](../../src/Game/Content/RandomMissions/RandomMission.cpp#L177), [RandomMission.cpp:750](../../src/Game/Content/RandomMissions/RandomMission.cpp#L750)); loading is in `CContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:277](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L277)) and `CRandomMissionLoader::Load` ([RandomMission.cpp:262](../../src/Game/Content/RandomMissions/RandomMission.cpp#L262)). On load the mission is rebuilt from these values and `random_seed` (the tree path itself is not saved: the generator is re-seeded with `random_seed` so that the same tree path and texts result).
+The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:177](../../src/Game/Content/RandomMissions/RandomMission.cpp#L177), [RandomMission.cpp:751](../../src/Game/Content/RandomMissions/RandomMission.cpp#L751)); loading is in `CContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:283](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L283)) and `CRandomMissionLoader::Load` ([RandomMission.cpp:262](../../src/Game/Content/RandomMissions/RandomMission.cpp#L262)). On load the mission is rebuilt from these values and `random_seed` (the tree path itself is not saved: the generator is re-seeded with `random_seed` so that the same tree path and texts result).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `type` | 0: controller name | str (up to 60 chars) | - | Written `DestroyMission`. The section is only processed through its `type` line; the value is used as the controller name for `pub::Controller::Create` (matched with `stricmp` against the Content controller table; `DestroyMission` is the only random-mission controller), while the data is always loaded as destroy-mission data. | [ContentPlayerStateLoad.cpp:345](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L345) |
-| `offer_group` | 0 | int | -1 | Offering faction (reputation group id). | [RandomMission.cpp:765](../../src/Game/Content/RandomMissions/RandomMission.cpp#L765) |
-| `offer_base` | 0 | uint | 0 | Base that offered the mission. | [L770](../../src/Game/Content/RandomMissions/RandomMission.cpp#L770) |
-| `offer_ids` | 0 | int | 0 | Offer string id. | [L775](../../src/Game/Content/RandomMissions/RandomMission.cpp#L775) |
-| `reward` | 0 | int | 0 | Cash reward. | [L780](../../src/Game/Content/RandomMissions/RandomMission.cpp#L780) |
-| `rep_reward` | 0 | float | 0 | Reputation gained. | [L785](../../src/Game/Content/RandomMissions/RandomMission.cpp#L785) |
-| `rep_hit` | 0 | float | 0 | Reputation lost with the hostile group. | [L790](../../src/Game/Content/RandomMissions/RandomMission.cpp#L790) |
-| `difficulty` | 0 | float | 0 | Mission difficulty. | [L795](../../src/Game/Content/RandomMissions/RandomMission.cpp#L795) |
-| `jump_pref` | 0 | int | 0 | Route preference passed to the jump-route search (gate/hole preference). | [L800](../../src/Game/Content/RandomMissions/RandomMission.cpp#L800) |
+| `type` | 0: controller name | str (up to 60 chars) | - | Written `DestroyMission`. The section is only processed through its `type` line; the value is used as the controller name for `pub::Controller::Create` (matched with `stricmp` against the Content controller table; `DestroyMission` is the only random-mission controller), while the data is always loaded as destroy-mission data. | [ContentPlayerStateLoad.cpp:351](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L351) |
+| `offer_group` | 0 | int | -1 | Offering faction (reputation group id). | [RandomMission.cpp:766](../../src/Game/Content/RandomMissions/RandomMission.cpp#L766) |
+| `offer_base` | 0 | uint | 0 | Base that offered the mission. | [L771](../../src/Game/Content/RandomMissions/RandomMission.cpp#L771) |
+| `offer_ids` | 0 | int | 0 | Offer string id. | [L776](../../src/Game/Content/RandomMissions/RandomMission.cpp#L776) |
+| `reward` | 0 | int | 0 | Cash reward. | [L781](../../src/Game/Content/RandomMissions/RandomMission.cpp#L781) |
+| `rep_reward` | 0 | float | 0 | Reputation gained. | [L786](../../src/Game/Content/RandomMissions/RandomMission.cpp#L786) |
+| `rep_hit` | 0 | float | 0 | Reputation lost with the hostile group. | [L791](../../src/Game/Content/RandomMissions/RandomMission.cpp#L791) |
+| `difficulty` | 0 | float | 0 | Mission difficulty. | [L796](../../src/Game/Content/RandomMissions/RandomMission.cpp#L796) |
+| `jump_pref` | 0 | int | 0 | Route preference passed to the jump-route search (gate/hole preference). | [L801](../../src/Game/Content/RandomMissions/RandomMission.cpp#L801) |
 | `enemy_group` | 0 | uint | `0xFFFFFFFF` | Hostile faction. | [RandomMission.cpp:195](../../src/Game/Content/RandomMissions/RandomMission.cpp#L195) |
 | `dest_sys` | 0 | uint | 0 | Destination system id. | [L200](../../src/Game/Content/RandomMissions/RandomMission.cpp#L200) |
 | `objective_pos` | 0,1,2 | **int** | 0,0,0 | Objective position; written as `%g,%g,%g` but read back with `get_value_int`, so fractions are truncated. | [L205](../../src/Game/Content/RandomMissions/RandomMission.cpp#L205) |
 | `objective_zone` | 0 | uint | 0 | Zone id; added to the global list of used objective zones. | [L212](../../src/Game/Content/RandomMissions/RandomMission.cpp#L212) |
 | `random_seed` | 0 | uint | 0 | Seed used to re-create the same vignette. | [L218](../../src/Game/Content/RandomMissions/RandomMission.cpp#L218) |
 
-The first matching key per line wins; unknown keys are ignored. The generator also has a `tree_path = T/F string` reader and writer (`CRmTreePath::Load`/`Save`, [RandomMissionGen.cpp:1097](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1097)), but nothing in the decomp calls them, so `tree_path` does not occur in saves. A section is saved only in single player and only if the mission's first state machine agrees that saving is possible.
+The first matching key per line wins; unknown keys are ignored. The generator also has a `tree_path = T/F string` reader and writer (`CRmTreePath::Load`/`Save`, [RandomMissionGen.cpp:1099](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1099)), but nothing in the decomp calls them, so `tree_path` does not occur in saves. A section is saved only in single player and only if the mission's first state machine agrees that saving is possible.

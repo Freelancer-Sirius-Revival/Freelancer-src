@@ -7,7 +7,7 @@ This page documents three data tables read by Common.dll: the global tuning cons
 | `[Data]` key | Dev-ini value(s) | Reader |
 |---|---|---|
 | `constants` | `constants.ini` | `ReadConstants` ([Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374)) |
-| `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::Load` ([GoodList.cpp:597](../../src/Game/Common/Archetypes/GoodList.cpp#L597)) |
+| `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::Load` ([GoodList.cpp:598](../../src/Game/Common/Archetypes/GoodList.cpp#L598)) |
 | `loadouts` (repeated) | `ships\loadouts.ini`, `loadouts_special.ini`, `loadouts_utility.ini`, `solar\loadouts.ini` | `Loadout::Load` ([Loadout.cpp:134](../../src/Game/Common/Archetypes/Loadout.cpp#L134)) |
 
 Section and key names are case-insensitive (see [parsers.md](parsers.md)). Per-base market price tables (`market_*.ini`) are a different file type, see [systems-and-bases.md](systems-and-bases.md).
@@ -111,14 +111,14 @@ Voice/chatter audibility ([tables L465](../../src/Game/Common/Core/Constants.cpp
 | `WALLA_START_ATTEN` | float | -8 |
 | `WALLA_PRIORITY_CUTOFF` | int | -4 |
 
-### `[CollisionConsts]`  ([Collision.cpp:24](../../src/Game/Common/Physics/Collision.cpp#L24))
+### `[CollisionConsts]`  ([Collision.cpp:23](../../src/Game/Common/Physics/Collision.cpp#L23))
 
 Handled by `Collision::Load` (called from `ReadConstants` for this header). Unknown keys are ignored without a message.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `damage` | `[0]` object-type name, `[1]` float | none | Collision damage inflicted by an object of that type. `[0]` is one of the object-type names of [archetypes-and-equipment.md](archetypes-and-equipment.md#object-type-names-type-); an unknown name logs a warning and, like `NONE`, is skipped. Repeated keys for one type: the **first** wins. | [L29](../../src/Game/Common/Physics/Collision.cpp#L29) |
-| `max_impact_speed` | float | 250.0 | Reference impact speed of the collision-damage formula (`Collision::CalcCollisionDamage` divides by this value). | [L39](../../src/Game/Common/Physics/Collision.cpp#L39) |
+| `damage` | `[0]` object-type name, `[1]` float | none | Collision damage inflicted by an object of that type. `[0]` is one of the object-type names of [archetypes-and-equipment.md](archetypes-and-equipment.md#object-type-names-type-); an unknown name logs a warning and, like `NONE`, is skipped. Repeated keys for one type: the **first** wins. | [L28](../../src/Game/Common/Physics/Collision.cpp#L28) |
+| `max_impact_speed` | float | 250.0 | Reference impact speed of the collision-damage formula (`Collision::CalcCollisionDamage` divides by this value). | [L38](../../src/Game/Common/Physics/Collision.cpp#L38) |
 
 Example (synthetic):
 
@@ -136,7 +136,7 @@ max_impact_speed = 250
 
 ## Goods files: `[Good]`
 
-A goods file is a sequence of `[Good]` sections ([GoodList.cpp:597](../../src/Game/Common/Archetypes/GoodList.cpp#L597)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
+A goods file is a sequence of `[Good]` sections ([GoodList.cpp:598](../../src/Game/Common/Archetypes/GoodList.cpp#L598)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
 
 **Order dependence.** `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` are **multipliers applied to the `price` read so far**, so they must appear after `price`. `price` fills any of the four derived prices that are still 0 with `price * 0.95` (good buy, bad sell) and `price * 1.05` (bad buy, good sell).
 
@@ -162,7 +162,7 @@ A `[Good]` whose `nickname` already exists in the global list is abandoned at th
 | `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list; any other value or none selects the default list. | [L480](../../src/Game/Common/Archetypes/GoodList.cpp#L480) |
 | `combinable` | bool | false | Several units may be merged into one cargo stack. | [L534](../../src/Game/Common/Archetypes/GoodList.cpp#L534) |
 | `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition given for free with the item. | [L364](../../src/Game/Common/Archetypes/GoodList.cpp#L364) |
-| `msg_id_prefix` | str | empty | Comm message prefix (`CCommReferrable`), tried for every other key. | [L86](../../src/Game/Common/Core/Watchable.cpp#L86) |
+| `msg_id_prefix` | str | empty | Comm message prefix (`CCommReferrable`), tried for every other key. | [L87](../../src/Game/Common/Core/Watchable.cpp#L87) |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.
 

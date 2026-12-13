@@ -7,8 +7,12 @@ on:
   pull_request:
     paths:
       - 'src/**'
-      - 'docs/architecture/**'
-      - 'docs/atlas/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'CREDITS.md'
+      - 'LICENSE'
+      - 'bin/decomp_extended.ini'
+      - 'tools/harnesses/README.md'
       - 'tools/explorer/**'
   workflow_dispatch:
 

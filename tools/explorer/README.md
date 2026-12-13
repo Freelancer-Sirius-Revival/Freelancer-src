@@ -31,7 +31,7 @@ Optional `extract` flags:
 Optional `serve` flags:
 - `--port 8080`: bind a specific localhost port (default `0` picks a free port).
 - `--no-browser`: start the server without launching a browser tab.
-- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed.
+- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed, and refresh `data/documents/` when repository reference docs have changed.
 
 ## Reading in the explorer
 
@@ -103,9 +103,11 @@ tools/explorer/
   generator/                   Python extractor, local server, guide validator, and unit tests
     projects.py                Solution (.sln) and .vcxproj parser
     clang_extract.py           ctypes libclang AST extractor with content-hash TU cache
+    external_calls.py          Offline signatures and short descriptions for SDK/CRT calls
     retail_extract.py          // Retail: 0x... extractor and address/offset resolver
     ini_extract.py             Mechanical INIReader / IProfileParser key extractor
     model_builder.py           Sharded versioned JSON model assembler
+    documents.py               Repository documentation bundler (`data/documents/`)
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     media_size.py              Pixel size of guide pictures and clips from their file headers
     atlas.py                   Systems content parser and validator (docs/atlas/) and its data/atlas/ output

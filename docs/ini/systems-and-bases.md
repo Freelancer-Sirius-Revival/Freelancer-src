@@ -4,7 +4,7 @@ This page documents the parts of system files and the fixed-name tables that `Co
 
 **File location / how it is found.** A system file is `Systems\<Xx##>\<Xx##>.ini` inside the universe directory. The `file` key of the system's `[system]` section in `universe\universe.ini` names it (`universe` key of `[Data]` in `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md) and [world-data.md](world-data.md)).
 
-Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:568](../../src/Game/Server/PubMisc.cpp#L568)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:376](../../src/Game/Server/Pub.cpp#L376)).
+Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:576](../../src/Game/Server/PubMisc.cpp#L576)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:376](../../src/Game/Server/Pub.cpp#L376)).
 
 All other files on this page have fixed names and are opened with `OpenContentDataINI` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
 
@@ -15,9 +15,9 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 | Step | Trigger | What is read |
 |---|---|---|
 | Game tables | `GameSupport` controller constructor | The fixed-name tables of [ai-and-encounters.md](ai-and-encounters.md) and `missions\news.ini` (section 6). |
-| Load game | `LOAD_GAME` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:425](../../src/Game/Content/Bases/BaseDB.cpp#L425)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
+| Load game | `LOAD_GAME` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:426](../../src/Game/Content/Bases/BaseDB.cpp#L426)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
 | Player enters a base | `BASE_ENTER` message (`CContentBase::Load`, [BaseDB.cpp:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
-| System with encounters | `SYSTEM_LOADED` message (`CSystemInfo::LoadFull`, [SystemInfo.cpp:357](../../src/Game/Content/Universe/SystemInfo.cpp#L357)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
+| System with encounters | `SYSTEM_LOADED` message (`CSystemInfo::LoadFull`, [SystemInfo.cpp:361](../../src/Game/Content/Universe/SystemInfo.cpp#L361)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
 | System without encounters | route planning and random missions (`CSystemInfo::Load(false)`) | The same file with encounters off: only `[System]`/`[SystemInfo]`, `[Object]` and the zone keys that do not belong to the population block. |
 
 `CSystemInfo::LoadFromReader` is reference counted: the file is only read on the 0 to 1 transition.
@@ -32,7 +32,7 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 
 ### 3.1 `[EncounterParameters]`
 
-Read by `CSystemInfo::LoadFromReader` ([SystemInfo.cpp:54](../../src/Game/Content/Universe/SystemInfo.cpp#L54)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
+Read by `CSystemInfo::LoadFromReader` ([SystemInfo.cpp:55](../../src/Game/Content/Universe/SystemInfo.cpp#L55)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
 
 ```
 [EncounterParameters]
@@ -52,13 +52,13 @@ A repeated id keeps its slot and replaces the parameters. The parameter objects 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:84](../../src/Game/Content/Universe/SystemInfo.cpp#L84) |
-| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:348](../../src/Game/Content/Universe/SystemInfo.cpp#L348) |
+| `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:350](../../src/Game/Content/Universe/SystemInfo.cpp#L350) |
 
 ### 3.3 `[Object]` sections: solar NPC keys
 
 Two independent passes read every `[Object]` section.
 
-**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:54](../../src/Game/Content/Universe/SystemInfo.cpp#L54)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
+**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:55](../../src/Game/Content/Universe/SystemInfo.cpp#L55)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Two independent passes read every `[Object]` section.
 | `goto` | string system, string object | 0, 0 | Destination system nickname (value 0) and destination object nickname (value 1). |
 | `reputation` | string | uninitialised in retail | Reputation group nickname of the ring. |
 
-**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:309](../../src/Game/Content/Universe/SystemInfo.cpp#L309), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
+**Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:311](../../src/Game/Content/Universe/SystemInfo.cpp#L311), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Two independent passes read every `[Object]` section.
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
-For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:165](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L165)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:268](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L268)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
+For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:167](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L167)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:270](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L270)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -121,9 +121,9 @@ Three tables answer "how many jumps from system A to system B":
 - `Universe\shortest_legal_path.ini`: jump gates only.
 - `Universe\shortest_illegal_path.ini`: jump holes only.
 
-`LoadSystemPathTables` ([SystemConnections.cpp:335](../../src/Game/Content/Universe/SystemConnections.cpp#L335)) reads them on `LOAD_GAME`. The game normally generates them itself.
+`LoadSystemPathTables` ([SystemConnections.cpp:336](../../src/Game/Content/Universe/SystemConnections.cpp#L336)) reads them on `LOAD_GAME`. The game normally generates them itself.
 
-`InitSystemPathTables` ([SystemConnections.cpp:371](../../src/Game/Content/Universe/SystemConnections.cpp#L371)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([:449](../../src/Game/Content/Universe/SystemConnections.cpp#L449)).
+`InitSystemPathTables` ([SystemConnections.cpp:372](../../src/Game/Content/Universe/SystemConnections.cpp#L372)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([:450](../../src/Game/Content/Universe/SystemConnections.cpp#L450)).
 
 The writer opens the files with the paths `..\data\Universe\<name>.ini` (text mode), which are relative to the working directory. It does not use the Data path. Where the files land therefore depends on the working directory of the process.
 
@@ -138,7 +138,7 @@ Path = from_system, to_system, system_1, system_2
 
 ```
 
-One `[SystemConnections]` section per source system, one `Path` line per destination ([SystemConnections.cpp:305](../../src/Game/Content/Universe/SystemConnections.cpp#L305)):
+One `[SystemConnections]` section per source system, one `Path` line per destination ([SystemConnections.cpp:306](../../src/Game/Content/Universe/SystemConnections.cpp#L306)):
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -177,7 +177,7 @@ nickname = Bar
 fixture = example_npc, placement_name, fidget_script, role
 ```
 
-* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:425](../../src/Game/Content/Bases/BaseDB.cpp#L425); `CContentBase::LoadFactions`, [:168](../../src/Game/Content/Bases/BaseDB.cpp#L168)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
+* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:426](../../src/Game/Content/Bases/BaseDB.cpp#L426); `CContentBase::LoadFactions`, [:168](../../src/Game/Content/Bases/BaseDB.cpp#L168)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
 * **Pass 2** (`CContentBase::Load`, [:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)): the file is opened again, the `[MBase]` whose `nickname` matches (case-insensitive) is found, and `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections are read until the next `[MBase]`. The section kinds the pass does not know (`[BaseFaction]`) are skipped.
 
 ### 5.1 `[MBase]` (pass 1, rest of the section after the nickname line)
@@ -248,7 +248,7 @@ The three template keys are stored in the slots listed above in the decomp's dat
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:457](../../src/Game/Content/Bases/BaseDB.cpp#L457)) and `LoadDynSysInfo` ([SystemInfo.cpp:1386](../../src/Game/Content/Universe/SystemInfo.cpp#L1386)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:459](../../src/Game/Content/Bases/BaseDB.cpp#L459)) and `LoadDynSysInfo` ([SystemInfo.cpp:1402](../../src/Game/Content/Universe/SystemInfo.cpp#L1402)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

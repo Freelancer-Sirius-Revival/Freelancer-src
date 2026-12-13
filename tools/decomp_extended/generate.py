@@ -115,6 +115,39 @@ def string_value(argument):
     return "".join(parts).replace("\\'", "'").replace('\\"', '"')
 
 
+_HEADER_CACHE = {}
+
+
+def _header_text(include_name, source_path):
+    for base in (os.path.dirname(source_path), os.path.join(SRC, "include")):
+        candidate = os.path.normpath(os.path.join(base, include_name))
+        if os.path.isfile(candidate):
+            if candidate not in _HEADER_CACHE:
+                with open(candidate, encoding="utf-8", errors="replace") as handle:
+                    _HEADER_CACHE[candidate] = strip_comments(handle.read())
+            return _HEADER_CACHE[candidate], candidate
+    return None, None
+
+
+def _lookup_named_number(name, text, path):
+    const_pat = r"\b(?:constexpr|const)\s+[\w:\s]+?\b" + re.escape(name) + r"\s*=\s*([^;]+);"
+    enum_pat = r"(?:^|[,{])\s*" + re.escape(name) + r"\s*=\s*([^,}\n;]+)"
+    define_pat = r"^\s*#\s*define\s+" + re.escape(name) + r"\s+([^\n]+)"
+    for pat in (const_pat, enum_pat, define_pat):
+        match = re.search(pat, text, re.M)
+        if match:
+            return match.group(1).strip(), text, path
+    for inc in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
+        htext, hpath = _header_text(inc, path)
+        if not htext:
+            continue
+        for pat in (const_pat, enum_pat, define_pat):
+            match = re.search(pat, htext, re.M)
+            if match:
+                return match.group(1).strip(), htext, hpath
+    return None
+
+
 def number_value(argument, text, path):
     argument = argument.strip()
     if argument in LIMITS:
@@ -134,10 +167,10 @@ def number_value(argument, text, path):
     literal = re.fullmatch(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)[fF]?", argument)
     if literal:
         return float(literal.group(1))
-    named = re.search(r"\b(?:constexpr|const)\s+[\w:]+\s+" + re.escape(argument) + r"\s*=\s*([^;]+);",
-                      text)
-    if named:
-        return number_value(named.group(1), text, path)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", argument):
+        found = _lookup_named_number(argument, text, path)
+        if found:
+            return number_value(found[0], found[1], found[2])
     raise ValueError("%s: cannot read the number %s" % (path, argument))
 
 

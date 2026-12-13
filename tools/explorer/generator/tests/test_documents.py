@@ -52,3 +52,4 @@ class DocumentTests(unittest.TestCase):
         page.rename(page.with_name("sound.md"))
         self.assertGreater(write_documents(self.root, self.out, only_if_changed=True), 0)
         self.assertEqual(self.read("index.json")["files"], ["docs/re/sound.md"])
+        self.assertFalse((self.out / "documents/docs/re/audio.md.json").exists())

@@ -161,6 +161,11 @@
     };
     const redirect = new Map<string, string>();
     for (const set of Object.keys(members) as CollapsedSet[]) {
+      // Collapsing a single module hides its name without reducing node count.
+      if (members[set].length <= 1) {
+        members[set] = [];
+        continue;
+      }
       for (const m of members[set]) redirect.set(m.name, PROXY[set].id);
     }
 

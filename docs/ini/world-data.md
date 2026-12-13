@@ -18,19 +18,19 @@ Because the keys are processed in file order, the order matters: `universe` must
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `universe` | path | none | `universe.ini`; passed unresolved to `Universe::Startup`, which resolves it against the data path. The directory of this file becomes the root for the `file =` values of `[System]` blocks (section 2). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L59) |
-| `constants` | path | none | Constants file (`ReadConstants`); contents described in [data-driven-files.md](data-driven-files.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L64) |
-| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L68) |
-| `bodyparts` / `costumes` | path | none | Section 6. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L109) |
-| `bases` | none | none | The value is not read. Presence triggers `BaseDataListLoad()`: one `BaseData` is built per base known to the universe, each reading its own base file (section 3). The retail file notes "bases has no filename but the key specifies the load order". | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L119) |
-| `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L123) |
-| `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L127) |
-| `PetalDB` | path | none | Section 8. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L131) |
-| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L135) |
-| `fuses` | path (repeatable) | none | Each value is only queued (`FuseDB::AddFuseINIFile`); Common does not open the file. The client and server fuse loaders read the queue, see section 10. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L148) |
-| `WeaponModDB` | path | none | Section 11. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L153) |
-| `NewCharDB` | path | none | Section 7. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L158) |
-| `RtcSlider` | path | none | Section 12. (The file in `bin\` spells the key `rtcslider`.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L164) |
+| `universe` | path | none | `universe.ini`; passed unresolved to `Universe::Startup`, which resolves it against the data path. The directory of this file becomes the root for the `file =` values of `[System]` blocks (section 2). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L60) |
+| `constants` | path | none | Constants file (`ReadConstants`); contents described in [data-driven-files.md](data-driven-files.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L65) |
+| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L69) |
+| `bodyparts` / `costumes` | path | none | Section 6. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L110) |
+| `bases` | none | none | The value is not read. Presence triggers `BaseDataListLoad()`: one `BaseData` is built per base known to the universe, each reading its own base file (section 3). The retail file notes "bases has no filename but the key specifies the load order". | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L120) |
+| `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L124) |
+| `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L128) |
+| `PetalDB` | path | none | Section 8. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L132) |
+| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L136) |
+| `fuses` | path (repeatable) | none | Each value is only queued (`FuseDB::AddFuseINIFile`); Common does not open the file. The client and server fuse loaders read the queue, see section 10. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L149) |
+| `WeaponModDB` | path | none | Section 11. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L154) |
+| `NewCharDB` | path | none | Section 7. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L159) |
+| `RtcSlider` | path | none | Section 12. (The file in `bin\` spells the key `rtcslider`.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L165) |
 
 Example (synthetic):
 
@@ -55,7 +55,7 @@ Header names tested while walking `universe.ini`: `Time`, `System`, `Base`. Any 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. Not validated (0 divides by zero). Only the first occurrence in the block is used (the loop stops after it). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L172) |
+| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. Not validated (0 divides by zero). Only the first occurrence in the block is used (the loop stops after it). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L173) |
 
 ### 2.2 `[System]` (one block per star system)
 
@@ -63,9 +63,9 @@ Repeated blocks add systems; a block whose `nickname` hashes to an id that alrea
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L191) |
-| `msg_id_prefix` | string | empty | Whole value, truncated to 63 characters (fixed `TString<64>`). Used by the space GCS voice-line lookup. Read by `CCommReferrable::ReadCommINIData`. | [Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp#L86) |
-| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped silently. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L201) |
+| `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L192) |
+| `msg_id_prefix` | string | empty | Whole value, truncated to 63 characters (fixed `TString<64>`). Used by the space GCS voice-line lookup. Read by `CCommReferrable::ReadCommINIData`. | [Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp#L87) |
+| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped silently. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L202) |
 | `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. | same |
 | `ids_info` | int | 0 | `[0]`; infocard resource id. | same |
 | `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). | same |
@@ -80,7 +80,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L857) |
+| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L858) |
 | `strid_name` | int | 0 | `[0]`. | same |
 | `file` | path | none | Base file, **relative to the data path** (read later by `BaseData::ReadFromINI`, section 3). | same |
 | `system` | id | 0 | Whole value, hashed: system the base belongs to. | same |
@@ -101,10 +101,10 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname`, `name` | id | 0 | Either key; hashed (text is not kept). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L368) |
+| `nickname`, `name` | id | 0 | Either key; hashed (text is not kept). | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L369) |
 | `pos` | float x,y,z | zone constructor value | `[0..2]`. | same |
 | `rotate` | float x,y,z | zone constructor value | `[0..2]` Euler angles, converted with `EulerMatrix`. | same |
-| `shape` | enum | invalid | `[0]`, case-insensitive: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING`, `MESH`. Any other text logs "invalid ZoneShape" and stores the invalid shape. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L387) |
+| `shape` | enum | invalid | `[0]`, case-insensitive: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING`, `MESH`. Any other text logs "invalid ZoneShape" and stores the invalid shape. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L388) |
 | `size` | float x[,y[,z]] | y,z = 0 | `[0]` required; `[1]`,`[2]` default to 0.0 when empty. | same |
 | `mesh` | string | none | `[0]`; archetype (mesh) name loaded with `Archetype::Load`, used by `MESH` shapes. | same |
 | `edge_fraction` | float | zone constructor value | `[0]`, clamped into 0.0..1.0 (below 0 gives 0, 1 or more gives 1). | same |
@@ -127,7 +127,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L724) |
+| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L725) |
 | `base` | nickname | none | Whole value; looked up in the base table. Unknown base logs "get_base failed". | same |
 | `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the object record itself as the base's space object. | same |
 | `archetype` | id | 0 | `[0]`; used to classify the object as jump gate / jump hole / airlock (from the solar archetype's object type) when `goto` is present. | same |
@@ -139,13 +139,13 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | none | `CreateID` of the whole value. | [SolarReps.cpp](../../src/Game/Common/Reputation/SolarReps.cpp#L74) |
+| `nickname` | id | none | `CreateID` of the whole value. | [SolarReps.cpp](../../src/Game/Common/Reputation/SolarReps.cpp#L65) |
 | `ids_name` | int | 0 | `[0]`. | same |
 | `infocard_ids`, `ids_info` | int | 0 | Either spelling, `[0]`. | same |
 | `group` | string | empty | Whole value, truncated to 15 characters (`TString<16>`): reputation group name. | same |
 | `archetype` | id | none | Solar archetype; supplies the rank (toughness) of the vibe. | same |
 
-**`[Object]` pool** (`LoadSystemObjectPool`, a separate loader that fills a shared list of records (capacity 300, grows as needed) for other modules). Keys read: `nickname`, `next_ring`, `prev_ring` (strings), `pos` (x,y,z), `archetype` (hashed), `ids_name` (int), `ids_info` / `ids_info_card` / `infocard_ids` (int, any spelling), `goto`, `dock_with` (hashed), `reputation` (string), `visit` (8-bit), `base` (nickname looked up in the base table), `star` (presence only; forces `visit = 1`). Source: [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L675).
+**`[Object]` pool** (`LoadSystemObjectPool`, a separate loader that fills a shared list of records (capacity 300, grows as needed) for other modules). Keys read: `nickname`, `next_ring`, `prev_ring` (strings), `pos` (x,y,z), `archetype` (hashed), `ids_name` (int), `ids_info` / `ids_info_card` / `infocard_ids` (int, any spelling), `goto`, `dock_with` (hashed), `reputation` (string), `visit` (8-bit), `base` (nickname looked up in the base table), `star` (presence only; forces `visit = 1`). Source: [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L676).
 
 ---
 
@@ -192,7 +192,7 @@ file = rooms\xx01_deck.ini
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `base` | nickname | none | Whole value. Selects the base the following `MarketGood` lines belong to. An unknown base nickname logs a warning and leaves the previously selected base unchanged (a block starts with no base selected, so lines before a valid `base` are dropped). | [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp#L405) |
+| `base` | nickname | none | Whole value. Selects the base the following `MarketGood` lines belong to. An unknown base nickname logs a warning and leaves the previously selected base unchanged (a block starts with no base selected, so lines before a valid `base` are dropped). | [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp#L406) |
 | `MarketGood` | positional list | n/a | Repeatable. `MarketGood = good, level, rep, min_stock, max_stock, type, price_mult[, ignored]`: see below. Lines for unknown goods, with no selected base, or with every value at its default are dropped. A later line for the same good replaces the earlier entry. | same |
 
 `MarketGood` parameters (all after `[0]` optional; an empty parameter keeps the default):
@@ -288,7 +288,7 @@ Every block appends one hotspot (button), even an empty one.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1155) |
+| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L1156) |
 | `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. An unknown word stores -1 without any message. | same |
 | `room_switch` | string | none | Room to switch to. | same |
 | `virtual_room` | string | none | Virtual room name. | same |
@@ -321,7 +321,7 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 
 | Section | Handling | Source |
 |---|---|---|
-| `[Skeleton]` | Resets the remembered sex to `none`, then reads `sex` and `nomotion`. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L427) |
+| `[Skeleton]` | Resets the remembered sex to `none`, then reads `sex` and `nomotion`. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L429) |
 | `[Animations]` | `anim` and `preload` names (below). | same |
 | `[PetalAnimations]` | Only `anim` is read; each section is stored as one separate list. | same |
 | `[DetailSwitchTable]` | Switch table (6.2). Each section appends a table and becomes the "current" table. | same |
@@ -330,17 +330,17 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `[Skeleton] sex` | enum | `none` | `none` (0), `male` (1), `female` (2), case-insensitive. An unknown word leaves the previous value (0 after the header reset). | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L437) |
+| `[Skeleton] sex` | enum | `none` | `none` (0), `male` (1), `female` (2), case-insensitive. An unknown word leaves the previous value (0 after the header reset). | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L439) |
 | `[Skeleton] nomotion` | any | n/a | Obsolete: warning only. | same |
-| `[Animations] anim` | string | none | Repeatable; adds an animation name to the global list unless already present (case-insensitive). | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L454) |
+| `[Animations] anim` | string | none | Repeatable; adds an animation name to the global list unless already present (case-insensitive). | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L456) |
 | `[Animations] preload` | string | none | Repeatable; adds to the preload list (same de-duplication). | same |
-| `[PetalAnimations] anim` | string | none | Repeatable, de-duplicated within the section. `preload` is not accepted here. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L475) |
+| `[PetalAnimations] anim` | string | none | Repeatable, de-duplicated within the section. `preload` is not accepted here. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L477) |
 
 ### 6.2 `[DetailSwitchTable]`
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `switch` | float, float | none | Repeatable `switch = distance, level`; appended to the table in file order. The keys must be in descending order (the evaluator assumes it); a table without lines evaluates to 1 at every distance. Not validated. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L312) |
+| `switch` | float, float | none | Repeatable `switch = distance, level`; appended to the table in file order. The keys must be in descending order (the evaluator assumes it); a table without lines evaluates to 1 at every distance. Not validated. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L313) |
 | `fovx` | float | 40 (stored as 20.0 = half) | `[0]` full horizontal FOV in degrees; stored halved. | same |
 | `sizex` | float | 1280 | `[0]` reference screen width in pixels. | same |
 
@@ -348,7 +348,7 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | string / number | empty | Whole value. Id = the text parsed as a number if it parses to non-zero, otherwise `CreateID(text)`. An accessory without a nickname is still stored under the id of the empty string. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L380) |
+| `nickname` | string / number | empty | Whole value. Id = the text parsed as a number if it parses to non-zero, otherwise `CreateID(text)`. An accessory without a nickname is still stored under the id of the empty string. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L382) |
 | `mesh` | string | empty | Mesh name. | same |
 | `hardpoint` | string | empty | Hardpoint on the accessory. | same |
 | `body_hardpoint` | string | empty | Hardpoint on the character it attaches to. | same |
@@ -360,7 +360,7 @@ A second accessory with an equal id keeps the first.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | string / number | none | Id as for accessories. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L338) |
+| `nickname` | string / number | none | Id as for accessories. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L340) |
 | `mesh` | string | none | Mesh name. A part with an empty `nickname` or empty `mesh` is dropped silently. | same |
 | `multilevel` | any | n/a | Obsolete: warning only. | same |
 
@@ -372,7 +372,7 @@ An unopenable file logs an error. Headers other than `Costume` log a warning and
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L551) |
+| `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L553) |
 | `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth; retail overruns the record). An unknown accessory logs a warning. | same |
 | `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. | same |
 
@@ -388,7 +388,7 @@ Read by `NewChar::CDatabase::Load`. An unopenable file logs an error and returns
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | 0 | Whole value. | [NewCharDB.cpp](../../src/Game/Common/Archetypes/NewCharDB.cpp#L70) |
+| `nickname` | id | 0 | Whole value. | [NewCharDB.cpp](../../src/Game/Common/Archetypes/NewCharDB.cpp#L71) |
 | `rep_group` | string | empty | Reputation group the new player starts in. | same |
 | `base` | nickname | none | Repeatable; each value adds a selectable home base (the record `{CreateID(name), name}` goes into a global table used for `%%Home_Base%%`). | same |
 | `package` | id | none | Repeatable; adds a package nickname to the faction's set. | same |
@@ -429,7 +429,7 @@ Any other header or key is ignored.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L137) |
+| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L139) |
 
 ---
 
@@ -444,7 +444,7 @@ Any other header or key is ignored.
 
 | Position | Expected key | Type | Default | Meaning | Source |
 |---|---|---|---|---|---|
-| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeID`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L135) |
+| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeID`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L136) |
 | 2 | `ids_name` | int | n/a | `[0]` truncated from float. | same |
 | 3 | `ids_info` | int | 0 | `[0]`. | same |
 | 4 | `ids_short_name` | int | 0 | `[0]`. | same |
@@ -465,10 +465,10 @@ Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is 
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `[fuse] name` | id | 0 | Whole value, hashed (the fuse nickname). | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L260) |
+| `[fuse] name` | id | 0 | Whole value, hashed (the fuse nickname). | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L261) |
 | `[fuse] lifetime` | float | -1.0 | `[0]`, seconds; -1 means unlimited. | same |
 | `[fuse] death_fuse` | bool | false | `[0]`; text accepts exactly `true`/`1`/`false`/`0`, anything else logs an error. | same |
-| action `at_t` | float[, float] | -1.0 / -1.0 | `[0]` trigger time (seconds from ignition); an optional `[1]` turns it into a random range `[at_t, at_t_end]`, picked once with `rand()`. Consumed by every action subclass through `CFuseAction::ReadFuseActionValue`. | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L183) |
+| action `at_t` | float[, float] | -1.0 / -1.0 | `[0]` trigger time (seconds from ignition); an optional `[1]` turns it into a random range `[at_t, at_t_end]`, picked once with `rand()`. Consumed by every action subclass through `CFuseAction::ReadFuseActionValue`. | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
 
 ---
 
@@ -491,7 +491,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp#L109) |
+| `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp#L107) |
 | `set_less` | name, float | none | As `set`, but the feature is enabled when the slider value is strictly below the threshold. | same |
 
 A feature name with no entry is reported as a warning at query time and treated as enabled. `fps_20_cap` and `fps_30_cap` are looked up by name for the frame-rate cap (20 fps, then 30 fps, else 200). Room files may reference setting names as priorities (section 5); no check is made that a name exists.
@@ -504,7 +504,7 @@ A feature name with no entry is reported as a warning at query time and treated 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `log` | list | none | Repeatable `log = where[, kind[, severity]]`, one log channel per line (channels are pushed to the front of the list, except `$Window` channels, which are appended). `[0]` where: `$Text` (debugger output), `$Window` (message box, case-insensitive match on the `$` names) or any other text = file name, opened with `"wb"` (truncated). Longer than 127 characters is cut. `[1]` kind, default -1 (all kinds): a number or a quoted character such as `'c'` (character literals are accepted by the number parser); it is compared with the message flags shifted right by 4. `[2]` severity limit, default 100: messages whose severity (the low nibble of the message flags; 1 = error, 2 = warning, 3 = notice in the flags the code uses) is numerically above the limit are dropped. Neither `[1]` nor `[2]` is validated. A channel that cannot be activated (file cannot be opened) is dropped. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L366) |
+| `log` | list | none | Repeatable `log = where[, kind[, severity]]`, one log channel per line (channels are pushed to the front of the list, except `$Window` channels, which are appended). `[0]` where: `$Text` (debugger output), `$Window` (message box, case-insensitive match on the `$` names) or any other text = file name, opened with `"wb"` (truncated). Longer than 127 characters is cut. `[1]` kind, default -1 (all kinds): a number or a quoted character such as `'c'` (character literals are accepted by the number parser); it is compared with the message flags shifted right by 4. `[2]` severity limit, default 100: messages whose severity (the low nibble of the message flags; 1 = error, 2 = warning, 3 = notice in the flags the code uses) is numerically above the limit are dropped. Neither `[1]` nor `[2]` is validated. A channel that cannot be activated (file cannot be opened) is dropped. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L369) |
 
 Example (synthetic):
 
@@ -515,7 +515,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L778)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L780)).
 
 ---
 
