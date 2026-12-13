@@ -11,8 +11,8 @@ A trade lane is a chain of ring solars. Entering one is a dock at the first ring
 At a trade-lane ring [[CDockBehavior::UpdateApproachTail]] asks for `REQUEST_EVENT_TRADELANE` instead of a dock and names the next ring of the chain as the second id.
 
 :::excerpt CDockBehavior::UpdateApproachTail
-from: int slotMode = REQUEST_EVENT_DOCK;
-to: slotMode = REQUEST_EVENT_TRADELANE;
+from: int requestType = REQUEST_EVENT_DOCK;
+to: requestType = REQUEST_EVENT_TRADELANE;
 :::
 
 ## Request forwarding to Content
@@ -47,7 +47,7 @@ to: ^    return false;
 In `DOCK_STATE_DOCK_POINT` the behavior lines the ship up with the ring, drops the target and calls `GoTradelane` on its ship with the entrance ring and the next ring; then it waits in `DOCK_STATE_IN_TRADELANE`.
 
 :::excerpt CDockBehavior::UpdateApproachTail
-from: IObjRW\* engineObj = WatchedObject\(m_TargetWatcher\);
+from: IObjRW\* entranceRing = WatchedObject\(m_TargetWatcher\);
 to: m_RequestPending = 1;
 :::
 
